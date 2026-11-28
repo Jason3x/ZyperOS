@@ -63,6 +63,7 @@
 #include <xf86drm.h>
 #include <xf86drmMode.h>
 
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/input.h>
@@ -88,6 +89,7 @@
 #include "port_power.h"
 #include "rumble_evdev.h"
 #include "themefile.h"
+#include "xrunburst.h"
 
 #define AUDIO_RATE 48000
 /* Capacity in FRAMES, the Brick's figure: 4096 at 48 kHz is about 85 ms, with
@@ -1007,6 +1009,104 @@ static void gl_stop(void)
 
 #include "gles_present.h"
 
+/* ---------- underruns, one line a burst -------------------------------------- */
+
+/* SDL's ALSA backend recovers from an underrun with alsa-lib saying so on
+ * stderr, a line each ("ALSA lib pcm.c:8787:(snd_pcm_recover) [error.pcm]
+ * underrun occurred"), with nothing to say whose they were or on which
+ * output: rc.3's log had 232 of them from this device, open on a USB DAC
+ * playing nothing while the launcher was up. alsa-lib's error handler, set
+ * in the libasound SDL loads (the same library, so the same handler), counts
+ * them into bursts instead (xrunburst.h), and a thread that lives only while
+ * a burst is open says each once a quiet second ends it. Everything else
+ * alsa-lib says still goes to stderr. */
+typedef void (*xr_alsa_err)(const char *file, int line, const char *fn, int err,
+                            const char *fmt, ...);
+
+static pthread_mutex_t g_xr_mx = PTHREAD_MUTEX_INITIALIZER;
+static xrun_burst      g_xr;
+static char            g_xr_sink[32];    /* what SDL has open: "usb", or "" for the default */
+static bool            g_xr_watching;    /* the thread that says a burst is running */
+static const char   *(*g_xr_strerror)(int);
+
+static long long xr_now_ms(void) { return (long long)(diatom_port_now_us() / 1000); }
+
+static void *xr_watch(void *arg)
+{
+	char line[128];
+	bool said, open;
+
+	(void)arg;
+	do {
+		usleep(250 * 1000);
+		pthread_mutex_lock(&g_xr_mx);
+		said = xrun_due(&g_xr, xr_now_ms(), line, sizeof line);
+		open = g_xr.n > 0;
+		if (!open) g_xr_watching = false;
+		pthread_mutex_unlock(&g_xr_mx);
+		if (said) port_logf(DIATOM_LOG_WARN, "audio: %s", line);
+	} while (open);
+	return NULL;
+}
+
+static void xr_alsa_error(const char *file, int line, const char *fn, int err,
+                          const char *fmt, ...)
+{
+	char msg[256], said[128];
+	bool any, start = false;
+	pthread_t t;
+	va_list ap;
+
+	va_start(ap, fmt);
+	vsnprintf(msg, sizeof msg, fmt, ap);
+	va_end(ap);
+	if (strcmp(msg, "underrun occurred")) {
+		fprintf(stderr, "ALSA lib %s:%i:(%s) %s", file, line, fn, msg);
+		if (err) fprintf(stderr, ": %s", g_xr_strerror ? g_xr_strerror(err) : strerror(-err));
+		fputc('\n', stderr);
+		return;
+	}
+	pthread_mutex_lock(&g_xr_mx);
+	any = xrun_hit(&g_xr, g_xr_sink, xr_now_ms(), said, sizeof said);
+	if (!g_xr_watching) g_xr_watching = start = true;
+	pthread_mutex_unlock(&g_xr_mx);
+	if (any) port_logf(DIATOM_LOG_WARN, "audio: %s", said);
+	if (start) {
+		if (pthread_create(&t, NULL, xr_watch, NULL) == 0) {
+			pthread_detach(t);
+		} else {
+			pthread_mutex_lock(&g_xr_mx);
+			g_xr_watching = false;
+			pthread_mutex_unlock(&g_xr_mx);
+		}
+	}
+}
+
+/* The handler set, once, before SDL first opens a device; and the burst on
+ * the device closed said, with the next one's name, at every open. Without a
+ * libasound to find it does nothing, and alsa-lib's lines stay as they were. */
+static void xr_sink(const char *name)
+{
+	static bool tried;
+	char line[128];
+	bool said;
+
+	if (!tried) {
+		void *lib = dlopen("libasound.so.2", RTLD_NOW);
+		int (*set)(xr_alsa_err) = lib ? (int (*)(xr_alsa_err))dlsym(lib, "snd_lib_error_set_handler")
+		                              : NULL;
+
+		tried = true;
+		if (lib) g_xr_strerror = (const char *(*)(int))dlsym(lib, "snd_strerror");
+		if (set) set(xr_alsa_error);
+	}
+	pthread_mutex_lock(&g_xr_mx);
+	said = xrun_say(&g_xr, line, sizeof line);
+	snprintf(g_xr_sink, sizeof g_xr_sink, "%s", name && *name ? name : "");
+	pthread_mutex_unlock(&g_xr_mx);
+	if (said) port_logf(DIATOM_LOG_WARN, "audio: %s", line);
+}
+
 /* ---------- audio, as on the Brick ------------------------------------------ */
 
 static bool audio_open(const char *name)
@@ -1014,6 +1114,7 @@ static bool audio_open(const char *name)
 	SDL_AudioSpec want, have;
 
 	if (g_audio) { SDL_CloseAudioDevice(g_audio); g_audio = 0; }
+	xr_sink(name);
 	if (name && *name) setenv("AUDIODEV", name, 1);
 	else               unsetenv("AUDIODEV");
 
