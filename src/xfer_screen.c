@@ -287,8 +287,10 @@ static void xs_load_header(app *a, const SDL_Rect *q)
 	else
 		ui_text_marquee(a->r, fl, say, q->x, ui_cap_y(fl, y + 160), q->w, plat_now_ms(), UI_TEXT);
 	ds_bar_in(a->r, &bar, fill, ui_col(t->track, 255), ui_col(t->accent_ink, 255));
-	/* under the bar, the port's line about the cable: **meta** in
-	 * **text-soft**, balanced over two lines where one does not hold it */
+	/* under the bar, the port's line about the cable (DESIGN.md 11.35):
+	 * one short line in **meta** **text-soft**, its cap centre 286 down the
+	 * header, balanced over two lines only where a language's words do not
+	 * fit one */
 	if (g_way.note) {
 		char lines[2][LB_LINE];
 		int k = ui_balance_lines(fm, g_way.note, q->w, 2, lines), i;
