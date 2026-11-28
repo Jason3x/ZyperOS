@@ -322,6 +322,8 @@ static const char *const KEY_NAME[TK_KEYS] = {
 	[TK_POWER] = "POWER", [TK_L3] = "L3", [TK_R3] = "R3",
 	/* no button, and never a wrong press: the lock taken and opened */
 	[TK_LOCK] = "lock",
+	/* nor the screenshot taken */
+	[TK_SHOT] = "screenshot",
 };
 static const str_id KEY_WORDS[TK_KEYS] = {
 	[TK_UP] = S_TOUR_KEY_UP, [TK_DOWN] = S_TOUR_KEY_DOWN,
@@ -930,6 +932,14 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 	 * its step's press, and nothing in any other (it locked all the same) */
 	if (k == TK_LOCK) {
 		if (t->step != TOUR_LOCK || t->done) return TOUR_QUIET;
+		return landed(t, now);
+	}
+	/* The screenshot, taken by the launcher as on any screen: MENU was
+	 * pressed for it, which is what Settings asks for, and its note names
+	 * the chord, so it lands Settings as MENU alone does; nothing in any
+	 * other step, never a wrong press */
+	if (k == TK_SHOT) {
+		if (t->step != TOUR_MENU || t->done || in_step < DEAF_MS) return TOUR_QUIET;
 		return landed(t, now);
 	}
 	/* Unlock the Screen: SELECT and START are its hold (tour_hold), so

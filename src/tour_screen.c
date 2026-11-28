@@ -171,7 +171,7 @@ void tour_run(app *a, bool first)
 	 * and the lock's, and how long SELECT and START open the lock. The
 	 * lock's chord is the tutorial's while it runs: its lesson locks a
 	 * stand-in on the stage, never the handheld (mk_tour). */
-	unsigned locks = mk_tour_locks();
+	unsigned locks = mk_tour_locks(), shots = mk_tour_shots();
 	{
 		const mk_table *m = mk_now();
 		char shot[16], lock[16];
@@ -213,10 +213,15 @@ void tour_run(app *a, bool first)
 		 * answer their own. */
 		levels_keys(&a->in, BOOST_HIDE);
 		/* MENU and its button during that poll: the lock lesson's press
-		 * (and nothing in any other step), the launcher's lock left out */
+		 * (and nothing in any other step), the launcher's lock left out;
+		 * the screenshot, taken, Settings' MENU (and nothing elsewhere) */
 		if (mk_tour_locks() != locks) {
 			locks = mk_tour_locks();
 			tour_sound(tour_press(&t, TK_LOCK, now));
+		}
+		if (mk_tour_shots() != shots) {
+			shots = mk_tour_shots();
+			tour_sound(tour_press(&t, TK_SHOT, now));
 		}
 		/* SELECT and START held together: the unlock lesson's hold */
 		tour_sound(tour_hold(&t, a->in.down[IN_SELECT], a->in.down[IN_START], now));

@@ -38,7 +38,7 @@ static mk_table g_mk;
 static app *g_app;
 static bool g_cap, g_locked, g_tour;
 static int g_caught = -1;
-static unsigned g_unlocks, g_tour_locks;
+static unsigned g_unlocks, g_tour_locks, g_tour_shots;
 
 /* src/hotkeys.h's keys as the handheld's buttons, in its order */
 static const in_button KEY_IN[HK_KEYS] = {
@@ -84,6 +84,8 @@ unsigned mk_unlocks(void) { return g_unlocks; }
 void mk_tour(bool on) { g_tour = on; }
 
 unsigned mk_tour_locks(void) { return g_tour_locks; }
+
+unsigned mk_tour_shots(void) { return g_tour_shots; }
 
 /* ---- the screenshot -------------------------------------------------------- */
 
@@ -405,6 +407,8 @@ static void run(in_state *st, in_button b)
 	act = mk_act_on(&g_mk, mk_key_of(b));
 	if (act == MK_SHOT) {
 		shoot();
+		/* and for the tutorial, MENU pressed with it (mk_tour_shots) */
+		if (g_tour) g_tour_shots++;
 	} else if (act == MK_LOCK && g_tour) {
 		/* the tutorial's: its lesson locks a stand-in, never the handheld */
 		g_tour_locks++;

@@ -121,6 +121,12 @@ typedef enum {
 	 * lesson's press, and nothing in any other step. The lesson locks a
 	 * stand-in on its stage, never the handheld. */
 	TK_LOCK,
+	/* The screenshot's chord (MENU and its button), which the launcher
+	 * takes as on any screen: MENU pressed too, so Settings' press, whose
+	 * note names it, and nothing in any other step (the Brick test of
+	 * 1.1.1-rc.3: the shot was taken and Settings went on waiting, as a
+	 * chord leaves no MENU press of its own). */
+	TK_SHOT,
 	TK_KEYS
 } tour_key;
 
