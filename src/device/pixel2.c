@@ -1156,8 +1156,39 @@ struct px_ctl_tlv {
  * rungs - and why each is what it is: src/device/pixel2_levels.h, shared with
  * tools/portkeys.c, which keeps these keys while a port runs. */
 #include "pixel2_levels.h"
+#include "pixel2_backlight.h"
 _Static_assert(VOL_MAX == PLAT_VOL_MAX, "pixel2_levels.h vs PLAT_VOL_MAX");
 _Static_assert(BRIGHT_MAX == PLAT_BRIGHT_MAX, "bright_ladder vs PLAT_BRIGHT_MAX");
+
+/* The backlight's files, its level kept while off, and the lock the
+ * watchdog's thread shares (plat_backlight, below) */
+static px2bl           backlight = PX2BL_INIT("/sys/class/backlight/backlight");
+static pthread_mutex_t backlight_mx = PTHREAD_MUTEX_INITIALIZER;
+
+static unsigned backlight_ms(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (unsigned)(t.tv_sec * 1000u + t.tv_nsec / 1000000);
+}
+
+static int backlight_level_now(void)
+{
+	int raw;
+
+	pthread_mutex_lock(&backlight_mx);
+	raw = px2bl_level_now(&backlight);
+	pthread_mutex_unlock(&backlight_mx);
+	return raw;
+}
+
+static void backlight_level(int raw)
+{
+	pthread_mutex_lock(&backlight_mx);
+	px2bl_level(&backlight, raw);
+	pthread_mutex_unlock(&backlight_mx);
+}
 
 static int mixer_fd = -1;
 static int cur_vol = -1, cur_bright = -1;
@@ -1278,7 +1309,7 @@ static void display_gamma(const char *when)
 {
 	int raw, n;
 
-	if (drm_fd < 0 || !display_held || (raw = read_int(BACKLIGHT)) < 0) return;
+	if (drm_fd < 0 || !display_held || (raw = backlight_level_now()) < 0) return;
 	n = panelgamma_apply_color(drm_fd, raw, &screen_color);
 	if (n > 0)
 		fprintf(stderr, "video: the display's gamma table set for brightness %d, %s\n",
@@ -1454,11 +1485,8 @@ bool plat_night_tick(void)
 
 static void apply_brightness(int b)
 {
-	char text[8];
-
 	cur_bright = b;
-	snprintf(text, sizeof text, "%d\n", bright_ladder[b]);
-	write_file(BACKLIGHT, text);
+	backlight_level(bright_ladder[b]);
 	display_gamma("a brightness step");
 }
 
@@ -1496,7 +1524,8 @@ void plat_settings_init(void)
 		}
 		db_set_int(db_dev(), "brightness_ladder", 2);
 	}
-	if (b < 0 && (raw = read_int(BACKLIGHT)) >= 0) {
+	/* 0 is a launcher stopped with the light off (plat_backlight), no rung */
+	if (b < 0 && (raw = read_int(BACKLIGHT)) > 0) {
 		int i;
 
 		b = 0;
@@ -1529,54 +1558,37 @@ void plat_settings_init(void)
 	/* Lit, whatever the launcher before this one left: it turns the light off
 	 * for MP4's lock and for the shelf on the charger (src/chargedark.h),
 	 * and one killed in either kept the panel dark until the next boot. */
-	plat_backlight(true);
+	plat_backlight(true, "start");
 }
 
-/* Off and back on at the same level: bl_power, the backlight's own switch, so
- * the brightness is not touched. MP4's pocket lock, and the shelf's dark
- * screen on the charger (src/chargedark.h).
+/* Off and back on at the same level: bl_power, the backlight's own switch,
+ * and the brightness at 0 with it, the level kept to come back to
+ * (src/device/pixel2_backlight.h, which says why both). MP4's pocket lock,
+ * the shelf's dark screen on the charger (src/chargedark.h), and the rest.
  *
- * Each change is said in the log with what the backlight says back
- * (bl_power, actual_brightness), or why the write failed. Two testers'
- * Pixel 2s (1.1.0, 1.1.1-rc.1) kept the light on where the launcher had
- * turned it off: MP4's lock showed its clock stopped, and the shelf on the
- * charger never went dark and took the next press to light it, which then
- * did nothing else. The write was best effort and said nothing, so their
- * logs could not tell a write that failed from a light that does not go
- * off at bl_power 4. */
-void plat_backlight(bool on)
+ * Each change is said in the log, at CLOCK_MONOTONIC ms and with who asked,
+ * with what the backlight says back, or why the write failed. Two testers'
+ * Pixel 2s (1.1.0, 1.1.1-rc.1 and rc.3) kept the light on where the
+ * launcher had turned it off: MP4's lock showed its clock stopped, and the
+ * shelf on the charger never went dark and took the next press to light
+ * it, which then did nothing else. rc.3's lines said bl_power read 4 after
+ * the write, but not when, so they could not tell a light that never went
+ * off from one a press lit again. The watchdog calls this from its own
+ * thread, hence the lock (backlight_mx, above). */
+void plat_backlight(bool on, const char *why)
 {
-	static int was = -1;
-	const char *text = on ? "0\n" : "4\n";
-	int fd, err = 0;
-
-	if ((fd = open(BACKLIGHT_POWER, O_WRONLY | O_CLOEXEC)) < 0) {
-		err = errno;
-	} else {
-		if (write(fd, text, strlen(text)) < 0) err = errno;
-		close(fd);
-	}
-	if (was == (int)on && !err) return;
-	was = on;
-	if (err)
-		fprintf(stderr, "backlight: %s: could not write bl_power: %s\n", on ? "on" : "off", strerror(err));
-	else
-		fprintf(stderr, "backlight: %s: bl_power %d, actual_brightness %d, brightness %d\n",
-		        on ? "on" : "off", read_int(BACKLIGHT_POWER),
-		        read_int("/sys/class/backlight/backlight/actual_brightness"), read_int(BACKLIGHT));
+	pthread_mutex_lock(&backlight_mx);
+	px2bl_set(&backlight, on, why, backlight_ms(), stderr);
+	pthread_mutex_unlock(&backlight_mx);
 }
 
 void plat_backlight_dim(bool dim)
 {
-	char text[8];
-
 	if (cur_bright < 0) return;
 	/* Dim is the backlight's floor, and a rung under it stays as it is: its
 	 * table is already on the display, and the floor would be brighter */
-	snprintf(text, sizeof text, "%d\n",
-	         dim && bright_ladder[cur_bright] > PANELGAMMA_FLOOR ? PANELGAMMA_FLOOR
-	                                                             : bright_ladder[cur_bright]);
-	write_file(BACKLIGHT, text);
+	backlight_level(dim && bright_ladder[cur_bright] > PANELGAMMA_FLOOR ? PANELGAMMA_FLOOR
+	                                                                    : bright_ladder[cur_bright]);
 }
 
 void plat_display_plain(void)

@@ -2435,7 +2435,7 @@ void power_off_with(app *a, void (*anim)(app *a))
 	 * on the GKD Pixel 2 it waits for the programs on the card to go before
 	 * unmounting it - and the shell stayed lit through all of it. Eric's
 	 * call, 2026-10-02, for both devices. */
-	plat_backlight(false);
+	plat_backlight(false, "power off");
 	a->running = false;
 }
 

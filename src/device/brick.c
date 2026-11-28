@@ -1642,10 +1642,11 @@ void plat_settings_init(void)
 #define DISP_LCD_BACKLIGHT_ENABLE  0x104
 #define DISP_LCD_BACKLIGHT_DISABLE 0x105
 
-void plat_backlight(bool on)
+void plat_backlight(bool on, const char *why)
 {
 	unsigned long a[4] = { 0, 0, 0, 0 };
 
+	(void)why;
 	if (disp_fd < 0) return;
 	ioctl(disp_fd, on ? DISP_LCD_BACKLIGHT_ENABLE : DISP_LCD_BACKLIGHT_DISABLE, a);
 }
@@ -1967,7 +1968,7 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 bool plat_usb_iphone(void) { return false; }
 static void jack_forget(void) { }
 static void mute_forget(void) { muted = -1; }
-void plat_backlight(bool on) { (void)on; }
+void plat_backlight(bool on, const char *why) { (void)on; (void)why; }
 void plat_backlight_dim(bool dim) { (void)dim; }
 void plat_display_plain(void) { }
 /* No table on a computer: desk mode keeps what the panel's would hold, for

@@ -1680,7 +1680,7 @@ void xs_tick(app *a)
 		remember_place(a);
 		book_keep(true);
 		plat_request_reboot();
-		plat_backlight(false);
+		plat_backlight(false, "file transfer restart");
 		a->running = false;
 		return;
 	}
@@ -2165,9 +2165,9 @@ void xfer_screen_way(app *a, int way)
 			light = pace_screen_step(&scr, plat_now_ms(), a->auto_off, on_charger(),
 			                         mp4c_playing(), press, xs_moving(), g_xs.st.clients, &spent);
 			if (light != was) {
-				if (was == PACE_OFF) plat_backlight(true);
+				if (was == PACE_OFF) plat_backlight(true, "file transfer wake");
 				if (was == PACE_DIM) plat_backlight_dim(false);
-				if (light == PACE_OFF) { snap_off(); plat_backlight(false); }
+				if (light == PACE_OFF) { snap_off(); plat_backlight(false, "file transfer dark"); }
 				if (light == PACE_DIM) plat_backlight_dim(true);
 				fprintf(stderr, "xfer: screen %s\n", light == PACE_OFF ? "off, nothing moving"
 				        : light == PACE_DIM ? "dimmed, files moving" : "lit");
@@ -2286,7 +2286,7 @@ void xfer_screen_way(app *a, int way)
 		 * transfer moves POLL_BUDGET per pass. */
 		ui_frame_rest(4);
 	}
-	if (scr.light == PACE_OFF) plat_backlight(true);
+	if (scr.light == PACE_OFF) plat_backlight(true, "file transfer end");
 	if (scr.light == PACE_DIM) plat_backlight_dim(false);
 	ram_idle_set(false);
 	panel_close(a, lv, false);
