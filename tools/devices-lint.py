@@ -19,8 +19,9 @@ it is told, not on which device it runs on.
 And no device by name in a condition for the USB port's behaviour, in the
 launcher's shared USB code (src/ outside src/device/: its usb, udc,
 gadget, xfer, link, cable, hare, sshlink, devmode, phonelink and hotspot
-files) or in plastron's and the card's shared scripts
-(package/usbrole, board/px2's init scripts, board/zyperos, sd/zyperos): an
+files), in plastron's shared USB programs (package/usbrole, package/usbdrive)
+or in a shared script (every shell script in board/px2's overlay, which the
+R36S's image takes too, and in board/zyperos's, and sd/zyperos's): an
 r36s, R36S, pixel2 or PIXEL2 word in an if, an #if, a case, a test, a ?: or
 an && / ||. A device's behaviour enters through its own file (src/device/,
 src/usbport.h's plat_usb_port) or its board's defaults
@@ -50,11 +51,12 @@ COND_C = re.compile(r'^\s*#\s*(if|ifdef|ifndef|elif)\b|\b(if|while|switch|case)\
 DEVICE_WORD = re.compile(r'\b\w*(r36s|R36S|pixel2|PIXEL2)\w*\b')
 # and in shell, its comments out
 COND_SH = re.compile(r'\b(if|elif|while|case|test)\b|\[|&&|\|\|')
-SHARED_SH = ['plastron/buildroot/board/px2/rootfs-overlay/etc/init.d/S40usbgadget',
-             'plastron/buildroot/board/px2/rootfs-overlay/etc/init.d/datapart',
-             'plastron/buildroot/board/px2/rootfs-overlay/etc/init.d/wpa_supplicant',
-             'sd/zyperos/launch.sh']
-SHARED_C = ['plastron/buildroot/package/usbrole/src']
+# Every script of the overlays more than one board takes (board/px2's, which
+# the R36S's image takes too, and board/zyperos's), and the card's shared ones
+SHARED_SH_GLOBS = ['plastron/buildroot/board/px2/rootfs-overlay/**/*',
+                   'plastron/buildroot/board/zyperos/rootfs-overlay/**/*',
+                   'sd/zyperos/*.sh']
+SHARED_C = ['plastron/buildroot/package/usbrole/src', 'plastron/buildroot/package/usbdrive/src']
 # the launcher's USB files: the port, its link and what runs over it
 USB_FILE = re.compile(r'usb|udc|gadget|xfer|link|cable|hare|sshlink|devmode|phonelink|hotspot')
 
@@ -97,8 +99,55 @@ def strip_comments(text):
     return ''.join(out)
 
 
+def shared_scripts():
+    """The shared overlays' and the card's shell scripts (a #! line)"""
+    out = []
+    for g in SHARED_SH_GLOBS:
+        for p in sorted(ROOT.glob(g)):
+            if not p.is_file():
+                continue
+            try:
+                head = p.read_bytes()[:64]
+            except OSError:
+                continue
+            if head.startswith(b'#!') and b'sh' in head.split(b'\n')[0]:
+                out.append(p)
+    return out
+
+
+def self_test():
+    """The two rules on lines whose answer is known, so a rule that stops
+    matching fails here and not in silence"""
+    bad_c = ['#if RK_R36S_PORT', 'if (!strcmp(RK_ID, "r36s")) return;', 'ok = is_pixel2 && free;',
+             'case DEV_R36S:', 'return r36s ? host : device;']
+    good_c = ['/* the R36S\'s port */', 'static const usb_port r36s_port = { true };', 'x = y ? 1 : 2;']
+    bad_sh = ['if [ "$BOARD" = r36s ]; then', 'case $DEVICE in pixel2) ;; esac', '[ -e /r36s ] && ROLE=host']
+    good_sh = ['# the R36S binds here too', 'PRODUCT="R36S"', 'if [ -r /etc/default/usbgadget ]; then']
+    fails = 0
+    for line in bad_c:
+        code = strip_comments(line)
+        if not (COND_C.search(code) and DEVICE_WORD.search(code)):
+            print(f'FAIL devices-lint self-test: C not caught: {line}')
+            fails += 1
+    for line in good_c:
+        code = strip_comments(line)
+        if COND_C.search(code) and DEVICE_WORD.search(code):
+            print(f'FAIL devices-lint self-test: C caught wrongly: {line}')
+            fails += 1
+    for line in bad_sh + good_sh:
+        code = re.sub(r'(^|\s)#.*$', '', line)
+        hit = bool(COND_SH.search(code) and DEVICE_WORD.search(code))
+        if hit != (line in bad_sh):
+            print(f'FAIL devices-lint self-test: shell {"not caught" if line in bad_sh else "caught wrongly"}: {line}')
+            fails += 1
+    if not shared_scripts():
+        print('FAIL devices-lint self-test: no shared script found to read')
+        fails += 1
+    return fails
+
+
 def main():
-    bad = 0
+    bad = self_test()
     for path in sorted(SRC.glob('*.[ch]')):
         rel = path.relative_to(ROOT).as_posix()
         if rel == 'src/profile.c':
@@ -122,10 +171,8 @@ def main():
             if COND_C.search(line) and DEVICE_WORD.search(line):
                 print(f'FAIL {rel}:{n}: a device by name in a condition: give it a hook in its device file')
                 bad += 1
-    for rel in SHARED_SH:
-        path = ROOT / rel
-        if not path.is_file():
-            continue
+    for path in shared_scripts():
+        rel = path.relative_to(ROOT).as_posix()
         for n, line in enumerate(path.read_text(errors='replace').split('\n'), 1):
             code = re.sub(r'(^|\s)#.*$', '', line)
             if COND_SH.search(code) and DEVICE_WORD.search(code):
