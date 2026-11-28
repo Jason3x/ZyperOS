@@ -133,9 +133,11 @@ FORCE:
 # descend into src/mp4d/. Linked against the FFmpeg and ALSA in SYSROOT;
 # swscale for the odd video whose pictures are not 8-bit 4:2:0 (src/mp4d/vid.c),
 # and src/mp4frame.h, the pictures' shared layout, is the launcher's too, as
-# src/eqdsp.h, the equalizer's five bands, is.
+# src/eqdsp.h, the equalizer's five bands, is, and src/xrunburst.h, its
+# underruns in one line a burst, is Diatom's.
 MP4D_SRC := $(wildcard src/mp4d/*.c)
-$(BUILD)/mp4d: $(MP4D_SRC) $(wildcard src/mp4d/*.h) src/mp4frame.h src/monoclock.h src/eqdsp.h
+$(BUILD)/mp4d: $(MP4D_SRC) $(wildcard src/mp4d/*.h) src/mp4frame.h src/monoclock.h src/eqdsp.h \
+               src/xrunburst.h
 	mkdir -p $(BUILD)
 	$(CC) -O2 $(MCPU) -Wall -Wextra -Wno-unused-parameter -std=gnu11 \
 	      -D_GNU_SOURCE -I$(SYSROOT)/usr/include $(LDFLAGS) -o $@ $(MP4D_SRC) \
