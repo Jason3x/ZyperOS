@@ -216,7 +216,10 @@ static void run_dir(void)
 		return;
 	}
 	unlink(HOST_FILE);             /* a request from before this start */
-	unlink(DEVICE_FILE);           /* and a hold from before it */
+	/* Not the launcher's hold (DEVICE_FILE): init restarting usbrole while
+	 * File Transfer holds the port must leave it held. A hold whose launcher
+	 * is gone holds nothing (device_asked), and the next launcher drops
+	 * what the last one left at its start (src/usbport.h, usbport_reset). */
 	run_ok = 1;
 	read_mode();                   /* the setting the launcher left, if any */
 }
