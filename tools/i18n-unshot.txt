@@ -10,6 +10,8 @@
 # about: no shot draws it yet
 about.no_address_yet
 about.battery_charging
+about.support_thanks  # wrapped beside the Discord's QR code a line a row (ui_fill_lines), so no drawn line is the string; about-4 draws it
+about.support_tip_note  # wrapped beside the tip's QR code, as about.support_thanks; about-5 draws it
 
 # audio: no shot draws it yet
 audio.wired
