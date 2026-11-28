@@ -543,7 +543,7 @@ void mp4_locked(app *a)
 		 * power-off animation is seen. */
 		if (idle_due(a)) {
 			plat_backlight_dim(false);
-			plat_backlight(true);
+			plat_backlight(true, "mp4 lock auto off");
 			mp4_power(a);
 			break;
 		}
@@ -564,7 +564,7 @@ void mp4_locked(app *a)
 
 		if (!video && !awake) {
 			/* Dark: nothing drawn, a present would be work for nobody. */
-			if (!dark) { plat_backlight(false); dark = true; }
+			if (!dark) { plat_backlight(false, "mp4 lock dark"); dark = true; }
 			panel_was = false;
 			osd_due = UINT32_MAX;
 			SDL_Delay(30);
@@ -600,7 +600,7 @@ void mp4_locked(app *a)
 			 * rather than to whatever the panel held last; and at the lowest
 			 * rung, since a press in a pocket or in the dark is what wakes
 			 * it (2026-11-09). Unlocking puts the level back. */
-			if (dark) { plat_backlight_dim(true); plat_backlight(true); dark = false; }
+			if (dark) { plat_backlight_dim(true); plat_backlight(true, "mp4 lock wake"); dark = false; }
 		}
 		panel_was = panel;
 		SDL_Delay(video || awake ? 8 : 30);
@@ -608,7 +608,7 @@ void mp4_locked(app *a)
 	mp4c_video_show(false);
 	npl_still(false);
 	plat_backlight_dim(false);
-	plat_backlight(true);
+	plat_backlight(true, "mp4 unlock");
 	fprintf(stderr, "mp4: unlocked\n");
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);

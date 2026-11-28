@@ -286,7 +286,7 @@ static bool lock_run(app *a, bool game)
 		/* Auto Off as on MP4's lock: no button, so the lock is not in its way */
 		if (idle_due(a)) {
 			plat_backlight_dim(false);
-			plat_backlight(true);
+			plat_backlight(true, "shelf lock auto off");
 			idle = true;
 			if (!game) power_off(a);
 			break;
@@ -298,7 +298,7 @@ static bool lock_run(app *a, bool game)
 		awake = mp4lock_awake(&l);
 		if (!awake) {
 			/* Dark: nothing drawn */
-			if (!dark) { plat_backlight(false); dark = true; }
+			if (!dark) { plat_backlight(false, "shelf lock dark"); dark = true; }
 			panel_was = false;
 			osd_due = UINT32_MAX;
 			SDL_Delay(30);
@@ -317,13 +317,13 @@ static bool lock_run(app *a, bool game)
 			plat_present();
 			drawn_k = (int)(mp4lock_progress(&l) * 100);
 			/* Lit after the frame, at the lowest rung, as MP4's lock */
-			if (dark) { plat_backlight_dim(true); plat_backlight(true); dark = false; }
+			if (dark) { plat_backlight_dim(true); plat_backlight(true, "shelf lock wake"); dark = false; }
 		}
 		panel_was = lit;
 		SDL_Delay(8);
 	}
 	plat_backlight_dim(false);
-	plat_backlight(true);
+	plat_backlight(true, "shelf unlock");
 	fprintf(stderr, "lock: unlocked\n");
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);

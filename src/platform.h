@@ -496,8 +496,10 @@ int  plat_brightness_raw(int level);
  * MP4's pocket lock. Off is the display engine's own switch, not a black
  * frame: measured 2026-09-30, it takes a book playing from about 470 mA to
  * 300, where a dark picture would leave the light burning. On comes back at
- * the level it had. Nothing on the host. */
-void plat_backlight(bool on);
+ * the level it had. `why` names the caller for a device's log ("mp4 lock
+ * dark", "charger wake"); a device may say nothing of it. Nothing on the
+ * host. */
+void plat_backlight(bool on, const char *why);
 /* The light at the backlight's floor for now - the ladder's lowest rung up
  * to 1.0.5, and a rung under the floor (the Pixel 2's two gamma-table rungs)
  * stays as it is - or back at the level it has (2026-11-09: "wake up in the

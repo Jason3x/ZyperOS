@@ -8867,7 +8867,7 @@ int main(int argc, char *argv[])
 			                         on_charger(), mp4c_playing())) {
 			case CHARGE_GO_DARK:
 				saver_stop(&a, "the screen went dark on the cable");
-				snap_off(); plat_backlight(false); continue;
+				snap_off(); plat_backlight(false, "charger dark"); continue;
 			case CHARGE_DARK:
 				/* Dark on the cable, and still moving files behind it */
 				/* Developer Mode on a release image holds its link and its
@@ -8883,7 +8883,7 @@ int main(int argc, char *argv[])
 				else SDL_Delay(100);
 				continue;
 			case CHARGE_WAKE:
-				plat_backlight(true);
+				plat_backlight(true, "charger wake");
 				plat_input_flush();
 				memset(&a.in, 0, sizeof a.in);
 				redraw_now();
@@ -9052,7 +9052,7 @@ int main(int argc, char *argv[])
 	/* A launcher stopped while the shelf sat still leaves nothing slow
 	 * behind for whatever runs next, and nothing dark. */
 	ram_idle_set(false);
-	if (dark.dark) plat_backlight(true);
+	if (dark.dark) plat_backlight(true, "launcher stop");
 	/* A File Transfer behind the shelf ends with the launcher */
 	xs_end();
 
