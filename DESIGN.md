@@ -1009,7 +1009,7 @@ the full ones. The stills are the 128-pixel ones drawn larger, nearest, as
 Gallery's are; nothing more is decoded. The band: the system's whole name in
 **game-title** (Favorites in the language that is on), A's **Open games** at
 its right, its count under it in **support**; the foot at 720: MENU and
-START, the place, SELECT. **Up** and **Down** move a row, to the system
+START, the place, SELECT (below). **Up** and **Down** move a row, to the system
 nearest the place where the column started, so Down then Up comes back to the
 same system (Down from the last column over a short row lands on its last
 system), stopping at the top and the foot with the edge sound; **Left** and
@@ -1031,6 +1031,12 @@ places between: nothing is decoded for it.
 
 MENU remains at the left footer with START after it, the position in the
 middle, and A at the right. SELECT still opens the player without another footer caption.
+On Spotlight and Grid the foot's **SELECT MP4** stands at the right only
+while MP4 has something to play, as on the empty home (11.19): with nothing
+in Music/, Audiobooks/ or Videos/ SELECT plays **deny** and opens nothing,
+and a foot names no key that does nothing. *(2026-11-28: a Pixel 2 card
+with its Music folder misplaced showed "SELECT MP4" on the 1.1.1-rc.3
+home while SELECT did nothing; check-home-mp4hint.)*
 **L1**/**R1** jump three systems, coming round past either end as a step
 does, the row moving all three in the press's direction in **move** and
 **out**; on a games shelf they jump a screenful. **Up**/**Down** on the home
