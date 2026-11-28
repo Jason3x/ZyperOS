@@ -8140,6 +8140,9 @@ int main(int argc, char *argv[])
 		/* Developer Mode's file for plastron's S40usbgadget, the same way */
 		if (!shot_path) usblink_sync(db_dev(), P_USERDATA);
 		if (!shot_path) usblink_release_dev(devmode_unlocked(db_dev()));
+		/* A port that is a host by default a host again, whatever a launcher
+		 * before this one (a crash) left held for a computer (usblink.h) */
+		if (!shot_path) usblink_port_start();
 	}
 	/* Local time is the card's chosen zone, in this process, from here on,
 	 * and Diatom's with each game (resident.c's RUN). The system itself stays

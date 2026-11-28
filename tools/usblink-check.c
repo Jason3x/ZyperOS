@@ -55,6 +55,9 @@ usb_peer plat_usb_peer(void) { return g_policy->peer ? usbport_peer() : g_port; 
  * written, before the link was asked for */
 static char g_request[300];
 static bool g_held_at_bind, g_request_at_bind;
+/* At each unbind: whether the hold's request was still there (the link off
+ * first, then the hold let go) */
+static bool g_request_at_unbind;
 
 /* The controller's say on the link: -1 cannot tell (the Brick), 0, 1 */
 static int g_configured = -1;
@@ -69,7 +72,10 @@ bool plat_usb_link(int op)
 		g_held_at_bind = usbport_held();
 		g_request_at_bind = access(g_request, F_OK) == 0;
 	}
-	if (op == 0) g_bound = false;
+	if (op == 0) {
+		if (g_bound) g_request_at_unbind = access(g_request, F_OK) == 0;
+		g_bound = false;
+	}
 	return g_bound;
 }
 
@@ -263,13 +269,22 @@ int main(void)
 
 	printf("  a port that is a host by default (usbport.h):\n");
 	{
-		char bus[320], line[32];
+		char bus[320], line[32], roles[340], sw[350], role[360];
 		FILE *rf;
 
 		snprintf(bus, sizeof bus, "%s/bus", dir);
 		mkdir(bus, 0700);
 		snprintf(g_request, sizeof g_request, "%s/device", dir);
-		usbport_set_dirs(dir, bus);
+		/* the role switch, as usbrole leaves it once it takes the hold
+		 * (check-usbhold walks the wait for it) */
+		snprintf(roles, sizeof roles, "%s/usb_role", dir);
+		snprintf(sw, sizeof sw, "%s/sw", roles);
+		snprintf(role, sizeof role, "%s/role", sw);
+		mkdir(roles, 0700);
+		mkdir(sw, 0700);
+		rf = fopen(role, "w");
+		if (rf) { fputs("device\n", rf); fclose(rf); }
+		usbport_set_dirs(dir, bus, roles, NULL);
 		g_policy = &k_host;
 		g_bound = false;
 		/* Developer Mode on, a computer's cable in: nothing holds the port,
@@ -295,13 +310,21 @@ int main(void)
 		/* while held, the computer is the port's own peer: no question */
 		CHECK(plat_usb_peer() == USB_PEER_COMPUTER, "a held port did not read its computer");
 		CHECK(!step(), "a held port's computer was asked about");
-		/* File Transfer closes: let go, the request gone, the link left
-		 * bound (usbrole ends the device role once the computer's session
-		 * does) */
+		/* File Transfer closes: the link off first, then the hold let go,
+		 * Developer Mode on or not (its link lives only while held) */
 		usblink_after_transfer(db_dev());
 		CHECK(!usbport_held() && access(g_request, F_OK) != 0, "File Transfer's close did not let go");
-		CHECK(g_bound, "the link unbound at the close, ending the computer's session with its cable in");
+		CHECK(!g_bound, "the link stayed bound after File Transfer closed");
+		CHECK(g_request_at_unbind, "the hold went before the link did");
 		CHECK(plat_usb_peer() == USB_PEER_UNKNOWN, "a let-go host port still read a peer");
+		CHECK(!step() && !g_bound, "Developer Mode bound the link again after File Transfer closed");
+		/* the next launcher's start: a hold and a link a crash left, dropped */
+		rf = fopen(g_request, "w");
+		if (rf) { fputs("1\n", rf); fclose(rf); }
+		g_bound = true;
+		usblink_port_start();
+		CHECK(access(g_request, F_OK) != 0 && !g_bound && !usbport_held(),
+		      "the launcher's start left the last one's hold or link");
 		/* the bus's devices: free with only a root hub, not with a device */
 		snprintf(line, sizeof line, "usb1");
 		{
@@ -317,10 +340,16 @@ int main(void)
 			snprintf(p, sizeof p, "%s/1-0:1.0", bus); rmdir(p);
 		}
 		rmdir(bus);
-		/* the default port: holding does nothing, as before */
+		unlink(role); rmdir(sw); rmdir(roles);
+		/* the default port: holding does nothing, as before, and its start
+		 * touches nothing */
 		g_policy = &k_default;
 		usbport_hold(true);
 		CHECK(!usbport_held() && access(g_request, F_OK) != 0, "the default port was held");
+		g_bound = true;
+		usblink_port_start();
+		CHECK(g_bound, "the default port's start let its link go");
+		g_bound = false;
 	}
 
 	db_shutdown();
@@ -341,6 +370,6 @@ int main(void)
 	printf("usblink: a computer is asked about once per plug and a charger never; every choice ends "
 	       "with its screen or its cable; Developer Mode keeps the link, by default only on a "
 	       "development image, and its file says so for the next boot; a port that is a host by "
-	       "default is never asked about, held before File Transfer binds and let go at its close\n");
+	       "default is never asked about, held before File Transfer binds, its link off and then let go at its close, and dropped at the next launcher's start\n");
 	return 0;
 }
