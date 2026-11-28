@@ -38,9 +38,10 @@
 /* ---- the OTG port (src/usbport.h) ----------------------------------------
  *
  * A USB host by default, as ArkOS, dArkOSRE-R36 and ArkOS4Clone have it: a
- * Wi-Fi adapter (the R36S has no Wi-Fi of its own), a pad or a drive works
- * on a plain USB-C to USB-A adapter with no question and no setting, and it
- * charges from its DC port. Its board agrees: the OTG port's CC lines say
+ * Wi-Fi adapter (the R36S has no Wi-Fi of its own) works on a plain USB-C
+ * to USB-A adapter with no question and no setting (USB pads and drives
+ * would need USB HID and usb-storage, which its kernel, the Pixel 2's,
+ * leaves out), and it charges from its DC port. Its board agrees: the OTG port's CC lines say
  * "source" (test.2 fed a Mac that took the sink side) and nothing reads an ID
  * pin. plastron's usbrole holds it a host (board/r36s's etc/default/usbrole,
  * ROLE=host) and makes it a computer's device only while File Transfer over

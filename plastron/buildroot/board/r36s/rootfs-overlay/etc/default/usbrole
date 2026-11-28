@@ -1,7 +1,8 @@
 # The R36S's OTG port a USB host for good (package/usbrole), as ArkOS,
 # dArkOSRE-R36 and ArkOS4Clone have it: a USB Wi-Fi adapter (the R36S has no
-# Wi-Fi of its own), a pad or a drive works on a plain USB-C to USB-A adapter
-# with no question and no setting. It charges from its DC port, and nothing
+# Wi-Fi of its own) works on a plain USB-C to USB-A adapter with no question
+# and no setting (pads and drives would need USB HID and usb-storage, which
+# its kernel, the Pixel 2's, leaves out). It charges from its DC port, and nothing
 # can tell a computer on this port while it is a host: its PHY's otg-port
 # (ID pin, B-valid) is disabled in ROCKNIX's tree and in the stock trees,
 # and its CC lines say "source" (test.2, 2026-11-27, fed a Mac that took

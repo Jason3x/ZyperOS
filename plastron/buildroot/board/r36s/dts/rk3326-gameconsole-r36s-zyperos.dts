@@ -51,7 +51,7 @@
 /*
  * The OTG port a USB host from the controller's probe, its 5 V (the RK817's
  * otg_switch, the controller's vbus-supply) on, as ArkOS has it: a Wi-Fi
- * adapter, a pad or a drive works from the boot on. rk3326.dtsi's default
+ * adapter works from the boot on. rk3326.dtsi's default
  * too; said here because the R36S's port is a host by design
  * (etc/default/usbrole, ROLE=host) and a device only while File Transfer
  * holds it (the launcher's src/usbport.h).
