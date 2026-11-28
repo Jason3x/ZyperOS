@@ -109,7 +109,7 @@ typedef struct {
 	tour     t;
 	bool     touring;
 	uint32_t now;
-	int      locks_seen;
+	int      locks_seen, shots_seen;
 	/* What the answer saw: each key with the button it came from */
 	tour_key saw[32];
 	in_button saw_b[32];
@@ -213,6 +213,13 @@ static void poll_end(rig *r)
 				glyph_fail(r, "the lock's chord answered with %s or %s not lit", "MENU",
 				           in_info_of(tour_menu_key(1))->name);
 			tour_press(&r->t, TK_LOCK, r->now);
+		}
+		/* The screenshot's chord, as the launcher hands it on
+		 * (mk_tour_shots): Settings' press, nothing in any other step */
+		if (g_shots != r->shots_seen) {
+			r->shots_seen = g_shots;
+			saw(r, TK_SHOT, IN_MENU);
+			tour_press(&r->t, TK_SHOT, r->now);
 		}
 		if (r->st.pressed[IN_POWER] && tour_takes_power(&r->t)) {
 			saw(r, TK_POWER, IN_POWER);
@@ -720,7 +727,7 @@ static void tutorial(const device_profile *p)
 		tour_on(&r, (tour_step)s);
 		chord(&r, IN_L1);
 		snprintf(what, sizeof what, "%s+L1", menu);
-		answered(&r, (tour_step)s, what, X_QUIET, "", NULL);
+		answered(&r, (tour_step)s, what, s == TOUR_MENU ? X_DONE : X_QUIET, "", NULL);
 		ck(g_shots == 1, "%s: %s in %s takes the screenshot", p->id, what, tour_step_info((tour_step)s)->title);
 		if (fn) {
 			rig_init(&r, p);

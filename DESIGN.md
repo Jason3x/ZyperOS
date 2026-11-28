@@ -1973,7 +1973,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 | Go Back | B | the game shrinks back to its card | B |
 | See the Details | X | the card turns into the details, the info screen in small: the game's name over a rule, Synopsis in focus, Year, and Favorite Off with Y's glyph | X |
 | Keep a Favorite | Y | in those details Favorite turns from Off to On, the row's own Y pressing with the glyph; the line says Y does it in the details | Y |
-| Settings | MENU | a menu panel opens over the shelf; "MENU+L1 takes a screenshot." under the line | MENU, which opens nothing here |
+| Settings | MENU | a menu panel opens over the shelf; "MENU+L1 takes a screenshot." under the line | MENU, which opens nothing here; or the screenshot's chord, MENU+L1, whose shot is taken as on any screen |
 | Leave a Game | MENU, a comma and X (11.9's "one after the other"), MENU and X lit on the handheld | the stand-in game plays, MENU opens the in-game menu over it (its last row Quit, X's glyph at its right), X closes it as the game goes back into its card; "It picks up there next time." under the line | MENU, then X: MENU opens the menu on the stage (accept), puts the reward's check in small on the MENU glyph's top-left corner, and holds the menu for X, which lands the lesson and puts the same check on the X glyph's top-left corner, both glyphs checked through the reward; MENU or B closes it again (back), and so does 3 s with no X, the lesson starting over at MENU; X first is "That's X. Press MENU first." |
 | Lock the Screen | MENU, a plus and L2 (the lock's button as Hotkeys has it), both lit on the handheld | the shelf goes dark at the chord and the lock's panel shows in small (the padlock, its bar), then the shelf comes back; "On every screen, in a game too." under the line | the chord, which the tutorial takes in place of the lock: the stage goes dark with the lock's panel and stays so for the next lesson; the handheld is never locked. MENU alone is "Hold MENU, then press L2.", L2 alone "That's L2. Hold MENU too." |
 | Unlock the Screen | SELECT, a plus and START, both lit on the handheld | on the stage the lock left, SELECT and START held fill the panel's bar and the shelf comes back; the line is "Hold SELECT and START 2 s to unlock." (Hold to Unlock's seconds, "0.5" or "0,5" as the language writes) | SELECT and START held together for Hold to Unlock's time, the bar filling as they are held and emptying when one is let go; START skips nothing in this step, and "START: Skip" is not drawn |
@@ -2003,6 +2003,14 @@ closes after 3 s with no X. And a lesson takes its own button and no other:
 Music, whose line asks for SELECT, had taken L2 and R2 too (from the Smart
 Pro kit's notes), and a shoulder there read as a right answer;
 `check-tour` presses every key in every lesson.)*
+
+*(2026-11-28, the Brick test of 1.1.1-rc.3: MENU+L1 in Settings took the
+screenshot and the tutorial stayed on Settings. A chord leaves no MENU press
+of its own, on every handheld, so the step that asks for MENU never heard it.
+Now the screenshot, taken while the tutorial runs, is counted for it
+(`mk_tour_shots`) and is Settings' press as MENU alone is; in any other step
+it is nothing, never a wrong press. `check-tour-chords` presses both chords
+through the tutorial on every handheld in desk mode.)*
 
 *(2026-11-28, the R36S test of 1.1.1-test.3: Move Around took UP, DOWN, L1
 and R1 as moves, where its little shelf goes left and right; LEFT and RIGHT

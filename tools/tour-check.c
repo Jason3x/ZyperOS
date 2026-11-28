@@ -560,7 +560,7 @@ static void keys(void)
 	static const char *const names[TK_KEYS] = {
 		"Up", "Down", "Left", "Right", "A", "B", "X", "Y", "L1", "R1", "L2", "R2",
 		"START", "SELECT", "MENU", "volume", "brightness", "POWER", "L3", "R3",
-		"the right stick", "lock" };
+		"the right stick", "lock", "screenshot" };
 	size_t i;
 	int k;
 
@@ -691,13 +691,16 @@ static void every_key(void)
 					break;
 				case TOUR_QUIT:   break;       /* MENU opens, below */
 				case TOUR_LOCK:   lands = key == TK_LOCK; break;
+				/* MENU, or MENU pressed for the screenshot its note names */
+				case TOUR_MENU:   lands = key == TK_MENU || key == TK_SHOT; break;
 				case TOUR_UNLOCK: quiet = key == TK_SELECT || key == TK_START; break;
 				default:          lands = key == RIGHT[st]; break;
 				}
 				if (key == TK_START && st != TOUR_UNLOCK) quiet = true;
 				if ((key == TK_VOL && st != TOUR_VOL && st != TOUR_BRIGHT) ||
 				    (key == TK_BRIGHT && st != TOUR_BRIGHT) ||
-				    (key == TK_POWER && st != TOUR_POWER) || (key == TK_LOCK && st != TOUR_LOCK))
+				    (key == TK_POWER && st != TOUR_POWER) || (key == TK_LOCK && st != TOUR_LOCK) ||
+				    (key == TK_SHOT && st != TOUR_MENU))
 					quiet = true;
 				want = lands ? DS_SOUND_REWARD
 				     : key == TK_START && st != TOUR_UNLOCK ? DS_SOUND_BACK
@@ -1031,6 +1034,20 @@ static void menu_jobs(void)
 	tour_pose(&t, TOUR_MENU, T0, 2000, -1, DEV(true));
 	ck(tour_press(&t, TK_LOCK, T0) == TOUR_QUIET && !t.wrong && !t.done,
 	   "the chord in another step is nothing, not a wrong press");
+	/* The screenshot's chord is MENU pressed too: Settings' press, whose
+	 * note names it (the Brick test of 1.1.1-rc.3: the shot was taken and
+	 * Settings went on waiting), and nothing anywhere else */
+	ck(tour_press(&t, TK_SHOT, T0) == DS_SOUND_REWARD && t.done && !t.wrong,
+	   "the screenshot's chord in Settings is MENU pressed: the reward");
+	tour_pose(&t, TOUR_MENU, T0, 249, -1, DEV(true));
+	ck(tour_press(&t, TK_SHOT, T0) == TOUR_QUIET && !t.done,
+	   "and deaf in Settings' first quarter second, as MENU is");
+	tour_pose(&t, TOUR_LOCK, T0, 2000, -1, DEV(true));
+	ck(tour_press(&t, TK_SHOT, T0) == TOUR_QUIET && !t.wrong && !t.done,
+	   "the screenshot's chord in Lock the Screen is nothing, not a wrong press");
+	tour_pose(&t, TOUR_QUIT, T0, 2000, -1, DEV(true));
+	ck(tour_press(&t, TK_SHOT, T0) == TOUR_QUIET && !t.wrong && !t.moves,
+	   "nor MENU for Leave a Game");
 	tour_pose(&t, TOUR_LOCK, T0, 500 + TOUR_LOCK_KEY_AT + 80, -1, DEV(true));
 	ck(tour_part_press(&t, TP_MENU, T0) > 0.5f && tour_part_press(&t, TP_L2, T0) > 0.5f,
 	   "its loop holds MENU over L2");
