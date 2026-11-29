@@ -29,7 +29,9 @@ const device_profile device_profile_brick = {
 		.aspect_w = 4, .aspect_h = 3,
 		.still = false,
 	},
-	.chords = { .bright = DEV_BRIGHT_KEYS },
+	/* Home is MENU+START held a second, as on the Pixel 2: zyhome runs in
+	 * its payload (src/device/brick_build.c) */
+	.chords = { .bright = DEV_BRIGHT_KEYS, .home_chord = true },
 	.input = BRICK_INPUT,
 	.buttons = brick_buttons,
 	.n_buttons = (int)(sizeof brick_buttons / sizeof brick_buttons[0]),
