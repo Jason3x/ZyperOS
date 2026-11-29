@@ -64,13 +64,16 @@ endef
 # frames.bin (the Pixel's) and frames-brick.bin are ZyperOS's boot animation,
 # encoded for each panel on the Mac by scripts/make-splash-frames.py; kept
 # here so the build never decodes video. first-start.bin too (its
-# --first-start), from ZyperOS's res/boot/first-start.
+# --first-start), from ZyperOS's res/boot/first-start. And cardcheck.sh,
+# which each device's datapart sources around the card's check, so the boot
+# screen can show how far it is.
 define SPLASH_INSTALL_TARGET_CMDS
 	$(INSTALL) -D -m 0755 $(@D)/splash $(TARGET_DIR)/usr/bin/splash
 	$(INSTALL) -D -m 0644 $(SPLASH_PKGDIR)/$(SPLASH_FRAMES) $(TARGET_DIR)/usr/share/splash/frames.bin
 	$(SPLASH_INSTALL_FIRST_START)
 	$(INSTALL) -d $(TARGET_DIR)/usr/share/splash/slow
 	$(INSTALL) -m 0644 $(SPLASH_PKGDIR)/slow/$(SPLASH_SLOW)/*.bin $(TARGET_DIR)/usr/share/splash/slow/
+	$(INSTALL) -m 0644 $(SPLASH_PKGDIR)/cardcheck.sh $(TARGET_DIR)/usr/share/splash/cardcheck.sh
 endef
 
 # Both devices' inittabs start it through this, as their first line

@@ -1959,6 +1959,12 @@ check-rootswitch:
 check-datapart:
 	@sh tools/datapart-check.sh
 
+# The card's check as the boot screen is told of it (the splash's
+# cardcheck.sh, which each datapart sources): the measure, the splash's
+# line, the total kept on the boot partition for the same card only
+check-cardcheck:
+	@sh tools/cardcheck-check.sh
+
 # The Brick's start checking its closed files against its image's lists: a
 # card without them all can't start ZyperOS, and the splash says so
 check-brick-closed:
