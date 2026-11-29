@@ -1508,6 +1508,8 @@ bool plat_cable_link(char *addr, size_t n)
 	return true;
 }
 
+const char *plat_cable_addr(void) { return CABLE_ADDR; }
+
 /* What is on the port, from the PHY's extcon (phy-rockchip-inno-usb2): its
  * charger detection marks a computer's port SDP or CDP and a wall charger
  * DCP, with or without the gadget bound, and USB-HOST is the ID pin of a host
@@ -2060,6 +2062,8 @@ void plat_brightness_set(int level)
  * in: plastron loads its driver then (usbrole), and wlan0 is the sign. Asked
  * as menus are built, and one access() is all it costs. No Bluetooth. */
 bool plat_has_wifi(void)      { return access("/sys/class/net/wlan0", F_OK) == 0; }
+/* The adapter's wlan0 stays as the supplicant goes: nothing to power */
+bool plat_wifi_radio(bool on) { return !on || plat_has_wifi(); }
 /* Bluetooth, the GPU's shaders, one speaker, brightness on FUNCTION with a
  * volume key (key_event), the side lights and Player 2: its profile's
  * (src/device/pixel2_profile.c). */

@@ -91,8 +91,9 @@ static void pixel2(void)
 	   p->chords.lr2_taps && p->chords.home_chord && p->chords.battery_chord,
 	   "pixel2: brightness on MENU+VOL, MENU on release, L2/R2 taps, Home, battery");
 	ck(p->model == &td_model_pixel2 && !p->model_borrowed && !p->bluetooth && p->gpu_shaders && p->gpu_frames &&
-	   p->speaker_mono && p->player2 && p->usb_shared_port && p->wifi == DEV_WIFI_ADAPTER,
-	   "pixel2: its own model, no Bluetooth, GPU shaders and frames, one speaker, Player 2, a shared port, adapter Wi-Fi");
+	   p->speaker_mono && p->player2 && p->link_wifi && p->usb_shared_port && p->wifi == DEV_WIFI_ADAPTER,
+	   "pixel2: its own model, no Bluetooth, GPU shaders and frames, one speaker, Player 2, the Link Cable, a shared "
+	   "port, adapter Wi-Fi");
 	ck(menu && !strcmp(menu->label, "MENU") && menu->cap == DEV_CAP_ROUND && menu->icon == DEV_ICON_DOTS,
 	   "pixel2: MENU is the round key with three dots");
 	ck(!dev_button_of(p, IN_BRIGHTUP) && !dev_button_of(p, IN_BRIGHTDN),
@@ -118,8 +119,9 @@ static void brick(void)
 	   !p->chords.lr2_taps && !p->chords.home_chord && !p->chords.battery_chord,
 	   "brick: brightness on its own keys, no chords of the Pixel 2's");
 	ck(p->model == &td_model_brick && !p->model_borrowed && p->bluetooth && p->gpu_shaders && p->gpu_frames &&
-	   !p->speaker_mono && !p->player2 && !p->usb_shared_port && p->wifi == DEV_WIFI_BUILTIN,
-	   "brick: its own model, Bluetooth, GPU shaders and frames (from 1.1.0), two speakers, no Player 2, built-in Wi-Fi");
+	   !p->speaker_mono && p->player2 && !p->link_wifi && !p->usb_shared_port && p->wifi == DEV_WIFI_BUILTIN,
+	   "brick: its own model, Bluetooth, GPU shaders and frames (from 1.1.0), two speakers, Player 2 "
+	   "(1.1.1), no Link Cable yet, built-in Wi-Fi");
 	ck(p->screen_colors, "brick: Screen Colors, on its display's own gamma table");
 	ck(p->mute_switch, "brick: its side mute switch");
 	{
@@ -249,6 +251,7 @@ static void answers(void)
 		ck(plat_has_bluetooth() == p->bluetooth && plat_gpu_shaders() == p->gpu_shaders &&
 		   plat_gpu_frames() == p->gpu_frames &&
 		   plat_speaker_mono() == p->speaker_mono && plat_player2() == p->player2 &&
+		   plat_link_wifi() == p->link_wifi &&
 		   plat_has_mute_switch() == p->mute_switch &&
 		   plat_brightness_on_volume() == (p->chords.bright == DEV_BRIGHT_MENU_VOL) &&
 		   plat_battery_lights() == p->chords.battery_chord, what);
@@ -446,8 +449,8 @@ static void builds(void)
 	ck(px->helpers == (DEV_HELPER_PORTKEYS | DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_P2D |
 	                   DEV_HELPER_PORTS | DEV_HELPER_P8FX),
 	   "pixel2: portkeys, zyhome, System Update, Player 2, ports, your PICO-8's shader library");
-	ck(br->helpers == (DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA),
-	   "brick: System Update, btplayer and Bluetooth sound");
+	ck(br->helpers == (DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA | DEV_HELPER_P2D),
+	   "brick: System Update, btplayer, Bluetooth sound and Player 2");
 	ck(!strcmp(px->backend, "pixel2") && !strcmp(br->backend, "brick"), "pixel2 and brick: each its own platform layer");
 
 	/* The Smart Pro: the Brick's chip, platform layer, Diatom port and card
