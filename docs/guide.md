@@ -1278,7 +1278,7 @@ In a game, the in-game menu's **Display** tab has a **Screen Colors** row too: A
 
 ### Battery care
 
-A battery too low to start says so and charges first; a charger plugged in while the Pixel 2 is off shows the charge and the time to full (hold POWER to start); **Getting hot** warns before the handheld slows down to cool, over a game or a port; and **MENU > Charge Limit** stops charging at 80, 85 or 90% to keep the battery young, and holds it within 2 points of the limit on the cable (78 to 80% at 80%). Need it all for a trip? **Y** on the charging screen charges to 100% this time; the limit is back when the cable comes out.
+A battery too low to start says so and charges first; a charger plugged in while the Pixel 2 is off shows the charge and the time to full (hold POWER to start); **Getting hot** warns before the handheld slows down to cool, over a game or a port; and **MENU > Charge Limit** stops charging at 80, 85 or 90% to keep the battery young, and holds it within 2 points of the limit on the cable (78 to 80% at 80%), on the Pixel 2 and the Brick. Need it all for a trip? **Y** on the charging screen charges to 100% this time; the limit is back when the cable comes out.
 
 ### Clocks per system
 

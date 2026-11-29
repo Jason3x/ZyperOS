@@ -29,6 +29,7 @@
 #endif
 
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
 #ifdef __linux__
@@ -2035,20 +2036,55 @@ static int read_avg_or_now(const char *avg, const char *now)
 }
 #endif
 
-/* No charge limit on the Brick's charger, but the fake gauge has one, for a
- * host shot of MENU > Charge Limit */
+/* MENU > Charge Limit: plastron's AXP2202 driver's end threshold, where it
+ * holds the battery, and its start threshold, CHARGE_LIMIT_GAP under it,
+ * where it charges again, as on the Pixel 2: 80% holds between 78 and 80%.
+ * The driver (kernel patch 0047) holds it by keeping the USB input to
+ * 100 mA, under what the Brick draws, and never turns the charger off, so a
+ * cable pulled at the limit changes nothing; it puts the start 2 under the
+ * end itself, and the launcher writes it too, as on the Pixel 2. plastron's
+ * `make charge-limit-check` holds the two numbers equal. A system without
+ * the patch has no such file, and the page is not offered. Or the fake
+ * gauge's file, for a host shot. */
+#define CHARGE_LIMIT      AXP_BATTERY "/charge_control_end_threshold"
+#define CHARGE_START      AXP_BATTERY "/charge_control_start_threshold"
+#define CHARGE_LIMIT_GAP  2
+#define CHARGE_LIMIT_FAKE "/tmp/zyperos_fake_charge_limit"
+
 bool plat_charge_limit_supported(void)
 {
-	return access("/tmp/zyperos_fake_charge", F_OK) == 0;
+	return access(CHARGE_LIMIT, W_OK) == 0 || access("/tmp/zyperos_fake_charge", F_OK) == 0;
+}
+
+/* A number into a sysfs file that is there already, whole in one write */
+static void write_sysfs(const char *path, const char *v)
+{
+	int fd = open(path, O_WRONLY | O_CLOEXEC);
+	size_t n = strlen(v);
+
+	if (fd < 0) return;
+	if (write(fd, v, n) != (ssize_t)n)
+		fprintf(stderr, "charge limit: %s: %s\n", path, strerror(errno));
+	close(fd);
 }
 
 void plat_charge_limit_set(int pct)
 {
+	char v[8];
 	FILE *f;
 
-	if (access("/tmp/zyperos_fake_charge", F_OK) != 0) return;
-	if ((f = fopen("/tmp/zyperos_fake_charge_limit", "w"))) {
-		fprintf(f, "%d\n", pct);
+	if (pct < 50 || pct > 100) pct = 100;
+	snprintf(v, sizeof v, "%d\n", pct);
+	if (access(CHARGE_LIMIT, W_OK) == 0) {
+		write_sysfs(CHARGE_LIMIT, v);
+		/* After the end: the driver checks the start against it, and
+		 * writing the end moves the start too. 100 is no limit. */
+		if (pct < 100) {
+			snprintf(v, sizeof v, "%d\n", pct - CHARGE_LIMIT_GAP);
+			write_sysfs(CHARGE_START, v);
+		}
+	} else if (access("/tmp/zyperos_fake_charge", F_OK) == 0 && (f = fopen(CHARGE_LIMIT_FAKE, "w"))) {
+		fputs(v, f);
 		fclose(f);
 	}
 }
@@ -2092,9 +2128,10 @@ bool plat_charge_read(ch_reading *r)
 		r->full_mah = v > 0 ? v / 1000 : -1;
 		r->online = read_int(AXP_USB_ONLINE) == 1;
 		if (file_head(AXP_BATTERY "/status", st, sizeof st) > 0) r->full = !strncmp(st, "Full", 4);
-		/* Never held: the Brick has no charge limit, so a "Not charging"
-		 * on the cable is not one holding it */
-		r->held = false;
+		/* Held at the charge limit: the driver says "Not charging" with
+		 * the cable in only then (kernel patch 0047); a system without
+		 * the patch has no limit, and no file to say one is set */
+		r->held = r->online && !strncmp(st, "Not charging", 12) && access(CHARGE_LIMIT, F_OK) == 0;
 		/* Not told: the port's BC1.2 answer is "dedicated charger" for a
 		 * computer's USB-A port too (kernel patch 0029), so the screen
 		 * says "charger" */
