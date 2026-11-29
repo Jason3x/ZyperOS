@@ -441,10 +441,10 @@ EXTRA = {
     # of the step's title, line and note in every language (the note yields
     # where the answer's bubble would meet it), the longest names chosen
     "tour-welcome-wrong": ("demo", "PS1", ["--tour", "welcome", "3000", "--tour-wrong", "b", "420"]),
-    "tour-move-wrong": ("demo", "PS1", ["--tour", "move", "3000", "--tour-wrong", "the right stick", "420"]),
+    "tour-move-wrong": ("demo", "PS1", ["--tour", "move", "3000", "--tour-wrong", "Left on the right stick", "420"]),
     "tour-a-wrong": ("demo", "PS1", ["--tour", "a", "3000", "--tour-wrong", "b", "420"]),
     "tour-b-wrong": ("demo", "PS1", ["--tour", "b", "3000", "--tour-wrong", "a", "420"]),
-    "tour-x-wrong": ("demo", "PS1", ["--tour", "x", "3000", "--tour-wrong", "the right stick", "420"]),
+    "tour-x-wrong": ("demo", "PS1", ["--tour", "x", "3000", "--tour-wrong", "Left on the right stick", "420"]),
     "tour-y-wrong": ("demo", "PS1", ["--tour", "y", "3000", "--tour-wrong", "a", "420"]),
     "tour-menu-wrong": ("demo", "PS1", ["--tour", "menu", "3000", "--tour-wrong", "a", "420"]),
     "tour-select-wrong": ("demo", "PS1", ["--tour", "select", "3000", "--tour-wrong", "l2", "420"]),

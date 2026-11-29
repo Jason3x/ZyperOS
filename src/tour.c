@@ -331,7 +331,8 @@ static const str_id KEY_WORDS[TK_KEYS] = {
 	[TK_UP] = S_TOUR_KEY_UP, [TK_DOWN] = S_TOUR_KEY_DOWN,
 	[TK_LEFT] = S_TOUR_KEY_LEFT, [TK_RIGHT] = S_TOUR_KEY_RIGHT,
 	[TK_VOL] = S_TOUR_KEY_VOLUME, [TK_BRIGHT] = S_TOUR_KEY_BRIGHTNESS,
-	[TK_RSTICK] = S_TOUR_KEY_RIGHT_STICK,
+	[TK_RS_LEFT] = S_TOUR_KEY_RIGHT_STICK_LEFT, [TK_RS_RIGHT] = S_TOUR_KEY_RIGHT_STICK_RIGHT,
+	[TK_RS_UP] = S_TOUR_KEY_RIGHT_STICK_UP, [TK_RS_DOWN] = S_TOUR_KEY_RIGHT_STICK_DOWN,
 };
 
 /* In English whatever is on, for the command line (--tour-wrong) */
@@ -390,10 +391,10 @@ tour_key tour_key_of(in_button b)
 	case IN_R2:       return TK_R2;
 	case IN_L3:       return TK_L3;
 	case IN_R3:       return TK_R3;
-	case IN_RS_LEFT:
-	case IN_RS_RIGHT:
-	case IN_RS_UP:
-	case IN_RS_DOWN:  return TK_RSTICK;
+	case IN_RS_LEFT:  return TK_RS_LEFT;
+	case IN_RS_RIGHT: return TK_RS_RIGHT;
+	case IN_RS_UP:    return TK_RS_UP;
+	case IN_RS_DOWN:  return TK_RS_DOWN;
 	case IN_COUNT:
 	case IN_NONE:     break;
 	}

@@ -423,7 +423,7 @@ static void moves(void)
 	 * (the R36S test of 1.1.1-test.3): UP, DOWN and the rest are wrong
 	 * presses, and move nothing */
 	{
-		static const tour_key no[] = { TK_UP, TK_DOWN, TK_RSTICK, TK_A, TK_L3 };
+		static const tour_key no[] = { TK_UP, TK_DOWN, TK_RS_LEFT, TK_RS_DOWN, TK_A, TK_L3 };
 		size_t i;
 
 		for (i = 0; i < sizeof no / sizeof no[0]; i++) {
@@ -554,13 +554,14 @@ static void keys(void)
 		{ IN_BRIGHTUP, TK_BRIGHT }, { IN_BRIGHTDN, TK_BRIGHT }, { IN_POWER, TK_POWER },
 		{ IN_L2, TK_L2 }, { IN_R2, TK_R2 },
 		{ IN_L3, TK_L3 }, { IN_R3, TK_R3 },
-		{ IN_RS_LEFT, TK_RSTICK }, { IN_RS_RIGHT, TK_RSTICK }, { IN_RS_UP, TK_RSTICK },
-		{ IN_RS_DOWN, TK_RSTICK },
+		{ IN_RS_LEFT, TK_RS_LEFT }, { IN_RS_RIGHT, TK_RS_RIGHT }, { IN_RS_UP, TK_RS_UP },
+		{ IN_RS_DOWN, TK_RS_DOWN },
 	};
 	static const char *const names[TK_KEYS] = {
 		"Up", "Down", "Left", "Right", "A", "B", "X", "Y", "L1", "R1", "L2", "R2",
 		"START", "SELECT", "MENU", "volume", "brightness", "POWER", "L3", "R3",
-		"the right stick", "lock", "screenshot" };
+		"Left on the right stick", "Right on the right stick", "Up on the right stick",
+		"Down on the right stick", "lock", "screenshot" };
 	size_t i;
 	int k;
 

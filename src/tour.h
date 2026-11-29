@@ -117,11 +117,13 @@ typedef enum {
 	TK_VOL, TK_BRIGHT, TK_POWER,
 	/* The sticks' clicks, a wrong press in every step (the R36S's) */
 	TK_L3, TK_R3,
-	/* The right stick pushed, any way (IN_RS_*: the R36S's, the Smart
-	 * Pro's): a wrong press in every step, Move Around's too, as no screen
-	 * moves with it, and Zyper names it. The left stick is the d-pad's
-	 * four. */
-	TK_RSTICK,
+	/* The right stick pushed, a direction each, in IN_RS_*'s order (the
+	 * R36S's, the Smart Pro's): a wrong press in every step, Move Around's
+	 * too, as no screen moves with it, and Zyper names it with its way, as
+	 * the left stick's are named, which are the d-pad's four (the R36S test
+	 * of 1.1.1-r36s-test.5: the left stick said Left or Up, the right one
+	 * only "the right stick"). */
+	TK_RS_LEFT, TK_RS_RIGHT, TK_RS_UP, TK_RS_DOWN,
 	/* The lock's chord (MENU and its button, src/menukeys.h), which the
 	 * tutorial takes in place of the launcher's lock (mk_tour): the lock
 	 * lesson's press, and nothing in any other step. The lesson locks a
@@ -139,7 +141,7 @@ typedef enum {
 /* What a launcher button is to the tutorial: the d-pad's four, the faces,
  * the shoulders (L1/R1 and L2/R2, a wrong press in every step but L1/R1's jump in Move Around), START, SELECT, MENU,
  * both volume keys as TK_VOL, both brightness keys as TK_BRIGHT, POWER,
- * the sticks' clicks and the right stick's four as TK_RSTICK. Every button
+ * the sticks' clicks and the right stick's four as TK_RS_*. Every button
  * is one (tools/inmodel-check.c); TK_KEYS for IN_NONE or anything out of
  * range. */
 tour_key tour_key_of(in_button b);

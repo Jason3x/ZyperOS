@@ -1943,7 +1943,8 @@ Now:
   walks every one of its codes, both sticks, MENU's chords and both capture
   screens through the engine, and every tutorial lesson with every code,
   stick direction and chord: exactly the right ones pass, every wrong one is
-  answered with the button's own name (FN on the R36S, "the right stick"),
+  answered with the button's own name (FN on the R36S, "Left on the right
+  stick" as the left stick's is "Left"),
   and the glyph lit for a press is the button the answer saw.
 
 The R36S's right stick (ABS_RX, ABS_RY) is read now: a wrong press in every
