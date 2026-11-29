@@ -130,12 +130,16 @@ int coreopts_ui_rows(coreopts_ui *ui, menu_row *rows, int max)
 		codef *o = &ui->defs.opt[i];
 		int v, k;
 
-		rows[n] = (menu_row){ o->desc[0] ? o->desc : o->key, ui->cur[i], true };
-		ui->sound[n] = MENU_SND_RING;
-		for (k = 0; k < o->nvals && k < CODEFS_VALUES_MAX; k++)
-			ui->labels[i][k] = o->vals[k];
 		v = codef_value_index(o, ui->cur[i]);
 		if (v < 0) v = 0;
+		/* The core's words for the value where it has some (FBNeo's
+		 * "AES Japan (Japanese)", not AES_JAP); what is kept and sent
+		 * stays the value */
+		rows[n] = (menu_row){ o->desc[0] ? o->desc : o->key,
+		                      o->nvals ? codef_label(o, v) : ui->cur[i], true };
+		ui->sound[n] = MENU_SND_RING;
+		for (k = 0; k < o->nvals && k < CODEFS_VALUES_MAX; k++)
+			ui->labels[i][k] = codef_label(o, k);
 		ui->choice[n] = (menu_choice){
 			.n = (unsigned char)(o->nvals > 255 ? 255 : o->nvals),
 			.cur = (unsigned char)v,

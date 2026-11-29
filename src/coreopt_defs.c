@@ -15,6 +15,7 @@ void codef_clear(codef *o)
 {
 	if (!o) return;
 	free(o->blob);
+	free(o->lblob);
 	memset(o, 0, sizeof *o);
 }
 
@@ -138,9 +139,57 @@ void codef_set_values(codef *o, const char *pipe)
 	o->nvals = n;
 }
 
+void codef_set_labels(codef *o, const char *pipe)
+{
+	const char *p;
+	char *dst;
+	int n;
+	size_t need = 0;
+
+	if (!o) return;
+	free(o->lblob);
+	o->lblob = NULL;
+	memset(o->labels, 0, sizeof o->labels);
+	if (!pipe || !pipe[0] || o->nvals <= 0) return;
+
+	/* As codef_set_values, but an empty field keeps its place: the labels
+	 * go with the values by position, and an empty one is the value's */
+	for (p = pipe, n = 0; n < o->nvals; n++) {
+		size_t i = 0;
+
+		while (p[i] && p[i] != '|') i++;
+		need += (i < CODEFS_VAL_MAX ? i : CODEFS_VAL_MAX - 1) + 1;
+		p += i;
+		if (*p != '|') break;
+		p++;
+	}
+	o->lblob = malloc(need);
+	if (!o->lblob) return;
+	dst = o->lblob;
+	for (p = pipe, n = 0; n < o->nvals; n++) {
+		size_t i = 0, copy;
+
+		while (p[i] && p[i] != '|') i++;
+		copy = i < CODEFS_VAL_MAX ? i : CODEFS_VAL_MAX - 1;
+		memcpy(dst, p, copy);
+		dst[copy] = '\0';
+		if (copy > 0) o->labels[n] = dst;
+		dst += copy + 1;
+		p += i;
+		if (*p != '|') break;
+		p++;
+	}
+}
+
+const char *codef_label(const codef *o, int i)
+{
+	if (!o || i < 0 || i >= o->nvals || !o->vals[i]) return "";
+	return o->labels[i] ? o->labels[i] : o->vals[i];
+}
+
 bool codef_parse_line(const char *line, codef *o)
 {
-	char vals[CODEFS_PIPE_MAX];
+	char vals[CODEFS_PIPE_MAX], labels[CODEFS_LABELS_MAX];
 
 	if (!line || !o) return false;
 	if (strncmp(line, "OPTION\t", 7) != 0) return false;
@@ -152,6 +201,8 @@ bool codef_parse_line(const char *line, codef *o)
 	copy_field(o->desc, sizeof o->desc, line, "desc");
 	copy_field(vals, sizeof vals, line, "values");
 	codef_set_values(o, vals);
+	copy_field(labels, sizeof labels, line, "labels");
+	codef_set_labels(o, labels);
 	return true;
 }
 
@@ -204,6 +255,15 @@ bool codefs_save_file(const codefs *in, const char *path)
 		}
 		fputs("\tdesc=", f);
 		put_field(f, o->desc);
+		for (k = 0; k < o->nvals; k++)
+			if (o->labels[k]) break;
+		if (k < o->nvals) {
+			fputs("\tlabels=", f);
+			for (k = 0; k < o->nvals; k++) {
+				if (k) fputc('|', f);
+				put_field(f, o->labels[k] ? o->labels[k] : "");
+			}
+		}
 		fputc('\n', f);
 	}
 	if (ferror(f)) {

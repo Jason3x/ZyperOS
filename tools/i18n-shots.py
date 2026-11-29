@@ -926,11 +926,13 @@ SHOT_SETTINGS["screen-colors-look-custom"] = dict(SHOT_SETTINGS["screen-colors-c
 EXTRA.setdefault("system-menu-timing-exact", ("demo", "GBA", ["--screen", "games", "--menu", "Timing"]))
 SHOT_SETTINGS["system-menu-timing-exact"] = {"pace.GBA": "exact"}
 # Core Settings (DESIGN.md 11.65): the page with a cache of OPTION lines, and
-# empty when the core has never been launched (No options.)
+# empty when the core has never been launched (No options.). The palette is
+# on a value the core gives words for (labels=), which the row shows.
 _COREOPTS_CACHE = (
     "userdata/coreopt-defs/fceumm.txt",
-    "OPTION\tkey=fceumm_palette\tvalue=default\tdefault=default\t"
-    "values=default|asqrealc|nintendo-vc\tdesc=Color Palette\n"
+    "OPTION\tkey=fceumm_palette\tvalue=asqrealc\tdefault=default\t"
+    "values=default|asqrealc|nintendo-vc\tdesc=Color Palette\t"
+    "labels=Default|AspiringSquire's Real|Nintendo Virtual Console\n"
     "OPTION\tkey=fceumm_nospritelimit\tvalue=disabled\tdefault=disabled\t"
     "values=disabled|enabled\tdesc=No Sprite Limit\n"
 )

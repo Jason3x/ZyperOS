@@ -199,9 +199,78 @@ static void cache_roundtrip(void)
 	ck(!out[0], "a core starting with . leaves the path empty");
 }
 
+/* labels=, the core's words for its values: FBNeo's Neo Geo mode as Diatom
+ * sends it for fbneo v1.0.0.03 GITda14132 (src/burner/libretro/
+ * retro_common.cpp, var_fbneo_neogeo_mode), shown by its words and kept by
+ * its values */
+static void labels(void)
+{
+	char path[] = "/tmp/zyperos-coreopt-labelsXXXXXX";
+	codefs a = {0}, b = {0};
+	codef o;
+	int fd;
+
+	printf("labels:\n");
+	memset(&o, 0, sizeof o);
+	ck(codef_parse_line(
+	       "OPTION\tkey=fbneo-neogeo-mode\tvalue=DIPSWITCH\tdefault=DIPSWITCH\t"
+	       "values=DIPSWITCH|MVS_EUR|MVS_USA|MVS_JAP|AES_EUR|AES_JAP|UNIBIOS\t"
+	       "desc=Neo-Geo mode\tlabels=Use bios set in BIOS dipswitch|"
+	       "MVS Europe/Asia (English)|MVS USA (English - Censored)|MVS Japan (Japanese)|"
+	       "AES Europe/Asia (English)|AES Japan (Japanese)|UNIBIOS", &o),
+	   "FBNeo's Neo Geo mode parses");
+	ck(o.nvals == 7 && !strcmp(o.vals[5], "AES_JAP") &&
+	   !strcmp(codef_label(&o, 5), "AES Japan (Japanese)") &&
+	   !strcmp(codef_label(&o, 0), "Use bios set in BIOS dipswitch") &&
+	   !strcmp(codef_label(&o, 6), "UNIBIOS"),
+	   "each value with its label, in order");
+	ck(!strcmp(codef_label(&o, 7), "") && !strcmp(codef_label(&o, -1), ""),
+	   "no label past the values");
+	codef_clear(&o);
+
+	ck(codef_parse_line("OPTION\tkey=k\tvalue=a\tdefault=a\tvalues=a|b|c\tdesc=K", &o) &&
+	   !strcmp(codef_label(&o, 1), "b") && !o.lblob,
+	   "no labels=: each value is its own label");
+	codef_clear(&o);
+	ck(codef_parse_line("OPTION\tkey=k\tvalue=a\tdefault=a\tvalues=a|b|c\tdesc=K\tlabels=A||C",
+	                    &o) &&
+	   !strcmp(codef_label(&o, 0), "A") && !strcmp(codef_label(&o, 1), "b") &&
+	   !strcmp(codef_label(&o, 2), "C"),
+	   "an empty label keeps its place and shows the value");
+	codef_clear(&o);
+	ck(codef_parse_line("OPTION\tkey=k\tvalue=a\tdefault=a\tvalues=a|b|c\tdesc=K\tlabels=A|B",
+	                    &o) &&
+	   !strcmp(codef_label(&o, 1), "B") && !strcmp(codef_label(&o, 2), "c"),
+	   "a line cut short of labels: the rest show their values");
+	codef_clear(&o);
+	ck(codef_parse_line("OPTION\tkey=k\tvalue=a\tdefault=a\tvalues=a|b\tdesc=K\tlabels=A|B|X|Y",
+	                    &o) &&
+	   o.nvals == 2 && !strcmp(codef_label(&o, 1), "B"),
+	   "labels past the values are dropped");
+	codef_clear(&o);
+
+	fd = mkstemp(path);
+	ck(fd >= 0, "a temp cache file");
+	if (fd < 0) return;
+	close(fd);
+	snprintf(a.opt[0].key, sizeof a.opt[0].key, "fbneo-neogeo-mode");
+	snprintf(a.opt[0].deflt, sizeof a.opt[0].deflt, "DIPSWITCH");
+	codef_set_values(&a.opt[0], "DIPSWITCH|AES_EUR|UNIBIOS");
+	codef_set_labels(&a.opt[0], "Use bios set in BIOS dipswitch|AES Europe/Asia (English)|");
+	a.n = 1;
+	ck(codefs_save_file(&a, path) && codefs_load_file(&b, path) && b.n == 1 &&
+	   !strcmp(codef_label(&b.opt[0], 1), "AES Europe/Asia (English)") &&
+	   !strcmp(codef_label(&b.opt[0], 2), "UNIBIOS"),
+	   "labels survive the cache");
+	unlink(path);
+	codefs_clear(&a);
+	codefs_clear(&b);
+}
+
 int main(void)
 {
 	parse_and_key();
+	labels();
 	seed_and_cycle();
 	whitelist();
 	cache_roundtrip();

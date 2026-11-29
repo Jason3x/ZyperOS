@@ -17,6 +17,8 @@
 #define CODEFS_DESC_MAX  160
 #define CODEFS_VALUES_MAX 64
 #define CODEFS_PIPE_MAX  512
+/* Diatom's lines are at most 1022 characters, so labels= is under that */
+#define CODEFS_LABELS_MAX 1024
 
 typedef struct {
 	char key[CODEFS_KEY_MAX];
@@ -28,6 +30,12 @@ typedef struct {
 	char *blob;
 	const char *vals[CODEFS_VALUES_MAX];
 	int  nvals;
+	/* The core's words for each value, as labels= brings them ("MVS
+	 * Europe/Asia (English)" for FBNeo's MVS_EUR), in one heap string of
+	 * their own; labels[i] is NULL where none came, and the value is shown
+	 * then. codef_label says which to show. */
+	char *lblob;
+	const char *labels[CODEFS_VALUES_MAX];
 } codef;
 
 typedef struct {
@@ -35,7 +43,7 @@ typedef struct {
 	int   n;
 } codefs;
 
-/* Free `o->blob` and zero the rest. */
+/* Free `o->blob` and `o->lblob` and zero the rest. */
 void codef_clear(codef *o);
 
 /* Free every option's blob and set `n` to 0. */
@@ -47,6 +55,14 @@ bool codef_parse_line(const char *line, codef *o);
 
 /* Split `pipe` ("a|b|c") into a heap blob and `o->vals` / `o->nvals`. */
 void codef_set_values(codef *o, const char *pipe);
+
+/* Split `pipe` ("MVS Europe/Asia (English)|AES Japan (Japanese)") into
+ * `o->labels`, one a value in the values' order. Call after the values. */
+void codef_set_labels(codef *o, const char *pipe);
+
+/* What the page shows for value `i`: the core's label, else the value
+ * itself. "" for an `i` that is not a value. */
+const char *codef_label(const codef *o, int i);
 
 /* Read a cache file of OPTION lines into `out` (cleared first). */
 bool codefs_load_file(codefs *out, const char *path);

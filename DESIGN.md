@@ -8163,6 +8163,30 @@ A opens the list when there are more than two, as every option row does
 longer stacks nearly a megabyte. Host shots: `--coreopts-page ROW`
 (tools/i18n-shots.py: `coreopts-page`, `coreopts-page-empty`).
 
+**The core's words for its values** *(1.1.1, for issue #507, LeroyGreen:
+"Is there currently a way in ZyperOS to change from MVS to AES mode?")*.
+A value shows as the label the core gives it, and the list shows the
+labels too; what is kept and sent is still the value. Diatom's `OPTION`
+line carries them as `labels=`, last on the line, pipe-joined in the
+values' order, and only when some value has a label that is not itself;
+a value with none, or past where a long line ran out, shows as itself.
+Without them FBNeo's **Neo-Geo mode** read `DIPSWITCH`, `MVS_EUR` and
+`AES_JAP`; with them it reads **Use bios set in BIOS dipswitch**, **MVS
+Europe/Asia (English)**, **MVS USA (English - Censored)**, **MVS Japan
+(Japanese)**, **AES Europe/Asia (English)**, **AES Japan (Japanese)** and
+**UNIBIOS**. The words are the core's, in English: ZyperOS has no
+translation of every core's options, and a word of its own for one core
+would leave the rest as they are.
+
+FBNeo (v1.0.0.03 da14132, `src/burner/libretro/retro_common.cpp`) offers
+`fbneo-neogeo-mode` only for a Neo Geo cartridge set whose BIOS dipswitch
+defaults to the first BIOS; a set that wants a BIOS of its own does not
+get the option. The mode takes effect when the game starts again (Reset,
+or the next start): FBNeo reads it at a reset. A mode whose BIOS file is
+not in `neogeo.zip` (AES Europe/Asia's `neo-epo.bin`, AES Japan's
+`neo-po.bin`, UNIBIOS's `uni-bios_*.rom`) plays on BIOS 0, MVS Asia/Europe
+ver. 6, and only the log says so ("No bios found for requested mode").
+
 ### 11.66 Cheats
 *(Asked for on the Discord after 1.0.6, and NextUI's top ten's second: "ok".
 The design and its mocks liked on 2026-11-18; my picks in the Library lab,
