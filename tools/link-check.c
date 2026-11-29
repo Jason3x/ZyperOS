@@ -111,7 +111,19 @@ static int  f_join_poll(char *addr, unsigned n)
 	return g_join;
 }
 static void f_join_end(void) { say("join end"); }
-static int  f_udp_open(const char *addr, int port) { say("udp %s %d", addr ? addr : "*", port); return g_sock_next; }
+/* The next g_udp_fails opens fail, as a bind to an address not on the
+ * machine yet does (the cable's gadget before its address) */
+static int  g_udp_fails;
+static int  f_udp_open(const char *addr, int port)
+{
+	if (g_udp_fails > 0) {
+		g_udp_fails--;
+		say("no udp %s %d", addr ? addr : "*", port);
+		return -1;
+	}
+	say("udp %s %d", addr ? addr : "*", port);
+	return g_sock_next;
+}
 static bool f_udp_send(int s, const char *addr, int port, const char *buf, unsigned len)
 {
 	(void)s;
@@ -654,6 +666,18 @@ static void cable(void)
 	CHECK(link_medium_of(false, true) == LINK_CABLE);
 	CHECK(link_medium_of(false, false) == LINK_NONE);
 
+	/* Which end of the cable this is: the port that wants to give power, or
+	 * gives it, joins; the one fed by the other's port hosts; a Pixel 2 that
+	 * waits for power sees nothing (2026-11-29: two Pixel 2s, one cable) */
+	CHECK(link_cable_side(true, false, false) == LINK_SIDE_GIVES);
+	CHECK(link_cable_side(false, true, false) == LINK_SIDE_GIVES);
+	CHECK(link_cable_side(true, true, true) == LINK_SIDE_GIVES);
+	CHECK(link_cable_side(false, false, true) == LINK_SIDE_TAKES);
+	CHECK(link_cable_side(false, false, false) == LINK_SIDE_NONE);
+	CHECK(link_cable_choice_ok(LINK_SIDE_GIVES, false) && !link_cable_choice_ok(LINK_SIDE_GIVES, true));
+	CHECK(link_cable_choice_ok(LINK_SIDE_TAKES, true) && !link_cable_choice_ok(LINK_SIDE_TAKES, false));
+	CHECK(!link_cable_choice_ok(LINK_SIDE_NONE, true) && !link_cable_choice_ok(LINK_SIDE_NONE, false));
+
 	/* Host */
 	link_stop();
 	reset_log();
@@ -682,6 +706,32 @@ static void cable(void)
 	link_stop();
 	CHECK(at("cable gadget off") >= 0 && logged("hotspot") == 0 && logged("join end") == 0);
 	CHECK(link_medium_now() == LINK_NONE);
+
+	/* Host on a gadget whose address comes after the bind (a release image
+	 * that never bound it since its start has no usb0 before): the beat's
+	 * socket tried again while it waits, and the hello heard once it is */
+	reset_log();
+	g_udp_fails = 3;
+	CHECK(link_host_cable("Tetris"));
+	CHECK(at("no udp 10.42.0.1 56399") >= 0);
+	CHECK(link_state_now() == LINK_HOST_WAITING && link_failure_now() == LINK_FAIL_NONE);
+	run(2000);
+	CHECK(logged("no udp 10.42.0.1 56399") == 3 && at("udp 10.42.0.1 56399") >= 0);
+	CHECK(logged("udp ") == 1);
+	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", "10.42.0.2");
+	run(100);
+	CHECK(link_state_now() == LINK_LINKED);
+	link_stop();
+	/* ...and the cable said to have failed when it never comes */
+	reset_log();
+	g_udp_fails = 1000;
+	CHECK(link_host_cable("Tetris"));
+	run(9000);
+	CHECK(link_state_now() == LINK_HOST_WAITING);
+	run(1500);
+	CHECK(link_failure_now() == LINK_FAIL_CABLE);
+	g_udp_fails = 0;
+	link_stop();
 
 	/* Join */
 	reset_log();
@@ -713,6 +763,42 @@ static void cable(void)
 	link_stop();
 	CHECK(at("cable port end") >= 0 && logged("cable gadget off") == 0);
 
+	/* Join first, as it must be on two Pixel 2s: no limit on the wait for
+	 * the other one's Host while the port gives power, and on the cable the
+	 * address can come before the Host (Developer Mode binds the gadget once
+	 * fed): hellos until the welcome, past the Wi-Fi's ten seconds */
+	g_cable_net = 0;
+	CHECK(link_join_cable("Tetris DX"));
+	run(60000);
+	CHECK(link_state_now() == LINK_JOIN_JOINING && link_failure_now() == LINK_FAIL_NONE);
+	g_cable_net = 1;
+	run(100);
+	CHECK(link_state_now() == LINK_JOIN_ASKING);
+	g_nout = 0;
+	run(30000);
+	CHECK(link_state_now() == LINK_JOIN_ASKING && g_nout >= 55);
+	CHECK(!strcmp(g_out_to, "10.42.0.1:56399") && !strncmp(g_out, "ZLINK1\thello\t", 13));
+	arrive(LINK_MSG_WELCOME, "Pixel 2 0C11", "Tetris", "10.42.0.1");
+	run(100);
+	CHECK(link_state_now() == LINK_LINKED);
+	link_stop();
+	/* The cable out (the port gives no power any more) ends either wait */
+	g_cable_net = 0;
+	link_join_cable("Tetris");
+	run(1000);
+	g_cable_net = -1;
+	run(100);
+	CHECK(link_failure_now() == LINK_FAIL_CABLE);
+	link_stop();
+	g_cable_net = 1;
+	link_join_cable("Tetris");
+	run(100);
+	CHECK(link_state_now() == LINK_JOIN_ASKING);
+	g_cable_net = -1;
+	run(100);
+	CHECK(link_failure_now() == LINK_FAIL_CABLE);
+	link_stop();
+
 	/* Failures: the port may not be the host (the other end gives power:
 	 * both chose Join), the gadget will not bind, no network on the cable */
 	g_cable_host_ok = false;
@@ -728,10 +814,8 @@ static void cable(void)
 	link_stop();
 	g_cable_up_ok = true;
 	g_cable_net = 0;
-	link_join_cable("Tetris");
-	run(30000);
-	CHECK(link_failure_now() == LINK_FAIL_CABLE);
-	link_stop();
+	/* (Over Wi-Fi the join keeps its limit and the host its ten seconds
+	 * to answer: join_failures) */
 	/* And the Wi-Fi's addresses again after the cable */
 	g_hs = HOTSPOT_UP;
 	reset_log();

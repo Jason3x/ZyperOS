@@ -1390,6 +1390,7 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 	return false;
 }
 bool plat_usb_iphone(void) { return false; }
+void plat_cable_join(bool on) { (void)on; }
 
 /* The controller lets go of the cable and takes it again, so the computer
  * sees the Brick plugged in afresh, when the link needs it (cablefresh.h):
@@ -1878,6 +1879,7 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 	return false;
 }
 bool plat_usb_iphone(void) { return false; }
+void plat_cable_join(bool on) { (void)on; }
 static void jack_forget(void) { }
 static void mute_forget(void) { muted = -1; }
 void plat_backlight(bool on, const char *why) { (void)on; (void)why; }

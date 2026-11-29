@@ -1735,11 +1735,20 @@ of the handheld's (Developer Mode's SSH over Wi-Fi among it) answers on its
 network.
 
 **With a USB-C cable instead:** take the Wi-Fi adapters out and join the two
-Pixel 2s with one USB-C to USB-C cable. The page then says the link goes over
-the cable, with no code. Choose **Host** on one first, then **Join** on the
-other: the one that joins gives the other power for as long as they are
-linked, so its battery goes down faster. The port stays powering the other
-until you pull the cable out.
+Pixel 2s with one USB-C to USB-C cable. The cable itself picks which one
+gives the power, each time it goes in, and that one joins first:
+
+1. Open MENU on both. On one, **Link Cable** shows `Off` and its page says
+   **Join here first**; on the other it says `Needs Wi-Fi`, since it sees
+   nothing on its port until it gets power.
+2. On the first one, choose **Join**. It gives the other one power for as
+   long as they are linked, so its battery goes down faster.
+3. On the other one, the row changes to `Off`: open **Link Cable** and choose
+   **Host**. The two link with no code.
+
+If both rows say `Needs Wi-Fi`, or the wrong choice only makes a sound, pull
+the cable out and put it back in. The port stays powering the other until
+you pull the cable out.
 
 The row says `Off`, `Waiting` (hosting, nobody yet), `Linked` or `Lost`.
 With no adapter in, it says `Needs Wi-Fi`. The two games run in step, so

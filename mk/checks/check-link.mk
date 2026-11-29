@@ -17,8 +17,11 @@ CHECKS += check-link
 #| but the host's ignored, then the client's options; once linked, nothing from a third address
 #| heard; a bye said as left; each failure (no hotspot, no scan, no join, no answer, busy, Diatom
 #| refusing); the game's end quiet; the beat's socket on 10.42.1.1 alone; the stop's bye twice with
-#| nothing to Diatom; the USB-C cable (the adapter's Wi-Fi before it, no code, no hotspot, the
-#| gadget and the beat on 10.42.0.1, the joiner's port the host and 10.42.0.2, the client's address
+#| nothing to Diatom; the USB-C cable (the adapter's Wi-Fi before it, which end gives the power and
+#| joins and which is fed and hosts, the other choice refused, no code, no hotspot, the gadget and
+#| the beat on 10.42.0.1, its socket tried again until the address comes and the cable failed after
+#| ten seconds without it, the joiner's port the host and 10.42.0.2, its wait for the host's Host
+#| with no limit and hellos past ten seconds until the cable comes out, the client's address
 #| 10.42.0.1, no hotspot to lose, each failure); and `src/linknet.c`'s socket on the loopback
 
 check-link: build-native/link-check
