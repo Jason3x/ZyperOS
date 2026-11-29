@@ -39,7 +39,7 @@ BACKLIGHT=/usr/lib/brick/backlight
 # lists them all):
 HAS_PORTS=1        # bash and the rest in its image (plastron's board/zyperos/ports.config)
 HAS_PORTMASTER=1   # its files in this payload (ZyperOS/portmaster, src/device/brick_build.c)
-HAS_PORTKEYS=0     # portkeys is built for the Pixel 2 only (plastron's zyperos.mk)
+HAS_PORTKEYS=1     # portkeys in this payload: its keys, POWER and MENU over a port (tools/pkdev_brick.c)
 HAS_PORT_STILL=0   # the Brick's splash (splash-fb.c) has no --still
 HAS_PORT_TURN=0    # its panel is not turned, and its SDL2 is pvrfb's, not kmsdrm's
 HAS_ZYHOME=0       # zyhome is built for the Pixel 2 only (plastron's zyperos.mk)
@@ -51,6 +51,7 @@ HAS_OFF_PENDING=0  # its power-off has no last step (lastoff) to start it for a 
 if [ "$DEVICE_ID" = smartpro ]; then
 	HAS_PORTS=0
 	HAS_PORTMASTER=0
+	HAS_PORTKEYS=0
 fi
 
 # Your PICO-8 (ZyperOS/pico8/PICO-8.sh): the panel PICO-8's window fills,

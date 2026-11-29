@@ -485,9 +485,9 @@ static void builds(void)
 	ck(px->helpers == (DEV_HELPER_PORTKEYS | DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_P2D |
 	                   DEV_HELPER_PORTS | DEV_HELPER_P8FX),
 	   "pixel2: portkeys, zyhome, System Update, Player 2, ports, your PICO-8's shader library");
-	ck(br->helpers == (DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA | DEV_HELPER_PORTS |
-	                   DEV_HELPER_P8FX),
-	   "brick: System Update, btplayer, Bluetooth sound, ports, your PICO-8's shader library");
+	ck(br->helpers == (DEV_HELPER_PORTKEYS | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA |
+	                   DEV_HELPER_PORTS | DEV_HELPER_P8FX),
+	   "brick: portkeys, System Update, btplayer, Bluetooth sound, ports, your PICO-8's shader library");
 	ck(!strcmp(px->backend, "pixel2") && !strcmp(br->backend, "brick"), "pixel2 and brick: each its own platform layer");
 
 	/* The Smart Pro: the Brick's chip, platform layer, Diatom port and card

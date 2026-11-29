@@ -8,7 +8,8 @@
  * Update's program, and what ports need of ZyperOS's, as the Pixel 2's does:
  * PortMaster's files, OpenBOR, your PICO-8's scripts and its Shader and
  * Border's library (plastron's board/zyperos/ports.config is the system's
- * part). */
+ * part), and portkeys, the volume and brightness keys, POWER and MENU over
+ * a port (tools/portkeys.c, its hardware tools/pkdev_brick.c). */
 #include "build.h"
 
 const dev_build device_build_brick = {
@@ -23,6 +24,6 @@ const dev_build device_build_brick = {
 	.part_root_a = 2,
 	.part_root_b = 4,
 	.part_games = 5,
-	.helpers = DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA | DEV_HELPER_PORTS |
-	           DEV_HELPER_P8FX,
+	.helpers = DEV_HELPER_PORTKEYS | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA |
+	           DEV_HELPER_PORTS | DEV_HELPER_P8FX,
 };
