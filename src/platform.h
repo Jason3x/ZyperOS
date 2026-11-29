@@ -602,6 +602,11 @@ bool plat_usb_audio_present(void);
  * browser opens (addr may be NULL); false on a device that moves files over
  * Wi-Fi. */
 bool plat_cable_link(char *addr, size_t n);
+/* The handheld's own address on that cable's network, a computer on it or
+ * not: what a server for the computer binds (NES Player 2's p2d). The Pixel
+ * 2's 10.42.0.1, the Brick's 10.55.0.2, as plastron's gadget scripts give
+ * usb0. */
+const char *plat_cable_addr(void);
 /* A fresh connection over that cable, as if it were plugged in again, when
  * the link needs one: the transfer screen asks as it opens, since a computer
  * can drop the link while the device goes on believing it is up. A link in
@@ -689,6 +694,14 @@ void plat_charge_limit_set(int pct);
  * is on. A radio that is off is the player's to turn on; a device without one
  * hides everything that needs it (src/sys_menu.h). */
 bool plat_has_wifi(void);
+/* The radio for the hotspot (src/hotspot.h), with no supplicant on it. On:
+ * wlan0 there and up for hostapd, the supplicant stopped already; true when
+ * it is. Off: the radio as Wi-Fi Off leaves it, after hostapd has gone. A
+ * USB adapter's wlan0 stays as the supplicant goes, so on the Pixel 2 on is
+ * only a look at wlan0 and off nothing; a chip whose driver Wi-Fi Off takes
+ * out (the Brick's) is powered on and off here. On blocks while the chip
+ * starts, a second or two. */
+bool plat_wifi_radio(bool on);
 /* plat_has_bluetooth, plat_gpu_shaders, plat_speaker_mono,
  * plat_brightness_on_volume, plat_battery_lights and plat_player2: facts
  * about the handheld, answered from its profile (src/device/profile.h). */

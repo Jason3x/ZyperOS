@@ -42,7 +42,7 @@ HAS_PORTMASTER=1   # its files in this payload (ZyperOS/portmaster, src/device/b
 HAS_PORTKEYS=0     # portkeys is built for the Pixel 2 only (plastron's zyperos.mk)
 HAS_PORT_STILL=0   # the Brick's splash (splash-fb.c) has no --still
 HAS_PORT_TURN=0    # its panel is not turned, and its SDL2 is pvrfb's, not kmsdrm's
-HAS_ZYHOME=0       # zyhome is built for the Pixel 2 only (plastron's zyperos.mk)
+HAS_ZYHOME=1       # MENU+START held: zyhome reads the Brick's from src/device/brick_input.h (none in the Smart Pro's payload)
 HAS_USBDRIVE=1     # Flash Drive: the image's usbdrive (plastron's package, the Brick's build)
 HAS_OFF_PENDING=0  # its power-off has no last step (lastoff) to start it for a charger
 # The Smart Pro runs the Brick's system, but not yet with the ports' part of

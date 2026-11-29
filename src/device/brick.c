@@ -23,6 +23,7 @@
 #include "thermal.h"
 #include "wdog.h"
 #include "keymap.h"
+#include "spawn.h"     /* plat_wifi_radio: the Wi-Fi script */
 #ifdef ZYPEROS_DESK
 #include "desk.h"
 #include "deskcable.h"
@@ -91,17 +92,15 @@ const char *P_FONT = "/mnt/SDCARD/ZyperOS/menu.ttf";
 
 SDL_Renderer *plat_renderer(void) { return ren; }
 
-/* The boot animation is plastron's splash, drawing into the framebuffer's
- * last page until ZyperOS draws. EGL's setup moves the screen to an empty page
- * before ZyperOS has drawn anything, which the splash puts back; so it is told
- * when the next move is ZyperOS's first frame, with a SIGUSR1, as on the
- * Pixel 2. By name, as nothing here knows its pid; none running (the splash
- * already gone) is nothing to tell. */
-static void signal_splash(int sig)
+/* `sig` to every process whose name is `name` ("splash", "gauge"): by name,
+ * as nothing here knows their pids; none running is nothing to tell */
+static void signal_named(const char *name, int sig)
 {
 	DIR *proc = opendir("/proc");
 	struct dirent *e;
+	char want[32];
 
+	snprintf(want, sizeof want, "%s\n", name);
 	while (proc && (e = readdir(proc))) {
 		char path[64], comm[32] = { 0 };
 		int fd;
@@ -109,12 +108,19 @@ static void signal_splash(int sig)
 		if (e->d_name[0] < '1' || e->d_name[0] > '9') continue;
 		snprintf(path, sizeof path, "/proc/%s/comm", e->d_name);
 		if ((fd = open(path, O_RDONLY | O_CLOEXEC)) < 0) continue;
-		if (read(fd, comm, sizeof comm - 1) > 0 && !strcmp(comm, "splash\n"))
+		if (read(fd, comm, sizeof comm - 1) > 0 && !strcmp(comm, want))
 			kill(atoi(e->d_name), sig);
 		close(fd);
 	}
 	if (proc) closedir(proc);
 }
+
+/* The boot animation is plastron's splash, drawing into the framebuffer's
+ * last page until ZyperOS draws. EGL's setup moves the screen to an empty page
+ * before ZyperOS has drawn anything, which the splash puts back; so it is told
+ * when the next move is ZyperOS's first frame, with a SIGUSR1, as on the
+ * Pixel 2. */
+static void signal_splash(int sig) { signal_named("splash", sig); }
 
 /* The screens' shader is on this frame already (plat_screen_finish) */
 static bool fx_done;
@@ -825,6 +831,17 @@ void plat_input_wait(unsigned ms)
 	poll(p, n, (int)ms);
 }
 
+/* L2 and R2 together flash the battery's level on the LEDs, where the
+ * profile says so (battery_chord: the Brick's, not the Smart Pro's); the
+ * engine says when, outside a game only, as on the Pixel 2. The LEDs are
+ * plastron's gauge's: SIGUSR1 asks it. */
+static void ask_gauge(void)
+{
+#ifndef ZYPEROS_DESK
+	signal_named("gauge", SIGUSR1);
+#endif
+}
+
 void plat_input_poll(in_state *st)
 {
 	wdog_feed();                    /* the loop came round (wdog.h) */
@@ -838,6 +855,7 @@ void plat_input_poll(in_state *st)
 	 * input owns the volume, so the launcher must not re-apply a level over
 	 * Diatom's while Diatom holds it. Diatom polls the same switch on its own
 	 * side for the same reason. */
+	plat_in_battery(ask_gauge);
 	plat_in_begin(st);
 	plat_audio_jack_poll();
 	/* And the mute switch, for the same reason and on the same frame. */
@@ -1245,6 +1263,16 @@ bool plat_cable_link(char *addr, size_t n)
 	return true;
 }
 
+const char *plat_cable_addr(void)
+{
+#ifdef ZYPEROS_DESK
+	static char desk[32];
+
+	if (deskcable_on() && deskcable_link(desk, sizeof desk)) return desk;
+#endif
+	return CABLE_ADDR;
+}
+
 /* The cable as on the Pixel 2 (src/usblink.h): charging only until asked.
  * plastron's usbgadget script makes the network gadget at boot and binds it
  * only in Developer Mode (a development image's); ZyperOS asks once a plug
@@ -1390,6 +1418,7 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 	return false;
 }
 bool plat_usb_iphone(void) { return false; }
+void plat_cable_join(bool on) { (void)on; }
 
 /* The controller lets go of the cable and takes it again, so the computer
  * sees the Brick plugged in afresh, when the link needs it (cablefresh.h):
@@ -1833,6 +1862,17 @@ bool plat_cable_link(char *addr, size_t n)
 	(void)addr; (void)n;
 	return false;
 }
+/* The Brick's address on its cable (the device's CABLE_ADDR), or desk
+ * mode's stand-in for it */
+const char *plat_cable_addr(void)
+{
+#ifdef ZYPEROS_DESK
+	static char desk[32];
+
+	if (deskcable_on() && deskcable_link(desk, sizeof desk)) return desk;
+#endif
+	return "10.55.0.2";
+}
 void plat_cable_reconnect(void)
 {
 #ifdef ZYPEROS_DESK
@@ -1878,6 +1918,7 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 	return false;
 }
 bool plat_usb_iphone(void) { return false; }
+void plat_cable_join(bool on) { (void)on; }
 static void jack_forget(void) { }
 static void mute_forget(void) { muted = -1; }
 void plat_backlight(bool on, const char *why) { (void)on; (void)why; }
@@ -1931,12 +1972,23 @@ int plat_brightness_raw(int level) { return level >= 0 && level <= BRIGHT_MAX ? 
 int plat_brightness_raw(int level) { (void)level; return -1; }
 #endif
 
+/* A press of a level key: the bar on the screen, and the level on the LEDs
+ * (MENU > Side Lights' Volume and Brightness), at an end of the scale too */
+static void say_level(bool volume, int val, int max)
+{
+	char line[48];
+
+	side_lights_level_line(line, sizeof line, volume, val, max);
+	plat_side_lights_say(line);
+}
+
 void plat_volume_nudge(int delta)
 {
 	if (mixer_fd < 0) return;
 	apply_volume(clampi((cur_vol < 0 ? 0 : cur_vol) + delta, 0, VOL_MAX));
 	levels_save();
 	plat_osd_show(2, cur_vol, VOL_MAX);
+	say_level(true, cur_vol, VOL_MAX);
 }
 
 void plat_brightness_nudge(int delta)
@@ -1945,6 +1997,7 @@ void plat_brightness_nudge(int delta)
 	apply_brightness(clampi(cur_bright + delta, 0, BRIGHT_MAX));
 	levels_save();
 	plat_osd_show(1, cur_bright, BRIGHT_MAX);
+	say_level(false, cur_bright, BRIGHT_MAX);
 }
 
 void plat_volume_set_pct(int pct)
@@ -1967,13 +2020,80 @@ void plat_brightness_set(int level)
  * wlan0 goes with it, so here no wlan0 is only the radio off - and MENU >
  * Wi-Fi, where the player turns it on, shows only where there is Wi-Fi. */
 bool plat_has_wifi(void)      { return true; }
-/* Bluetooth, CPU shaders (Off and Sharp-Shimmerless, port/brick.c), two
- * speakers, F1 and F2 for brightness, no battery lights and no Player 2:
- * its profile's (src/device/brick_profile.c), or on the host desktop's. */
 
+/* The hotspot's radio: with the supplicant stopped (wifi_down) the chip is
+ * off and wlan0 gone, so on is plastron's init.d/wpa_supplicant radio, the
+ * chip's modules and wlan0 up with no supplicant, and off its stop, the
+ * chip off again. Off after every hotspot, also when Wi-Fi comes back after
+ * it: the chip starts again from its firmware in station mode, as at a
+ * Wi-Fi On, never as hostapd left it. On the host, no chip. */
+#define WIFI_SCRIPT "/etc/init.d/wpa_supplicant"
+bool plat_wifi_radio(bool on)
+{
+#if defined(__linux__) && !defined(ZYPEROS_DESK)
+	char *argv[] = { (char *)WIFI_SCRIPT, (char *)(on ? "radio" : "stop"), NULL };
+	char out[256] = "";
+	int rc = spawn_capture(argv, out, sizeof out, 20);
+
+	if (!on) return true;
+	if (rc != 0 || access("/sys/class/net/wlan0", F_OK) != 0) {
+		fprintf(stderr, "wifi: the radio did not come on for the hotspot (%d)%s%s\n", rc,
+		        out[0] ? ": " : "", out);
+		return false;
+	}
+	fprintf(stderr, "wifi: the radio on for the hotspot, no supplicant\n");
+	return true;
+#else
+	return !on;
+#endif
+}
+/* Bluetooth, the GPU's shaders, two speakers, F1 and F2 for brightness, the
+ * battery on its LEDs (the Brick's, not the Smart Pro's), and Player 2: its
+ * profile's (src/device/brick_profile.c), or on the host desktop's. */
+
+/* MENU > Side Lights, on the Brick's LEDs: one line on the card, in the file
+ * plastron's gauge reads at its start and again on SIGHUP (its board's
+ * /etc/default/gauge names it; the line's words, src/sidelights.h), as on
+ * the Pixel 2. Replaced whole (src/atomic.h), so the gauge never reads half
+ * a line; a missing file is every part but Battery Level. On a Smart Pro no
+ * gauge drives anything and the page is not offered (its profile has no
+ * battery_chord), so the file is never written there. The host keeps the
+ * stubs: it has no gauge, and its shots no card. */
+#ifndef ZYPEROS_DESK
+#define SIDE_LIGHTS_FILE "/mnt/SDCARD/.userdata/" ZYPEROS_DEVICE_ID "/side-lights"
+
+side_lights plat_side_lights(void)
+{
+	char text[128] = "";
+	int fd = open(SIDE_LIGHTS_FILE, O_RDONLY | O_CLOEXEC);
+	ssize_t n;
+
+	if (fd < 0) return LIGHTS_DEFAULT;
+	n = read(fd, text, sizeof text - 1);
+	close(fd);
+	text[n > 0 ? n : 0] = '\0';
+	return side_lights_parse(text);
+}
+
+void plat_side_lights_set(side_lights on)
+{
+	char line[96];
+	FILE *f = atomic_open(SIDE_LIGHTS_FILE, 0644);
+
+	if (!f) return;
+	side_lights_line(on, line, sizeof line);
+	fprintf(f, "%s\n", line);
+	if (atomic_commit(f, SIDE_LIGHTS_FILE)) signal_named("gauge", SIGHUP);
+}
+
+/* The gauge's FIFO, which it makes at its start (src/sidelights.h); nothing
+ * when no gauge is there to read it */
+void plat_side_lights_say(const char *line) { side_lights_say_to(SIDE_LIGHTS_FIFO, line); }
+#else
 side_lights plat_side_lights(void) { return LIGHTS_DEFAULT; }
 void plat_side_lights_set(side_lights on) { (void)on; }
 void plat_side_lights_say(const char *line) { (void)line; }
+#endif
 
 /* The A133's DRAM clock is its kernel's, with nothing here to lower. */
 void plat_ram_idle(bool idle) { (void)idle; }

@@ -40,6 +40,11 @@ static void whole(const device_profile *p)
 	snprintf(what, sizeof what, "%s: About thanks who made its kernel, and for which handheld", p->id);
 	ck(p->kernel.by && *p->kernel.by && p->kernel.of && *p->kernel.of &&
 	   strlen(p->kernel.of) < 24, what);
+	/* The model as another handheld names it (the Link Cable's names):
+	 * within src/link.h's LINK_MODEL_MAX (14) and printable, or the link
+	 * names it ZyperOS */
+	snprintf(what, sizeof what, "%s: a short name for the other handheld, 14 bytes at most", p->id);
+	ck(p->short_name && *p->short_name && strlen(p->short_name) <= 14 && !strchr(p->short_name, '\t'), what);
 	/* The picture is 4:3 everywhere; a 16:9 panel shows it scaled to its
 	 * height, bars at each side (src/device/brick.c) */
 	snprintf(what, sizeof what, "%s: a 4:3 screen, or a 16:9 one with side bars", p->id);
@@ -91,8 +96,11 @@ static void pixel2(void)
 	   p->chords.lr2_taps && p->chords.home_chord && p->chords.battery_chord,
 	   "pixel2: brightness on MENU+VOL, MENU on release, L2/R2 taps, Home, battery");
 	ck(p->model == &td_model_pixel2 && !p->model_borrowed && !p->bluetooth && p->gpu_shaders && p->gpu_frames &&
-	   p->speaker_mono && p->player2 && p->usb_shared_port && p->wifi == DEV_WIFI_ADAPTER,
-	   "pixel2: its own model, no Bluetooth, GPU shaders and frames, one speaker, Player 2, a shared port, adapter Wi-Fi");
+	   p->speaker_mono && p->player2 && p->link_wifi && p->link_cable && p->usb_shared_port &&
+	   p->wifi == DEV_WIFI_ADAPTER,
+	   "pixel2: its own model, no Bluetooth, GPU shaders and frames, one speaker, Player 2, the Link Cable on "
+	   "Wi-Fi and the USB cable, a shared port, adapter Wi-Fi");
+	ck(!strcmp(p->short_name, "Pixel 2"), "pixel2: a Pixel 2 to the other handheld (\"Pixel 2 7F2A\")");
 	ck(menu && !strcmp(menu->label, "MENU") && menu->cap == DEV_CAP_ROUND && menu->icon == DEV_ICON_DOTS,
 	   "pixel2: MENU is the round key with three dots");
 	ck(!dev_button_of(p, IN_BRIGHTUP) && !dev_button_of(p, IN_BRIGHTDN),
@@ -115,11 +123,14 @@ static void brick(void)
 	ck(near(p->screen.active_w_mm, 65.0f) && near(p->screen.active_h_mm, 48.8f),
 	   "brick: 65.0 x 48.8 mm of glass");
 	ck(p->chords.bright == DEV_BRIGHT_KEYS && !p->chords.menu_on_release &&
-	   !p->chords.lr2_taps && !p->chords.home_chord && !p->chords.battery_chord,
-	   "brick: brightness on its own keys, no chords of the Pixel 2's");
+	   p->chords.lr2_taps && p->chords.home_chord && p->chords.battery_chord,
+	   "brick: brightness on its own keys, Home, and L2+R2 the battery on its LEDs (plastron's gauge)");
 	ck(p->model == &td_model_brick && !p->model_borrowed && p->bluetooth && p->gpu_shaders && p->gpu_frames &&
-	   !p->speaker_mono && !p->player2 && !p->usb_shared_port && p->wifi == DEV_WIFI_BUILTIN,
-	   "brick: its own model, Bluetooth, GPU shaders and frames (from 1.1.0), two speakers, no Player 2, built-in Wi-Fi");
+	   !p->speaker_mono && p->player2 && p->link_wifi && !p->link_cable && !p->usb_shared_port &&
+	   p->wifi == DEV_WIFI_BUILTIN,
+	   "brick: its own model, Bluetooth, GPU shaders and frames (from 1.1.0), two speakers, Player 2 and "
+	   "the Link Cable over Wi-Fi (1.1.1), not on the USB cable, built-in Wi-Fi");
+	ck(!strcmp(p->short_name, "Brick"), "brick: a Brick to the other handheld (\"Brick 0C11\")");
 	ck(p->screen_colors, "brick: Screen Colors, on its display's own gamma table");
 	ck(p->mute_switch, "brick: its side mute switch");
 	{
@@ -225,7 +236,16 @@ static void desktop(void)
 
 	ck(!strcmp(p->id, "desktop") && !strcmp(p->userdata, "brick"),
 	   "desktop: its id, and the Brick's folder the host has always used");
-	ck(!memcmp(&p->chords, &b->chords, sizeof p->chords), "desktop: the Brick's chords");
+	{
+		/* The Brick's chords but its LEDs': a host has no gauge, so its
+		 * L2 and R2 stay plain keys and MENU has no Side Lights */
+		dev_chords c = b->chords;
+
+		c.lr2_taps = false;
+		c.battery_chord = false;
+		ck(!memcmp(&p->chords, &c, sizeof p->chords) && !p->chords.lr2_taps && !p->chords.battery_chord,
+		   "desktop: the Brick's chords, but for the battery on its LEDs");
+	}
 	ck(p->model == &td_model_pixel2 && p->model_borrowed && p->bluetooth && p->gpu_shaders && p->gpu_frames &&
 	   !p->speaker_mono && !p->player2 && !p->usb_shared_port && p->wifi == DEV_WIFI_BUILTIN,
 	   "desktop: today's host answers (the Pixel 2's art, borrowed, shaders and GPU frames, the Brick's rest)");
@@ -249,6 +269,7 @@ static void answers(void)
 		ck(plat_has_bluetooth() == p->bluetooth && plat_gpu_shaders() == p->gpu_shaders &&
 		   plat_gpu_frames() == p->gpu_frames &&
 		   plat_speaker_mono() == p->speaker_mono && plat_player2() == p->player2 &&
+		   plat_link_wifi() == p->link_wifi && plat_link_cable() == p->link_cable &&
 		   plat_has_mute_switch() == p->mute_switch &&
 		   plat_brightness_on_volume() == (p->chords.bright == DEV_BRIGHT_MENU_VOL) &&
 		   plat_battery_lights() == p->chords.battery_chord, what);
@@ -485,9 +506,22 @@ static void builds(void)
 	ck(px->helpers == (DEV_HELPER_PORTKEYS | DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_P2D |
 	                   DEV_HELPER_PORTS | DEV_HELPER_P8FX),
 	   "pixel2: portkeys, zyhome, System Update, Player 2, ports, your PICO-8's shader library");
-	ck(br->helpers == (DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA | DEV_HELPER_PORTS |
-	                   DEV_HELPER_P8FX),
-	   "brick: System Update, btplayer, Bluetooth sound, ports, your PICO-8's shader library");
+	ck(br->helpers == (DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA |
+	                   DEV_HELPER_P2D | DEV_HELPER_PORTS | DEV_HELPER_P8FX),
+	   "brick: zyhome, System Update, btplayer, Bluetooth sound, Player 2, ports, your PICO-8's shader library");
+	/* Home is MENU+START where zyhome runs, and only there: the profile's
+	 * chord and the build's helper say the same on every handheld */
+	{
+		const struct { const device_profile *p; const dev_build *b; } dev[] = {
+			{ &device_profile_pixel2, &device_build_pixel2 }, { &device_profile_brick, &device_build_brick },
+			{ &device_profile_smartpro, &device_build_smartpro }, { &device_profile_r36s, &device_build_r36s },
+		};
+		int i, same = 0;
+
+		for (i = 0; i < (int)(sizeof dev / sizeof dev[0]); i++)
+			same += dev[i].p->chords.home_chord == ((dev[i].b->helpers & DEV_HELPER_ZYHOME) != 0);
+		ck(same == (int)(sizeof dev / sizeof dev[0]), "every handheld: Home's chord where its payload has zyhome");
+	}
 	ck(!strcmp(px->backend, "pixel2") && !strcmp(br->backend, "brick"), "pixel2 and brick: each its own platform layer");
 
 	/* The Smart Pro: the Brick's chip, platform layer, Diatom port and card
@@ -601,9 +635,11 @@ static void menu_look(void)
 	   !dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_BATTERY),
 	   "smartpro: no Home chord (no zyhome on its board) and no battery lights");
 	ck(!strcmp(dev_role_keys(&device_profile_pixel2.chords, DEV_ROLE_HOME), "MENU+START") &&
-	   !dev_role_keys(&device_profile_brick.chords, DEV_ROLE_HOME), "home: MENU+START on the Pixel 2 alone");
+	   !strcmp(dev_role_keys(&device_profile_brick.chords, DEV_ROLE_HOME), "MENU+START"),
+	   "home: MENU+START on the Pixel 2 and the Brick");
 	ck(!strcmp(dev_role_keys(&device_profile_pixel2.chords, DEV_ROLE_BATTERY), "L2+R2") &&
-	   !dev_role_keys(&device_profile_brick.chords, DEV_ROLE_BATTERY), "battery: L2+R2 where it has lights");
+	   !strcmp(dev_role_keys(&device_profile_brick.chords, DEV_ROLE_BATTERY), "L2+R2") &&
+	   !dev_role_keys(&device_profile_desktop.chords, DEV_ROLE_BATTERY), "battery: L2+R2 where it has lights");
 	ck(!dev_role_keys(NULL, DEV_ROLE_BRIGHTNESS), "no chords: no buttons");
 	/* About's kernel thanks: ROCKNIX's on the Pixel 2 and on the host's shots,
 	 * Allwinner's on the Brick */
