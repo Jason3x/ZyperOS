@@ -105,9 +105,10 @@ static const handheld HANDHELDS[] = {
 	{ "pixel2-dark", PKG "frames.bin", "px2", 1, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
 	{ "pixel2-light", PKG "frames-light.bin", "px2", 1, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
 	{ "brick", PKG "frames-brick.bin", "brick", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
+	{ "brick-light", PKG "frames-brick-light.bin", "brick", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
 	{ "smartpro", PKG "smartpro/frames.bin", "smartpro", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
 };
-#define NHH 4
+#define NHH 5
 
 static int near(uint32_t a, uint32_t b, int tol)
 {

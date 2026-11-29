@@ -3462,7 +3462,12 @@ card with no choice yet starts in Beard, the launcher's own default. *(
 a mockup.)* The animation plays before the card is mounted, so the choice
 travels another way (src/boottheme.h): the launcher keeps it in theme.txt on
 the boot partition, boot.scr puts it on the kernel's line, and the splash
-reads it there. tools/genboot.py --light draws Beard's frames. The language
+reads it there. tools/genboot.py --light draws Beard's frames. The TrimUI
+Brick follows it too from 1.1.1 (its own 1024x768 Beard frames,
+frames-brick-light.bin); the Smart Pro has Salt & Pepper's only for now and
+plays it whatever the choice. The Brick's boot partition stays read-only at
+/boot, so the launcher makes it writable for the write, under the same lock
+as System Update (src/bootlock.h). The language
 travels with it (`zylang=`, 11.20), and a card whose boot.scr is older than
 that, which System Update leaves as it was, keeps the language on the card
 as well.
