@@ -143,8 +143,10 @@ class Strings:
 # Output's "auto (speaker)", and the reason a scraper's run passed a system
 # over in "NES: no such folder" (art.problem), and a month's short name and
 # AM or PM in MENU's Date & Time row ("Jan 15, 10:08", clock.label_24h) and
-# in a save slot's moment ("Aug 20 1:00:00 PM", slots.when)
-COMPOSED = ("controls.page.", "audio.", "art.why_", "clock.short_", "clock.am", "clock.pm", "slots.jan",
+# in a save slot's moment ("Aug 20 1:00:00 PM", slots.when), and the key
+# Zyper names in the tutorial's answer ("That's Left on the right stick. Try
+# LEFT or RIGHT.", tour.wrong.stick)
+COMPOSED = ("controls.page.", "audio.", "tour.key.", "art.why_", "clock.short_", "clock.am", "clock.pm", "slots.jan",
             "slots.feb", "slots.mar", "slots.apr", "slots.may", "slots.jun", "slots.jul", "slots.aug",
             "slots.sep", "slots.oct", "slots.nov", "slots.dec", "slots.am", "slots.pm")
 
@@ -445,6 +447,10 @@ EXTRA = {
     "tour-a-wrong": ("demo", "PS1", ["--tour", "a", "3000", "--tour-wrong", "b", "420"]),
     "tour-b-wrong": ("demo", "PS1", ["--tour", "b", "3000", "--tour-wrong", "a", "420"]),
     "tour-x-wrong": ("demo", "PS1", ["--tour", "x", "3000", "--tour-wrong", "Down on the right stick", "420"]),
+    # The right stick's other two ways, in steps whose "Try" is long (VOL+ or
+    # VOL-) and on the lock's dark stage (MENU+L2): each way's answer drawn
+    "tour-vol-wrong-stick": ("demo", "PS1", ["--tour", "vol", "3000", "--tour-wrong", "Right on the right stick", "420"]),
+    "tour-lock-wrong-stick": ("demo", "PS1", ["--tour", "lock", "3000", "--tour-wrong", "Up on the right stick", "420"]),
     "tour-y-wrong": ("demo", "PS1", ["--tour", "y", "3000", "--tour-wrong", "a", "420"]),
     "tour-menu-wrong": ("demo", "PS1", ["--tour", "menu", "3000", "--tour-wrong", "a", "420"]),
     "tour-select-wrong": ("demo", "PS1", ["--tour", "select", "3000", "--tour-wrong", "l2", "420"]),
