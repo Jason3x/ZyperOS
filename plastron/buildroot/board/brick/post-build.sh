@@ -68,6 +68,11 @@ ln -s state/bluetooth "$TARGET_DIR/var/lib/bluetooth"
 ln -s state/bluealsa "$TARGET_DIR/var/lib/bluealsa"
 ln -sfn ../../var/lib/state/xr_bt.conf "$TARGET_DIR/etc/bluetooth/xr_bt.conf"
 
+# The ports' part of the system, as on the Pixel 2 (board/zyperos/ports.config,
+# which scripts/build.sh merges into the Brick's; a step finds nothing to do
+# on a system without it, the Smart Pro's so far)
+sh "$BR2_EXTERNAL_PX2_PATH/board/zyperos/ports-post-build.sh" "$TARGET_DIR"
+
 # The licenses, on the card where a player can find them: a Licenses folder
 # beside ZyperOS's, which the first boot and every ZyperOS update copy onto the
 # card with it. plastron's notice and this image's package list, Diatom's
