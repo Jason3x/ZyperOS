@@ -1061,6 +1061,11 @@ check-wifi-watch:
 check-launch-start:
 	@sh tools/launch-start-check.sh
 
+# launch.sh's sweep of a computer's files (card_sweep): only on a card with no
+# mark, or a computer's folder at its top, and never in .userdata or .cheevos
+check-cardsweep:
+	@sh tools/cardsweep-check.sh
+
 # File Transfer's way in and heading: the address first, over the cable as
 # over Wi-Fi, read off the launcher's own shots
 check-xferway:
