@@ -36,6 +36,12 @@ DATAPART=$TARGET_DIR/etc/init.d/datapart
 sed -i "s/^BUILT=.*/BUILT=$(date +%s)/" "$DATAPART"
 grep "^BUILT=" "$DATAPART"
 
+# plastron's crash report (crashlog), the Pixel 2's script itself rather than
+# a copy of it: the start's report, the launcher's own crash, and the
+# Brick's markers and PMIC word (its settings, rootfs-overlay's
+# etc/default/crashlog; inittab runs it after the card's mount)
+install -D -m 0755 "$BR2_EXTERNAL_PX2_PATH/board/px2/rootfs-overlay/usr/sbin/crashlog" "$TARGET_DIR/usr/sbin/crashlog"
+
 # Finder leaves .DS_Store files in the overlay folders on a Mac
 find "$TARGET_DIR" -name .DS_Store -delete
 
