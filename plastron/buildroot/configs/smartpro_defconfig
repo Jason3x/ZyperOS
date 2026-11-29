@@ -76,6 +76,18 @@ BR2_PACKAGE_WPA_SUPPLICANT_CLI=y
 BR2_PACKAGE_WPA_SUPPLICANT_WPA3=y
 # The XR829's firmware, closed, from outside the repository (see its package)
 BR2_PACKAGE_XR829_FIRMWARE=y
+# Wi-Fi File Transfer's hotspot, NES Player 2's and the Link Cable's
+# (src/hotspot.c), as on the Pixel 2 (board/zyperos/zyperos.config): hostapd
+# makes the XR829 an access point over nl80211, busybox's udhcpd (the
+# fragment) gives the addresses. The XR829's driver has an access point:
+# its wiphy lists NL80211_IFTYPE_AP and its own mac80211 (xr829_mac) gives
+# cfg80211 start_ap, the beacons and the stations, the firmware a WSM start
+# in AP mode (wlan/ap.c). Nothing beyond WPA2-PSK on one fixed channel.
+BR2_PACKAGE_HOSTAPD=y
+BR2_PACKAGE_HOSTAPD_DRIVER_NL80211=y
+# BR2_PACKAGE_HOSTAPD_DRIVER_HOSTAP is not set
+# BR2_PACKAGE_HOSTAPD_ACS is not set
+# BR2_PACKAGE_HOSTAPD_VLAN is not set
 # curl, which ZyperOS's online features run (src/net.c: scraping,
 # RetroAchievements), over OpenSSL; ZyperOS brings its own CA bundle
 BR2_PACKAGE_LIBCURL=y
