@@ -528,11 +528,20 @@ done:
 	return tex;
 }
 
+/* The thread that draws, the one plat_video_init ran on: the black frame
+ * before the light goes off (plat_backlight) is drawn from it alone, since
+ * the watchdog turns the light off from a thread of its own */
+static pthread_t video_thread;
+static bool      video_thread_known;
+
 bool plat_video_init(void)
 {
 	SDL_DisplayMode mode;
 	SDL_SysWMinfo info;
 	SDL_RendererInfo ri;
+
+	video_thread = pthread_self();
+	video_thread_known = true;
 
 	/* Linear, so the scale from 1024x768 to 640x480 is smooth rather than
 	 * dropping every third line. */
@@ -912,11 +921,14 @@ void plat_input_wait(unsigned ms)
 	poll(p, n, (int)ms);
 }
 
+static void backlight_watch(void);
+
 void plat_input_poll(in_state *st)
 {
 	SDL_Event e;
 
 	wdog_feed();
+	backlight_watch();
 	memset(st->pressed, 0, sizeof st->pressed);
 	st->power_tap = false;
 	if (plat_terminating()) st->quit_requested = true;
@@ -1038,6 +1050,15 @@ static void backlight_level(int raw)
 {
 	pthread_mutex_lock(&backlight_mx);
 	px2bl_level(&backlight, raw);
+	pthread_mutex_unlock(&backlight_mx);
+}
+
+/* The light, while off: what its files read (px2bl_watch), from each look at
+ * the buttons */
+static void backlight_watch(void)
+{
+	pthread_mutex_lock(&backlight_mx);
+	px2bl_watch(&backlight, backlight_ms(), stderr);
 	pthread_mutex_unlock(&backlight_mx);
 }
 
@@ -1412,6 +1433,34 @@ void plat_settings_init(void)
 	plat_backlight(true, "start");
 }
 
+/*
+ * Black on the panel before the light goes off (plat_backlight, below).
+ * r00zxx's Pixel 2 kept MP4's lock screen up at its lowest light on
+ * 1.1.1-rc.4, with bl_power 4 and brightness 0 both written
+ * (pixel2_backlight.h says what is known), where mine goes black. The panel
+ * kept its last frame, the lock screen, and whatever still lit it showed it.
+ * A black frame first leaves a light that stays faintly on nothing to show:
+ * this panel is black where its pixels are. Only from the drawing thread
+ * with the display ours, and only as it goes dark. The screens that light it
+ * again draw their frame first (MP4's lock and the shelf's lock), or show
+ * black for the pass before their next frame (the charger's, File
+ * Transfer's). The level is untouched, so what the light comes back to is
+ * the player's, as before.
+ */
+static void show_black(void)
+{
+	SDL_Texture *target = SDL_GetRenderTarget(ren);
+	Uint8 r, g, b, a;
+
+	SDL_GetRenderDrawColor(ren, &r, &g, &b, &a);
+	SDL_SetRenderTarget(ren, NULL);
+	SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+	SDL_RenderClear(ren);
+	SDL_RenderPresent(ren);
+	SDL_SetRenderTarget(ren, target);
+	SDL_SetRenderDrawColor(ren, r, g, b, a);
+}
+
 /* Off and back on at the same level: bl_power, the backlight's own switch,
  * and the brightness at 0 with it, the level kept to come back to
  * (src/device/pixel2_backlight.h, which says why both). MP4's pocket lock,
@@ -1428,6 +1477,14 @@ void plat_settings_init(void)
  * thread, hence the lock (backlight_mx, above). */
 void plat_backlight(bool on, const char *why)
 {
+	bool lit;
+
+	pthread_mutex_lock(&backlight_mx);
+	lit = backlight.lit != 0;
+	pthread_mutex_unlock(&backlight_mx);
+	if (!on && lit && ren && video_shown && display_held && !display_lost &&
+	    video_thread_known && pthread_equal(pthread_self(), video_thread))
+		show_black();
 	pthread_mutex_lock(&backlight_mx);
 	px2bl_set(&backlight, on, why, backlight_ms(), stderr);
 	pthread_mutex_unlock(&backlight_mx);
