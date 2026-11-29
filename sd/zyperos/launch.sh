@@ -635,7 +635,7 @@ run_port() {
 	fi
 	# And the system's Display row ("integer" for Sharp Pixels, its
 	# display.<TAG> name), fourth: a "run:" script that draws to it reads
-	# ZYPEROS_DISPLAY (your PICO-8's, sd/pixel2/PICO-8.sh). Started again
+	# ZYPEROS_DISPLAY (your PICO-8's, sd/zyperos/PICO-8.sh). Started again
 	# with the one the in-game menu picked, for as long as it asks
 	# (port_quit), unless POWER came meanwhile; portkeys, the follower and
 	# MP4 go on through it

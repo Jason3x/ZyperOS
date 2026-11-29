@@ -2160,7 +2160,7 @@ void gm_quit(void)
 /* ---------- over your PICO-8: Display, and a start again ------------------
  *
  * PICO-8 draws its picture where its script told it as it started
- * (sd/pixel2/PICO-8.sh, src/p8draw.h) and cannot move it while it runs, so a
+ * (sd/zyperos/PICO-8.sh, src/p8draw.h) and cannot move it while it runs, so a
  * Display mode picked over it is one it starts again in: the cart starts
  * over, and what was played since it last saved is lost. Hence a question
  * first, as Reset Game's hotkey asks (game_reset_ask), the cursor on Cancel;
@@ -2351,7 +2351,7 @@ static void port_pad_line(app *a, char *out, size_t n)
 	out[0] = '\0';
 	if (!g_port_file) return;
 	rms_sent(&a->sys.systems[a->sys_cursor], g_port_file, false, &t);
-	p8_pad_line(&t, out, n);
+	p8_pad_line(&t, &plat_profile()->sdl_pad, out, n);
 }
 
 /* New buttons as the menu ends, however it ends: the pad's line written

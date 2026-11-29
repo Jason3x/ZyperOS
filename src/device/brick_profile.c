@@ -31,6 +31,7 @@ const device_profile device_profile_brick = {
 	},
 	.chords = { .bright = DEV_BRIGHT_KEYS },
 	.input = BRICK_INPUT,
+	.sdl_pad = BRICK_SDL_PAD,
 	.buttons = brick_buttons,
 	.n_buttons = (int)(sizeof brick_buttons / sizeof brick_buttons[0]),
 	.model = &td_model_brick,

@@ -893,12 +893,12 @@ build-native/sysupdate-check: tools/sysupdate-check.c src/sysupdate.c src/sysupd
 # Your PICO-8 (src/pico8.c): the zip's rules, a zip copied by hand taken
 # out (zips the check writes itself, never Lexaloffle's files), Splore's entry
 # and the page's words; and its picture (src/p8draw.h): each Display mode
-# Diatom's rect for a 128 x 128 picture, and sd/pixel2/PICO-8.sh, run with a
+# Diatom's rect for a 128 x 128 picture, and sd/zyperos/PICO-8.sh, run with a
 # stand-in pico8_64, handing that rect (-draw_rect) and filter to it
 check-pico8: build-native/pico8-check
 	@./build-native/pico8-check
 
-# Your PICO-8's wget (sd/pixel2/PICO-8-wget.sh, ZyperOS/pico8/bin/wget):
+# Your PICO-8's wget (sd/zyperos/PICO-8-wget.sh, ZyperOS/pico8/bin/wget):
 # Splore's wget calls handed to curl, with HTTPS and the certificates
 # checked, against a stand-in curl and system wget
 check-pico8-wget:
@@ -960,7 +960,7 @@ check-pico8-quit:
 # Your PICO-8's Shader and Border (src/p8fx.h), all but the drawing: the
 # look file, the shaders PICO-8 is offered (the launcher's SHADERS for its
 # shelf) and Next Shader on a scratch database, its picture out of PICO-8's
-# preblit (build-native/p8fx-check); sd/pixel2/PICO-8.sh loading p8fx.so
+# preblit (build-native/p8fx-check); sd/zyperos/PICO-8.sh loading p8fx.so
 # first, with a stand-in pico8_64; and the real launcher in desk mode's dummy
 # window as portkeys starts it over PICO-8: its Display tab's Border, Shader
 # and Strength rows in a game's order, each kept and written for the shim, Your
@@ -991,7 +991,7 @@ build-native/mp4hand-check: tools/mp4hand-check.c src/mp4hand.c src/mp4hand.h sr
 
 build-native/pico8-check: tools/pico8-check.c src/pico8.c src/pico8.h src/sysupdate.h src/library.h \
                           src/p8draw.c src/p8draw.h src/dmodefit.c src/dmodefit.h diatom/src/scale.c \
-                          sd/pixel2/PICO-8.sh $(I18N_SRC) FORCE
+                          sd/zyperos/PICO-8.sh $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -Idiatom/src -Idiatom/include -o $@ tools/pico8-check.c src/pico8.c \
 	      src/p8draw.c src/dmodefit.c diatom/src/scale.c $(I18N_SRC) -lz

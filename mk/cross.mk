@@ -205,7 +205,7 @@ $(BUILD)/portkeys: $(PORTKEYS_SRC) tools/pkkeys.h src/keyrepeat.h tools/pkset.h 
 	      $(LDFLAGS) -o $@ $(PORTKEYS_SRC) -lsqlite3 -lz -lasound -lpthread -lm
 
 # Your PICO-8's Shader and Border (src/p8fx.h, DESIGN.md 11.55): a library
-# pico8_64 loads before the system's SDL2 (LD_PRELOAD, sd/pixel2/PICO-8.sh),
+# pico8_64 loads before the system's SDL2 (LD_PRELOAD, sd/zyperos/PICO-8.sh),
 # which draws PICO-8's screen through Diatom's own shaders
 # (diatom/port/gles_shaders.h) with the Border under it (Diatom's blur and its
 # picture file, diatom/src/border.c), the shaders by Diatom's names for them

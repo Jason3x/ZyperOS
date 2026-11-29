@@ -1842,7 +1842,7 @@ PORT_FOCUS["port-plain-0-hold"] = "Plain.sh"
 def pico8_card(card):
     R.card_dirs(card)
     (card / "ZyperOS/pico8").mkdir()
-    shutil.copy(ROOT / "sd/pixel2/PICO-8.sh", card / "ZyperOS/pico8/PICO-8.sh")
+    shutil.copy(ROOT / "sd/zyperos/PICO-8.sh", card / "ZyperOS/pico8/PICO-8.sh")
     for art in ("cover-light.png", "cover-dark.png", "icon.png"):
         shutil.copy(ROOT / "res/pico8" / art, card / "ZyperOS/pico8" / art)
     # fake08, the shelf's other core, as the payload has it (a stand-in file)

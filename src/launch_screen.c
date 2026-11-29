@@ -298,8 +298,14 @@ void p8_pad_save(const system_cfg *s, const char *file)
 	 * PICO-8 has no stick. For the joypad, and for the pad portkeys gives
 	 * PICO-8 while it holds the joypad for the hotkeys (tools/pkvpad.h) */
 	rms_sent(s, file, false, &t);
-	if (!p8_pad_line(&t, line, sizeof line) || !p8_vpad_line(&t, vline, sizeof vline)) return;
-	snprintf(text, sizeof text, "%s\n%s\n", line, vline);
+	if (!p8_vpad_line(&t, vline, sizeof vline)) return;
+	/* The joypad's where the handheld's profile names its pad as SDL does;
+	 * portkeys's pad's alone where it does not (PICO-8.sh then leaves the
+	 * joypad to SDL's own mapping) */
+	if (p8_pad_line(&t, &plat_profile()->sdl_pad, line, sizeof line))
+		snprintf(text, sizeof text, "%s\n%s\n", line, vline);
+	else
+		snprintf(text, sizeof text, "%s\n", vline);
 	if (!write_whole(plat_flag(P8_PAD_FILE), text))
 		fprintf(stderr, "port: couldn't write %s\n", P8_PAD_FILE);
 }

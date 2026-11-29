@@ -65,7 +65,7 @@ mkdir -p "$P/system-icons" "$P/cores" "$P/res/web" \
 cp "$ZYPEROS_ELF" "$P/zyperos.elf"
 cp "$MP4D_ELF" "$P/mp4d"                  # the audio player's engine; MP4 cannot play without it
 [ -n "$BTPLAYER_ELF" ] && cp "$BTPLAYER_ELF" "$P/btplayer"   # a headset's keys and volume
-[ -n "${PORTKEYS_ELF:-}" ] && cp "$PORTKEYS_ELF" "$P/portkeys" # the volume keys during a port (Pixel 2)
+[ -n "${PORTKEYS_ELF:-}" ] && cp "$PORTKEYS_ELF" "$P/portkeys" # the volume keys during a port
 [ -n "${ZYHOME_ELF:-}" ] && cp "$ZYHOME_ELF" "$P/zyhome"     # MENU+START, back to the home (Pixel 2)
 [ -n "${UPDATE_ELF:-}" ] && cp "$UPDATE_ELF" "$P/zyperos-update"  # System Update (update/, docs/updates.md)
 # NES Player 2's server, where the launcher looks for it: beside itself, at
@@ -270,17 +270,22 @@ chmod +x "$P/launch.sh" "$P/zyperos.elf" "$P/diatom" "$P/mp4d"
 # before each port, and the installer the shelf runs when PortMaster is not on
 # the card (src/pminstall.h), with its entry's covers and its page's icon
 # (the system art's, res/system-art/original/utility). The devices that
-# run ports (the Pixel 2: HAS_PORTS in its device.sh).
+# run ports (the Pixel 2 and the Brick: HAS_PORTS in their device.sh), each
+# with its own facts for control.txt (sd/<device>/portmaster.txt), which
+# control.txt sources from here.
 if has_helper ports; then
+	[ -f "$ROOT/sd/$DEVICE/portmaster.txt" ] ||
+		{ echo "payload: $DEVICE runs ports and has no sd/$DEVICE/portmaster.txt for PortMaster" >&2; exit 1; }
 	mkdir -p "$P/portmaster"
 	cp "$ROOT/res/portmaster/control.txt" "$ROOT/res/portmaster/libgl_ZyperOS.txt" \
 	   "$ROOT/res/portmaster/mod_ZyperOS.txt" "$ROOT/res/portmaster/pm-install.py" \
 	   "$ROOT/res/portmaster/cover-light.png" "$ROOT/res/portmaster/cover-dark.png" \
 	   "$ROOT/res/portmaster/icon.png" "$P/portmaster/"
+	cp "$ROOT/sd/$DEVICE/portmaster.txt" "$P/portmaster/device.txt"
 	# OpenBOR, the OpenBOR shelf's program (mk/build-openbor.sh), beside the
-	# script its "run:" names (mk/card-scripts.sh put it there). The Pixel 2
-	# only, as its ports are: only its device.sh has launch.sh run a shelf's
-	# script.
+	# script its "run:" names (mk/card-scripts.sh put it there), on every
+	# device whose device.sh has launch.sh run a shelf's script. One aarch64
+	# build on SDL2 for both: it links only what both systems have.
 	[ -f "$VENDOR_DIR/openbor/OpenBOR" ] ||
 		{ echo "payload: no OpenBOR in vendor/; run mk/build-openbor.sh" >&2; exit 1; }
 	mkdir -p "$P/openbor"

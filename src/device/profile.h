@@ -96,6 +96,9 @@ typedef struct device_profile {
 	 * (src/device/<id>_input.h), which src/inengine.h reads and nothing
 	 * else */
 	dev_input         input;
+	/* Its pad as SDL knows it, for your PICO-8's mapping line (src/p8pad.h,
+	 * the same table's: src/device/<id>_input.h); { NULL } for none */
+	dev_sdl_pad       sdl_pad;
 	const dev_button *buttons;
 	int               n_buttons;
 	/* Its 3D drawing for the tutorial and the Controls tab (td_model.h),
