@@ -123,8 +123,8 @@ static void brick(void)
 	ck(near(p->screen.active_w_mm, 65.0f) && near(p->screen.active_h_mm, 48.8f),
 	   "brick: 65.0 x 48.8 mm of glass");
 	ck(p->chords.bright == DEV_BRIGHT_KEYS && !p->chords.menu_on_release &&
-	   !p->chords.lr2_taps && !p->chords.home_chord && !p->chords.battery_chord,
-	   "brick: brightness on its own keys, no chords of the Pixel 2's");
+	   !p->chords.lr2_taps && p->chords.home_chord && !p->chords.battery_chord,
+	   "brick: brightness on its own keys, Home, no taps or battery lights");
 	ck(p->model == &td_model_brick && !p->model_borrowed && p->bluetooth && p->gpu_shaders && p->gpu_frames &&
 	   !p->speaker_mono && p->player2 && p->link_wifi && !p->link_cable && !p->usb_shared_port &&
 	   p->wifi == DEV_WIFI_BUILTIN,
@@ -458,8 +458,22 @@ static void builds(void)
 	ck(px->helpers == (DEV_HELPER_PORTKEYS | DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_P2D |
 	                   DEV_HELPER_PORTS | DEV_HELPER_P8FX),
 	   "pixel2: portkeys, zyhome, System Update, Player 2, ports, your PICO-8's shader library");
-	ck(br->helpers == (DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA | DEV_HELPER_P2D),
-	   "brick: System Update, btplayer, Bluetooth sound and Player 2");
+	ck(br->helpers == (DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA |
+	                   DEV_HELPER_P2D),
+	   "brick: zyhome, System Update, btplayer, Bluetooth sound and Player 2");
+	/* Home is MENU+START where zyhome runs, and only there: the profile's
+	 * chord and the build's helper say the same on every handheld */
+	{
+		const struct { const device_profile *p; const dev_build *b; } dev[] = {
+			{ &device_profile_pixel2, &device_build_pixel2 }, { &device_profile_brick, &device_build_brick },
+			{ &device_profile_smartpro, &device_build_smartpro }, { &device_profile_r36s, &device_build_r36s },
+		};
+		int i, same = 0;
+
+		for (i = 0; i < (int)(sizeof dev / sizeof dev[0]); i++)
+			same += dev[i].p->chords.home_chord == ((dev[i].b->helpers & DEV_HELPER_ZYHOME) != 0);
+		ck(same == (int)(sizeof dev / sizeof dev[0]), "every handheld: Home's chord where its payload has zyhome");
+	}
 	ck(!strcmp(px->backend, "pixel2") && !strcmp(br->backend, "brick"), "pixel2 and brick: each its own platform layer");
 
 	/* The Smart Pro: the Brick's chip, platform layer, Diatom port and card
@@ -573,7 +587,8 @@ static void menu_look(void)
 	   !dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_BATTERY),
 	   "smartpro: no Home chord (no zyhome on its board) and no battery lights");
 	ck(!strcmp(dev_role_keys(&device_profile_pixel2.chords, DEV_ROLE_HOME), "MENU+START") &&
-	   !dev_role_keys(&device_profile_brick.chords, DEV_ROLE_HOME), "home: MENU+START on the Pixel 2 alone");
+	   !strcmp(dev_role_keys(&device_profile_brick.chords, DEV_ROLE_HOME), "MENU+START"),
+	   "home: MENU+START on the Pixel 2 and the Brick");
 	ck(!strcmp(dev_role_keys(&device_profile_pixel2.chords, DEV_ROLE_BATTERY), "L2+R2") &&
 	   !dev_role_keys(&device_profile_brick.chords, DEV_ROLE_BATTERY), "battery: L2+R2 where it has lights");
 	ck(!dev_role_keys(NULL, DEV_ROLE_BRIGHTNESS), "no chords: no buttons");
