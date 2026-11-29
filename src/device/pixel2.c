@@ -100,8 +100,20 @@ const char *P_FONT = "/mnt/SDCARD/ZyperOS/menu.ttf";
  * boot.scr and bootstate.txt from (src/boottheme.h). Mounted for the write
  * and let go: nothing else keeps it mounted, and System Update mounts it the
  * same way (update/slots.c). Written whole under another name and renamed
- * over, so a cut write leaves the old file, which boot.scr reads as it was. */
+ * over, so a cut write leaves the old file, which boot.scr reads as it was.
+ *
+ * A step that fails says which and why (its errno) before the caller's own
+ * line: on the R36S the first write of a start worked and every later one
+ * failed, with nothing to say whether the mount or the file did (test.3 and
+ * test.5, 2026-11-28). A let-go that fails is said too, the write itself kept:
+ * the partition still mounted here would explain the next mount's failure. */
 #define BOOT_MOUNT "/run/zyperos-boot-theme"
+
+static int boot_theme_failed(const char *step, const char *what)
+{
+	fprintf(stderr, "boot theme: %s %s: %s\n", step, what, strerror(errno));
+	return 0;
+}
 
 int plat_boot_theme(const char *text)
 {
@@ -119,20 +131,25 @@ int plat_boot_theme(const char *text)
 	len = strlen(card);
 	snprintf(dev, sizeof dev, "%s%s1", card, len && card[len - 1] >= '0' && card[len - 1] <= '9' ? "p" : "");
 	mkdir(BOOT_MOUNT, 0700);
-	if (mount(dev, BOOT_MOUNT, "vfat", MS_NOATIME | MS_NOSUID | MS_NODEV | MS_NOEXEC, "")) return -1;
+	if (mount(dev, BOOT_MOUNT, "vfat", MS_NOATIME | MS_NOSUID | MS_NODEV | MS_NOEXEC, "")) {
+		boot_theme_failed("mount", dev);
+		return -1;
+	}
 	snprintf(path, sizeof path, "%s/theme.txt", BOOT_MOUNT);
 	snprintf(tmp, sizeof tmp, "%s/theme.new", BOOT_MOUNT);
 	len = strlen(text);
 	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-	ok = fd >= 0 && write(fd, text, len) == (ssize_t)len && fsync(fd) == 0;
-	if (fd >= 0 && close(fd)) ok = 0;
-	ok = ok && rename(tmp, path) == 0;
+	ok = fd >= 0 || boot_theme_failed("open", tmp);
+	ok = ok && (write(fd, text, len) == (ssize_t)len || boot_theme_failed("write", tmp));
+	ok = ok && (fsync(fd) == 0 || boot_theme_failed("fsync", tmp));
+	if (fd >= 0 && close(fd) && ok) ok = boot_theme_failed("close", tmp);
+	ok = ok && (rename(tmp, path) == 0 || boot_theme_failed("rename", path));
 	if (!ok) unlink(tmp);
 	/* The whole card's, after a big transfer as long as it takes (wdog.h) */
 	wdog_hold("the card's sync");
 	sync();
 	wdog_release();
-	umount(BOOT_MOUNT);
+	if (umount(BOOT_MOUNT)) boot_theme_failed("umount", BOOT_MOUNT);
 	return ok ? 1 : -1;
 }
 
