@@ -2217,15 +2217,23 @@ static void ram_settle(void)
 	pthread_mutex_unlock(&ram_mx);
 }
 
-void plat_ram_idle(bool idle)
+/* The two values, one string each: the writer tells a new wish from the last
+ * by its pointer */
+static const char RAM_SLOW[] = "328000000", RAM_FULL[] = "0";
+
+/* What the ceiling is made of: the screen still (plat_ram_idle) and the
+ * launcher's sound on a USB DAC (plat_sound_clocks, below) */
+static bool ram_still, ram_for_sound;
+
+static void ram_apply(void)
 {
 	char steady[512];
 	const char *v;
 	pthread_t t;
 
 	snprintf(steady, sizeof steady, "%s/steady-memory", P_USERDATA);
-	v = idle && access(steady, F_OK) != 0 &&
-	    access("/run/zyperos-steady-memory", F_OK) != 0 ? "328000000" : "0";
+	v = ram_still && !ram_for_sound && access(steady, F_OK) != 0 &&
+	    access("/run/zyperos-steady-memory", F_OK) != 0 ? RAM_SLOW : RAM_FULL;
 	pthread_mutex_lock(&ram_mx);
 	if (!ram_thread_up && pthread_create(&t, NULL, ram_writer, NULL) == 0) {
 		pthread_detach(t);
@@ -2239,6 +2247,63 @@ void plat_ram_idle(bool idle)
 	pthread_mutex_unlock(&ram_mx);
 	/* No thread: the write here, as before */
 	if (!ram_thread_up) write_file(DMC_MAX, v);
+}
+
+void plat_ram_idle(bool idle)
+{
+	ram_still = idle;
+	ram_apply();
+}
+
+/* The DDR's switches so far (devfreq's trans_stat, its last line), for the
+ * log; -1 when it does not say */
+static long ram_switches(void)
+{
+	char line[256];
+	long n = -1;
+	FILE *f = fopen("/sys/class/devfreq/dmc/trans_stat", "re");
+
+	if (!f) return -1;
+	while (fgets(line, sizeof line, f))
+		if (!strncmp(line, "Total transition", 16) && strchr(line, ':'))
+			n = strtol(strchr(line, ':') + 1, NULL, 10);
+	fclose(f);
+	return n;
+}
+
+/* MP4's music and the menu's on a USB DAC crackled where every game played
+ * clean through the same DAC, worse "when I do anything with the console"
+ * (Nindzusek on 1.1.0 with three DACs, faintly on headphones too; r00zxx on
+ * 1.1.1-rc.4, after MP4's own buffer went to 200 ms and its writer to a
+ * real-time priority, #509). What a game does that the shelf does not: it
+ * holds the DDR at one rate from its start to its end (Diatom's power
+ * profiles, diatom/port/pixel2.c). The shelf and the menus move it to 328
+ * MHz after 2 s with nothing pressed and back at the next press (above), and
+ * each switch stops the DDR for about 1.5 ms (2026-11-04) while BL31 changes
+ * its rate in the vertical blank, and the USB controller's DMA waits it out
+ * with everything else that reads memory: a DAC fed an isochronous packet
+ * every millisecond gets a gap, which no buffer on our side covers.
+ *
+ * So while the launcher's sound plays and a USB DAC is in, the DDR stays at
+ * its full rate, as in a game, and the shelf's ceiling comes back when the
+ * sound stops or the DAC goes. Only with a DAC: on the speaker and the jack,
+ * the codec's, testers heard it faintly if at all, and the menu's music plays
+ * by default, so holding it there would take the still shelf's saving (69 mW,
+ * 2026-11-04) from nearly everyone. Each change is a line, with the DDR's
+ * switches so far, so a log tells whether a crackle came with a switch. */
+void plat_sound_clocks(bool playing)
+{
+	/* Not on a DDR with no devfreq: the R36S's device tree leaves its DMC
+	 * off, and this file is its too */
+	bool hold = playing && plat_usb_audio_present() && access(DMC_MAX, F_OK) == 0;
+
+	if (hold == ram_for_sound) return;
+	ram_for_sound = hold;
+	fprintf(stderr, "memory: %s (%ld DDR switches so far)\n",
+	        hold ? "held at its full rate while sound plays on the USB DAC"
+	             : "free to slow again, no sound on a USB DAC",
+	        ram_switches());
+	ram_apply();
 }
 
 /* ---- the chip's temperature ---- */
