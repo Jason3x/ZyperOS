@@ -2956,7 +2956,17 @@ until one foot, 1.0.6), "B: keep going or stop" while files move (11.23). No sta
   corners and the 3-unit **edge** frame. The text is the camera's Wi-Fi form,
   `WIFI:T:WPA;S:<name>;P:<password>;;`; at level M it is version 3 (29
   modules).
-- **The network** is `ZyperOS-` and the last two bytes of the adapter's
+- **The radio** is whatever the handheld's Wi-Fi is: a Pixel 2's USB
+  adapter, or the Brick's XR829 on its board (from 1.1.1). The supplicant
+  stops for the screen's time, and the platform has the radio on with no
+  supplicant (`plat_wifi_radio`): on the Pixel 2 the adapter's wlan0 stays
+  as it was, on the Brick the chip comes on again by plastron's
+  `init.d/wpa_supplicant radio` (Wi-Fi Off takes its driver out) and goes
+  off after hostapd, before the Wi-Fi comes back, so it starts again in
+  station mode. The XR829's driver has an access point: its wiphy lists AP,
+  its own mac80211 gives cfg80211 start_ap and the stations, and its
+  firmware a start in AP mode (the kernel's drivers/net/wireless/xr829).
+- **The network** is `ZyperOS-` and the last two bytes of the radio's
   address in capitals: one handheld keeps one name. **The password** is new
   each time the screen opens: two groups of four lowercase letters and digits
   without look-alikes (0 o 1 l i), `q7mx-3kpa`.
@@ -5410,11 +5420,14 @@ approved on the sheet 2026-11-16; one row and its page for 1.0.6 rc.2, his:
 
 ### 11.43 Player 2
 A friend plays an NES game's second controller in a browser, with nothing
-to install: a phone on the handheld's own Wi-Fi (a USB Wi-Fi adapter makes
-it, as 11.16's), or a computer on the USB cable. The handheld's own buttons
-stay player 1. The Pixel 2 only (`plat_player2`: its hotspot and its cable
-link are the ones Player 2 is built on), and only for a game on a core in the
-system table below: the NES's FCEUmm today. *(The design was approved on 2026-11-12. This section
+to install: a phone on the handheld's own Wi-Fi (its radio makes it, as
+11.16's), or a computer on the USB cable. The handheld's own buttons stay
+player 1. The Pixel 2 and, from 1.1.1, the Brick (`plat_player2`: the
+hotspot and the cable link Player 2 is built on; on the cable p2d binds the
+device's own address there, `plat_cable_addr`: 10.42.0.1 on the Pixel 2,
+10.55.0.2 on the Brick), and only for a game on a core in the system table
+below: the NES's FCEUmm today. The Link Cable (11.72) has its own fact,
+`plat_link_wifi`, so Player 2 came to the Brick before it. *(The design was approved on 2026-11-12. This section
 is what is built: plain HTTP, the touch pad and the keyboard.)*
 
 **On the handheld.** The in-game menu has a **Player 2** row on its Game tab, after Quick Slot,
@@ -8727,7 +8740,7 @@ The shelf's Core row and its other games stay as they were. Only the
 Link Cable's question sets it from a game. Its value is Off, Waiting (this one hosts
 and the other has not joined), Linked, or Lost (the other one went). With no
 adapter in, the row is quiet and says Needs Wi-Fi (12's one name for no
-network). The Pixel 2 only (`plat_player2`, the hotspot it is built on).
+network). The Pixel 2 only (`plat_link_wifi`, the hotspot it is built on).
 
 **The page**, over the paused game:
 

@@ -120,6 +120,7 @@ typedef struct device_profile {
 	 * alone, and the step's buzz (plat_rumble_buzz) */
 	bool rumble;
 	bool player2;            /* NES Player 2 was built and tried on it */
+	bool link_wifi;          /* the Link Cable over Wi-Fi, the same */
 	bool usb_shared_port;    /* one port for the computer and accessories */
 	/* A gamma table between the frame and the panel, per channel, that
 	 * MENU > Display > Screen Colors sets (src/panelgamma.h): the Pixel 2's VOP */
@@ -252,10 +253,14 @@ bool plat_brightness_on_volume(void);
  * which plastron's gauge drives). What MENU > Controls says. */
 bool plat_battery_lights(void);
 /* Whether NES Player 2 (src/p2.h) is offered here: a device whose own
- * hotspot (a USB Wi-Fi adapter, hostapd) and cable link (the USB network
- * gadget) it was built and tried on, the Pixel 2. Nothing in a game's menu
- * says it elsewhere. */
+ * hotspot (hostapd on a USB Wi-Fi adapter or the board's radio) and cable
+ * link (the USB network gadget) it was built and tried on, the Pixel 2 and
+ * the Brick. Nothing in a game's menu says it elsewhere. */
 bool plat_player2(void);
+/* Whether the Game Boy's Link Cable over Wi-Fi (src/link.h) is offered here
+ * (the profile's link_wifi): its own fact, so Player 2 can come to a device
+ * before the link does. The Pixel 2's. */
+bool plat_link_wifi(void);
 /* Whether MENU > Display offers Screen Colors (the profile's screen_colors):
  * Night Light, Contrast and the looks, made by the display's own gamma table */
 bool plat_screen_colors_here(void);

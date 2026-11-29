@@ -107,7 +107,7 @@
 /* Offered for a game of a system whose cores (`cores`, systems.cfg's comma
  * list: the Game Boy's and the Game Boy Color's "mgba,gambatte") have
  * Gambatte, whichever of them the game runs on, on a device with the
- * hotspot it is built on (`device`: plat_player2, the Pixel 2). Tarik's
+ * hotspot it is built on (`device`: plat_link_wifi, the Pixel 2). Tarik's
  * decision of 2026-11-27: the row on mGBA too, which asks to restart the
  * game on Gambatte (CQ_LINK_GAMBATTE) before the page. */
 bool link_offered(const char *cores, bool device);
