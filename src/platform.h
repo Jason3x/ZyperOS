@@ -19,8 +19,13 @@
  * device file, src/device/<name>.c, chosen by DEVICE= at build time (the
  * Brick's is brick.c). device.h is the seam between those two halves. */
 
-#define ZYPEROS_SCREEN_W 1024
-#define ZYPEROS_SCREEN_H 768
+/* The canvas every screen is drawn in (src/canvas.h): 768 units high on
+ * every handheld, and as wide as its panel's shape makes it, 1024 on a 4:3
+ * panel, 1368 on a 16:9 one. A run-time width, set from the device's profile
+ * at the start: a screen lays itself out from it, never from a typed 1024. */
+#include "canvas.h"
+#define ZYPEROS_SCREEN_W canvas_w
+#define ZYPEROS_SCREEN_H CANVAS_H
 
 /* THE FORMAT OF EVERY TEXTURE ZYPEROS DRAWS INTO (SDL_TEXTUREACCESS_TARGET):
  * the screen itself on the Pixel 2, the menus' panel pass, the keyboard's and
@@ -73,8 +78,13 @@ void paths_init(void);
 #include "inbutton.h"   /* in_button: the buttons, with no SDL */
 
 typedef struct {
-	bool   down[IN_COUNT];
+	bool   down[IN_COUNT];      /* what each button does: held as itself */
 	bool   pressed[IN_COUNT];   /* this frame only */
+	/* What the hand holds, whatever the button does with it (src/
+	 * inengine.h): MENU held, L2 held where it is a tap let go (the Pixel
+	 * 2's), a volume key held as brightness, a chord's button. The glyphs
+	 * light from this, on every handheld alike. */
+	bool   held[IN_COUNT];
 	Uint32 down_since[IN_COUNT];
 	Uint32 last_repeat[IN_COUNT];
 	bool   quit_requested;
@@ -117,6 +127,15 @@ void plat_screen_finish(void);
  * is (src/shelf_draw.c), would put it on twice, so none is, while this is
  * true. False where it goes on as the frame goes to the panel (the Pixel 2). */
 bool plat_screen_shader_in_frame(void);
+/* What ZyperOS drew is still there at the next frame: it draws on a texture
+ * of its own that outlives a present (the Pixel 2's screen_tex, the host's
+ * desk screen), so a frame can draw over the last one's picture, as a focus
+ * frame does (src/shelf_draw.c). False where it draws on the window itself
+ * (the Brick): after a swap the window's back buffer is whichever of fb0's
+ * pages comes round next, holding a frame two or three presents old, and a
+ * frame drawn over it showed those old frames again, a menu closed a moment
+ * ago among them, flickering on the still home (a Brick tester, 2026-11-21). */
+bool plat_screen_kept(void);
 /* A video picture UNDER the screen, for the next plat_present only: MP4's
  * player, called at the start of a frame in place of clearing it. The frame
  * is `bg` everywhere, then the `src` part of `tex` (which may be NULL; `src`
@@ -140,6 +159,16 @@ bool plat_save_screen_hidden(const char *path);
  * to draw at the screen's size. NULL when there is none, it is not the
  * panel's size, or the device has no such pictures. */
 SDL_Texture *plat_load_screen(const char *path);
+
+/* MENU held with one more button (src/menukeys.h): `take` says whether a
+ * button pressed while MENU is held is a chord of the launcher's, as it goes
+ * down, and `run` carries it out once the poll is over, from inside
+ * plat_input_poll on whatever screen is up. NULLs for none. */
+void plat_set_menu_keys(bool (*take)(in_button b), void (*run)(in_state *st, in_button b));
+/* The next frame presented, as it was drawn and before the volume bar over
+ * it, given to `done` as an ARGB8888 surface at the drawing's size (the
+ * caller's to free), on this thread; NULL to forget one asked for */
+void plat_grab_next(void (*done)(SDL_Surface *frame));
 
 bool plat_input_init(void);
 /* The motor once, at `scale` (0 to 1, rumble_run_pct's share over 100) for
@@ -268,9 +297,9 @@ bool plat_resident_start_error(plat_start_error *out);
 void plat_resident_on_unlock(void (*fn)(int id));
 
 /* Called from inside plat_resident_wait when Diatom reports its speed step,
- * in halves (2 is 1x, 3 is 1.5x, up to 6, 3x): on every SELECT+R2 and
- * SELECT+L2, and again when a game resumes fast. A callback for the unlock's
- * reason. NULL to stop. */
+ * in halves (2 is 1x, 3 is 1.5x, up to 6, 3x, and 0 for Max): on every
+ * SELECT+R2, SELECT+L2 and Fast Forward, and again when a game resumes fast.
+ * A callback for the unlock's reason. NULL to stop. */
 void plat_resident_on_speed(void (*fn)(int half));
 
 /* Called from inside plat_resident_wait when R2 turned a PSP game's d-pad
@@ -480,8 +509,10 @@ int  plat_brightness_raw(int level);
  * MP4's pocket lock. Off is the display engine's own switch, not a black
  * frame: measured 2026-09-30, it takes a book playing from about 470 mA to
  * 300, where a dark picture would leave the light burning. On comes back at
- * the level it had. Nothing on the host. */
-void plat_backlight(bool on);
+ * the level it had. `why` names the caller for a device's log ("mp4 lock
+ * dark", "charger wake"); a device may say nothing of it. Nothing on the
+ * host. */
+void plat_backlight(bool on, const char *why);
 /* The light at the backlight's floor for now - the ladder's lowest rung up
  * to 1.0.5, and a rung under the floor (the Pixel 2's two gamma-table rungs)
  * stays as it is - or back at the level it has (2026-11-09: "wake up in the
@@ -532,9 +563,10 @@ bool plat_screen_saturation_here(void);
  * portkeys, which turn it on and off at the hour themselves over a game or
  * a port.
  *
- * plat_night_preview: Night Warmth's list, `warmth` (1..10) on the whole
- * screen now and kept nowhere, as the Look list previews; 0 puts the kept
- * Night Mode back. Loads after the gap as plat_screen_colors' preview does,
+ * plat_night_preview: Night Warmth's and Night Mode's lists, `warmth`
+ * (1..10) on the whole screen now and kept nowhere, as the Look list
+ * previews; -1 no warmth at all (Night Mode's Off with On kept); 0 puts the
+ * kept Night Mode back. Loads after the gap as plat_screen_colors' preview does,
  * so the list calls plat_screen_colors_tick every frame, as the Look list's
  * picture does.
  *
@@ -583,10 +615,11 @@ bool plat_usb_audio_present(void);
  * browser opens (addr may be NULL); false on a device that moves files over
  * Wi-Fi. */
 bool plat_cable_link(char *addr, size_t n);
-/* A fresh connection over that cable, as if it were plugged in again: the
- * transfer screen asks for one as it opens, since a computer can drop the
- * link while the device goes on believing it is up. Nothing on a device with
- * no cable link. */
+/* A fresh connection over that cable, as if it were plugged in again, when
+ * the link needs one: the transfer screen asks as it opens, since a computer
+ * can drop the link while the device goes on believing it is up. A link in
+ * use is left as it is (cablefresh.h), and the launcher never waits on the
+ * controller for it (hwput.h). Nothing on a device with no cable link. */
 void plat_cable_reconnect(void);
 /* USB's charge-only rule: what is on the port, and the link (usbpeer.h) */
 #include "usbpeer.h"
@@ -672,18 +705,6 @@ bool plat_has_wifi(void);
 /* plat_has_bluetooth, plat_gpu_shaders, plat_speaker_mono,
  * plat_brightness_on_volume, plat_battery_lights and plat_player2: facts
  * about the handheld, answered from its profile (src/device/profile.h). */
-/* Whether MENU is held down this moment where the button itself cannot say:
- * on the Pixel 2 MENU is FUNCTION, reported as IN_MENU only on its release
- * (src/device/pixel2.c), so in_state never sees it held. The tutorial lights
- * its MENU glyph from this while the player holds it. False where IN_MENU's
- * own `down` says it, as on the Brick. */
-bool plat_menu_held(void);
-/* The same for L2 and R2 (`b` IN_L2 or IN_R2): on the Pixel 2 each is a tap
- * reported as it is let go, so that L2+R2 together can be the battery level
- * instead, and in_state never sees one held. The tutorial's handheld shows
- * them pressed from this. False for any other button, and where their own
- * `down` says it, as on the Brick. */
-bool plat_tap_held(in_button b);
 
 /* MENU > Side Lights (src/sidelights.h), where plat_battery_lights says there
  * are lights: the parts that are on, read from where the device keeps them,

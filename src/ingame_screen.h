@@ -3,10 +3,10 @@
 #define ZYPEROS_INGAME_SCREEN_H
 
 /* The in-game menu (DESIGN.md 11.4): the menu over a paused game or a port,
- * its tabs (Game, Display, Core, Controls, Achievements), the save slots'
- * strip, the Controls page, the achievement list and card, and a game's
- * synopsis. The screens are src/ingame_screen.c; the rows are
- * src/game_menu.c's. */
+ * its tabs (Game, Display, Controls, Achievements), the save slots' strip,
+ * the Controls page, the achievement list and card, and a game's synopsis.
+ * The screens are src/ingame_screen.c; the rows are src/game_menu.c's. */
+#include "confirmq.h"
 #include "achtab.h"
 #include "achtab_screen.h"
 #include "app.h"
@@ -118,6 +118,9 @@ void game_menu(app *a);
 /* Reset Game's hotkey: its question over the paused game, then RESET or
  * not and back to the game (PAUSED for=reset) */
 void game_reset_ask(app *a);
+/* MENU's lock chord over a game Diatom paused for it (PAUSED for=lock):
+ * locked as on every screen, then the game again (src/menukeys.h) */
+void game_lock(app *a);
 /* Next Shader (`shader`) or Next Display, the hotkeys, while the game runs:
  * stepped, kept and sent; the name now on into out, for the pop-up */
 void gm_hotkey_step(app *a, bool shader, char *out, size_t n);
@@ -125,9 +128,10 @@ int port_menu(app *a);
 /* Over your PICO-8 (src/portmenu.h's port_menu_display): the question before
  * it starts again, as Reset Game's hotkey asks, over `over`'s backdrop with
  * its power rule (NULL: the program's frame, POWER ending it), the cursor on
- * Cancel. "Start the cart again?", `line` under it (pico8.restart_display
- * for a Display mode), Start Again and Cancel. True for Start Again. */
-bool port_restart_ask(app *a, const menu_style *over, void *ctx, const char *line);
+ * the left answer: question `q` (CQ_P8_RESTART_DISPLAY or _BUTTONS), its
+ * words `line` (cq_text). The answer, as confirm_ask_ex says it: CQ_RIGHT is
+ * Start Again. */
+int port_restart_ask(app *a, const menu_style *over, void *ctx, cq_id q, const char *line);
 /* Display mode `k` kept for the program's system (display.<TAG>) and, with
  * it, written to PORT_RESTART_FILE for launch.sh to start it again in. The
  * mode on already for a start again for another reason (new buttons).
@@ -154,5 +158,9 @@ const menu_choice *gm_choices(app *a, const gm_ui *u);
 
 /* --rows-report: the in-game menu's Game and Display tabs (menu_rows_print) */
 void gm_rows_report(app *a);
+
+/* The Link Cable's page over a game just started on Gambatte for it (the
+ * question on mGBA, link_restart_on_core), then the game goes on */
+void game_link_open(app *a);
 
 #endif

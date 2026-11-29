@@ -4,6 +4,7 @@
 #include "design.h"
 #include "ds/focus.h"
 #include "focusgeo.h"
+#include "keyrepeat.h"   /* repeat_stage: a held step growing */
 #include "look.h"
 #include "ds/layout.h"   /* DS_HINT_*: a hint's glyph and the gap to its word */
 #include "platform.h"    /* ZYPEROS_SCREEN_W: the stage's middle and right */
@@ -191,6 +192,23 @@ int home_letter_jump(const unsigned char *keys, int count, int cursor, int dir)
     start = p;
     while (start > 0 && keys[start - 1] == keys[p]) start--;
     return start;
+}
+int home_letter_held(const unsigned char *keys, int count, int cursor, int dir)
+{
+    int to = home_letter_jump(keys, count, cursor, dir);
+    return (dir > 0 && to < cursor) || (dir < 0 && to > cursor) ? cursor : to;
+}
+int home_held_step(const unsigned char *keys, int count, int cursor, int dir, unsigned held_ms)
+{
+    int times = 1 << repeat_stage(held_ms), to = cursor, i;
+
+    if (count <= 0) return 0;
+    if (!keys) {
+        to = cursor + (dir > 0 ? 1 : -1) * HOME_HELD_ROWS * times;
+        return to < 0 ? 0 : to >= count ? count - 1 : to;
+    }
+    for (i = 0; i < times; i++) to = home_letter_held(keys, count, to, dir);
+    return to;
 }
 bool home_song_update(home_song *song, bool active, bool paused, const char *title)
 {
@@ -629,9 +647,15 @@ static void restore_state(SDL_Renderer *r,draw_state s)
 #define HOME_GALLERY_STILL 384    /* 1.5 times its 256 cell */
 #define HOME_GALLERY_DOWN  24
 #define HOME_GALLERY_NAME  50
-#define HOME_SELECT_X      784    /* SELECT's hint on the foot (Spotlight) */
-#define HOME_GALLERY_A_X   768    /* the gallery's A, kept there while it ends by the inset */
-static const SDL_FRect FOCUS={ZYPEROS_SCREEN_W-HOME_STILL_IN-HOME_STILL,HOME_TOP+HOME_STILL_DOWN,HOME_STILL,HOME_STILL};
+#define HOME_SELECT_X      (ZYPEROS_SCREEN_W-240) /* SELECT's hint on the foot (Spotlight) */
+#define HOME_GALLERY_A_X   (ZYPEROS_SCREEN_W-256) /* the gallery's A, kept there while it ends by the inset */
+/* The cover's still, by the canvas's right edge (src/canvas.h) */
+static inline SDL_FRect home_focus(void)
+{
+	return (SDL_FRect){ ZYPEROS_SCREEN_W - HOME_STILL_IN - HOME_STILL, HOME_TOP + HOME_STILL_DOWN,
+	                    HOME_STILL, HOME_STILL };
+}
+#define FOCUS (home_focus())
 #define HOME_MID_X       (ZYPEROS_SCREEN_W/2)
 #define HOME_STILL_MID_Y ((int)(FOCUS.y+FOCUS.h/2))                       /* 336 */
 #define HOME_ROW_Y       ((int)(FOCUS.y+FOCUS.h)+HOME_ROW_UNDER)          /* 600 */
@@ -1196,17 +1220,19 @@ static uint32_t home_grid_draw(home *h, SDL_Renderer *r, const home_item *items,
         ui_text(r, meta, count_label ? count_label : "", HG_MARGIN, ui_cap_y(meta, fy2), -1, UI_TEXT_DIM);
     }
     /* The foot, as Spotlight's: MENU and START at the left, the place in
-     * the middle, SELECT at the right, on the one foot (DS_FOOT_Y, the
-     * shelf grid's) */
+     * the middle, SELECT at the right when MP4 has something to play (h->mp4),
+     * on the one foot (DS_FOOT_Y, the shelf grid's) */
     {
         char index[32];
-        int sw = page_hint_width("SELECT", "MP4", false), end = home_foot_keys(r, HOME_GRID, HG_MARGIN);
+        int end = home_foot_keys(r, HOME_GRID, HG_MARGIN);
         TTF_Font *chrome = page_font(PAGE_CHROME);
 
         snprintf(index, sizeof index, "%d / %d", cursor + 1, count);
         ui_text_tabular(r, chrome, index, home_foot_mid(end, ui_text_tabular_width(chrome, index)),
                         ui_cap_y(chrome, DS_FOOT_Y), 0, UI_TEXT_DIM);
-        page_hint(r, "SELECT", "MP4", ZYPEROS_SCREEN_W - HG_MARGIN - sw, DS_FOOT_Y, false, false);
+        if (h->mp4)
+            page_hint(r, "SELECT", "MP4", ZYPEROS_SCREEN_W - HG_MARGIN - page_hint_width("SELECT", "MP4", false),
+                      DS_FOOT_Y, false, false);
     }
     return *wait;
 }
@@ -1281,7 +1307,8 @@ uint32_t home_draw(home *h,SDL_Renderer *r,home_layout layout,
     int keys_end=home_foot_keys(r,layout,HOME_MARGIN);
     ui_text(r,page_font(PAGE_CHROME),index,home_foot_mid(keys_end,ui_text_width(page_font(PAGE_CHROME),index)),
             ui_cap_y(page_font(PAGE_CHROME),DS_FOOT_Y),0,UI_TEXT_DIM);   /* on the hints' line */
-    if(!gallery) page_hint(r,"SELECT","MP4",HOME_SELECT_X,DS_FOOT_Y,false,false);
+    /* SELECT only when MP4 has something to play (home.mp4) */
+    if(!gallery && h->mp4) page_hint(r,"SELECT","MP4",HOME_SELECT_X,DS_FOOT_Y,false,false);
     /* The gallery's A hint starts at 768 and keeps there while it ends by 1000;
      * a longer label (the pseudo-locale's) slides left to end there instead of
      * running off the screen */

@@ -43,6 +43,7 @@ extern int shot_popup_half;
 extern int shot_lowbatt;
 extern int shot_lowbatt_kind;
 extern int shot_heatpop;
+extern const char *shot_lastboot;
 extern int shot_ranews;
 extern const char *shot_upnews;
 extern int shot_charging;
@@ -86,6 +87,9 @@ extern int shot_controls;
  * the capture screen waiting, 2 with SELECT and --hk-key K down; --hk-ask
  * 1 the swap question for K, 2 Reset Hotkeys', 3 Reset Game's */
 extern int shot_hotkeys, shot_hk_scope, shot_hk_capture, shot_hk_key;
+extern bool shot_glyph_warm;
+extern float shot_menu_lock;
+extern bool shot_menu_notice;
 extern bool shot_hk_game;
 extern int shot_hk_ask;
 extern int shot_sgdb;
@@ -119,6 +123,7 @@ extern const char *shot_steps_way;
 extern const char *shot_steps_addr;
 extern const char *shot_steps_state;
 extern bool shot_steps_noname;
+extern bool shot_steps_cable_note;
 extern const char *shot_wait;
 extern const char *shot_wait_msg;   /* NULL: library.scanning's */;
 extern int shot_osd_kind;
@@ -131,6 +136,7 @@ extern int shot_tour_wrong_ms;
 extern int shot_tour_wrong;
 extern int shot_tour_pick_ms;
 extern int shot_tour_pick;
+extern int shot_tour_held;   /* --tour-held MS: Leave a Game's MENU, the unlock's hold */
 extern bool shot_tour_music;
 extern int shot_fn_volume;
 extern int shot_theme;
@@ -148,6 +154,9 @@ extern int shot_poweroff;
 extern const char *shot_kb_text;
 extern const char *shot_kb_title;
 extern int shot_kb_ss_user;      /* --kb-ss-user: the ScreenScraper sign-in's title */
+extern int shot_kb_link;         /* --kb-link: the Link Cable's code, asked */
+extern int shot_kb_rename_shown; /* --kb-rename-shown: Rename's for a name shown only */
+extern int shot_kb_rename_empty; /* ... `empty`: its field emptied */
 extern int shot_slot_sel;
 extern int shot_slots;
 extern int shot_jump;
@@ -176,6 +185,12 @@ extern int shot_gamecontrols;
 extern const char *shot_gamecontrols_tag;
 extern const char *shot_handheld_box;
 extern const char *shot_controls_fit;
+/* --ask NAME [ITEM]: a question with two answers (src/confirmq.h), its
+ * words the shot's own with ITEM for the name in it; --confirm-fit: every
+ * question in every language laid out, a line each on stderr */
+extern const char *shot_ask;
+extern const char *shot_ask_item;
+extern bool shot_confirm_fit;
 extern int shot_key;
 extern int shot_gm_choose;     /* --gm-choose */
 extern int shot_gm_restart;    /* --gm-restart */

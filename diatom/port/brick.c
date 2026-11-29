@@ -34,11 +34,14 @@
 #include <GLES3/gl3.h>
 #include <GLES2/gl2ext.h>
 
+#include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/fb.h>
 #include <linux/input.h>
+#include "padmap.h"   /* the keys as Diatom's buttons, from the launcher's table */
+#include "../../src/device/brick_input.h"
 #include <math.h>
 #include <pthread.h>
 #include <stdarg.h>
@@ -50,6 +53,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "brick_motor.h"
 #include "diatom_port.h"
 #include "ladder.h"
 #include "hud.h"
@@ -68,6 +72,10 @@
 #define AUDIO_FRAME_BYTES   (2 * (int)sizeof(int16_t))
 
 #define FB_PAGES 3
+
+/* The rumble motor (below, at diatom_port_rumble), opened with the port */
+static bool motor_open(void);
+static void motor_close(void);
 
 /* The GPU path's state, shared with the Pixel 2's port (port/gles_state.h):
  * the EGL objects, the frames' mailbox the presenting thread draws, the GL
@@ -112,6 +120,11 @@ static SDL_AudioDeviceID g_audio;
 static int               g_pad_fd = -1;  /* "Brick Gamepad": every button */
 static bool              g_quit;
 static uint32_t          g_buttons;
+/* The pad's sticks, where it has them (the Smart Pro's, ABS_X and ABS_Y,
+ * ABS_RX and ABS_RY from tools/sppad.c): the Brick's has none. g_axis_max is
+ * ABS_X's end, 0 for no sticks. */
+static int16_t           g_axes[4];
+static int               g_axis_max;
 static uint32_t          g_pressed;     /* went down during the last poll */
 static bool              g_input_debug;
 
@@ -402,6 +415,10 @@ static osdbar_look g_osd_look;
 #define BIT_IS_SET(a,b) (((a)[(b) / BITS_PER_LONG] >> ((b) % BITS_PER_LONG)) & 1UL)
 
 static int g_jack_fd = -1;
+/* The volume keys on a node of their own, not the gamepad's: the Smart Pro's
+ * (the sunxi keyboard), where sppad's gamepad has no volume. The Brick's are
+ * on its gamepad (plastron's brick kernel patch 0010), and it has none. */
+static int g_keys_fd = -1;
 
 /* The gamepad and the headphone jack, in one pass, as the Pixel 2's port finds
  * its own, keeping the nodes it wants and closing only the rest: closing an
@@ -421,8 +438,15 @@ static void input_scan(void)
 		memset(sw, 0, sizeof sw);
 		ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys);
 		ioctl(fd, EVIOCGBIT(EV_SW, sizeof sw), sw);
-		if      (g_pad_fd < 0  && BIT_IS_SET(keys, BTN_SOUTH))          g_pad_fd = fd;
+		if (g_pad_fd < 0 && BIT_IS_SET(keys, BTN_SOUTH)) {
+			struct input_absinfo ax;
+
+			g_pad_fd = fd;
+			if (ioctl(fd, EVIOCGABS(ABS_X), &ax) == 0 && ax.maximum > 0)
+				g_axis_max = ax.maximum;
+		}
 		else if (g_jack_fd < 0 && BIT_IS_SET(sw, SW_HEADPHONE_INSERT))  g_jack_fd = fd;
+		else if (g_keys_fd < 0 && BIT_IS_SET(keys, KEY_VOLUMEUP))       g_keys_fd = fd;
 		else kept = false;
 		if (!kept) close(fd);
 	}
@@ -636,6 +660,10 @@ static void osd_look_now(osdbar_look *l)
 
 	if (g_osd_kind != 2 && g_osd_look.kind == kind) *l = g_osd_look;
 	else osdbar_look_plain(l, kind, g_osd_level, g_osd_max);
+	/* The launcher's SETMUTE, the side switch down: the volume's bar says
+	 * so, with no steps moving that play nothing (#482). No word here: the
+	 * crossed speaker alone, where the launcher writes Muted beside it */
+	l->muted = kind == OSDBAR_VOLUME && g_muted;
 }
 
 /* The panel at a rung, and back as the nearest rung, so a level the launcher
@@ -859,10 +887,11 @@ static void overlay_page(uint8_t *base, int page, diatom_rect dst)
 
 /* The level bar: the launcher's own pill, from the same code (osdbar.c, which
  * is ZyperOS's src/osdbar.c), so a volume press looks the same in a game as on
- * the shelf, over a port and in a game on the Pixel 2. The panel is the
- * launcher's own 1024x768, one pixel a unit, so it is drawn at scale 1: 476 x
- * 92 pixels with its shadow, the pill 452 x 64 at 22 under the top edge,
- * centered. Drawn into ordinary memory, premultiplied, and again only when
+ * the shelf, over a port and in a game on the Pixel 2. At the launcher's
+ * scale: the panel's height over its 768 units, whatever the panel's width
+ * (ZyperOS's src/canvas.h). The Brick's 1024x768 is one pixel a unit, so it
+ * is drawn at scale 1: 476 x 92 pixels with its shadow, the pill 452 x 64 at
+ * 22 under the top edge, centered; the Smart Pro's 1280x720 at 0.9375. Drawn into ordinary memory, premultiplied, and again only when
  * the level, the fade or the theme moves; the slide is where it goes on the
  * page.
  *
@@ -898,7 +927,7 @@ static void bar_frame(void)
 	static int drawn_theme;
 	static float drawn_alpha;
 	static unsigned colors_seen;
-	const float s = (float)g_vinfo.xres / 1024.0f;
+	const float s = (float)g_vinfo.yres / 768.0f;
 	const uint64_t now = diatom_port_now_us();
 	osdbar_look look;
 	float alpha, rise;
@@ -934,7 +963,8 @@ static void bar_frame(void)
 		drawn_theme = g_osd_theme;
 		drawn_alpha = alpha;
 	}
-	g_bar_x = (int)roundf(OSDBAR_X * s);
+	/* In the panel's middle: OSDBAR_X is that on a 4:3 one */
+	g_bar_x = ((int)g_vinfo.xres - g_bar_w) / 2;
 	g_bar_y = (int)roundf((OSDBAR_Y - rise) * s);
 	r.x = g_bar_x > 0 ? g_bar_x : 0;
 	r.y = g_bar_y > 0 ? g_bar_y : 0;
@@ -1440,7 +1470,7 @@ bool diatom_port_init(diatom_port_caps *out)
 	out->refresh_hz          = panel_refresh_hz();
 	if (out->refresh_hz > 0) g_vbl_nominal = g_vbl_period = 1e6 / out->refresh_hz;
 	refresh_log(out->refresh_hz);
-	out->rumble              = false;
+	out->rumble              = motor_open();
 	return true;
 }
 
@@ -1448,6 +1478,8 @@ void diatom_port_shutdown(void)
 {
 	int i;
 
+	/* The motor stopped and its pin low, whatever the game left asked */
+	motor_close();
 	/* The GPU path first: its thread hands pages to the flip thread */
 	gl_quit();
 	for (i = 0; i < MAILBOX_FRAMES; i++) free(g_frames[i].pixels);
@@ -1492,6 +1524,7 @@ void diatom_port_shutdown(void)
 	if (g_fb)         munmap(g_fb, g_fb_size);
 	if (g_fb_fd >= 0) close(g_fb_fd);
 	if (g_pad_fd >= 0) close(g_pad_fd);
+	if (g_keys_fd >= 0) close(g_keys_fd);
 	if (g_audio)      SDL_CloseAudioDevice(g_audio);
 	SDL_Quit();
 }
@@ -1904,11 +1937,12 @@ static void cpu_border(const uint8_t *bgra, int w, int h)
  * picture through it into a page's stand-in on the host.
  *
  * DIATOM_PRESENT=cpu never starts it. DIATOM_PRESENT=gpu, or the card's
- * .userdata/brick/diatom-present saying "gpu", draws every frame with it, so
- * a kit can time the two paths on the same game; the card's file, whatever
- * it says, also puts both paths' present times in the log. */
-
-#define BRICK_PRESENT_FILE "/mnt/SDCARD/.userdata/brick/diatom-present"
+ * diatom-present in this handheld's settings folder (.userdata/brick, or
+ * .userdata/smartpro on a Smart Pro: present_file.h) saying "gpu", draws
+ * every frame with it, so a kit can time the two paths on the same game; the
+ * card's file, whatever it says, also puts both paths' present times in the
+ * log. */
+#include "present_file.h"
 
 /* Allwinner's fb driver's own command (drivers/video/fbdev/sunxi/disp2/disp/
  * dev_fb.c): the whole of fb0's memory as one dma-buf */
@@ -2295,10 +2329,11 @@ static bool gl_drew_last(void)
 static void gl_init(void)
 {
 	const char *want = getenv("DIATOM_PRESENT");
-	char line[16] = "";
+	char line[16] = "", path[512];
 	FILE *f;
 
-	if (!want && (f = fopen(BRICK_PRESENT_FILE, "r"))) {
+	present_file_paths(NULL, 0, path, sizeof path);
+	if (!want && (f = fopen(path, "r"))) {
 		if (fgets(line, sizeof line, f)) line[strcspn(line, " \r\n")] = '\0';
 		fclose(f);
 		want = line;
@@ -2374,10 +2409,14 @@ static void hud_cpu_update(void)
 	g_hudc_style = st;
 	g_hudc_colors = colors;
 	g_hudc_rect.w = 0;
-	hud_size(text, 1.0f, &st, &w, &h);
+	/* At the launcher's scale, the panel's height over its 768 units: 1 on
+	 * the Brick, 0.9375 on the Smart Pro's 1280x720 (ZyperOS's
+	 * src/canvas.h) */
+	const float k = g_vinfo.yres < 768 ? (float)g_vinfo.yres / 768.0f : 1.0f;
+	hud_size(text, k, &st, &w, &h);
 	if (!w || w > 1024 || h > 128 || w > (int)g_vinfo.xres || h > (int)g_vinfo.yres) return;
-	hud_render(g_hudc_px, w, h, w, 1.0f, text, &st, &colors, false);
-	hud_place(&st, 1.0f, w, h, (int)g_vinfo.xres, (int)g_vinfo.yres, &x, &y);
+	hud_render(g_hudc_px, w, h, w, k, text, &st, &colors, false);
+	hud_place(&st, k, w, h, (int)g_vinfo.xres, (int)g_vinfo.yres, &x, &y);
 	if (x < 0 || y < 0 || x + w > (int)g_vinfo.xres || y + h > (int)g_vinfo.yres) return;
 	g_hudc_rect = (diatom_rect){ x, y, w, h };
 }
@@ -2709,38 +2748,48 @@ size_t diatom_port_audio_queued(void)
 	return SDL_GetQueuedAudioSize(g_audio) / AUDIO_FRAME_BYTES;
 }
 
-/* Kernel code -> Diatom button. brick-pad sends the GKD Pixel 2's codes, so
- * this is the Pixel's table: the caps marked A, B, X, Y send SOUTH, EAST,
- * NORTH, WEST, named for their labels, which puts the right-hand button on the
- * game's A as on a SNES pad; L2 and R2 are keys, the d-pad four keys. MENU is
- * the Brick's own (BTN_MODE). */
-static const struct { int code; int btn; } keymap[] = {
-	{ BTN_DPAD_UP,    DIATOM_BTN_UP },    { BTN_DPAD_DOWN,  DIATOM_BTN_DOWN },
-	{ BTN_DPAD_LEFT,  DIATOM_BTN_LEFT },  { BTN_DPAD_RIGHT, DIATOM_BTN_RIGHT },
-	{ BTN_SOUTH,      DIATOM_BTN_A },     { BTN_EAST,       DIATOM_BTN_B },
-	{ BTN_NORTH,      DIATOM_BTN_X },     { BTN_WEST,       DIATOM_BTN_Y },
-	{ BTN_TL,         DIATOM_BTN_L1 },    { BTN_TR,         DIATOM_BTN_R1 },
-	{ BTN_TL2,        DIATOM_BTN_L2 },    { BTN_TR2,        DIATOM_BTN_R2 },
-	{ BTN_SELECT,     DIATOM_BTN_SELECT },{ BTN_START,      DIATOM_BTN_START },
-	{ BTN_MODE,       DIATOM_BTN_MENU },
-};
+/* Kernel code -> Diatom button: the launcher's table of the Brick's keys
+ * (ZyperOS's src/device/brick_input.h: brick-pad sends the Pixel 2's codes,
+ * MENU BTN_MODE, the two front keys BTN_THUMBL and BTN_THUMBR; the Smart
+ * Pro's reader sends the same codes and no front keys), its game buttons as
+ * port/padmap.h has them. */
+static padmap_row keymap[sizeof BRICK_KEYS / sizeof BRICK_KEYS[0]];
+static size_t keymap_n;
 
 /* The four level buttons, as level keys: volume on its own two, brightness on
- * the two front keys (BTN_THUMBL and BTN_THUMBR), all on the gamepad. Never
+ * the two front keys, all on the gamepad, from the same table. Never
  * reported as buttons, so no brightness press reaches a core. A press is
  * latched until the host has read it, so a tap between two frames counts; a
  * key the events say is held is checked against the kernel, so a release this
  * port never saw cannot leave the host repeating. The stepping and the repeat
  * are the host's. */
-static const struct { int code; uint32_t key; } level_buttons[] = {
-	{ KEY_VOLUMEUP,   DIATOM_LEVEL_KEY_VOLUME_UP },
-	{ KEY_VOLUMEDOWN, DIATOM_LEVEL_KEY_VOLUME_DOWN },
-	{ BTN_THUMBR,     DIATOM_LEVEL_KEY_BRIGHTNESS_UP },
-	{ BTN_THUMBL,     DIATOM_LEVEL_KEY_BRIGHTNESS_DOWN },
-};
-#define LEVEL_BUTTONS (sizeof level_buttons / sizeof level_buttons[0])
+static struct { int code; uint32_t key; } level_buttons[sizeof BRICK_KEYS / sizeof BRICK_KEYS[0]];
+static size_t level_n;
+#define LEVEL_BUTTONS level_n
+
+/* Both from the table, once */
+static void keymap_ready(void)
+{
+	size_t i;
+
+	if (keymap_n) return;
+	keymap_n = padmap_build(BRICK_KEYS, sizeof BRICK_KEYS / sizeof BRICK_KEYS[0], keymap);
+	for (i = 0; i < sizeof BRICK_KEYS / sizeof BRICK_KEYS[0]; i++)
+		if (padmap_level(BRICK_KEYS[i].b))
+			level_buttons[level_n++] = (__typeof__(level_buttons[0])){ BRICK_KEYS[i].code,
+			                                                          padmap_level(BRICK_KEYS[i].b) };
+}
 static uint32_t g_level_down;      /* held, by the events */
 static uint32_t g_level_pressed;   /* went down since the host last asked */
+
+/* The volume keys on their own node (g_keys_fd, the Smart Pro's): with MENU
+ * held they are brightness, as on the Pixel 2, the Smart Pro having no
+ * brightness keys (its profile's DEV_BRIGHT_MENU_VOL), and as the launcher
+ * reads them (src/inengine.h). The host sees the level move under MENU
+ * and takes MENU's release as the end of a chord. Each key is what it went
+ * down as until it comes up. */
+static const int level_codes[2] = { KEY_VOLUMEUP, KEY_VOLUMEDOWN };
+static struct { bool down, pressed, bright; } g_vol_key[2];
 
 /* Whether `code` is a level button, recorded here if so. */
 static bool level_button(int code, bool down)
@@ -2772,7 +2821,8 @@ static void pad_resync(void)
 	memset(keys, 0, sizeof keys);
 	if (ioctl(g_pad_fd, EVIOCGKEY(sizeof keys), keys) < 0) return;
 	g_buttons = 0;
-	for (i = 0; i < sizeof keymap / sizeof keymap[0]; i++)
+	keymap_ready();
+	for (i = 0; i < keymap_n; i++)
 		if (BIT_IS_SET(keys, keymap[i].code))
 			g_buttons |= DIATOM_BIT(keymap[i].btn);
 }
@@ -2811,6 +2861,16 @@ void diatom_port_input_poll(void)
 				pad_resync();
 				continue;
 			}
+			/* A stick: to libretro's range from the pad's own */
+			if (ev[i].type == EV_ABS && g_axis_max > 0) {
+				int k2 = ev[i].code == ABS_X ? 0 : ev[i].code == ABS_Y ? 1 :
+				         ev[i].code == ABS_RX ? 2 : ev[i].code == ABS_RY ? 3 : -1;
+				long v = (long)ev[i].value * 0x7fff / g_axis_max;
+
+				if (k2 >= 0)
+					g_axes[k2] = (int16_t)(v > 0x7fff ? 0x7fff : v < -0x7fff ? -0x7fff : v);
+				continue;
+			}
 			if (ev[i].type != EV_KEY || ev[i].value == 2) continue;
 			if (g_input_debug) {
 				char msg[48];
@@ -2819,8 +2879,9 @@ void diatom_port_input_poll(void)
 			}
 			/* Volume and brightness are the port's, and stop here: during
 			 * a game nothing else sees them, the device UI not running. */
+			keymap_ready();
 			if (level_button(ev[i].code, ev[i].value != 0)) continue;
-			for (k = 0; k < sizeof keymap / sizeof keymap[0]; k++) {
+			for (k = 0; k < keymap_n; k++) {
 				if (keymap[k].code != ev[i].code) continue;
 				if (ev[i].value) {
 					g_buttons |= DIATOM_BIT(keymap[k].btn);
@@ -2833,19 +2894,242 @@ void diatom_port_input_poll(void)
 	}
 	/* And a key a resync found down whose press was in the events dropped */
 	g_pressed |= g_buttons & ~before;
+
+	while (g_keys_fd >= 0 && (n = read(g_keys_fd, ev, sizeof ev)) > 0) {
+		for (i = 0; i < (size_t)n / sizeof ev[0]; i++) {
+			int key;
+
+			if (ev[i].type != EV_KEY || ev[i].value == 2) continue;
+			if      (ev[i].code == KEY_VOLUMEUP)   key = 0;
+			else if (ev[i].code == KEY_VOLUMEDOWN) key = 1;
+			else continue;
+			if (g_input_debug) {
+				char msg[48];
+				snprintf(msg, sizeof msg, "volume key %d -> %d", ev[i].code, ev[i].value);
+				diatom_port_log(DIATOM_LOG_DEBUG, msg);
+			}
+			if (!ev[i].value) {
+				g_vol_key[key].down = false;
+				continue;
+			}
+			g_vol_key[key].down    = true;
+			g_vol_key[key].pressed = true;
+			g_vol_key[key].bright  = (g_buttons & DIATOM_BIT(DIATOM_BTN_MENU)) != 0;
+		}
+	}
 }
 
 uint32_t diatom_port_input_state(void) { return g_buttons; }
 uint32_t diatom_port_input_pressed(void) { return g_pressed; }
 
-/* No motor yet: GPIO 227 and the bldo3 rail wait for the tester's buzz
- * (the Brick parity plan's item 14), and `scale` will set the voltage */
+bool diatom_port_input_axes(int16_t axes[4])
+{
+	if (g_axis_max <= 0) return false;
+	memcpy(axes, g_axes, sizeof g_axes);
+	return true;
+}
+
+/* ---- the rumble motor ----------------------------------------------------
+ *
+ * PH3 (GPIO 227), on the AXP2202's BLDO3 rail, which two testers' Bricks
+ * buzzed from kit v1.0.7-kit.1's Hardware Check (port/brick_motor.h says
+ * what they logged). The pin is on or off, so a level is a duty cycle
+ * (bm_duty), run by a thread of this file's that wakes at each edge: a core
+ * calls diatom_port_rumble from its own thread or the game's, and only says
+ * what it wants here. The rail is read and never written: its voltage is
+ * U-Boot's, 3.3 V on both Bricks.
+ *
+ * Safety, the Brick parity plan's rule: the pin is never high unasked. It
+ * is made an output that starts low only when this port says it has a
+ * motor (diatom_port_init, with the rail on), it goes high only for a
+ * core's wish over Off, a hold or a stop sets it low, a wish nobody repeats
+ * stops after BM_QUIET_MS, and the shutdown and an exit leave it low. A
+ * crash can leave it high: the launcher sets it low when it takes the
+ * display back (src/device/brick.c, motor_safe). */
+#define MOTOR_GPIO  227
+#define MOTOR_RAIL  "axp2202-bldo3"
+
+static pthread_mutex_t g_motor_mx = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  g_motor_cv;
+static pthread_t       g_motor_thread;
+static bool            g_motor_running, g_motor_quit;
+static bm_motor        g_motor;
+static int             g_motor_fd = -1;     /* gpio227/value, written only */
+
+static unsigned motor_now(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (unsigned)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
+}
+
+static int sys_put(const char *path, const char *text)
+{
+	int fd = open(path, O_WRONLY | O_CLOEXEC), ok;
+
+	if (fd < 0) return -1;
+	ok = write(fd, text, strlen(text)) == (ssize_t)strlen(text) ? 0 : -1;
+	close(fd);
+	return ok;
+}
+
+static void sys_get(const char *path, char *out, size_t n)
+{
+	int fd = open(path, O_RDONLY | O_CLOEXEC);
+	ssize_t r = fd >= 0 ? read(fd, out, n - 1) : -1;
+
+	if (fd >= 0) close(fd);
+	out[r > 0 ? r : 0] = 0;
+	out[strcspn(out, "\n")] = 0;
+}
+
+/* BLDO3 on, at the microvolts U-Boot left: the motor's supply, read only */
+static long motor_rail_uv(void)
+{
+	DIR *d = opendir("/sys/class/regulator");
+	struct dirent *e;
+	long uv = -1;
+
+	while (d && (e = readdir(d))) {
+		char path[300], v[48];
+
+		if (e->d_name[0] == '.') continue;
+		snprintf(path, sizeof path, "/sys/class/regulator/%s/name", e->d_name);
+		sys_get(path, v, sizeof v);
+		if (strcmp(v, MOTOR_RAIL)) continue;
+		snprintf(path, sizeof path, "/sys/class/regulator/%s/state", e->d_name);
+		sys_get(path, v, sizeof v);
+		if (!strcmp(v, "enabled")) {
+			snprintf(path, sizeof path, "/sys/class/regulator/%s/microvolts", e->d_name);
+			sys_get(path, v, sizeof v);
+			uv = atol(v);
+		} else {
+			uv = 0;
+		}
+		break;
+	}
+	if (d) closedir(d);
+	return uv;
+}
+
+static void motor_write(bool high)
+{
+	if (g_motor_fd >= 0 && pwrite(g_motor_fd, high ? "1" : "0", 1, 0) != 1) {
+		static bool said;
+
+		if (!said) port_logf(DIATOM_LOG_WARN, "brick: rumble: gpio%d refused a write: %s",
+		                     MOTOR_GPIO, strerror(errno));
+		said = true;
+	}
+}
+
+static void *motor_main(void *arg)
+{
+	bool high = false;
+
+	(void)arg;
+	pthread_mutex_lock(&g_motor_mx);
+	while (!g_motor_quit) {
+		unsigned now = motor_now(), wake;
+		bool want = bm_pin(&g_motor, now);
+		struct timespec ts;
+
+		wake = bm_wake(&g_motor, now);
+		if (want != high) {
+			pthread_mutex_unlock(&g_motor_mx);
+			motor_write(want);
+			pthread_mutex_lock(&g_motor_mx);
+			high = want;
+			continue;           /* the wish may have changed meanwhile */
+		}
+		if (wake == BM_NEVER) {
+			pthread_cond_wait(&g_motor_cv, &g_motor_mx);
+			continue;
+		}
+		clock_gettime(CLOCK_MONOTONIC, &ts);
+		ts.tv_sec  += wake / 1000u;
+		ts.tv_nsec += (long)(wake % 1000u) * 1000000L;
+		if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+		pthread_cond_timedwait(&g_motor_cv, &g_motor_mx, &ts);
+	}
+	pthread_mutex_unlock(&g_motor_mx);
+	motor_write(false);
+	return NULL;
+}
+
+/* The pin made an output, low, and the thread started: only with the rail
+ * on. False, and nothing touched, without one. */
+static bool motor_open(void)
+{
+	char path[64], n[8];
+	long uv = motor_rail_uv();
+	pthread_condattr_t ca;
+
+	if (uv <= 0) {
+		port_logf(DIATOM_LOG_INFO, "brick: rumble off: %s %s", MOTOR_RAIL,
+		          uv < 0 ? "not found" : "off");
+		return false;
+	}
+	snprintf(path, sizeof path, "/sys/class/gpio/gpio%d/value", MOTOR_GPIO);
+	if (access(path, F_OK) != 0) {
+		snprintf(n, sizeof n, "%d", MOTOR_GPIO);
+		sys_put("/sys/class/gpio/export", n);
+	}
+	snprintf(path, sizeof path, "/sys/class/gpio/gpio%d/direction", MOTOR_GPIO);
+	/* "low": an output that starts low, in one step */
+	if (sys_put(path, "low") != 0) {
+		port_logf(DIATOM_LOG_WARN, "brick: rumble off: gpio%d would not be an output", MOTOR_GPIO);
+		return false;
+	}
+	snprintf(path, sizeof path, "/sys/class/gpio/gpio%d/value", MOTOR_GPIO);
+	if ((g_motor_fd = open(path, O_WRONLY | O_CLOEXEC)) < 0) {
+		port_logf(DIATOM_LOG_WARN, "brick: rumble off: %s: %s", path, strerror(errno));
+		return false;
+	}
+	bm_init(&g_motor);
+	g_motor_quit = false;
+	pthread_condattr_init(&ca);
+	pthread_condattr_setclock(&ca, CLOCK_MONOTONIC);
+	pthread_cond_init(&g_motor_cv, &ca);
+	pthread_condattr_destroy(&ca);
+	if (pthread_create(&g_motor_thread, NULL, motor_main, NULL) != 0) {
+		close(g_motor_fd);
+		g_motor_fd = -1;
+		port_logf(DIATOM_LOG_WARN, "brick: rumble off: no motor thread");
+		return false;
+	}
+	g_motor_running = true;
+	port_logf(DIATOM_LOG_INFO, "brick: rumble on PH3 (gpio%d), %s at %ld uV, as a duty cycle of %u ms",
+	          MOTOR_GPIO, MOTOR_RAIL, uv, BM_PERIOD_MS);
+	return true;
+}
+
+/* The motor stopped and the pin low, at the port's end */
+static void motor_close(void)
+{
+	if (!g_motor_running) return;
+	pthread_mutex_lock(&g_motor_mx);
+	bm_off(&g_motor, motor_now());
+	g_motor_quit = true;
+	pthread_cond_signal(&g_motor_cv);
+	pthread_mutex_unlock(&g_motor_mx);
+	pthread_join(g_motor_thread, NULL);
+	g_motor_running = false;
+	close(g_motor_fd);
+	g_motor_fd = -1;
+}
+
+/* A wish from the core, through the player's level; strengths 0 are a hold
+ * or the core's own stop. The thread makes it so. */
 bool diatom_port_rumble(uint16_t strong, uint16_t weak, float scale)
 {
-	(void)strong;
-	(void)weak;
-	(void)scale;
-	return false;
+	if (!g_motor_running) return false;
+	pthread_mutex_lock(&g_motor_mx);
+	bm_set(&g_motor, bm_duty(strong, weak, scale), motor_now());
+	pthread_cond_signal(&g_motor_cv);
+	pthread_mutex_unlock(&g_motor_mx);
+	return true;
 }
 
 void diatom_port_input_reset(void)
@@ -2855,7 +3139,9 @@ void diatom_port_input_reset(void)
 	SDL_PumpEvents();
 	SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
 	while (g_pad_fd >= 0 && read(g_pad_fd, ev, sizeof ev) > 0) { }
+	while (g_keys_fd >= 0 && read(g_keys_fd, ev, sizeof ev) > 0) { }
 	g_level_down = g_level_pressed = 0;
+	memset(g_vol_key, 0, sizeof g_vol_key);
 	g_pressed = 0;
 	pad_resync();
 }
@@ -2935,6 +3221,22 @@ uint32_t diatom_port_level_keys(void)
 	}
 	out = g_level_down | g_level_pressed;
 	g_level_pressed = 0;
+	/* And the volume keys on their own node, checked against it */
+	if (g_vol_key[0].down || g_vol_key[1].down) {
+		memset(keys, 0, sizeof keys);
+		if (g_keys_fd < 0 || ioctl(g_keys_fd, EVIOCGKEY(sizeof keys), keys) < 0)
+			memset(keys, 0, sizeof keys);
+	}
+	for (k = 0; k < 2; k++) {
+		static const uint32_t as_volume[2] = { DIATOM_LEVEL_KEY_VOLUME_UP, DIATOM_LEVEL_KEY_VOLUME_DOWN };
+		static const uint32_t as_bright[2] = { DIATOM_LEVEL_KEY_BRIGHTNESS_UP,
+		                                       DIATOM_LEVEL_KEY_BRIGHTNESS_DOWN };
+
+		if (g_vol_key[k].down && !BIT_IS_SET(keys, level_codes[k])) g_vol_key[k].down = false;
+		if (g_vol_key[k].down || g_vol_key[k].pressed)
+			out |= g_vol_key[k].bright ? as_bright[k] : as_volume[k];
+		g_vol_key[k].pressed = false;
+	}
 	return out;
 }
 
@@ -3053,6 +3355,8 @@ uint64_t diatom_port_now_us(void)
 	return diatom_ticks_to_us(SDL_GetPerformanceCounter(),
 	                          SDL_GetPerformanceFrequency());
 }
+
+void diatom_port_sleep_us(double us) { diatom_nanosleep_us(us); }
 
 void diatom_port_log(diatom_log_level lvl, const char *msg)
 {

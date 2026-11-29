@@ -117,6 +117,10 @@ enum {
 	 * the launcher protocol it hands the display over for a menu. A port that
 	 * decided this itself would make that impossible. */
 	DIATOM_BTN_MENU,
+	/* The sticks' clicks, on a handheld with sticks (the R36S's BTN_THUMBL
+	 * and BTN_THUMBR): the RetroPad's L3 and R3. After MENU, so every
+	 * other button keeps its bit. */
+	DIATOM_BTN_L3, DIATOM_BTN_R3,
 	DIATOM_BTN_COUNT
 };
 #define DIATOM_BIT(b) (1u << (b))
@@ -369,6 +373,14 @@ void diatom_port_audio_get(char *out, size_t cap);
 
 void     diatom_port_input_poll(void);
 uint32_t diatom_port_input_state(void);
+
+/* The handheld's own sticks, where it has them (the TrimUI Smart Pro's two,
+ * from ZyperOS's tools/sppad.c): left X and Y, then right X and Y, in
+ * libretro's range (-0x7fff..0x7fff), + right and down, the centre and the
+ * dead zone already taken out by the system's reader. Read at the last poll.
+ * False, and nothing written, on a handheld with none: there the left stick
+ * is the d-pad's, where RUN stick=dpad says so (stick.h). */
+bool diatom_port_input_axes(int16_t axes[4]);
 
 /* The buttons that went down during the last poll, whether they are held now
  * or were let go again before it ended: a tap that went down and up between
@@ -630,6 +642,12 @@ bool diatom_port_should_quit(void);
 bool diatom_port_capture(const char *path);
 
 uint64_t diatom_port_now_us(void);
+/* Wait `us` microseconds on that clock: the frame loop's sleep to its next
+ * turn and a held push's wait for room (src/audio.c). A nanosleep on every
+ * device port (port_clock.h). The desktop port's test clock
+ * (DIATOM_TEST_CLOCK) moves its own time on instead, so a check of the
+ * pacing runs exactly the same whatever else the computer is doing. */
+void diatom_port_sleep_us(double us);
 
 /* The last refresh a frame was flipped at, in diatom_port_now_us's time, and
  * the refresh period measured from the flips, for the display lock to keep

@@ -71,6 +71,13 @@ Diatom's.
   Realtek's firmware for the chip, `rtl8188eufw.bin`, which is closed and
   redistributed as Buildroot's package does. **hostapd** (BSD-3-Clause),
   http://w1.fi, runs the access point.
+- **Realtek's rtw88 firmware**, from **linux-firmware** 20251011,
+  https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git:
+  the ten `rtw88/rtw*.bin` that Buildroot's
+  `BR2_PACKAGE_LINUX_FIRMWARE_RTL_RTW88` installs (837,776 bytes), for the
+  kernel's rtw88 driver; the RTL8822BU AC1200 USB adapters load
+  `rtw8822b_fw.bin`. Closed, and redistributable: linux-firmware's `WHENCE`
+  says so of every one of them, under `LICENCE.rtlwifi_firmware.txt`.
 - **Python** 3.14 (PSF-2.0 and others), https://python.org, with
   **libffi** (MIT), **xz**'s liblzma (0BSD and public domain) and
   **SDL2_mixer** (Zlib), https://libsdl.org: what **PortMaster**
@@ -80,6 +87,11 @@ Diatom's.
   asks. And **Mozilla's root certificates** (MPL-2.0), as Debian's
   ca-certificates package, https://salsa.debian.org/debian/ca-certificates,
   for HTTPS from curl, Python and OpenSSL.
+- **libudev-zero** 1.0.5 (ISC), https://github.com/illiliti/libudev-zero:
+  `libudev.so.1` without udev (`package/libudev-zero/`), which PortMaster's
+  Westonpack runtime loads; the library alone goes into the image. And
+  **Info-ZIP's zip** 3.0 (Info-ZIP license), https://infozip.sourceforge.net,
+  which PortMaster's GameMaker ports pack their assets with.
 
 ## TrimUI Brick
 
@@ -113,6 +125,25 @@ Diatom's.
 
   Both as Creality's Sonic Pad SDK has them.
 
+## R36S (a start, no image yet)
+
+- **The device tree**, `rk3326-gameconsole-r36s.dts`,
+  `rk3326-gameconsole-r3xs.dtsi` and `rk3326-device-group-r36.dtsi`
+  (GPL-2.0-or-later or MIT), (c) JELOS, as ROCKNIX's 20260901 release has
+  them (https://github.com/ROCKNIX/distribution, `projects/ROCKNIX/devices/
+  RK3326/linux/dts/rockchip/`), unchanged, on the Pixel 2's `rk3326.dtsi`.
+- **Linux** as the Pixel 2's, above, with `board/r36s/linux-r36s.fragment`.
+- **The panels' overlays**, `board/r36s/overlays/panel-*.dts` and their
+  `.dtbo` builds: facts (each panel's init sequence, mode, size and DSI
+  settings) read by `scripts/r36s-panel.py` out of the stock R36S device
+  trees in https://github.com/lcdyk0517/arkos4clone (MIT, (c) 2025 lcdyk),
+  commit 94d5431f070857736ae2ebe40e567608a08db47d,
+  `boot/dArkOS/consoles/origin panel*/`. Panel 0's init sequence is also in
+  ArkOS's kernel (https://github.com/christianhaitian/linux, branch rg351,
+  `rk3326-r35s-linux.dts`, GPL-2.0+ OR MIT) and panel 4v22's in
+  https://github.com/sudowaffles/dtb-r36s-v30-20251811 (GPL-2.0).
+  `board/r36s/overlays/README` lists which file each comes from.
+
 ## Files in this repository that aren't plastron's
 
 ```
@@ -123,6 +154,15 @@ Diatom's.
   buildroot/board/px2/dts/
                    The Pixel 2 device tree, from ROCKNIX, (c) GameKiddy and
                    Rockchip. GPL-2.0+ OR MIT, as each file states.
+
+  buildroot/board/r36s/dts/
+                   The R36S device tree, from ROCKNIX, (c) JELOS.
+                   GPL-2.0+ OR MIT, as each file states.
+
+  buildroot/board/r36s/overlays/
+                   The R36S panels' overlays, made by scripts/r36s-panel.py
+                   from the stock device trees in lcdyk0517/arkos4clone
+                   (MIT). Its README says which panel comes from which.
 
   buildroot/board/px2/linux.config.rocknix
                    ROCKNIX's kernel config for the RK3326, which

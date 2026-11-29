@@ -13,6 +13,7 @@
  * device_display_release before a game presents, device_display_take when the
  * launcher has the screen back. */
 #include "atomic.h"
+#include "gadget.h"
 #include "charging.h"
 #include "charging_rule.h"
 #include "audioout.h"
@@ -21,6 +22,8 @@
 #include "device.h"
 #include "displayback.h"
 #include "fileio.h"
+#include "hwput.h"
+#include "inengine.h"   /* ie_code: the power key by the profile's table */
 #include "nightkeep.h"
 #include "levels.h"
 #include "panelgamma.h"
@@ -30,14 +33,43 @@
 #include "screenfx_draw.h"
 #include "spawn.h"
 #include "thermal.h"
+#include "wdog.h"
 
 #include <SDL_syswm.h>
+
+/* What tells this file's RK3326 handhelds apart, for the ones that build it
+ * with their own (src/device/r36s.c): the card's folder. Their controls are
+ * their profiles' tables (src/device/pixel2_input.h, r36s_input.h), which
+ * the one engine reads (src/inengine.h). The Pixel 2's here. */
+#ifndef RK_ID
+#define RK_ID            "pixel2"
+#endif
+/* Whether the headphone jack's switch is read (the codec's
+ * SW_HEADPHONE_INSERT): for the volume's window, the status bar's headphones
+ * and Audio Output. The R36S's is not (RK_JACK 0): its line read "plugged"
+ * whatever was in the jack, so it plays on the speaker's window with no
+ * headphones shown, and the system holds its output where both play
+ * (plastron's board/r36s/rootfs-overlay/etc/default/jackswitch). */
+#ifndef RK_JACK
+#define RK_JACK          1
+#endif
+/* Whether the battery's own "Charging" also says the handheld is on its
+ * charger when the RK817's input says it is not (RK_DC_CHARGING 1): the
+ * R36S charges from a DC port its stock device tree watches on a GPIO of
+ * its own (the BSP charger's dc_det_gpio, gpio0 PB3), which mainline's
+ * rk817_charger does not read, and its charging showed nowhere (Sylver,
+ * 2026-11-27). "Charging" is the charger at work with the current into the
+ * battery, so it never says so off the cable. */
+#ifndef RK_DC_CHARGING
+#define RK_DC_CHARGING   0
+#endif
 
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <linux/input.h>
+#include "evcode_linux.h"   /* the profiles' codes, held to Linux's */
 #include <signal.h>
 #include <stdio.h>
 #include <pthread.h>
@@ -57,7 +89,7 @@
 const char *P_ROOT = "/mnt/SDCARD/ZyperOS";
 const char *P_CARD = "/mnt/SDCARD";
 const char *P_ROMS = "/mnt/SDCARD/Roms";
-const char *P_USERDATA = "/mnt/SDCARD/.userdata/pixel2";
+const char *P_USERDATA = "/mnt/SDCARD/.userdata/" RK_ID;
 const char *P_SHARED = "/mnt/SDCARD/.userdata/shared";
 const char *P_WEB = "/mnt/SDCARD/ZyperOS/res/web";
 const char *P_FONT = "/mnt/SDCARD/ZyperOS/menu.ttf";
@@ -96,7 +128,10 @@ int plat_boot_theme(const char *text)
 	if (fd >= 0 && close(fd)) ok = 0;
 	ok = ok && rename(tmp, path) == 0;
 	if (!ok) unlink(tmp);
+	/* The whole card's, after a big transfer as long as it takes (wdog.h) */
+	wdog_hold("the card's sync");
 	sync();
+	wdog_release();
 	umount(BOOT_MOUNT);
 	return ok ? 1 : -1;
 }
@@ -299,6 +334,8 @@ static void draw_picture(const SDL_Rect *dest, bool fx)
  * it (a shot) is read from screen_tex, which has none */
 void plat_screen_finish(void) { }
 bool plat_screen_shader_in_frame(void) { return false; }
+/* ZyperOS draws on screen_tex, which show_screen copies to the panel */
+bool plat_screen_kept(void) { return true; }
 
 /* Black around the picture, then the picture: 1024x768 down to 640x480 and a
  * quarter turn counter-clockwise, which on this panel ("Left Side Up") is the
@@ -365,7 +402,9 @@ void plat_present(void)
 {
 	Uint8 r, g, b, a;
 
+	wdog_feed();                    /* the loop came round (wdog.h) */
 	SDL_GetRenderDrawColor(ren, &r, &g, &b, &a);
+	plat_grab_frame(ren);
 	plat_overlay_present(ren);
 	if (!video_shown) {
 		take_from_splash();
@@ -638,25 +677,28 @@ static int fd_keys = -1;    /* "gpio-keys": volume */
 static int fd_power = -1;   /* "rk805 pwrkey" */
 static int jack_fd = -1;    /* "rk817_int Headphones": the jack switch, for the settings */
 static int dbg_input;
-static bool l2_down, r2_down;  /* the two together ask for the battery level (below) */
-static bool l2r2_chorded;      /* ...and have, since both were last up */
-static bool l2_tap, r2_tap;    /* a tap reported last poll ends this one */
+/* The pad's sticks, where its profile has them (the R36S's): each axis
+ * its profile reads, with its range and flat as the kernel gives them, told
+ * to the engine (src/inengine.h), which makes their pushes buttons. The
+ * Pixel 2 has none, and nothing is read. */
+static void stick_probe(void)
+{
+	unsigned long abs[NLONGS(ABS_MAX)];
+	struct input_absinfo ai;
+	int code;
 
-/* Kernel code -> ZyperOS button, by what is printed on the key. Measured
- * 2026-10-01 pressing each in a known order: the A, B, X and Y caps send
- * SOUTH, EAST, NORTH and WEST - named for their labels, not for where they
- * sit, since A is on the right and B at the bottom. FUNCTION is MENU, and L2
- * and R2 are the battery level together and a tap each alone, all three
- * handled apart below. */
-static const struct { int code; in_button b; } keymap[] = {
-	{ BTN_DPAD_UP, IN_UP },       { BTN_DPAD_DOWN, IN_DOWN },
-	{ BTN_DPAD_LEFT, IN_LEFT },   { BTN_DPAD_RIGHT, IN_RIGHT },
-	{ BTN_SOUTH, IN_ACCEPT },     { BTN_EAST, IN_BACK },
-	{ BTN_NORTH, IN_X },          { BTN_WEST, IN_Y },
-	{ BTN_TL, IN_L1 },            { BTN_TR, IN_R1 },
-	{ BTN_SELECT, IN_SELECT },    { BTN_START, IN_START },
-};
-#define CODE_FUNCTION BTN_TRIGGER_HAPPY1
+	memset(abs, 0, sizeof abs);
+	if (fd_pad < 0 || ioctl(fd_pad, EVIOCGBIT(EV_ABS, sizeof abs), abs) < 0) return;
+	for (code = 0; code <= ABS_MAX; code++) {
+		if (!plat_in_wants_axis(code)) continue;
+		if (!BIT_IS_SET(abs, code) || ioctl(fd_pad, EVIOCGABS(code), &ai) < 0) {
+			fprintf(stderr, "input: no axis %d on the pad\n", code);
+			continue;
+		}
+		plat_in_axis(code, ai.value, ai.minimum, ai.maximum, ai.flat);
+		fprintf(stderr, "input: axis %d %d..%d, flat %d\n", code, ai.minimum, ai.maximum, ai.flat);
+	}
+}
 
 /* Every input device this file wants, found by what each reports, not by
  * number: there is no udev here, and enumeration order is not a promise.
@@ -693,10 +735,10 @@ static void input_scan(void)
 			ioctl(fd, EVIOCGNAME(sizeof name), name);
 			if (!strncmp(name, "ZyperOS ", 8)) keys[BTN_SOUTH / BITS_PER_LONG] &= ~(1UL << (BTN_SOUTH % BITS_PER_LONG));
 		}
-		if      (fd_pad < 0   && BIT_IS_SET(keys, BTN_SOUTH))           { fd_pad = fd; pad_node = i; }
+		if      (fd_pad < 0   && BIT_IS_SET(keys, BTN_SOUTH))           { fd_pad = fd; pad_node = i; stick_probe(); }
 		else if (fd_keys < 0  && BIT_IS_SET(keys, KEY_VOLUMEUP))        fd_keys = fd;
 		else if (fd_power < 0 && BIT_IS_SET(keys, KEY_POWER))           fd_power = fd;
-		else if (jack_fd < 0  && BIT_IS_SET(sw, SW_HEADPHONE_INSERT))   jack_fd = fd;
+		else if (RK_JACK && jack_fd < 0 && BIT_IS_SET(sw, SW_HEADPHONE_INSERT)) jack_fd = fd;
 		else kept = false;
 		if (!kept) close(fd);
 	}
@@ -732,7 +774,7 @@ void plat_input_flush(void)
 	drain(fd_pad);
 	drain(fd_keys);
 	drain(fd_power);
-	l2_down = r2_down = false;
+	plat_menu_forget();
 }
 
 /* No wait here, unlike the Brick: the keys are read straight from the kernel,
@@ -799,22 +841,6 @@ bool plat_rumble_buzz(float scale, int ms)
 	return write(rumble_fd, &ev, sizeof ev) == (ssize_t)sizeof ev;
 }
 
-/* FUNCTION is MENU, and also the modifier that makes the volume keys
- * brightness: this device has no brightness keys, and MENU plus volume is
- * brightness in games too, so the same chord does the same thing on both
- * sides of a launch.
- *
- * A key that is both cannot report MENU when it goes down, because nothing yet
- * says whether a volume key will follow. So MENU is reported when FUNCTION
- * comes UP, unless a volume key came in between. That costs a tap's length
- * before a menu opens, accepted on 2026-10-01; in games MENU has always worked
- * this way. Holding both volume keys with FUNCTION is holding both brightness
- * keys, which is the Brick's pocket lock, so MP4's lock works unchanged. */
-static bool fn_down;            /* FUNCTION is held */
-static bool fn_chorded;         /* and a volume key was used under it */
-static bool menu_release_next;  /* a MENU tap reported last poll ends this one */
-static in_button vol_as[2] = { IN_NONE, IN_NONE };  /* what each volume key went down as */
-
 /* The lights on the side are plastron's gauge's: the launcher only signals it,
  * SIGUSR1 to flash the level and SIGHUP to read MENU > Side Lights again. */
 static void signal_gauge(int sig)
@@ -843,90 +869,29 @@ static void signal_gauge(int sig)
 	closedir(d);
 }
 
-/* L2 and R2 together flash the battery level on them. Seen here only outside a
- * game, since in one Diatom has the pad (and on GBA they are mGBA's turbo
- * shoulders), and what a game left queued is thrown away unread.
- *
- * Alone, each is a button of the launcher's, IN_L2 and IN_R2, the menu
- * music's track before and after on the shelf (2026-11-06). Reported
- * as it is let go, the way FUNCTION is MENU, and only when the other was not
- * pressed with it since both were last up: asking for the level is not also
- * a change of song. The tap is down for one poll, like MENU's. */
+/* L2 and R2 together flash the battery level on the side lights, where the
+ * profile says so (battery_chord: the Pixel 2's); the engine says when.
+ * Seen here only outside a game, since in one Diatom has the pad (and on
+ * GBA they are mGBA's turbo shoulders), and what a game left queued is
+ * thrown away unread. */
 static void ask_gauge(void) { signal_gauge(SIGUSR1); }
-
-static void key_event(in_state *st, const struct input_event *ev)
-{
-	size_t i;
-
-	if (ev->type != EV_KEY || ev->value == 2) return;
-	if (dbg_input) fprintf(stderr, "[in] code=%d val=%d\n", ev->code, ev->value);
-
-	if (ev->code == CODE_FUNCTION) {
-		if (ev->value) {
-			fn_down = true;
-			fn_chorded = false;
-		} else {
-			fn_down = false;
-			if (!fn_chorded) {
-				plat_set_btn(st, IN_MENU, true);
-				menu_release_next = true;
-			}
-		}
-		return;
-	}
-	if (ev->code == KEY_VOLUMEUP || ev->code == KEY_VOLUMEDOWN) {
-		int k = ev->code == KEY_VOLUMEUP ? 0 : 1;
-
-		if (ev->value) {
-			if (fn_down) {
-				vol_as[k] = k == 0 ? IN_BRIGHTUP : IN_BRIGHTDN;
-				fn_chorded = true;
-			} else {
-				vol_as[k] = k == 0 ? IN_VOLUP : IN_VOLDN;
-			}
-			plat_set_btn(st, vol_as[k], true);
-		} else if (vol_as[k] != IN_NONE) {
-			/* Released as whatever it went down as, so letting go of
-			 * FUNCTION first does not leave a brightness key stuck down. */
-			plat_set_btn(st, vol_as[k], false);
-			vol_as[k] = IN_NONE;
-		}
-		return;
-	}
-	if (ev->code == KEY_POWER) {
-		/* A press or a hold, as MENU > Power Button says (src/powerhold.h);
-		 * a repeat, which this key does not send, would be no let-go */
-		if (ev->value != 2) plat_set_btn(st, IN_POWER, ev->value == 1);
-		return;
-	}
-	if (ev->code == BTN_TL2 || ev->code == BTN_TR2) {
-		bool both = l2_down && r2_down, l2 = ev->code == BTN_TL2;
-
-		*(l2 ? &l2_down : &r2_down) = ev->value == 1;
-		if (!both && l2_down && r2_down) {
-			ask_gauge();
-			l2r2_chorded = true;
-		}
-		if (!ev->value && !l2r2_chorded) {
-			plat_set_btn(st, l2 ? IN_L2 : IN_R2, true);
-			*(l2 ? &l2_tap : &r2_tap) = true;
-		}
-		if (!l2_down && !r2_down) l2r2_chorded = false;
-		return;
-	}
-	for (i = 0; i < sizeof keymap / sizeof keymap[0]; i++)
-		if (keymap[i].code == ev->code) {
-			plat_set_btn(st, keymap[i].b, ev->value == 1);
-			return;
-		}
-}
 
 static void poll_fd(int fd, in_state *st)
 {
 	struct input_event ev;
 
-	while (fd >= 0 && read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev)
-		key_event(st, &ev);
+	while (fd >= 0 && read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev) {
+		if (ev.type == EV_ABS && fd == fd_pad) {
+			plat_in_abs(ev.code, ev.value);
+		} else if (ev.type == EV_SYN && ev.code == SYN_REPORT) {
+			plat_in_sync(st);
+		} else if (ev.type == EV_KEY) {
+			if (dbg_input) fprintf(stderr, "[in] code=%d val=%d\n", ev.code, ev.value);
+			plat_in_key(st, ev.code, ev.value);
+		}
+	}
+	/* The sticks taken as a whole at each read, a report cut short too */
+	plat_in_sync(st);
 }
 
 void plat_input_wait(unsigned ms)
@@ -940,6 +905,7 @@ void plat_input_wait(unsigned ms)
 	/* POWER held in Hold mode: woken for the pill's next segment and the
 	 * hold's end, which no event marks; and the work behind every screen
 	 * (the downloads' lanes, plat_on_input_wait) has its step */
+	wdog_feed();
 	ms = plat_input_wait_hook(plat_power_wait(ms));
 	if (!n) { SDL_Delay(ms); return; }
 	/* A signal ends it early too, which is what a stop should do */
@@ -950,15 +916,12 @@ void plat_input_poll(in_state *st)
 {
 	SDL_Event e;
 
+	wdog_feed();
 	memset(st->pressed, 0, sizeof st->pressed);
 	st->power_tap = false;
 	if (plat_terminating()) st->quit_requested = true;
-	if (menu_release_next) {
-		plat_set_btn(st, IN_MENU, false);
-		menu_release_next = false;
-	}
-	if (l2_tap) { plat_set_btn(st, IN_L2, false); l2_tap = false; }
-	if (r2_tap) { plat_set_btn(st, IN_R2, false); r2_tap = false; }
+	plat_in_battery(ask_gauge);
+	plat_in_begin(st);
 	/* Whoever pumps input owns the volume; see the Brick's file. */
 	plat_audio_jack_poll();
 	while (SDL_PollEvent(&e))
@@ -967,6 +930,7 @@ void plat_input_poll(in_state *st)
 	poll_fd(fd_keys, st);
 	poll_fd(fd_power, st);
 	plat_power_poll(st);
+	plat_menu_after(st);
 }
 
 /* The turn-off from the power key's queue, while a game or a program owns the
@@ -979,7 +943,7 @@ bool device_power_pressed(void)
 	bool pressed = false;
 
 	while (fd_power >= 0 && read(fd_power, &ev, sizeof ev) == (ssize_t)sizeof ev)
-		if (ev.type == EV_KEY && ev.code == KEY_POWER && ev.value != 2 &&
+		if (ev.type == EV_KEY && ie_code(plat_profile(), ev.code) == IN_POWER && ev.value != 2 &&
 		    plat_power_event(ev.value == 1))
 			pressed = true;
 	return plat_power_due() || pressed;
@@ -1043,8 +1007,39 @@ struct px_ctl_tlv {
  * rungs - and why each is what it is: src/device/pixel2_levels.h, shared with
  * tools/portkeys.c, which keeps these keys while a port runs. */
 #include "pixel2_levels.h"
+#include "pixel2_backlight.h"
 _Static_assert(VOL_MAX == PLAT_VOL_MAX, "pixel2_levels.h vs PLAT_VOL_MAX");
 _Static_assert(BRIGHT_MAX == PLAT_BRIGHT_MAX, "bright_ladder vs PLAT_BRIGHT_MAX");
+
+/* The backlight's files, its level kept while off, and the lock the
+ * watchdog's thread shares (plat_backlight, below) */
+static px2bl           backlight = PX2BL_INIT("/sys/class/backlight/backlight");
+static pthread_mutex_t backlight_mx = PTHREAD_MUTEX_INITIALIZER;
+
+static unsigned backlight_ms(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (unsigned)(t.tv_sec * 1000u + t.tv_nsec / 1000000);
+}
+
+static int backlight_level_now(void)
+{
+	int raw;
+
+	pthread_mutex_lock(&backlight_mx);
+	raw = px2bl_level_now(&backlight);
+	pthread_mutex_unlock(&backlight_mx);
+	return raw;
+}
+
+static void backlight_level(int raw)
+{
+	pthread_mutex_lock(&backlight_mx);
+	px2bl_level(&backlight, raw);
+	pthread_mutex_unlock(&backlight_mx);
+}
 
 static int mixer_fd = -1;
 static int cur_vol = -1, cur_bright = -1;
@@ -1069,6 +1064,7 @@ static int read_int(const char *path)
 /* Found by input_scan with the buttons, which plat_input_init runs first. */
 static void jack_open(void)
 {
+	if (!RK_JACK) return;
 	if (jack_fd < 0) input_scan();
 	if (jack_fd < 0) fprintf(stderr, "settings: no headphone jack input node\n");
 }
@@ -1164,7 +1160,7 @@ static void display_gamma(const char *when)
 {
 	int raw, n;
 
-	if (drm_fd < 0 || !display_held || (raw = read_int(BACKLIGHT)) < 0) return;
+	if (drm_fd < 0 || !display_held || (raw = backlight_level_now()) < 0) return;
 	n = panelgamma_apply_color(drm_fd, raw, &screen_color);
 	if (n > 0)
 		fprintf(stderr, "video: the display's gamma table set for brightness %d, %s\n",
@@ -1197,7 +1193,8 @@ static void screen_colors_share(void)
  * Night Mode's */
 static int night_now(time_t now)
 {
-	return night_preview > 0 ? night_preview : panelgamma_night_at(&night_sched, (long long)now);
+	return night_preview > 0 ? night_preview : night_preview < 0 ? 0
+	     : panelgamma_night_at(&night_sched, (long long)now);
 }
 
 /* Night Mode's nights about `now` in this zone, and the file written again
@@ -1313,7 +1310,7 @@ void plat_night(const struct night_cfg *n)
 
 void plat_night_preview(int warmth)
 {
-	night_preview = warmth < 0 ? 0 : warmth > PANELGAMMA_NIGHT_MAX ? PANELGAMMA_NIGHT_MAX : warmth;
+	night_preview = warmth < 0 ? -1 : warmth > PANELGAMMA_NIGHT_MAX ? PANELGAMMA_NIGHT_MAX : warmth;
 	night_want(false);
 }
 
@@ -1339,11 +1336,8 @@ bool plat_night_tick(void)
 
 static void apply_brightness(int b)
 {
-	char text[8];
-
 	cur_bright = b;
-	snprintf(text, sizeof text, "%d\n", bright_ladder[b]);
-	write_file(BACKLIGHT, text);
+	backlight_level(bright_ladder[b]);
 	display_gamma("a brightness step");
 }
 
@@ -1381,7 +1375,8 @@ void plat_settings_init(void)
 		}
 		db_set_int(db_dev(), "brightness_ladder", 2);
 	}
-	if (b < 0 && (raw = read_int(BACKLIGHT)) >= 0) {
+	/* 0 is a launcher stopped with the light off (plat_backlight), no rung */
+	if (b < 0 && (raw = read_int(BACKLIGHT)) > 0) {
 		int i;
 
 		b = 0;
@@ -1414,27 +1409,37 @@ void plat_settings_init(void)
 	/* Lit, whatever the launcher before this one left: it turns the light off
 	 * for MP4's lock and for the shelf on the charger (src/chargedark.h),
 	 * and one killed in either kept the panel dark until the next boot. */
-	plat_backlight(true);
+	plat_backlight(true, "start");
 }
 
-/* Off and back on at the same level: bl_power, the backlight's own switch, so
- * the brightness is not touched. MP4's pocket lock. */
-void plat_backlight(bool on)
+/* Off and back on at the same level: bl_power, the backlight's own switch,
+ * and the brightness at 0 with it, the level kept to come back to
+ * (src/device/pixel2_backlight.h, which says why both). MP4's pocket lock,
+ * the shelf's dark screen on the charger (src/chargedark.h), and the rest.
+ *
+ * Each change is said in the log, at CLOCK_MONOTONIC ms and with who asked,
+ * with what the backlight says back, or why the write failed. Two testers'
+ * Pixel 2s (1.1.0, 1.1.1-rc.1 and rc.3) kept the light on where the
+ * launcher had turned it off: MP4's lock showed its clock stopped, and the
+ * shelf on the charger never went dark and took the next press to light
+ * it, which then did nothing else. rc.3's lines said bl_power read 4 after
+ * the write, but not when, so they could not tell a light that never went
+ * off from one a press lit again. The watchdog calls this from its own
+ * thread, hence the lock (backlight_mx, above). */
+void plat_backlight(bool on, const char *why)
 {
-	write_file(BACKLIGHT_POWER, on ? "0\n" : "4\n");
+	pthread_mutex_lock(&backlight_mx);
+	px2bl_set(&backlight, on, why, backlight_ms(), stderr);
+	pthread_mutex_unlock(&backlight_mx);
 }
 
 void plat_backlight_dim(bool dim)
 {
-	char text[8];
-
 	if (cur_bright < 0) return;
 	/* Dim is the backlight's floor, and a rung under it stays as it is: its
 	 * table is already on the display, and the floor would be brighter */
-	snprintf(text, sizeof text, "%d\n",
-	         dim && bright_ladder[cur_bright] > PANELGAMMA_FLOOR ? PANELGAMMA_FLOOR
-	                                                             : bright_ladder[cur_bright]);
-	write_file(BACKLIGHT, text);
+	backlight_level(dim && bright_ladder[cur_bright] > PANELGAMMA_FLOOR ? PANELGAMMA_FLOOR
+	                                                                    : bright_ladder[cur_bright]);
 }
 
 void plat_display_plain(void)
@@ -1482,6 +1487,8 @@ bool plat_usb_audio_present(void)
  * a DAC: the one port can't be on a computer's cable then. With an adapter,
  * files go over the air instead, Over The Hare as on the Brick. One small
  * read of the role switch, asked as menus are built. */
+#include "usbport.h"     /* the port's policy: plat_usb_port */
+
 #define CABLE_ADDR "10.42.0.1"
 #define USB_ROLE   "/sys/class/usb_role/ff300000.usb-role-switch/role"
 
@@ -1494,7 +1501,9 @@ bool plat_cable_link(char *addr, size_t n)
 		if (read(fd, role, sizeof role - 1) < 0) role[0] = '\0';
 		close(fd);
 	}
-	if (!strncmp(role, "host", 4)) return false;
+	/* A port that is a host by default (usbport.h) is a computer's cable
+	 * whenever nothing is plugged into it: File Transfer holds it then */
+	if (!strncmp(role, "host", 4) && !(plat_usb_port()->host_default && usbport_free())) return false;
 	if (addr && n) snprintf(addr, n, "%s", CABLE_ADDR);
 	return true;
 }
@@ -1503,6 +1512,8 @@ bool plat_cable_link(char *addr, size_t n)
  * charger detection marks a computer's port SDP or CDP and a wall charger
  * DCP, with or without the gadget bound, and USB-HOST is the ID pin of a host
  * cable. Every extcon's "state" is read, lines like "SDP=1". */
+static void link_setup(void);
+
 usb_peer plat_usb_peer(void)
 {
 	DIR *d;
@@ -1510,6 +1521,13 @@ usb_peer plat_usb_peer(void)
 	bool host = false, data = false, dcp = false;
 	char in[8] = "";
 	int fd;
+
+	/* The link's work, at every look at the port: a job that ended said,
+	 * what was asked started (gadget.h) */
+	link_setup();
+	gadget_pump();
+	/* A port with a policy of its own says what is on it (usbport.h) */
+	if (plat_usb_port()->peer) return usbport_peer();
 
 	/* No power coming in is nothing on the port, whatever the extcon still
 	 * says: the RK817's input answers on its own interrupt, at once, where
@@ -1548,6 +1566,8 @@ usb_peer plat_usb_peer(void)
  * writing its name into UDC, and let go by writing nothing. S40usbgadget
  * binds it at boot only in Developer Mode (usblink.h). */
 #define GADGET_UDC "/sys/kernel/config/usb_gadget/px2/UDC"
+/* The computer's address on the link, the one udhcpd gives (udhcpd.conf) */
+#define CABLE_PEER "10.42.0.2"
 
 static bool dhcpd_running(void);
 
@@ -1559,6 +1579,31 @@ static bool dhcpd_running(void);
  * told the computer it was connected (a Mac's en8 "inactive", the steps'
  * "no driver" hint). Only what is missing is done: an address already there
  * is left alone, never flushed. */
+/* Whether cable_netdev_up has work: usb0 down, or up with no address. Two
+ * small reads, for the main thread (the work is the network thread's). */
+static bool netdev_missing(void)
+{
+	char buf[32];
+	unsigned long flags = 0;
+	struct ifreq ifr;
+	int fd;
+	ssize_t got;
+	bool has;
+
+	if ((fd = open("/sys/class/net/usb0/flags", O_RDONLY | O_CLOEXEC)) < 0) return false;
+	got = read(fd, buf, sizeof buf - 1);
+	close(fd);
+	if (got > 0) { buf[got] = '\0'; flags = strtoul(buf, NULL, 16); }
+	if (!(flags & 1)) return true;             /* IFF_UP */
+	if ((fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0)) < 0) return false;
+	memset(&ifr, 0, sizeof ifr);
+	snprintf(ifr.ifr_name, sizeof ifr.ifr_name, "usb0");
+	ifr.ifr_addr.sa_family = AF_INET;
+	has = ioctl(fd, SIOCGIFADDR, &ifr) == 0;
+	close(fd);
+	return !has;
+}
+
 static void cable_netdev_up(void)
 {
 	char buf[32];
@@ -1599,42 +1644,88 @@ static void cable_netdev_up(void)
 	}
 }
 
+/* The cable's network, brought up off the main thread: cable_netdev_up's ip
+ * and udhcpd (spawn_capture, up to 3 s each) after a new bind and whenever
+ * plat_cable_sense finds something missing, and udhcpd started again when it
+ * died. A thread that takes each ask once; asks while it works are one more
+ * turn, not one each. */
+enum { NET_UP = 1, NET_DHCPD = 2 };
+static pthread_mutex_t net_mx = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  net_cv = PTHREAD_COND_INITIALIZER;
+static unsigned        net_asked;
+static bool            net_thread;
+
+static void dhcpd_again(void)
+{
+	if (!dhcpd_running() && access("/etc/udhcpd.conf", R_OK) == 0) {
+		char *argv[] = { "/usr/sbin/udhcpd", "/etc/udhcpd.conf", NULL };
+
+		fprintf(stderr, "usb: udhcpd was not running, started again (%d)\n",
+		        spawn_capture(argv, NULL, 0, 3));
+	}
+}
+
+static void *net_run(void *arg)
+{
+	(void)arg;
+	pthread_mutex_lock(&net_mx);
+	for (;;) {
+		unsigned what;
+
+		while (!net_asked) pthread_cond_wait(&net_cv, &net_mx);
+		what = net_asked;
+		net_asked = 0;
+		pthread_mutex_unlock(&net_mx);
+		if (what & NET_UP) cable_netdev_up();
+		if (what & NET_DHCPD) dhcpd_again();
+		pthread_mutex_lock(&net_mx);
+	}
+	return NULL;
+}
+
+static void net_ask(unsigned what)
+{
+	pthread_mutex_lock(&net_mx);
+	if (!net_thread) {
+		pthread_t t;
+
+		net_thread = pthread_create(&t, NULL, net_run, NULL) == 0;
+		if (net_thread) pthread_detach(t);
+	}
+	net_asked |= what;
+	pthread_cond_signal(&net_cv);
+	pthread_mutex_unlock(&net_mx);
+	if (!net_thread) {                       /* no thread: here, as before */
+		if (what & NET_UP) cable_netdev_up();
+		if (what & NET_DHCPD) dhcpd_again();
+	}
+}
+
+static void after_bind(void) { net_ask(NET_UP); }
+
+/* The gadget's link (gadget.h): asked for and never waited on; its writes
+ * in hwput's child */
+static void link_setup(void)
+{
+	static bool done;
+
+	if (done) return;
+	done = true;
+	gadget_init(&(gadget_cfg){ NULL, "/sys/class/udc", GADGET_UDC, NULL, "usb0", CABLE_PEER, true,
+	                           after_bind, plat_now_ms });
+}
+
 bool plat_usb_link(int op)
 {
-	char cur[64] = "";
-	int fd = open(GADGET_UDC, O_RDONLY | O_CLOEXEC);
+	link_setup();
+	return gadget_link(op);
+}
 
-	if (fd < 0) return false;                  /* no gadget: S40 has not run */
-	if (read(fd, cur, sizeof cur - 1) < 0) cur[0] = '\0';
-	close(fd);
-	if (op == 2) {
-		plat_usb_link(0);
-		return plat_usb_link(1);
-	}
-	if (op < 0 || (op == 1) == (cur[0] != '\0' && cur[0] != '\n'))
-		return cur[0] != '\0' && cur[0] != '\n';
-	if (op == 1) {
-		DIR *d = opendir("/sys/class/udc");
-		struct dirent *e;
-		char udc[256] = "";
-
-		if (!d) return false;
-		while ((e = readdir(d)))
-			if (e->d_name[0] != '.') { snprintf(udc, sizeof udc, "%s", e->d_name); break; }
-		closedir(d);
-		if (!udc[0] || (fd = open(GADGET_UDC, O_WRONLY | O_CLOEXEC)) < 0) return false;
-		if (write(fd, udc, strlen(udc)) < 0) { close(fd); return false; }
-		close(fd);
-		fprintf(stderr, "usb: the link to the computer is on (%s)\n", udc);
-		cable_netdev_up();
-		return true;
-	}
-	if ((fd = open(GADGET_UDC, O_WRONLY | O_CLOEXEC)) < 0) return true;
-	/* An empty line unbinds; a write of nothing at all is ignored */
-	if (write(fd, "\n", 1) < 0) { close(fd); return true; }
-	close(fd);
-	fprintf(stderr, "usb: the link to the computer is off: charging only\n");
-	return false;
+int plat_usb_configured(void)
+{
+	link_setup();
+	gadget_pump();
+	return gadget_configured();
 }
 
 /* File Transfer's steps over the cable (linksteps.h), from the device's own
@@ -1645,7 +1736,6 @@ bool plat_usb_link(int op)
  * the computer's side of the link has a fixed MAC address, so it is the same
  * one every plug), and a datagram to it makes the kernel ask for it by ARP:
  * a computer that took the address answers, whatever its firewall says. */
-#define CABLE_PEER "10.42.0.2"
 
 /* udhcpd, which S40usbgadget starts at boot, is the computer's only way to
  * an address: one that died leaves every computer on the cable without one
@@ -1718,7 +1808,7 @@ bool plat_cable_sense(link_sense *o)
 	 * left down: brought up here too, every 2 s at most */
 	if (o->configured && (!netdev_at || now - netdev_at >= 2000u)) {
 		netdev_at = now ? now : 1;
-		cable_netdev_up();
+		if (netdev_missing()) net_ask(NET_UP);
 	}
 	o->carrier = o->configured &&
 	             read_small("/sys/class/net/usb0/carrier", buf, sizeof buf) && buf[0] == '1';
@@ -1728,12 +1818,7 @@ bool plat_cable_sense(link_sense *o)
 	/* No address yet: udhcpd started again if it is gone, every 5 s at most */
 	if (!o->address && (!dhcpd_at || now - dhcpd_at >= 5000u)) {
 		dhcpd_at = now ? now : 1;
-		if (!dhcpd_running() && access("/etc/udhcpd.conf", R_OK) == 0) {
-			char *argv[] = { "/usr/sbin/udhcpd", "/etc/udhcpd.conf", NULL };
-
-			fprintf(stderr, "usb: udhcpd was not running, started again (%d)\n",
-			        spawn_capture(argv, NULL, 0, 3));
-		}
+		net_ask(NET_DHCPD);
 	}
 	if (!o->address && (!asked_at || now - asked_at >= 1000u)) {
 		int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
@@ -1905,34 +1990,16 @@ bool plat_usb_iphone(void)
 }
 
 /* The USB controller lets go of the cable and takes it again, so the computer
- * sees a new device plugged in. Seen 2026-10-08: the Mac dropped the Pixel as
- * if unplugged while the controller here went on saying "configured" and never
- * offered itself again; a restart was the only way back. A third of a second
- * apart, long enough for the computer to notice it went. */
+ * sees a new device plugged in, when the link needs it (cablefresh.h). Seen
+ * 2026-10-08: the Mac dropped the Pixel as if unplugged while the controller
+ * here went on saying "configured" and never offered itself again; a restart
+ * was the only way back. Made every time File Transfer opened, it hung the
+ * controller once over a link in use (2026-11-21), so only now when the
+ * computer does not answer over it, or it is not whole. */
 void plat_cable_reconnect(void)
 {
-	static const struct timespec gap = { 0, 300 * 1000000L };
-	DIR *d = opendir("/sys/class/udc");
-	struct dirent *e;
-
-	if (!d) return;
-	while ((e = readdir(d))) {
-		char path[300];
-		int fd;
-
-		if (e->d_name[0] == '.') continue;
-		snprintf(path, sizeof path, "/sys/class/udc/%s/soft_connect", e->d_name);
-		if ((fd = open(path, O_WRONLY | O_CLOEXEC)) < 0) continue;
-		if (write(fd, "disconnect", 10) < 0) { /* left as it was */ }
-		close(fd);
-		nanosleep(&gap, NULL);
-		if ((fd = open(path, O_WRONLY | O_CLOEXEC)) < 0) continue;
-		if (write(fd, "connect", 7) < 0) { /* the next screen tries again */ }
-		close(fd);
-		fprintf(stderr, "wire: the cable connection made fresh\n");
-		break;
-	}
-	closedir(d);
+	link_setup();
+	gadget_fresh();
 }
 
 /* No mute switch on this device. */
@@ -1996,14 +2063,12 @@ bool plat_has_wifi(void)      { return access("/sys/class/net/wlan0", F_OK) == 0
 /* Bluetooth, the GPU's shaders, one speaker, brightness on FUNCTION with a
  * volume key (key_event), the side lights and Player 2: its profile's
  * (src/device/pixel2_profile.c). */
-bool plat_menu_held(void) { return fn_down; }
-bool plat_tap_held(in_button b) { return b == IN_L2 ? l2_down : b == IN_R2 ? r2_down : false; }
 
 /* MENU > Side Lights: one line on the card, in the file plastron's gauge reads
  * at boot and again on SIGHUP (package/gauge/src/gauge.c; the line's words,
  * src/sidelights.h). Replaced whole (src/atomic.h), so the gauge never reads
  * half a line; a missing file is every part on both sides. */
-#define SIDE_LIGHTS_FILE "/mnt/SDCARD/.userdata/pixel2/side-lights"
+#define SIDE_LIGHTS_FILE "/mnt/SDCARD/.userdata/" RK_ID "/side-lights"
 
 side_lights plat_side_lights(void)
 {
@@ -2199,6 +2264,7 @@ bool plat_charge_read(ch_reading *r)
 		r->full = !strncmp(st, "Full", 4);
 		/* plastron's rk817 says so while the charge limit holds it */
 		r->held = r->online && !strncmp(st, "Not charging", 12);
+		if (RK_DC_CHARGING && !r->online && !strncmp(st, "Charging", 8)) r->online = true;
 	}
 	r->kind = r->online ? charge_kind() : CH_UNKNOWN;
 	return true;
@@ -2262,6 +2328,15 @@ const char *plat_battery_info_path(void)
 	return dir && *dir ? dir : "/sys/class/power_supply/battery";
 }
 
+/* The battery's status reads "Charging" (RK_DC_CHARGING) */
+static bool battery_charging(void)
+{
+	char st[16] = "";
+
+	return file_head("/sys/class/power_supply/battery/status", st, sizeof st) > 0 &&
+	       !strncmp(st, "Charging", 8);
+}
+
 bool plat_battery(int *pct, bool *charging)
 {
 	int fake = read_int("/tmp/zyperos_fake_batt");
@@ -2284,6 +2359,7 @@ bool plat_battery(int *pct, bool *charging)
 		 * and Auto Off powered a plugged-in device down, twice on
 		 * 2026-11-04. */
 		v = read_int("/sys/class/power_supply/rk817-charger/online");
+		if (RK_DC_CHARGING && v == 0 && battery_charging()) v = 1;
 		if (v == 0 || v == 1) {
 			*charging = charging_from(v, NULL);
 			return true;

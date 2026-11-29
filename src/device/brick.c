@@ -3,6 +3,7 @@
  * different devices, the LEDs, the codec, the panel backlight, the battery,
  * and where things live on its card. Everything here is what makes a Brick a
  * Brick; the rest of ZyperOS reaches it through platform.h and device.h. */
+#include "gadget.h"
 #include "charging.h"
 #include "charging_rule.h"
 #include "atomic.h"
@@ -11,16 +12,20 @@
 #include "db.h"
 #include "device.h"
 #include "fileio.h"
+#include "linksteps.h"
 #include "nightkeep.h"
 #include "levels.h"
 #include "panelgamma.h"
 #include "panelgamma_sunxi.h"
 #include "platform.h"
 #include "screenfx_draw.h"
+#include "inengine.h"   /* ie_code: the power key by the profile's table */
 #include "thermal.h"
+#include "wdog.h"
 #include "keymap.h"
 #ifdef ZYPEROS_DESK
 #include "desk.h"
+#include "deskcable.h"
 #endif
 
 #include <dirent.h>
@@ -28,6 +33,7 @@
 #include <poll.h>
 #ifdef __linux__
 #include <linux/input.h>
+#include "evcode_linux.h"   /* the profiles' codes, held to Linux's */
 #include <sys/ioctl.h>
 #endif
 #include <signal.h>
@@ -39,6 +45,16 @@
 
 static SDL_Window *win;
 static SDL_Renderer *ren;
+/* A panel of another size than the canvas (src/canvas.h): the Smart Pro's
+ * 1280x720 under its 1368x768 canvas. The canvas is drawn into screen_tex,
+ * at its own size, and plat_present scales it onto the whole panel
+ * (screen_dst). NULL where the panel is the canvas (the Brick's 1024x768,
+ * the host's desktop): the window is the screen, as it always was. */
+static SDL_Texture *screen_tex;
+static SDL_Rect     screen_dst;
+/* A video picture under the screen for the next present (plat_video_under),
+ * where the screen is screen_tex */
+static struct { bool on, has_src; SDL_Texture *tex; SDL_Rect src, dst; SDL_Color bg; } under;
 
 #define BITS_PER_LONG   (8 * (int)sizeof(long))
 #define NLONGS(max)     (((max) + BITS_PER_LONG) / BITS_PER_LONG)
@@ -53,31 +69,15 @@ static int jack_fd = -1;    /* "audiocodec sunxi Audio Jack": the jack switch, f
  * which device a control arrives on. */
 static int dbg_input;
 
-#ifdef __linux__
-/* Every button by its key code, as the Pixel 2 reads its own. brick-pad sends
- * the Pixel's codes: A, B, X and Y as SOUTH, EAST, NORTH and WEST, named for
- * their labels, and the d-pad as BTN_DPAD_*. Then the Brick's own: MENU, and
- * the two front keys, which are brightness. L2 and R2 are the menu music's
- * tracks on the shelf; the Brick has no lights for the Pixel 2's L2+R2. */
-static const struct { int code; in_button b; } keymap[] = {
-	{ BTN_DPAD_UP, IN_UP },       { BTN_DPAD_DOWN, IN_DOWN },
-	{ BTN_DPAD_LEFT, IN_LEFT },   { BTN_DPAD_RIGHT, IN_RIGHT },
-	{ BTN_SOUTH, IN_ACCEPT },     { BTN_EAST, IN_BACK },
-	{ BTN_NORTH, IN_X },          { BTN_WEST, IN_Y },
-	{ BTN_TL, IN_L1 },            { BTN_TR, IN_R1 },
-	{ BTN_TL2, IN_L2 },           { BTN_TR2, IN_R2 },
-	{ BTN_SELECT, IN_SELECT },    { BTN_START, IN_START },
-	{ BTN_MODE, IN_MENU },
-	{ BTN_THUMBL, IN_BRIGHTDN },  { BTN_THUMBR, IN_BRIGHTUP },
-	{ KEY_VOLUMEDOWN, IN_VOLDN }, { KEY_VOLUMEUP, IN_VOLUP },
-	{ KEY_POWER, IN_POWER },
-};
-#endif
-
 const char *P_ROOT = "/mnt/SDCARD/ZyperOS";
 const char *P_CARD = "/mnt/SDCARD";
 const char *P_ROMS = "/mnt/SDCARD/Roms";
-const char *P_USERDATA = "/mnt/SDCARD/.userdata/brick";
+/* The card folder of the device built for: the Brick's own, or the Smart
+ * Pro's, which runs this platform layer too (mk/cross.mk) */
+#ifndef ZYPEROS_DEVICE_ID
+#define ZYPEROS_DEVICE_ID "brick"
+#endif
+const char *P_USERDATA = "/mnt/SDCARD/.userdata/" ZYPEROS_DEVICE_ID;
 
 /* The Brick's boot screen is drawn before anything could say a theme to it */
 int plat_boot_theme(const char *text) { (void)text; return 0; }
@@ -131,16 +131,16 @@ static SDL_Texture *bend_tex;
 
 static bool bending(void) { return sfx_on() && sfx_curved(); }
 
-/* The window, as a render target: the window itself, or in the host's desk
- * mode the texture its screen is drawn into, which goes to the window at
- * present (src/device/desk.h) */
+/* The window, as a render target: the window itself, screen_tex on a panel
+ * of another shape (show_scaled), or in the host's desk mode the texture its
+ * screen is drawn into, which goes to the window at present
+ * (src/device/desk.h) */
 static SDL_Texture *window_target(void)
 {
 #ifdef ZYPEROS_DESK
-	return desk_screen();
-#else
-	return NULL;
+	if (desk_on()) return desk_screen();
 #endif
+	return screen_tex;
 }
 
 /* Where ZyperOS's frame goes: bend_tex while the curve is on, else the
@@ -196,14 +196,67 @@ void plat_screen_finish(void)
 
 bool plat_screen_shader_in_frame(void) { return sfx_on(); }
 
+/* The canvas onto a panel of another size: the video under it if there is
+ * one (at the panel's own resolution, its rectangle scaled as the canvas
+ * is), then the canvas, the screens' shader on it already. Over a video the
+ * canvas went into a clear texture, which SDL's blend premultiplied, so it
+ * goes over with ONE; with none it is copied as it is, alpha ignored, as the
+ * Brick's window shows it. */
+static void show_scaled(void)
+{
+	SDL_SetRenderTarget(ren, NULL);
+	SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+	SDL_RenderClear(ren);
+	if (under.on) {
+		static SDL_BlendMode premul;
+		float sx = (float)screen_dst.w / ZYPEROS_SCREEN_W, sy = (float)screen_dst.h / ZYPEROS_SCREEN_H;
+		SDL_FRect r = { screen_dst.x + under.dst.x * sx, screen_dst.y + under.dst.y * sy,
+		                under.dst.w * sx, under.dst.h * sy };
+		SDL_Rect bg = screen_dst;
+
+		if (!premul)
+			premul = SDL_ComposeCustomBlendMode(
+				SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, SDL_BLENDOPERATION_ADD,
+				SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, SDL_BLENDOPERATION_ADD);
+		SDL_SetRenderDrawColor(ren, under.bg.r, under.bg.g, under.bg.b, 255);
+		SDL_RenderFillRect(ren, &bg);
+		if (under.tex) SDL_RenderCopyF(ren, under.tex, under.has_src ? &under.src : NULL, &r);
+		SDL_SetTextureBlendMode(screen_tex, premul);
+		under.on = false;
+	} else {
+		SDL_SetTextureBlendMode(screen_tex, SDL_BLENDMODE_NONE);
+	}
+	SDL_RenderCopy(ren, screen_tex, NULL, &screen_dst);
+	SDL_RenderPresent(ren);
+	SDL_SetRenderTarget(ren, screen_tex);
+}
+
+/* Kept only in the host's desk mode, which draws on its screen texture
+ * (window_target). The Brick draws on the window, whose back buffer after
+ * SDL_RenderPresent is one of fb0's pages as Imagination's EGL left it,
+ * not the frame just shown. bend_tex would keep it, but while it is in use
+ * the shader is in the frame, and no frame is drawn over the last then. */
+bool plat_screen_kept(void)
+{
+#ifdef ZYPEROS_DESK
+	return desk_on();
+#else
+	return false;
+#endif
+}
+
 /* The Brick's panel is the screen, so drawing to the screen is drawing to the
- * window. The first present tells the splash first, and goes on the kernel's
- * clock beside the splash's own lines, so the boot from power to shelf reads
- * off one log, as on the Pixel 2. */
+ * window (on a panel of another size than the canvas, show_scaled). The first present tells
+ * the splash first, and goes on the kernel's clock beside the splash's own
+ * lines, so the boot from power to shelf reads off one log, as on the
+ * Pixel 2. The draw color is put back, as ZyperOS expects it to stay. */
 void plat_present(void)
 {
 	static bool shown;
+	Uint8 r, g, b, a;
 
+	plat_grab_frame(ren);
+	wdog_feed();                    /* the loop came round (wdog.h) */
 	plat_overlay_present(ren);
 	plat_screen_finish();
 	if (!shown) {
@@ -227,20 +280,48 @@ void plat_present(void)
 	if (desk_on()) desk_present(ren);
 	else
 #endif
-	SDL_RenderPresent(ren);
+	if (screen_tex) {
+		SDL_GetRenderDrawColor(ren, &r, &g, &b, &a);
+		show_scaled();
+		SDL_SetRenderDrawColor(ren, r, g, b, a);
+	} else {
+		SDL_RenderPresent(ren);
+	}
 	fx_done = false;
 	/* The next frame into bend_tex while the curve is on */
 	if (bending()) SDL_SetRenderTarget(ren, screen_target());
 }
+/* The window, or screen_tex on a panel of another size, or bend_tex */
 void plat_draw_to_screen(void) { SDL_SetRenderTarget(ren, screen_target()); }
 
 /* The Brick's screen is its panel: the picture goes straight into the frame,
- * and what is drawn after it lands on top of it. */
+ * and what is drawn after it lands on top of it. On a panel of another size
+ * the picture waits for the present (show_scaled), at the panel's own
+ * pixels, and the screen is cleared to nothing, so it shows through wherever
+ * this frame draws nothing; under CRT Curved it goes into the frame as on the
+ * Brick, so the curve bends it with the rest. */
 void plat_video_under(SDL_Texture *tex, const SDL_Rect *src, const SDL_Rect *dst, SDL_Color bg)
 {
-	SDL_SetRenderDrawColor(ren, bg.r, bg.g, bg.b, 255);
+	SDL_BlendMode mode;
+
+	if (!screen_tex || bending()) {
+		SDL_SetRenderDrawColor(ren, bg.r, bg.g, bg.b, 255);
+		SDL_RenderClear(ren);
+		if (tex) SDL_RenderCopy(ren, tex, src, dst);
+		return;
+	}
+	under.on = true;
+	under.tex = tex;
+	under.has_src = src != NULL;
+	under.src = src ? *src : (SDL_Rect){ 0, 0, 0, 0 };
+	under.dst = dst ? *dst : (SDL_Rect){ 0, 0, 0, 0 };
+	under.bg = bg;
+	SDL_SetRenderTarget(ren, screen_tex);
+	SDL_GetRenderDrawBlendMode(ren, &mode);
+	SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
+	SDL_SetRenderDrawColor(ren, 0, 0, 0, 0);
 	SDL_RenderClear(ren);
-	if (tex) SDL_RenderCopy(ren, tex, src, dst);
+	SDL_SetRenderDrawBlendMode(ren, mode);
 }
 
 /* No ports on the Brick, and no splash --still to hold a picture */
@@ -248,17 +329,18 @@ bool plat_save_screen(const char *path) { (void)path; return false; }
 
 #ifdef __linux__
 /* Flash Drive's pictures for usbdrive (src/usbdrive_screen.c): the frame
- * just drawn, never shown, read back and made 640x480, the size usbdrive's
- * atlas is laid out in on every device, landscape (the Brick's panel is not
- * turned), as raw XRGB8888. usbdrive's page on the Brick (plastron's
+ * just drawn, never shown, read back and made 0.625 of the canvas, 640x480
+ * on a 4:3 one and 855x480 on the Smart Pro's 1368x768, the size usbdrive's
+ * atlas is laid out in, landscape (the Brick's panel is not turned), as raw
+ * XRGB8888. usbdrive's page on the Brick (plastron's
  * package/usbdrive/src/panel_fb.c) scales it up to the panel again. Each
  * picture is the average of the 1.6 x 1.6 frame pixels under it, two taps a
  * way, so text keeps its weight. A few frames at Flash Drive's start: a
  * read back here costs nothing a game would see. */
-/* usbdrive's pictures' size on every device: src/usbdrive_screen.c's
- * UD_SAVE_W and UD_SAVE_H, the units its atlas is written in (a file's
- * format, not a place on this screen) */
-#define SAVE_W 640
+/* usbdrive's pictures' size: src/usbdrive_screen.c's UD_SAVE_W and
+ * UD_SAVE_H, the units its atlas is written in (a file's format, not a
+ * place on this screen) */
+#define SAVE_W (ZYPEROS_SCREEN_W * 5 / 8)
 #define SAVE_H 480
 bool plat_save_screen_hidden(const char *path)
 {
@@ -343,8 +425,18 @@ bool plat_video_init(void)
 		return true;
 	}
 #endif
-	win = SDL_CreateWindow("ZyperOS", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-	                       ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H,
+	/* The panel as it is seen, landscape (the Smart Pro's kernel turns its
+	 * 720x1280 panel into a 1280x720 framebuffer): the canvas itself where
+	 * it is the panel's size, else the canvas scaled onto it (show_scaled).
+	 * A shot's hidden window is the canvas: the shot is the canvas's pixels. */
+	const device_profile *p = plat_profile();
+	int pw = p->screen.turn % 180 ? p->screen.panel_h : p->screen.panel_w;
+	int ph = p->screen.turn % 180 ? p->screen.panel_w : p->screen.panel_h;
+	bool scaled = !headless && (pw != ZYPEROS_SCREEN_W || ph != ZYPEROS_SCREEN_H);
+	int ww = scaled ? pw : ZYPEROS_SCREEN_W;
+	int wh = scaled ? ph : ZYPEROS_SCREEN_H;
+
+	win = SDL_CreateWindow("ZyperOS", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, ww, wh,
 	                       headless ? SDL_WINDOW_HIDDEN : SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN);
 	if (!win) {
 		fprintf(stderr, "window: %s\n", SDL_GetError());
@@ -357,6 +449,18 @@ bool plat_video_init(void)
 		return false;
 	}
 	SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+	if (scaled) {
+		screen_tex = SDL_CreateTexture(ren, PLAT_TARGET_FORMAT, SDL_TEXTUREACCESS_TARGET,
+		                               ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H);
+		if (!screen_tex) {
+			fprintf(stderr, "screen texture: %s\n", SDL_GetError());
+			return false;
+		}
+		screen_dst = (SDL_Rect){ 0, 0, ww, wh };
+		SDL_SetRenderTarget(ren, screen_tex);
+		fprintf(stderr, "video: the %dx%d canvas scaled onto a %dx%d panel\n",
+		        ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H, ww, wh);
+	}
 	/* Whether vsync was GRANTED, not whether it was asked for. PRESENTVSYNC
 	 * is a request the driver may decline in silence, and the shelf loop has
 	 * no delay in it - so a declined request is not a slower animation, it is
@@ -383,6 +487,8 @@ void plat_video_quit(void)
 	plat_osd_forget();
 	sfx_forget();
 	if (bend_tex) { SDL_DestroyTexture(bend_tex); bend_tex = NULL; }
+if (screen_tex) { SDL_DestroyTexture(screen_tex); screen_tex = NULL; }
+	under.on = false;
 #ifdef ZYPEROS_DESK
 	desk_video_quit();
 #endif
@@ -411,8 +517,20 @@ static void input_scan(void)
 		memset(sw, 0, sizeof sw);
 		ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys);
 		ioctl(fd, EVIOCGBIT(EV_SW, sizeof sw), sw);
-		if      (fd_pad < 0   && BIT_IS_SET(keys, BTN_SOUTH))           fd_pad = fd;
-		else if (fd_keys < 0  && BIT_IS_SET(keys, KEY_VOLUMEUP))        fd_keys = fd;
+		if (fd_pad < 0 && BIT_IS_SET(keys, BTN_SOUTH)) {
+			int code;
+
+			fd_pad = fd;
+			/* The sticks its profile reads (the Smart Pro's two), told to
+			 * the engine (src/inengine.h); the Brick's pad has none */
+			for (code = 0; code <= ABS_MAX; code++) {
+				struct input_absinfo ax;
+
+				if (!plat_in_wants_axis(code) || ioctl(fd, EVIOCGABS(code), &ax) != 0) continue;
+				plat_in_axis(code, ax.value, ax.minimum, ax.maximum, ax.flat);
+				fprintf(stderr, "input: axis %d %d..%d, flat %d\n", code, ax.minimum, ax.maximum, ax.flat);
+			}
+		} else if (fd_keys < 0  && BIT_IS_SET(keys, KEY_VOLUMEUP))        fd_keys = fd;
 		else if (fd_power < 0 && BIT_IS_SET(keys, KEY_POWER))           fd_power = fd;
 		else if (jack_fd < 0  && BIT_IS_SET(sw, SW_HEADPHONE_INSERT))   jack_fd = fd;
 		else kept = false;
@@ -459,6 +577,7 @@ void plat_input_flush(void)
 			       read(fds[i], &ev, sizeof ev) == (ssize_t)sizeof ev) { }
 	}
 #endif
+	plat_menu_forget();
 }
 
 /* No wait, as on the Pixel 2: the keys are read straight from the kernel, and
@@ -475,32 +594,199 @@ void plat_input_settle(in_state *st)
 /* The descriptors stay open: they are display-independent. */
 void plat_input_quit(void) { }
 
-/* No motor yet: GPIO 227 on the bldo3 rail waits for the tester's buzz (the
- * Brick parity plan's item 14), and the profile says none (rumble false) */
+/* The rumble motor's buzz, for a Rumble row's step: PH3 (GPIO 227) on the
+ * AXP2202's BLDO3 rail, which testers' Bricks buzzed from kit
+ * v1.0.7-kit.1's Hardware Check. The same duty cycle as a game's
+ * (diatom/port/brick_motor.h: the pin is on or off, so a level is part of
+ * each 20 ms), run by a thread of its own so the page never waits, and the
+ * buzz ends by itself. The rail is read once and never written. In a game
+ * Diatom's port drives the pin; the launcher only buzzes over a paused one,
+ * which Diatom holds still. */
+#ifdef __linux__
+#include <pthread.h>
+#include "../../diatom/port/brick_motor.h"
+
+#define MOTOR_VALUE "/sys/class/gpio/gpio227/value"
+
+static pthread_mutex_t motor_mx = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  motor_cv = PTHREAD_COND_INITIALIZER;
+static bm_motor        motor;
+static int             motor_fd = -1;
+static int             motor_state;     /* 0 not tried, 1 ready, -1 none */
+
+static unsigned motor_ms(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (unsigned)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
+}
+
+static int motor_put(const char *path, const char *text)
+{
+	FILE *f = fopen(path, "w");
+	int ok;
+
+	if (!f) return -1;
+	ok = fputs(text, f) >= 0 ? 0 : -1;
+	if (fclose(f) != 0) ok = -1;
+	return ok;
+}
+
+static void motor_get(const char *path, char *out, size_t n)
+{
+	FILE *f = fopen(path, "r");
+
+	out[0] = 0;
+	if (f) {
+		if (!fgets(out, (int)n, f)) out[0] = 0;
+		fclose(f);
+	}
+	out[strcspn(out, "\n")] = 0;
+}
+
+/* BLDO3's microvolts when it is on, 0 when off, -1 when there is none */
+static long motor_rail(void)
+{
+	DIR *d = opendir("/sys/class/regulator");
+	struct dirent *e;
+	long uv = -1;
+
+	while (d && (e = readdir(d))) {
+		char path[300], v[48];
+
+		if (e->d_name[0] == '.') continue;
+		snprintf(path, sizeof path, "/sys/class/regulator/%s/name", e->d_name);
+		motor_get(path, v, sizeof v);
+		if (strcmp(v, "axp2202-bldo3")) continue;
+		snprintf(path, sizeof path, "/sys/class/regulator/%s/state", e->d_name);
+		motor_get(path, v, sizeof v);
+		uv = 0;
+		if (!strcmp(v, "enabled")) {
+			snprintf(path, sizeof path, "/sys/class/regulator/%s/microvolts", e->d_name);
+			motor_get(path, v, sizeof v);
+			uv = atol(v);
+		}
+		break;
+	}
+	if (d) closedir(d);
+	return uv;
+}
+
+static void *motor_main(void *arg)
+{
+	bool high = false;
+
+	(void)arg;
+	pthread_mutex_lock(&motor_mx);
+	for (;;) {
+		unsigned now = motor_ms(), wake;
+		bool want = bm_pin(&motor, now);
+		struct timespec ts;
+
+		wake = bm_wake(&motor, now);
+		if (want != high) {
+			pthread_mutex_unlock(&motor_mx);
+			if (pwrite(motor_fd, want ? "1" : "0", 1, 0) != 1) { /* said at the open */ }
+			pthread_mutex_lock(&motor_mx);
+			high = want;
+			continue;
+		}
+		if (wake == BM_NEVER) {
+			pthread_cond_wait(&motor_cv, &motor_mx);
+			continue;
+		}
+		clock_gettime(CLOCK_REALTIME, &ts);
+		ts.tv_sec  += wake / 1000u;
+		ts.tv_nsec += (long)(wake % 1000u) * 1000000L;
+		if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+		pthread_cond_timedwait(&motor_cv, &motor_mx, &ts);
+	}
+	return NULL;
+}
+
+/* Once: the rail on, the pin an output that starts low, the thread */
+static bool motor_ready(void)
+{
+	long uv;
+	pthread_t t;
+
+	if (motor_state) return motor_state > 0;
+	motor_state = -1;
+	if ((uv = motor_rail()) <= 0) {
+		fprintf(stderr, "rumble: no buzz: axp2202-bldo3 %s\n", uv < 0 ? "not found" : "off");
+		return false;
+	}
+	if (access(MOTOR_VALUE, F_OK) != 0) motor_put("/sys/class/gpio/export", "227");
+	if (motor_put("/sys/class/gpio/gpio227/direction", "low") != 0 ||
+	    (motor_fd = open(MOTOR_VALUE, O_WRONLY | O_CLOEXEC)) < 0) {
+		fprintf(stderr, "rumble: no buzz: gpio227 would not be an output\n");
+		return false;
+	}
+	bm_init(&motor);
+	if (pthread_create(&t, NULL, motor_main, NULL) != 0) {
+		close(motor_fd);
+		motor_fd = -1;
+		return false;
+	}
+	pthread_detach(t);
+	fprintf(stderr, "rumble: PH3 (gpio227) at %ld uV for the buzz\n", uv);
+	motor_state = 1;
+	return true;
+}
+
+/* The pin low after a game, whoever drove it last: a Diatom that crashed
+ * with its motor on leaves PH3 high, and nothing else would set it low.
+ * Only a pin already an output: never exported here, never made one. */
+static void motor_safe(void)
+{
+	char dir[16];
+
+	motor_get("/sys/class/gpio/gpio227/direction", dir, sizeof dir);
+	if (!strcmp(dir, "out")) motor_put(MOTOR_VALUE, "0");
+}
+#endif
+
 bool plat_rumble_buzz(float scale, int ms)
 {
+#ifdef __linux__
+	if (!plat_has_rumble()) return false;
+	if (scale <= 0.0f || ms <= 0) return true;      /* Off: nothing to feel */
+	if (!motor_ready()) return false;
+	pthread_mutex_lock(&motor_mx);
+	bm_buzz(&motor, bm_duty(0xFFFF, 0xFFFF, scale), (unsigned)ms, motor_ms());
+	pthread_cond_signal(&motor_cv);
+	pthread_mutex_unlock(&motor_mx);
+	return true;
+#else
 	(void)scale;
 	(void)ms;
 	return false;
+#endif
 }
 
 static void poll_fd(int fd, in_state *st)
 {
 #ifdef __linux__
 	struct input_event ev;
-	size_t i;
 
+	/* Every button, MENU and the volume keys too, through the profile's
+	 * table and the one engine (src/inengine.h): MENU held opens nothing
+	 * until it is let go, a button under it MENU's chord, and on the Smart
+	 * Pro the volume keys under it brightness, the Brick's F1 and F2 keys
+	 * of their own. The Brick's MENU skipped the chord rule until 1.1.1-rc.1
+	 * (#496) when each device file did its own. */
 	while (fd >= 0 && read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev) {
-		if (ev.type != EV_KEY || ev.value == 2) continue;
-		if (dbg_input) fprintf(stderr, "[in] fd=%d code=%d val=%d\n", fd, ev.code, ev.value);
-		for (i = 0; i < sizeof keymap / sizeof keymap[0]; i++)
-			if (keymap[i].code == ev.code) {
-				/* A repeat is no let-go of POWER (src/powerhold.h) */
-				if (keymap[i].b != IN_POWER || ev.value != 2)
-					plat_set_btn(st, keymap[i].b, ev.value == 1);
-				break;
-			}
+		if (ev.type == EV_ABS && fd == fd_pad) {
+			plat_in_abs(ev.code, ev.value);
+		} else if (ev.type == EV_SYN && ev.code == SYN_REPORT) {
+			plat_in_sync(st);
+		} else if (ev.type == EV_KEY) {
+			if (dbg_input) fprintf(stderr, "[in] fd=%d code=%d val=%d\n", fd, ev.code, ev.value);
+			plat_in_key(st, ev.code, ev.value);
+		}
 	}
+	plat_in_sync(st);
 #else
 	(void)fd; (void)st;
 #endif
@@ -523,6 +809,7 @@ void plat_input_wait(unsigned ms)
 	/* POWER held in Hold mode: woken for the pill's next segment and the
 	 * hold's end, which no event marks; and the work behind every screen
 	 * (the downloads' lanes, plat_on_input_wait) has its step */
+	wdog_feed();
 	ms = plat_input_wait_hook(plat_power_wait(ms));
 	if (!n) {
 #ifdef ZYPEROS_DESK
@@ -540,6 +827,7 @@ void plat_input_wait(unsigned ms)
 
 void plat_input_poll(in_state *st)
 {
+	wdog_feed();                    /* the loop came round (wdog.h) */
 	memset(st->pressed, 0, sizeof st->pressed);
 	st->power_tap = false;
 	if (plat_terminating()) st->quit_requested = true;
@@ -550,6 +838,7 @@ void plat_input_poll(in_state *st)
 	 * input owns the volume, so the launcher must not re-apply a level over
 	 * Diatom's while Diatom holds it. Diatom polls the same switch on its own
 	 * side for the same reason. */
+	plat_in_begin(st);
 	plat_audio_jack_poll();
 	/* And the mute switch, for the same reason and on the same frame. */
 	plat_mute_poll(true);
@@ -568,7 +857,7 @@ void plat_input_poll(in_state *st)
 		case SDL_KEYDOWN:
 		case SDL_KEYUP:
 			if (e.key.repeat) break;
-			plat_set_btn(st, map_key(e.key.keysym.scancode), e.type == SDL_KEYDOWN);
+			plat_key(st, map_key(e.key.keysym.scancode), e.type == SDL_KEYDOWN);
 			break;
 		}
 	}
@@ -576,6 +865,7 @@ void plat_input_poll(in_state *st)
 	poll_fd(fd_keys, st);
 	poll_fd(fd_power, st);
 	plat_power_poll(st);
+	plat_menu_after(st);
 }
 
 /* The launcher and Diatom take turns on one framebuffer here, so there is
@@ -609,6 +899,7 @@ void device_display_take(void)
 #endif
 #ifdef __linux__
 	display_gamma("taking the display back");
+	motor_safe();
 #endif
 }
 
@@ -631,7 +922,7 @@ bool device_power_pressed(void)
 	struct input_event ev;
 
 	while (fd_power >= 0 && read(fd_power, &ev, sizeof ev) == (ssize_t)sizeof ev)
-		if (ev.type == EV_KEY && ev.code == KEY_POWER && ev.value != 2 &&
+		if (ev.type == EV_KEY && ie_code(plat_profile(), ev.code) == IN_POWER && ev.value != 2 &&
 		    plat_power_event(ev.value == 1))
 			pressed = true;
 #endif
@@ -668,6 +959,19 @@ bool device_power_pressed(void)
  * The backlight has no /sys/class/backlight on this device; it is the
  * Allwinner disp2 engine, addressed with plain command numbers (not _IOWR) and
  * an unsigned long[4] argument block. */
+
+/* The mute switch said in the log as it changes, and once at the start:
+ * "no sound" with the switch down looked like a fault from a log that said
+ * nothing of it (#482). Its own memory, not `muted`, which a game's handover
+ * forgets, so a game ending says nothing new. */
+static int mute_said = -1;
+
+static void mute_say(int now)
+{
+	if (now == mute_said) return;
+	mute_said = now;
+	fprintf(stderr, "brick: mute switch %s\n", now ? "on" : "off");
+}
 
 #ifdef __linux__
 #include <sys/ioctl.h>
@@ -915,6 +1219,7 @@ bool plat_usb_audio_present(void) { return false; }
  * cable loses power. plastron gives usb0 this address. Two small reads,
  * asked as menus are built. */
 #define CABLE_ADDR "10.55.0.2"
+#define CABLE_PEER "10.55.0.1"      /* the computer, from udhcpd (usbgadget) */
 #define CABLE_UDC  "/sys/class/udc/5100000.udc-controller"
 
 static bool file_starts(const char *path, const char *word)
@@ -930,6 +1235,9 @@ static bool file_starts(const char *path, const char *word)
 
 bool plat_cable_link(char *addr, size_t n)
 {
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_link(addr, n);
+#endif
 	if (!file_starts("/sys/class/net/usb0/carrier", "1") ||
 	    !file_starts("/sys/class/power_supply/axp2202-usb/online", "1"))
 		return false;
@@ -965,30 +1273,30 @@ static int plug_state = PLUG_OUT;
 static unsigned plug_t0;
 static bool link_on;          /* what usblink set: plat_usb_link's answer */
 
-/* The gadget on the controller, or off it: the UDC's name in the gadget's
- * UDC file, or an empty line. True when it is bound after. */
+/* The link's work in the background (gadget.h): the gadget's binds and
+ * unbinds in hwput's child, never waited on */
+static void link_setup(void)
+{
+	static bool done;
+
+	if (done) return;
+	done = true;
+	gadget_init(&(gadget_cfg){ CABLE_UDC, NULL, CABLE_GADGET, NULL, "usb0", CABLE_PEER, false,
+	                           NULL, plat_now_ms });
+}
+
+/* The gadget on the controller, or asked to be: true when it is bound or
+ * will be once the work asked is done */
 static bool gadget_bound(void)
 {
-	char buf[64] = "";
-	int fd = open(CABLE_GADGET, O_RDONLY | O_CLOEXEC);
-
-	if (fd < 0) return false;
-	if (read(fd, buf, sizeof buf - 1) < 0) buf[0] = '\0';
-	close(fd);
-	return buf[0] != '\0' && buf[0] != '\n';
+	link_setup();
+	return gadget_link(-1);
 }
 
 static bool gadget_bind(bool on)
 {
-	const char *udc = strrchr(CABLE_UDC, '/') + 1;
-	int fd;
-
-	if (on == gadget_bound()) return on;
-	if ((fd = open(CABLE_GADGET, O_WRONLY | O_CLOEXEC)) < 0) return false;
-	/* An empty line unbinds; a write of nothing at all is ignored */
-	if (write(fd, on ? udc : "\n", on ? strlen(udc) : 1) < 0) { /* said below */ }
-	close(fd);
-	return gadget_bound();
+	link_setup();
+	return gadget_link(on ? 1 : 0);
 }
 
 /* A host on the bus: the controller past "not attached" (reset, addressed,
@@ -1002,6 +1310,12 @@ static bool host_seen(void)
 
 usb_peer plat_usb_peer(void)
 {
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_peer();
+#endif
+	/* The link's work, at every look at the port (gadget.h) */
+	link_setup();
+	gadget_pump();
 	if (!file_starts(CABLE_ONLINE, "1")) {
 		/* Out: the probe's binding goes with it (the link's is usblink's
 		 * to let go, which it does when it sees this) */
@@ -1037,25 +1351,36 @@ usb_peer plat_usb_peer(void)
 }
 
 /* usblink's link: -1 asks, 0 lets it go (charging only), 1 binds it, 2 a
- * fresh one (off and on). The answer is the link's state after. */
+ * fresh one (off and on). The answer is the link as it will be once the
+ * work asked is done (gadget.h), which says its end in the log. */
 bool plat_usb_link(int op)
 {
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_usb_link(op);
+#endif
+	link_setup();
 	if (op < 0) return link_on;
-	if (op == 2) {
-		gadget_bind(false);
-		op = 1;
-	}
-	if (op == 1) {
-		link_on = gadget_bind(true);
-		if (link_on) fprintf(stderr, "usb: the link to the computer is on\n");
-		return link_on;
-	}
-	link_on = false;
-	gadget_bind(false);
-	fprintf(stderr, "usb: the link to the computer is off: charging only\n");
+	link_on = gadget_link(op);
+	return link_on;
+}
+
+/* The controller's state says nothing here (CABLE_UDC's comment) */
+int plat_usb_configured(void)
+{
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_configured();
+#endif
+	return -1;
+}
+
+bool plat_cable_sense(link_sense *out)
+{
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_sense(out);
+#endif
+	(void)out;
 	return false;
 }
-bool plat_cable_sense(link_sense *out) { (void)out; return false; }
 bool plat_usb_power(usb_power *out) { (void)out; return false; }
 bool plat_usb_power_grant(unsigned plug) { (void)plug; return false; }
 bool plat_usb_power_mode(bool automatic) { (void)automatic; return false; }
@@ -1067,22 +1392,18 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 bool plat_usb_iphone(void) { return false; }
 
 /* The controller lets go of the cable and takes it again, so the computer
- * sees the Brick plugged in afresh: the Pixel 2's computer once dropped it
- * while the controller went on saying "configured" (2026-10-08). A third of a
- * second apart, long enough for the computer to notice it went. */
+ * sees the Brick plugged in afresh, when the link needs it (cablefresh.h):
+ * the Pixel 2's computer once dropped it while the controller went on saying
+ * "configured" (2026-10-08). Its state says nothing here ("configured" from
+ * the first computer on), so only the carrier and the computer's answer
+ * count. */
 void plat_cable_reconnect(void)
 {
-	static const struct timespec gap = { 0, 300 * 1000000L };
-	int fd;
-
-	if ((fd = open(CABLE_UDC "/soft_connect", O_WRONLY | O_CLOEXEC)) < 0) return;
-	if (write(fd, "disconnect", 10) < 0) { /* left as it was */ }
-	close(fd);
-	nanosleep(&gap, NULL);
-	if ((fd = open(CABLE_UDC "/soft_connect", O_WRONLY | O_CLOEXEC)) < 0) return;
-	if (write(fd, "connect", 7) < 0) { /* the next screen tries again */ }
-	close(fd);
-	fprintf(stderr, "wire: the cable connection made fresh\n");
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) { deskcable_reconnect(); return; }
+#endif
+	link_setup();
+	gadget_fresh();
 }
 
 /* The switch, checked wherever the jack is and for the same reason: this is
@@ -1096,10 +1417,16 @@ void plat_cable_reconnect(void)
  * emulator's. */
 bool plat_mute_poll(bool own_volume)
 {
-	int now = mute_switch_down() ? 1 : 0;
+	int now;
 
+	/* The Smart Pro runs this file and its system exports the same pin, but
+	 * has no switch on it: whatever PH19 reads there is not a mute, and
+	 * there is nothing to say */
+	if (!plat_has_mute_switch()) return false;
+	now = mute_switch_down() ? 1 : 0;
 	if (now == muted) return false;
 	muted = now;
+	mute_say(now);
 	/* Out of a game this side is the only writer. Diatom used to be told here
 	 * too, and it answered by applying its own level - which out of a game is
 	 * -1, unknown - so every unmute switched the speaker back off a moment
@@ -1227,10 +1554,11 @@ void plat_settings_init(void)
 #define DISP_LCD_BACKLIGHT_ENABLE  0x104
 #define DISP_LCD_BACKLIGHT_DISABLE 0x105
 
-void plat_backlight(bool on)
+void plat_backlight(bool on, const char *why)
 {
 	unsigned long a[4] = { 0, 0, 0, 0 };
 
+	(void)why;
 	if (disp_fd < 0) return;
 	ioctl(disp_fd, on ? DISP_LCD_BACKLIGHT_ENABLE : DISP_LCD_BACKLIGHT_DISABLE, a);
 }
@@ -1475,20 +1803,72 @@ static void apply_volume(int v) { cur_vol = v; }
 static void apply_brightness(int b) { cur_bright = b; }
 /* No jack on the host, so nothing can be plugged into it. */
 void plat_audio_jack_poll(void) { }
-/* And no switch to flip. */
-bool plat_mute_poll(bool own_volume) { (void)own_volume; return false; }
-bool plat_muted(void) { return false; }
+/* And no switch to flip: ZYPEROS_MUTE_SWITCH=on stands for one down, under
+ * a profile that has one (--device brick), for the shots and the checks */
+static int muted = -1;
+bool plat_mute_poll(bool own_volume)
+{
+	const char *e = getenv("ZYPEROS_MUTE_SWITCH");
+	int now = e && !strcmp(e, "on");
+
+	(void)own_volume;
+	if (!plat_has_mute_switch()) return false;
+	if (now == muted) return false;
+	muted = now;
+	mute_say(now);
+	return true;
+}
+bool plat_muted(void)
+{
+	plat_mute_poll(true);
+	return muted == 1;
+}
 bool plat_headphones_present(void) { return false; }
 bool plat_usb_audio_present(void) { return false; }
 bool plat_cable_link(char *addr, size_t n)
 {
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_link(addr, n);
+#endif
 	(void)addr; (void)n;
 	return false;
 }
-void plat_cable_reconnect(void) { }
-usb_peer plat_usb_peer(void) { return USB_PEER_UNKNOWN; }
-bool plat_usb_link(int op) { (void)op; return true; }
-bool plat_cable_sense(link_sense *out) { (void)out; return false; }
+void plat_cable_reconnect(void)
+{
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) deskcable_reconnect();
+#endif
+}
+usb_peer plat_usb_peer(void)
+{
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_peer();
+#endif
+	return USB_PEER_UNKNOWN;
+}
+bool plat_usb_link(int op)
+{
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_usb_link(op);
+#endif
+	(void)op;
+	return true;
+}
+int plat_usb_configured(void)
+{
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_configured();
+#endif
+	return -1;
+}
+bool plat_cable_sense(link_sense *out)
+{
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_sense(out);
+#endif
+	(void)out;
+	return false;
+}
 bool plat_usb_power(usb_power *out) { (void)out; return false; }
 bool plat_usb_power_grant(unsigned plug) { (void)plug; return false; }
 bool plat_usb_power_mode(bool automatic) { (void)automatic; return false; }
@@ -1499,8 +1879,8 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 }
 bool plat_usb_iphone(void) { return false; }
 static void jack_forget(void) { }
-static void mute_forget(void) { }
-void plat_backlight(bool on) { (void)on; }
+static void mute_forget(void) { muted = -1; }
+void plat_backlight(bool on, const char *why) { (void)on; (void)why; }
 void plat_backlight_dim(bool dim) { (void)dim; }
 void plat_display_plain(void) { }
 /* No table on a computer: desk mode keeps what the panel's would hold, for
@@ -1590,10 +1970,6 @@ bool plat_has_wifi(void)      { return true; }
 /* Bluetooth, CPU shaders (Off and Sharp-Shimmerless, port/brick.c), two
  * speakers, F1 and F2 for brightness, no battery lights and no Player 2:
  * its profile's (src/device/brick_profile.c), or on the host desktop's. */
-/* MENU is a button of its own, and in_state has it. */
-bool plat_menu_held(void) { return false; }
-/* L2 and R2 are buttons of their own too. */
-bool plat_tap_held(in_button b) { (void)b; return false; }
 
 side_lights plat_side_lights(void) { return LIGHTS_DEFAULT; }
 void plat_side_lights_set(side_lights on) { (void)on; }

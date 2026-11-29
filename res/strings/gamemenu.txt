@@ -92,17 +92,6 @@ de = %s löschen? Spielstände, Speicherstände, Cover und Video werden mitgelö
 ja = %s を削除しますか？セーブデータ、ステートセーブ、パッケージ画像、動画プレビューも削除されます。元に戻せません。
 it = Eliminare %s? Salvataggi, stati salvati, copertina e video se ne vanno con lui. Non si può annullare.
 
-[gamemenu.delete_ask_this]
-note = The same question for a game whose name would not fit in it: the heading names the game instead.
-en = Delete this game? Its saves and states, cover and video go too. This cannot be undone.
-zh-Hans = 要删除这个游戏吗？它的游戏存档、即时存档、封面和视频预览也会一并删除。此操作无法撤销。
-es = ¿Borrar este juego? Sus partidas y estados guardados, su carátula y su video se borran con él. No se puede deshacer.
-pt-BR = Apagar este jogo? Os saves, save states, a capa e o vídeo dele vão junto. Não é possível desfazer.
-fr = Supprimer ce jeu\u00a0? Ses sauvegardes, sauvegardes d'état, jaquette et vidéo partent avec lui. Impossible d'annuler.
-de = Dieses Spiel löschen? Spielstände, Speicherstände, Cover und Video werden mitgelöscht. Das lässt sich nicht rückgängig machen.
-ja = このゲームを削除しますか？セーブデータ、ステートセーブ、パッケージ画像、動画プレビューも削除されます。元に戻せません。
-it = Eliminare questo gioco? Salvataggi, stati salvati, copertina e video se ne vanno con lui. Non si può annullare.
-
 [gamemenu.delete_ask_port]
 note = Delete Game's question for a PortMaster port (the Ports shelf); %s is the port's name. A port keeps its saves inside its own folders, which go with it.
 en = Delete %s? Its folders go too, its saves with them. This cannot be undone.
@@ -113,17 +102,6 @@ fr = Supprimer %s\u00a0? Ses dossiers partent avec lui, et ses sauvegardes avec 
 de = %s löschen? Seine Ordner werden mitgelöscht, mit den Spielständen darin. Das lässt sich nicht rückgängig machen.
 ja = %s を削除しますか？フォルダーとその中のセーブデータも削除されます。元に戻せません。
 it = Eliminare %s? Le sue cartelle se ne vanno con lui, salvataggi compresi. Non si può annullare.
-
-[gamemenu.delete_ask_port_this]
-note = The same question for a port whose name would not fit in it: the heading names the port instead.
-en = Delete this port? Its folders go too, its saves with them. This cannot be undone.
-zh-Hans = 要删除这个移植游戏吗？它的文件夹会一并删除，存档也在其中。此操作无法撤销。
-es = ¿Borrar este port? Sus carpetas se borran con él, y sus partidas con ellas. No se puede deshacer.
-pt-BR = Apagar este port? As pastas dele vão junto, com os saves. Não é possível desfazer.
-fr = Supprimer ce portage\u00a0? Ses dossiers partent avec lui, et ses sauvegardes avec eux. Impossible d'annuler.
-de = Diesen Port löschen? Seine Ordner werden mitgelöscht, mit den Spielständen darin. Das lässt sich nicht rückgängig machen.
-ja = この移植ゲームを削除しますか？フォルダーとその中のセーブデータも削除されます。元に戻せません。
-it = Eliminare questo port? Le sue cartelle se ne vanno con lui, salvataggi compresi. Non si può annullare.
 
 [gamemenu.delete_yes]
 note = The yes answer to it, above Cancel.
@@ -225,7 +203,7 @@ ja = %s は他のゲームが必要とする BIOS です。削除しません。
 it = %s è un BIOS che serve ad altri giochi. Resta.
 
 [gamemenu.rename]
-note = The game info screen's row above Delete Game: a new name for the game's file and everything named after it, typed on the keyboard (DESIGN.md 11.41). Also the keyboard's title and the heading of its messages. tight: a row label beside no value
+note = The game info screen's row above Delete Game: a new name for the game's file and everything named after it, typed on the keyboard (DESIGN.md 11.41); on an arcade set or a port, the name shown only. Also the keyboard's title and the heading of its messages. tight: a row label beside no value
 en = Rename
 zh-Hans = 重命名
 es = Renombrar
@@ -278,6 +256,28 @@ fr = Renommé, mais certains de ses fichiers ont gardé l'ancien nom.
 de = Umbenannt, aber einige seiner Dateien haben noch den alten Namen.
 ja = 名前を変更しましたが、一部のファイルは古い名前のままです。
 it = Rinominato, ma alcuni suoi file hanno ancora il vecchio nome.
+
+[gamemenu.rename_shown]
+note = The keyboard's title for Rename on a game whose file must keep its name (an arcade set, a Neo Geo set, a port): only the name ZyperOS shows changes (DESIGN.md 11.41). Also the heading of its messages. tight: a panel heading
+en = Rename Shown Name
+zh-Hans = 重命名显示名称
+es = Renombrar nombre mostrado
+pt-BR = Renomear nome exibido
+fr = Renommer le nom affiché
+de = Angezeigten Namen ändern
+ja = 表示名を変更
+it = Rinomina nome mostrato
+
+[gamemenu.rename_shown_note]
+note = On that keyboard, the words that lead its bottom line, before the cursor and cancel hints and in their style (lower case where the hints are): the game's file is not renamed. The way back (an empty field gives the original name) is shown by the original name dimmed in the empty field, so it needs no words here. tight: beside the two hints on one line, about 220 units in Japanese and 270 in German
+en = file keeps its name
+zh-Hans = 文件名不变
+es = archivo intacto
+pt-BR = arquivo intacto
+fr = fichier inchangé
+de = Datei bleibt
+ja = ファイル不変
+it = file invariato
 
 # ---- the in-game menu -------------------------------------------------------
 
@@ -1474,3 +1474,14 @@ fr = Petite
 de = Klein
 ja = 小
 it = Piccola
+
+[gamemenu.core_shelf]
+note = The value of a game's Core row on its details page (X on a game) when the game has no core of its own and runs on its shelf's (MENU > the shelf's Core row): %s is the core's name ("mgba"), never translated. Left, Right or A on the row gives the game a core of its own (2026-11-27). Short: a row's value.
+en = %s (Shelf's)
+zh-Hans = %s（游戏架）
+es = %s (del estante)
+pt-BR = %s (da estante)
+fr = %s (de l'étagère)
+de = %s (des Regals)
+ja = %s（棚の設定）
+it = %s (dello scaffale)

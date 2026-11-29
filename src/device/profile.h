@@ -25,6 +25,7 @@
 #include <stdint.h>
 
 #include "../inbutton.h"
+#include "devinput.h"   /* dev_input: the codes and sticks it reports */
 #include "td_model.h"   /* td_model: a handheld's 3D drawing */
 
 /* How brightness is changed: keys of its own (the Brick's F1 and F2), or
@@ -43,6 +44,10 @@ typedef struct {
 	bool home_chord;
 	/* L2+R2 flashes the battery's level on lights of the device's own */
 	bool battery_chord;
+	/* The pages say beside the d-pad that the left stick moves as it does,
+	 * by its click's name (L3): the R36S's. Its input's left stick is the
+	 * d-pad's (dev_input), which tools/inmodel-check.c holds it to */
+	bool stick_dpad;
 } dev_chords;
 
 /* A control's cap as the device has it, and the mark on it from the design
@@ -87,6 +92,10 @@ typedef struct device_profile {
 		bool  still;                     /* a panel still can be saved */
 	} screen;
 	dev_chords        chords;
+	/* What it reports, mapped onto the logical buttons: ONE table a device
+	 * (src/device/<id>_input.h), which src/inengine.h reads and nothing
+	 * else */
+	dev_input         input;
 	const dev_button *buttons;
 	int               n_buttons;
 	/* Its 3D drawing for the tutorial and the Controls tab (td_model.h),
@@ -102,6 +111,10 @@ typedef struct device_profile {
 	 * (SET_HW_RENDER): the Dreamcast's, the N64's, the PSP's, Saturn's */
 	bool gpu_frames;
 	bool speaker_mono;       /* one built-in speaker */
+	/* A side switch that mutes every output (the Brick's, gpio243): the top
+	 * bar's muted speaker and the volume bar's Muted follow it. The Smart
+	 * Pro has none, though the pin is exported on its system too */
+	bool mute_switch;
 	/* A rumble motor the launcher and Diatom run (Diatom's caps.rumble):
 	 * MENU > Sound > Rumble and the in-game Controls tab's row are here
 	 * alone, and the step's buzz (plat_rumble_buzz) */
@@ -129,6 +142,8 @@ typedef struct device_profile {
 
 extern const device_profile device_profile_pixel2;
 extern const device_profile device_profile_brick;
+extern const device_profile device_profile_smartpro;
+extern const device_profile device_profile_r36s;
 extern const device_profile device_profile_desktop;
 
 /* The Pixel 2's core options (src/device/pixel2_coreopts.c), linked on every
@@ -146,10 +161,23 @@ bool plat_profile_select(const char *id);
  * the host, the device's own alone on a device */
 const device_profile *plat_profile_at(int i);
 /* The linked profiles' ids, ", " between them, into `out` (for --device's
- * error: "pixel2, brick, desktop" on the host, the device's own on a device) */
+ * error: "pixel2, brick, r36s, desktop" on the host, the device's own on a device) */
 void plat_profile_ids(char *out, size_t n);
 /* `b` as `p` prints it, or NULL where `p` has no such control */
 const dev_button *dev_button_of(const device_profile *p, in_button b);
+/* The word printed on (or over) the key that is MENU, for the words that
+ * name it ("Press %s for settings"): MENU on the Pixel 2 and the Brick, FN
+ * on the R36S; MENU where `p` has none. Inline, as dev_role_keys, so the
+ * tutorial's check needs no profile in force. */
+static inline const char *dev_menu_word(const device_profile *p)
+{
+	int i;
+
+	for (i = 0; p && i < p->n_buttons; i++)
+		if (p->buttons[i].id == IN_MENU && p->buttons[i].label && *p->buttons[i].label)
+			return p->buttons[i].label;
+	return "MENU";
+}
 /* What a chord does, named rather than spelled: screens ask for the role and
  * get the buttons this handheld does it with */
 typedef enum {
@@ -188,15 +216,11 @@ dev_chords dev_chords_fn_volume(dev_chords base);
  * the host's desktop's) only where brightness is MENU+VOL, the chords of the
  * device it is (--fn-volume), not beside the F1 and F2 it would not show. */
 const td_model *dev_tutorial_model(const device_profile *p, const dev_chords *c);
-/* L2 and R2 both held this moment, for Developer Mode's unlock: as taps where
- * the chords say they are taps (`tap_l2`, `tap_r2`: plat_tap_held), as the
- * buttons' own state everywhere else (`down_l2`, `down_r2`: in_state) */
-bool dev_l2r2_held(const dev_chords *c, bool tap_l2, bool tap_r2, bool down_l2, bool down_r2);
 
 /* The questions the launcher asks the platform whose answers are facts about
  * the handheld, from the profile in force (src/profile.c). Live questions
- * (plat_has_wifi: an adapter plugged in; plat_menu_held, plat_tap_held) stay
- * in src/platform.h and the device files. */
+ * (plat_has_wifi: an adapter plugged in) stay in src/platform.h and the
+ * device files; what the hand holds is in_state's `held` (src/inengine.h). */
 /* Bluetooth at all, not whether it is on: a device without it hides
  * everything that needs it (src/sys_menu.h) */
 bool plat_has_bluetooth(void);
@@ -212,6 +236,9 @@ bool plat_gpu_frames(void);
  * the Brick has two: Audio Channels' Auto is mono there and stereo on
  * everything else (src/audioout.h). */
 bool plat_speaker_mono(void);
+/* Whether the handheld has a mute switch (the profile's mute_switch): the
+ * Brick's side switch. Where it has none the switch is never read. */
+bool plat_has_mute_switch(void);
 /* Whether the handheld has a rumble motor ZyperOS runs (the profile's
  * rumble): the Pixel 2's, on PWM0 through the joypad's force feedback. Not
  * the Brick's yet: its motor (GPIO 227 on the bldo3 rail) waits for the

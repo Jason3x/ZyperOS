@@ -148,9 +148,13 @@ static int moving(menu_row *out)
 {
 	int n = 0;
 
-	/* The d-pad's directions are not printed on it, so they are words */
-	out[n++] = (menu_row){ T(S_CONTROLS_KEY_LEFT_RIGHT), T(S_CONTROLS_MOVE), false };
-	out[n++] = (menu_row){ T(S_CONTROLS_KEY_UP_DOWN), T(S_CONTROLS_JUMP_LETTER), false };
+	/* The d-pad's directions are not printed on it, so they are words; on
+	 * a handheld with a stick (the R36S), the left stick moves as the d-pad
+	 * does, so it is drawn beside it in both rows, by its name (L3) */
+	const bool stick = chords.stick_dpad;
+
+	out[n++] = (menu_row){ stick ? "< >/L3" : T(S_CONTROLS_KEY_LEFT_RIGHT), T(S_CONTROLS_MOVE), false };
+	out[n++] = (menu_row){ stick ? "^ v/L3" : T(S_CONTROLS_KEY_UP_DOWN), T(S_CONTROLS_JUMP_LETTER), false };
 	/* Three systems on the home, a screenful of games on a shelf (
 	 * 2026-11-06), in one row as the guide has it */
 	out[n++] = (menu_row){ "L1/R1", T(S_CONTROLS_JUMP_SYSTEMS), false };
@@ -226,17 +230,21 @@ void ctl_set_hotkeys(const hk_table *t)
  * game's own Hotkeys page (hotkeys_for). */
 static int hotkey_rows(menu_row *out, bool states, bool select_note)
 {
-	static const str_id SAID[HK_ACTS] = {
+	static const str_id SAID[] = {
 		S_CONTROLS_QUICK_SAVE, S_CONTROLS_QUICK_LOAD, S_CONTROLS_FASTER, S_CONTROLS_SLOWER,
-		S_HOTKEYS_SHOT, S_HOTKEYS_SHADER, S_HOTKEYS_DISPLAY, S_HOTKEYS_RESET, S_GAMEMENU_QUIT
+		S_HOTKEYS_SHADER, S_HOTKEYS_DISPLAY, S_HOTKEYS_RESET, S_GAMEMENU_QUIT,
+		S_HOTKEYS_FFWD
 	};
+	_Static_assert(sizeof SAID / sizeof SAID[0] == HK_ACTS, "a name for every hotkey");
 	static char keys[HK_ACTS][24];
-	int n = 0, i;
+	int n = 0, j;
 
 	if (!g_hotkeys_set) ctl_set_hotkeys(NULL);
-	for (i = 0; i < HK_ACTS && n < 6; i++) {
+	for (j = 0; j < HK_ACTS && n < 6; j++) {
+		const hk_act i = hk_order[j];
+
 		if (!states && (i == HK_SAVE || i == HK_LOAD)) continue;
-		hk_chord(&g_hotkeys, (hk_act)i, keys[i], sizeof keys[i]);
+		hk_chord(&g_hotkeys, i, keys[i], sizeof keys[i]);
 		if (!keys[i][0]) continue;
 		out[n++] = (menu_row){ keys[i], T(SAID[i]), false };
 	}
@@ -257,7 +265,7 @@ static int mp4(menu_row *out)
 	 * These are the player's own buttons, the ones a shelf does not have. */
 	out[n++] = (menu_row){ "A",     T(S_CONTROLS_PLAY_PAUSE), false };
 	out[n++] = (menu_row){ "L1/R1", T(S_CONTROLS_TRACK), false };
-	/* Ten seconds a tap and further held - see seek_step in main.c. Said as
+	/* Ten seconds a tap and further held - see src/seekstep.h. Said as
 	 * what it does, since the numbers do not fit in a value. */
 	out[n++] = (menu_row){ T(S_CONTROLS_KEY_LEFT_RIGHT), T(S_CONTROLS_SEEK), false };
 	/* "Mode" rather than "Mode, on Now Playing": you press it on Now Playing,

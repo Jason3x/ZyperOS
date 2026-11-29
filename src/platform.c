@@ -9,6 +9,7 @@
 #include "device.h"
 #include "dslang.h"
 #include "i18n.h"
+#include "inengine.h" /* the one engine from a handheld's codes to its buttons */
 #include "keyrepeat.h" /* hold-to-repeat's 300 ms and 90 ms, which portkeys repeats on too */
 #include "platform.h"
 #include "spawn.h"
@@ -17,6 +18,8 @@
 #include "osdbar.h" /* the volume and brightness bar, drawn here and elsewhere */
 #include "powerhold.h"
 #include "theme.h"  /* which theme the bar is drawn in */
+#include "wdog.h"   /* fed while a program has the screen */
+#include "ui.h"     /* the muted bar's word */
 
 #include <errno.h>
 #include <signal.h>
@@ -254,11 +257,148 @@ unsigned plat_input_wait_hook(unsigned ms)
 	return g_wait_hook ? g_wait_hook(ms) : ms;
 }
 
+/* ---- the buttons: the one engine (src/inengine.h) --------------------------
+ *
+ * Every device file gives the engine what its handheld reports, and a
+ * keyboard or desk mode its buttons; the engine says the presses, MENU's
+ * chords and what the hand holds into in_state, the same way on every
+ * handheld, from the profile in force. */
+
+static bool (*g_menu_take)(in_button b);
+static void (*g_menu_run)(in_state *st, in_button b);
+static inengine g_in;
+static void (*g_battery)(void);
+
+void plat_set_menu_keys(bool (*take)(in_button b), void (*run)(in_state *st, in_button b))
+{
+	g_menu_take = take;
+	g_menu_run = run;
+	g_in.take = take;
+}
+
+void plat_in_battery(void (*fn)(void))
+{
+	g_battery = fn;
+	g_in.battery = fn;
+}
+
+/* The engine for the profile in force: the host build's can change with
+ * --device before the first poll */
+static inengine *engine(void)
+{
+	if (g_in.p != plat_profile()) {
+		g_in.take = g_menu_take;
+		g_in.battery = g_battery;
+		ie_init(&g_in, plat_profile());
+	}
+	return &g_in;
+}
+
+static void sink_set(void *ctx, in_button b, bool down) { plat_set_btn(ctx, b, down); }
+
+/* MENU held is down with no press: the press comes as it is let go */
+static void sink_hold(void *ctx, in_button b, bool down)
+{
+	in_state *st = ctx;
+
+	if (down && !st->down[b]) {
+		st->down_since[b] = SDL_GetTicks();
+		st->last_repeat[b] = 0;
+	}
+	st->down[b] = down;
+}
+
+static void sink_press(void *ctx, in_button b) { ((in_state *)ctx)->pressed[b] = true; }
+static void sink_hand(void *ctx, in_button b, bool down) { ((in_state *)ctx)->held[b] = down; }
+
+static ie_sink sink_of(in_state *st)
+{
+	return (ie_sink){ st, sink_set, sink_hold, sink_press, sink_hand };
+}
+
+void plat_key(in_state *st, in_button b, bool down)
+{
+	const ie_sink s = sink_of(st);
+
+	ie_button(engine(), &s, b, down);
+}
+
+bool plat_in_key(in_state *st, int code, int value)
+{
+	const ie_sink s = sink_of(st);
+
+	return ie_key(engine(), &s, code, value);
+}
+
+bool plat_in_wants_axis(int code) { return ie_wants_axis(plat_profile(), code); }
+void plat_in_axis(int code, int value, int min, int max, int flat) { ie_axis(engine(), code, value, min, max, flat); }
+void plat_in_abs(int code, int value) { ie_abs(engine(), code, value); }
+
+void plat_in_sync(in_state *st)
+{
+	const ie_sink s = sink_of(st);
+
+	ie_sync(engine(), &s);
+}
+
+void plat_in_begin(in_state *st)
+{
+	const ie_sink s = sink_of(st);
+
+	ie_poll_begin(engine(), &s);
+}
+
+void plat_menu_forget(void)
+{
+	ie_forget(engine());
+}
+
+void plat_menu_after(in_state *st)
+{
+	in_button b = ie_due(engine());
+
+	if (b != IN_NONE && g_menu_run) g_menu_run(st, b);
+}
+
+/* ---- a frame read back (plat_grab_next) ------------------------------------ */
+
+static void (*g_grab)(SDL_Surface *frame);
+
+void plat_grab_next(void (*done)(SDL_Surface *frame)) { g_grab = done; }
+
+void plat_grab_frame(SDL_Renderer *r)
+{
+	void (*done)(SDL_Surface *) = g_grab;
+	SDL_Texture *t;
+	SDL_Surface *s;
+	int w = 0, h = 0;
+
+	if (!done) return;
+	g_grab = NULL;
+	/* The target the frame was drawn in: the Pixel 2's screen texture, the
+	 * Brick's window (or its curve's texture) */
+	if ((t = SDL_GetRenderTarget(r))) SDL_QueryTexture(t, NULL, NULL, &w, &h);
+	else SDL_GetRendererOutputSize(r, &w, &h);
+	if (w <= 0 || h <= 0 || !(s = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888))) {
+		done(NULL);
+		return;
+	}
+	if (SDL_RenderReadPixels(r, NULL, SDL_PIXELFORMAT_ARGB8888, s->pixels, s->pitch) != 0) {
+		fprintf(stderr, "grab: %s\n", SDL_GetError());
+		SDL_FreeSurface(s);
+		s = NULL;
+	}
+	done(s);
+}
+
 void plat_set_btn(in_state *st, in_button b, bool down)
 {
 	if (b == IN_NONE) return;
 	if (b == IN_POWER) {
 		if (down && !st->down[b]) {
+			/* Said, and kept across a freeze (klog.h): a POWER that did
+			 * nothing shows whether the launcher ever had it */
+			fprintf(stderr, "power: POWER pressed\n");
 			st->power_tap = true;
 			st->down_since[b] = SDL_GetTicks();
 			st->last_repeat[b] = 0;
@@ -397,6 +537,7 @@ int plat_run(char *const argv[], const char *const envkv[], const char *workdir)
 	int ms_since_term = -1;
 	for (;;) {
 		pid_t r = waitpid(pid, &status, WNOHANG);
+		wdog_feed();                     /* the loop is this one now (wdog.h) */
 		if (r == pid) break;
 		if (r < 0) return -1;
 		usleep(100 * 1000);
@@ -465,12 +606,14 @@ void plat_request_poweroff(void)
 {
 	FILE *f = fopen(plat_flag(ZYPEROS_POWEROFF_FLAG), "w");
 	if (f) fclose(f);
+	fprintf(stderr, "power: a power-off asked of launch.sh\n");
 }
 
 void plat_request_reboot(void)
 {
 	FILE *f = fopen(plat_flag(ZYPEROS_REBOOT_FLAG), "w");
 	if (f) fclose(f);
+	fprintf(stderr, "power: a restart asked of launch.sh\n");
 }
 
 /* The settings indicator: the pill src/osdbar.c draws, at the top center on
@@ -609,6 +752,16 @@ void plat_draw_osd(SDL_Renderer *r)
 	/* The level's bar as the boost has it now (src/levels.c), moving while
 	 * it charges or opens; POWER's as it was */
 	if (!levels_look(osd_kind, &look)) osdbar_look_plain(&look, osd_kind, osd_val, osd_max);
+	/* The side switch down: the volume's bar says Muted, not steps moving
+	 * that play nothing (#482) */
+	look.muted = osd_kind == OSDBAR_VOLUME && plat_muted();
+	/* and its word, measured first, so the pill hugs the mark and it */
+	static char word[64];
+	TTF_Font *wf = ui_font(UI_F_MENU);
+	if (look.muted) {
+		ui_fit_text(wf, T(S_LEVELS_MUTED), word, sizeof word, OSDBAR_WORD_MAX);
+		look.word_w = (float)ui_text_width(wf, word);
+	}
 	if (memcmp(&look, &drawn, sizeof look)) osd_dirty = true;
 	if (osd_dirty) {
 		osd_theme = theme_index();
@@ -618,7 +771,19 @@ void plat_draw_osd(SDL_Renderer *r)
 		osd_dirty = false;
 	}
 	SDL_SetTextureAlphaMod(osd_tex, (Uint8)(a * 255 + 0.5f));
-	SDL_RenderCopyF(r, osd_tex, NULL, &(SDL_FRect){ OSDBAR_X, OSDBAR_Y - rise, OSDBAR_W, OSDBAR_H });
+	/* In the canvas's middle (OSDBAR_X is a 4:3 canvas's, which Diatom and
+	 * portkeys share) */
+	SDL_RenderCopyF(r, osd_tex, NULL,
+	                &(SDL_FRect){ (ZYPEROS_SCREEN_W - OSDBAR_W) / 2, OSDBAR_Y - rise, OSDBAR_W, OSDBAR_H });
+	/* Muted, the word after the mark, in **menu** **text**, at the bar's
+	 * opacity, in the same frame as the pill it was measured for */
+	if (look.muted) {
+		const int x0 = (ZYPEROS_SCREEN_W - OSDBAR_W) / 2 + (int)(osdbar_word_x(&look) + 0.5f);
+		const int mid = (int)(OSDBAR_Y - rise + 0.5f) + OSDBAR_WORD_CY;
+
+		ui_text(r, wf, word, x0, ui_cap_y(wf, mid), -1,
+		        ui_fade(ui_col(theme_at(osd_theme)->text, 255), a));
+	}
 }
 
 /* ---- Date & Time ---------------------------------------------------------- */

@@ -40,6 +40,31 @@ unsigned device_game_wait(unsigned ms);
 
 /* Shared by the portable half, for the device file. */
 void plat_set_btn(in_state *st, in_button b, bool down);   /* a button's edge */
+/* The one engine (src/inengine.h), which every device file gives what its
+ * handheld reports, from the profile in force: */
+/* An EV_KEY (1 down, 0 up, 2 a repeat); false for a code the profile has no
+ * button for */
+bool plat_in_key(in_state *st, int code, int value);
+/* A button from a keyboard or desk mode */
+void plat_key(in_state *st, in_button b, bool down);
+/* A stick's axis: whether the profile reads `code`, its range and flat as
+ * the kernel says them, where it is, and each report's end */
+bool plat_in_wants_axis(int code);
+void plat_in_axis(int code, int value, int min, int max, int flat);
+void plat_in_abs(int code, int value);
+void plat_in_sync(in_state *st);
+/* At each poll's start, every device: a tap of the last poll ends */
+void plat_in_begin(in_state *st);
+/* L2 and R2 together, on a handheld whose lights show the battery
+ * (battery_chord): what flashes them */
+void plat_in_battery(void (*fn)(void));
+/* Everything held forgotten: a flush, whose let-gos are never read */
+void plat_menu_forget(void);
+/* At each poll's end, every device: a chord taken is carried out */
+void plat_menu_after(in_state *st);
+/* At each present's start, every device, before the bar over it: the frame
+ * read back for a screenshot when one is asked (plat_grab_next) */
+void plat_grab_frame(SDL_Renderer *r);
 bool plat_terminating(void);                    /* SIGTERM arrived */
 void plat_set_power_pressed(bool on);           /* the last game ended on power */
 /* One line to a running game, on the connection already open; connects for
