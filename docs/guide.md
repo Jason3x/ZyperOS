@@ -153,7 +153,7 @@ From 1.0.6, ZyperOS runs on a second handheld, the TrimUI Brick (TG3040), drawn 
 - **Install it with ZyperOS Installer.** Pick **TrimUI Brick**. The Brick's graphics and Wi-Fi need closed files made for its chips (Imagination's GPU driver and XRadio's Wi-Fi firmware), which ZyperOS does not pass on, so the installer downloads them from where they are published, Creality's Sonic Pad SDK on GitHub, checks each one, and puts them only on your card. An image writer gives the card none of them, so use the installer.
 - **Wi-Fi is built in,** so File Transfer, box art, achievements and System Update need no adapter.
 - **There since 1.1.0:** the Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP and Saturn, whose cores draw with the Brick's graphics chip; the old-screen [shaders](#shaders), in games and on ZyperOS's own screens; Border's Blur; [Screen Colors and Night Mode](#screen-colors-and-night-mode); and [Flash Drive](#plugging-into-a-computer), with the question a computer's cable asks.
-- **New in 1.1.1:** Wi-Fi File Transfer makes the Brick [its own network](#wi-fi-file-transfer-with-no-network) for a phone when there is no Wi-Fi around, and [NES Player 2](#player-2) works over that network or the USB cable.
+- **New in 1.1.1:** Wi-Fi File Transfer makes the Brick [its own network](#wi-fi-file-transfer-with-no-network) for a phone when there is no Wi-Fi around, [NES Player 2](#player-2) works over that network or the USB cable, and the [Link Cable](#link-cable) links a Game Boy game with another Brick or a Pixel 2 over Wi-Fi.
 - **Not there yet:** PortMaster's ports, your own PICO-8 and Splore (FAKE-08 plays the carts), the charge limit and the Brick's lights. Nobody has tried Bluetooth headphones with ZyperOS on a Brick yet.
 - **The Brick Hammer** runs the same card, but nobody has tried one yet. The Brick Pro isn't supported yet.
 
@@ -327,7 +327,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **F1/F2** | brightness, everywhere, including in game |
 | **MENU** (on the systems row) | the ZyperOS menu - settings that are about the firmware |
 | **MENU** (inside a system) | that system's menu, below |
-| **MENU** (in game) | the in-game menu, in four tabs that L1 and R1 go round: **Game** (Continue, Save, Load, Undo Load after a load, Quick Slot, Disc in a game on more than one disc, Player 2 in an NES game, Link Cable in a Game Boy or Game Boy Color game on Gambatte on the Pixel 2, Achievements, Reset, Quit), **Display** (Display, Shader, Strength while the shader is an old screen, a DS game's Screens, Swap Screens and Stylus, and On-Screen Stats), **Controls** (what each button does, Pak in a Nintendo 64 game) and **Achievements** (the game's list, A opening one, or why it has none; A on the Game tab's Achievements row turns to it). See **Changing a button** below and **Player 2**. It opens when you let go, so MENU can be held for brightness, and it opens on the tab and row you left while you play the same game |
+| **MENU** (in game) | the in-game menu, in four tabs that L1 and R1 go round: **Game** (Continue, Save, Load, Undo Load after a load, Quick Slot, Disc in a game on more than one disc, Player 2 in an NES game, Link Cable in a Game Boy or Game Boy Color game on Gambatte, Achievements, Reset, Quit), **Display** (Display, Shader, Strength while the shader is an old screen, a DS game's Screens, Swap Screens and Stylus, and On-Screen Stats), **Controls** (what each button does, Pak in a Nintendo 64 game) and **Achievements** (the game's list, A opening one, or why it has none; A on the Game tab's Achievements row turns to it). See **Changing a button** below and **Player 2**. It opens when you let go, so MENU can be held for brightness, and it opens on the tab and row you left while you play the same game |
 | **X** (in the in-game menu) | Quit, from any row of any tab: the game ends and the shelf comes back, as A on Quit does. The Quit row shows the X button to remind you |
 | **SELECT+R1** (in game) | quick save: a state into the Quick Slot |
 | **SELECT+L1** (in game) | quick load: the state in the Quick Slot |
@@ -1727,21 +1727,22 @@ It needs the page over HTTPS, which comes with a later update.
 
 ## Link Cable
 
-On two Pixel 2s, a Game Boy or Game Boy Color game can be linked as by the
+On two handhelds, a Game Boy or Game Boy Color game can be linked as by the
 Game Boy's link cable: trade and battle in Pokémon, or play Tetris against
-each other. Each Pixel 2 needs a Wi-Fi adapter in, and the game runs on
+each other. Two Pixel 2s, two Bricks, or a Pixel 2 and a Brick: each Pixel 2
+needs a Wi-Fi adapter in, and a Brick's Wi-Fi is built in. The game runs on
 **Gambatte**: in the Game Boy's (or the Game Boy Color's) system menu, set
 **Core** to gambatte. mGBA has no link.
 
 1. Start the same game on both, or two that link (Pokémon Red and Blue).
 2. On one: MENU, then **Link Cable** on the Game tab, then **Host**. It makes
-   its own Wi-Fi network, says its name, `Pixel 2 7F2A`, and shows a code of
-   four digits, `4821`. The code is new each time it hosts.
-3. On the other: MENU, **Link Cable**, **Join**. It looks for a Pixel 2 that
+   its own Wi-Fi network, says its name, `Pixel 2 7F2A` or `Brick 7F2A`, and
+   shows a code of four digits, `4821`. The code is new each time it hosts.
+3. On the other: MENU, **Link Cable**, **Join**. It looks for a handheld that
    hosts and lists it; choose it with **A**, type the four digits the first
    one shows (the keyboard's top row), and press **START**.
 4. Both close their menus by themselves and the games go on, linked. A
-   notice says **Linked with Pixel 2 ...** on each. Use the link in the game
+   notice says **Linked with Pixel 2 ...** (or **Brick ...**) on each. Use the link in the game
    as with a real cable (in Pokémon, the Cable Club).
 
 Four digits are quick to type, not strong: someone nearby who records the
@@ -1749,15 +1750,25 @@ handhelds joining could find the code. So while the link is up, nothing else
 of the handheld's (Developer Mode's SSH over Wi-Fi among it) answers on its
 network.
 
-**With a USB-C cable instead:** take the Wi-Fi adapters out and join the two
-Pixel 2s with one USB-C to USB-C cable. The page then says the link goes over
-the cable, with no code. Choose **Host** on one first, then **Join** on the
-other: the one that joins gives the other power for as long as they are
-linked, so its battery goes down faster. The port stays powering the other
-until you pull the cable out.
+**With a USB-C cable instead** (two Pixel 2s only: the Brick's port cannot
+power another handheld): take the Wi-Fi adapters out and join the two
+Pixel 2s with one USB-C to USB-C cable. The cable itself picks which one
+gives the power, each time it goes in, and that one joins first:
+
+1. Open MENU on both. On one, **Link Cable** shows `Off` and its page says
+   **Join here first**; on the other it says `Needs Wi-Fi`, since it sees
+   nothing on its port until it gets power.
+2. On the first one, choose **Join**. It gives the other one power for as
+   long as they are linked, so its battery goes down faster.
+3. On the other one, the row changes to `Off`: open **Link Cable** and choose
+   **Host**. The two link with no code.
+
+If both rows say `Needs Wi-Fi`, or the wrong choice only makes a sound, pull
+the cable out and put it back in. The port stays powering the other until
+you pull the cable out.
 
 The row says `Off`, `Waiting` (hosting, nobody yet), `Linked` or `Lost`.
-With no adapter in, it says `Needs Wi-Fi`. The two games run in step, so
+With no adapter in a Pixel 2, it says `Needs Wi-Fi`. The two games run in step, so
 while a menu is open on one, the other's game stands still at its next
 transfer on the link; after ten seconds it gives that transfer up, as if the
 cable were pulled out, and the link comes back once the menu closes. If the other one goes

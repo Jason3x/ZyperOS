@@ -43,6 +43,8 @@ static const dev_button desktop_buttons[] = {
 const device_profile device_profile_desktop = {
 	.id = "desktop",
 	.name = "Desktop",
+	/* As the Pixel 2 it stands in for in the shots and desk mode */
+	.short_name = "Pixel 2",
 	/* The Pixel 2's, as the host's About shots always showed */
 	.kernel = { "ROCKNIX", "Pixel 2" },
 	.userdata = "brick",
