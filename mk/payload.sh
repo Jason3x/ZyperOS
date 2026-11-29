@@ -10,9 +10,9 @@
 # BTPLAYER_ELF only for a device with Bluetooth: tools/btplayer.c, which
 # plastron's /etc/init.d/bluetooth runs from the card.
 #
-# P2D_ELF for the Pixel 2, and needed there: p2d (src/p2d/), NES Player 2's
-# server, which the launcher starts from beside itself on the card. The
-# Pixel 2 offers Player 2 in an NES game's menu, and without p2d the row
+# P2D_ELF for the Pixel 2 and the Brick, and needed there: p2d (src/p2d/),
+# NES Player 2's server, which the launcher starts from beside itself on the
+# card. Both offer Player 2 in an NES game's menu, and without p2d the row
 # would start nothing but an error.
 #
 # P8FX_SO for the Pixel 2, and needed there too: p8fx.so (src/p8fx/), the
@@ -66,7 +66,7 @@ cp "$ZYPEROS_ELF" "$P/zyperos.elf"
 cp "$MP4D_ELF" "$P/mp4d"                  # the audio player's engine; MP4 cannot play without it
 [ -n "$BTPLAYER_ELF" ] && cp "$BTPLAYER_ELF" "$P/btplayer"   # a headset's keys and volume
 [ -n "${PORTKEYS_ELF:-}" ] && cp "$PORTKEYS_ELF" "$P/portkeys" # the volume keys during a port
-[ -n "${ZYHOME_ELF:-}" ] && cp "$ZYHOME_ELF" "$P/zyhome"     # MENU+START, back to the home (Pixel 2)
+[ -n "${ZYHOME_ELF:-}" ] && cp "$ZYHOME_ELF" "$P/zyhome"     # MENU+START, back to the home (src/device/<id>_build.c)
 [ -n "${UPDATE_ELF:-}" ] && cp "$UPDATE_ELF" "$P/zyperos-update"  # System Update (update/, docs/updates.md)
 # NES Player 2's server, where the launcher looks for it: beside itself, at
 # P_ROOT/p2d (src/main.c's p2_setup). It serves the page from res/web/play,

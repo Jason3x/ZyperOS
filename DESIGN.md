@@ -2956,7 +2956,17 @@ until one foot, 1.0.6), "B: keep going or stop" while files move (11.23). No sta
   corners and the 3-unit **edge** frame. The text is the camera's Wi-Fi form,
   `WIFI:T:WPA;S:<name>;P:<password>;;`; at level M it is version 3 (29
   modules).
-- **The network** is `ZyperOS-` and the last two bytes of the adapter's
+- **The radio** is whatever the handheld's Wi-Fi is: a Pixel 2's USB
+  adapter, or the Brick's XR829 on its board (from 1.1.1). The supplicant
+  stops for the screen's time, and the platform has the radio on with no
+  supplicant (`plat_wifi_radio`): on the Pixel 2 the adapter's wlan0 stays
+  as it was, on the Brick the chip comes on again by plastron's
+  `init.d/wpa_supplicant radio` (Wi-Fi Off takes its driver out) and goes
+  off after hostapd, before the Wi-Fi comes back, so it starts again in
+  station mode. The XR829's driver has an access point: its wiphy lists AP,
+  its own mac80211 gives cfg80211 start_ap and the stations, and its
+  firmware a start in AP mode (the kernel's drivers/net/wireless/xr829).
+- **The network** is `ZyperOS-` and the last two bytes of the radio's
   address in capitals: one handheld keeps one name. **The password** is new
   each time the screen opens: two groups of four lowercase letters and digits
   without look-alikes (0 o 1 l i), `q7mx-3kpa`.
@@ -3663,7 +3673,9 @@ lithium battery ages slower when it is not kept full.
 **Off**, the default on every card, a full charge as before; **80%**,
 **85%**, **90%**. Left and right step it round, A opens its list (11.3), heard as a
 ring, as Side Lights is. Only where the charger can stop short: plastron's
-rk817 driver on the GKD Pixel 2 (`charge_control_end_threshold`), which at
+rk817 driver on the GKD Pixel 2 (`charge_control_end_threshold`), and its
+AXP2202 driver on the TrimUI Brick (kernel patch 0047, 1.1.1: the USB input
+held to 100 mA the same way, the same band), which at
 the limit lets the cable give only 80 mA, less than the handheld draws, so
 the battery takes no charge and slowly gives the rest, and 2 points under it
 (`charge_control_start_threshold`) charges again: the battery holds between
@@ -3711,6 +3723,16 @@ or off, nothing between (GPIO pins, no PWM). plastron's gauge draws them
 only tells it what happened, a line at a time on its FIFO `/run/gauge`
 (src/sidelights.h), and never waits. Diatom does nothing for them, so a game
 loses no frames. A step of a moving pattern lasts 100 ms ("Even, 100 ms").
+
+The TrimUI Brick (1.1.1) shows the same four lights on its 23 RGB LEDs, the
+A133's LED controller (plastron's kernel patch 0046 powers their 5 V while one
+is lit and takes every LED in one write, `/sys/class/led/frame`): four groups
+of them, bottom to top, which its `/etc/default/gauge` names, in colour, the
+bottom group red or green (amber for both), the three above it green, at one
+low brightness (TrimUI's own limit). The same gauge and the same rules draw
+them; L2+R2 and MENU > Side Lights are the Brick's too (its profile's
+battery_chord). Which LED is where on the Brick is a first guess until a
+tester has seen them lit.
 
 - **Charging Bar**, on the cable: the lights held for each full quarter, then
   one more every 400 ms up to all four, and again, in games as on the shelf
@@ -5410,11 +5432,14 @@ approved on the sheet 2026-11-16; one row and its page for 1.0.6 rc.2, his:
 
 ### 11.43 Player 2
 A friend plays an NES game's second controller in a browser, with nothing
-to install: a phone on the handheld's own Wi-Fi (a USB Wi-Fi adapter makes
-it, as 11.16's), or a computer on the USB cable. The handheld's own buttons
-stay player 1. The Pixel 2 only (`plat_player2`: its hotspot and its cable
-link are the ones Player 2 is built on), and only for a game on a core in the
-system table below: the NES's FCEUmm today. *(The design was approved on 2026-11-12. This section
+to install: a phone on the handheld's own Wi-Fi (its radio makes it, as
+11.16's), or a computer on the USB cable. The handheld's own buttons stay
+player 1. The Pixel 2 and, from 1.1.1, the Brick (`plat_player2`: the
+hotspot and the cable link Player 2 is built on; on the cable p2d binds the
+device's own address there, `plat_cable_addr`: 10.42.0.1 on the Pixel 2,
+10.55.0.2 on the Brick), and only for a game on a core in the system table
+below: the NES's FCEUmm today. The Link Cable (11.72) has its own fact,
+`plat_link_wifi`, so Player 2 came to the Brick before it. *(The design was approved on 2026-11-12. This section
 is what is built: plain HTTP, the touch pad and the keyboard.)*
 
 **On the handheld.** The in-game menu has a **Player 2** row on its Game tab, after Quick Slot,
@@ -7707,7 +7732,7 @@ panel (menu_most_w): a row an action, its keys at its right drawn as this
 handheld's glyphs (11.9, `MENU_KEYS_MARK` as a value), "+" between them, or
 **None**; a key that differs from what the scope falls back to in the
 **accent-ink**. Then **Home** with MENU+START's glyphs (a handheld with that
-chord: the Pixel 2, the R36S), a quiet row the cursor passes, its glyphs
+chord: the Pixel 2, the Brick, the R36S), a quiet row the cursor passes, its glyphs
 faded to half as its words are dimmed; then **Reset Hotkeys**, live when the
 scope shown has keys of its own, which asks first, as Reset Buttons does.
 **What the row under the cursor is goes under the list**, never between
@@ -8691,10 +8716,13 @@ longest code and the row, in every language.
 mock, 2026-11-18: "perfect", ideas-plan item 10. The Game Boy first; PSP ad
 hoc is a later step of its own.)*
 
-Two Pixel 2s play a Game Boy or Game Boy Color game together as the Game
+Two handhelds play a Game Boy or Game Boy Color game together as the Game
 Boy's link cable did: trading, battling, two-player Tetris. Gambatte's
 network Game Link carries it; the handhelds reach each other on the host's
-own Wi-Fi, made as Player 2's is (11.43). Each needs a Wi-Fi adapter in.
+own Wi-Fi, made as Player 2's is (11.43). Two Pixel 2s, two Bricks or one
+of each (from 1.1.1): a Pixel 2 needs a Wi-Fi adapter in, a Brick's radio
+is on its board. Each one is named by its model, the profile's
+`short_name`, and its radio's last two bytes: "Pixel 2 7F2A", "Brick 0C11".
 
 **The row.** The in-game menu's Game tab has **Link Cable** after Quick
 Slot (Player 2's place, which a Game Boy game never has) on a Game Boy or
@@ -8727,28 +8755,30 @@ The shelf's Core row and its other games stay as they were. Only the
 Link Cable's question sets it from a game. Its value is Off, Waiting (this one hosts
 and the other has not joined), Linked, or Lost (the other one went). With no
 adapter in, the row is quiet and says Needs Wi-Fi (12's one name for no
-network). The Pixel 2 only (`plat_player2`, the hotspot it is built on).
+network). The Pixel 2 and the Brick (`plat_link_wifi`, the hotspot it is
+built on); the USB cable below the Pixel 2 alone (`plat_link_cable`: the
+Brick's port has no USB host, so it is never read for a link).
 
 **The page**, over the paused game:
 
 - **Host and Join**, two tiles as the USB question's (11.18): a dot sending
-  out (`UI_GLYPH_BEACON`) over "The other Pixel 2 joins this one.", and a
-  magnifying glass (`UI_GLYPH_SEARCH`) over "Find a Pixel 2 that hosts.".
-  Under them "Each handheld needs a Wi-Fi adapter in.", or what went wrong
+  out (`UI_GLYPH_BEACON`) over "The other handheld joins this one.", and a
+  magnifying glass (`UI_GLYPH_SEARCH`) over "Find a handheld that hosts.".
+  Under them "Each needs Wi-Fi. A Pixel 2 needs a Wi-Fi adapter in.", or what went wrong
   last time (the link lost, a host that did not answer or is linked with
   another, an adapter that would not start), in the same place. Both
   handhelds start the same game first, or two that link (Red and Blue).
 - **Hosting**: a panel as wide as Player 2's page and as tall as the mock's
-  (src/linkpanel.c), "Waiting for the other Pixel 2" in **title** **text**,
+  (src/linkpanel.c), "Waiting for the other handheld" in **title** **text**,
   the code under it in **title** **accent-ink**, tabular (`4821`),
   "This one is Pixel 2 7F2A." and "On the other one: Link Cable, Join, then
   this code." in **meta** **text-soft**, and three dots in **accent-ink**
   whose brightest goes round every 300 ms, where they fit (a long
   language's two-line heading and the code take their room). B stops.
   "Starting the network" while the hotspot comes up.
-- **Joining**: "Looking for a Pixel 2 that hosts" with the dots and "On the
+- **Joining**: "Looking for a handheld that hosts" with the dots and "On the
   other one: Link Cable, then Host.", scanned again every 3 s; once some are
-  found, "Choose the Pixel 2 to join" over them as rows, the one under the
+  found, "Choose the handheld to join" over them as rows, the one under the
   cursor the **accent** fill. A opens the keyboard (11.5), "Code shown on
   Pixel 2 0C11", whose top row is the digits (no number pad of its own: the
   keyboard every other entry uses); START with the code joins, "Joining
@@ -8766,13 +8796,17 @@ network). The Pixel 2 only (`plat_player2`, the hotspot it is built on).
 - A stop that brings the Wi-Fi back says "Bringing the Wi-Fi back" while it
   does, a second or two, as File Transfer's hotspot says its own.
 
-"Pixel 2" is never broken across two lines: the strings hold a no-break
-space between its words.
+The page's own lines say "handheld", never a model, since the other one
+can be either (1.1.1; "the other Pixel 2" until then). "Pixel 2" is never
+broken across two lines: the strings hold a no-break space between its
+words.
 
 **The network.** The host makes its hotspot (src/hotspot.h's
 `hotspot_start_named`) under a name of its own, `ZyperOS-Link-` and the
-adapter's last two bytes (`ZyperOS-Link-7F2A`), so a scan tells it from File
-Transfer's `ZyperOS-7F2A`, and a code of four digits, new from the kernel's
+host's own name (`ZyperOS-Link-Pixel 2 7F2A`, `ZyperOS-Link-Brick 0C11`;
+`ZyperOS-Link-7F2A` until 1.1.1, which named every host a Pixel 2), so a
+scan tells it from File Transfer's `ZyperOS-7F2A` and the joiner lists each
+host by its model, and a code of four digits, new from the kernel's
 random each time it hosts, 0000 to 9999 each as likely: the host's page
 shows it and the joiner types it. The WPA2 password is `zyperlink` and the
 code, as WPA2 wants eight characters at least. *(The first build made the
@@ -8812,34 +8846,69 @@ again and a new lease from the one it rejoins.
 
 **The cable.** *(My ask, 2026-11-22: two Pixel 2s on one USB-C cable, a
 closed link with no code and no adapters.)* The Pixel 2's one port has no
-Type-C controller; plastron's usbrole sets its role from the PHY's ID pin
-and asks the launcher before it ever gives power (11.36). So with no adapter
-in and another device on the port (a plug that wants power, the port a host
-already, or a port that powers this one with data: `cable_peer`), the page
-takes the cable (`link_medium_of`): the line under the tiles says "On the
-USB-C cable: no code. Join gives the other one power." **Host** binds the
-port's network gadget (NCM, `usblink_for_transfer`, as USB File Transfer
-does; S40usbgadget's 10.42.0.1 and its udhcpd), marks the plug answered
-(no Computer Connected after it), and waits as the Wi-Fi's host waits, with
-no code ("On the other one: Link Cable, then Join."). **Join** asks usbrole
-to make its port the host for the plug on it (the USB Accessory answer,
-`plat_usb_power_grant`; usbrole's rules never give power while power comes
-in, so two that both chose Join cannot both), meets the other's gadget as it
-meets a phone's network (cdc_ncm, `plat_phone_link`), takes 10.42.0.2, and
-says hello to 10.42.0.1: "Joining over the cable", "This one gives the other
-power while they are linked." From there the hello, the beat and the core's
-options are the Wi-Fi's, with 10.42.0.1 for the server's address. The
-joiner's port stays the host until the cable comes out: only usbrole writes
-the role. With no adapter to name it, a handheld on
-the cable is named by its own serial's last four hex digits (the device
-tree's serial-number, else the card's), so the host is never "Pixel 2 0000"
-(link_mac_or_serial, 2026-11-27). Desk mode joins a Pixel 2 that hosts on the
-cable with `ZYPEROS_DESK_LINK_CABLE=1` (the computer on its 10.42.0.x, as
-"Pixel 2 DE5C"): src/link.c's real joiner against a real host. What only two real Pixel 2s can say: whether each end's ID pin
-reads the other as a plug that wants power on a C-to-C cable; whether the
-PHY reports the joiner as a data port on the host end; that cdc_ncm binds
-the gadget; how much the host end draws to charge from the joiner (its
-battery); and the What did you plug in? question after the game.
+Type-C controller the system can talk to; plastron's usbrole sets its role
+from the PHY's ID pin and asks the launcher before it ever gives power
+(11.36). Its CC lines take a side by themselves at each plug: a Mac met
+them on either side across nine plugs (2026-11-10), so the port is a dual
+role one. Between two Pixel 2s that makes, at each plug, one of them the
+end that **gives** power (its ID pin says a plug wants power: usbrole's plug
+that may be asked about) and the other the end that waits for it, which
+sees nothing at all on its port (no power in, no pin) until it is fed, and
+then sees a computer's port (SDP). Which end is which is the plug's, never
+the player's choice, and only the end that gives power can join: Host
+there would wait for a Pixel 2 that never gets power to see it, and the
+other end has no cable to host on until then (a first report, 2026-11-28,
+two Pixel 2s and Game Boy Tennis: "no success"; the desk test passed
+because a Mac gives the power). So the page reads the end it is
+(`link_cable_side`): with no adapter in and a plug that wants power, the
+port a host already, or a port that powers this one with data, it takes the
+cable (`link_medium_of`). On the end that gives power the line under the
+tiles says "On the USB-C cable: no code. Join here first, then Host on the
+other.", and Host is refused (the deny sound, the line saying why); on the
+end that is fed, "On the USB-C cable: no code. Choose Host here.", and Join
+is refused. The end that waits for power shows Needs Wi-Fi on its row until
+the other joins. **Join** asks usbrole to make its port the host for the
+plug on it (the USB Accessory answer, `plat_usb_power_grant`; usbrole's
+rules never give power while power comes in, so two can never both), takes
+its own 10.42.0.1 off usb0 while it joins (`plat_cable_join`: a
+development image's Developer Mode binds the gadget at boot, and usb0 keeps
+its address after any File Transfer, so the joiner's hello to the other's
+10.42.0.1 would never leave it), meets the other's gadget as it meets a
+phone's network (cdc_ncm, `plat_phone_link`), takes 10.42.0.2, and says
+hello to 10.42.0.1 until the host answers, with no limit while its port
+gives power: "Joining over the cable", "This one gives the other power while
+they are linked.", "On the other one: Link Cable, then Host." The other
+player only starts once fed, and a Developer Mode gadget gives the address
+before Host is chosen, so the Wi-Fi's 30 and 10 seconds would fail a link
+that was on its way; the cable coming out ends the wait. **Host**, on the
+fed end, binds the port's network gadget (NCM, `usblink_for_transfer`, as
+USB File Transfer does; 10.42.0.1 and udhcpd come on usb0 after the bind,
+on the platform's network thread), marks the plug answered (no Computer
+Connected after it), and waits as the Wi-Fi's host waits, with no code ("On
+the other one: Link Cable, then Join."). Its beat's socket on 10.42.0.1 is
+tried again every quarter second for ten seconds: a release image that
+never bound the gadget since its start has no usb0 until the bind, and the
+socket made at once failed every first Host there. A failure on the cable
+says the order again for that end ("Choose Join here, then Host on the
+other Pixel 2." where it gives power, "Choose Join on the other Pixel 2,
+then Host here." where it is fed). From there the hello, the beat and the
+core's options are the Wi-Fi's, with 10.42.0.1 for the server's address.
+The joiner's port stays the host until the cable comes out: only usbrole
+writes the role. Each end says in the log which end it is, with usbrole's
+state at each change, and the joiner each step of the other's network
+(the interface, the address), for the first test on two Pixel 2s. With no
+adapter to name it, a handheld on the cable is named by its own serial's
+last four hex digits (the device tree's serial-number, else the card's), so
+the host is never "Pixel 2 0000" (link_mac_or_serial, 2026-11-27). Desk
+mode joins a Pixel 2 that hosts on the cable with
+`ZYPEROS_DESK_LINK_CABLE=1` (the computer on its 10.42.0.x, as "Pixel 2
+DE5C"): src/link.c's real joiner against a real host. What only two real
+Pixel 2s can say: that the end that waits for power reads nothing on its
+port and the one that gives reads a plug that wants power (the CC lines'
+own choice, as with the Mac); that the fed end's PHY reports the joiner as a
+data port; that cdc_ncm binds the gadget; how much the fed end draws to
+charge from the joiner (its battery); and the What did you plug in?
+question after the game.
 
 **The launchers' word.** A datagram each way on port 56399, beside
 Gambatte's 56400 (`ZLINK1`, then hello, welcome, busy, beat or bye, the
