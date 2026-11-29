@@ -487,6 +487,40 @@ float tour_shelf_pos(const tour *t, uint32_t now)
 	       * tour_ease(TC_OUT, now, t->moved_at, DS_MS_MOVE);
 }
 
+/* Move Around's demonstration: a step right and back as the d-pad's arms
+ * press (demo_press), in **move** */
+static float move_demo_pos(const tour *t, uint32_t now)
+{
+	const int tl = tour_loop_time(t, MOVE_LOOP_MS, now);
+
+	if (tl < 1700)
+		return tl < 600 ? 0.0f : tour_ease(TC_OUT, (uint32_t)tl, 600, DS_MS_MOVE);
+	return 1.0f - tour_ease(TC_OUT, (uint32_t)tl, 1700, DS_MS_MOVE);
+}
+
+/* Whether Move Around still shows its demonstration: no move or jump of
+ * the player's yet, and not landed */
+static bool move_demo_on(const tour *t)
+{
+	return t->step == TOUR_MOVE && !t->done && t->moves == 0 && !t->jumped;
+}
+
+float tour_move_shelf_pos(const tour *t, uint32_t now)
+{
+	return move_demo_on(t) ? move_demo_pos(t, now) : tour_shelf_pos(t, now);
+}
+
+/* The player's first press in Move Around takes the shelf from the
+ * demonstration where it is drawn, its card the nearest one: where the
+ * press starts from, which it returns */
+static float take_shelf(tour *t, uint32_t now)
+{
+	const float at = tour_move_shelf_pos(t, now);
+
+	if (move_demo_on(t)) t->pos = (int)lroundf(at);
+	return at;
+}
+
 float tour_focus_pos(const tour *t, uint32_t now)
 {
 	return tour_shelf_pos(t, now);
@@ -542,6 +576,8 @@ static float demo_press(const tour *t, tour_part p, uint32_t now)
 		return p == TP_A ? press_window(ms < 0 ? 0 : ms % LOOP_A_MS, 900, 1060) : 0.0f;
 	}
 	if (t->done || ((t->step == TOUR_MOVE || t->step == TOUR_QUIT) && t->moves > 0)) return 0.0f;
+	/* ...and Move Around's after a jump of the player's too */
+	if (t->step == TOUR_MOVE && t->jumped) return 0.0f;
 	if (t->step == TOUR_QUIT) {
 		/* MENU, and X once the menu is open (tourdraw's quit_demo) */
 		tl = tour_loop_time(t, QUIT_LOOP_MS, now);
@@ -769,6 +805,7 @@ static void enter(tour *t, tour_step s, uint32_t now)
 	t->done_at = 0;
 	t->a0 = 0.0f;
 	t->moves = 0;
+	t->jumped = false;
 	t->pos = 0;
 	t->pos_from = 0.0f;
 	t->moved_at = now;
@@ -1072,19 +1109,25 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 	 * sound at its end, and are no wrong press; but no move, which LEFT and
 	 * RIGHT alone are (Tarik's call on the R36S test of 1.1.1-test.3) */
 	if (t->step == TOUR_MOVE && (k == TK_L1 || k == TK_R1)) {
+		const float from = take_shelf(t, now);
 		int to = t->pos + (k == TK_L1 ? -3 : 3);
 		bool edge;
 
 		if (to < -2) to = -2;
 		if (to > 2) to = 2;
 		edge = to == t->pos;
-		t->pos_from = tour_shelf_pos(t, now);
+		t->pos_from = from;
 		t->pos = to;
 		t->moved_at = now;
+		/* The stage follows it from now on, as it does a move (the R36S
+		 * test of 1.1.1-r36s-test.5: a jump before any move was never
+		 * drawn, as the demonstration went on over it) */
+		t->jumped = true;
 		return edge ? DS_SOUND_EDGE : DS_SOUND_MOVE;
 	}
 	if (!answers(t, k)) return missed(t, k, now);
 	if (t->step == TOUR_MOVE) {
+		const float from = take_shelf(t, now);
 		int to = t->pos + (k == TK_LEFT ? -1 : 1);
 		bool edge;
 
@@ -1093,7 +1136,7 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 		if (to < -2) to = -2;
 		if (to > 2) to = 2;
 		edge = to == t->pos;
-		t->pos_from = tour_shelf_pos(t, now);
+		t->pos_from = from;
 		t->pos = to;
 		t->moved_at = now;
 		if (++t->moves < MOVES_WANTED) return edge ? DS_SOUND_EDGE : DS_SOUND_MOVE;

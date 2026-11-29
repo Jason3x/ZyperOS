@@ -288,6 +288,8 @@ typedef struct {
 	uint32_t  done_at;
 	float     a0;            /* where its loop was when the press landed */
 	int       moves;         /* the move step: presses so far */
+	bool      jumped;        /* the move step: an L1/R1 jump of the player's,
+	                          * which is no move but ends the demonstration */
 	int       pos;           /* where its little shelf is going, -2 to 2 */
 	float     pos_from;      /* and where it was coming from */
 	uint32_t  moved_at;
@@ -433,6 +435,11 @@ float tour_real_a(const tour *t, uint32_t now);
 
 /* Where the move step's little shelf is, -2 to 2, now. */
 float tour_shelf_pos(const tour *t, uint32_t now);
+/* Move Around's little shelf where it is drawn at `now`: the demonstration's
+ * step right and back until the player has moved or jumped it (or the step
+ * landed), then tour_shelf_pos. A first press starts from here, so the
+ * shelf goes on from where it was seen, with no snap. */
+float tour_move_shelf_pos(const tour *t, uint32_t now);
 
 /* How far part `p` of the glyph is pressed, 0 to 1: by the demonstration
  * while the step waits, and by the player's hand. */
