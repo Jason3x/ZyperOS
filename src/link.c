@@ -121,25 +121,44 @@ void link_tail(const char *mac, char out[5])
 	snprintf(out, 5, "0000");
 }
 
-void link_ssid(const char *tail, char *out, unsigned n)
+void link_ssid(const char *name, char *out, unsigned n)
 {
-	snprintf(out, n, "%s%s", LINK_SSID_PREFIX, tail ? tail : "");
+	snprintf(out, n, "%s%s", LINK_SSID_PREFIX, name ? name : "");
 }
 
-void link_name(const char *tail, char *out, unsigned n)
+/* A model that can go in a network's name: 1 to LINK_MODEL_MAX bytes of
+ * printable ASCII, `len` of them (no tab, no line end) */
+static bool model_ok(const char *m, size_t len)
 {
-	snprintf(out, n, "%s %s", LINK_MODEL, tail ? tail : "");
+	size_t k;
+
+	if (!m || !len || len > LINK_MODEL_MAX) return false;
+	for (k = 0; k < len; k++)
+		if ((unsigned char)m[k] < 0x20 || (unsigned char)m[k] > 0x7e) return false;
+	return true;
+}
+
+void link_name(const char *model, const char *tail, char *out, unsigned n)
+{
+	if (!model_ok(model, model ? strlen(model) : 0)) model = "ZyperOS";
+	snprintf(out, n, "%s %s", model, tail ? tail : "");
 }
 
 bool link_name_of_ssid(const char *ssid, char *out, unsigned n)
 {
 	const size_t pre = strlen(LINK_SSID_PREFIX);
-	size_t k;
+	size_t len, k;
+	const char *name;
 
-	if (!ssid || strncmp(ssid, LINK_SSID_PREFIX, pre) || strlen(ssid) != pre + 4) return false;
-	for (k = pre; k < pre + 4; k++)
-		if (!isxdigit((unsigned char)ssid[k]) || islower((unsigned char)ssid[k])) return false;
-	link_name(ssid + pre, out, n);
+	if (!ssid || strncmp(ssid, LINK_SSID_PREFIX, pre)) return false;
+	name = ssid + pre;
+	len = strlen(name);
+	/* "<model> 7F2A": the tail's four capitals after a space */
+	if (len < 6 || name[len - 5] != ' ' || !model_ok(name, len - 5)) return false;
+	for (k = len - 4; k < len; k++)
+		if (!isxdigit((unsigned char)name[k]) || islower((unsigned char)name[k])) return false;
+	if (n <= len) return false;
+	snprintf(out, n, "%s", name);
 	return true;
 }
 
@@ -311,12 +330,24 @@ void link_use_cable_host(const char *addr)
 	         addr && link_ip_digits(addr, d) ? addr : LINK_CABLE_ADDR);
 }
 
+/* This handheld's model (link_use_model); none until it is said */
+static char g_model[LINK_MODEL_MAX + 1];
+
 void link_use(const link_ops *ops, const char *mac)
 {
 	if (ops) g_ops = ops;
 	link_tail(mac, g.tail);
-	link_name(g.tail, g.self, sizeof g.self);
-	link_ssid(g.tail, g.ssid, sizeof g.ssid);
+	link_name(g_model, g.tail, g.self, sizeof g.self);
+	link_ssid(g.self, g.ssid, sizeof g.ssid);
+}
+
+void link_use_model(const char *model)
+{
+	snprintf(g_model, sizeof g_model, "%s", model ? model : "");
+	if (g.tail[0]) {
+		link_name(g_model, g.tail, g.self, sizeof g.self);
+		link_ssid(g.self, g.ssid, sizeof g.ssid);
+	}
 }
 
 static unsigned now(void)

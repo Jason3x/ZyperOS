@@ -57,6 +57,7 @@ static const char *const smartpro_zones[] = { "cpu_thermal_zone", "gpu_thermal_z
 const device_profile device_profile_smartpro = {
 	.id = "smartpro",
 	.name = "TrimUI Smart Pro",
+	.short_name = "Smart Pro",
 	/* Allwinner's Linux 4.9 for the A133, the Brick's board's
 	 * (plastron/THIRD-PARTY.md) */
 	.kernel = { "Allwinner", "Smart Pro" },

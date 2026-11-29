@@ -19,6 +19,7 @@ static const char *const brick_zones[] = { "cpu_thermal_zone", "gpu_thermal_zone
 const device_profile device_profile_brick = {
 	.id = "brick",
 	.name = "TrimUI Brick",
+	.short_name = "Brick",
 	/* Allwinner's Linux 4.9 for the A133 (plastron/THIRD-PARTY.md) */
 	.kernel = { "Allwinner", "Brick" },
 	.userdata = "brick",
@@ -54,8 +55,11 @@ const device_profile device_profile_brick = {
 	 * plastron's brick_defconfig) and on the USB cable to a computer
 	 * (usb0, 10.55.0.2). Not yet tried on a Brick (1.1.1's test images). */
 	.player2 = true,
-	/* The Link Cable comes with its own changes (two models' names) */
-	.link_wifi = false,
+	/* The Link Cable over its own Wi-Fi, with a Brick or a Pixel 2, the
+	 * same hotspot as Player 2's. Not on the USB cable: its port has no
+	 * USB host to power the other one (plastron's kernel, patch 0019) */
+	.link_wifi = true,
+	.link_cable = false,
 	.usb_shared_port = false,
 	/* The A133's TCON has a gamma table, set through /dev/disp
 	 * (src/panelgamma_sunxi.h), and its display engine a saturation */
