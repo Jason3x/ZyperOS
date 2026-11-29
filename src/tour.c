@@ -950,10 +950,17 @@ static int missed(tour *t, tour_key k, uint32_t now)
 
 	/* On the Brick a volume key there is "That's volume. Try F1 or F2.",
 	 * the answer every other wrong press gets */
+	/* The right stick is moved, not pressed (pt-BR's "Moveu %s.", Tarik's
+	 * words): its own answer, with S_TOUR_WRONG's place. It reaches no
+	 * other: WRONG_FIRST is X's, HOLD_KEY the lock's button's, which a MENU
+	 * chord takes from the face keys, the shoulders and START (src/hotkeys.c
+	 * KEY_IN), and the rest name no key */
+	const str_id wrong = k >= TK_RS_LEFT && k <= TK_RS_DOWN ? S_TOUR_WRONG_STICK : S_TOUR_WRONG;
+
 	if (t->step == TOUR_QUIT && t->moves == 0 && k == TK_X)
 		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG_FIRST), key_said(k), g_menu_word);
 	else if (t->step == TOUR_QUIT)
-		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG), key_said(k), t->moves ? "X" : g_menu_word);
+		snprintf(t->hint, sizeof t->hint, T(wrong), key_said(k), t->moves ? "X" : g_menu_word);
 	else if (t->step == TOUR_LOCK && k == TK_MENU)
 		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG_CHORD_KEY), g_menu_word, lock_key_name());
 	else if (t->step == TOUR_LOCK && k == tour_key_of(g_mk_key[1]))
@@ -963,7 +970,7 @@ static int missed(tour *t, tour_key k, uint32_t now)
 	else if (t->step == TOUR_BRIGHT && k == TK_MENU && chord)
 		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG_CHORD), g_menu_word);
 	else
-		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG), key_said(k), want);
+		snprintf(t->hint, sizeof t->hint, T(wrong), key_said(k), want);
 	t->wrong = true;
 	t->wrong_at = now;
 	/* His answer to a failure, the menu's (section 10): the tongue in and
