@@ -336,6 +336,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **MENU** (inside any menu) | closes the whole menu, however deep in it you are. B goes back one screen |
 | **MENU+L1** | a screenshot of the screen, on any screen: the home, a shelf, a menu. It goes to Screenshots/ZyperOS on the card and shows on the home's Screenshots group, named ZyperOS, beside your games' screenshots. In a game it is the game's own picture, as your SELECT Screenshot hotkey takes it. MENU opens the menu when it is let go, so a button pressed while it is held does not open it |
 | **MENU+L2** | locks the handheld, on any screen and in a game, as MP4's Lock Screen does: the screen goes dark and every button but the volume does nothing. Hold **SELECT+START** to unlock; a game goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
+| **MENU+START**, held a second | the way out of anything: whatever runs ends (a game, saved as POWER saves it; a port; a screen that stopped answering) and the home comes back. Use it when a game or a port will not let you out |
 | **SELECT** | MP4, the music, audiobook and video player, from anywhere but a running game - the in-game menu included. Again to close it |
 | **POWER** | powers off. In a game, the game is saved first, and the next start goes straight back into it. After a crash or a power cut, the next start is the home instead. With **MENU > Power Button** on **Hold**, POWER has to be held for a second, and a press alone does nothing: a bar at the top of the screen fills while it is held, on the home, in a game and over a port |
 
@@ -345,7 +346,6 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 |---|---|
 | **MENU** (the FUNCTION key) | opens the menu when it is let go, and works as a modifier when held |
 | **MENU+VOL** | brighter / dimmer (VOL+ / VOL-), everywhere, including in game: the Pixel 2 has no brightness keys of its own |
-| **MENU+START**, held a second | the way out of anything: whatever runs ends (a game, saved as POWER saves it; a port; a screen that stopped answering) and the home comes back. Use it when a game or a port will not let you out |
 | **L2+R2** (outside a game) | flash the battery level on the side lights, below. L2 or R2 alone is the menu music's song, and acts as it is let go, so the pair never changes the song |
 
 **On the Brick**, **L2+R2** (outside a game) flashes the battery level on its
