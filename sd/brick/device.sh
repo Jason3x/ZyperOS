@@ -35,6 +35,11 @@ export ALSA_CONFIG_PATH=/usr/share/alsa/alsa.conf:$USERDATA_PATH/.asoundrc
 # way out (a power-off, Auto Off), and the next pass needs it back on
 BACKLIGHT=/usr/lib/brick/backlight
 
+# A charger plugged in during a power-off: plastron's lastoff, the power-off's
+# last step (/etc/default/lastoff names the AXP2202's USB input), restarts the
+# Brick for it, and off-pending tells the launcher to show its charging screen
+HAS_OFF_PENDING=1
+
 # What it has of launch.sh's features, and what it lacks so far (launch.sh
 # lists them all):
 HAS_PORTS=1        # bash and the rest in its image (plastron's board/zyperos/ports.config)
@@ -44,7 +49,6 @@ HAS_PORT_STILL=0   # the Brick's splash (splash-fb.c) has no --still
 HAS_PORT_TURN=0    # its panel is not turned, and its SDL2 is pvrfb's, not kmsdrm's
 HAS_ZYHOME=1       # MENU+START held: zyhome reads the Brick's from src/device/brick_input.h (none in the Smart Pro's payload)
 HAS_USBDRIVE=1     # Flash Drive: the image's usbdrive (plastron's package, the Brick's build)
-HAS_OFF_PENDING=0  # its power-off has no last step (lastoff) to start it for a charger
 # The Smart Pro runs the Brick's system, but not yet with the ports' part of
 # it (plastron's scripts/build.sh), and its payload carries none of their
 # files (src/device/smartpro_build.c): no ports there so far
