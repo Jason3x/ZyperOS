@@ -1265,6 +1265,19 @@ stage: the launcher's `usb:`, `xfer:`, `mdns:`, `crash:`, `power:` and
 `watchdog:` lines are in it as `zyperos: ...` (`src/klog.h`), and hwdog's
 as `hwdog: ...`.
 
+The TrimUI Brick (and the Smart Pro on its system) keeps no kernel log across
+a reset: the A133's RAM comes back with bytes 2 and 3 of nearly every word
+lost (the Smart Pro's RAM test, 2026-11-28), too much for ramoops' ECC. Its
+crashlog (`board/brick/rootfs-overlay/etc/default/crashlog`) tells a start
+that ended badly from two markers on the card, the start's and the
+session's (made at every start, the session's let go only at a clean stop by
+`zyperos.init`), and the AXP2202's power-on and power-off status registers
+read through `/sys/class/axp/axp_reg`: a warm restart is the chip's watchdog
+(W), a power-off the PMIC made is POWER held, the heat or a power cut (X),
+and a battery that ran out says nothing. The report has no kernel lines; it
+goes to the logs folder and `zyperos-crash.txt` on BRICKBOOT, written with
+`/boot` remounted read-write under `/run/zyperos-boot.lock`.
+
 ## Layout
 
 ```

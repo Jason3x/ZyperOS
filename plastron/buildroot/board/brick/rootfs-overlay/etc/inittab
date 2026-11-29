@@ -12,6 +12,10 @@
 ::sysinit:/bin/mount -a
 ::sysinit:/etc/init.d/brick start
 ::sysinit:/etc/init.d/datapart start
+# The start before's report, as soon as the card is there: no pstore on the
+# Brick, so from the start's and the session's markers and the PMIC (the
+# Pixel 2's crashlog, its settings in /etc/default/crashlog)
+::sysinit:/usr/sbin/crashlog
 ::sysinit:/etc/init.d/zyperos start
 ::sysinit:/bin/mkdir -p /run/lock/subsys
 null::sysinit:/bin/ln -sf /proc/self/fd /dev/fd
