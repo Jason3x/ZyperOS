@@ -2104,7 +2104,12 @@ of the player's own goes on from wherever the loop was.
   with L2 and R2) it shows their view first and then turns round to the
   back and back again, held **hold-spin** on each and turned in **spin** on
   the turn curve, both sets lit all the while (td_swing), as no one view
-  shows both; a key on the top edge tilts it back, keys on both
+  shows both. A press of the player's own on a lit key the view hides
+  turns it to that key's side in **turn**, holds it there while the key is
+  held and **hold-spin** after, and lets it go back to the swing in
+  **spin**, from wherever the swing is, so the press always shows (the R36S
+  test of 1.1.1-r36s-test.5: L1/R1 pressed on the front view showed
+  nothing); a key on the top edge tilts it back, keys on both
   sides face it front with their tabs out of the edges, one side's turn it
   to that side, and the rest face front. It draws into a texture of its
   model's size (the Pixel 2's 304 x 382, the Brick's 256 x 334)
