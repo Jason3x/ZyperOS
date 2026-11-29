@@ -3820,7 +3820,7 @@ and R1 go round them, and the panel is the same size on every tab:
 
 | Tab | Rows |
 |---|---|
-| **Game** | Continue, Save, Load, Undo Load (after a load, below), Quick Slot, Disc (a game on more than one disc), Player 2 (an NES game, 11.43), Achievements, Reset, Quit |
+| **Game** | Continue, Save, Load, Undo Load (after a load, below), Quick Slot, Disc (a game on more than one disc), Player 2 (an NES game, 11.43), Link Cable (11.72), Core Settings (11.65), Cheats (11.66), Achievements, Reset, Quit |
 | **Display** | Display, Border and Handheld Color (11.59), Shader, Strength (11.50), a DS game's Screens, Swap Screens, Stylus, Screen Colors (a display with a table, 11.42), On-Screen Stats (11.52) |
 | **Controls** | Applies To, D-pad as Stick, Pak, Rumble (11.54), Face Buttons, one row a button, Reset Buttons, Hotkeys (11.45) |
 | **Achievements** | the game's achievements, or the sentence that says why it has none (11.46) |
@@ -8154,6 +8154,51 @@ running and its bars moving. Left and Right step it round. Kept as
   album's record pressed in its cover's main color, darkened; bars
   with caps - a bar rising at once and falling on follow, its cap holding
   400 ms and then dropping with gravity.)*
+
+### 11.65 Core Settings
+The in-game menu's Game-tab **Core Settings** row opens one page while a
+game is running: every option that core offers (mapper, palette, sound
+cart, …), or only the keys listed for it in `config/coreopts-show.cfg`
+when that file names some. There is no shelf row: without a running core
+there is nothing to ask.
+
+**Where the list comes from.** Diatom's `OPTIONS` lines fill it live over
+the paused game. With none, the page says **No options.** Values the
+player picks are kept as `coreopt.<TAG>.<key>` in the library, sent to the
+resident with `SETOPT`, and dropped again when they match the option's
+default so a later device default can still apply.
+
+**The page.** Heading **Core Settings**, one option a row (its description
+at the left, the current value at the right). Left and Right step the value;
+A opens the list when there are more than two, as every option row does
+(11.3). B closes. Each option's allowed values live as one heap string
+(`codef.blob`), not a fixed `vals[64][128]` table, so opening the page no
+longer stacks nearly a megabyte. Host shots: `--coreopts-page ROW`
+(tools/i18n-shots.py: `coreopts-page`, `coreopts-page-empty`).
+
+**The core's words for its values** *(1.1.1, for issue #507, LeroyGreen:
+"Is there currently a way in ZyperOS to change from MVS to AES mode?")*.
+A value shows as the label the core gives it, and the list shows the
+labels too; what is kept and sent is still the value. Diatom's `OPTION`
+line carries them as `labels=`, last on the line, pipe-joined in the
+values' order, and only when some value has a label that is not itself;
+a value with none, or past where a long line ran out, shows as itself.
+Without them FBNeo's **Neo-Geo mode** read `DIPSWITCH`, `MVS_EUR` and
+`AES_JAP`; with them it reads **Use bios set in BIOS dipswitch**, **MVS
+Europe/Asia (English)**, **MVS USA (English - Censored)**, **MVS Japan
+(Japanese)**, **AES Europe/Asia (English)**, **AES Japan (Japanese)** and
+**UNIBIOS**. The words are the core's, in English: ZyperOS has no
+translation of every core's options, and a word of its own for one core
+would leave the rest as they are.
+
+FBNeo (v1.0.0.03 da14132, `src/burner/libretro/retro_common.cpp`) offers
+`fbneo-neogeo-mode` only for a Neo Geo cartridge set whose BIOS dipswitch
+defaults to the first BIOS; a set that wants a BIOS of its own does not
+get the option. The mode takes effect when the game starts again (Reset,
+or the next start): FBNeo reads it at a reset. A mode whose BIOS file is
+not in `neogeo.zip` (AES Europe/Asia's `neo-epo.bin`, AES Japan's
+`neo-po.bin`, UNIBIOS's `uni-bios_*.rom`) plays on BIOS 0, MVS Asia/Europe
+ver. 6, and only the log says so ("No bios found for requested mode").
 
 ### 11.66 Cheats
 *(Asked for on the Discord after 1.0.6, and NextUI's top ten's second: "ok".
