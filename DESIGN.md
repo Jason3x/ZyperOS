@@ -3712,6 +3712,16 @@ only tells it what happened, a line at a time on its FIFO `/run/gauge`
 (src/sidelights.h), and never waits. Diatom does nothing for them, so a game
 loses no frames. A step of a moving pattern lasts 100 ms ("Even, 100 ms").
 
+The TrimUI Brick (1.1.1) shows the same four lights on its 23 RGB LEDs, the
+A133's LED controller (plastron's kernel patch 0046 powers their 5 V while one
+is lit and takes every LED in one write, `/sys/class/led/frame`): four groups
+of them, bottom to top, which its `/etc/default/gauge` names, in colour, the
+bottom group red or green (amber for both), the three above it green, at one
+low brightness (TrimUI's own limit). The same gauge and the same rules draw
+them; L2+R2 and MENU > Side Lights are the Brick's too (its profile's
+battery_chord). Which LED is where on the Brick is a first guess until a
+tester has seen them lit.
+
 - **Charging Bar**, on the cable: the lights held for each full quarter, then
   one more every 400 ms up to all four, and again, in games as on the shelf
   ("Moving, as today"). Still at all four when full, and still at the level

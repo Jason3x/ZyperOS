@@ -91,17 +91,15 @@ const char *P_FONT = "/mnt/SDCARD/ZyperOS/menu.ttf";
 
 SDL_Renderer *plat_renderer(void) { return ren; }
 
-/* The boot animation is plastron's splash, drawing into the framebuffer's
- * last page until ZyperOS draws. EGL's setup moves the screen to an empty page
- * before ZyperOS has drawn anything, which the splash puts back; so it is told
- * when the next move is ZyperOS's first frame, with a SIGUSR1, as on the
- * Pixel 2. By name, as nothing here knows its pid; none running (the splash
- * already gone) is nothing to tell. */
-static void signal_splash(int sig)
+/* `sig` to every process whose name is `name` ("splash", "gauge"): by name,
+ * as nothing here knows their pids; none running is nothing to tell */
+static void signal_named(const char *name, int sig)
 {
 	DIR *proc = opendir("/proc");
 	struct dirent *e;
+	char want[32];
 
+	snprintf(want, sizeof want, "%s\n", name);
 	while (proc && (e = readdir(proc))) {
 		char path[64], comm[32] = { 0 };
 		int fd;
@@ -109,12 +107,19 @@ static void signal_splash(int sig)
 		if (e->d_name[0] < '1' || e->d_name[0] > '9') continue;
 		snprintf(path, sizeof path, "/proc/%s/comm", e->d_name);
 		if ((fd = open(path, O_RDONLY | O_CLOEXEC)) < 0) continue;
-		if (read(fd, comm, sizeof comm - 1) > 0 && !strcmp(comm, "splash\n"))
+		if (read(fd, comm, sizeof comm - 1) > 0 && !strcmp(comm, want))
 			kill(atoi(e->d_name), sig);
 		close(fd);
 	}
 	if (proc) closedir(proc);
 }
+
+/* The boot animation is plastron's splash, drawing into the framebuffer's
+ * last page until ZyperOS draws. EGL's setup moves the screen to an empty page
+ * before ZyperOS has drawn anything, which the splash puts back; so it is told
+ * when the next move is ZyperOS's first frame, with a SIGUSR1, as on the
+ * Pixel 2. */
+static void signal_splash(int sig) { signal_named("splash", sig); }
 
 /* The screens' shader is on this frame already (plat_screen_finish) */
 static bool fx_done;
@@ -825,6 +830,17 @@ void plat_input_wait(unsigned ms)
 	poll(p, n, (int)ms);
 }
 
+/* L2 and R2 together flash the battery's level on the LEDs, where the
+ * profile says so (battery_chord: the Brick's, not the Smart Pro's); the
+ * engine says when, outside a game only, as on the Pixel 2. The LEDs are
+ * plastron's gauge's: SIGUSR1 asks it. */
+static void ask_gauge(void)
+{
+#ifndef ZYPEROS_DESK
+	signal_named("gauge", SIGUSR1);
+#endif
+}
+
 void plat_input_poll(in_state *st)
 {
 	wdog_feed();                    /* the loop came round (wdog.h) */
@@ -838,6 +854,7 @@ void plat_input_poll(in_state *st)
 	 * input owns the volume, so the launcher must not re-apply a level over
 	 * Diatom's while Diatom holds it. Diatom polls the same switch on its own
 	 * side for the same reason. */
+	plat_in_battery(ask_gauge);
 	plat_in_begin(st);
 	plat_audio_jack_poll();
 	/* And the mute switch, for the same reason and on the same frame. */
@@ -1931,12 +1948,23 @@ int plat_brightness_raw(int level) { return level >= 0 && level <= BRIGHT_MAX ? 
 int plat_brightness_raw(int level) { (void)level; return -1; }
 #endif
 
+/* A press of a level key: the bar on the screen, and the level on the LEDs
+ * (MENU > Side Lights' Volume and Brightness), at an end of the scale too */
+static void say_level(bool volume, int val, int max)
+{
+	char line[48];
+
+	side_lights_level_line(line, sizeof line, volume, val, max);
+	plat_side_lights_say(line);
+}
+
 void plat_volume_nudge(int delta)
 {
 	if (mixer_fd < 0) return;
 	apply_volume(clampi((cur_vol < 0 ? 0 : cur_vol) + delta, 0, VOL_MAX));
 	levels_save();
 	plat_osd_show(2, cur_vol, VOL_MAX);
+	say_level(true, cur_vol, VOL_MAX);
 }
 
 void plat_brightness_nudge(int delta)
@@ -1945,6 +1973,7 @@ void plat_brightness_nudge(int delta)
 	apply_brightness(clampi(cur_bright + delta, 0, BRIGHT_MAX));
 	levels_save();
 	plat_osd_show(1, cur_bright, BRIGHT_MAX);
+	say_level(false, cur_bright, BRIGHT_MAX);
 }
 
 void plat_volume_set_pct(int pct)
@@ -1967,13 +1996,53 @@ void plat_brightness_set(int level)
  * wlan0 goes with it, so here no wlan0 is only the radio off - and MENU >
  * Wi-Fi, where the player turns it on, shows only where there is Wi-Fi. */
 bool plat_has_wifi(void)      { return true; }
-/* Bluetooth, CPU shaders (Off and Sharp-Shimmerless, port/brick.c), two
- * speakers, F1 and F2 for brightness, no battery lights and no Player 2:
+/* Bluetooth, the GPU's shaders, two speakers, F1 and F2 for brightness, the
+ * battery on its LEDs (the Brick's, not the Smart Pro's) and no Player 2:
  * its profile's (src/device/brick_profile.c), or on the host desktop's. */
 
+/* MENU > Side Lights, on the Brick's LEDs: one line on the card, in the file
+ * plastron's gauge reads at its start and again on SIGHUP (its board's
+ * /etc/default/gauge names it; the line's words, src/sidelights.h), as on
+ * the Pixel 2. Replaced whole (src/atomic.h), so the gauge never reads half
+ * a line; a missing file is every part but Battery Level. On a Smart Pro no
+ * gauge drives anything and the page is not offered (its profile has no
+ * battery_chord), so the file is never written there. The host keeps the
+ * stubs: it has no gauge, and its shots no card. */
+#ifndef ZYPEROS_DESK
+#define SIDE_LIGHTS_FILE "/mnt/SDCARD/.userdata/" ZYPEROS_DEVICE_ID "/side-lights"
+
+side_lights plat_side_lights(void)
+{
+	char text[128] = "";
+	int fd = open(SIDE_LIGHTS_FILE, O_RDONLY | O_CLOEXEC);
+	ssize_t n;
+
+	if (fd < 0) return LIGHTS_DEFAULT;
+	n = read(fd, text, sizeof text - 1);
+	close(fd);
+	text[n > 0 ? n : 0] = '\0';
+	return side_lights_parse(text);
+}
+
+void plat_side_lights_set(side_lights on)
+{
+	char line[96];
+	FILE *f = atomic_open(SIDE_LIGHTS_FILE, 0644);
+
+	if (!f) return;
+	side_lights_line(on, line, sizeof line);
+	fprintf(f, "%s\n", line);
+	if (atomic_commit(f, SIDE_LIGHTS_FILE)) signal_named("gauge", SIGHUP);
+}
+
+/* The gauge's FIFO, which it makes at its start (src/sidelights.h); nothing
+ * when no gauge is there to read it */
+void plat_side_lights_say(const char *line) { side_lights_say_to(SIDE_LIGHTS_FIFO, line); }
+#else
 side_lights plat_side_lights(void) { return LIGHTS_DEFAULT; }
 void plat_side_lights_set(side_lights on) { (void)on; }
 void plat_side_lights_say(const char *line) { (void)line; }
+#endif
 
 /* The A133's DRAM clock is its kernel's, with nothing here to lower. */
 void plat_ram_idle(bool idle) { (void)idle; }

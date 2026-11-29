@@ -21,6 +21,10 @@ null::sysinit:/bin/ln -sf /proc/self/fd/2 /dev/stderr
 ::sysinit:/bin/hostname -F /etc/hostname
 ::sysinit:/etc/init.d/usbgadget start
 
+# The battery on the LEDs, and what ZyperOS asks of them (package/gauge,
+# its board's /etc/default/gauge)
+::respawn:/usr/sbin/gauge
+
 # ZyperOS and Diatom first (Diatom saves the running game on SIGTERM), then
 # everything else, then the card, then the root read-only, so the next boot
 # has no journal to replay

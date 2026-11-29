@@ -29,7 +29,10 @@ const device_profile device_profile_brick = {
 		.aspect_w = 4, .aspect_h = 3,
 		.still = false,
 	},
-	.chords = { .bright = DEV_BRIGHT_KEYS },
+	/* L2 and R2 as taps, both together the battery's level on its LEDs,
+	 * which plastron's gauge drives (its board's /etc/default/gauge, kernel
+	 * patch 0046), and MENU > Side Lights for them, as on the Pixel 2 */
+	.chords = { .bright = DEV_BRIGHT_KEYS, .lr2_taps = true, .battery_chord = true },
 	.input = BRICK_INPUT,
 	.buttons = brick_buttons,
 	.n_buttons = (int)(sizeof brick_buttons / sizeof brick_buttons[0]),
