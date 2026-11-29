@@ -9,8 +9,11 @@
  * at once break each other: the launcher's boot theme (plat_boot_theme,
  * src/device/brick.c) and zyperos-update confirm (update/slots.c,
  * up_boot_open) both write at ten seconds into a start (src/shelf_draw.c),
- * and the first to finish made /boot read-only under the other's write. A
- * shell script takes the same lock with busybox's flock on the same file.
+ * and the first to finish made /boot read-only under the other's write. The
+ * Pixel 2's and the R36S's boot theme (src/device/pixel2.c) take it too, and
+ * plastron's crashlog with busybox's flock on the same file. A writer that
+ * gives up waiting still never makes another's mount read-only
+ * (src/bootmount.h: only a mount found read-only is reused).
  *
  * The lock file is in /run (tmpfs, one start's), made on first use, never
  * removed: removing it would let a second writer lock another file.

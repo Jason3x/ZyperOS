@@ -1183,7 +1183,7 @@ build-native/autotheme-check: tools/autotheme-check.c src/theme.c src/theme.h sr
 check-boottheme: build-native/boottheme-check
 	@./build-native/boottheme-check
 
-build-native/boottheme-check: tools/boottheme-check.c src/boottheme.c src/boottheme.h FORCE
+build-native/boottheme-check: tools/boottheme-check.c src/boottheme.c src/boottheme.h src/bootmount.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -o $@ tools/boottheme-check.c src/boottheme.c
 

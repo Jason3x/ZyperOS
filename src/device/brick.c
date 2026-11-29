@@ -8,6 +8,7 @@
 #include "charging_rule.h"
 #include "atomic.h"
 #include "bootlock.h"
+#include "bootmount.h"
 #include "audioout.h"
 #include "clamp.h"
 #include "db.h"
@@ -112,26 +113,21 @@ static int boot_theme_failed(const char *step, const char *what)
 }
 
 /* Where BOOT_DEV is mounted, into dir, and whether read-only: false when it
- * is not mounted */
+ * is not mounted (src/bootmount.h, the finder System Update uses too) */
 static bool boot_mounted(char *dir, size_t n, bool *ro)
 {
-	char line[512], dev[160], at[256], opts[256];
+	static char text[16384];
 	FILE *f = fopen("/proc/mounts", "r");
-	bool found = false;
+	size_t got;
+	int r = 0;
 
 	if (!f) return false;
-	while (!found && fgets(line, sizeof line, f)) {
-		char *o;
-
-		if (sscanf(line, "%159s %255s %*s %255s", dev, at, opts) != 3 || strcmp(dev, BOOT_DEV)) continue;
-		snprintf(dir, n, "%s", at);
-		*ro = false;
-		for (o = strtok(opts, ","); o; o = strtok(NULL, ","))
-			if (!strcmp(o, "ro")) *ro = true;
-		found = true;
-	}
+	got = fread(text, 1, sizeof text - 1, f);
 	fclose(f);
-	return found;
+	text[got] = '\0';
+	if (!bootmount_find(text, BOOT_DEV, NULL, dir, n, &r)) return false;
+	*ro = r != 0;
+	return true;
 }
 #endif
 
