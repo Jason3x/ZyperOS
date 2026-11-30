@@ -150,6 +150,27 @@ int main(void)
 	b = make(7, W, H, 1);
 	check("a file cut short is refused", !loadpic_parse(b.p, b.n - 3, W, H, 7, &p, why, sizeof why));
 	loadpic_free(&p);
+	/* Cut inside the second words' head, inside its padding and right at
+	 * its start: each refused, nothing read past the file (the check is
+	 * built with ASan and UBSan, which say so if it is) */
+	{
+		size_t words2 = 0, cut[] = { 4, 10, 11, 0 };
+		int k;
+
+		b = make(7, W, H, 1);
+		/* the second words' head: 16 pixels from the end, then 12 bytes */
+		words2 = b.n - 16 * 4 - 12;
+		free(b.p);
+		for (k = 0; k < 4; k++) {
+			b = make(7, W, H, 1);
+			check(cut[k] == 0 ? "a file ending right at a words' head is refused"
+			      : cut[k] < 10 ? "a file ending inside a words' head is refused"
+			                    : "a file ending inside a words' padding is refused",
+			      !loadpic_parse(b.p, words2 + cut[k], W, H, 7, &p, why, sizeof why) &&
+			      strstr(why, "short"));
+			loadpic_free(&p);
+		}
+	}
 	b = make(7, W, H, 1);
 	b.p[0] = 'X';
 	check("a file that is no picture is refused", !loadpic_parse(b.p, b.n, W, H, 7, &p, why, sizeof why));

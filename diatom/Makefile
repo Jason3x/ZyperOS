@@ -186,7 +186,8 @@ check: check-seam check-copies check-corefacts check-rates check-cheevos check-s
 # wrong size or for another request refused, and its frames - the load-in
 # from what the panel showed, the bar filled by a zip's progress and its
 # sweep's ends, the sprite's frame and the stage's words - read back pixel by
-# pixel. Offline: src/loadpic.c alone.
+# pixel; files cut short anywhere refused, nothing read past them, under
+# ASan and UBSan. Offline: src/loadpic.c alone.
 LOADPIC_TEST := $(BUILD)/loadpic-test
 
 check-loadpic: $(LOADPIC_TEST)
@@ -194,7 +195,8 @@ check-loadpic: $(LOADPIC_TEST)
 
 $(LOADPIC_TEST): test/loadpic_test.c src/loadpic.c src/loadpic.h
 	@mkdir -p $(BUILD)
-	$(CC) -std=gnu11 -Wall -Wextra -O2 -Isrc -o $@ test/loadpic_test.c src/loadpic.c -lm
+	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+	      -fno-omit-frame-pointer -Isrc -o $@ test/loadpic_test.c src/loadpic.c -lm
 
 # The loading picture end to end (test/loading.py): a stub core whose load
 # takes longer than the hold asks for the picture, a stand-in launcher writes

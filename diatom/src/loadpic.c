@@ -20,7 +20,8 @@ static uint32_t *take_px(uint8_t *mem, size_t len, size_t *at, size_t n)
 {
 	uint32_t *p;
 
-	if (n > (len - *at) / 4) return NULL;
+	/* `*at` past the end is a file too short, never a wrapped length */
+	if (*at > len || n > (len - *at) / 4) return NULL;
 	p = (uint32_t *)(void *)(mem + *at);
 	*at += n * 4;
 	return p;
@@ -98,7 +99,9 @@ bool loadpic_parse(uint8_t *mem, size_t n, int w, int h, uint32_t seq, loadpic *
 	for (i = 0; i < out->words_n; i++) {
 		loadpic_words *wd = &out->words[i];
 
-		if (n - at < 10) {
+		/* The whole head, its padding too, before any of it is read:
+		 * `at` is never past `n` (take_px holds it there) */
+		if (at > n || n - at < 12) {
 			WHY("the file is short");
 			return false;
 		}
@@ -107,14 +110,13 @@ bool loadpic_parse(uint8_t *mem, size_t n, int w, int h, uint32_t seq, loadpic *
 		wd->y = (int)rd16(mem + at + 4);
 		wd->w = (int)rd16(mem + at + 6);
 		wd->h = (int)rd16(mem + at + 8);
-		at += 10;
+		at += 12;
 		if (wd->w <= 0 || wd->h <= 0 || wd->x + wd->w > w || wd->y + wd->h > h) {
 			WHY("its words for stage %d are off the picture", wd->stage);
 			return false;
 		}
-		/* the words' rows keep the pixels 4-aligned: 10 bytes of head, so
-		 * two of padding after it */
-		at += 2;
+		/* the words' rows keep the pixels 4-aligned: 10 bytes of head and
+		 * two of padding, taken above */
 		if (!(wd->px = take_px(mem, n, &at, (size_t)wd->w * (size_t)wd->h))) {
 			WHY("the file is short");
 			return false;
