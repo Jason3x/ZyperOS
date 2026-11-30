@@ -23,10 +23,16 @@ SPLASH_LIBS = -lz
 # The picture for a card without the closed files (splash-fb.c's missing),
 # one a language, and the letters of the start's line, from ZyperOS's
 # tools/genclosed.py
+# And the Brick's Beard frames, for a card whose Appearance asks for them
+# (splash-fb.c, theme_light); none yet at the Smart Pro's size, where
+# splash-fb.c plays frames.bin whatever the choice
+SPLASH_FRAMES_LIGHT = $(if $(filter smartpro,$(PLASTRON_DEVICE)),,frames-brick-light.bin)
 define SPLASH_INSTALL_FIRST_START
 	$(INSTALL) -d $(TARGET_DIR)/usr/share/splash
 	$(INSTALL) -m 0644 $(SPLASH_PICTURES)/closed-missing*.bin $(SPLASH_PKGDIR)/glyphs.bin \
 		$(TARGET_DIR)/usr/share/splash/
+	$(if $(SPLASH_FRAMES_LIGHT),$(INSTALL) -m 0644 $(SPLASH_PKGDIR)/$(SPLASH_FRAMES_LIGHT) \
+		$(TARGET_DIR)/usr/share/splash/frames-light.bin)
 endef
 # A slow start's lines (src/slowline.h), each language's, and the tester's
 # view's letters (glyphs.bin), at the panel's scale

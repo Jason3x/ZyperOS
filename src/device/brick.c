@@ -7,6 +7,8 @@
 #include "charging.h"
 #include "charging_rule.h"
 #include "atomic.h"
+#include "bootlock.h"
+#include "bootmount.h"
 #include "audioout.h"
 #include "clamp.h"
 #include "db.h"
@@ -29,10 +31,13 @@
 #endif
 
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
 #ifdef __linux__
 #include <linux/input.h>
+#include <sys/mount.h>
+#include <sys/stat.h>
 #include "evcode_linux.h"   /* the profiles' codes, held to Linux's */
 #include <sys/ioctl.h>
 #endif
@@ -79,8 +84,115 @@ const char *P_ROMS = "/mnt/SDCARD/Roms";
 #endif
 const char *P_USERDATA = "/mnt/SDCARD/.userdata/" ZYPEROS_DEVICE_ID;
 
-/* The Brick's boot screen is drawn before anything could say a theme to it */
-int plat_boot_theme(const char *text) { (void)text; return 0; }
+/* ---- the boot screen's theme ---- */
+
+/* theme.txt on the card's boot partition (src/boottheme.h), which U-Boot's
+ * boot.scr reads (plastron's board/zyperos/bootstate.cmd) and puts on the
+ * kernel's line for the splash (splash-fb.c's theme_light). The Brick's start
+ * keeps the partition mounted read-only at /boot for good (plastron's
+ * init.d/brick: the closed files the system links to), and the same device
+ * mounted a second time with other flags is refused, so it is made writable
+ * where it is for the write, and read-only again after, as System Update does
+ * (update/slots.c). Never at the same moment as System Update's confirm,
+ * which writes bootstate.txt at the same ten seconds into a start
+ * (src/shelf_draw.c) and would make /boot read-only under this write: the
+ * two take the boot partition's lock (src/bootlock.h). Without /boot (a
+ * system that never mounted it), mounted at BOOT_RUN for the write and let go
+ * of, as the Pixel 2 does. Written whole under another name and renamed over,
+ * so a cut write leaves the old file, which boot.scr reads as it was. A step
+ * that fails says which and why. The Smart Pro's system is the Brick's, its
+ * boot partition the same partition 1 at /boot. */
+#define BOOT_DEV "/dev/mmcblk0p1"
+#define BOOT_RUN "/run/zyperos-boot-theme"
+
+#if defined(__linux__) && !defined(ZYPEROS_DESK)
+static int boot_theme_failed(const char *step, const char *what)
+{
+	fprintf(stderr, "boot theme: %s %s: %s\n", step, what, strerror(errno));
+	return 0;
+}
+
+/* Where BOOT_DEV is mounted, into dir, and whether read-only: false when it
+ * is not mounted (src/bootmount.h, the finder System Update uses too) */
+static bool boot_mounted(char *dir, size_t n, bool *ro)
+{
+	static char text[16384];
+	FILE *f = fopen("/proc/mounts", "r");
+	size_t got;
+	int r = 0;
+
+	if (!f) return false;
+	got = fread(text, 1, sizeof text - 1, f);
+	fclose(f);
+	text[got] = '\0';
+	if (!bootmount_find(text, BOOT_DEV, NULL, dir, n, &r)) return false;
+	*ro = r != 0;
+	return true;
+}
+#endif
+
+int plat_boot_theme(const char *text)
+{
+#if defined(__linux__) && !defined(ZYPEROS_DESK)
+	const unsigned long flags = MS_NOATIME | MS_NOSUID | MS_NODEV;
+	char dir[256], path[320], tmp[320];
+	size_t len = strlen(text);
+	bool ro = false, remounted = false, mounted = false;
+	int lock, fd, ok;
+
+	/* A computer, or a system with no card's boot partition */
+	if (access(BOOT_DEV, F_OK) != 0) return 0;
+	if ((lock = bootlock_take(BOOTLOCK_WAIT_MS)) < 0) {
+		boot_theme_failed("lock", BOOTLOCK_PATH);
+		return -1;
+	}
+	if (boot_mounted(dir, sizeof dir, &ro)) {
+		if (ro) {
+			if (mount(BOOT_DEV, dir, "vfat", MS_REMOUNT | flags, "")) {
+				boot_theme_failed("remount read-write", dir);
+				bootlock_drop(lock);
+				return -1;
+			}
+			remounted = true;
+		}
+	} else {
+		mkdir(BOOT_RUN, 0700);
+		if (mount(BOOT_DEV, BOOT_RUN, "vfat", flags | MS_NOEXEC, "")) {
+			boot_theme_failed("mount", BOOT_DEV);
+			bootlock_drop(lock);
+			return -1;
+		}
+		snprintf(dir, sizeof dir, "%s", BOOT_RUN);
+		mounted = true;
+	}
+	snprintf(path, sizeof path, "%s/theme.txt", dir);
+	snprintf(tmp, sizeof tmp, "%s/theme.new", dir);
+	/* O_CLOEXEC: a program another thread starts meanwhile never keeps it,
+	 * and the read-only remount busy with it */
+	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+	ok = fd >= 0 || boot_theme_failed("open", tmp);
+	ok = ok && (write(fd, text, len) == (ssize_t)len || boot_theme_failed("write", tmp));
+	ok = ok && (fsync(fd) == 0 || boot_theme_failed("fsync", tmp));
+	if (fd >= 0 && close(fd) && ok) ok = boot_theme_failed("close", tmp);
+	ok = ok && (rename(tmp, path) == 0 || boot_theme_failed("rename", path));
+	if (!ok) unlink(tmp);
+	/* The whole card's, after a big transfer as long as it takes (wdog.h) */
+	wdog_hold("the card's sync");
+	sync();
+	wdog_release();
+	if (remounted && mount(BOOT_DEV, dir, "vfat", MS_REMOUNT | MS_RDONLY | flags, ""))
+		boot_theme_failed("remount read-only", dir);
+	if (mounted && umount(BOOT_RUN)) {
+		boot_theme_failed("umount", BOOT_RUN);
+		if (umount2(BOOT_RUN, MNT_DETACH)) boot_theme_failed("detach", BOOT_RUN);
+	}
+	bootlock_drop(lock);
+	return ok ? 1 : -1;
+#else
+	(void)text;
+	return 0;
+#endif
+}
 const char *P_SHARED = "/mnt/SDCARD/.userdata/shared";
 /* Over The Hare's page. On the card rather than in the binary so it can be
  * restyled with a text editor and a reload, which is the whole argument for

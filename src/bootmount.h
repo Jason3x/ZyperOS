@@ -12,6 +12,11 @@
  * start failed. So a writer reuses another's mount only when it is
  * read-only (the Brick's /boot, mounted for good), and mounts its own
  * otherwise; and the launcher lets go of its own if it is still there.
+ * And the two take turns besides (src/bootlock.h, /run/zyperos-boot.lock,
+ * which plastron's crashlog takes too): this rule is what still holds when
+ * a writer gives up waiting for the lock. The Brick's own boot theme
+ * (src/device/brick.c) makes /boot writable and read-only again only when it
+ * found it read-only, as confirm does.
  *
  * Pure, header only: make check-boottheme holds it. */
 #ifndef ZYPEROS_BOOTMOUNT_H

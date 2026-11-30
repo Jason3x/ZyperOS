@@ -13,6 +13,7 @@
  * device_display_release before a game presents, device_display_take when the
  * launcher has the screen back. */
 #include "atomic.h"
+#include "bootlock.h"
 #include "bootmount.h"
 #include "gadget.h"
 #include "charging.h"
@@ -153,7 +154,7 @@ int plat_boot_theme(const char *text)
 	char card[64] = "/dev/mmcblk0", dev[80], path[128], tmp[128], line[160];
 	FILE *f = fopen("/etc/default/datapart", "r");
 	size_t len = strlen(text);
-	int fd, ok;
+	int fd, ok, lock;
 
 	while (f && fgets(line, sizeof line, f)) {
 		if (strncmp(line, "CARD=", 5)) continue;
@@ -163,6 +164,12 @@ int plat_boot_theme(const char *text)
 	if (f) fclose(f);
 	len = strlen(card);
 	snprintf(dev, sizeof dev, "%s%s1", card, len && card[len - 1] >= '0' && card[len - 1] <= '9' ? "p" : "");
+	/* One writer of the partition at a time (src/bootlock.h), as
+	 * zyperos-update confirm takes it from its open to its close */
+	if ((lock = bootlock_take(BOOTLOCK_WAIT_MS)) < 0) {
+		boot_theme_failed("lock", BOOTLOCK_PATH);
+		return -1;
+	}
 	mkdir(BOOT_MOUNT, 0700);
 	if (boot_theme_still_mounted()) {
 		fprintf(stderr, "boot theme: %s still mounted from before: let go of first\n", BOOT_MOUNT);
@@ -170,6 +177,7 @@ int plat_boot_theme(const char *text)
 	}
 	if (mount(dev, BOOT_MOUNT, "vfat", MS_NOATIME | MS_NOSUID | MS_NODEV | MS_NOEXEC, "")) {
 		boot_theme_failed("mount", dev);
+		bootlock_drop(lock);
 		return -1;
 	}
 	snprintf(path, sizeof path, "%s/theme.txt", BOOT_MOUNT);
@@ -189,6 +197,7 @@ int plat_boot_theme(const char *text)
 	sync();
 	wdog_release();
 	boot_theme_let_go();
+	bootlock_drop(lock);
 	return ok ? 1 : -1;
 }
 
