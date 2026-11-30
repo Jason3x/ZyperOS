@@ -228,9 +228,15 @@ if [ -f /zyperos/tools/update-pack.py ] && [ -f "$CARDDIR/ZyperOS/zyperos-update
 	if [ "$DEVICE" = brick ] || [ "$DEVICE" = smartpro ]; then
 		cp "$OUTPUT/images/Image.lz4" "$OUTPUT/images/initramfs.cpio.gz" "$SYS/boot/"
 	fi
+	# The closed files the system links to and never carries (the Brick's
+	# and the Smart Pro's), as its own lists name them, from
+	# board/brick/closed-files.txt: the list names each with its sum and URL,
+	# and the device fetches the ones its card lacks before it switches
+	CLOSED=$OUTPUT/target/usr/share/zyperos/closed
 	rm -f "$RELEASE/$NAME-system.zpk" "$RELEASE/ZyperOS-$DEVICE-system.txt.unsigned"
 	python3 /zyperos/tools/update-pack.py --kind system --payload "$SYS" \
 		--version "$VERSION" --device "$DEVICE" --out "$RELEASE" \
-		--notes "/zyperos/docs/releases/v$VERSION.md"
+		--notes "/zyperos/docs/releases/v$VERSION.md" \
+		$( [ -d "$CLOSED" ] && echo "--closed $CLOSED" )
 	ls -l "$RELEASE/$NAME-system.zpk" "$RELEASE/ZyperOS-$DEVICE-system.txt.unsigned"
 fi
