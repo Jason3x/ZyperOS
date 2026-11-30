@@ -2028,8 +2028,9 @@ bool xs_before_game(app *a)
 static bool xs_steps_shown(void)
 {
 	if (g_xs.hot || !g_xs.steps.started || g_xs.steps.step == LS_DONE || xs_moving()) return false;
-	/* A phone's tethering opens File Transfer only once it has an address,
-	 * so no step before the browser is the player's to fix: none shown */
+	/* File Transfer opens on a phone's tethering only once it has an
+	 * address (MENU's row is there only then), so no step before the
+	 * browser is the player's to fix: none shown */
 	if (g_xs.phone) return false;
 	return g_xs.cable ? g_xs.sensed : true;
 }

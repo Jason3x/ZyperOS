@@ -4111,6 +4111,7 @@ static void status_gather(status_marks *m, bool moving)
 	m->held = chg && charge_held();
 	xs_mark(m);
 	m->usb = g_usb_wait != 0;
+	m->tether = net_via_phone();
 	/* System Update at work behind the screen, and how far its download is:
 	 * not on its own page, which shows it whole */
 	if (!g_up_shown && up_working()) {
@@ -4737,8 +4738,32 @@ bool net_internet(bool *metered)
 	return out;
 }
 
+/* Online through a phone's USB tethering: the route out to the internet
+ * with the lowest metric is the phone's link (phonelink_way_out's metered),
+ * Wi-Fi or not. The top bar's link mark (#481). /proc/net/route alone, no
+ * fork, so it may be asked on every draw; read again at most twice a
+ * second, as net_internet's is. */
+bool net_via_phone(void)
+{
+	static unsigned at;
+	static bool via;
+	unsigned now = plat_now_ms();
+
+	if (!at || now - at >= 500u) {
+		char route[4096];
+		FILE *f = fopen("/proc/net/route", "r");
+		size_t n = f ? fread(route, 1, sizeof route - 1, f) : 0;
+
+		if (f) fclose(f);
+		route[n] = '\0';
+		phonelink_way_out(false, route, &via);
+		at = now ? now : 1;
+	}
+	return via;
+}
+
 /* USB File Transfer has a link without Wi-Fi: the cable to a computer, or a
- * phone's tethering that has its address (only looked at: phone_link_due
+ * phone's tethering that has its address (only looked at: phone_link_follow
  * set it up). MENU's build and the lists that name its rows ask the same. */
 bool xfer_link_up(void)
 {
@@ -8903,12 +8928,12 @@ int main(int argc, char *argv[])
 		/* Zyper's offer of Automatic, due from a USB Accessory answer
 		 * here or in MENU > USB Device: here, so never over a game */
 		if (g_usb_offer_due && a.running) usb_offer_show(&a);
-		/* A phone's USB tethering with an address: File Transfer opens on
-		 * it, once a link (phonelink.h) */
-		if (phone_link_due(g_xs.on)) {
-			saver_stop(&a, "a phone shared its network");
-			xfer_screen_way(&a, 2);
-		}
+		/* A phone's USB tethering (phonelink.h): its link set up and its
+		 * lease asked for, the phone message gone once it has its address,
+		 * and the top bar's link mark as the route out comes and goes. No
+		 * File Transfer by itself (#481): MENU's USB File Transfer opens on
+		 * the link. */
+		phone_link_follow();
 
 		if (a.in.pressed[IN_POWER] || idle_due(&a)) { power_off(&a); break; }
 

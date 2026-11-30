@@ -2438,6 +2438,17 @@ it has priority for direct volume or brightness feedback.
   driver cannot say. On but not connected (no network, or one joined with no
   address yet), the whole fan in **text-dim**, crossed by a 4-unit slash cut
   3 units out of it. Off, or no radio (a Pixel 2 with no adapter): no mark.
+- **Online through a phone**, 30 wide, right of the fan, on the Pixel 2
+  while the route out to the internet with the lowest metric is a phone's
+  USB tethering (11.36; `net_via_phone`, phonelink_way_out's own reading of
+  /proc/net/route, no fork): two links of a chain, each half a circle of
+  radius 4.5 with arms 4 long toward the other, and a bar 10 long through
+  both, a 3-unit stroke as the rune's, in **text-soft**. None while the
+  phone has given no address yet: the phone message says what to do until
+  then. It comes as the route does: the shelf asks for a frame when it
+  changes. Host shot: `--status tether=on`. *(My pick in the phone
+  tethering lab, 2026-11-30, for #481: "an icon next to the battery is a
+  good way to do it".)*
 - **Bluetooth**, 16 wide: the rune, a 3-unit stroke in **text-soft**, on the
   Brick while a headset is connected.
 - **Headphones**, 24 wide, between the rune and the fan, while a cable is in
@@ -4736,7 +4747,7 @@ focused), and beside it its name in **menu** **text** over what it does in
 **meta** **text-dim** (both **on-accent** focused), one line, two where a
 language needs them: **USB Accessory**, headphones, "headphones, Wi-Fi,
 keyboard"; **Computer**, a laptop, "files, or the card as a flash drive";
-**Phone**, a phone, "files in the phone's browser". Up and Down move (Left
+**Phone**, a phone, "its internet, or files in its browser". Up and Down move (Left
 and Right too, as the tiles did), so the button hints (11.4) are "A Choose
 B Computer", as a menu's. It starts on Computer, so a quick A or B never
 powers a computer. Host shot: `--usb-power [0|1|2]`. Asked once per plug, two seconds after usbrole says it may be,
@@ -4768,7 +4779,7 @@ makes it a USB network device that shares its network over the cable
 (src/phonelink.h). So Phone powers it as USB Accessory does and puts up the
 phone message, the replug message's slab with the phone mark under
 **Phone**: "On the phone, turn on USB tethering (Settings, Hotspot and
-tethering). USB File Transfer then opens here.", and under it, where
+tethering). The handheld then goes online through the phone.", and under it, where
 Computer's cable line goes and up to three lines, "No USB tethering? Use
 Wi-Fi File Transfer, or a USB-C to USB-A adapter on the phone for Flash
 Drive." Some Android devices have no USB tethering at all (the Thor offers
@@ -4779,15 +4790,18 @@ RNDIS, cdc_ncm or cdc_ether for NCM and ECM; plastron's modules) is loaded by us
 the launcher renames its interface `phone0` while it is down (the kernel
 named it `usb0` when that was free, and USB File Transfer's gadget needs
 that name), brings it up and asks the phone for a lease with udhcpc, as
-Wi-Fi does (its default route through the phone too: the clock syncs). With
-an address, **USB File Transfer** opens by itself on the shelf, once a link
-(phonelink_new), its way in the address the phone gave in **title**, "in the
-phone's browser" under it where the cable's shows the name (no mDNS there),
-and the PIN; no steps (the link is there before it opens), no SSH; the
-phone message goes. Only for the plug answered Phone: a USB network on a
-plug powered as USB Accessory or by Automatic gets no lease and no File
-Transfer by itself (anything can say it is one); MENU's row is **USB File
-Transfer** while the phone's link has its address, and opens it again. An **iPhone** shares its network over USB only with
+Wi-Fi does (its default route through the phone too: the clock syncs). With an address the phone message goes (phonelink_new, once a link), and
+the top bar's link mark (11.12) says the handheld is online through the
+phone. **USB File Transfer** does not open by itself on it (#481,
+2026-11-30: it opened over the shelf when the phone only shared its
+connection, and read as if the phone's browser were the only way to use
+it): MENU's row is **USB File Transfer** while the phone's link has its
+address, and opens it there, its way in the address the phone gave in
+**title**, "in the phone's browser" under it where the cable's shows the
+name (no mDNS there), and the PIN; no steps (the link is there before it
+opens), no SSH. Only for the plug answered Phone: a USB network on a plug
+powered as USB Accessory or by Automatic gets no lease by itself (anything
+can say it is one). An **iPhone** shares its network over USB only with
 a computer it trusts (paired, through Apple's usbmuxd; Linux's ipheth answers
 nothing until then), which the handheld cannot be: once the bus shows one
 (Apple's and not "Mac", phonelink_is_iphone), its own message takes Phone's
@@ -4796,7 +4810,8 @@ Use Wi-Fi File Transfer, or a USB-C to USB-A adapter on the iPhone and a
 USB-A to USB-C cable." (no smaller line: it names the adapter). The phone's
 messages stay while the port powers the phone, whose power reading is then
 the port's own, and go with the cable out, another plug, power in while the
-port is no host, or File Transfer opening (usbpower_said_ends). In **menu**
+port is no host (usbpower_said_ends), or the phone's network having its
+address. In **menu**
 up to four balanced lines, else in **meta** up to six. Never on Automatic,
 which powers a phone as any plug and asks nothing. Host shots: `--replug
 phone|iphone`, `--hare-steps phone browser`.
@@ -4813,11 +4828,23 @@ System Update and PortMaster's install, and with no radio Achievements, Box
 Art and Album Art come back while it holds (sys_ui.online). The phone may be
 on mobile data: when the route out with the lowest metric is phone0's
 (metered), nothing large starts by itself. System Update still looks, as
-that is small, but a download cut short waits for A (su_auto_step). Closing
-USB File Transfer (B) leaves the link, its lease and its route (xfer_stop
-never touches phone0), and File Transfer does not open again for the same
-link (phonelink_new). The rows keep "needs Wi-Fi": with no radio and no
-tethering they are not there at all.
+that is small, but a download cut short waits for A (su_auto_step). Closing USB File Transfer (B) leaves the link, its lease and its route
+(xfer_stop never touches phone0). The rows keep "needs Wi-Fi": with no radio and no tethering they are not
+there at all.
+
+**The phone charges from the handheld** while it is on the cable, which a
+player found backwards (#481: the phone's battery is the bigger one). It
+cannot be helped from here: the phone takes the side that waits for power,
+so the handheld is its USB host, and the host powers the bus (dwc2 turns on
+the RK817's boost, `otg_switch`, the device tree's `vbus-supply`); without
+VBUS the phone drops the link (a USB device pulls up only with VBUS, and a
+Type-C sink detaches when it goes). Giving power the other way and keeping
+the data roles needs USB Power Delivery, and the handheld has no Type-C
+controller; the RK817's boost has a voltage and an on/off switch and no
+current limit to set. So nothing changes on the device: the guide says why
+the phone charges, and that a charge limit on the phone keeps its battery
+from filling up. *(My pick in the phone tethering lab, 2026-11-30, over a
+boost lowered to 4.7 V by guess.)*
 
 **Asking again.** While a plug waits for an answer (put off, made in a
 game, Computer by mistake), the corner shows the USB plug mark (11.12) and
