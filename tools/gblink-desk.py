@@ -166,14 +166,15 @@ def ensure_built(build=True):
     if build and subprocess.run(["make", "-C", str(ROOT / "diatom"), "--no-print-directory",
                                  "BUILD=build/gblink", "all"], stdout=subprocess.DEVNULL).returncode:
         sys.exit("Diatom did not build")
-    core = None
-    for ext in ("dylib", "so"):
-        p = ROOT / f"build-native/gblink/gambatte_libretro.{ext}"
-        if p.exists(): core = p
+    if os.environ.get("GBLINK_CORE"):
+        return Path(os.environ["GBLINK_CORE"])
+    # build-native/gblink's, or the one in this user's cache, built if need be
+    path = ["sh", str(ROOT / "tools/gblink-core.sh"), "--path"]
+    core = subprocess.run(path, stdout=subprocess.PIPE, text=True).stdout.strip()
     if not core:
-        subprocess.run(["sh", str(ROOT / "tools/gblink-core.sh")], check=True)
-        core = next((ROOT / "build-native/gblink").glob("gambatte_libretro.*"))
-    return core
+        subprocess.run(path[:2], check=True)
+        core = subprocess.run(path, stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
+    return Path(core)
 
 
 def main():
