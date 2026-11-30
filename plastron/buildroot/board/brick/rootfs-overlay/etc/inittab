@@ -27,9 +27,13 @@ null::sysinit:/bin/ln -sf /proc/self/fd/2 /dev/stderr
 
 # ZyperOS and Diatom first (Diatom saves the running game on SIGTERM), then
 # everything else, then the card, then the root read-only, so the next boot
-# has no journal to replay
+# has no journal to replay (lastoff's umount -a -r)
 ::shutdown:/etc/init.d/zyperos stop
 ::shutdown:/bin/kill -TERM -1
 ::shutdown:/bin/usleep 200000
 ::shutdown:/etc/init.d/datapart stop
-::shutdown:/bin/umount -a -r
+# The rest, and the end of a power-off ZyperOS asked for: the cable read last
+# (/etc/default/lastoff names the AXP2202's), and a charger plugged in during
+# the power-off restarts the Brick onto ZyperOS's charging screen (see the
+# script). Anything else goes on to init's own end, its umount -a -r too.
+::shutdown:/usr/lib/zyperos/lastoff

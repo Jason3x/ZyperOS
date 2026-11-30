@@ -538,11 +538,25 @@ int main(int argc, char **argv)
 		for (size_t i = 0; i < size / 4; i++) pixels[i] = missing ? BACKGROUND : ground();
 		frame_count = 1;
 	}
+	/* A start a charger made (zycharge=1 on the kernel's line, from boot.scr
+	 * when SPL saw the PMIC woken by the plug, board/brick/boot-prelude.cmd):
+	 * the Brick is not starting, so no boot animation, only the first frame's
+	 * plain ground, its corner's colour, held until ZyperOS draws its
+	 * charging screen, as splash.c does on the Pixel 2 */
+	const char *zc = getenv("zycharge");
+	int charging = !missing && zc && !strcmp(zc, "1");
+	if (charging) {
+		uint32_t ground = animated ? pixels[0] : BACKGROUND;
+
+		for (size_t i = 0; i < size / 4; i++) pixels[i] = ground;
+		frame_count = 1;
+		log_to_kernel("splash: a charger's start: the ground only\n");
+	}
 	/* The start's line over each frame (not over the missing-files picture,
-	 * which says all there is to say) */
+	 * which says all there is to say, nor over a charger's plain ground) */
 	unsigned say_top = 0, say_rows = 0;
 	double say_looked = 0;
-	if (!missing) {
+	if (!missing && !charging) {
 		glyphs_open();
 		say_read();
 		say_draw(pixels, fix.line_length / 4, var.yres, &say_top, &say_rows);
@@ -650,7 +664,7 @@ int main(int argc, char **argv)
 		if (slow_tick(pixels, fix.line_length / 4, var.yres, since_boot(), &lo, &hi))
 			memcpy(page + (size_t)lo * fix.line_length, (uint8_t *)pixels + (size_t)lo * fix.line_length,
 			       (size_t)(hi - lo) * fix.line_length);
-		if (!sl.said_off && since_boot() - say_looked >= 0.1) {
+		if (!charging && !sl.said_off && since_boot() - say_looked >= 0.1) {
 			say_looked = since_boot();
 			if (say_read()) {
 				say_draw(pixels, fix.line_length / 4, var.yres, &say_top, &say_rows);
