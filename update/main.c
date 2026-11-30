@@ -552,6 +552,8 @@ static bool staged_ready(const up_manifest *m)
 /* ---- the system slots (update/slots.c) ------------------------------------ */
 
 static bool copy_checked(const char *src, const char *tmp, const up_file *f);
+static bool channel_refuses(const char *version);
+static int refuse_test_build(const char *version);
 
 static bool g_slots;    /* a card with two system slots, booted by them */
 static bool g_sys_too_big; /* the newest system does not fit this card's slots */
@@ -677,6 +679,12 @@ static int install_system(const up_manifest *m)
 			say("error", "cannot put %s on the boot partition", f->path);
 			return 2;
 		}
+	}
+	/* Back on Stable while it was written: the slot stays one that holds
+	 * no system (set above), and the running slot starts next */
+	if (channel_refuses(m->version)) {
+		up_boot_close();
+		return refuse_test_build(m->version);
 	}
 	up_bootstate_read(boot, &bs);
 	snprintf(bs.slot, sizeof bs.slot, "%c", other);
@@ -946,6 +954,47 @@ static bool channel_switch(void)
 	snprintf(p, sizeof p, "%s/channel", C.state);
 	write_file(p, now, strlen(now));
 	return true;
+}
+
+/* MENU > Update Channel as the launcher has it now: its copy of the
+ * setting in the state folder ("update_channel", stable or test), written
+ * at every change and at a start when it differs. A download started on
+ * Test may end after the player went back to Stable, so what makes a test
+ * build installable asks this, not the --channel it was started with. No
+ * copy (a launcher from before it): --channel. */
+static bool channel_test_now(void)
+{
+	char p[PATH_MAX], v[16];
+
+	snprintf(p, sizeof p, "%s/update_channel", C.state);
+	if (read_small(p, v, sizeof v)) {
+		if (!strcmp(v, "test")) return true;
+		if (!strcmp(v, "stable")) return false;
+	}
+	return C.test;
+}
+
+/* A test build (a version with a suffix) goes in only on Test. On Stable a
+ * download of one is refused when it starts and again where it would become
+ * installable: before the staged folder's .ready, and before the other
+ * slot's bootstate names it (and update/apply.sh refuses a .ready one at the
+ * next start). What is staged of it goes. Over the cable as over the
+ * network: Stable never installs one. */
+static bool channel_refuses(const char *version)
+{
+	return strchr(version, '-') && !channel_test_now();
+}
+
+static int refuse_test_build(const char *version)
+{
+	char p[PATH_MAX];
+
+	rm_rf(C.next);
+	snprintf(p, sizeof p, "%s/%s", C.state, latest_name());
+	unlink(p);
+	sync();
+	say("error", "%s is a test build and Update Channel is Stable: not installed", version);
+	return 2;
 }
 
 /* check: the newest release's list, and what it means for this device.
@@ -1401,6 +1450,13 @@ static int do_download(void)
 	snprintf(S.version, sizeof S.version, "%s", m.version);
 	S.size = m.total;
 	if (up_version_cmp(m.version, S.installed) <= 0) { say("uptodate", "%s is installed", m.version); up_manifest_free(&m); return 1; }
+	if (channel_refuses(m.version)) {
+		char v[32];
+
+		snprintf(v, sizeof v, "%s", m.version);
+		up_manifest_free(&m);
+		return refuse_test_build(v);
+	}
 	if (!G_SYS && up_version_cmp(m.min_system, C.sys_version) > 0) {
 		say("needs-system", "%s needs system %s; this one is %s", m.version, m.min_system, C.sys_version);
 		up_manifest_free(&m);
@@ -1580,6 +1636,15 @@ static int do_download(void)
 	snprintf(p, sizeof p, "%s/.staged", C.next);
 	unlink(p);
 	sync();
+	/* Back on Stable while it downloaded: no .ready for a test build */
+	if (channel_refuses(m.version)) {
+		char v[32];
+
+		snprintf(v, sizeof v, "%s", m.version);
+		free(need);
+		up_manifest_free(&m);
+		return refuse_test_build(v);
+	}
 	{
 		char v[40];
 		snprintf(v, sizeof v, "%s\n", m.version);

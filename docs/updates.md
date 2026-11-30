@@ -224,12 +224,29 @@ download it starts (`--channel stable|test`).
   candidate's system waiting in the other slot (bootstate: the running slot
   next, the other slot's version `-`). A change of channel either way drops
   the lists the last look kept, so a download looks again first.
+- That look waits while a download runs, and a restart can come before it.
+  So Stable also refuses a test build (a version with a suffix) where it
+  would go in, not only at the next look. The launcher keeps a copy of the
+  setting in the state folder, `update/update_channel` (`stable` or `test`),
+  written at once (synced, then renamed) when the setting changes, and at a
+  start when it is not the same; the boot switch cannot read the settings
+  database, and a running download cannot wait for the next look. On
+  `stable` the program refuses a test build when a download starts, before
+  it writes the staged folder's `.ready`, and before bootstate names the
+  other slot's new system; what it staged goes. And `update/apply.sh`
+  removes a ready test build in `ZyperOS.next/` at the next start instead of
+  switching to it, unless it is the image's own folder (a new system's first
+  start stages that one, and it goes with its system). No copy (a card
+  folder from before the channel) changes nothing.
 - The status file says `channel test` on Test, and the program's log says
   which candidate it took and why it took none. About ZyperOS shows an
   Update Channel row while it is Test.
-- Over the USB cable the computer's files are what there is, on either
-  channel: the channel picks only among a GitHub-shaped source's releases.
-  The File Transfer page itself still offers the latest stable release.
+- Over the USB cable the computer's files are what there is: the channel
+  picks only among a GitHub-shaped source's releases, but Stable still
+  installs no test build from the cable. The File Transfer page follows the
+  channel: `/api/update` says it (`"channel": "test"`), and on Test the page
+  reads the same release list and takes the newest candidate by the same
+  rule, when it is newer than the latest release.
 
 Each release candidate needs its own System Update files for this, as a
 release has them: `tools/release.sh --rc` (docs/releases/README.md).
@@ -259,7 +276,9 @@ host. So:
 1. The page asks the handheld what it has (`GET /api/update`: whether updates
    work here and why not, the device, `ZyperOS/VERSION`, the system's version,
    whether the card has two system slots, and what the update program is
-   doing), and GitHub which release is newest.
+   doing, and its Update Channel), and GitHub which release is newest: on
+   Test, the newest release candidate from the release list when it is newer
+   (Channels, above).
 2. When it is newer, the page names the files this handheld needs - the list
    and the pack, and on a card with slots the system's list and pack when the
    release has them - and its button downloads exactly those to the computer
