@@ -4848,6 +4848,40 @@ static bool up_network(void)
 static su_view g_up;
 unsigned g_up_read_at;
 
+/* MENU > Update Channel (docs/updates.md, "Channels"): Stable as it ships,
+ * or Test, release candidates too. Kept in the device's settings as
+ * update_channel, which an update leaves where it is (.userdata), and said
+ * to the update program on every look and download the launcher starts
+ * (up_spawn). */
+bool g_up_test;
+/* The channel changed while the program was at work: a look on the new one
+ * once it is free (tick_update_daily) */
+static bool g_up_channel_due;
+
+static void up_channel_load(void)
+{
+	char v[8];
+
+	db_get_str(db_dev(), "update_channel", v, sizeof v, "stable");
+	g_up_test = !strcmp(v, "test");
+	if (g_up_test) fprintf(stderr, "update: channel test\n");
+}
+
+/* A change looks again at once on the new channel: what the last look
+ * found was the other channel's (back on Stable, the program also drops a
+ * test build staged and not yet in) */
+void up_channel_save(bool test)
+{
+	if (test == g_up_test) return;
+	g_up_test = test;
+	db_set_str(db_dev(), "update_channel", test ? "test" : "stable");
+	fprintf(stderr, "update: channel %s, chosen in MENU\n", test ? "test" : "stable");
+	g_up_read_at = 0;
+	if (!up_have()) return;
+	if (up_running()) g_up_channel_due = true;
+	else up_spawn("check");
+}
+
 /* Everything the screen shows, read again at most four times a second: the
  * build asks every frame, and these files are on the card */
 const su_view *up_view(bool now)
@@ -4893,6 +4927,7 @@ const su_view *up_view(bool now)
 		if (f) fclose(f);
 	}
 	if (!plat_battery(&g_up.battery, &g_up.charging)) { g_up.battery = 100; g_up.charging = true; }
+	g_up.test = g_up_test;
 	/* The card's free room beside what the update needs, while it says
 	 * so: the page shows it as it changes */
 	if (g_up.st.state == SU_SPACE) {
@@ -4930,11 +4965,12 @@ void up_spawn(const char *cmd)
 {
 	char prog[512], dev[64];
 	const char *slash = strrchr(P_USERDATA, '/');
-	char *argv[] = { prog, (char *)cmd, "--card", (char *)P_CARD, "--device", dev, NULL };
+	char *argv[] = { prog, (char *)cmd, "--card", (char *)P_CARD, "--device", dev,
+	                 "--channel", g_up_test ? "test" : "stable", NULL };
 
 	snprintf(prog, sizeof prog, "%s/zyperos-update", P_ROOT);
 	snprintf(dev, sizeof dev, "%s", slash ? slash + 1 : P_USERDATA);
-	fprintf(stderr, "update: %s\n", cmd);
+	fprintf(stderr, "update: %s%s\n", cmd, g_up_test ? " (test channel)" : "");
 	plat_spawn_detached(argv, NULL, P_ROOT);
 	g_up_read_at = 0;
 }
@@ -5083,6 +5119,11 @@ void tick_update_daily(bool in_game)
 		up_news("update.told", T(S_UPDATE_NEWS_AVAILABLE), v->st.version, in_game);
 	if (!v->running && v->st.state == SU_READY)
 		up_news("update.ready_told", T(S_UPDATE_NEWS_READY), v->st.version, in_game);
+	if (g_up_channel_due && !v->running) {
+		g_up_channel_due = false;
+		up_spawn("check");
+		return;
+	}
 	switch (su_auto_step(&au, v, t, (long long)time(NULL))) {
 	case SU_AUTO_RESUME:
 		fprintf(stderr, "update: the download was cut short: going on\n");
@@ -8501,6 +8542,7 @@ int main(int argc, char *argv[])
 	clock24_load();
 	batt_icon_load();
 	if (!shot_path) usb_auto_load();
+	up_channel_load();
 	if (shot_path && shot_st.h24 >= 0) g_clock24 = shot_st.h24;
 	if (shot_path && shot_st.icon >= 0) g_batt_mode = shot_st.icon;
 	a.sys_cursor = 0;
