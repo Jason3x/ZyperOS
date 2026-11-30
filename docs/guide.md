@@ -562,6 +562,22 @@ phone's, an Android handheld's or a laptop's. USB tethering from an Android
 phone or handheld is internet too, with no adapter (see **File transfer**):
 while it is on, Album Art is back, and Downloads' download works.
 
+### A game that takes a moment to start
+
+Most games start at once: the shelf stays on the screen until the game's
+first picture. A game that takes longer than half a second (a zipped Nintendo
+64 game, about 4 s on a Pixel 2, or a Dreamcast game's first start) shows its
+cover in the middle of the screen with its name, a bar and a line that says
+what is happening: **Unpacking the game.** while a zip is unpacked (the bar
+fills), **Loading the game.**, and **Restoring where you were.** while it goes
+back to where you left it. The game's first picture replaces it.
+
+**Continue**, **Load** and **Reset** in the in-game menu go back to the game
+from its own paused picture, never a black screen. If that takes longer than
+half a second (a large save state), the paused picture dims, Zyper appears,
+and a line says **Resuming.**, **Loading the save state.** or **Starting
+again.** until the game plays.
+
 ### See a choice before you take it
 
 In an option's list, the choice under the cursor shows at once, before you press **A**. Appearance, the accent, the backgrounds, Folder Color, Highlight and the Shader repaint the whole screen, Home Screen and a shelf's View and Sort By redraw what is behind the list, Battery Icon and Time Zone change the corner, Language puts every word in that language, and Night Mode shows its warmth. UI Sounds and Audio Channels play the cursor's own click that way, Menu Music plays the volume and, once you rest on one, the track, and Rumble buzzes each level. In a game, Screens, Quick Slot and a button's jobs show a picture beside the list, and On-Screen Stats shows the stats where they would go. **B** puts back what you had; nothing is saved until **A**.

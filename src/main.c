@@ -183,6 +183,7 @@
 #include "place.h"
 #include "pminstall.h"
 #include "portload.h"
+#include "loadstate.h"
 #include "powerscreens.h"
 #include "raqueue.h"
 #include "shelfbuild.h"
@@ -7246,6 +7247,13 @@ int main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "--portload-later")) g_port_loading_later = true;
 		else if (!strcmp(argv[i], "--portload") && i + 1 < argc)
 			shot_portload = argv[++i];
+		/* --loadstate start|continue|load|reset: a game's loading picture */
+		else if (!strcmp(argv[i], "--loadstate") && i + 1 < argc)
+			shot_loadstate = argv[++i];
+		else if (!strcmp(argv[i], "--loadstate-stage") && i + 1 < argc)
+			shot_loadstate_stage = argv[++i];
+		else if (!strcmp(argv[i], "--loadstate-fill") && i + 1 < argc)
+			shot_loadstate_fill = (float)atof(argv[++i]);
 		/* --pico8-page: the page A opens on Splore while your PICO-8 is not
 		 * on the card (src/pico8.h) */
 		else if (!strcmp(argv[i], "--pico8-page")) g_p8_shot = true;
@@ -8205,6 +8213,8 @@ int main(int argc, char *argv[])
 		plat_resident_on_hotkey(on_hotkey);
 		g_hotkey_app = &a;
 		plat_resident_on_tick(on_game_tick);
+		/* A start or resume still loading at hold-load: its picture */
+		plat_resident_on_loading(loadstate_answer);
 		plat_resident_on_battery_empty(battery_empty);
 		/* The downloads' lanes go on behind every screen while it rests
 		 * (src/dlq.h); tick_theme steps them as one draws. What each step
@@ -8604,10 +8614,11 @@ int main(int argc, char *argv[])
 		if (shot_shots_delete_now && shots_shelf(&a, a.sys_cursor) && a.view[a.sys_cursor].list.count > 0)
 			shots_delete_now(&a, &a.view[a.sys_cursor]);
 		if (a.screen == SCREEN_GAMES) prime_window(&a, a.sys_cursor);
-		if (shot_at >= 0 && !shot_launch && !shot_portload && !shot_poweroff &&
+		if (shot_at >= 0 && !shot_launch && !shot_portload && !shot_loadstate && !shot_poweroff &&
 		    (!shot_kb || shot_press != SHOT_STEP))
 			shot_motion(&a);
 		if (shot_portload) shot_portload_take(&a);
+		else if (shot_loadstate) shot_loadstate_take(&a);
 		else take_shot(&a);
 		goto done;
 	}

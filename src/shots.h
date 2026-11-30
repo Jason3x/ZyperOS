@@ -216,6 +216,11 @@ extern const char *shot_menu_label;
 bool shot_status_parse(const char *spec);
 void shot_motion(app *a);
 void shot_portload_take(app *a);
+/* --loadstate KIND, --loadstate-stage, --loadstate-fill: a game's loading
+ * picture (src/loadstate.h) */
+extern const char *shot_loadstate, *shot_loadstate_stage;
+extern float shot_loadstate_fill;
+void shot_loadstate_take(app *a);
 void take_shot(app *a);
 
 #endif

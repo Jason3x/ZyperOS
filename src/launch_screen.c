@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "launch_screen.h"
+#include "loadstate.h"
 #include "link_screen.h"
 
 #include "aout_route.h"
@@ -1123,6 +1124,9 @@ static void launch_on(app *a)
 		/* The cheats that are on for this game, handed over as it loads
 		 * (src/cheats_screen.h): cheats= on RUN, none for most games */
 		cheats_game_begin(s, romfile, cheats_without, keys, sizeof keys);
+		/* Its loading picture's file and times (src/loadstate.h): drawn
+		 * only if Diatom is still loading after hold-load and asks */
+		loadstate_start(a, keys, sizeof keys);
 		if (keys[0]) plat_resident_run_keys(keys);
 		rm_format(&sent, map, sizeof map);
 		plat_resident_map(strcmp(map, "identity") ? map : "");
@@ -1442,7 +1446,11 @@ static void launch_on(app *a)
 			 * harmless GL-on-GL is the exact case that wedges the display
 			 * engine when one side is fbdev. A warm launch is 26 to 44 ms from
 			 * RUN to RUNNING, so there is nothing to animate over anyway; the
-			 * shelf simply holds until the game's first frame replaces it. */
+			 * shelf simply holds until the game's first frame replaces it.
+			 * A load still going after hold-load gets its loading picture
+			 * from Diatom, which asks for it (LOADING) in the wait below:
+			 * this process draws it off the panel and Diatom shows it
+			 * (src/loadstate.h). */
 			/* The downloads behind the screens wait while the game runs
 			 * (src/dlq.h): no frame of it is spent on them */
 			dlq_game(true);

@@ -450,6 +450,37 @@ void plat_resident_on_progress(void (*fn)(int id, const char *text, int value,
 	d_on_progress = fn;
 }
 
+static void d_field(const char *line, const char *key, char *out, size_t n);
+static void (*d_on_loading)(const char *path, int w, int h, unsigned seq, const char *stage);
+
+void plat_resident_on_loading(void (*fn)(const char *path, int w, int h, unsigned seq,
+                                         const char *stage))
+{
+	d_on_loading = fn;
+}
+
+/* LOADING's fields (src/loadstate.h): Diatom still loading at the hold,
+ * asking for its picture. Unless RUNNING is already behind it on the
+ * socket: the load ended as it asked, and nothing will be shown. */
+static void d_note_loading(const char *l)
+{
+	char path[1024], w[16], h[16], seq[16], stage[16];
+	const char *next;
+
+	if (!d_on_loading) return;
+	d_field(l, "path", path, sizeof path);
+	d_field(l, "w", w, sizeof w);
+	d_field(l, "h", h, sizeof h);
+	d_field(l, "seq", seq, sizeof seq);
+	d_field(l, "stage", stage, sizeof stage);
+	if (!path[0] || atoi(w) <= 0 || atoi(h) <= 0) return;
+	if ((next = dpeek(0)) && !strncmp(next, "RUNNING", 7)) {
+		fprintf(stderr, "loading: the load ended as it asked for its picture; none made\n");
+		return;
+	}
+	d_on_loading(path, atoi(w), atoi(h), (unsigned)strtoul(seq, NULL, 10), stage);
+}
+
 static void (*d_on_tick)(void);
 static bool (*d_battery_empty)(void);
 
@@ -1221,6 +1252,7 @@ static int diatom_wait(void)
 			}
 			else if (strncmp(l, "PREVIEW\tpath=", 13) == 0)
 				snprintf(d_preview, sizeof d_preview, "%s", l + 13);
+			else if (strncmp(l, "LOADING\t", 8) == 0) d_note_loading(l);
 			else if (strncmp(l, "LEVEL\t", 6) == 0) d_note_level(l);
 			else if (strncmp(l, "AUDIO\t", 6) == 0) d_note_audio(l);
 			else if (strncmp(l, "DISPLAY\t", 8) == 0) d_note_display(l);
