@@ -811,6 +811,18 @@ int plat_resident_volume(int *count)
 
 void plat_resident_audio_asked(void) { d_audio_known = false; }
 
+bool plat_resident_audio_poll(void)
+{
+	const char *next;
+	char *l;
+
+	while (dsock >= 0 && (next = dpeek(0)) && strncmp(next, "EXIT", 4)) {
+		if (!(l = dline(0))) break;
+		if (strncmp(l, "AUDIO\t", 6) == 0) d_note_audio(l);
+	}
+	return dsock >= 0;
+}
+
 bool plat_resident_audio(char *out, size_t cap)
 {
 	if (!d_audio_known) return false;
