@@ -1944,7 +1944,8 @@ Now:
   walks every one of its codes, both sticks, MENU's chords and both capture
   screens through the engine, and every tutorial lesson with every code,
   stick direction and chord: exactly the right ones pass, every wrong one is
-  answered with the button's own name (FN on the R36S, "the right stick"),
+  answered with the button's own name (FN on the R36S, "Left on the right
+  stick" as the left stick's is "Left"),
   and the glyph lit for a press is the button the answer saw.
 
 The R36S's right stick (ABS_RX, ABS_RY) is read now: a wrong press in every
@@ -1975,7 +1976,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 |---|---|---|---|
 | Language (11.30) | A on the focused row | Zyper says hello in the language under the cursor, which steps a language a second until a press | A on a language; START keeps the one moved to |
 | Welcome | A | Zyper pops in and says "Hi! I'm Zyper." in his bubble | A |
-| Move Around | D-pad, and L1/R1 lit on the handheld (and the left stick, where there is one) | the little shelf steps one card right and back; "L1/R1 jump 3 systems." under the line | two moves, LEFT or RIGHT, the d-pad's or the left stick's; the little shelf follows them as far as it has cards. L1/R1 jump it 3 cards as on the home, as far as it has cards (edge at its end), and are neither a wrong press nor a move. UP, DOWN, the right stick and every other button are wrong presses: "That's Up. Try LEFT or RIGHT." |
+| Move Around | D-pad, and L1/R1 lit on the handheld (and the left stick, where there is one) | the little shelf steps one card right and back; "L1/R1 jump 3 systems." under the line | two moves, LEFT or RIGHT, the d-pad's or the left stick's; the little shelf follows them as far as it has cards. L1/R1 jump it 3 cards as on the home, as far as it has cards (edge at its end), and are neither a wrong press nor a move. The player's first move or jump ends the step-right-and-back, which stops where it is, and the shelf goes on from there (tour_move_shelf_pos). UP, DOWN, the right stick and every other button are wrong presses: "That's Up. Try LEFT or RIGHT.", "That's Left on the right stick. Try LEFT or RIGHT." (pt-BR "Moveu o analógico direito à esquerda.", as a stick is moved) |
 | Open a Game | A | the focused card grows into a playing game | A |
 | Go Back | B | the game shrinks back to its card | B |
 | See the Details | X | the card turns into the details, the info screen in small: the game's name over a rule, Synopsis in focus, Year, and Favorite Off with Y's glyph | X |
@@ -2105,7 +2106,12 @@ of the player's own goes on from wherever the loop was.
   with L2 and R2) it shows their view first and then turns round to the
   back and back again, held **hold-spin** on each and turned in **spin** on
   the turn curve, both sets lit all the while (td_swing), as no one view
-  shows both; a key on the top edge tilts it back, keys on both
+  shows both. A press of the player's own on a lit key the view hides
+  turns it to that key's side in **turn**, holds it there while the key is
+  held and **hold-spin** after, and lets it go back to the swing in
+  **spin**, from wherever the swing is, so the press always shows (the R36S
+  test of 1.1.1-r36s-test.5: L1/R1 pressed on the front view showed
+  nothing); a key on the top edge tilts it back, keys on both
   sides face it front with their tabs out of the edges, one side's turn it
   to that side, and the rest face front. It draws into a texture of its
   model's size (the Pixel 2's 304 x 382, the Brick's 256 x 334)
