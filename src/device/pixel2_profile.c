@@ -58,6 +58,7 @@ const device_profile device_profile_pixel2 = {
 		.battery_chord = true,
 	},
 	.input = PIXEL2_INPUT,
+	.sdl_pad = PIXEL2_SDL_PAD,
 	.buttons = pixel2_buttons,
 	.n_buttons = (int)(sizeof pixel2_buttons / sizeof pixel2_buttons[0]),
 	.model = &td_model_pixel2,

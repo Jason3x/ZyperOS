@@ -13,6 +13,7 @@
  * --device pixel2, --device brick. */
 #include "profile.h"
 #include "brick_input.h"
+#include "pixel2_input.h"
 
 /* The Brick's controls (brick_buttons.h: F1 and F2 for brightness), drawn as
  * the borrowed handheld prints them, the Pixel 2's: SELECT and START round
@@ -59,6 +60,10 @@ const device_profile device_profile_desktop = {
 	 * has none */
 	.chords = { .bright = DEV_BRIGHT_KEYS, .home_chord = true },
 	.input = BRICK_INPUT,
+	/* The Pixel 2's pad for your PICO-8's line, as every launcher wrote it
+	 * before a profile named its pad: the host's menus over a cart are the
+	 * Pixel 2's in the checks (check-pico8-keys) */
+	.sdl_pad = PIXEL2_SDL_PAD,
 	.buttons = desktop_buttons,
 	.n_buttons = (int)(sizeof desktop_buttons / sizeof desktop_buttons[0]),
 	.model = &td_model_pixel2,

@@ -449,6 +449,45 @@ static void thermal(void)
 
 /* Each device's build and card (src/device/build.h): its own id, the
  * shared aarch64 baseline, its Diatom port, its partitions and helpers */
+/* The pad as SDL knows it, for your PICO-8's mapping line (src/p8pad.h):
+ * each named one a GUID of 32 hex digits whose bus is the pad's and whose
+ * second word is the name's checksum, and the d-pad after A to START (and
+ * after MENU and the front keys, as SDL counts the Brick's pad); none where
+ * the handheld plays no PICO-8 of the player's */
+static bool hex_of(const char *s, size_t n)
+{
+	size_t i;
+
+	if (!s || strlen(s) != n) return false;
+	for (i = 0; i < n; i++)
+		if (!strchr("0123456789abcdef", s[i])) return false;
+	return true;
+}
+
+static void sdl_pads(void)
+{
+	const dev_sdl_pad *px = &device_profile_pixel2.sdl_pad, *br = &device_profile_brick.sdl_pad;
+	const device_profile *each[] = { &device_profile_pixel2, &device_profile_brick };
+	size_t i;
+
+	for (i = 0; i < sizeof each / sizeof each[0]; i++) {
+		const dev_sdl_pad *p = &each[i]->sdl_pad;
+		char what[96];
+
+		snprintf(what, sizeof what, "%s: its pad's GUID, 32 hex digits, its second word the name's checksum",
+		         each[i]->id);
+		ck(hex_of(p->guid, 32) && hex_of(p->crc, 4) && p->name && *p->name &&
+		   !strncmp(p->guid + 4, p->crc + 2, 2) && !strncmp(p->guid + 6, p->crc, 2), what);
+	}
+	ck(!strcmp(px->name, "gkd_pixel2_joypad") && px->dpad == 10 && !strncmp(px->guid, "1900", 4),
+	   "pixel2: gkd_pixel2_joypad on the host bus, its d-pad from b10");
+	ck(!strcmp(br->name, "Brick Gamepad") && br->dpad == 13 && !strncmp(br->guid, "1900", 4) &&
+	   !strncmp(br->guid + 8, "427269636b2047616d6570", 22),
+	   "brick: Brick Gamepad on the host bus, named in its GUID (no vendor), its d-pad from b13");
+	ck(!device_profile_smartpro.sdl_pad.guid && !device_profile_r36s.sdl_pad.guid,
+	   "smartpro, r36s: no pad named (no PICO-8 of the player's there yet)");
+}
+
 static void builds(void)
 {
 	const dev_build *px = &device_build_pixel2, *br = &device_build_brick;
@@ -468,8 +507,8 @@ static void builds(void)
 	                   DEV_HELPER_PORTS | DEV_HELPER_P8FX),
 	   "pixel2: portkeys, zyhome, System Update, Player 2, ports, your PICO-8's shader library");
 	ck(br->helpers == (DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA |
-	                   DEV_HELPER_P2D),
-	   "brick: zyhome, System Update, btplayer, Bluetooth sound and Player 2");
+	                   DEV_HELPER_P2D | DEV_HELPER_PORTS | DEV_HELPER_P8FX),
+	   "brick: zyhome, System Update, btplayer, Bluetooth sound, Player 2, ports, your PICO-8's shader library");
 	/* Home is MENU+START where zyhome runs, and only there: the profile's
 	 * chord and the build's helper say the same on every handheld */
 	{
@@ -685,6 +724,7 @@ int main(void)
 	places();
 	system_has();
 	thermal();
+	sdl_pads();
 	builds();
 	menu_look();
 	choosing();

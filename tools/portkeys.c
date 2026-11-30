@@ -2873,7 +2873,7 @@ static int hot_do(unsigned acts)
  * the hotkeys go, and as this ends. The kernel lets go of a grab and takes a
  * uinput pad away with the process, so a crash leaves PICO-8 the joypad as
  * before (it has it open all along, merged with this one into its player 1:
- * merge_joysticks 2, sd/pixel2/PICO-8.sh). While it holds the joypad,
+ * merge_joysticks 2, sd/zyperos/PICO-8.sh). While it holds the joypad,
  * zyhome, which reads it, hears nothing, so MENU+START held is this
  * process's then: zyhome's way out for a port (CTL_HOME_FLAG, USR2). An
  * injected press (px2-input) still comes here: a write to the joypad's node

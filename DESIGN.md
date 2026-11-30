@@ -7212,7 +7212,7 @@ runs `wget` for every list and cart. The system's wget is busybox's, which has
 no HTTPS, and every cart is HTTPS, so the lists came (plain HTTP) and no cart
 did: "could not connect to bbs" (device test, 2026-11-19). The script puts
 ZyperOS's own `wget` first on PICO-8's PATH (`ZyperOS/pico8/bin/wget`,
-`sd/pixel2/PICO-8-wget.sh`), which hands Splore's calls to the launcher's curl,
+`sd/zyperos/PICO-8-wget.sh`), which hands Splore's calls to the launcher's curl,
 the certificates checked against ZyperOS's bundle, a file there whole or not at
 all. No change to the system image.
 

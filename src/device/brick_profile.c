@@ -37,6 +37,7 @@ const device_profile device_profile_brick = {
 	 * Both as on the Pixel 2 */
 	.chords = { .bright = DEV_BRIGHT_KEYS, .lr2_taps = true, .home_chord = true, .battery_chord = true },
 	.input = BRICK_INPUT,
+	.sdl_pad = BRICK_SDL_PAD,
 	.buttons = brick_buttons,
 	.n_buttons = (int)(sizeof brick_buttons / sizeof brick_buttons[0]),
 	.model = &td_model_brick,
