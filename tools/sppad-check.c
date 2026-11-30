@@ -173,6 +173,17 @@ static void buttons(void)
 	CHECK(n == 1 && codes[0] == BTN_WEST && values[0] == 1, "right 0x08 down: Y");
 	n = sp_key_changes(SP_LEFT, 0x81, 0x22, codes, values, 16);
 	CHECK(n == 4, "MENU and L1 up, L2 and down down: four changes (%d)", n);
+	/* MENU and L2 in one frame (the lock's chord, pressed together): MENU
+	 * down first and up last, so the launcher sees MENU held under L2 */
+	n = sp_key_changes(SP_LEFT, 0x00, 0x82, codes, values, 16);
+	CHECK(n == 2 && codes[0] == BTN_MODE && values[0] == 1 && codes[1] == BTN_TL2 && values[1] == 1,
+	      "MENU and L2 down in one frame: MENU first");
+	n = sp_key_changes(SP_LEFT, 0x82, 0x00, codes, values, 16);
+	CHECK(n == 2 && codes[0] == BTN_TL2 && values[0] == 0 && codes[1] == BTN_MODE && values[1] == 0,
+	      "MENU and L2 up in one frame: MENU last");
+	n = sp_key_changes(SP_LEFT, 0x02, 0x80, codes, values, 16);
+	CHECK(n == 2 && codes[0] == BTN_TL2 && values[0] == 0 && codes[1] == BTN_MODE && values[1] == 1,
+	      "L2 up and MENU down in one frame: L2 up, then MENU");
 	n = sp_key_changes(SP_LEFT, 0x00, 0x40, codes, values, 16);
 	CHECK(n == 0, "a bit no button is (left 0x40): nothing");
 	n = sp_key_changes(SP_LEFT, 0x13, 0x13, codes, values, 16);

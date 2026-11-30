@@ -2,6 +2,7 @@
 /* The Smart Pro's controls with no device in them (tools/sppad.h): frames,
  * buttons as keys, sticks as axes. tools/sppad.c reads the ports with them,
  * tools/sppad-check.c holds them on a computer. */
+#include <stdbool.h>
 #include "sppad.h"
 
 #include <string.h>
@@ -76,19 +77,32 @@ const sp_button sp_buttons[] = {
 };
 const int sp_n_buttons = (int)(sizeof sp_buttons / sizeof sp_buttons[0]);
 
+/* One frame carries every key of a half at once, so a chord pressed together
+ * (MENU+L2, the lock) arrives in one frame. Said in the table's order, L2
+ * came before MENU, and the launcher saw a lone L2 and then MENU. So, in one
+ * frame: the other keys' releases, MENU going down, the other keys' presses,
+ * MENU coming up. MENU is held under whatever goes down with it, and still
+ * held under whatever comes up with it. */
 int sp_key_changes(sp_half half, uint8_t was, uint8_t now, int *codes, int *values, int max)
 {
 	uint8_t changed = was ^ now;
-	int i, n = 0;
+	int pass, i, n = 0;
 
-	for (i = 0; i < sp_n_buttons && n < max; i++) {
-		const sp_button *b = &sp_buttons[i];
+	for (pass = 0; pass < 4; pass++)
+		for (i = 0; i < sp_n_buttons && n < max; i++) {
+			const sp_button *b = &sp_buttons[i];
+			int down = (now & b->bit) ? 1 : 0;
+			bool menu = b->code == BTN_MODE;
 
-		if (b->half != half || !(changed & b->bit)) continue;
-		codes[n] = b->code;
-		values[n] = (now & b->bit) ? 1 : 0;
-		n++;
-	}
+			if (b->half != half || !(changed & b->bit)) continue;
+			if (pass == 0 && (menu || down)) continue;    /* the others' releases */
+			if (pass == 1 && (!menu || !down)) continue;  /* MENU down */
+			if (pass == 2 && (menu || !down)) continue;   /* the others' presses */
+			if (pass == 3 && (!menu || down)) continue;   /* MENU up */
+			codes[n] = b->code;
+			values[n] = down;
+			n++;
+		}
 	return n;
 }
 
