@@ -272,7 +272,18 @@ def main():
         ask(f"shot {keep}/1-tiles.png")
         on_cable = logged("On the USB-C cable")
         print("the Link Cable page:", "the cable's tiles" if on_cable else "NOT the cable's (see 1-tiles.png)")
-        tap("right")
+        # Join, as the page offers it: on the end of the cable that gives
+        # the power (desk mode's, the joiner's) the page opens on Join, and
+        # Host is refused there; a page that opens on Host is moved to Join
+        opens = wait_for("link: the page opens on ", 3)
+        tile = ""
+        if opens:
+            for l in logpath.read_text(errors="replace").splitlines():
+                if l.startswith("link: the page opens on "):
+                    tile = l[len("link: the page opens on "):].split(" ", 1)[0]
+        print("the page opens on:", tile or "NOTHING SAID (see the log)")
+        if tile == "Host":
+            tap("right")
         tap("a")
         joined = wait_for("link: joining on the cable", 5)
         print("Join:", "joining on the cable" if joined else "NOTHING (see the log)")

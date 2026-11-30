@@ -1660,6 +1660,8 @@ static bool netdev_missing(void)
 	return !has;
 }
 
+static bool cable_joining(void);
+
 static void cable_netdev_up(void)
 {
 	char buf[32];
@@ -1667,6 +1669,11 @@ static void cable_netdev_up(void)
 	int fd;
 	ssize_t got;
 
+	/* The Link Cable's joiner: the other one is 10.42.0.1 (plat_cable_join) */
+	if (cable_joining()) {
+		fprintf(stderr, "usb: usb0's address left off: the Link Cable joins over the cable\n");
+		return;
+	}
 	if ((fd = open("/sys/class/net/usb0/flags", O_RDONLY | O_CLOEXEC)) < 0) return;
 	got = read(fd, buf, sizeof buf - 1);
 	close(fd);
@@ -1705,11 +1712,57 @@ static void cable_netdev_up(void)
  * plat_cable_sense finds something missing, and udhcpd started again when it
  * died. A thread that takes each ask once; asks while it works are one more
  * turn, not one each. */
-enum { NET_UP = 1, NET_DHCPD = 2 };
+enum { NET_UP = 1, NET_DHCPD = 2, NET_DROP = 4 };
 static pthread_mutex_t net_mx = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  net_cv = PTHREAD_COND_INITIALIZER;
 static unsigned        net_asked;
 static bool            net_thread;
+static bool            net_joining;   /* plat_cable_join's, under net_mx */
+
+static bool cable_joining(void)
+{
+	bool j;
+
+	pthread_mutex_lock(&net_mx);
+	j = net_joining;
+	pthread_mutex_unlock(&net_mx);
+	return j;
+}
+
+/* usb0's 10.42.0.1 taken off, for the Link Cable's joiner (plat_cable_join):
+ * the gadget's netdev stays registered after any bind since the start, and
+ * its address with it, link down or not, so the kernel keeps 10.42.0.1 a
+ * local address and the joiner's hello to the other one's 10.42.0.1 would
+ * be delivered here */
+static void cable_addr_drop(void)
+{
+	struct ifreq ifr;
+	char have[INET_ADDRSTRLEN] = "";
+	int fd;
+
+	if (access("/sys/class/net/usb0", F_OK) != 0) {
+		fprintf(stderr, "usb: no usb0 here: no cable address in the Link Cable's way\n");
+		return;
+	}
+	if ((fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0)) >= 0) {
+		memset(&ifr, 0, sizeof ifr);
+		snprintf(ifr.ifr_name, sizeof ifr.ifr_name, "usb0");
+		ifr.ifr_addr.sa_family = AF_INET;
+		if (ioctl(fd, SIOCGIFADDR, &ifr) == 0)
+			inet_ntop(AF_INET, &((struct sockaddr_in *)&ifr.ifr_addr)->sin_addr, have, sizeof have);
+		close(fd);
+	}
+	if (strcmp(have, CABLE_ADDR)) {
+		fprintf(stderr, "usb: usb0 has %s: no cable address in the Link Cable's way\n", have[0] ? have : "no address");
+		return;
+	}
+	{
+		char *argv[] = { "/sbin/ip", "addr", "del", CABLE_ADDR "/30", "dev", "usb0", NULL };
+
+		fprintf(stderr, "usb: usb0's %s off while the Link Cable joins over the cable (%d)\n", CABLE_ADDR,
+		        spawn_capture(argv, NULL, 0, 3));
+	}
+}
 
 static void dhcpd_again(void)
 {
@@ -1732,6 +1785,7 @@ static void *net_run(void *arg)
 		what = net_asked;
 		net_asked = 0;
 		pthread_mutex_unlock(&net_mx);
+		if (what & NET_DROP) cable_addr_drop();
 		if (what & NET_UP) cable_netdev_up();
 		if (what & NET_DHCPD) dhcpd_again();
 		pthread_mutex_lock(&net_mx);
@@ -1752,6 +1806,7 @@ static void net_ask(unsigned what)
 	pthread_cond_signal(&net_cv);
 	pthread_mutex_unlock(&net_mx);
 	if (!net_thread) {                       /* no thread: here, as before */
+		if (what & NET_DROP) cable_addr_drop();
 		if (what & NET_UP) cable_netdev_up();
 		if (what & NET_DHCPD) dhcpd_again();
 	}
@@ -2032,6 +2087,21 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 		close(fd);
 	}
 	return true;
+}
+
+/* The Link Cable's joiner (usbpeer.h): usb0's 10.42.0.1 off, and kept off,
+ * while it joins; back after, where the gadget is bound (Developer Mode) */
+void plat_cable_join(bool on)
+{
+	pthread_mutex_lock(&net_mx);
+	net_joining = on;
+	pthread_mutex_unlock(&net_mx);
+	if (on) {
+		net_ask(NET_DROP);
+	} else if (plat_usb_link(-1)) {
+		fprintf(stderr, "usb: the Link Cable joins no more: usb0's address back\n");
+		net_ask(NET_UP);
+	}
 }
 
 /* The device on the port's bus is an iPhone (or an iPad): the bus's first

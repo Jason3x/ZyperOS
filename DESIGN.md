@@ -8906,34 +8906,69 @@ again and a new lease from the one it rejoins.
 
 **The cable.** *(My ask, 2026-11-22: two Pixel 2s on one USB-C cable, a
 closed link with no code and no adapters.)* The Pixel 2's one port has no
-Type-C controller; plastron's usbrole sets its role from the PHY's ID pin
-and asks the launcher before it ever gives power (11.36). So with no adapter
-in and another device on the port (a plug that wants power, the port a host
-already, or a port that powers this one with data: `cable_peer`), the page
-takes the cable (`link_medium_of`): the line under the tiles says "On the
-USB-C cable: no code. Join gives the other one power." **Host** binds the
-port's network gadget (NCM, `usblink_for_transfer`, as USB File Transfer
-does; S40usbgadget's 10.42.0.1 and its udhcpd), marks the plug answered
-(no Computer Connected after it), and waits as the Wi-Fi's host waits, with
-no code ("On the other one: Link Cable, then Join."). **Join** asks usbrole
-to make its port the host for the plug on it (the USB Accessory answer,
-`plat_usb_power_grant`; usbrole's rules never give power while power comes
-in, so two that both chose Join cannot both), meets the other's gadget as it
-meets a phone's network (cdc_ncm, `plat_phone_link`), takes 10.42.0.2, and
-says hello to 10.42.0.1: "Joining over the cable", "This one gives the other
-power while they are linked." From there the hello, the beat and the core's
-options are the Wi-Fi's, with 10.42.0.1 for the server's address. The
-joiner's port stays the host until the cable comes out: only usbrole writes
-the role. With no adapter to name it, a handheld on
-the cable is named by its own serial's last four hex digits (the device
-tree's serial-number, else the card's), so the host is never "Pixel 2 0000"
-(link_mac_or_serial, 2026-11-27). Desk mode joins a Pixel 2 that hosts on the
-cable with `ZYPEROS_DESK_LINK_CABLE=1` (the computer on its 10.42.0.x, as
-"Pixel 2 DE5C"): src/link.c's real joiner against a real host. What only two real Pixel 2s can say: whether each end's ID pin
-reads the other as a plug that wants power on a C-to-C cable; whether the
-PHY reports the joiner as a data port on the host end; that cdc_ncm binds
-the gadget; how much the host end draws to charge from the joiner (its
-battery); and the What did you plug in? question after the game.
+Type-C controller the system can talk to; plastron's usbrole sets its role
+from the PHY's ID pin and asks the launcher before it ever gives power
+(11.36). Its CC lines take a side by themselves at each plug: a Mac met
+them on either side across nine plugs (2026-11-10), so the port is a dual
+role one. Between two Pixel 2s that makes, at each plug, one of them the
+end that **gives** power (its ID pin says a plug wants power: usbrole's plug
+that may be asked about) and the other the end that waits for it, which
+sees nothing at all on its port (no power in, no pin) until it is fed, and
+then sees a computer's port (SDP). Which end is which is the plug's, never
+the player's choice, and only the end that gives power can join: Host
+there would wait for a Pixel 2 that never gets power to see it, and the
+other end has no cable to host on until then (a first report, 2026-11-28,
+two Pixel 2s and Game Boy Tennis: "no success"; the desk test passed
+because a Mac gives the power). So the page reads the end it is
+(`link_cable_side`): with no adapter in and a plug that wants power, the
+port a host already, or a port that powers this one with data, it takes the
+cable (`link_medium_of`). On the end that gives power the line under the
+tiles says "On the USB-C cable: no code. Join here first, then Host on the
+other.", and Host is refused (the deny sound, the line saying why); on the
+end that is fed, "On the USB-C cable: no code. Choose Host here.", and Join
+is refused. The end that waits for power shows Needs Wi-Fi on its row until
+the other joins. **Join** asks usbrole to make its port the host for the
+plug on it (the USB Accessory answer, `plat_usb_power_grant`; usbrole's
+rules never give power while power comes in, so two can never both), takes
+its own 10.42.0.1 off usb0 while it joins (`plat_cable_join`: a
+development image's Developer Mode binds the gadget at boot, and usb0 keeps
+its address after any File Transfer, so the joiner's hello to the other's
+10.42.0.1 would never leave it), meets the other's gadget as it meets a
+phone's network (cdc_ncm, `plat_phone_link`), takes 10.42.0.2, and says
+hello to 10.42.0.1 until the host answers, with no limit while its port
+gives power: "Joining over the cable", "This one gives the other power while
+they are linked.", "On the other one: Link Cable, then Host." The other
+player only starts once fed, and a Developer Mode gadget gives the address
+before Host is chosen, so the Wi-Fi's 30 and 10 seconds would fail a link
+that was on its way; the cable coming out ends the wait. **Host**, on the
+fed end, binds the port's network gadget (NCM, `usblink_for_transfer`, as
+USB File Transfer does; 10.42.0.1 and udhcpd come on usb0 after the bind,
+on the platform's network thread), marks the plug answered (no Computer
+Connected after it), and waits as the Wi-Fi's host waits, with no code ("On
+the other one: Link Cable, then Join."). Its beat's socket on 10.42.0.1 is
+tried again every quarter second for ten seconds: a release image that
+never bound the gadget since its start has no usb0 until the bind, and the
+socket made at once failed every first Host there. A failure on the cable
+says the order again for that end ("Choose Join here, then Host on the
+other Pixel 2." where it gives power, "Choose Join on the other Pixel 2,
+then Host here." where it is fed). From there the hello, the beat and the
+core's options are the Wi-Fi's, with 10.42.0.1 for the server's address.
+The joiner's port stays the host until the cable comes out: only usbrole
+writes the role. Each end says in the log which end it is, with usbrole's
+state at each change, and the joiner each step of the other's network
+(the interface, the address), for the first test on two Pixel 2s. With no
+adapter to name it, a handheld on the cable is named by its own serial's
+last four hex digits (the device tree's serial-number, else the card's), so
+the host is never "Pixel 2 0000" (link_mac_or_serial, 2026-11-27). Desk
+mode joins a Pixel 2 that hosts on the cable with
+`ZYPEROS_DESK_LINK_CABLE=1` (the computer on its 10.42.0.x, as "Pixel 2
+DE5C"): src/link.c's real joiner against a real host. What only two real
+Pixel 2s can say: that the end that waits for power reads nothing on its
+port and the one that gives reads a plug that wants power (the CC lines'
+own choice, as with the Mac); that the fed end's PHY reports the joiner as a
+data port; that cdc_ncm binds the gadget; how much the fed end draws to
+charge from the joiner (its battery); and the What did you plug in?
+question after the game.
 
 **The launchers' word.** A datagram each way on port 56399, beside
 Gambatte's 56400 (`ZLINK1`, then hello, welcome, busy, beat or bye, the
