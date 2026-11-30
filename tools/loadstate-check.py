@@ -276,8 +276,9 @@ def run(desk, tmp, device):
               f'{device}: a fast start runs')
         time.sleep(1.5)
         dl, ll = dlog_path2.read_text(errors='replace'), llog_path2.read_text(errors='replace')
-        check('picture shown' not in dl and 'written in' not in ll and
-              ('none made' in ll or 'nothing written' in ll),
+        # asked for and stopped at its RUNNING, or not asked at all (a load
+        # that ends before Diatom's thread wakes)
+        check('picture shown' not in dl and 'written in' not in ll,
               f'{device}: a start inside the hold shows nothing, and the launcher stops at its '
               f'RUNNING and writes nothing ({[l for l in ll.splitlines() if l.startswith("loading:")][:1]})')
     finally:

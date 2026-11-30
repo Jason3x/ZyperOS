@@ -9151,7 +9151,8 @@ a line for each stage). It takes the launcher 170 to 340 ms on a Pixel 2:
 asked at the hold, as in rc.7, the picture came 0.7 to 0.85 s after the
 start. A load that ends first stops the drawing at its RUNNING
 (`plat_resident_load_over`, asked between the drawing's steps and before the
-file is written): nothing is written for it, and nothing shown. Past the
+file is written): nothing is written for it, and nothing shown. One that
+ends before Diatom's thread has woken is not asked for at all. Past the
 hold Diatom shows the file from a thread of its own while its frame loop is
 in the load, at 30 frames a second: the picture coming in, then its moving
 parts.

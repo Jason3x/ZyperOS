@@ -92,6 +92,23 @@ class Diatom:
             self.buf += d
         return out
 
+    def lines_any(self, kinds, timeout):
+        """Lines until one starts with any of `kinds`"""
+        out, end = [], time.time() + timeout
+        self.s.settimeout(0.01)
+        while time.time() < end:
+            while b"\n" in self.buf:
+                l, self.buf = self.buf.split(b"\n", 1)
+                out.append((time.monotonic(), l.decode().strip()))
+                if out[-1][1].startswith(kinds): return out
+            try:
+                d = self.s.recv(65536)
+            except socket.timeout:
+                continue
+            if not d: break
+            self.buf += d
+        return out
+
     def pixel(self, x=W // 2, y=H // 2):
         """The desk frame's pixel and its frame count"""
         with open(self.fb, "rb") as f:
@@ -160,8 +177,8 @@ check("Diatom says the picture came and what it cost",
 def start_ms(d, extra):
     t0 = time.monotonic()
     d.send(RUN + extra)
-    got = d.lines("LOADING" if extra else "RUNNING", 10)
-    if extra:
+    got = d.lines_any(("LOADING", "RUNNING") if extra else ("RUNNING",), 10)
+    if extra and got and got[-1][1].startswith("LOADING"):
         # as the launcher may: the picture written, and the load goes on
         asked = [l for _, l in got if l.startswith("LOADING")]
         if asked:
@@ -174,23 +191,28 @@ def start_ms(d, extra):
             w.join()
     t1 = [t for t, l in got if l.startswith("RUNNING")]
     d.send("STOP")
-    d.lines("EXIT", 10)
+    # and what came after RUNNING, to the game's end
+    got += d.lines("EXIT", 10)
     return (t1[0] - t0) * 1000 if t1 else None, got
 
 d = Diatom("fast")
 start_ms(d, "")                      # the core opened once, for both
 with_pic, without = [], []
 before_running = True
+asked_n = 0
 for i in range(20):
     f0 = d.pixel()[1] if os.path.exists(d.fb) else 0
     ms, got = start_ms(d, LOAD)
     with_pic.append(ms)
     kinds = [l.split("\t")[0] for _, l in got]
-    before_running &= "LOADING" in kinds and kinds.index("LOADING") < kinds.index("RUNNING")
+    before_running &= "LOADING" not in kinds[kinds.index("RUNNING") + 1:] if "RUNNING" in kinds else False
+    asked_n += "LOADING" in kinds
     ms, got = start_ms(d, "")
     without.append(ms)
 log = d.close()
-check("a load inside the hold is asked for, LOADING before RUNNING each time", before_running)
+print(f"         a load inside the hold asked for its picture in {asked_n} of 20 starts (one that "
+      "ends before Diatom's thread wakes is not)")
+check("a load inside the hold: LOADING, when it is sent, before RUNNING, never after", before_running)
 check("...and shows nothing", "picture shown" not in log, [l for l in log.splitlines() if "loading" in l][:3])
 mw, mo = statistics.median(with_pic), statistics.median(without)
 print(f"         RUN to RUNNING, median of 20: {mw:.2f} ms with a picture named, "
