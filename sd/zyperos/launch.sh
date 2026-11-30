@@ -742,13 +742,52 @@ device_radios &
 # A Mac or PC leaves its own files on the card: ._ files, .DS_Store,
 # Thumbs.db and desktop.ini anywhere, and the folders macOS writes at the top
 # of any card it mounts, .Trashes included (Eric's choice, 2026-09-30: on a
-# handheld "deleted" means gone). Swept after the launcher is up, so it costs
-# the boot nothing.
+# handheld "deleted" means gone), and the one Windows writes, System Volume
+# Information. Swept after the launcher is up, so it costs the boot nothing,
+# and only when a computer can have had the card since the last sweep: a walk
+# of a whole card takes minutes on a big one (more than 6.5 min on a 128 GB
+# Pixel 2 card with 10k games, 2026-11-29), and the launcher, reading covers
+# and shelves from the same card, was slow all that time.
+#
+# A computer can have had it when
+#   - the card has no SWEPT, the mark the last sweep left: a card ZyperOS
+#     Installer just wrote, the first start of this script on a card, or
+#     Flash Drive since (Computer Connected > USB Drive, below, takes the
+#     mark away before the card is the computer's);
+#   - a computer's own folder is at its top. macOS writes .fseventsd on any
+#     FAT card it mounts (installer/src-tauri/src/device.rs found one on
+#     PX2BOOT, 2026-11-05) and Windows writes System Volume Information; the
+#     sweep takes them away, so one that is there again is a new visit.
+# Not the clock: a handheld's and a computer's can differ by years, and a
+# folder's time on FAT says little. File Transfer is a web page over the
+# cable or Wi-Fi: it writes the files sent and nothing else.
+#
+# The walk is at the lowest CPU priority (nice; the image has no ionice), the
+# files go in batches, and it skips what a computer never writes into but
+# ZyperOS fills by the thousand: .userdata (settings, logs, Diatom's states,
+# the library) and each system's .cheevos (achievement sets and badges).
+# Everything else is walked, Roms/ and each .media/ in it, Saves/, Bios/,
+# ZyperOS/: that is where Finder leaves its ._ files.
+SWEPT=$SHARED_USERDATA_PATH/swept
+card_sweep() {
+	local why='' d t0
+	[ -f "$SWEPT" ] || why="no mark"
+	for d in .fseventsd .Spotlight-V100 .Trashes .TemporaryItems "System Volume Information"; do
+		[ -e "$SDCARD/$d" ] && why="$d"
+	done
+	[ -n "$why" ] || return 0
+	now_s; t0=$NOW
+	rm -rf "$SDCARD/.Trashes" "$SDCARD/.Spotlight-V100" "$SDCARD/.fseventsd" \
+	       "$SDCARD/.TemporaryItems" "$SDCARD/System Volume Information"
+	nice -n 19 find "$SDCARD" -type d \( -path "$SDCARD/.userdata" -o -name .cheevos \) -prune \
+	     -o \( -name '._*' -o -name '.DS_Store' -o -name 'Thumbs.db' -o -name 'desktop.ini' \) \
+	     -type f -exec rm -f {} +
+	: > "$SWEPT"
+	now_s
+	echo "launch: swept the card for a computer's files ($why), $((NOW - t0)) s" >> "$LOG"
+}
 ( sleep 8
-  rm -rf /mnt/SDCARD/.Trashes /mnt/SDCARD/.Spotlight-V100 /mnt/SDCARD/.fseventsd \
-         /mnt/SDCARD/.TemporaryItems
-  find /mnt/SDCARD \( -name '._*' -o -name '.DS_Store' -o -name 'Thumbs.db' \
-       -o -name 'desktop.ini' \) -type f -exec rm -f {} \;
+  card_sweep
 ) > /dev/null 2>&1 &
 
 # Five fast failures in a row: something ZyperOS reads at its start is broken,
@@ -796,6 +835,8 @@ while : ; do
 	# included, hence the exec, from /, with nothing open on the card.
 	if [ "$HAS_USBDRIVE" = 1 ] && [ -f /tmp/zyperos_usbdrive ] && [ -x /usr/sbin/usbdrive ]; then
 		rm -f /tmp/zyperos_usbdrive
+		# The computer can write anything now: the start after sweeps
+		rm -f "$SWEPT"
 		kill $(jobs -p) 2> /dev/null
 		cd /
 		exec /usr/sbin/usbdrive /tmp/zyperos_usbdrive.d "$ZYPEROS_DIR/launch.sh" \
