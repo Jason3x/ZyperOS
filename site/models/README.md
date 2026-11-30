@@ -138,8 +138,9 @@ The photos are reference only: nothing is traced from them, and no maker's
 mark is on the model. It is a visual reconstruction, not CAD: every number
 the script marks GUESS was not measured, and a caliper's number replaces it.
 It is the white R36S of the maker's product photos: a white shell, glossy
-black keys and d-pad, A B X Y's letters in their four colours, the sticks'
-black caps in light grey rings, the seam under the glass, the grille's dot
+black keys and d-pad, A B X Y's letters in their four colours, the sticks
+as Nintendo Switch-style sticks in light grey rings (a black collar, the
+cap with a raised rim and a dished top, as the Smart Pro's), the seam under the glass, the grille's dot
 and the microphone's hole, one volume rocker, the ribs down the sides' lower
 part, the panel and the ribbed grip on the back, and the shoulders as black
 paddles angled out past it. The site shows it as a test handheld
@@ -171,7 +172,12 @@ grips are not measured, so they are not drawn. Its screen is 113.3 x 63.7 mm,
 16:9; its `Screen` mesh's UVs fill it, and `site/pixel2.js` draws a picture of
 any shape into it whole. It is the grey Smart Pro (`#8f9296`, by eye: no
 photo was sampled yet): the shell grey, the keys and caps charcoal, the
-sticks' light rings frosted white. The site shows it as a test handheld.
+sticks' light rings frosted white. The shoulders' heights and depths and
+the sticks' shape are measured on TrimUI's six-view product image (the white
+Smart Pro, 5.54 px a millimetre): L and R 1 mm proud down the corner, L2
+and R2 no taller but triggers reaching behind the back, and Switch-style
+sticks, a cap 11.6 across with a raised rim and a dished top on a collar.
+The site shows it as a test handheld.
 
 ```sh
 blender --background --python-exit-code 1 --python tools/build-smartpro-model.py -- --render

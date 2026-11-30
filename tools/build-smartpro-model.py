@@ -224,17 +224,37 @@ for name,x,z in [('MENU',-67.6,-28.1),('SELECT',66.9,-28.2),('START',76.5,-28.2)
     cylinder(name+' socket',3.3+.38,.3,(x,FRONT+1.4,z),black,bevel=.1)
     cylinder(name+' key',3.3,2.2,(x,FRONT+.15,z),plastic,bevel=.35)
 
-# The sticks at (-73.0, -12.2) and (72.9, -12.2): a frosted light ring 19.2
-# across, the well in it 16.0 across, a cap 9.6 across standing out of it
+# The sticks at (-73.0, -12.2) and (72.9, -12.2), Switch-style as TrimUI's
+# six-view shows them: a frosted light ring 19.2 across, a low collar
+# filling the well in it, and on its shaft a cap 11.6 across with a raised
+# rim and a dished top, its rim 2.5 out of the face
+def switch_stick(name,x,z,well_r,cap_r,out,cap_mat,collar_mat):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,radius=1,location=(x,FRONT+.2,z))
+    collar=bpy.context.object; collar.name=name+' stick collar'
+    collar.scale=(well_r,out*.4,well_r)
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    for poly in collar.data.polygons: poly.use_smooth=True
+    collar.data.materials.append(collar_mat); objects.append(collar); collar.select_set(False)
+    cylinder(name+' stick shaft',cap_r*.4,out,(x,FRONT-out/2,z),black,bevel=0)
+    cap=cylinder(name+' stick cap',cap_r,1.4,(x,FRONT-out+.7,z),cap_mat,bevel=.45)
+    # The dish: a sphere's cap 0.5 deep, 9 across
+    dish_r,deep=cap_r-1.3,.5
+    big=dish_r**2/(2*deep)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=32,radius=big,location=(x,FRONT-out-big+deep,z))
+    cutter=bpy.context.object; objects.append(cutter); cutter.select_set(False)
+    cut(cap,cutter)
+    bpy.ops.mesh.primitive_torus_add(major_radius=cap_r-.5,minor_radius=.45,major_segments=64,minor_segments=12,
+                                     location=(x,FRONT-out,z),rotation=(math.pi/2,0,0))
+    rim=bpy.context.object; rim.name=name+' cap rim'
+    for poly in rim.data.polygons: poly.use_smooth=True
+    rim.data.materials.append(cap_mat); objects.append(rim); rim.select_set(False)
 for name,x in [('Left',-73.0),('Right',72.9)]:
     z=-12.2
     cut(body,cylinder(name+' stick well cutter',9.6+.1,4,(x,FRONT,z),None,bevel=0))
     ring=cylinder(name+' light ring',9.6,.8,(x,FRONT+.35,z),lightring,bevel=.15)
-    cut(ring,cylinder(name+' ring hole',8.0,2,(x,FRONT,z),None,bevel=0))
-    cylinder(name+' stick well',8.0,.3,(x,FRONT+1.6,z),black,bevel=.1)
-    cylinder(name+' stick shaft',2.6,4,(x,FRONT-.4,z),black,bevel=0)
-    cylinder(name+' stick cap',4.8,1.6,(x,FRONT-3.0,z),rubber,bevel=.5)
-    cylinder(name+' cap rim',4.95,.6,(x,FRONT-2.2,z),rubber,bevel=.25)
+    cut(ring,cylinder(name+' ring hole',7.2,2,(x,FRONT,z),None,bevel=0))
+    cylinder(name+' stick well',7.2,.3,(x,FRONT+1.6,z),black,bevel=.1)
+    switch_stick(name,x,z,7.0,5.8,2.5,rubber,shell)
 
 # The speaker grilles: two rows of six holes, 7.2 wide, about (-56.2, -35.8)
 # and (56.4, -35.8); the light between them, a small frosted dot
@@ -250,7 +270,11 @@ cylinder('Light',.8,.6,(0,FRONT+.4,-35.8),lightring,bevel=.1)
 
 # The top edge's keys, as bands across its depth that follow the ends'
 # curve: L and R toward the front, L2 and R2 behind them, POWER and the
-# volume keys in the middle. Each stands out of the edge to its top.
+# volume keys in the middle. Each stands out of the edge to its top. The
+# shoulders as TrimUI's six-view product image shows them (measured on it at
+# 5.54 px a millimetre): L and R from x 66 down the corner to z 27, 1.0
+# proud; L2 and R2 no taller, but triggers that reach 2.8 behind the back
+# and hang 4.5 down it.
 def top_point(s):
     """The top half of the outline by its length from the left end (x -94,
     z 13): a point and its outward normal"""
@@ -261,13 +285,13 @@ def top_point(s):
     a=math.pi/2-(s-arc-flat)/R
     return (W/2-R+R*math.cos(a),TOP-R+R*math.sin(a)),(math.cos(a),math.sin(a))
 LENGTH=2*R*math.pi/2+W-2*R
-def top_key(name,x0,x1,y0,y1,height,mat,step=.4):
+def top_key(name,x0,x1,y0,y1,height,mat,inner=.6):
     samples=[top_point(i*LENGTH/2000) for i in range(2001)]
     path=[(p,n) for p,n in samples if x0<=p[0]<=x1 and p[1]>=TOP-R]
     rows=[]
     for (px,pz),(nx,nz) in path:
-        inner=(px-nx*.6,pz-nz*.6); outer=(px+nx*height,pz+nz*height)
-        rows.append([(inner[0],y0,inner[1]),(outer[0],y0,outer[1]),(outer[0],y1,outer[1]),(inner[0],y1,inner[1])])
+        low=(px-nx*inner,pz-nz*inner); outer=(px+nx*height,pz+nz*height)
+        rows.append([(low[0],y0,low[1]),(outer[0],y0,outer[1]),(outer[0],y1,outer[1]),(low[0],y1,low[1])])
     verts=[v for row in rows for v in row]
     faces=[(0,1,2,3),tuple(reversed(range(len(verts)-4,len(verts))))]
     for i in range(len(rows)-1):
@@ -281,9 +305,12 @@ def top_key(name,x0,x1,y0,y1,height,mat,step=.4):
     mod.limit_method='ANGLE'; mod.angle_limit=math.radians(30)
     bpy.ops.object.modifier_apply(modifier=mod.name); ob.select_set(False)
     return ob
+def span(side,inner,outer):
+    return (-outer,-inner) if side<0 else (inner,outer)
 for side in (-1,1):
-    top_key(('L1','R1')[side>0],side*76.3-13.6,side*76.3+13.6,-5.4,.1,1.0,plastic)
-    top_key(('L2','R2')[side>0],side*74.7-11.2,side*74.7+11.2,2.7,BACK-.4,3.0,plastic)
+    top_key(('L1','R1')[side>0],*span(side,66.0,90.0),-5.0,.6,1.0,plastic)
+    top_key(('L2','R2')[side>0],*span(side,66.0,88.0),2.2,BACK,1.0,plastic)
+    top_key(('L2','R2')[side>0]+' trigger',*span(side,66.0,88.0),BACK-.2,BACK+2.8,1.0,plastic,inner=4.5)
 top_key('POWER',-35.4-5.0,-35.4+5.0,-3.8,1.0,.8,plastic)
 top_key('VOL-',25.2-5.6,25.2+5.6,-3.8,1.0,.8,plastic)
 top_key('VOL+',36.5-5.6,36.5+5.6,-3.8,1.0,.8,plastic)
