@@ -3729,7 +3729,9 @@ lithium battery ages slower when it is not kept full.
 **Off**, the default on every card, a full charge as before; **80%**,
 **85%**, **90%**. Left and right step it round, A opens its list (11.3), heard as a
 ring, as Side Lights is. Only where the charger can stop short: plastron's
-rk817 driver on the GKD Pixel 2 (`charge_control_end_threshold`), which at
+rk817 driver on the GKD Pixel 2 (`charge_control_end_threshold`), and its
+AXP2202 driver on the TrimUI Brick (kernel patch 0047, 1.1.1: the USB input
+held to 100 mA the same way, the same band), which at
 the limit lets the cable give only 80 mA, less than the handheld draws, so
 the battery takes no charge and slowly gives the rest, and 2 points under it
 (`charge_control_start_threshold`) charges again: the battery holds between
