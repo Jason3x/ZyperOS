@@ -2508,6 +2508,10 @@ bool diatom_port_capture(const char *path)
 	return ok;
 }
 
+/* A loading picture is on its way through cpu_present (diatom_port_loading):
+ * the page gets the picture alone, nothing painted over it */
+static bool g_plain;
+
 static void cpu_present(const void *src, int w, int h, size_t pitch,
                         diatom_pixfmt fmt, diatom_rect dst,
                         diatom_filter filter)
@@ -2601,6 +2605,7 @@ static void cpu_present(const void *src, int w, int h, size_t pitch,
 
 	if (g_pan_broken) {
 		blit(page_base(g_page_front), src, w, h, pitch, fmt, dst);
+		if (g_plain) return;
 		bar_page(page_base(g_page_front), g_page_front, dst);
 		{
 			bool dot = dot_visible();
@@ -2623,6 +2628,15 @@ static void cpu_present(const void *src, int w, int h, size_t pitch,
 	if (g_present_debug) t0 = diatom_port_now_us();
 
 	blit(page_base(page), src, w, h, pitch, fmt, dst);
+	/* A loading picture covers the page and is drawn alone: what was
+	 * painted on this page is under it now */
+	if (g_plain) {
+		g_ov_painted[page] = (diatom_rect){ 0, 0, 0, 0 };
+		g_bar_painted[page] = (diatom_rect){ 0, 0, 0, 0 };
+		g_dot_painted[page] = false;
+		g_hudc_painted[page] = (diatom_rect){ 0, 0, 0, 0 };
+		goto publish;
+	}
 	/* On-Screen Stats first, so the bar, the disc and a notice go over it */
 	hud_cpu_update();
 	hud_page(page_base(page), page, dst);
@@ -2643,6 +2657,7 @@ static void cpu_present(const void *src, int w, int h, size_t pitch,
 	}
 	overlay_page(page_base(page), page, dst);
 
+publish:
 	pthread_mutex_lock(&g_flip_mx);
 	g_presented = true;
 	g_page_pending = page;
@@ -2697,6 +2712,42 @@ void diatom_port_present(const void *src, int w, int h, size_t pitch,
 	}
 	if (gpu) gl_present(src, w, h, pitch, fmt, dst, filter);
 	else     cpu_present(src, w, h, pitch, fmt, dst, filter);
+}
+
+/* What the panel shows (diatom_port.h): the page fb0 is panned to now, the
+ * launcher's last frame before a game's first, read once. Framebuffer memory
+ * is slow to read (bar_page says why it is never read per frame); once for
+ * a load that is already past its hold is a few ms the load shares. */
+bool diatom_port_shown(void *xrgb, int w, int h)
+{
+	struct fb_var_screeninfo v;
+	uint32_t *out = xrgb;
+	int y;
+
+	if (g_fb_fd < 0 || !g_fb || !xrgb || w != (int)g_vinfo.xres || h != (int)g_vinfo.yres ||
+	    g_vinfo.bits_per_pixel != 32)
+		return false;
+	if (ioctl(g_fb_fd, FBIOGET_VSCREENINFO, &v) != 0) return false;
+	if ((size_t)(v.yoffset + (unsigned)h) * g_finfo.line_length > g_fb_size ||
+	    (size_t)(v.xoffset + (unsigned)w) * 4 > g_finfo.line_length)
+		return false;
+	for (y = 0; y < h; y++)
+		memcpy(out + (size_t)y * (size_t)w,
+		       g_fb + (size_t)(v.yoffset + (unsigned)y) * g_finfo.line_length + (size_t)v.xoffset * 4,
+		       (size_t)w * 4);
+	return true;
+}
+
+/* A loading picture (diatom_port.h): the whole page by the CPU path, 1:1, with
+ * nothing painted over it. From the host's loading thread while the frame
+ * loop presents nothing, so the present path is this thread's alone. */
+void diatom_port_loading(const void *xrgb, int w, int h)
+{
+	diatom_rect all = { 0, 0, w, h };
+
+	g_plain = true;
+	diatom_port_present(xrgb, w, h, (size_t)w * 4, DIATOM_PIX_XRGB8888, all, DIATOM_FILTER_NEAREST);
+	g_plain = false;
 }
 
 size_t diatom_port_audio_write(const int16_t *frames, size_t n)

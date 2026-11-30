@@ -412,6 +412,11 @@ void plat_present(void)
 /* The window, or screen_tex on a panel of another size, or bend_tex */
 void plat_draw_to_screen(void) { SDL_SetRenderTarget(ren, screen_target()); }
 
+/* The texture the window's frame is kept in where there is one: the desk's
+ * screen, screen_tex on a panel of another size (the curve's frame is
+ * drawn onto it). The Brick's own panel is drawn straight into: NULL */
+SDL_Texture *plat_shown(void) { return window_target(); }
+
 /* The Brick's screen is its panel: the picture goes straight into the frame,
  * and what is drawn after it lands on top of it. On a panel of another size
  * the picture waits for the present (show_scaled), at the panel's own

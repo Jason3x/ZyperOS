@@ -483,6 +483,20 @@ its own says why beside it.
 | **page-line-gap** | 48 | between the line's marks and words |
 | **page-line-gap-tight** | 24 | ...where they are wider than the page |
 | **foot-y** | 720 | every screen's keys: the last row's middle, 32 from the screen's foot to the glyph's (one foot since 1.0.6; pages had 704, Cover and Video 724) |
+| **load-box-w** | 384 | a start's cover: the shelf's focused box it is fitted into |
+| **load-box-h** | 328 | ...its height |
+| **load-cover-y** | 376 | ...the box's middle, the shelf's, before the zoom's rise |
+| **load-rise** | 56 | ...the zoom's rise, as the cover grows to 1.25 |
+| **load-name-mid** | 592 | the game's name: its capitals' middle (the lab's line, its top at 560, 64 high) |
+| **load-line-w** | 896 | the name's and the line's widest, 64 in from either side |
+| **load-bar-w** | 420 | the bar's line under the name, centered |
+| **load-bar-y** | 648 | ...its top |
+| **load-bar-h** | 8 | ...its height, and twice its ends' radius |
+| **load-words-mid** | 690 | the line under the bar: its capitals' middle (its top at 668, 44 high) |
+| **load-zyper-w** | 192 | a resume's Zyper, his loading loop's frame: 120 x 116 pixels on the Pixel 2 |
+| **load-zyper-h** | 186 | ...its height |
+| **load-zyper-y** | 250 | ...its top, centered across |
+| **load-resume-mid** | 492 | a resume's line under him: its capitals' middle (its top at 470, 44 high) |
 | **video-band-top** | 524 | the Video view's band of covers and keys: its top while it is up |
 | **video-step** | 108 | its covers a step apart |
 | **video-cover-w** | 90 | a cover's box in the band |
@@ -728,6 +742,8 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **sheen** | 480 | turn | one light crossing a game's card with no art, once, as the cover row stops on it |
 | **sweep** | 1200 | turn | a bar whose end is not known (the card's check at the start with no estimate): a quarter of it in accent-ink crossing the track, then back |
 | **sharpen** | 200 | fade | a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it |
+| **hold-load** | 500 | - | a game's start or resume still loading this long after it was asked for, before its loading picture comes (DESIGN.md 11.73): a start or a resume that is done by then never shows it |
+| **load-in** | 200 | fade | ...and the loading picture coming in over what the panel showed |
 | **hold-low-battery** | 6000 | - | the low-battery start screen before the handheld powers off |
 | **hold-heat** | 4000 | - | "Getting hot", on the home and over a game |
 | **hold-charge-lit** | 10000 | - | the charging screen lit after the last button, before it goes dark |
@@ -9068,3 +9084,102 @@ Boy shelf on Gambatte).
 the host always makes its own network, as the plan has it. The Brick is not
 offered the row (its radio's access point is untried). PSP ad hoc, the
 plan's second step, is its own work.
+
+### 11.73 Loading a game
+
+*(My words, 2026-11-30: "we need to add a loading state in our menu for any
+time we start/resume a game". My picks in the loading lab the same day:
+after 500 ms; the cover zooms in; animated, drawn by Diatom; the paused
+frame dimmed; what is happening.)*
+
+Every Diatom game, from the shelf and from the in-game menu. A port's loading
+screen (11.11) stays as it is.
+
+**Before.** A start kept the shelf's last frame frozen on the panel until the
+game's first frame; Continue, Load and Reset showed black, then the game.
+Measured on a Pixel 2 (rc.6): a Game Boy start 80 to 180 ms, the first game
+after a boot about 520 ms; a PSP start with its resume state 160 to 210 ms to
+its first frame and 350 to 490 ms until the state is back; a Dreamcast's
+first start about 1.0 s; a Nintendo 64 game's 61 MB zip 3.5 to 4.2 s (about
+2 s unzipping and 1.2 s in `retro_load_game`), the shelf frozen for about
+3.4 s of it, which looks hung. The black of a resume was the launcher's own:
+it presented black twice before RESUME, to clean the pages around the game's
+picture, and that black stayed until the game's next frame.
+
+**When.** Nothing changes for a start or a resume that is done within
+**hold-load** (500 ms): no frame, no wait, no work on either side but a
+sleeping thread woken. Every measured fast case stays as it was; the
+Dreamcast's first start and the zips get it. One that is still loading then
+gets its loading picture, coming in over **load-in** (200 ms, a fade) from
+what the panel showed. It goes when the load ends, at Diatom's RUNNING, and
+the game's first frame replaces it.
+
+**Who draws it.** Diatom presents through its port and the launcher through
+GL, and the two never present at the same time: after RUN the display is
+Diatom's. So at the hold Diatom asks for the picture (`LOADING path= w= h=
+seq= stage=`), the launcher draws it off the panel at the panel's size and
+writes it (`diatom/src/loadpic.h`'s file: the picture, what the panel showed,
+the bar's line and color, a sprite's frames, a line for each stage), and
+Diatom shows it from a thread of its own while its frame loop is in the
+load, at 30 frames a second: the picture coming in, then its moving parts.
+The launcher has its last frame in a texture on the Pixel 2 and the host
+(`plat_shown`); on the Brick, which draws straight into its framebuffer,
+Diatom reads the panel back instead (`diatom_port_shown`). Each port draws
+the frames as they come, alone: no Border, notice, level bar, disc or
+On-Screen Stats over them (`diatom_port_loading`).
+
+**A start.** The lab's zoom option at its end: the zoom itself would cost
+every start that shows it the **launch** token's 190 ms before RUN, and a
+picture that comes after a wait can only be Diatom's, so the cover stands
+where the zoom ends. The cover in the shelf's 384 x 328 box at (512, 376),
+zoomed to 1.25 and risen 56, with the **focus** lift; behind it the port
+loading screen's backdrop, the cover blurred to fill the screen under the
+theme's **ground** from 70% at the top to 90% at the foot, raised as far as
+the words need for 4.5:1 over this cover. The game's name in **title**
+**text**, one line centered, its line's top at 560 (64 high). The bar's line
+under it, 420 x 8 at 648 in **track**, centered, lit in **accent-ink**: from
+its left edge as far as a zip has unpacked (its bytes read, then inflated,
+are known), and otherwise a quarter of it crossing it and back on **sweep**,
+as the card's check with no estimate. Under the bar, one line in **meta**
+**text-soft**, centered, its line's top at 668, that follows the load:
+
+- "Unpacking the game." while a zip is unpacked, Diatom's or a core's own
+  (DSperate's, its first start of a game)
+- "Loading the game." while the core loads it
+- "Restoring where you were." while its resume state is put back (a core
+  that draws with the GPU puts it back after its first frames, so its start
+  ends before)
+
+**A resume.** Continue, Load and Reset from the in-game menu (and Reset
+Game's question, the lock, the Link Cable's page): the launcher's last frame
+before RESUME is the paused game, where Diatom draws it, black around it,
+never black all over. What the choice does to the game (a state saved, the
+undo state and the one chosen loaded, a reset) is said after `RESUMING`,
+which hands the display over, and before RESUME, so it is the resume's load.
+Past the hold, the paused frame dims under the in-game menu's
+**scrim.game**, with Zyper's loading loop (res/loading, 12 frames at 12
+fps, 192 x 186 at 416, 250, centered) and one line in **meta**, its line's
+top at 470, in Salt & Pepper's **text** as everything over a paused game:
+"Resuming.", "Loading the save state." or "Starting again.".
+
+**Cost.** Measured on the host (an M-series Mac, Diatom's desktop port, its
+stub core): RUN to RUNNING for a load inside the hold, 20 runs each, the
+median 0.61 ms with the picture named and 0.74 ms without (no cost: the
+thread sleeps through the hold and is not waited for at the end); the
+picture drawn and written by the launcher 12 to 19 ms after it was asked
+for, so it comes 34 to 42 ms after the hold; Diatom's thread 0.10 to 0.16
+ms of CPU a frame at 640 x 480 and 0.24 to 0.26 ms at 1024 x 768. On a
+handheld these are to be measured. A start whose load ends as it asks is
+not drawn (the launcher sees RUNNING behind LOADING); one that ends while
+the launcher draws shows nothing (Diatom stops at its end).
+
+Host shots: `loadstate-start-unpack`, `loadstate-start-load` and
+`loadstate-start-restore` (`--loadstate start --loadstate-stage STAGE`, the
+bar at `--loadstate-fill` or sweeping at `--shot-at`), and
+`loadstate-resume-continue`, `-load` and `-reset` (`--loadstate KIND`),
+each failing where a line is short of its contrast. Diatom's
+`check-loadpic` holds the file and its frames, and `check-loading` the
+request, the frames, a resume's, and that a fast start is no slower;
+`check-loadstate` the launcher and Diatom together in desk mode, as the
+Pixel 2 and the Brick: a 2 s start, a 1.5 s Reset, and a fast start that
+asks for nothing.

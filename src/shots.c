@@ -51,6 +51,7 @@
 #include "link_screen.h"
 #include "pminstall.h"
 #include "portload.h"
+#include "loadstate.h"
 #include "powerscreens.h"
 #include "rabadge.h"
 #include "remapstore.h"
@@ -3017,6 +3018,51 @@ void shot_portload_take(app *a)
 	SDL_FreeSurface(out);
 	fprintf(stderr, "wrote %s  [portload] %s\n", shot_path,
 	        a->view[a->sys_cursor].list.items[gi].title);
+}
+
+/* --loadstate start|continue|load|reset: a game's loading picture as Diatom
+ * shows it once it has come in (DESIGN.md 11.73, src/loadstate.h). A
+ * start's, for the game under the cursor, with --loadstate-stage's words
+ * (unpack, load, restore; load without it) and its bar filled to
+ * --loadstate-fill (0 to 1), or sweeping at --shot-at's time without it; a
+ * resume's over --backdrop's picture or a made-up frame, Zyper at
+ * --shot-at's frame. The shot fails (exit 3) when a line is short of its
+ * contrast, or the resume's Zyper is not found. */
+const char *shot_loadstate, *shot_loadstate_stage;
+float shot_loadstate_fill = -1.0f;
+
+void shot_loadstate_take(app *a)
+{
+	unsigned at = shot_at > 0 ? (unsigned)shot_at : 0;
+	SDL_Surface *out;
+	bool held;
+
+	if (!strcmp(shot_loadstate, "start")) {
+		if (a->view[a->sys_cursor].list.count <= 0) {
+			fprintf(stderr, "--loadstate: no game under the cursor\n");
+			shot_failed = 1;
+			return;
+		}
+		held = loadstate_draw_start(a, shot_loadstate_stage, shot_loadstate_fill, at);
+	} else {
+		loadstate_resume_kind kind = !strcmp(shot_loadstate, "load") ? LOADSTATE_LOAD
+		                           : !strcmp(shot_loadstate, "reset") ? LOADSTATE_RESET
+		                           : LOADSTATE_CONTINUE;
+		SDL_Texture *bg = shot_backdrop ? IMG_LoadTexture(a->r, shot_backdrop)
+		                                : fake_frame(a->r, 4.0f / 3);
+
+		held = loadstate_draw_resume(a, kind, bg, at);
+		if (bg) SDL_DestroyTexture(bg);
+	}
+	if (!held) shot_failed = 1;
+	out = SDL_CreateRGBSurfaceWithFormat(0, ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H, 32,
+	                                     SDL_PIXELFORMAT_RGBA32);
+	if (!out) return;
+	SDL_RenderReadPixels(a->r, NULL, SDL_PIXELFORMAT_RGBA32, out->pixels, out->pitch);
+	plat_present();
+	IMG_SavePNG(out, shot_path);
+	SDL_FreeSurface(out);
+	fprintf(stderr, "wrote %s  [loadstate] %s\n", shot_path, shot_loadstate);
 }
 
 /* --tour's frame, at a clock fixed for the shot, so the same arguments draw

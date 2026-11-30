@@ -494,6 +494,9 @@ void plat_present(void)
 
 void plat_draw_to_screen(void) { SDL_SetRenderTarget(ren, screen_tex); }
 
+/* Every frame is drawn in screen_tex and then shown from it */
+SDL_Texture *plat_shown(void) { return screen_tex; }
+
 /* The picture as plat_save_screen writes it, drawn in a texture of the
  * panel's size and read back from there: the panel itself is not touched,
  * so pages made only to be saved (Flash Drive's, which usbdrive shows

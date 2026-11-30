@@ -1826,6 +1826,14 @@ void diatom_port_shutdown(void)
 	if (g_drm_fd >= 0)   close(g_drm_fd);
 }
 
+/* The panel is behind KMS, its frame the launcher's GPU's: not read back
+ * here. The launcher hands its last frame over itself (its screen texture) */
+bool diatom_port_shown(void *xrgb, int w, int h)
+{
+	(void)xrgb; (void)w; (void)h;
+	return false;
+}
+
 bool diatom_port_should_quit(void) { return false; }
 
 bool diatom_port_capture(const char *path)

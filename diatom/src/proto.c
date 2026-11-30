@@ -182,6 +182,7 @@ static void parse_line(char *line, diatom_msg *out)
 	else if (!strcmp(field, "PAUSE"))   out->kind = DIATOM_MSG_PAUSE;
 	else if (!strcmp(field, "SETIDLE")) out->kind = DIATOM_MSG_SETIDLE;
 	else if (!strcmp(field, "RESUME"))  out->kind = DIATOM_MSG_RESUME;
+	else if (!strcmp(field, "RESUMING")) out->kind = DIATOM_MSG_RESUMING;
 	else if (!strcmp(field, "RESET"))   out->kind = DIATOM_MSG_RESET;
 	else if (!strcmp(field, "SAVE"))    out->kind = DIATOM_MSG_SAVE;
 	else if (!strcmp(field, "LOAD"))    out->kind = DIATOM_MSG_LOAD;
@@ -283,6 +284,13 @@ static void parse_line(char *line, diatom_msg *out)
 		 * can outrun a line (cheats.h) */
 		else if (!strcmp(field, "cheats"))
 			snprintf(out->cheats, sizeof out->cheats, "%s", v);
+		/* RUN's and RESUMING's loading picture (loading.h): where the
+		 * launcher writes it when asked, how long the load may take before
+		 * it is asked for, and how long it takes to come in */
+		else if (!strcmp(field, "loading"))
+			snprintf(out->loading, sizeof out->loading, "%s", v);
+		else if (!strcmp(field, "loadhold")) out->load_hold = (int)strtol(v, NULL, 10);
+		else if (!strcmp(field, "loadin"))   out->load_in = (int)strtol(v, NULL, 10);
 		else if (!strcmp(field, "console")) out->console = (int)strtol(v, NULL, 10);
 		else if (!strcmp(field, "screens")) out->screens = (int)strtol(v, NULL, 10);
 		else if (!strcmp(field, "frameskip"))

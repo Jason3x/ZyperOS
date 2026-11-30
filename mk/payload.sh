@@ -112,6 +112,11 @@ for v in "$ROOT"/res/sounds/*/; do
 	mkdir -p "$P/res/sounds/$v"
 	cp "$ROOT/res/sounds/$v/"*.wav "$P/res/sounds/$v/"
 done
+# Zyper's loading loop over a paused game while a resume loads (src/loadstate.h,
+# DESIGN.md 11.73): Salt & Pepper's frames, which everything over a paused
+# game is drawn in, whatever the theme. plastron's splash has its own.
+mkdir -p "$P/res/loading"
+cp "$ROOT/res/loading/"zyper-*.png "$P/res/loading/"
 # Menu music for a card with none of its own in Menu Music (src/bgm.h): ZyperOS's few
 # free tracks, credited in THIRD-PARTY-LICENSES.md, which goes to Licenses/
 # below. The OGGs only, so a .DS_Store left in the folder does not ship;

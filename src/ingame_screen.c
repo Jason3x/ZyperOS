@@ -51,6 +51,8 @@
 #include "ds/hover.h"
 #include "ds/preview.h"
 #include "levels.h"
+#include "loadstate.h"
+#include <stdarg.h>
 #include <unistd.h>
 
 /* ---------- launching ----------------------------------------------------- */
@@ -69,6 +71,38 @@
  * to a save, because it is the one row whose effect you judge by looking at the
  * game behind the menu. */
 /* gm_row, gm_ui and gm_rows: src/game_menu.h */
+
+/* What a choice in the menu does to the game before it goes on - a state
+ * saved or loaded, a reset - held until the menu has closed and the paused
+ * frame is the panel's last, and said after RESUMING (gm_resume): it is the
+ * resume's load, and a long one shows its loading picture (src/loadstate.h).
+ * Said at once, it ran while the menu was still closing on the panel, where
+ * Diatom could not have drawn. Said before a STOP all the same (gm_after_say),
+ * so a game stopped as its menu closes stops as it was asked to leave it. */
+#define GM_AFTER 3
+static char g_gm_after[GM_AFTER][LIB_PATH * 2 + 16];
+static int  g_gm_after_n;
+static loadstate_resume_kind g_gm_after_kind;
+
+static void gm_after(loadstate_resume_kind kind, const char *fmt, ...)
+{
+	va_list ap;
+
+	if (g_gm_after_n >= GM_AFTER) return;
+	va_start(ap, fmt);
+	vsnprintf(g_gm_after[g_gm_after_n++], sizeof g_gm_after[0], fmt, ap);
+	va_end(ap);
+	if (kind != LOADSTATE_CONTINUE) g_gm_after_kind = kind;
+}
+
+static void gm_after_say(void)
+{
+	int i;
+
+	for (i = 0; i < g_gm_after_n; i++) plat_resident_line("%s", g_gm_after[i]);
+	g_gm_after_n = 0;
+	g_gm_after_kind = LOADSTATE_CONTINUE;
+}
 
 /* The paused frame, drawn where the game actually is.
  *
@@ -2151,6 +2185,7 @@ static menu_result gm_power(app *a, void *ctx)
 {
 	(void)a; (void)ctx;
 	plat_note_power_pressed();
+	gm_after_say();
 	plat_resident_line("STOP");
 	return MENU_DONE;
 }
@@ -2617,7 +2652,7 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 			slot_state_path(a, o, &sv->list.items[sv->cursor],
 			                slot, sp, sizeof sp);
 			if (sel == GM_SAVE) {
-				plat_resident_line("SAVE\tpath=%s", sp);
+				gm_after(LOADSTATE_CONTINUE, "SAVE\tpath=%s", sp);
 				/* The paused frame is what the save holds, and Diatom already
 				 * wrote it as the pause preview: copy it beside the state so
 				 * the strip can show what is inside the slot. */
@@ -2630,8 +2665,8 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 				/* The game as it is, for Undo Load, first: Diatom writes
 				 * it, then loads the slot over it */
 				if (undo_path(a, up, sizeof up))
-					plat_resident_line("SAVE\tpath=%s", up);
-				plat_resident_line("LOAD\tpath=%s", sp);
+					gm_after(LOADSTATE_LOAD, "SAVE\tpath=%s", up);
+				gm_after(LOADSTATE_LOAD, "LOAD\tpath=%s", sp);
 			}
 			c->resume = true;
 			return MENU_DONE;
@@ -2721,7 +2756,7 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 		char up[LIB_PATH * 2];
 
 		if (!undo_path(a, up, sizeof up) || access(up, R_OK) != 0) break;
-		plat_resident_line("LOAD\tpath=%s", up);
+		gm_after(LOADSTATE_LOAD, "LOAD\tpath=%s", up);
 		c->resume = true;
 		return MENU_DONE;
 	}
@@ -2733,7 +2768,7 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 			c->reset = c->resume = true;
 			return MENU_DONE;
 		}
-		plat_resident_line("RESET");
+		gm_after(LOADSTATE_RESET, "RESET");
 		c->resume = true;
 		return MENU_DONE;
 	case GM_QUIT:
@@ -2751,7 +2786,7 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 	return MENU_STAY;
 }
 
-static void gm_resume(app *a);
+static void gm_resume(app *a, SDL_Texture *bg);
 
 /* The next in-game menu was asked for by the launcher, not by a press: the
  * PAUSE a game resumed from a shutdown is sent with (launch). */
@@ -2853,7 +2888,6 @@ void game_menu(app *a)
 	achtab_close();
 
 	gm_preview_frame(NULL);
-	if (c.bg) SDL_DestroyTexture(c.bg);
 
 	/* Asked to quit with the menu open. Leaving here without saying anything
 	 * strands the game: it is paused, waiting on this socket, and the wait
@@ -2862,18 +2896,29 @@ void game_menu(app *a)
 	 *
 	 * STOP rather than RESUME - the process is going away, and a game that
 	 * ends writes its state on the way out. */
-	if ((want_quit || !a->running) && !c.resume) plat_resident_line("STOP");
+	if ((want_quit || !a->running) && !c.resume) {
+		gm_after_say();
+		plat_resident_line("STOP");
+	}
 
-	if (c.resume) gm_resume(a);
+	if (c.resume) gm_resume(a, c.bg);
+	else          gm_after_say();
+	if (c.bg) SDL_DestroyTexture(c.bg);
 	/* Nothing presents from here: the next frame on screen is the game's. */
 }
 
 /* Back to the game from a panel over it (the menu, Reset Game's question):
- * the pages handed back, the music, the mute and the level said, RESUME */
-static void gm_resume(app *a)
+ * the pages handed back with the paused frame on them, the music, the mute
+ * and the level said, RESUMING, what the choice does, RESUME */
+static void gm_resume(app *a, SDL_Texture *bg)
 {
 	{
-		/* Hand the pages back the way Diatom expects to find them.
+		const char *pv = plat_resident_last_preview();
+		SDL_Texture *own = NULL;
+		int k;
+
+		/* Hand the pages back the way Diatom expects to find them, with
+		 * the paused game on them.
 		 *
 		 * Diatom does not repaint the area outside its picture every frame -
 		 * its pages start opaque black and it writes only the rect - which is
@@ -2885,11 +2930,27 @@ static void gm_resume(app *a)
 		 * into had been dirtied, so the border alternated menu, menu, black at
 		 * the refresh rate.
 		 *
+		 * So black around the picture, and the paused frame where the game
+		 * is: these were black all over, and that black was the panel until
+		 * the game's next frame, a moment on Continue and half a second
+		 * loading a PSP state (DESIGN.md 11.73: never black). The
+		 * frame stays the panel's while the resume loads, and a long load
+		 * dims it under Diatom's loading picture.
+		 *
 		 * Twice because this process alternates two pages and one present only
 		 * clears the one it lands on. Before RESUME and never after:
 		 * afterwards Diatom is drawing, and this would be a second presenter. */
-		present_clear(a, DIATOM_PAGE);
-		present_clear(a, DIATOM_PAGE);
+		if (!bg && pv && *pv) bg = own = IMG_LoadTexture(a->r, pv);
+		for (k = 0; k < 2; k++) {
+			g_frame_no++;
+			SDL_SetRenderDrawBlendMode(a->r, SDL_BLENDMODE_NONE);
+			SDL_SetRenderDrawColor(a->r, DIATOM_PAGE.r, DIATOM_PAGE.g, DIATOM_PAGE.b, 255);
+			SDL_RenderClear(a->r);
+			SDL_SetRenderDrawBlendMode(a->r, SDL_BLENDMODE_BLEND);
+			draw_paused_frame(a, bg);
+			plat_present();
+		}
+		if (own) SDL_DestroyTexture(own);
 		/* SELECT in this menu opens MP4, so the music may have started or
 		 * stopped while the game was paused. Said before the game moves, not
 		 * a tick after it. */
@@ -2907,6 +2968,10 @@ static void gm_resume(app *a)
 		/* Continue's back is the last interface sound until the menu
 		 * opens again: the output is let go the moment it ends. */
 		uisound_release();
+		/* The display is Diatom's from here (src/loadstate.h), and what the
+		 * choice does to the game is the resume's load */
+		loadstate_resume(a, g_gm_after_kind);
+		gm_after_say();
 		plat_resident_line("RESUME");
 		/* Each with its boost past the top (src/levels.h), which this menu's
 		 * keys may have filled or folded: the brightness's opens here too,
@@ -2953,16 +3018,16 @@ void game_reset_ask(app *a)
 	cq_text(CQ_GAME_RESET, q, sizeof q);
 	yes = confirm_ask_over(a, CQ_GAME_RESET, q, &c.st, &c);
 	gm_preview_frame(NULL);
-	if (c.bg) SDL_DestroyTexture(c.bg);
 	/* POWER while it asked stopped the game (gm_power); quitting the
 	 * launcher stops it as the menu does */
-	if (plat_run_power_pressed()) return;
-	if (want_quit || !a->running) {
-		plat_resident_line("STOP");
+	if (plat_run_power_pressed() || want_quit || !a->running) {
+		if (!plat_run_power_pressed()) plat_resident_line("STOP");
+		if (c.bg) SDL_DestroyTexture(c.bg);
 		return;
 	}
-	if (yes) plat_resident_line("RESET");
-	gm_resume(a);
+	if (yes) gm_after(LOADSTATE_RESET, "RESET");
+	gm_resume(a, c.bg);
+	if (c.bg) SDL_DestroyTexture(c.bg);
 }
 
 /* The Link Cable's page over a game that just started on Gambatte for it
@@ -2985,13 +3050,13 @@ void game_link_open(app *a)
 	gm_preview_frame(c.bg);
 	link_page(a, c.bg);
 	gm_preview_frame(NULL);
-	if (c.bg) SDL_DestroyTexture(c.bg);
-	if (plat_run_power_pressed()) return;
-	if (want_quit || !a->running) {
-		plat_resident_line("STOP");
+	if (plat_run_power_pressed() || want_quit || !a->running) {
+		if (!plat_run_power_pressed()) plat_resident_line("STOP");
+		if (c.bg) SDL_DestroyTexture(c.bg);
 		return;
 	}
-	gm_resume(a);
+	gm_resume(a, c.bg);
+	if (c.bg) SDL_DestroyTexture(c.bg);
 }
 
 /* MENU's lock chord in a game (src/menukeys.h): Diatom paused the game for
@@ -3009,7 +3074,7 @@ void game_lock(app *a)
 		plat_resident_line("STOP");
 		return;
 	}
-	gm_resume(a);
+	gm_resume(a, NULL);
 }
 
 /* Next Shader and Next Display, the hotkeys (src/hotkeys.h), while the game

@@ -1835,6 +1835,20 @@ EXTRA["portmaster-details"] = ("pmcard", "PRT", ["--screen", "games", "--info"])
 EXTRA["portload"] = ("portdocs", "PRT", ["--portload", "Star Farm"])
 EXTRA["portload-later"] = ("portdocs", "PRT", ["--portload-later", "--portload", "Star Farm"])
 
+# A game's loading picture (src/loadstate.c, DESIGN.md 11.73): a start's, the
+# cover zoomed in, at each of its three lines (a zip unpacking, its bar part
+# filled; the game loading and its state put back, the bar sweeping), and a
+# resume's over the paused game after Continue, Load and Reset, Zyper at a
+# frame of his loop. Each fails as its shot when a line is short of contrast.
+EXTRA["loadstate-start-unpack"] = ("demo", "PS1", ["--screen", "games", "--loadstate", "start",
+                                             "--loadstate-stage", "unpack", "--loadstate-fill", "0.4"])
+EXTRA["loadstate-start-load"] = ("demo", "PS1", ["--screen", "games", "--loadstate", "start",
+                                           "--loadstate-stage", "load", "--shot-at", "300"])
+EXTRA["loadstate-start-restore"] = ("demo", "PS1", ["--screen", "games", "--loadstate", "start",
+                                              "--loadstate-stage", "restore", "--shot-at", "900"])
+EXTRA.update({f"loadstate-resume-{k}": ("demo", "PS1", ["--screen", "games", "--loadstate", k, "--shot-at", "250"])
+              for k in ("continue", "load", "reset")})
+
 # Every Controls page of the made-up ports (tools/fixtures/ports) and of
 # PortMaster's own app, on the card that has them (readme-shots.py's
 # portdocs_card): a port's README's words, its keys, In a game and its About,

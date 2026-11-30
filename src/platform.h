@@ -151,6 +151,13 @@ void plat_video_under(SDL_Texture *tex, const SDL_Rect *src, const SDL_Rect *dst
  * plastron's splash --still to hold while a port loads (launch_port). False
  * where there is nothing to hold it with. */
 bool plat_save_screen(const char *path);
+/* The texture the frame on the panel now was drawn in, which keeps it until
+ * the next frame is drawn: the Pixel 2's screen texture, the host's desk
+ * screen, a panel of another size's (the Smart Pro's); NULL where ZyperOS
+ * draws straight into the window (the Brick's own panel) and nothing keeps
+ * the frame. For a picture that starts from what the panel shows
+ * (src/loadstate.h): read, never drawn into. */
+SDL_Texture *plat_shown(void);
 /* The same file, with nothing shown: the panel keeps what it had */
 bool plat_save_screen_hidden(const char *path);
 /* plat_save_screen's opposite: a picture of the panel as the panel shows it,
@@ -343,6 +350,14 @@ const char *plat_resident_paused_for(void);
  * which it holds to one every two seconds per achievement. NULL to stop. */
 void plat_resident_on_progress(void (*fn)(int id, const char *text, int value,
                                           int target));
+
+/* Called from inside plat_resident_wait when Diatom is still loading a start
+ * or a resume at the hold and asks for its loading picture ("LOADING path=
+ * w= h= seq= stage="): `fn` draws it at w x h and writes it to `path` for
+ * request `seq` (src/loadstate.h). Off the panel: the display is Diatom's.
+ * NULL to stop. */
+void plat_resident_on_loading(void (*fn)(const char *path, int w, int h, unsigned seq,
+                                         const char *stage));
 
 /* Called from inside plat_resident_wait roughly ten times a second, which is
  * the rate its socket poll already runs at. For work the launcher wants to do

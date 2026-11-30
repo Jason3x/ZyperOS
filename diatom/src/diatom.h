@@ -106,6 +106,11 @@ typedef struct {
 
 /* zip.c - launcher libraries arrive zipped, one ROM per archive */
 bool diatom_zip_is(const char *path);
+/* How far the next diatom_zip_load has got, 0 to 1, said to `fn` as it reads
+ * and inflates (a game's loading picture fills its bar by it, loading.h):
+ * the bytes read are its first half and those inflated its second. NULL for
+ * none. */
+void diatom_zip_on_progress(void (*fn)(double frac));
 bool diatom_zip_load(const char *path, void **out, size_t *out_len,
                      char *name, size_t name_n);
 
@@ -261,6 +266,10 @@ typedef enum {
 	DIATOM_MSG_PAUSE,      /* open the menu, as a MENU press would */
 	DIATOM_MSG_SETIDLE,    /* report idleness after `ms` without input; 0 off */
 	DIATOM_MSG_RESUME,     /* leave the menu, Diatom takes the display back */
+	/* The menu is closing toward RESUME: the display is Diatom's from here,
+	 * and what comes before RESUME (a LOAD, a RESET) is part of the resume's
+	 * load, which shows its loading picture after loadhold= (loading.h) */
+	DIATOM_MSG_RESUMING,
 	DIATOM_MSG_RESET,      /* retro_reset: the menu's Reset row, and nothing else */
 	DIATOM_MSG_SAVE,       /* write a state to `path` */
 	DIATOM_MSG_LOAD,       /* read a state from `path` */
@@ -355,6 +364,12 @@ typedef struct {
 	/* RUN: the cheat codes that are on, a file of one a line (cheats.h);
 	 * SETCHEATS takes its file as path= */
 	char cheats[1024];
+	/* RUN and RESUMING: the loading picture's file (loading.h), which the
+	 * launcher writes when LOADING asks; empty, none. loadhold= is how long
+	 * the load may take before it is asked for and loadin= how long it
+	 * takes to come in, both in ms. */
+	char loading[1024];
+	int  load_hold, load_in;
 	/* RUN: 2 when the frame holds two screens, top over bottom - a DS game.
 	 * The launcher's to say, since it knows which shelf a game is on and
 	 * Diatom has no core list. Anything else is one screen. */
