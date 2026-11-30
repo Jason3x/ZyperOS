@@ -726,6 +726,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **slide-hold** | 1400 | - | a name or a line too long for its place, still before it slides (at 70 units a second, its ends faded over 36: src/ui.c's marquee) |
 | **slide-end** | 900 | - | ...and still at its far end before it slides back |
 | **sheen** | 480 | turn | one light crossing a game's card with no art, once, as the cover row stops on it |
+| **sweep** | 1200 | turn | a bar whose end is not known (the card's check at the start with no estimate): a quarter of it in accent-ink crossing the track, then back |
 | **sharpen** | 200 | fade | a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it |
 | **hold-low-battery** | 6000 | - | the low-battery start screen before the handheld powers off |
 | **hold-heat** | 4000 | - | "Getting hot", on the home and over a game |
@@ -1479,7 +1480,7 @@ where it was.)*
 | Tab | Rows |
 |---|---|
 | **Games** | Search Games, Play Time, Random Game, Downloads (11.53) |
-| **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Brick), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
+| **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
 | **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode |
 | **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, Side Lights, Storage, System Update |
@@ -1943,7 +1944,8 @@ Now:
   walks every one of its codes, both sticks, MENU's chords and both capture
   screens through the engine, and every tutorial lesson with every code,
   stick direction and chord: exactly the right ones pass, every wrong one is
-  answered with the button's own name (FN on the R36S, "the right stick"),
+  answered with the button's own name (FN on the R36S, "Left on the right
+  stick" as the left stick's is "Left"),
   and the glyph lit for a press is the button the answer saw.
 
 The R36S's right stick (ABS_RX, ABS_RY) is read now: a wrong press in every
@@ -1974,7 +1976,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 |---|---|---|---|
 | Language (11.30) | A on the focused row | Zyper says hello in the language under the cursor, which steps a language a second until a press | A on a language; START keeps the one moved to |
 | Welcome | A | Zyper pops in and says "Hi! I'm Zyper." in his bubble | A |
-| Move Around | D-pad, and L1/R1 lit on the handheld (and the left stick, where there is one) | the little shelf steps one card right and back; "L1/R1 jump 3 systems." under the line | two moves, LEFT or RIGHT, the d-pad's or the left stick's; the little shelf follows them as far as it has cards. L1/R1 jump it 3 cards as on the home, as far as it has cards (edge at its end), and are neither a wrong press nor a move. UP, DOWN, the right stick and every other button are wrong presses: "That's Up. Try LEFT or RIGHT." |
+| Move Around | D-pad, and L1/R1 lit on the handheld (and the left stick, where there is one) | the little shelf steps one card right and back; "L1/R1 jump 3 systems." under the line | two moves, LEFT or RIGHT, the d-pad's or the left stick's; the little shelf follows them as far as it has cards. L1/R1 jump it 3 cards as on the home, as far as it has cards (edge at its end), and are neither a wrong press nor a move. The player's first move or jump ends the step-right-and-back, which stops where it is, and the shelf goes on from there (tour_move_shelf_pos). UP, DOWN, the right stick and every other button are wrong presses: "That's Up. Try LEFT or RIGHT.", "That's Left on the right stick. Try LEFT or RIGHT." (pt-BR "Moveu o analógico direito à esquerda.", as a stick is moved) |
 | Open a Game | A | the focused card grows into a playing game | A |
 | Go Back | B | the game shrinks back to its card | B |
 | See the Details | X | the card turns into the details, the info screen in small: the game's name over a rule, Synopsis in focus, Year, and Favorite Off with Y's glyph | X |
@@ -2104,7 +2106,12 @@ of the player's own goes on from wherever the loop was.
   with L2 and R2) it shows their view first and then turns round to the
   back and back again, held **hold-spin** on each and turned in **spin** on
   the turn curve, both sets lit all the while (td_swing), as no one view
-  shows both; a key on the top edge tilts it back, keys on both
+  shows both. A press of the player's own on a lit key the view hides
+  turns it to that key's side in **turn**, holds it there while the key is
+  held and **hold-spin** after, and lets it go back to the swing in
+  **spin**, from wherever the swing is, so the press always shows (the R36S
+  test of 1.1.1-r36s-test.5: L1/R1 pressed on the front view showed
+  nothing); a key on the top edge tilts it back, keys on both
   sides face it front with their tabs out of the edges, one side's turn it
   to that side, and the rest face front. It draws into a texture of its
   model's size (the Pixel 2's 304 x 382, the Brick's 256 x 334)
@@ -3451,12 +3458,56 @@ new.
   frame 15 s at the most; now as long as the start takes, half an hour at
   the most. The R36S's splash is the Pixel 2's, at the same scale.
 
+**Checking the card** *(Tarik, 2026-11-29: his Pixel 2 sat on "Checking the
+card · C3" after a crash and he took it for stuck; one player's check of
+141,000 files took 237 s)*. The card's check (C3) after a power-off that was
+not clean prints nothing as it goes, so its screen shows that it moves, from
+the step's 5 s, over Zyper where a slow start's two lines are:
+
+- **The time it has taken**, in **label** **text-soft** (baseline 80):
+  "1 min 20 s" ("48 s", "1 h 5 min"), every second. Its digits are each as
+  wide as the widest, so the line does not move from side to side.
+- **Under it** in **meta** **text-dim** (baseline 136), the time left when
+  there is a fair estimate: "About 3 min left", "About 40 s left" (in tens),
+  "Almost done" (under 15 s); when there is none, "This can take a few
+  minutes on a full card"; and the help ("Stuck? ...") once what the check
+  reads has not moved for a minute, as the copy's line becomes it.
+- **The bar** under the step, the first start's (420 by 6 at y 728,
+  **track**, **accent-ink**), filling as the check reads what the card's
+  last check read. With no estimate a quarter of it in accent-ink sweeps
+  across and back (**sweep**, 1200 on **turn**). A check that reaches its
+  last total and goes on gives the estimate up there and sweeps: the bar
+  never sits full, the time left never sits at nothing.
+- **Arriving** with the step, over **quick** on **out**, as the slow start's
+  lines do; and gone with it when the next step comes.
+
+What is measured is what the check asks to read (rchar, from /proc), which
+grows with its time: it reads every folder from the card once, and again
+from memory each time two names in a folder share their hash, which on a
+folder of thousands of games is nearly all of its time. Measured on a
+computer with the handhelds' exfatprogs 1.2.9 (2026-11-29): a folder of
+20,000 files read 30 GB in 9.1 s, a quarter, a half and three quarters of
+it at a quarter, a half and three quarters of the time; the bytes it read
+from the disk came early (83% at half time) and say little. The same files
+in 20 folders read 1.5 GB in 0.5 s, and nothing in the filesystem's own
+header (its clusters, its FAT, how full it is) tells the two apart, so a
+card's first check has no estimate. Each check's total is kept on the card's
+boot partition (`zyperos-card-check.txt`), the one place on the card that can
+be read before the games partition is checked, for that games partition only
+(its serial, which a format gives anew), and is the next check's estimate.
+Where the kernel has no rchar (the Brick's and the Smart Pro's), the CPU
+time the check has taken stands in, which grows with its time the same way.
+The splash's `cardcheck.sh` does the measuring around each device's
+datapart, which runs the same check as before.
+
 `check-bootslow` holds all of it on the splash's own code and frames, and
-`check-genbootslow` the pictures; `build-native/bootslow-check --shots DIR`
-shoots every handheld, theme and language. A full card's check measured on a
-computer (a 119 GiB exFAT volume, 32 KB clusters, 44,040 files in 163
-folders, 60 GB): fsck.exfat -p read 5.0 MB in 1,367 reads, so on a card it
-takes seconds, near the first step, never near the second.
+`check-genbootslow` the pictures; `check-cardcheck` the measuring and the
+kept total; `build-native/bootslow-check --shots DIR` shoots every handheld,
+theme and language, the card's check with an estimate and without. A full
+card's check measured on a computer (a 119 GiB exFAT volume, 32 KB clusters,
+44,040 files in 163 folders, 60 GB): fsck.exfat -p read 5.0 MB from the
+disk in 1,367 reads; the hash lookups, which that count leaves out, are what
+make a card with big folders take minutes.
 
 ### 11.21 Boot screen theme
 The boot animation is in the theme MENU > Appearance chose: Salt & Pepper's
@@ -3472,7 +3523,12 @@ card with no choice yet starts in Beard, the launcher's own default. *(
 a mockup.)* The animation plays before the card is mounted, so the choice
 travels another way (src/boottheme.h): the launcher keeps it in theme.txt on
 the boot partition, boot.scr puts it on the kernel's line, and the splash
-reads it there. tools/genboot.py --light draws Beard's frames. The language
+reads it there. tools/genboot.py --light draws Beard's frames. The TrimUI
+Brick follows it too from 1.1.1 (its own 1024x768 Beard frames,
+frames-brick-light.bin); the Smart Pro has Salt & Pepper's only for now and
+plays it whatever the choice. The Brick's boot partition stays read-only at
+/boot, so the launcher makes it writable for the write, under the same lock
+as System Update (src/bootlock.h). The language
 travels with it (`zylang=`, 11.20), and a card whose boot.scr is older than
 that, which System Update leaves as it was, keeps the language on the card
 as well.
@@ -6494,7 +6550,7 @@ screens the handheld draws (CRT, CRT Curved, Scanlines, LCD Grid);
 Sharp-Shimmerless sizes a game's pixels, and these screens have none to
 size, so it is not offered. **Strength** under it, 10% to 100%, while it is
 an old screen. Off and 100% to start with, so nothing changes for anybody who
-never picks one. On a handheld whose GPU draws no old screen (the Brick)
+never picks one. On a handheld whose GPU draws no old screen (the Smart Pro)
 both rows are gone from MENU.
 
 **A system's menu and the in-game menu** set that system's shader, for its
@@ -6574,8 +6630,8 @@ game's light pixels are, and the screens' white is the theme's. A card
 that names it for another system, `shader.<TAG>` or the old `shader` key
 (an edited database), gets that system's default instead: the old key's
 where that is for it, else Off. `launcher_shader` naming it is Off. Off by
-default everywhere, as every shader. The Pixel 2 only, as the old screens;
-the Brick has no row for it.
+default everywhere, as every shader. Where the old screens are drawn (the
+profile's `gpu_shaders`); the Smart Pro has no row for it.
 
 **What it costs.** Diatom's `lcd-unlit` filter (diatom/port/pixel2.c): LCD
 Grid's one texture read and its arithmetic, then one more read for the
@@ -6836,9 +6892,9 @@ game asks.", "65% of what a game asks." or "As strong as each game asks."
 second sentence did not fit). **Each step is felt**: the motor buzzes
 once, 160 ms, at the level it comes to, and in the list the level under the
 cursor buzzes as the cursor comes onto it (Off is still). Only on a handheld
-with a motor ZyperOS runs (the profile's `rumble`): the Pixel 2. The Brick's
-motor (GPIO 227 on the axp2202's bldo3 rail) waits for its tester's first
-buzz; its profile turns the rows on with it.
+with a motor ZyperOS runs (the profile's `rumble`): the Pixel 2 and the Brick,
+whose motor (GPIO 227 on the axp2202's bldo3 rail) two testers felt buzz in
+November 2026. The R36S and the Smart Pro have no row.
 
 **In a game, the Controls tab's Rumble row**, under the Pak: only for a game
 whose core asked for the motor (Diatom answers PAUSED with `rumble=1`), on a
@@ -7423,8 +7479,7 @@ offered in every mode.
   keeps anyway, cut to the screen's shape, blurred twice, its colors a little
   stronger, then 0.55 as bright, and the GPU stretches it smoothly). Only
   where the GPU draws every frame, as the device profile's `gpu_shaders` says:
-  the Pixel 2, and a Brick test kit's GPU path. A released Brick's frames are
-  its CPU's until its GPU path draws them all (the Brick parity plan's kit A).
+  the Pixel 2, and the Brick, whose releases draw on its GPU path since 1.1.0.
 - **Your Own**: the first PNG by name in `Borders/<the system's folder>/`
   on the card (`Borders/Game Boy/`), else in NextUI's `Overlays/<its tag>/`
   (`Overlays/GB/`; FC for the NES and PS for the PlayStation, as NextUI names
@@ -7828,8 +7883,7 @@ with no folder) is neither felt nor heard.
   (11.54): Off none, Low 35%, Medium 65%, Full all of it; in a game the
   level the game's own rumble runs at, its system's share in it (Diatom's
   `diatom_levels_buzz`); over your PICO-8 MENU's (portkeys's `buzz`). Only on
-  a handheld with a motor ZyperOS runs: the Pixel 2, and the Brick once its
-  motor runs.
+  a handheld with a motor ZyperOS runs: the Pixel 2 and the Brick.
 - **The shutter**: the **shutter** sound (9), at its own level, under the
   volume and the mute switch as every sound is; none under UI Sounds Off. In
   a game with a Bluetooth headset as its output none, as every UI sound (9);

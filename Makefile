@@ -1061,6 +1061,11 @@ check-wifi-watch:
 check-launch-start:
 	@sh tools/launch-start-check.sh
 
+# launch.sh's sweep of a computer's files (card_sweep): only on a card with no
+# mark, or a computer's folder at its top, and never in .userdata or .cheevos
+check-cardsweep:
+	@sh tools/cardsweep-check.sh
+
 # File Transfer's way in and heading: the address first, over the cable as
 # over Wi-Fi, read off the launcher's own shots
 check-xferway:
@@ -1183,7 +1188,7 @@ build-native/autotheme-check: tools/autotheme-check.c src/theme.c src/theme.h sr
 check-boottheme: build-native/boottheme-check
 	@./build-native/boottheme-check
 
-build-native/boottheme-check: tools/boottheme-check.c src/boottheme.c src/boottheme.h FORCE
+build-native/boottheme-check: tools/boottheme-check.c src/boottheme.c src/boottheme.h src/bootmount.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -o $@ tools/boottheme-check.c src/boottheme.c
 
@@ -1960,6 +1965,12 @@ check-rootswitch:
 # root B, partition 5, never over what a card of another layout holds
 check-datapart:
 	@sh tools/datapart-check.sh
+
+# The card's check as the boot screen is told of it (the splash's
+# cardcheck.sh, which each datapart sources): the measure, the splash's
+# line, the total kept on the boot partition for the same card only
+check-cardcheck:
+	@sh tools/cardcheck-check.sh
 
 # The Brick's start checking its closed files against its image's lists: a
 # card without them all can't start ZyperOS, and the splash says so
