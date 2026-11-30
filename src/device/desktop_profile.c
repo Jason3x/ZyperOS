@@ -43,6 +43,8 @@ static const dev_button desktop_buttons[] = {
 const device_profile device_profile_desktop = {
 	.id = "desktop",
 	.name = "Desktop",
+	/* As the Pixel 2 it stands in for in the shots and desk mode */
+	.short_name = "Pixel 2",
 	/* The Pixel 2's, as the host's About shots always showed */
 	.kernel = { "ROCKNIX", "Pixel 2" },
 	.userdata = "brick",
@@ -53,7 +55,9 @@ const device_profile device_profile_desktop = {
 		.aspect_w = 4, .aspect_h = 3,
 		.still = false,
 	},
-	.chords = { .bright = DEV_BRIGHT_KEYS },
+	/* The Brick's (Home too) but its LEDs' (L2+R2, Side Lights): the host
+	 * has none */
+	.chords = { .bright = DEV_BRIGHT_KEYS, .home_chord = true },
 	.input = BRICK_INPUT,
 	.buttons = desktop_buttons,
 	.n_buttons = (int)(sizeof desktop_buttons / sizeof desktop_buttons[0]),

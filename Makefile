@@ -1061,6 +1061,11 @@ check-wifi-watch:
 check-launch-start:
 	@sh tools/launch-start-check.sh
 
+# launch.sh's sweep of a computer's files (card_sweep): only on a card with no
+# mark, or a computer's folder at its top, and never in .userdata or .cheevos
+check-cardsweep:
+	@sh tools/cardsweep-check.sh
+
 # File Transfer's way in and heading: the address first, over the cable as
 # over Wi-Fi, read off the launcher's own shots
 check-xferway:
@@ -1183,7 +1188,7 @@ build-native/autotheme-check: tools/autotheme-check.c src/theme.c src/theme.h sr
 check-boottheme: build-native/boottheme-check
 	@./build-native/boottheme-check
 
-build-native/boottheme-check: tools/boottheme-check.c src/boottheme.c src/boottheme.h FORCE
+build-native/boottheme-check: tools/boottheme-check.c src/boottheme.c src/boottheme.h src/bootmount.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -o $@ tools/boottheme-check.c src/boottheme.c
 
@@ -1224,11 +1229,13 @@ build-native/zyperos-update: $(UPDATE_SRC) update/update.h FORCE
 # file only when the database cannot be read - against scratch databases that
 # are missing, empty, not databases or locked. SQLite, no SDL, no device.
 # MENU+START's chord (tools/zychord.h): a second's hold, either order, once
-# per hold, nothing for a tap of both
+# per hold, nothing for a tap of both; and MENU and START from each
+# handheld's input table
 check-zyhome: build-native/zyhome-check
 	@./build-native/zyhome-check
 
-build-native/zyhome-check: tools/zyhome-check.c tools/zychord.h
+build-native/zyhome-check: tools/zyhome-check.c tools/zychord.h src/device/devinput.h src/device/evcode.h \
+                           src/device/pixel2_input.h src/device/brick_input.h src/device/r36s_input.h
 	@mkdir -p build-native
 	@$(CC) -Wall -Wextra -Werror -std=gnu11 -o $@ tools/zyhome-check.c
 
@@ -1958,6 +1965,12 @@ check-rootswitch:
 # root B, partition 5, never over what a card of another layout holds
 check-datapart:
 	@sh tools/datapart-check.sh
+
+# The card's check as the boot screen is told of it (the splash's
+# cardcheck.sh, which each datapart sources): the measure, the splash's
+# line, the total kept on the boot partition for the same card only
+check-cardcheck:
+	@sh tools/cardcheck-check.sh
 
 # The Brick's start checking its closed files against its image's lists: a
 # card without them all can't start ZyperOS, and the splash says so
@@ -2977,6 +2990,17 @@ build-native/coreopts-check: tools/coreopts-check.c src/coreopts.c src/coreopts.
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
 	      -o $@ tools/coreopts-check.c src/coreopts.c src/db.c src/atomic.c src/strength.c \
 	      src/device/pixel2_coreopts.c -lsqlite3 -lpthread
+
+# Core Settings page helpers (src/coreopt_defs.h): OPTION parse, no baked-in
+# seed, empty whitelist = all, value cycle, cache round-trip, coreopt.<TAG>.key.
+check-coreopts-page: build-native/coreopts-page-check
+	@./build-native/coreopts-page-check
+
+build-native/coreopts-page-check: tools/coreopts-page-check.c src/coreopt_defs.c src/coreopt_defs.h \
+                                  src/atomic.c src/atomic.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/coreopts-page-check.c src/coreopt_defs.c src/atomic.c
 
 # MP4's settings under its own name (src/mp4keys.h): a handheld's "muse."
 # settings from before 1.1.0 moved under "mp4." at its first start, each
