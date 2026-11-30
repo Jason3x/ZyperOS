@@ -584,11 +584,20 @@ done:
 	return tex;
 }
 
+/* The thread that draws, the one plat_video_init ran on: the black frame
+ * before the light goes off (plat_backlight) is drawn from it alone, since
+ * the watchdog turns the light off from a thread of its own */
+static pthread_t video_thread;
+static bool      video_thread_known;
+
 bool plat_video_init(void)
 {
 	SDL_DisplayMode mode;
 	SDL_SysWMinfo info;
 	SDL_RendererInfo ri;
+
+	video_thread = pthread_self();
+	video_thread_known = true;
 
 	/* Linear, so the scale from 1024x768 to 640x480 is smooth rather than
 	 * dropping every third line. */
@@ -968,11 +977,14 @@ void plat_input_wait(unsigned ms)
 	poll(p, n, (int)ms);
 }
 
+static void backlight_watch(void);
+
 void plat_input_poll(in_state *st)
 {
 	SDL_Event e;
 
 	wdog_feed();
+	backlight_watch();
 	memset(st->pressed, 0, sizeof st->pressed);
 	st->power_tap = false;
 	if (plat_terminating()) st->quit_requested = true;
@@ -1094,6 +1106,15 @@ static void backlight_level(int raw)
 {
 	pthread_mutex_lock(&backlight_mx);
 	px2bl_level(&backlight, raw);
+	pthread_mutex_unlock(&backlight_mx);
+}
+
+/* The light, while off: what its files read (px2bl_watch), from each look at
+ * the buttons */
+static void backlight_watch(void)
+{
+	pthread_mutex_lock(&backlight_mx);
+	px2bl_watch(&backlight, backlight_ms(), stderr);
 	pthread_mutex_unlock(&backlight_mx);
 }
 
@@ -1468,6 +1489,34 @@ void plat_settings_init(void)
 	plat_backlight(true, "start");
 }
 
+/*
+ * Black on the panel before the light goes off (plat_backlight, below).
+ * r00zxx's Pixel 2 kept MP4's lock screen up at its lowest light on
+ * 1.1.1-rc.4, with bl_power 4 and brightness 0 both written
+ * (pixel2_backlight.h says what is known), where mine goes black. The panel
+ * kept its last frame, the lock screen, and whatever still lit it showed it.
+ * A black frame first leaves a light that stays faintly on nothing to show:
+ * this panel is black where its pixels are. Only from the drawing thread
+ * with the display ours, and only as it goes dark. The screens that light it
+ * again draw their frame first (MP4's lock and the shelf's lock), or show
+ * black for the pass before their next frame (the charger's, File
+ * Transfer's). The level is untouched, so what the light comes back to is
+ * the player's, as before.
+ */
+static void show_black(void)
+{
+	SDL_Texture *target = SDL_GetRenderTarget(ren);
+	Uint8 r, g, b, a;
+
+	SDL_GetRenderDrawColor(ren, &r, &g, &b, &a);
+	SDL_SetRenderTarget(ren, NULL);
+	SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+	SDL_RenderClear(ren);
+	SDL_RenderPresent(ren);
+	SDL_SetRenderTarget(ren, target);
+	SDL_SetRenderDrawColor(ren, r, g, b, a);
+}
+
 /* Off and back on at the same level: bl_power, the backlight's own switch,
  * and the brightness at 0 with it, the level kept to come back to
  * (src/device/pixel2_backlight.h, which says why both). MP4's pocket lock,
@@ -1484,6 +1533,14 @@ void plat_settings_init(void)
  * thread, hence the lock (backlight_mx, above). */
 void plat_backlight(bool on, const char *why)
 {
+	bool lit;
+
+	pthread_mutex_lock(&backlight_mx);
+	lit = backlight.lit != 0;
+	pthread_mutex_unlock(&backlight_mx);
+	if (!on && lit && ren && video_shown && display_held && !display_lost &&
+	    video_thread_known && pthread_equal(pthread_self(), video_thread))
+		show_black();
 	pthread_mutex_lock(&backlight_mx);
 	px2bl_set(&backlight, on, why, backlight_ms(), stderr);
 	pthread_mutex_unlock(&backlight_mx);
@@ -2286,15 +2343,23 @@ static void ram_settle(void)
 	pthread_mutex_unlock(&ram_mx);
 }
 
-void plat_ram_idle(bool idle)
+/* The two values, one string each: the writer tells a new wish from the last
+ * by its pointer */
+static const char RAM_SLOW[] = "328000000", RAM_FULL[] = "0";
+
+/* What the ceiling is made of: the screen still (plat_ram_idle) and the
+ * launcher's sound on a USB DAC (plat_sound_clocks, below) */
+static bool ram_still, ram_for_sound;
+
+static void ram_apply(void)
 {
 	char steady[512];
 	const char *v;
 	pthread_t t;
 
 	snprintf(steady, sizeof steady, "%s/steady-memory", P_USERDATA);
-	v = idle && access(steady, F_OK) != 0 &&
-	    access("/run/zyperos-steady-memory", F_OK) != 0 ? "328000000" : "0";
+	v = ram_still && !ram_for_sound && access(steady, F_OK) != 0 &&
+	    access("/run/zyperos-steady-memory", F_OK) != 0 ? RAM_SLOW : RAM_FULL;
 	pthread_mutex_lock(&ram_mx);
 	if (!ram_thread_up && pthread_create(&t, NULL, ram_writer, NULL) == 0) {
 		pthread_detach(t);
@@ -2308,6 +2373,63 @@ void plat_ram_idle(bool idle)
 	pthread_mutex_unlock(&ram_mx);
 	/* No thread: the write here, as before */
 	if (!ram_thread_up) write_file(DMC_MAX, v);
+}
+
+void plat_ram_idle(bool idle)
+{
+	ram_still = idle;
+	ram_apply();
+}
+
+/* The DDR's switches so far (devfreq's trans_stat, its last line), for the
+ * log; -1 when it does not say */
+static long ram_switches(void)
+{
+	char line[256];
+	long n = -1;
+	FILE *f = fopen("/sys/class/devfreq/dmc/trans_stat", "re");
+
+	if (!f) return -1;
+	while (fgets(line, sizeof line, f))
+		if (!strncmp(line, "Total transition", 16) && strchr(line, ':'))
+			n = strtol(strchr(line, ':') + 1, NULL, 10);
+	fclose(f);
+	return n;
+}
+
+/* MP4's music and the menu's on a USB DAC crackled where every game played
+ * clean through the same DAC, worse "when I do anything with the console"
+ * (Nindzusek on 1.1.0 with three DACs, faintly on headphones too; r00zxx on
+ * 1.1.1-rc.4, after MP4's own buffer went to 200 ms and its writer to a
+ * real-time priority, #509). What a game does that the shelf does not: it
+ * holds the DDR at one rate from its start to its end (Diatom's power
+ * profiles, diatom/port/pixel2.c). The shelf and the menus move it to 328
+ * MHz after 2 s with nothing pressed and back at the next press (above), and
+ * each switch stops the DDR for about 1.5 ms (2026-11-04) while BL31 changes
+ * its rate in the vertical blank, and the USB controller's DMA waits it out
+ * with everything else that reads memory: a DAC fed an isochronous packet
+ * every millisecond gets a gap, which no buffer on our side covers.
+ *
+ * So while the launcher's sound plays and a USB DAC is in, the DDR stays at
+ * its full rate, as in a game, and the shelf's ceiling comes back when the
+ * sound stops or the DAC goes. Only with a DAC: on the speaker and the jack,
+ * the codec's, testers heard it faintly if at all, and the menu's music plays
+ * by default, so holding it there would take the still shelf's saving (69 mW,
+ * 2026-11-04) from nearly everyone. Each change is a line, with the DDR's
+ * switches so far, so a log tells whether a crackle came with a switch. */
+void plat_sound_clocks(bool playing)
+{
+	/* Not on a DDR with no devfreq: the R36S's device tree leaves its DMC
+	 * off, and this file is its too */
+	bool hold = playing && plat_usb_audio_present() && access(DMC_MAX, F_OK) == 0;
+
+	if (hold == ram_for_sound) return;
+	ram_for_sound = hold;
+	fprintf(stderr, "memory: %s (%ld DDR switches so far)\n",
+	        hold ? "held at its full rate while sound plays on the USB DAC"
+	             : "free to slow again, no sound on a USB DAC",
+	        ram_switches());
+	ram_apply();
 }
 
 /* ---- the chip's temperature ---- */

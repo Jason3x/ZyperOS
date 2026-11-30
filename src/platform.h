@@ -724,6 +724,15 @@ void plat_side_lights_say(const char *line);
  * device with no memory clock of its own to set does nothing. */
 void plat_ram_idle(bool idle);
 
+/* The launcher's own sound, MP4's music or the menu's, playing or not, with
+ * one of the launcher's screens up (src/aout_route.c): said as it starts and
+ * stops, and again about once a second while it lasts, so an output plugged
+ * in meanwhile is seen. False before a game is handed over: from there its
+ * clocks are Diatom's. A device whose clock changes are heard in its sound
+ * keeps them still meanwhile (the Pixel 2's memory clock, on a USB DAC); the
+ * others do nothing. */
+void plat_sound_clocks(bool playing);
+
 /* Date & Time (src/clock.h). Set the clock to `t`, and the hardware clock with
  * it, which keeps the time while the device is off: the Pixel 2 has nothing
  * else to set it from. False if the system clock would not take it. */

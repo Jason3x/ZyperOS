@@ -1979,6 +1979,8 @@ void plat_side_lights_say(const char *line) { (void)line; }
 
 /* The A133's DRAM clock is its kernel's, with nothing here to lower. */
 void plat_ram_idle(bool idle) { (void)idle; }
+/* No clock of its own changes under the Brick's sound */
+void plat_sound_clocks(bool playing) { (void)playing; }
 
 /* ---- the chip's temperature ---- */
 
