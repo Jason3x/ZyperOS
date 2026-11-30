@@ -6643,7 +6643,7 @@ that names it for another system, `shader.<TAG>` or the old `shader` key
 (an edited database), gets that system's default instead: the old key's
 where that is for it, else Off. `launcher_shader` naming it is Off. Off by
 default everywhere, as every shader. Where the old screens are drawn (the
-profile's `gpu_shaders`); the Smart Pro has no row for it.
+profile's `gpu_shaders`: the Pixel 2, the Brick and the Smart Pro).
 
 **What it costs.** Diatom's `lcd-unlit` filter (diatom/port/pixel2.c): LCD
 Grid's one texture read and its arithmetic, then one more read for the

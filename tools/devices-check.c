@@ -176,9 +176,9 @@ static void smartpro(void)
 	ck(p->chords.bright == DEV_BRIGHT_MENU_VOL && p->chords.menu_on_release &&
 	   !p->chords.lr2_taps && !p->chords.home_chord && !p->chords.battery_chord,
 	   "smartpro: brightness on MENU+VOL, MENU on release, no taps, Home or battery lights");
-	ck(p->model == &td_model_smartpro && !p->model_borrowed && p->bluetooth && !p->gpu_shaders && !p->gpu_frames &&
+	ck(p->model == &td_model_smartpro && !p->model_borrowed && p->bluetooth && p->gpu_shaders && p->gpu_frames &&
 	   !p->speaker_mono && !p->player2 && !p->usb_shared_port && p->wifi == DEV_WIFI_BUILTIN,
-	   "smartpro: its own drawing, the Brick's board's answers");
+	   "smartpro: its own drawing, the Brick's board's answers, the GPU path as the Brick's");
 	ck(!p->mute_switch, "smartpro: no mute switch (the Brick's side switch is not on it)");
 	ck(dev_button_of(p, IN_SELECT)->icon == DEV_ICON_SQUARE && dev_button_of(p, IN_START)->icon == DEV_ICON_PLAY,
 	   "smartpro: SELECT's square and START's triangle, as printed");
