@@ -448,6 +448,8 @@ MOTION = [
     ("sheen",       480,  "turn",  "one light crossing a game's card with no art, once, as the cover row stops on it"),
     ("sweep",       1200, "turn",  "a bar whose end is not known (the card's check at the start with no estimate): a quarter of it in accent-ink crossing the track, then back"),
     ("sharpen",     200,  "fade",  "a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it"),
+    ("hold-load",   500,  "-",     "a game's start or resume still loading this long after it was asked for, before its loading picture comes (DESIGN.md 11.73): a start or a resume that is done by then never shows it"),
+    ("load-in",     200,  "fade",  "...and the loading picture coming in over what the panel showed"),
     ("hold-low-battery", 6000, "-", "the low-battery start screen before the handheld powers off"),
     ("hold-heat",   4000, "-",     "\"Getting hot\", on the home and over a game"),
     ("hold-charge-lit", 10000, "-", "the charging screen lit after the last button, before it goes dark"),
