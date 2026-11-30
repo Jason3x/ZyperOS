@@ -524,7 +524,18 @@ bool link_page(app *a, SDL_Texture *bg)
 
 	name_from_adapter();
 	/* On the end of the cable that gives power, Join is the one choice */
-	if (link_state_now() == LINK_OFF && medium_now() == LINK_CABLE && cable_side() == LINK_SIDE_GIVES) sel = 1;
+	if (link_state_now() == LINK_OFF) {
+		link_medium m = medium_now();
+		link_side side = m == LINK_CABLE ? cable_side() : LINK_SIDE_NONE;
+
+		if (side == LINK_SIDE_GIVES) sel = 1;
+		/* Which tile the page opens on, and why: the log a test reads
+		 * (tools/gblink-desk.py) and a report from two Pixel 2s says */
+		fprintf(stderr, "link: the page opens on %s (%s)\n", sel ? "Join" : "Host",
+		        m == LINK_WIFI ? "the Wi-Fi" : m == LINK_NONE ? "no adapter and no cable"
+		        : side == LINK_SIDE_GIVES ? "the cable, this end gives the power: Join"
+		        : "the cable, this end is fed: Host");
+	}
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);
 	lv = panel_open();
