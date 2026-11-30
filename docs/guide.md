@@ -9,7 +9,7 @@ the reasons behind them.
 
 - [Installing](#installing), [the first start](#the-first-start) and [the TrimUI Brick](#the-trimui-brick)
 - [Supported systems](#supported-systems), [BIOS files](#bios-files) and a note for [each system](#nintendo-ds)
-- [Controls and menus](#controls-and-menus), [Scraper](#scraper), [Achievements](#achievements), [Screensaver](#screensaver), [Date & Time](#date--time), [Shaders](#shaders) and [in a game](#in-a-game)
+- [Controls and menus](#controls-and-menus), [Scraper](#where-covers-names-and-videos-come-from), [Achievements](#achievements), [Screensaver](#screensaver), [Date & Time](#date--time), [Shaders](#shaders) and [in a game](#in-a-game)
 - [Languages](#languages), [Light and dark](#light-and-dark), [Screen Colors and Night Mode](#screen-colors-and-night-mode), [Battery and power](#battery-and-power) and [Rumble](#rumble)
 - [File transfer](#file-transfer), [System Update](#system-update) and [PortMaster](#portmaster)
 - [Changing discs](#changing-discs), [Player 2](#player-2), [Link Cable](#link-cable), [Core Settings](#core-settings), [Audio](#audio), [Equalizer](#equalizer) and [MP4](#mp4)
@@ -155,7 +155,7 @@ From 1.0.6, ZyperOS runs on a second handheld, the TrimUI Brick (TG3040), drawn 
 - **There since 1.1.0:** the Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP and Saturn, whose cores draw with the Brick's graphics chip; the old-screen [shaders](#shaders), in games and on ZyperOS's own screens; Border's Blur; [Screen Colors and Night Mode](#screen-colors-and-night-mode); and [Flash Drive](#plugging-into-a-computer), with the question a computer's cable asks.
 - **New in 1.1.1:** Wi-Fi File Transfer makes the Brick [its own network](#wi-fi-file-transfer-with-no-network) for a phone when there is no Wi-Fi around, [NES Player 2](#player-2) works over that network or the USB cable, and the [Link Cable](#link-cable) links a Game Boy game with another Brick or a Pixel 2 over Wi-Fi.
 - **Also new in 1.1.1:** PortMaster's ports, OpenBOR, your own PICO-8 and Splore, and a standalone Flycast you add, as on the Pixel 2. Over a port, the volume keys, F1 and F2 and POWER work, but MENU's in-game menu and the volume bar do not show yet: leave a port from its own menu, with **SELECT + START** in PortMaster's ports, or with **MENU + START** held. Ports that need Weston (PortMaster's Westonpack) may not start.
-- **Not there yet:** the charge limit and the Brick's lights. Nobody has tried Bluetooth headphones with ZyperOS on a Brick yet.
+- **Also new in 1.1.1:** rumble in games ([Rumble](#rumble)), the [Charge Limit](#battery-care) and the charging screen while the Brick is off, the battery and the [side lights](#controls-and-menus) on its LEDs, the boot screen in your [theme](#light-and-dark), **MENU + START** held to go home, and a **Last Restart** code with a crash report after a start that never finished ([a restart](#a-start-that-takes-too-long-or-a-restart)). A tester has used Bluetooth headphones with it.
 - **The Brick Hammer** runs the same card, but nobody has tried one yet. The Brick Pro isn't supported yet.
 
 I don't have a Brick myself: players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it for me. If you have one, your logs help a lot (**Download logs** on File Transfer's page, or the card's `.userdata/brick/logs`).
@@ -277,7 +277,7 @@ Once your PICO-8 is on the card:
 - **Its buttons:** the d-pad is PICO-8's arrows, **B** its O button, **A** its X button, and **START** its own pause menu (its **shutdown** ends it). **MENU** opens ZyperOS's menu over it, and **X** there quits at once, from any tab. **MENU+START** held for a second goes back home, even when PICO-8 stops answering. The volume keys and **MENU+VOL** work as in any game, and **POWER** ends PICO-8 before the handheld turns off.
 - **Your own buttons:** the **Controls** tab over it gives each button what you choose, for this cart or every PICO-8 cart, as in any game. PICO-8 takes new buttons only as it starts, so when you go back to the cart with new buttons, ZyperOS asks to start it again: **Start Again** does it now (play since the cart last saved is lost), **Cancel** keeps them for the next start.
 - **Reset:** **MENU**, **Game** tab, **Reset** starts the cart again, after a question.
-- **Hotkeys:** the ones you set (SELECT and a button, in **MENU** > **System** > **Hotkeys** or **Controls** > **Hotkeys**) work over it too: **Screenshot** saves PICO-8's own 128 x 128 picture in `Screenshots/PICO-8`, and **Reset Game**, **Quit**, **Next Shader** and **Next Display** do what they do in a game. Quick Save, Quick Load, Faster and Slower do nothing, as PICO-8 has no save states. As in a game, the cart never sees a hotkey's buttons; SELECT alone still reaches it.
+- **Hotkeys:** the ones you set (SELECT and a button, in **MENU** > **System** > **Hotkeys** or **Controls** > **Hotkeys**) work over it too: **Reset Game**, **Quit**, **Next Shader** and **Next Display** do what they do in a game. Quick Save, Quick Load, Faster, Slower and Fast Forward do nothing, as PICO-8 has no save states. MENU+L1 takes no screenshot over it yet. As in a game, the cart never sees a hotkey's buttons; SELECT alone still reaches it.
 - **Auto Off** turns the handheld off after its time with no button pressed, as in a game (not on the charger). Play since the cart last saved is lost.
 
 Before your PICO-8 is on the card, Splore shows **Not installed**, and **A** opens a page that says how to add it. The TrimUI Brick has your own PICO-8 from 1.1.1, together with its ports ([the Brick](#the-trimui-brick)).
@@ -317,7 +317,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 |---|---|
 | **Left/Right** | move left or right along the shelf |
 | **Up/Down** | jump to the previous or next initial on the games shelf. On a shelf shown as a list (MENU > View), Up and Down step along it and Left and Right jump an initial; in the grid, Up and Down move a row and stop at the top and bottom |
-| **L1/R1** | jump three systems on the systems row, a screenful on a games shelf, coming round at the ends. In the grid, a screenful or to the last game, then round to the first |
+| **L1/R1** | jump three systems on the systems row, a screenful on a games shelf, coming round at the ends. In the grid and the list, a screenful or to the last game, then round to the first |
 | **L2/R2** | the previous / next song on the systems row and a games shelf: MP4's while it plays (a book's chapter, as L1/R1 in MP4), else the menu music's. Zyper pops up with its name |
 | **A** | open a system, a folder of games, or start a game |
 | **B** | up one folder of games, or back to the systems row from a shelf's top |
@@ -332,11 +332,11 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **X** (in the in-game menu) | Quit, from any row of any tab: the game ends and the shelf comes back, as A on Quit does. The Quit row shows the X button to remind you |
 | **SELECT+R1** (in game) | quick save: a state into the Quick Slot |
 | **SELECT+L1** (in game) | quick load: the state in the Quick Slot |
-| **SELECT+R2** (in game) | faster: 1.5x, 2x, 3x |
+| **SELECT+R2** (in game) | faster: 1.5x, 2x, 3x, Max |
 | **SELECT+L2** (in game) | slower, a step a press, back to normal speed |
-| **SELECT + a button you choose** (in game) | your own hotkeys: Screenshot, Next Shader, Next Display, Reset Game and Quit, none until you set them in **Hotkeys** (below) |
+| **SELECT + a button you choose** (in game) | your own hotkeys: Fast Forward, Next Shader, Next Display, Reset Game and Quit, none until you set them in **Hotkeys** (below) |
 | **MENU** (inside any menu) | closes the whole menu, however deep in it you are. B goes back one screen |
-| **MENU+L1** | a screenshot of the screen, on any screen: the home, a shelf, a menu. It goes to Screenshots/ZyperOS on the card and shows on the home's Screenshots group, named ZyperOS, beside your games' screenshots. In a game it is the game's own picture, as your SELECT Screenshot hotkey takes it. MENU opens the menu when it is let go, so a button pressed while it is held does not open it |
+| **MENU+L1** | a screenshot of the screen, on any screen: the home, a shelf, a menu. It goes to Screenshots/ZyperOS on the card and shows on the home's Screenshots group, named ZyperOS, beside your games' screenshots. In a game it is the game's own picture, in Screenshots/ under the game's system. MENU opens the menu when it is let go, so a button pressed while it is held does not open it |
 | **MENU+L2** | locks the handheld, on any screen and in a game, as MP4's Lock Screen does: the screen goes dark and every button but the volume does nothing. Hold **SELECT+START** to unlock; a game goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
 | **MENU+START**, held a second | the way out of anything: whatever runs ends (a game, saved as POWER saves it; a port; a screen that stopped answering) and the home comes back. Use it when a game or a port will not let you out |
 | **SELECT** | MP4, the music, audiobook and video player, from anywhere but a running game - the in-game menu included. Again to close it |
@@ -472,7 +472,7 @@ which: **MENU > System > Hotkeys** for every game, or the Controls tab's
 Every Game, as Changing a button does. Each row is an action and its buttons:
 **Quick Save** (SELECT+R1 to start with), **Quick Load** (SELECT+L1),
 **Faster** (SELECT+R2), **Slower** (SELECT+L2), and five that do nothing
-until you give them buttons: **Screenshot**, **Next Shader**, **Next
+until you give them buttons: **Fast Forward**, **Next Shader**, **Next
 Display**, **Reset Game** and **Quit**. Press A on a row, hold SELECT, press
 the button you want, and let go. If those buttons already do something else,
 ZyperOS asks whether to swap the two. Reset Game pauses and asks first, since
@@ -480,7 +480,16 @@ a reset loses what you played since your last save. Quit leaves at once, and
 the game resumes where you left it next time. **Reset Hotkeys** puts them
 back. MENU+START, the way home, and POWER never change.
 
-A **screenshot** is the game's own picture, saved as a PNG in
+**Fast Forward** turns the game from normal speed to a fast one in one press,
+and back to normal speed in the next, from any fast step (one SELECT+R2
+reached too). Its speed is the row under it, **Fast Forward Speed**: Left and
+Right go round 1.5x, 2x, 3x and Max, 2x to start with. The Speed pop-up says
+each press.
+
+The screenshot is MENU's, not SELECT's: **Screenshot** (MENU+L1) and **Lock
+Screen** (MENU+L2), at the end of **MENU > System > Hotkeys** with **Hold to
+Unlock**, work on every screen and in a game. A game's Hotkeys list does not
+show them. A **screenshot** in a game is the game's own picture, saved as a PNG in
 `Screenshots/<system>/` on the card, named after the game and the time; a
 pop-up shows it small, and the home's **Screenshots** group has it (see
 [Screenshots](#screenshots)). **Next Shader** and **Next Display** turn on the
@@ -541,6 +550,7 @@ than any one console:
 | **Side Lights** | the Pixel 2 and the Brick: a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
 | **System Order** | the home's systems `A to Z` by name, on a new device and after an upgrade, or by `Release Date`. Favorites stays first, then Recents, and Ports and MP4 stay last |
 | **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Screenshots (once you have one) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on |
+| **Game Names** | `Short`, as it ships, or `File Name`: how every game is named, on the shelves in every view, Favorites, Recents, Collections, Screenshots, Search, Play Time, a game's details and the in-game menu - see [the shelf](#the-shelf) |
 | **Appearance** | `Light`, `Dark` or `Auto`, which is dark in Night Mode's hours (**Night From** to **Until**, 9:00 PM to 7:00 AM to start) and light the rest of the day. `Light` on a new device. A handheld that had `Auto` in 1.0.5 keeps it, on the hours it had; one that 1.0.6 turned to `Light` or `Dark` keeps that - see [Light and dark](#light-and-dark) |
 | **Theme** | your look, in Display: **Accent** (ten colors, the same in both themes), **Light Background** and **Dark Background** (three tones each), **Folder Color**, **Corners** (`Rounded` or `Square`), **Highlight**, **Zyper** (`On` or `Off`) and **Reset to Default**. Left and right change a row at once; A opens its list, where the whole screen shows the choice under the cursor and B puts back what you had. **Folder Color** is the color of the folders of games on the shelves and of the consoles' folders on the File Transfer page: `System Colors`, each folder in its own system's color, or one of the ten accents for every folder. Its list shows three folders in the color under the cursor. **Highlight** is how the game or system in focus is marked on the home and the shelves: `Bar` (it grows a little, a short bar under it), `Border` (a ring in the accent round it), `Lift` (it rises on a soft shadow) or `None` (it grows, nothing else); in each, the others step back a little. Its list shows three of your systems marked that way. Menus keep their highlight bar whatever it says. `Lime`, `Warm`, `Black`, `System Colors`, `Rounded`, `Bar` and Zyper `On` on a new device and after an upgrade |
 | **Scraper** | box art, its sources and video snaps - see below. Its value is how many games have no cover, or `Complete` |
@@ -874,7 +884,8 @@ The system menu opens on a shelf of games and applies to that system alone:
 | **Super Game Boy** | the Game Boy and Game Boy Color shelves', under Core, on mGBA: `Off` to start with, as before, or `Its Games`, where a game made for the Super Game Boy starts as one, in its own colors and border (no BIOS needed; other games start as before). For this system alone, saved the moment it changes, for the next game started. With its border the picture is 256x224: 2x on the Pixel 2, 3x on the Brick at Sharp Pixels |
 | **Timing** | the Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and Genesis shelves', under Core (and under Game Language on the DS's): `Smooth` to start with, or `Exact`, for this system alone; left/right/A flip it, saved the moment it changes, for the next game started. The screen refreshes 60.08 times a second and these consoles make 59.7 to 59.9 frames. `Smooth` shows one game frame each refresh, so motion is even, and the game runs up to 0.6% faster than the console: a GBA game 3.5 seconds fast in 10 minutes. `Exact` keeps the console's own speed, for timers and rhythm games, and about every 3 seconds one frame stays on the screen for two refreshes |
 | **Sort By** | left/right; `Name`, `Play Time`, `Last Played` or `Recently Added` |
-| **View** | left/right, or A for the list; `Covers`, the row of covers, `Grid`, two rows of covers in cells shaped like the shelf's own art, `List`, the games as a list of names with the focused one's cover beside it, or `Video`, the focused game's video snap on the whole screen with the covers in a band at the foot; after 2 seconds with no press while a snap plays, the band and the game's name go away so the video has the whole screen, and any button brings them back. START on the shelf steps it too, without the menu |
+| **Favorites First** | right under Sort By: `Off` to start with, or `On`, where the shelf's favorites come first and its other games after them, each part in the Sort By order. Left, right or A turn it over. For this shelf alone; folders of games stay first |
+| **View** | left/right, or A for the list; `Covers`, the row of covers, `Grid`, two rows of covers in cells shaped like the shelf's own art, `List`, the games as a list of names with the focused one's cover, or its video snap, beside it at full height, or `Video`, the focused game's video snap on the whole screen with the covers in a band at the foot; after 2 seconds with no press while a snap plays, the band and the game's name go away so the video has the whole screen, and any button brings them back. START on the shelf steps it too, without the menu |
 | **Display** | how the picture fills the screen: Full Screen, Original Shape, Square Pixels, Sharp Pixels, Sharp Pixels, Tall, Sharp Pixels, Zoomed, Fill, Edges Cut or Actual Size; left/right cycles it, and A opens the list, with a small picture of your game in the mode under the cursor and a line that says what it does; saved the moment it changes. `Square Pixels` (1.1.0) draws every pixel of the game square, whatever shape its core asks for, as tall as the screen (as wide, for a wide game such as the GBA's): an NES or SNES game at 8:7, a Game Gear game at 10:9, a PC Engine game at 16:15, as RetroArch's 1:1 PAR does with integer scaling off. `Sharp Pixels` draws them square too, at a whole number of times their size, so it can leave a border all round |
 | **Border** | under Display, while the display mode leaves room around the system's games, and always on the Game Boys (the Game Boys and other handhelds, a Sharp Pixels picture smaller than the screen): `Off` to start with, black as before; `Blur`, the game's own picture blurred and darker around it; on the Game Boy, Game Boy Color and Game Boy Advance, in any display mode, `Handheld`, a drawing of the handheld's own face around the game at its full size, cut at the screen's edge, and `Handheld, Whole`, the game smaller so the whole screen glass and some of the body show (not for the Advance on the Pixel 2, where the game would be tiny); choosing either turns the system's Display to Sharp Pixels, the size the frames are drawn for; or `Your Own`, the first PNG in `Borders/<the system's folder>/` on the card (or in NextUI's `Overlays/<tag>/`), shown only when there is one. For this system alone; the same row is in a game's Display tab, where it changes the game's at once |
 | **Handheld Color** | under Border while it is a Game Boy Color frame: the handheld's color, `Yellow`, `Red`, `Purple`, `Green`, `Teal` or `Clear Purple` |
@@ -924,7 +935,7 @@ starting with `#` are notes. ZyperOS reads up to 36 collections.
 
 ### Screenshots
 
-Once you have taken a screenshot (a Screenshot hotkey, under Hotkeys above),
+Once you have taken a screenshot (MENU+L1, under Hotkeys above),
 the home has a **Screenshots** group after Favorites, Recents and
 Collections. Its shelf holds every shot, the newest first, each with its
 game's cover small in its corner, and under its name the system and when you
@@ -1086,8 +1097,11 @@ emulator's own turbo rather than ZyperOS's, so it is only there on Game Boy
 Advance; on Game Boy and Game Boy Color, which have no L and R, they do nothing.
 
 **Faster and slower** are SELECT+R2 and SELECT+L2 in a game. Each press of R2
-steps the speed to 1.5x, 2x and 3x, each press of L2 back down to normal, and
-the step shows at the bottom of the screen. The game is silent while it's
+steps the speed to 1.5x, 2x, 3x and Max, each press of L2 back down to normal, and
+the step shows at the bottom of the screen. Max has no top: the game runs as
+fast as the handheld can, and On-Screen Stats says the speed it reached. The
+**Fast Forward** hotkey (under Hotkeys above) goes to its speed and back in
+one press each way. The game is silent while it's
 fast, and the picture moves in steps rather than smoothly, because the
 handheld draws every other frame to give the game more time. Each game starts
 at normal speed, and the speed stays where you left it through the in-game
@@ -1230,7 +1244,7 @@ ZyperOS speaks English, 简体中文, Español, Português (Brasil), Français, 
 
 ## Light and dark
 
-ZyperOS has two themes, Beard in light and Salt & Pepper in dark. **MENU > Display > Appearance** chooses `Light`, `Dark` or `Auto`, and the first start asks Light or Dark too. Auto is dark in Night Mode's hours and light the rest of the day: set the hours with **Night From** and **Until** on the **Night Mode** page (9:00 PM to 7:00 AM to start), whether Night Mode itself is on or not. Auto only follows those hours: Night Mode still decides the warmth on its own, and nothing in Night Mode changes when you pick or leave Auto. At Night From and Until the theme turns together with Night Mode's warmth, in the menus and under a game, and on the Pixel 2 the boot screen follows it. Every screen follows it. The File Transfer page follows the phone or computer it is open on instead. For the night, **Night Mode** is on the same tab: it warms the whole screen, always or by the same hours, and never changes the theme.
+ZyperOS has two themes, Beard in light and Salt & Pepper in dark. **MENU > Display > Appearance** chooses `Light`, `Dark` or `Auto`, and the first start asks Light or Dark too. Auto is dark in Night Mode's hours and light the rest of the day: set the hours with **Night From** and **Until** on the **Night Mode** page (9:00 PM to 7:00 AM to start), whether Night Mode itself is on or not. Auto only follows those hours: Night Mode still decides the warmth on its own, and nothing in Night Mode changes when you pick or leave Auto. At Night From and Until the theme turns together with Night Mode's warmth, in the menus and under a game, and on the Pixel 2 and the Brick the boot screen follows it. Every screen follows it. The File Transfer page follows the phone or computer it is open on instead. For the night, **Night Mode** is on the same tab: it warms the whole screen, always or by the same hours, and never changes the theme.
 
 **MENU > Display > Theme** makes them yours: an accent from ten (lime, green, teal, blue, purple, pink, red, orange, yellow and silver), a background for each theme (warm, neutral or cool grey in light; black, deep blue or dark grey in dark), the folders' color (System Colors, each folder in its system's own, or one of the ten accents for every folder), rounded or square corners, and Zyper on or off. Both themes are drawn small at the top as you change them, and **Reset to Default** puts them back. ZyperOS works out every other color from the two you pick and keeps every word at the contrast it has as it ships.
 
@@ -1614,13 +1628,13 @@ On the Ports shelf, PortMaster's entry has a cover of its own, drawn for ZyperOS
 
 Its first start unpacks its own files and downloads its catalog of ports, which takes a few minutes. Pick the ports you want in PortMaster; they are on the Ports shelf when you leave it. Many ports of commercial games need the game's own files from a copy you own, and PortMaster says which and where they go: [the File Transfer page](#the-file-transfer-page) sends them from a computer to the port's folder, under **ROMs > Ports**, over Wi-Fi or the USB cable. Ports copied from another system's ports folder run too.
 
-When a port runs, ZyperOS steps aside to give it the memory, puts its own PortMaster settings for the Pixel 2 in place, and keeps the volume keys and **POWER** working. PortMaster is not part of ZyperOS: it comes from the PortMaster team, under the MIT license.
+When a port runs, ZyperOS steps aside to give it the memory, puts its own PortMaster settings for the handheld in place, and keeps the volume keys and **POWER** working. PortMaster is not part of ZyperOS: it comes from the PortMaster team, under the MIT license.
 
 If PortMaster closes with an error, ZyperOS says so when it comes back, with the line of PortMaster's log that tells what went wrong, and offers **Reinstall**. **Reinstall PortMaster** is also on PortMaster's details (**X** on its entry). It puts a fresh copy of PortMaster's latest stable release on the card: your ports, their saves, the runtimes and the themes you downloaded stay, and PortMaster's own settings start over. Before each start, ZyperOS also removes a PortMaster list or settings file that a cut-off write left half-written, so PortMaster makes it again instead of closing as it starts.
 
 <img align="right" width="320" src="../res/readme/ports-controls.png" alt="Controls over a port: the d-pad, A, B, X, L1/R1 and START+SELECT as its README says them">
 
-**MENU** over a port, or over PortMaster, pauses it under the same in-game menu as in any game, with its **Game**, **Display** and **Controls** tabs: **Game** has **Continue** and **Quit**, back to the Ports shelf; **Display** has **Screen Colors**; **Controls** has **All Controls**. **X** quits from any tab, as in every in-game menu. The game stops where it is and nothing you press in the menu reaches it. **All Controls** reads the port's own files: what its README says each button does, the keyboard key each button types for it (its gptokeyb keymap), the buttons that work in every port (**MENU**, **MENU** then **X** to quit, the volume keys, **MENU + VOL** for brightness, **SELECT + START**, PortMaster's own way to end a port, and **POWER**), and, last, what its PortMaster entry says to copy where. Over PortMaster it lists PortMaster's own buttons: **Up/Down** move, **L1/R1** a page, **A** chooses, **B** goes back, **X** filters the list, **Y** uninstalls a port. **Quit** ends the port, its helpers and the runtime it mounted, then the shelf comes back.
+**MENU** over a port, or over PortMaster, pauses it under the same in-game menu as in any game, with its **Game**, **Display** and **Controls** tabs: **Game** has **Continue** and **Quit**, back to the Ports shelf; **Display** has **Screen Colors**; **Controls** has **All Controls**. **X** quits from any tab, as in every in-game menu. The game stops where it is and nothing you press in the menu reaches it. **All Controls** reads the port's own files: what its README says each button does, the keyboard key each button types for it (its gptokeyb keymap), the buttons that work in every port (**MENU**, **MENU** then **X** to quit, the volume keys, **MENU + VOL** for brightness, **SELECT + START**, PortMaster's own way to end a port, and **POWER**), and, last, what its PortMaster entry says to copy where. Over PortMaster it lists PortMaster's own buttons: **Up/Down** move, **L1/R1** a page, **A** chooses, **B** goes back, **X** filters the list, **Y** uninstalls a port. **Quit** ends the port, its helpers and the runtime it mounted, then the shelf comes back. On the Brick this menu does not show over a port yet: leave a port from its own menu, with **SELECT + START** in PortMaster's ports, or with **MENU + START** held.
 
 <br clear="right">
 
@@ -1945,9 +1959,9 @@ playing.
 **Shuffle All** plays every song on the card in a random order.
 
 **Player Look** changes how Now Playing shows a song: **Cover**, the album's
-cover large, as it always was; **Cassette**, a tape whose reels turn with the
-song through its window, the next song rewinding it, the label in the
-cover's color; **Vinyl**, a record in the cover's color turning at 33⅓ with
+cover large, as it always was; **Cassette**, a pixel-art tape that fills the screen, whose reels turn with the
+song through its window, the next song rewinding it, the song and the album
+on its label; **Vinyl**, a record in the cover's color turning at 33⅓ with
 the cover as its label, its rings the album's songs and the tonearm's needle
 on the one playing; **Classic**, a big clock over bars that move with the music,
 and the album's tracks beside it; **Spectrum**, the music as 32 bars across
@@ -1956,6 +1970,11 @@ look under the cursor playing in a small screen beside it; Left and Right
 change it straight away. START on a song's Now Playing changes it too, one
 look at a time. Paused, the bars come to rest. Books and videos keep their
 own screen.
+
+**Tape Style**, under Player Look while it is Cassette, picks the tape:
+**Pinstripe** (to start with), **Cover Band**, **Ferric**, **Metal**,
+**Clear**, **Red** or **Worn**. A opens the list with the tape playing in its
+picture, and Up and Down on Now Playing step round them.
 
 **View** shows the shelf as **Covers**, the covers in a row as it always
 was, as a **Grid** of covers, or as a **List** of names with the cover beside
@@ -2182,6 +2201,16 @@ by ("FF7/Final Fantasy VII (USA) (Disc 1)"), and a ScummVM game its folder. A
 game on more than one disc, a set in its own folder or an `.m3u`, has
 **Discs** under it: how many. A name too long for the row slides along it.
 
+**Game Names**, in **MENU > Display** under Home Systems, is **Short** as it
+ships: the downloaded name, or else the file's name without its brackets.
+**File Name** names each game by its file's whole name, every bracket in it,
+without the extension: "Final Fantasy VII (USA) (Disc 1)". A game in a
+folder of its own goes by the folder's name. It is for the whole handheld:
+the shelves in every view, Favorites, Recents, Collections, Screenshots,
+Search, Play Time, a game's details and the in-game menu. Every shelf takes
+it at once, with no rescan, and an order by name sorts again. A name you gave
+an arcade set or a port with Rename (below) shows under both.
+
 **Rename**, above Delete Game, gives the game a new name. A opens the
 keyboard with the game's name as its file has it. START renames. The game's
 file takes the new name, with its extension. A disc set or ScummVM game in a
@@ -2193,9 +2222,16 @@ scrape can find the game by it. A file another game uses too, such as the
 save a `.gb` and a `.gbc` of one name share, is copied, so the other game
 keeps it. A name cannot be empty, start or end with a dot, or have
 `/ \ : * ? " < > |`, and it cannot be another game's name on the shelf: the
-message says why, and the keyboard opens again. Arcade sets, BIOS sets and
-ports have no Rename, because the core or PortMaster finds them by their
-names.
+message says why, and the keyboard opens again.
+
+Arcade sets (on FinalBurn Neo, MAME, and NAOMI and Atomiswave zips), BIOS
+sets and ports keep their file's name, because the core or PortMaster finds
+them by it. On them, **Rename** changes only the name ZyperOS shows, and no
+file moves: the keyboard is titled **Rename Shown Name** and opens on the
+name shown, and any character is fine, `:` and `/` too. The new name shows
+everywhere the game is named, and a download of names does not replace it.
+To go back, press START on an empty field, or on the name the game would show
+without yours (the keyboard shows that name dimmed once the field is empty).
 
 ### Delete Game
 
@@ -2254,7 +2290,7 @@ over the loading screen. After a minute, the screen says that a first start
 can install for hours, and how to leave: hold **MENU** and **START**. **MENU**
 opens the port's menu over the loading screen, with **Keep Waiting** and
 **Quit** on its Game tab. Everything a port prints is also in File Transfer's
-**Download logs**. On the Pixel 2.
+**Download logs**. On the Pixel 2 and, from 1.1.1, the Brick, where MENU over a port does not open its menu yet ([the TrimUI Brick](#the-trimui-brick)).
 
 ## Coming from EmulationStation
 
@@ -2405,7 +2441,7 @@ Open **MENU > Wi-Fi File Transfer** (**USB File Transfer** over the USB cable), 
 
 ### A start that takes too long, or a restart
 
-A start normally reaches the home in about 2 seconds. If it takes longer, the boot screen says what it is doing after 5 seconds ("Checking the card · C3"), and after 20 seconds "Taking longer than usual" and what to do: if it stays like that, hold **POWER** for 10 seconds and turn the handheld on again. Testers can hold **SELECT** for 2 seconds on the boot screen to see the system's latest lines.
+A start normally reaches the home in about 2 seconds. If it takes longer, the boot screen says what it is doing after 5 seconds ("Checking the card · C3"), and after 20 seconds "Taking longer than usual" and what to do: if it stays like that, hold **POWER** for 10 seconds and turn the handheld on again. When the card's check is the slow part, which can take minutes on a full card after the handheld was not turned off cleanly, the screen shows how long it has taken ("1 min 20 s"), under it the time left ("About 3 min left", then "Almost done") and a bar that fills. The time left is from the card's last check, so a card's first check shows "This can take a few minutes on a full card" and a bar that sweeps instead. The help to hold POWER shows only when the check has not moved for a minute. Testers can hold **SELECT** for 2 seconds on the boot screen to see the system's latest lines.
 
 If a start never finished, or the handheld froze while you played, and it was restarted, Zyper says so once on the home, with a short code such as **K1W · 0.6 s**: where it stopped (K1 is the kernel before the card was found, C3 the card's check, L1 ZyperOS starting, H while playing) and why (W a watchdog, P a crash). **MENU > About ZyperOS** keeps that code as **Last Restart** for 30 days. The full report is in your logs ([above](#sending-the-logs)) and in `zyperos-crash.txt` on the card's boot drive (PX2BOOT on the Pixel 2, BRICKBOOT on the Brick); sending it with the code on the Discord helps find the cause.
 
