@@ -29,6 +29,7 @@
 #include <openssl/evp.h>
 
 #include "update.h"
+#include "../src/bootmount.h"
 
 #define BOOT_MOUNT "/run/zyperos-boot"
 
@@ -146,24 +147,25 @@ char up_slot_other(void) { return g_slot == 'b' ? 'a' : 'b'; }
 const char *up_slot_part(char slot) { return g_part[slot == 'b' ? 1 : 0]; }
 
 #ifdef __linux__
-/* Where the boot partition is mounted already, into out: the Brick's start
- * mounts it read-only at /boot (plastron's init.d/brick), for the closed
- * files the system links to, and the same device mounted again with other
- * flags is refused. False when it isn't mounted. */
-static bool boot_mounted_at(char *out, size_t n)
+/* Where the boot partition is mounted already read-only, into out: the
+ * Brick's start mounts it at /boot (plastron's init.d/brick), for the closed
+ * files the system links to, and the same device mounted again read-write
+ * is refused. False when it isn't, or is mounted read-write: another
+ * writer's own mount for a moment (the launcher's boot theme, at the same
+ * ten seconds as confirm: src/bootmount.h), which this mounts beside and
+ * never makes read-only. */
+static bool boot_mounted_ro_at(char *out, size_t n)
 {
-	char line[1024], dev[512], dir[256];
+	static char text[16384];
+	size_t got;
+	int ro = 0;
 	FILE *f = fopen("/proc/mounts", "r");
-	bool found = false;
 
 	if (!f) return false;
-	while (!found && fgets(line, sizeof line, f))
-		if (sscanf(line, "%511s %255s", dev, dir) == 2 && !strcmp(dev, g_bootdev)) {
-			snprintf(out, n, "%s", dir);
-			found = true;
-		}
+	got = fread(text, 1, sizeof text - 1, f);
 	fclose(f);
-	return found;
+	text[got] = '\0';
+	return bootmount_find(text, g_bootdev, NULL, out, n, &ro) && ro;
 }
 #endif
 
@@ -176,9 +178,9 @@ const char *up_boot_open(char *err, size_t errn)
 		return g_bootdir;
 	}
 #ifdef __linux__
-	/* Mounted already (the Brick's /boot, read-only): made writable for
+	/* Mounted already read-only (the Brick's /boot): made writable for
 	 * this, and read-only again when it is closed */
-	if (boot_mounted_at(g_bootdir, sizeof g_bootdir)) {
+	if (boot_mounted_ro_at(g_bootdir, sizeof g_bootdir)) {
 		if (mount(g_bootdev, g_bootdir, "vfat", MS_REMOUNT | MS_NOATIME | MS_NOSUID | MS_NODEV, "")) {
 			snprintf(err, errn, "cannot make %s writable: %s", g_bootdir, strerror(errno));
 			return NULL;

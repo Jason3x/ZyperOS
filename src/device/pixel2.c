@@ -13,6 +13,7 @@
  * device_display_release before a game presents, device_display_take when the
  * launcher has the screen back. */
 #include "atomic.h"
+#include "bootmount.h"
 #include "gadget.h"
 #include "charging.h"
 #include "charging_rule.h"
@@ -100,8 +101,52 @@ const char *P_FONT = "/mnt/SDCARD/ZyperOS/menu.ttf";
  * boot.scr and bootstate.txt from (src/boottheme.h). Mounted for the write
  * and let go: nothing else keeps it mounted, and System Update mounts it the
  * same way (update/slots.c). Written whole under another name and renamed
- * over, so a cut write leaves the old file, which boot.scr reads as it was. */
+ * over, so a cut write leaves the old file, which boot.scr reads as it was.
+ *
+ * A step that fails says which and why (its errno) before the caller's own
+ * line. On the R36S the first write of a start worked and every later one
+ * failed (test.3, test.5): the umount was "Device or resource busy" (test.6,
+ * 2026-11-29), zyperos-update confirm, at the same ten seconds, working in
+ * this mount and then making it read-only (src/bootmount.h, which it no
+ * longer does). So a let-go that is busy is a detach, the point free at
+ * once and the partition let go when the last user is done, and a point
+ * still mounted from before is let go of first: one stuck mount never stops
+ * every later write. */
 #define BOOT_MOUNT "/run/zyperos-boot-theme"
+
+static int boot_theme_failed(const char *step, const char *what)
+{
+	fprintf(stderr, "boot theme: %s %s: %s\n", step, what, strerror(errno));
+	return 0;
+}
+
+/* BOOT_MOUNT let go of: at once, or detached while something still works
+ * in it */
+static void boot_theme_let_go(void)
+{
+	int busy;
+
+	if (!umount(BOOT_MOUNT)) return;
+	busy = errno == EBUSY;
+	boot_theme_failed("umount", BOOT_MOUNT);
+	if (!busy) return;
+	if (umount2(BOOT_MOUNT, MNT_DETACH)) boot_theme_failed("detach", BOOT_MOUNT);
+	else fprintf(stderr, "boot theme: %s detached, let go of when its user is done\n", BOOT_MOUNT);
+}
+
+/* Whether BOOT_MOUNT is still a mount point (a let-go that failed before) */
+static bool boot_theme_still_mounted(void)
+{
+	static char text[16384];
+	FILE *f = fopen("/proc/mounts", "r");
+	size_t got;
+
+	if (!f) return false;
+	got = fread(text, 1, sizeof text - 1, f);
+	fclose(f);
+	text[got] = '\0';
+	return bootmount_find(text, NULL, BOOT_MOUNT, NULL, 0, NULL);
+}
 
 int plat_boot_theme(const char *text)
 {
@@ -119,20 +164,31 @@ int plat_boot_theme(const char *text)
 	len = strlen(card);
 	snprintf(dev, sizeof dev, "%s%s1", card, len && card[len - 1] >= '0' && card[len - 1] <= '9' ? "p" : "");
 	mkdir(BOOT_MOUNT, 0700);
-	if (mount(dev, BOOT_MOUNT, "vfat", MS_NOATIME | MS_NOSUID | MS_NODEV | MS_NOEXEC, "")) return -1;
+	if (boot_theme_still_mounted()) {
+		fprintf(stderr, "boot theme: %s still mounted from before: let go of first\n", BOOT_MOUNT);
+		boot_theme_let_go();
+	}
+	if (mount(dev, BOOT_MOUNT, "vfat", MS_NOATIME | MS_NOSUID | MS_NODEV | MS_NOEXEC, "")) {
+		boot_theme_failed("mount", dev);
+		return -1;
+	}
 	snprintf(path, sizeof path, "%s/theme.txt", BOOT_MOUNT);
 	snprintf(tmp, sizeof tmp, "%s/theme.new", BOOT_MOUNT);
 	len = strlen(text);
-	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-	ok = fd >= 0 && write(fd, text, len) == (ssize_t)len && fsync(fd) == 0;
-	if (fd >= 0 && close(fd)) ok = 0;
-	ok = ok && rename(tmp, path) == 0;
+	/* O_CLOEXEC: a program another thread starts meanwhile never keeps it,
+	 * and the mount busy with it */
+	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+	ok = fd >= 0 || boot_theme_failed("open", tmp);
+	ok = ok && (write(fd, text, len) == (ssize_t)len || boot_theme_failed("write", tmp));
+	ok = ok && (fsync(fd) == 0 || boot_theme_failed("fsync", tmp));
+	if (fd >= 0 && close(fd) && ok) ok = boot_theme_failed("close", tmp);
+	ok = ok && (rename(tmp, path) == 0 || boot_theme_failed("rename", path));
 	if (!ok) unlink(tmp);
 	/* The whole card's, after a big transfer as long as it takes (wdog.h) */
 	wdog_hold("the card's sync");
 	sync();
 	wdog_release();
-	umount(BOOT_MOUNT);
+	boot_theme_let_go();
 	return ok ? 1 : -1;
 }
 
