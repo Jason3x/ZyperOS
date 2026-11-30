@@ -6,25 +6,27 @@
 // TrimUI's own as Knulli carries it at 7dabcbb, checks each against
 // plastron's own sums, and puts them in closed/ on the card's boot
 // partition, outside the system slots, where the Brick's system links to
-// them and System Update leaves them alone. They are fetched before anything
-// is written, so a failed download writes nothing; and they go into the boot
-// partition of the image in memory, on its way to the card, so no card is
-// ever mounted to do it.
+// them. Each goes by its name on the card, its sum's first 16 digits and its
+// own name, so a file whose bytes change gets a new name: System Update adds
+// it beside the old one, and each slot's system keeps its own. They are
+// fetched before anything is written, so a failed download writes nothing;
+// and they go into the boot partition of the image in memory, on its way to
+// the card, so no card is ever mounted to do it.
 
 use std::io::{self, Cursor, Read};
 use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
-/// A closed file: its name on the card, where it is published, and its sum
+/// A closed file: its name on the card (in closed/), where it is published,
+/// and its sum
 pub struct ClosedFile {
     pub name: &'static str,
     pub url: &'static str,
     pub sha256: &'static str,
 }
 
-// LIST, made by build.rs from plastron's package/pvr-ge8300/files.sha256,
-// package/xr829-firmware/files.sha256 and package/xr829-firmware/trimui.sha256
+// LIST, made by build.rs from plastron's buildroot/board/brick/closed-files.txt
 include!(concat!(env!("OUT_DIR"), "/closed_list.rs"));
 
 /// Their folder on the boot partition
@@ -168,8 +170,9 @@ pub type Files = [(String, Vec<u8>)];
 
 /// How many clusters `folder` with `files` takes on a FAT whose clusters are
 /// `cluster` bytes, less what its files there already take (written over),
-/// and whether the folder is there yet. Its directory: each long name takes
-/// up to three entries of 32 bytes.
+/// and whether the folder is there yet. Its directory: a name of up to 39
+/// characters (a closed file's name on the card is 17 more than its own)
+/// takes three long entries of 32 bytes and its short one.
 fn clusters_for<T: io::Read + io::Write + io::Seek>(
     root: &fatfs::Dir<T>,
     folder: &str,
@@ -187,7 +190,7 @@ fn clusters_for<T: io::Read + io::Write + io::Seek>(
             }
         }
         // A new folder: its entries, and one more in the folder above
-        Err(_) => need += of((files.len() as u64 * 3 + 2) * 32) + 1,
+        Err(_) => need += of((files.len() as u64 * 4 + 2) * 32) + 1,
     }
     need
 }
@@ -361,19 +364,29 @@ pub(crate) mod tests {
 
     #[test]
     fn the_list_is_plastrons() {
+        // Every line of plastron's list, in its order, and nothing else
+        let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../plastron/buildroot/board/brick/closed-files.txt")).unwrap();
+        let rows: Vec<Vec<&str>> = text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .map(|l| l.split_whitespace().collect())
+            .collect();
+        assert_eq!(LIST.len(), rows.len());
         assert_eq!(LIST.len(), 13);
-        let names: Vec<_> = LIST.iter().map(|f| f.name).collect();
-        for n in ["libEGL.so", "libGLESv2.so", "libpvrNULL_WSEGL.so", "rgx.fw.22.102.54.38", "fw_xr829.bin", "fw_xr829_bt.bin"] {
-            assert!(names.contains(&n), "{n} in the list");
+        for (f, r) in LIST.iter().zip(&rows) {
+            assert_eq!((f.sha256, f.name, f.url), (r[2], r[3], r[4]));
+            // Its name on the card: the sum's first 16 digits, then its own
+            let own = r[1].rsplit('/').next().unwrap();
+            assert_eq!(f.name, format!("{}-{own}", &f.sha256[..16]));
         }
         let sdk = "https://raw.githubusercontent.com/CrealityTech/sonic_pad_os/7f37a7fbf4ad59907034715e3d967b9177de1cd4/";
         assert!(LIST.iter().any(|f| f.url == format!("{sdk}package/libs/libgpu/ge8300/fbdev/glibc/lib64/firmware/rgx.fw.22.102.54.38")));
         assert!(LIST.iter().any(|f| f.url == format!("{sdk}package/firmware/linux-firmware/xr829/boot_xr829.bin")));
         // The Wi-Fi firmware is TrimUI's own (XR_C09.08.52.73), from Knulli's copy
-        let wifi = LIST.iter().find(|f| f.name == "fw_xr829.bin").unwrap();
+        let wifi = LIST.iter().find(|f| f.name == "f702cd028538830b-fw_xr829.bin").unwrap();
         assert_eq!(wifi.url, "https://raw.githubusercontent.com/knulli-cfw/knulli-linux/7dabcbbfaa93512530e99a130e40ab1e4166987a/board/allwinner/a133/fsoverlay/lib/firmware/fw_xr829.bin");
         assert_eq!(wifi.sha256, "f702cd028538830b8c197c90efd76f6de278a04caec8d626d6625d32ab0669e4");
-        assert!(LIST.iter().all(|f| f.sha256.len() == 64));
     }
 
     fn fixture_list(bytes: &[(&'static str, &[u8])]) -> Vec<ClosedFile> {

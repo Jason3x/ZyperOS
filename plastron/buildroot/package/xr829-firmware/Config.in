@@ -22,5 +22,6 @@ config BR2_PACKAGE_XR829_FIRMWARE
 	  The other three as Creality's Sonic Pad SDK has them (boot and
 	  sdd are the same bytes as TrimUI's):
 	  https://github.com/CrealityTech/sonic_pad_os/tree/7f37a7f/package/firmware/linux-firmware/xr829
-	  The build checks each file against trimui.sha256 and
-	  files.sha256 before installing anything.
+	  The build checks each file against board/brick/closed-files.txt,
+	  the one list of the Brick's closed files with their sums and
+	  where each is published, before installing anything.

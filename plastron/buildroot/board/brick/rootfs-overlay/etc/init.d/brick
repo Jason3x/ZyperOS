@@ -8,8 +8,9 @@
 # /tmp/boot-times.
 
 L=/usr/lib/brick
-# The closed files' lists (package/pvr-ge8300, xr829-firmware: size and name
-# a line) and their folder on the boot partition, or a check's own
+# The closed files' lists (package/pvr-ge8300, xr829-firmware, from
+# board/brick/closed-files.txt: size, name on the card, sum and URL a line)
+# and their folder on the boot partition, or a check's own
 # (ZyperOS's tools/closedcheck-check.sh, which sources this with
 # BRICK_INIT_TEST)
 CLOSED_LISTS=${CLOSED_LISTS:-/usr/share/zyperos/closed}
@@ -19,14 +20,16 @@ mark() { echo "$(cut -d' ' -f1 /proc/uptime) $1" >> /tmp/boot-times; }
 
 # The Brick's closed files on the card, each the size its list says: the
 # PowerVR driver and the XR829 firmware, the player's own copy, which the
-# ZyperOS Installer puts in the boot partition's closed/ and the system links
-# to. Says the first that isn't, and fails; quiet when all are there.
+# ZyperOS Installer puts in the boot partition's closed/ (and System Update,
+# before it switches to a system that names one the card lacks) and the
+# system links to. Says the first that isn't, and fails; quiet when all are
+# there.
 closed_check() {
 	found=0
 	for list in "$CLOSED_LISTS"/*.list; do
 		[ -f "$list" ] || continue
 		found=1
-		while read -r size name; do
+		while read -r size name _; do
 			[ -n "$name" ] || continue
 			have=$(wc -c 2>/dev/null < "$CLOSED_DIR/$name" | tr -d ' ')
 			[ "$have" = "$size" ] || { echo "$name"; return 1; }
