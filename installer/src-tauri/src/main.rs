@@ -520,7 +520,6 @@ fn write(
         closed::fetch(
             closed::LIST,
             &cache.join("brick-closed"),
-            closed::SDK,
             &closed::http_get,
             &mut |done, total| progress(writer::Progress::Fetching { done, total }),
             &cancelled,

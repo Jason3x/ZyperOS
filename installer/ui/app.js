@@ -779,7 +779,7 @@ function eta(seconds) {
 
 const WORDS = {
 	fetching: ["Getting the graphics and Wi-Fi files",
-		"From Creality's Sonic Pad SDK on GitHub, each one checked, then put on this card only. ZyperOS can't include them itself."],
+		"From GitHub (Creality's Sonic Pad SDK, and TrimUI's Wi-Fi firmware as Knulli has it), each one checked, then put on this card only. ZyperOS can't include them itself."],
 	downloading: ["Downloading", "From GitHub, then checked against the release's SHA256SUMS."],
 	verifying: ["Checking the image", "Against the SHA256SUMS beside it, before anything is written."],
 	writing: ["Writing", null],

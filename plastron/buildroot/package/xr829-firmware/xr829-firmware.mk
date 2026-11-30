@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-XR829_FIRMWARE_VERSION = sonic-pad-7f37a7f
+XR829_FIRMWARE_VERSION = sonic-pad-7f37a7f-trimui-1.1.1
 XR829_FIRMWARE_SITE = /brick-xr829
 XR829_FIRMWARE_SITE_METHOD = local
 XR829_FIRMWARE_LICENSE = PROPRIETARY
@@ -15,11 +15,15 @@ XR829_FIRMWARE_REDISTRIBUTE = NO
 
 XR829_FIRMWARE_FILES = boot_xr829.bin fw_xr829.bin sdd_xr829.bin fw_xr829_bt.bin
 
-# Checked before anything is installed (see Config.in for what they are)
+# Checked before anything is installed (see Config.in for what they are):
+# fw_xr829.bin TrimUI's own (trimui.sha256), the rest the Sonic Pad SDK's
+# (files.sha256)
 define XR829_FIRMWARE_CHECK_FILES
-	cd $(@D) && sha256sum -c --quiet $(XR829_FIRMWARE_PKGDIR)/files.sha256 || { \
+	cd $(@D) && cat $(XR829_FIRMWARE_PKGDIR)/trimui.sha256 $(XR829_FIRMWARE_PKGDIR)/files.sha256 | \
+		sha256sum -c --quiet - || { \
 		echo "xr829-firmware: the files in /brick-xr829 aren't the ones" \
-			"expected (package/xr829-firmware/files.sha256)" >&2; exit 1; }
+			"expected (package/xr829-firmware/trimui.sha256 and files.sha256;" \
+			"make brick-fetch gets them)" >&2; exit 1; }
 endef
 XR829_FIRMWARE_PRE_CONFIGURE_HOOKS += XR829_FIRMWARE_CHECK_FILES
 

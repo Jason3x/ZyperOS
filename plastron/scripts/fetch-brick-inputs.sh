@@ -10,6 +10,10 @@
 #     7f37a7f (package/libs/libgpu/ge8300/fbdev/glibc/lib64,
 #     package/firmware/linux-firmware/xr829), checked against
 #     package/pvr-ge8300/files.sha256 and package/xr829-firmware/files.sha256.
+#   - The XR829's Wi-Fi firmware itself, fw_xr829.bin, TrimUI's own: the
+#     bytes of TrimUI's 1.1.1 /lib/firmware, as Knulli carries them at
+#     7dabcbb (board/allwinner/a133/fsoverlay/lib/firmware), checked against
+#     package/xr829-firmware/trimui.sha256.
 #   - The Khronos headers the libraries are built against (EGL, KHR, GLES,
 #     GLES2, GLES3), from Khronos's own registries at a pinned commit; they
 #     are Apache-2.0 and MIT, not closed, but the DDK ships none.
@@ -20,6 +24,7 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 GPU=${BRICK_GPU:-$HOME/brick-runtime/gpu-ddk-1.11}
 XR=${BRICK_XR829:-$HOME/brick-runtime/xr829}
 SDK=https://raw.githubusercontent.com/CrealityTech/sonic_pad_os/7f37a7fbf4ad59907034715e3d967b9177de1cd4
+TRIMUI=https://raw.githubusercontent.com/knulli-cfw/knulli-linux/7dabcbbfaa93512530e99a130e40ab1e4166987a/board/allwinner/a133/fsoverlay/lib/firmware
 EGL=https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/8e56e86e65687697ef54114cdb1afabdfac756bf/api
 GL=https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/6af574a14089ccfee87efe230ebcdd8742859813/api
 
@@ -38,9 +43,13 @@ done < "$HERE/buildroot/package/pvr-ge8300/files.sha256"
 while read -r s f; do
 	get "$SDK/package/firmware/linux-firmware/xr829/$f" "$XR/$f"
 done < "$HERE/buildroot/package/xr829-firmware/files.sha256"
+while read -r s f; do
+	get "$TRIMUI/$f" "$XR/$f"
+done < "$HERE/buildroot/package/xr829-firmware/trimui.sha256"
 (cd "$GPU" && sum -c "$HERE/buildroot/package/pvr-ge8300/files.sha256") > /dev/null ||
 	{ echo "fetch-brick-inputs: a GPU file is not the one plastron checks" >&2; exit 1; }
-(cd "$XR" && sum -c "$HERE/buildroot/package/xr829-firmware/files.sha256") > /dev/null ||
+(cd "$XR" && cat "$HERE/buildroot/package/xr829-firmware/trimui.sha256" \
+	"$HERE/buildroot/package/xr829-firmware/files.sha256" | sum -c -) > /dev/null ||
 	{ echo "fetch-brick-inputs: an XR829 file is not the one plastron checks" >&2; exit 1; }
 
 for h in EGL/egl.h EGL/eglext.h EGL/eglplatform.h KHR/khrplatform.h; do get "$EGL/$h" "$GPU/include/$h"; done

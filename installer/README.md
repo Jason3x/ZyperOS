@@ -101,9 +101,10 @@ its graphics and its Wi-Fi and Bluetooth: Imagination's PowerVR driver and
 GPU firmware, and XRadio's firmware, which come with its chip and which
 ZyperOS does not pass on. For a Brick card, Install and Update first get
 them from where they are published, Creality's Sonic Pad SDK on GitHub (at
-commit 7f37a7f), check each against the sums plastron's build checks, and
-put them only on that card, in `closed/` on its boot partition, where System
-Update never touches them. They are fetched before anything is written:
+commit 7f37a7f), and for the Wi-Fi firmware itself TrimUI's own, which
+Knulli carries on GitHub (at commit 7dabcbb), check each against the sums
+plastron's build checks, and put them only on that card, in `closed/` on its
+boot partition, where System Update never touches them. They are fetched before anything is written:
 when one can't be had, the installer says which and why, and writes nothing.
 A copy is kept on the computer, so the next Brick card needs no download.
 

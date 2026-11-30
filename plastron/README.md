@@ -153,8 +153,12 @@ Imagination's GPU libraries, in `BRICK_GPU`, and XRadio's XR829 firmware, in
 come from Creality's Sonic Pad SDK: the GPU libraries from
 [`package/libs/libgpu/ge8300/fbdev/glibc`](https://github.com/CrealityTech/sonic_pad_os/tree/7f37a7f/package/libs/libgpu/ge8300/fbdev/glibc)
 and the firmware from
-[`package/firmware/linux-firmware/xr829`](https://github.com/CrealityTech/sonic_pad_os/tree/7f37a7f/package/firmware/linux-firmware/xr829).
-Only those copies match the checksums the build checks them against.
+[`package/firmware/linux-firmware/xr829`](https://github.com/CrealityTech/sonic_pad_os/tree/7f37a7f/package/firmware/linux-firmware/xr829),
+except the Wi-Fi firmware itself, `fw_xr829.bin`: TrimUI's own, which
+TrimUI publishes only inside its firmware image, from Knulli's copy of it in
+[`board/allwinner/a133/fsoverlay/lib/firmware`](https://github.com/knulli-cfw/knulli-linux/tree/7dabcbbfaa93512530e99a130e40ab1e4166987a/board/allwinner/a133/fsoverlay/lib/firmware).
+Only those copies match the checksums the build checks them against
+(`make brick-fetch` gets them all).
 
 To get SSH access, put a public key in `local/authorized_keys` before
 building. `local/` is not tracked, so a worktree has none of its own: a
