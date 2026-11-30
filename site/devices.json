@@ -56,18 +56,12 @@
       "fact_note": "*Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP and Saturn among them, drawn by the Brick's graphics chip from 1.1.0.",
       "hidden_systems": [],
       "missing": {
-        "ports": null,
+        "ports": "no menu over a port or PICO-8 yet",
         "usb-tethering": null,
-        "usb-ask": "no SSH on its release image",
-        "player2": null,
-        "charge-limit": null,
-        "side-lights": null
+        "usb-ask": "no SSH on its release image"
       },
       "lines": {
-        "summary-gameplay": "Save slots, hotkeys and shaders.",
-        "summary-systems": "45 systems and Nintendo DS.",
-        "summary-connections": "File Transfer and system updates, over Wi-Fi.",
-        "summary-care": "Battery, heat and sensible power use."
+        "summary-connections": "File Transfer, its own hotspot and system updates, over Wi-Fi."
       },
       "install": "The Brick's graphics and Wi-Fi need closed files made for its chips, which ZyperOS doesn't pass on. The installer downloads them from where they are published and puts them only on your card.",
       "after_install": "Take the card out, and the Brick starts its own system, as before.",
@@ -76,7 +70,7 @@
           "id": "brick-faq",
           "q": "Does it run on the TrimUI Brick?",
           "a": [
-            "Yes, from 1.0.6: the TrimUI Brick (TG3040), from its own microSD card. It never writes to the Brick's own storage. Pick it in ZyperOS Installer, which adds the closed files its graphics and Wi-Fi need. The Dreamcast, Nintendo 64, PSP and Saturn, the old-screen shaders, Screen Colors, Night Mode and Flash Drive came to it in 1.1.0. Ports, rumble, NES Player 2, the charge limit and its lights are not there yet. Nobody has tried Bluetooth headphones on it yet. The Brick Hammer runs the same card, but nobody has tried one yet either. Not the Brick Pro yet.",
+            "Yes, from 1.0.6: the TrimUI Brick (TG3040), from its own microSD card. It never writes to the Brick's own storage. Pick it in ZyperOS Installer, which adds the closed files its graphics and Wi-Fi need. The Dreamcast, Nintendo 64, PSP and Saturn, the old-screen shaders, Screen Colors, Night Mode and Flash Drive came to it in 1.1.0. 1.1.1 brings PortMaster's ports, OpenBOR and your own PICO-8, rumble, NES Player 2, the Link Cable over Wi-Fi, its own hotspot for File Transfer, the charge limit and the charging screen while it is off, the battery and side lights on its LEDs, a boot screen in your theme, MENU + START to go home, and a crash report after a restart. MENU's menu over a port is not there yet. A tester has played through Bluetooth headphones on it. The Brick Hammer runs the same card, but nobody has tried one yet. Not the Brick Pro yet.",
             "I don't have a Brick myself: players on the ZyperOS Discord test it for me, and their logs show me what to fix."
           ],
           "link": "See the page for the Brick"
