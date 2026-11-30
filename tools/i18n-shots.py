@@ -1790,18 +1790,21 @@ SHOT_SETTINGS["update-test-channel"] = {"update_channel": "test"}
 # MENU > Update Channel on Test (the System tab, on its row) and About
 # ZyperOS's row that says it
 EXTRA.setdefault("menu-update-channel-test", ("demo", "PS1", ["--menu-tab", "4", "--menu", "Update Channel"]))
+# ...and on Stable, the default, so its value is drawn too
+EXTRA.setdefault("menu-update-channel", ("demo", "PS1", ["--menu-tab", "4", "--menu", "Update Channel"]))
 SHOT_SETTINGS["menu-update-channel-test"] = {"update_channel": "test"}
 EXTRA.setdefault("about-0-test-channel", ("demo", "PS1", ["--about", "0"]))
 SHOT_SETTINGS["about-0-test-channel"] = {"update_channel": "test"}
 # The shots whose card has the update program (a stand-in that does
 # nothing), which MENU's System Update and Update Channel rows and About's
 # need (src/main.c, up_have)
-UPDATE_PROGRAM = {"menu-update-channel-test", "about-0-test-channel"}
+UPDATE_PROGRAM = {"menu-update-channel-test", "menu-update-channel", "about-0-test-channel"}
 # ...and up to date there, so System Update's row says the installed version
 # (with an update found, its value "0.1.1 disponible" cuts the row's label
 # on the Brick and the Smart Pro in Spanish, Portuguese, French, Japanese and
 # Italian: that row's own fit, not the channel's)
-UPDATE_STATUS_FOR = {"menu-update-channel-test": "state uptodate\nversion 0.1.0\ntime {now}\n"}
+UPDATE_STATUS_FOR = {"menu-update-channel-test": "state uptodate\nversion 0.1.0\ntime {now}\n",
+                     "menu-update-channel": "state uptodate\nversion 0.1.0\ntime {now}\n"}
 
 # About's Details with a battery (src/about.c): the full charge never measured
 # (charge_full_learned 0, as the Pixel 2's kernel says until its first
