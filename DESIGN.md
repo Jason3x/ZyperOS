@@ -5323,7 +5323,9 @@ library's rows, so the card still works in the other system.
 - **Names and details.** After a start's first frame, with the check of the
   saved library, each folder's `gamelist.xml` is written into the card's
   library for its games with no row there yet: `<name>` as the title (not
-  when it is only the file's name, which ZyperOS tidies better),
+  when it is only the file's name letter for letter, which ZyperOS tidies
+  better; in other capitals it is a name, an arcade set's "Airwolf" of
+  `airwolf.zip`),
   `<desc>`, `<releasedate>`'s year, `<genre>`, `<players>`, `<developer>`,
   `<publisher>` and `<rating>` out of 20; `<favorite>` makes it a favorite.
   The shelf takes the names at once, in place. A game with a row - a scrape,

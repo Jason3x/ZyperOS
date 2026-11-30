@@ -865,7 +865,10 @@ static void details_of(const char *b, const char *e, const char *name, game_meta
 	char v[ES_FIELD_MAX];
 
 	memset(m, 0, sizeof *m);
-	if (field(b, e, "name", v, sizeof v) && strcasecmp(v, name))
+	/* ES's own name for an unscraped file is its stem as it is, which
+	 * lib_title tidies better; the stem in other capitals is a name someone
+	 * gave it ("Airwolf" of an arcade set's airwolf.zip), and kept */
+	if (field(b, e, "name", v, sizeof v) && strcmp(v, name))
 		title_text(v, m->title, sizeof m->title);
 	field(b, e, "desc", m->synopsis, sizeof m->synopsis);
 	/* 19961121T000000, or 1996-11-21, or 1996: the year either way */

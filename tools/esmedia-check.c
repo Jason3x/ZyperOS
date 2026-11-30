@@ -445,6 +445,36 @@ int main(void)
 		CHECK(!strcmp(m.synopsis, "<path>./Fake.nds</path>"));
 		CHECK(!es_details(roms, "cdata", "Fake.nds", "Fake", &m, NULL));
 	}
+	{
+		/* An arcade set's <name> that is its set name in other letters is a
+		 * name (2026-11-30, moroboshi69 on the Discord): "Airwolf" of
+		 * airwolf.zip, "Ajax" of ajax.zip. Only the stem as it is, letter for
+		 * letter, is ES's own name for an unscraped file. */
+		game_list l = { 0 };
+		char t[256];
+
+		put("Roms/arc/airwolf.zip", "rom");
+		put("Roms/arc/ajax.zip", "rom");
+		put("Roms/arc/dkong.zip", "rom");
+		put("Roms/arc/gamelist.xml",
+		    "<gameList><game><path>./airwolf.zip</path><name>Airwolf</name><desc>A helicopter.</desc></game>"
+		    "<game><path>./ajax.zip</path><name>AJAX</name></game>"
+		    "<game><path>./dkong.zip</path><name>dkong</name><desc>A gorilla.</desc></game></gameList>\n");
+		CHECK(es_details(roms, "arc", "airwolf.zip", "airwolf", &m, NULL) && !strcmp(m.title, "Airwolf"));
+		CHECK(!strcmp(m.synopsis, "A helicopter."));
+		CHECK(es_details(roms, "arc", "ajax.zip", "ajax", &m, NULL) && !strcmp(m.title, "AJAX"));
+		CHECK(es_details(roms, "arc", "dkong.zip", "dkong", &m, NULL) && !m.title[0]);
+		CHECK(lib_scan_listing(roms, "arc", "zip", &l) && l.count == 3);
+		CHECK(es_import(roms, "arc", &l, NULL) == 3);
+		lib_scan_finish("arc", &l);
+		for (int i = 0; i < l.count; i++) {
+			const char *want = !strcmp(l.items[i].file, "airwolf.zip") ? "Airwolf"
+			                 : !strcmp(l.items[i].file, "ajax.zip") ? "AJAX" : "dkong";
+			CHECK(!strcmp(l.items[i].title, want));
+		}
+		CHECK(db_game_title(db_lib(), "arc", "airwolf.zip", t, sizeof t) && !strcmp(t, "Airwolf"));
+		lib_free(&l);
+	}
 
 	printf("the shelf's folder:\n");
 	{
