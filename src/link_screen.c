@@ -198,7 +198,10 @@ static link_medium medium_now(void)
 {
 	link_medium m = link_medium_now();
 
-	return m != LINK_NONE ? m : link_medium_of(hotspot_available(), cable_side() != LINK_SIDE_NONE);
+	/* The cable only where two of this device can link on one
+	 * (plat_link_cable): a Brick's port is never read for it */
+	return m != LINK_NONE ? m
+	     : link_medium_of(hotspot_available(), plat_link_cable() && cable_side() != LINK_SIDE_NONE);
 }
 
 static void view_now(link_view *v, bool stopping)
@@ -886,6 +889,8 @@ void link_setup(void)
 	char mac[32] = "";
 
 	self_address(mac, sizeof mac);
+	/* "Pixel 2 7F2A", "Brick 0C11": the model the other one lists */
+	link_use_model(plat_profile()->short_name);
 	link_use(&g_link_ops, mac);
 #ifdef ZYPEROS_DESK
 	if (desk_cable()) link_use_cable_host(desk_cable_host());

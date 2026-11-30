@@ -2,8 +2,9 @@
 #ifndef ZYPEROS_LINK_H
 #define ZYPEROS_LINK_H
 
-/* The Link Cable: a Game Boy or Game Boy Color game on two Pixel 2s, linked
- * as by the cable, over the handhelds' own Wi-Fi (DESIGN.md 11.72).
+/* The Link Cable: a Game Boy or Game Boy Color game on two handhelds (two
+ * Pixel 2s, two Bricks, or one of each), linked as by the cable, over the
+ * handhelds' own Wi-Fi (DESIGN.md 11.72).
  *
  *   Gambatte    the link itself: its network Game Link, one handheld the
  *               server and the other its client, two bytes each way a
@@ -12,8 +13,8 @@
  *               while the game is paused (SETOPT) and the core reads as the
  *               game goes on.
  *   the host    makes its own network, as Player 2 does (src/hotspot.h), a
- *               name of its own (ZyperOS-Link- and the adapter's last two
- *               bytes) and a code of four digits made new from the
+ *               name of its own (ZyperOS-Link-, its model and its radio's
+ *               last two bytes) and a code of four digits made new from the
  *               kernel's random each time it hosts ("4821"), which its page
  *               shows; the network's WPA2 password is the code behind a
  *               fixed prefix (link_passphrase), as WPA2 wants eight
@@ -39,8 +40,9 @@
  *               turned off. The launchers keep beating while their game is
  *               paused, so a menu is never a lost link.
  *
- * Or over one USB-C cable between the two, with no code and no Wi-Fi
- * adapter (LINK_CABLE, Tarik's ask of 2026-11-22). The Pixel 2's port has
+ * Or over one USB-C cable between two Pixel 2s, with no code and no Wi-Fi
+ * adapter (LINK_CABLE, Tarik's ask of 2026-11-22; plat_link_cable: the
+ * Brick's port has no USB host, so its link is the Wi-Fi's alone). The Pixel 2's port has
  * no Type-C controller its software can talk to: its CC lines take either
  * side by themselves (a Mac's port met them on either, 2026-11-10), so on
  * a cable between two Pixel 2s each plug makes one of them the side that
@@ -84,10 +86,14 @@
  * launchers' beside it */
 #define LINK_GAME_PORT   "56400"
 #define LINK_BEAT_PORT   56399
-/* The network's name: this, then the adapter's last two bytes */
+/* The network's name: this, then the host's own name ("ZyperOS-Link-Pixel
+ * 2 7F2A"), so a joiner lists a Brick as a Brick */
 #define LINK_SSID_PREFIX "ZyperOS-Link-"
-/* How a handheld is named to the other one: "Pixel 2 7F2A" */
-#define LINK_MODEL       "Pixel 2"
+/* How a handheld is named to the other one: its model, as the profile's
+ * short_name says it (link_use_model: "Pixel 2", "Brick"), a space and the
+ * last two bytes of its address ("Pixel 2 7F2A"). The model at most
+ * LINK_MODEL_MAX bytes, so the network's name fits WPA2's 32. */
+#define LINK_MODEL_MAX   14
 
 #define LINK_SSID_MAX    33
 #define LINK_NAME_MAX    24
@@ -107,7 +113,8 @@
 /* Offered for a game of a system whose cores (`cores`, systems.cfg's comma
  * list: the Game Boy's and the Game Boy Color's "mgba,gambatte") have
  * Gambatte, whichever of them the game runs on, on a device with the
- * hotspot it is built on (`device`: plat_link_wifi, the Pixel 2). Tarik's
+ * hotspot it is built on (`device`: plat_link_wifi, the Pixel 2 and the
+ * Brick). Tarik's
  * decision of 2026-11-27: the row on mGBA too, which asks to restart the
  * game on Gambatte (CQ_LINK_GAMBATTE) before the page. */
 bool link_offered(const char *cores, bool device);
@@ -125,12 +132,15 @@ void link_tail(const char *mac, char out[5]);
  * so link_tail reads "1C2D" and the cable's host is no "Pixel 2 0000".
  * False, and `out` empty, when neither is one. */
 bool link_mac_or_serial(const char *mac, const char *serial, char *out, unsigned n);
-/* The network's name for a tail, "ZyperOS-Link-7F2A" */
-void link_ssid(const char *tail, char *out, unsigned n);
-/* A handheld's name for a tail, "Pixel 2 7F2A" */
-void link_name(const char *tail, char *out, unsigned n);
-/* The name of the handheld whose network `ssid` is, "Pixel 2 7F2A"; false
- * for a network that is no link's */
+/* The network's name for a handheld's name, "ZyperOS-Link-Pixel 2 7F2A" */
+void link_ssid(const char *name, char *out, unsigned n);
+/* A handheld's name for its model and tail, "Pixel 2 7F2A", "Brick 0C11";
+ * a model of none, or longer than LINK_MODEL_MAX or with a tab or a byte
+ * that is no printable ASCII, is "ZyperOS" */
+void link_name(const char *model, const char *tail, char *out, unsigned n);
+/* The name of the handheld whose network `ssid` is, "Pixel 2 7F2A": the
+ * prefix, a model (printable ASCII, LINK_MODEL_MAX at most), a space and
+ * four capital hex digits. False for a network that is no link's. */
 bool link_name_of_ssid(const char *ssid, char *out, unsigned n);
 /* A code as the player typed it, as the host made it: four digits, spaces
  * and dashes dropped ("48 21" is "4821"). False, and `out` empty, for
@@ -280,6 +290,10 @@ typedef struct {
  * ("aa:bb:...", NULL or "" for none known yet), which names it and its
  * network */
 void link_use(const link_ops *ops, const char *mac);
+/* This handheld's model in its name and its network's ("Pixel 2", "Brick":
+ * the profile's short_name), before link_use or between two; the names are
+ * made again with it */
+void link_use_model(const char *model);
 
 /* The address the cable's joiner says hello to and links with: 10.42.0.1
  * (LINK_CABLE_ADDR), or another for desk mode's test against a stand-in

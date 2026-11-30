@@ -40,6 +40,11 @@ static void whole(const device_profile *p)
 	snprintf(what, sizeof what, "%s: About thanks who made its kernel, and for which handheld", p->id);
 	ck(p->kernel.by && *p->kernel.by && p->kernel.of && *p->kernel.of &&
 	   strlen(p->kernel.of) < 24, what);
+	/* The model as another handheld names it (the Link Cable's names):
+	 * within src/link.h's LINK_MODEL_MAX (14) and printable, or the link
+	 * names it ZyperOS */
+	snprintf(what, sizeof what, "%s: a short name for the other handheld, 14 bytes at most", p->id);
+	ck(p->short_name && *p->short_name && strlen(p->short_name) <= 14 && !strchr(p->short_name, '\t'), what);
 	/* The picture is 4:3 everywhere; a 16:9 panel shows it scaled to its
 	 * height, bars at each side (src/device/brick.c) */
 	snprintf(what, sizeof what, "%s: a 4:3 screen, or a 16:9 one with side bars", p->id);
@@ -91,9 +96,11 @@ static void pixel2(void)
 	   p->chords.lr2_taps && p->chords.home_chord && p->chords.battery_chord,
 	   "pixel2: brightness on MENU+VOL, MENU on release, L2/R2 taps, Home, battery");
 	ck(p->model == &td_model_pixel2 && !p->model_borrowed && !p->bluetooth && p->gpu_shaders && p->gpu_frames &&
-	   p->speaker_mono && p->player2 && p->link_wifi && p->usb_shared_port && p->wifi == DEV_WIFI_ADAPTER,
-	   "pixel2: its own model, no Bluetooth, GPU shaders and frames, one speaker, Player 2, the Link Cable, a shared "
-	   "port, adapter Wi-Fi");
+	   p->speaker_mono && p->player2 && p->link_wifi && p->link_cable && p->usb_shared_port &&
+	   p->wifi == DEV_WIFI_ADAPTER,
+	   "pixel2: its own model, no Bluetooth, GPU shaders and frames, one speaker, Player 2, the Link Cable on "
+	   "Wi-Fi and the USB cable, a shared port, adapter Wi-Fi");
+	ck(!strcmp(p->short_name, "Pixel 2"), "pixel2: a Pixel 2 to the other handheld (\"Pixel 2 7F2A\")");
 	ck(menu && !strcmp(menu->label, "MENU") && menu->cap == DEV_CAP_ROUND && menu->icon == DEV_ICON_DOTS,
 	   "pixel2: MENU is the round key with three dots");
 	ck(!dev_button_of(p, IN_BRIGHTUP) && !dev_button_of(p, IN_BRIGHTDN),
@@ -119,9 +126,11 @@ static void brick(void)
 	   !p->chords.lr2_taps && p->chords.home_chord && !p->chords.battery_chord,
 	   "brick: brightness on its own keys, Home, no taps or battery lights");
 	ck(p->model == &td_model_brick && !p->model_borrowed && p->bluetooth && p->gpu_shaders && p->gpu_frames &&
-	   !p->speaker_mono && p->player2 && !p->link_wifi && !p->usb_shared_port && p->wifi == DEV_WIFI_BUILTIN,
-	   "brick: its own model, Bluetooth, GPU shaders and frames (from 1.1.0), two speakers, Player 2 "
-	   "(1.1.1), no Link Cable yet, built-in Wi-Fi");
+	   !p->speaker_mono && p->player2 && p->link_wifi && !p->link_cable && !p->usb_shared_port &&
+	   p->wifi == DEV_WIFI_BUILTIN,
+	   "brick: its own model, Bluetooth, GPU shaders and frames (from 1.1.0), two speakers, Player 2 and "
+	   "the Link Cable over Wi-Fi (1.1.1), not on the USB cable, built-in Wi-Fi");
+	ck(!strcmp(p->short_name, "Brick"), "brick: a Brick to the other handheld (\"Brick 0C11\")");
 	ck(p->screen_colors, "brick: Screen Colors, on its display's own gamma table");
 	ck(p->mute_switch, "brick: its side mute switch");
 	{
@@ -251,7 +260,7 @@ static void answers(void)
 		ck(plat_has_bluetooth() == p->bluetooth && plat_gpu_shaders() == p->gpu_shaders &&
 		   plat_gpu_frames() == p->gpu_frames &&
 		   plat_speaker_mono() == p->speaker_mono && plat_player2() == p->player2 &&
-		   plat_link_wifi() == p->link_wifi &&
+		   plat_link_wifi() == p->link_wifi && plat_link_cable() == p->link_cable &&
 		   plat_has_mute_switch() == p->mute_switch &&
 		   plat_brightness_on_volume() == (p->chords.bright == DEV_BRIGHT_MENU_VOL) &&
 		   plat_battery_lights() == p->chords.battery_chord, what);

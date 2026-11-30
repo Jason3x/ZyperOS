@@ -8803,10 +8803,13 @@ longest code and the row, in every language.
 mock, 2026-11-18: "perfect", ideas-plan item 10. The Game Boy first; PSP ad
 hoc is a later step of its own.)*
 
-Two Pixel 2s play a Game Boy or Game Boy Color game together as the Game
+Two handhelds play a Game Boy or Game Boy Color game together as the Game
 Boy's link cable did: trading, battling, two-player Tetris. Gambatte's
 network Game Link carries it; the handhelds reach each other on the host's
-own Wi-Fi, made as Player 2's is (11.43). Each needs a Wi-Fi adapter in.
+own Wi-Fi, made as Player 2's is (11.43). Two Pixel 2s, two Bricks or one
+of each (from 1.1.1): a Pixel 2 needs a Wi-Fi adapter in, a Brick's radio
+is on its board. Each one is named by its model, the profile's
+`short_name`, and its radio's last two bytes: "Pixel 2 7F2A", "Brick 0C11".
 
 **The row.** The in-game menu's Game tab has **Link Cable** after Quick
 Slot (Player 2's place, which a Game Boy game never has) on a Game Boy or
@@ -8839,28 +8842,30 @@ The shelf's Core row and its other games stay as they were. Only the
 Link Cable's question sets it from a game. Its value is Off, Waiting (this one hosts
 and the other has not joined), Linked, or Lost (the other one went). With no
 adapter in, the row is quiet and says Needs Wi-Fi (12's one name for no
-network). The Pixel 2 only (`plat_link_wifi`, the hotspot it is built on).
+network). The Pixel 2 and the Brick (`plat_link_wifi`, the hotspot it is
+built on); the USB cable below the Pixel 2 alone (`plat_link_cable`: the
+Brick's port has no USB host, so it is never read for a link).
 
 **The page**, over the paused game:
 
 - **Host and Join**, two tiles as the USB question's (11.18): a dot sending
-  out (`UI_GLYPH_BEACON`) over "The other Pixel 2 joins this one.", and a
-  magnifying glass (`UI_GLYPH_SEARCH`) over "Find a Pixel 2 that hosts.".
-  Under them "Each handheld needs a Wi-Fi adapter in.", or what went wrong
+  out (`UI_GLYPH_BEACON`) over "The other handheld joins this one.", and a
+  magnifying glass (`UI_GLYPH_SEARCH`) over "Find a handheld that hosts.".
+  Under them "Each needs Wi-Fi. A Pixel 2 needs a Wi-Fi adapter in.", or what went wrong
   last time (the link lost, a host that did not answer or is linked with
   another, an adapter that would not start), in the same place. Both
   handhelds start the same game first, or two that link (Red and Blue).
 - **Hosting**: a panel as wide as Player 2's page and as tall as the mock's
-  (src/linkpanel.c), "Waiting for the other Pixel 2" in **title** **text**,
+  (src/linkpanel.c), "Waiting for the other handheld" in **title** **text**,
   the code under it in **title** **accent-ink**, tabular (`4821`),
   "This one is Pixel 2 7F2A." and "On the other one: Link Cable, Join, then
   this code." in **meta** **text-soft**, and three dots in **accent-ink**
   whose brightest goes round every 300 ms, where they fit (a long
   language's two-line heading and the code take their room). B stops.
   "Starting the network" while the hotspot comes up.
-- **Joining**: "Looking for a Pixel 2 that hosts" with the dots and "On the
+- **Joining**: "Looking for a handheld that hosts" with the dots and "On the
   other one: Link Cable, then Host.", scanned again every 3 s; once some are
-  found, "Choose the Pixel 2 to join" over them as rows, the one under the
+  found, "Choose the handheld to join" over them as rows, the one under the
   cursor the **accent** fill. A opens the keyboard (11.5), "Code shown on
   Pixel 2 0C11", whose top row is the digits (no number pad of its own: the
   keyboard every other entry uses); START with the code joins, "Joining
@@ -8878,13 +8883,17 @@ network). The Pixel 2 only (`plat_link_wifi`, the hotspot it is built on).
 - A stop that brings the Wi-Fi back says "Bringing the Wi-Fi back" while it
   does, a second or two, as File Transfer's hotspot says its own.
 
-"Pixel 2" is never broken across two lines: the strings hold a no-break
-space between its words.
+The page's own lines say "handheld", never a model, since the other one
+can be either (1.1.1; "the other Pixel 2" until then). "Pixel 2" is never
+broken across two lines: the strings hold a no-break space between its
+words.
 
 **The network.** The host makes its hotspot (src/hotspot.h's
 `hotspot_start_named`) under a name of its own, `ZyperOS-Link-` and the
-adapter's last two bytes (`ZyperOS-Link-7F2A`), so a scan tells it from File
-Transfer's `ZyperOS-7F2A`, and a code of four digits, new from the kernel's
+host's own name (`ZyperOS-Link-Pixel 2 7F2A`, `ZyperOS-Link-Brick 0C11`;
+`ZyperOS-Link-7F2A` until 1.1.1, which named every host a Pixel 2), so a
+scan tells it from File Transfer's `ZyperOS-7F2A` and the joiner lists each
+host by its model, and a code of four digits, new from the kernel's
 random each time it hosts, 0000 to 9999 each as likely: the host's page
 shows it and the joiner types it. The WPA2 password is `zyperlink` and the
 code, as WPA2 wants eight characters at least. *(The first build made the
