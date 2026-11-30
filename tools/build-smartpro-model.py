@@ -64,16 +64,21 @@ def coated(m, weight=.5, rough=.15):
     p.inputs['Coat Roughness'].default_value=rough
     return m
 
-# The grey Smart Pro: a light grey plastic shell, the keys and the sticks'
-# caps charcoal, the sticks' light rings frosted white. Plastic, so no metal:
-# a satin finish under a clear coat, as the Brick's.
-shell = coated(material('Grey plastic shell', os.environ.get('SMARTPRO_SHELL','8f9296'), 0, .38))
-plastic = coated(material('Charcoal keys', '2a2c30', 0, .32), .45)
-engraved = material('Key markings', 'b8bcc2', 0, .45)
+# The black Smart Pro, sampled from a seller's product photo of it (Data
+# Frog's listing of the original Smart Pro, white, black and grey): a dark
+# grey shell, 333333 on its flat face, the keys darker still with their
+# letters raised in the same plastic, the sticks' caps dark grey, the
+# sticks' light rings frosted white. The hexes here are darker than the
+# photo's, as the Brick's are, so that under this studio the poster's face
+# comes out at the photo's 333333. Plastic, so no metal: a satin finish
+# under a clear coat, as the Brick's.
+shell = coated(material('Black plastic shell', os.environ.get('SMARTPRO_SHELL','171717'), 0, .38))
+plastic = coated(material('Black keys', '0e0e0e', 0, .32), .45)
+engraved = material('Key markings', '262626', 0, .45)
 black = material('Port and socket interiors', '0b0c10', 0, .75)
 glass = material('Black glass', '07080b', .05, .12)
 lightring = material('Frosted light ring', 'e8eaee', 0, .35)
-rubber = material('Stick caps', '232529', 0, .7)
+rubber = material('Stick caps', '181818', 0, .7)
 
 # The launcher's art's numbers (src/tourdevice.c, SP_*)
 W, TOP, R = 188.0, 40.0, 27.0

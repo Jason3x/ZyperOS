@@ -94,7 +94,7 @@
       "short": "Smart Pro",
       "test": true,
       "size_mm": [188, 80],
-      "color": { "hex": "#8f9296", "of": "grey", "source": "the grey Smart Pro of TrimUI's listings, by eye: not sampled from a photo yet" },
+      "color": { "hex": "#333333", "of": "black", "source": "a seller's product photo of the black Smart Pro (Data Frog's listing, white, black and grey), its flat face" },
       "model": {
         "glb": "models/smartpro.glb",
         "poster": "models/smartpro-poster.png",
@@ -102,8 +102,8 @@
         "music": "models/smartpro-music.png",
         "poster_px": [1720, 880],
         "frame_mm": 99.92,
-        "label": "Grey TrimUI Smart Pro",
-        "studio": { "env": 0.4, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
+        "label": "Black TrimUI Smart Pro",
+        "studio": { "env": 0.4, "tone": 0.48, "softbox": 0.35, "coat": 0.2 }
       },
       "captures": "smartpro",
       "alts": {

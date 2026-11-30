@@ -170,9 +170,11 @@ nothing is traced from it, and none of TrimUI's marks is on the model. Like
 the launcher's art, the body is one block with rounded ends, r 27: its back's
 grips are not measured, so they are not drawn. Its screen is 113.3 x 63.7 mm,
 16:9; its `Screen` mesh's UVs fill it, and `site/pixel2.js` draws a picture of
-any shape into it whole. It is the grey Smart Pro (`#8f9296`, by eye: no
-photo was sampled yet): the shell grey, the keys and caps charcoal, the
-sticks' light rings frosted white. The shoulders' heights and depths and
+any shape into it whole. It is the black Smart Pro, sampled from a seller's
+product photo of it (Data Frog's listing of the original Smart Pro, which
+came in white, black and grey): the shell dark grey (`#333333` on its flat
+face), the keys darker (`#1f1f1f`) with their letters raised in the same
+plastic, the caps dark grey, the sticks' light rings frosted white. The shoulders' heights and depths and
 the sticks' shape are measured on TrimUI's six-view product image (the white
 Smart Pro, 5.54 px a millimetre): L and R 1 mm proud down the corner, L2
 and R2 no taller but triggers reaching behind the back, and Switch-style
