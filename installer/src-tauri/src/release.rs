@@ -343,9 +343,9 @@ mod tests {
         assert!(!release("vNext", &[]).published(), "a version, not any tag starting with v");
         assert!(!release("installer-v1.0.0", &[]).published(), "the old installer tags are not versions");
         assert!(!release("v1.0.6-kit.2", &[]).published(), "a kit, even without the pre-release flag");
-        // A test card (tools/test-card.sh): a pre-release of its own, which
-        // no installer takes as a release, flag or not
-        let card = release("v1.1.1-r36s-test.7", &["ZyperOS-v1.1.1-r36s-test.7-r36s.img.xz"]);
+        // A test card (tools/test-card.sh): a pre-release of its own, tagged
+        // test/v<version>, which no installer takes as a release, flag or not
+        let card = release("test/v1.1.1-r36s-test.7", &["ZyperOS-v1.1.1-r36s-test.7-r36s.img.xz"]);
         assert!(!card.published() && !Release { prerelease: true, ..card }.published(), "a test card");
         assert!(!release("v0.1.0", &["ZyperOS-v0.1.0-pixel2.img.xz"]).has_installer());
     }
@@ -417,7 +417,7 @@ mod tests {
         assert_eq!(kit_tag("1.0.6-kit.2").as_deref(), Some("v1.0.6-kit.2"));
         assert_eq!(kit_tag("1.0.5"), None);
         // A release candidate's installer reads its own tag, never a test
-        // card's beside it (v1.1.1-r36s-test.7): the tag is its version's
+        // card's beside it (test/v1.1.1-r36s-test.7): the tag is its version's
         assert_eq!(kit_tag("1.1.1-rc.7").as_deref(), Some("v1.1.1-rc.7"));
     }
 
@@ -473,7 +473,7 @@ mod tests {
                 // Newest first, as GitHub lists them: a test card (with an
                 // image), a draft and a beta before the published one
                 let json = format!(
-                    r#"[{{"tag_name":"v0.2.0-r36s-test.7","prerelease":true,"html_url":"",
+                    r#"[{{"tag_name":"test/v0.2.0-r36s-test.7","prerelease":true,"html_url":"",
                         "assets":[{{"name":"ZyperOS-v0.2.0-r36s-test.7-pixel2.img.xz","size":1,"browser_download_url":"{api}/dl/img"}}]}},
                         {{"tag_name":"v0.3.0","draft":true,"html_url":"","assets":[]}},
                         {{"tag_name":"v0.2.0","prerelease":true,"html_url":"","assets":[]}},

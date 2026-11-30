@@ -12,10 +12,12 @@
 #      with changes not committed when no commit is named.
 #   3. A real run: test/<version> pushed at the commit (a new branch, not a
 #      force push), one gh release create as a pre-release that is never the
-#      latest, tagged at that commit, with the image under its release name
+#      latest, tagged test/v<version> (never v<version>, which starts the
+#      Release workflow) at that commit, with the image under its release name
 #      and a SHA256SUMS; the sizes read back; the address printed. A second
 #      run refuses the tag.
 #   4. A branch already there: used when it has the commit, refused when not.
+#   5. A commit whose release.yml would take the card's tag: refused.
 #
 #   sh tools/test-card-check.sh
 set -u
@@ -126,7 +128,7 @@ nothing_changed() {
 if card --dry-run "$IMG" pixel2 "$NOTES"; then
 	has "ZyperOS 1.1.1-memtest.2 (test card for GKD Pixel 2)" "dry run's title"
 	has "push origin $C2:refs/heads/test/1.1.1-memtest.2" "dry run's push"
-	has "gh release create v1.1.1-memtest.2 --repo tarikbc/ZyperOS --target $C2 --prerelease --latest=false" "dry run's release"
+	has "gh release create test/v1.1.1-memtest.2 --repo tarikbc/ZyperOS --target $C2 --prerelease --latest=false" "dry run's release"
 	has "matches ZyperOS-v1.1.1-memtest.2-pixel2.img.xz.sha256" "dry run's checksum"
 	has "| **A test card for the GKD Pixel 2, not a release.**" "dry run's notes"
 	has "| Built from $C2 on [test/1.1.1-memtest.2]" "dry run's notes"
@@ -171,17 +173,17 @@ nothing_changed "the refusals"
 # 3. A real run, against the remote here and the stand-in gh
 if card --commit "$C1" "$IMG" pixel2 "$NOTES"; then
 	! grep -q -- '--force\|push -f\|+[0-9a-f]\{40\}:' "$T/out" || bad "a force push"
-	has "https://github.com/tarikbc/ZyperOS/releases/tag/v1.1.1-memtest.2" "the address"
+	has "https://github.com/tarikbc/ZyperOS/releases/tag/test/v1.1.1-memtest.2" "the address"
 	has "ZyperOS-v1.1.1-memtest.2-pixel2.img.xz: $(wc -c < "$IMG" | tr -d ' ') bytes on GitHub" "the size read back"
 else
 	bad "the run failed: $(cat "$T/out")"
 fi
 [ "$(git --git-dir="$T/origin.git" rev-parse -q --verify refs/heads/test/1.1.1-memtest.2)" = "$C1" ] ||
 	bad "test/1.1.1-memtest.2 is not at the card's commit on the remote"
-[ "$(git --git-dir="$T/origin.git" rev-parse -q --verify "refs/tags/v1.1.1-memtest.2^{commit}")" = "$C1" ] ||
-	bad "v1.1.1-memtest.2 is not at the card's commit"
+[ "$(git --git-dir="$T/origin.git" rev-parse -q --verify "refs/tags/test/v1.1.1-memtest.2^{commit}")" = "$C1" ] ||
+	bad "test/v1.1.1-memtest.2 is not at the card's commit"
 [ "$(git --git-dir="$T/origin.git" rev-parse refs/heads/main)" = "$C1" ] || bad "main moved"
-R=$GH_STATE/v1.1.1-memtest.2
+R=$GH_STATE/test/v1.1.1-memtest.2
 [ "$(cat "$R/state" 2>/dev/null)" = "true false" ] || bad "the release is not a published pre-release"
 [ -f "$R/notlatest" ] || bad "the release was not made with --latest=false"
 [ "$(cat "$R/title" 2>/dev/null)" = "ZyperOS 1.1.1-memtest.2 (test card for GKD Pixel 2)" ] || bad "the title: $(cat "$R/title")"
@@ -190,7 +192,7 @@ R=$GH_STATE/v1.1.1-memtest.2
 grep -q "test card for the GKD Pixel 2, not a release" "$R/notes" || bad "the notes have no line that it is a test card"
 grep -q "^- The memory test runs at every speed" "$R/notes" || bad "the notes lost what changed"
 [ "$(grep -c 'release create' "$GH_STATE.log")" = 1 ] || bad "not one release create"
-refuses "v1.1.1-memtest.2 is already tagged" "$IMG" pixel2 "$NOTES"
+refuses "test/v1.1.1-memtest.2 is already tagged" "$IMG" pixel2 "$NOTES"
 
 # 4. A branch already on the remote
 G push -q origin "$C2:refs/heads/test/1.1.1-memtest.3"
@@ -200,6 +202,12 @@ grep -q "push origin" "$T/out" && bad "a branch with the commit is pushed again"
 ORPHAN=$(echo other | git -C "$T/work" -c user.name=check -c user.email=check@example.com commit-tree "$(G rev-parse "$C1^{tree}")")
 G push -q origin "$ORPHAN:refs/heads/test/1.1.1-memtest.4"
 refuses "which doesn't have" --dry-run --version 1.1.1-memtest.4 --commit "$C1" "$IMG" pixel2 "$NOTES"
+
+# 5. A commit whose Release workflow would start on the card's tag
+mkdir -p "$T/work/.github/workflows"
+printf 'on:\n  push:\n    tags: ["v[0-9]*", "test/*"]\n' > "$T/work/.github/workflows/release.yml"
+G add -A && G commit -q -m trigger
+refuses "would start the Release workflow (tags: test/*" --dry-run --version 1.1.1-memtest.5 "$IMG" pixel2 "$NOTES"
 
 [ $FAIL = 0 ] && echo "check-test-card: ok"
 exit $FAIL

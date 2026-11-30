@@ -31,9 +31,15 @@
 #   - the branch test/<version> on GitHub at the commit, when the commit is
 #     on no such branch yet (a plain push of a new branch: never a force
 #     push, never main);
-#   - the pre-release v<version>, tagged at that exact commit, titled
+#   - the pre-release tagged test/v<version> at that exact commit, titled
 #     "ZyperOS <version> (test card for <device>)", never the latest, with
 #     the image and a SHA256SUMS;
+#
+# The tag is test/v<version>, never v<version>: a pushed tag runs the Release
+# workflow (.github/workflows/release.yml, on tags v[0-9]*) as the TAGGED
+# commit has it, and a card's commit is often from before any guard there
+# could be, so a card's tag must never match that trigger. It refuses one
+# that would, by v[0-9]* and by the commit's own release.yml.
 #
 # then checks the files' sizes on GitHub against the ones here and prints the
 # release's address. It stops, changing nothing, when the tag or the release
@@ -108,9 +114,11 @@ case $VERSION in
 esac
 echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-[a-z0-9]+([.-][a-z0-9]+)*$' ||
 	die "$VERSION is not <x.y.z>-<words> (a-z, 0-9, dots and hyphens), like 1.1.1-r36s-test.7"
-TAG=v$VERSION
+TAG=test/v$VERSION
 BRANCH=test/$VERSION
-ASSET=ZyperOS-$TAG-$DEVICE.img.xz
+ASSET=ZyperOS-v$VERSION-$DEVICE.img.xz
+git check-ref-format "refs/tags/$TAG" || die "$TAG is not a tag git takes"
+git check-ref-format "refs/heads/$BRANCH" || die "$BRANCH is not a branch git takes"
 
 # The notes: what changed, as a list; what to test; how to write it
 section() { awk -v h="## $1" '$0 == h { on = 1; next } /^## / { on = 0 } on' "$NOTES"; }
@@ -156,6 +164,19 @@ PROFILE=src/device/${DEVICE}_profile.c
 NAME=$(git show "$SHA:$PROFILE" 2>/dev/null | sed -n 's/^[[:space:]]*\.name = "\(.*\)",[[:space:]]*$/\1/p' | head -n 1)
 [ -n "$NAME" ] || die "$SHORT has no $PROFILE with the device's .name: is $DEVICE the device id, and $SHORT the card's commit?"
 TITLE="ZyperOS $VERSION (test card for $NAME)"
+
+# The tag starts no release: the Release workflow runs as the tagged commit
+# has it, so its tag patterns there, and the v[0-9]* of every version so far,
+# must not take it. sh's * also takes a /, so this refuses more than GitHub
+# would match, never less
+TRIGGERS=$(git show "$SHA:.github/workflows/release.yml" 2>/dev/null |
+	sed -n 's/^[[:space:]]*tags:[[:space:]]*\[\(.*\)\][[:space:]]*$/\1/p' | tr ',' '\n' | tr -d " \"'")
+set -f
+for pattern in 'v[0-9]*' $TRIGGERS; do
+	# shellcheck disable=SC2254 # the pattern is a glob, on purpose
+	case $TAG in $pattern) die "$TAG would start the Release workflow (tags: $pattern in $SHORT's .github/workflows/release.yml)" ;; esac
+done
+set +f
 
 # --- GitHub as it is now -----------------------------------------------------
 

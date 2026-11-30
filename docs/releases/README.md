@@ -167,10 +167,15 @@ pad cards on it, which read as "it's rc7, but under rc1".)
 - **Version:** `<x.y.z>-<words>`, like `1.1.1-r36s-test.7`,
   `1.1.1-memtest.2` or `1.1.1-smartpro-pads.4`: never a release's, a release
   candidate's (`-rc.N`) or a kit's (`-kit.N`). A new card is a new version.
-- **Tag:** `v<version>`, at the exact commit the card was built from, which
-  is on the branch `test/<version>` on GitHub. The branch is pushed from that
-  commit when it isn't there yet: a new branch, never a force push, never
-  main.
+- **Tag:** `test/v<version>` (`test/v1.1.1-memtest.2`), at the exact commit
+  the card was built from, which is on the branch `test/<version>` on GitHub.
+  The branch is pushed from that commit when it isn't there yet: a new
+  branch, never a force push, never main. Never `v<version>`: a pushed tag
+  runs the Release workflow (tags `v[0-9]*`) as the tagged commit has it,
+  and a card's commit is often older than any rule in that workflow could
+  be, so a card's tag must never match its trigger. The tag is not the
+  branch's name either (`test/v1.1.1-memtest.2`, `test/1.1.1-memtest.2`), so
+  neither name is ambiguous to git.
 - **Title:** `ZyperOS <version> (test card for <device>)`, the device as its
   `src/device/<id>_profile.c` names it.
 - **Files:** the image, `ZyperOS-v<version>-<id>.img.xz`, and a `SHA256SUMS`.
@@ -193,7 +198,8 @@ tools/test-card.sh --dry-run ~/Documents/ZyperOS/images/ZyperOS-v1.1.1-r36s-test
 ```
 
 It checks the image (`xz -t`, and its `.sha256` or the `SHA256SUMS` beside
-it), the version, the notes and the commit (the worktree's HEAD, with no
+it), the version, the tag (`git check-ref-format`, and no release trigger),
+the notes and the commit (the worktree's HEAD, with no
 changes not committed, or `--commit`), and stops when the tag or the release
 is there already. Then it pushes the branch if needed, makes the pre-release
 with `gh release create --prerelease --latest=false`, reads the files' sizes
@@ -209,8 +215,8 @@ zyperos.com read `releases/latest`, which GitHub never makes a pre-release
 release's installer takes only a published release with no hyphen in its
 version. A release candidate's or a kit's installer reads its own tag
 (`v1.1.1-rc.7`) and nothing else, so a card beside it changes nothing for it.
-The card's tag starts the Release workflow, which finishes drafts only: a tag
-whose release is published already ends there, with nothing built.
+The card's tag starts no workflow: the script refuses a tag that `v[0-9]*`
+or the tag patterns in the commit's own `release.yml` would take.
 
 Why the image is built on the Mac and the installer on GitHub: the image's
 inputs are on the Mac (the cores in `vendor/`, part fetched by
