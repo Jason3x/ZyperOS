@@ -3,6 +3,7 @@
 
 #include "canvas.h"
 #include "design.h"
+#include "ds/layout.h"
 #include "i18n.h"
 #include "platform.h"
 #include "portload.h"
@@ -37,33 +38,19 @@ static const str_id RESUME_WORDS[] = {
 };
 
 /* The lab's zoom option at its end, in units on the 4:3 column, centered on
- * the canvas: the cover in a 384 x 328 box at (512, 376), as the shelf's
- * focused one, zoomed to 1.25 and risen 56; the game's name in **title**
- * **text**, its line's top at 560 (64 high); the bar's line, **track**, 420
- * x 8 at 648, lit in **accent-ink**; the words in **meta** **text-soft**,
- * their line's top at 668 (44 high). */
-#define LS_BOX_W      384
-#define LS_BOX_H      328
-#define LS_COVER_CY   376
+ * the canvas, its places the layout tokens' (src/ds/layout.h, load-*): the
+ * cover in the shelf's focused box, zoomed to 1.25 and risen; the game's name
+ * in **title** **text**; the bar's line in **track**, lit in **accent-ink**;
+ * the words in **meta** **text-soft**, each line by its capitals' middle. */
 #define LS_ZOOM       1.25f
-#define LS_RISE       56
-#define LS_NAME_MID   (560 + 64 / 2)
-#define LS_NAME_W     896           /* the name's widest, 64 in from each side */
-#define LS_BAR_W      420
-#define LS_BAR_Y      648
-#define LS_BAR_H      8
-#define LS_WORDS_MID  (668 + 44 / 2)
-#define LS_WORDS_W    896
-/* A resume's: Zyper's loading loop (res/loading, 120 x 116 pixels on the
- * Pixel 2's panel: 192 x 186 units) at (416, 250), centered, and the words'
- * line's top at 470, all over the paused frame under scrim.game, in Salt &
- * Pepper's roles as everything over a paused game is (src/ingame_screen.c) */
-#define LS_ZYPER_W    192
-#define LS_ZYPER_H    186
-#define LS_ZYPER_Y    250
+#define LS_NAME_MID   DS_LOAD_NAME_MID
+#define LS_WORDS_MID  DS_LOAD_WORDS_MID
+/* A resume's: Zyper's loading loop (res/loading) centered, and the words
+ * under him, all over the paused frame under scrim.game, in Salt & Pepper's
+ * roles as everything over a paused game is (src/ingame_screen.c) */
 #define LS_ZYPER_FRAMES 12
 #define LS_ZYPER_FPS  12
-#define LS_RESUME_MID (470 + 44 / 2)
+#define LS_RESUME_MID DS_LOAD_RESUME_MID
 /* What text is owed over the backdrop (DESIGN.md 3.2), and the scrim's
  * step up while it is short, as the port loading screen's (src/portload.c) */
 #define LS_OWED       4.5f
@@ -124,16 +111,16 @@ static int cx(void) { return ZYPEROS_SCREEN_W / 2; }
 static SDL_Rect cover_rect(int tw, int th)
 {
 	float r = tw > 0 && th > 0 ? (float)tw / (float)th : 1.0f;
-	float k = (float)LS_BOX_W / r < LS_BOX_H ? (float)LS_BOX_W / r : (float)LS_BOX_H;
+	float k = (float)DS_LOAD_BOX_W / r < DS_LOAD_BOX_H ? (float)DS_LOAD_BOX_W / r : (float)DS_LOAD_BOX_H;
 	float w = r * k * LS_ZOOM, h = k * LS_ZOOM;
 
-	return (SDL_Rect){ (int)lroundf(cx() - w / 2), (int)lroundf(LS_COVER_CY - LS_RISE - h / 2),
+	return (SDL_Rect){ (int)lroundf(cx() - w / 2), (int)lroundf(DS_LOAD_COVER_Y - DS_LOAD_RISE - h / 2),
 	                   (int)lroundf(w), (int)lroundf(h) };
 }
 
 static SDL_Rect bar_rect(void)
 {
-	return (SDL_Rect){ cx() - LS_BAR_W / 2, LS_BAR_Y, LS_BAR_W, LS_BAR_H };
+	return (SDL_Rect){ cx() - DS_LOAD_BAR_W / 2, DS_LOAD_BAR_Y, DS_LOAD_BAR_W, DS_LOAD_BAR_H };
 }
 
 /* A line of `f` centered on the canvas, its capitals' middle at `mid`: what
@@ -191,12 +178,12 @@ static bool draw_start_base(app *a, const ls_game *g)
 	TTF_Font *title = ui_font(UI_F_TITLE), *meta = ui_font(UI_F_META);
 	char name[256], words[256];
 	SDL_Rect cover = cover_rect(g->tw, g->th), lifted = cover, nq = line_rect(title, g->title,
-	         LS_NAME_MID, LS_NAME_W, name, sizeof name), bar = bar_rect(), wq = { 0, 0, 0, 0 };
+	         LS_NAME_MID, DS_LOAD_LINE_W, name, sizeof name), bar = bar_rect(), wq = { 0, 0, 0, 0 };
 	float floor = 0.0f, worst = 0.0f;
 	int i;
 
 	for (i = 0; i < START_STAGES; i++) {
-		SDL_Rect q = line_rect(meta, T(START_WORDS[i].id), LS_WORDS_MID, LS_WORDS_W, words,
+		SDL_Rect q = line_rect(meta, T(START_WORDS[i].id), LS_WORDS_MID, DS_LOAD_LINE_W, words,
 		                       sizeof words);
 
 		if (!wq.w) wq = q;
@@ -217,7 +204,7 @@ static bool draw_start_base(app *a, const ls_game *g)
 		floor = worst <= 0.0f || floor + LS_FLOOR_STEP > 255.0f ? 255.0f : floor + LS_FLOOR_STEP;
 	}
 	ui_text(a->r, title, name, cx(), nq.y, 0, UI_TEXT);
-	ui_round_rect(a->r, &bar, LS_BAR_H / 2, ui_col(theme()->track, 255));
+	ui_round_rect(a->r, &bar, DS_LOAD_BAR_H / 2, ui_col(theme()->track, 255));
 	if (worst < LS_OWED)
 		fprintf(stderr, "loading: short of contrast over %s's cover: %.2f:1, owed %.1f:1\n",
 		        g->title, worst, LS_OWED);
@@ -233,7 +220,7 @@ static void draw_start_words(app *a, int stage)
 
 	for (i = 0; i < START_STAGES; i++)
 		if (START_WORDS[i].stage == stage) {
-			SDL_Rect q = line_rect(meta, T(START_WORDS[i].id), LS_WORDS_MID, LS_WORDS_W,
+			SDL_Rect q = line_rect(meta, T(START_WORDS[i].id), LS_WORDS_MID, DS_LOAD_LINE_W,
 			                       words, sizeof words);
 
 			ui_text(a->r, meta, words, cx(), q.y, 0, UI_TEXT_SOFT);
@@ -257,7 +244,7 @@ static void draw_resume_words(app *a, loadstate_resume_kind kind)
 {
 	TTF_Font *meta = ui_font(UI_F_META);
 	char words[256];
-	SDL_Rect q = line_rect(meta, T(RESUME_WORDS[kind]), LS_RESUME_MID, LS_WORDS_W, words, sizeof words);
+	SDL_Rect q = line_rect(meta, T(RESUME_WORDS[kind]), LS_RESUME_MID, DS_LOAD_LINE_W, words, sizeof words);
 
 	ui_text(a->r, meta, words, cx(), q.y, 0, ui_col(theme_at(DS_DARK)->text, 255));
 }
@@ -278,7 +265,7 @@ static SDL_Texture *zyper_frame(app *a, int i)
 
 static SDL_Rect zyper_rect(void)
 {
-	return (SDL_Rect){ cx() - LS_ZYPER_W / 2, LS_ZYPER_Y, LS_ZYPER_W, LS_ZYPER_H };
+	return (SDL_Rect){ cx() - DS_LOAD_ZYPER_W / 2, DS_LOAD_ZYPER_Y, DS_LOAD_ZYPER_W, DS_LOAD_ZYPER_H };
 }
 
 /* ---- the shots' --loadstate --------------------------------------------- */
@@ -302,12 +289,12 @@ bool loadstate_draw_start(app *a, const char *stage, float fill, unsigned at_ms)
 		float e = p < 1.0f ? p : 2.0f - p;
 
 		e = e * e * (3.0f - 2.0f * e);
-		if (fill >= 0.0f) { x0 = 0.0f; x1 = (fill > 1.0f ? 1.0f : fill) * LS_BAR_W; }
-		else { x0 = e * 0.75f * LS_BAR_W; x1 = x0 + 0.25f * LS_BAR_W; }
+		if (fill >= 0.0f) { x0 = 0.0f; x1 = (fill > 1.0f ? 1.0f : fill) * DS_LOAD_BAR_W; }
+		else { x0 = e * 0.75f * DS_LOAD_BAR_W; x1 = x0 + 0.25f * DS_LOAD_BAR_W; }
 		if (x1 > x0) {
 			SDL_Rect lit = { bar.x + (int)lroundf(x0), bar.y, (int)lroundf(x1 - x0), bar.h };
 
-			ui_round_rect(a->r, &lit, LS_BAR_H / 2, ui_col(theme()->accent_ink, 255));
+			ui_round_rect(a->r, &lit, DS_LOAD_BAR_H / 2, ui_col(theme()->accent_ink, 255));
 		}
 	}
 	draw_start_words(a, s);

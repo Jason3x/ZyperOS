@@ -483,6 +483,20 @@ its own says why beside it.
 | **page-line-gap** | 48 | between the line's marks and words |
 | **page-line-gap-tight** | 24 | ...where they are wider than the page |
 | **foot-y** | 720 | every screen's keys: the last row's middle, 32 from the screen's foot to the glyph's (one foot since 1.0.6; pages had 704, Cover and Video 724) |
+| **load-box-w** | 384 | a start's cover: the shelf's focused box it is fitted into |
+| **load-box-h** | 328 | ...its height |
+| **load-cover-y** | 376 | ...the box's middle, the shelf's, before the zoom's rise |
+| **load-rise** | 56 | ...the zoom's rise, as the cover grows to 1.25 |
+| **load-name-mid** | 592 | the game's name: its capitals' middle (the lab's line, its top at 560, 64 high) |
+| **load-line-w** | 896 | the name's and the line's widest, 64 in from either side |
+| **load-bar-w** | 420 | the bar's line under the name, centered |
+| **load-bar-y** | 648 | ...its top |
+| **load-bar-h** | 8 | ...its height, and twice its ends' radius |
+| **load-words-mid** | 690 | the line under the bar: its capitals' middle (its top at 668, 44 high) |
+| **load-zyper-w** | 192 | a resume's Zyper, his loading loop's frame: 120 x 116 pixels on the Pixel 2 |
+| **load-zyper-h** | 186 | ...its height |
+| **load-zyper-y** | 250 | ...its top, centered across |
+| **load-resume-mid** | 492 | a resume's line under him: its capitals' middle (its top at 470, 44 high) |
 | **video-band-top** | 524 | the Video view's band of covers and keys: its top while it is up |
 | **video-step** | 108 | its covers a step apart |
 | **video-cover-w** | 90 | a cover's box in the band |
