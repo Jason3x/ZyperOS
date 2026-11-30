@@ -12,7 +12,7 @@ the reasons behind them.
 - [Controls and menus](#controls-and-menus), [Scraper](#scraper), [Achievements](#achievements), [Screensaver](#screensaver), [Date & Time](#date--time), [Shaders](#shaders) and [in a game](#in-a-game)
 - [Languages](#languages), [Light and dark](#light-and-dark), [Screen Colors and Night Mode](#screen-colors-and-night-mode), [Battery and power](#battery-and-power) and [Rumble](#rumble)
 - [File transfer](#file-transfer), [System Update](#system-update) and [PortMaster](#portmaster)
-- [Changing discs](#changing-discs), [Player 2](#player-2), [Link Cable](#link-cable), [Audio](#audio), [Equalizer](#equalizer) and [MP4](#mp4)
+- [Changing discs](#changing-discs), [Player 2](#player-2), [Link Cable](#link-cable), [Core Settings](#core-settings), [Audio](#audio), [Equalizer](#equalizer) and [MP4](#mp4)
 - [The shelf](#the-shelf), [Delete Game](#delete-game), [Storage](#storage), [Ports](#ports) and [Coming from EmulationStation](#coming-from-emulationstation)
 - [Questions](#questions), [How it compares](#how-it-compares) and [Screens](#screens)
 
@@ -327,7 +327,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **F1/F2** | brightness, everywhere, including in game |
 | **MENU** (on the systems row) | the ZyperOS menu - settings that are about the firmware |
 | **MENU** (inside a system) | that system's menu, below |
-| **MENU** (in game) | the in-game menu, in four tabs that L1 and R1 go round: **Game** (Continue, Save, Load, Undo Load after a load, Quick Slot, Disc in a game on more than one disc, Player 2 in an NES game, Link Cable in a Game Boy or Game Boy Color game on Gambatte, Achievements, Reset, Quit), **Display** (Display, Shader, Strength while the shader is an old screen, a DS game's Screens, Swap Screens and Stylus, and On-Screen Stats), **Controls** (what each button does, Pak in a Nintendo 64 game) and **Achievements** (the game's list, A opening one, or why it has none; A on the Game tab's Achievements row turns to it). See **Changing a button** below and **Player 2**. It opens when you let go, so MENU can be held for brightness, and it opens on the tab and row you left while you play the same game |
+| **MENU** (in game) | the in-game menu, in four tabs that L1 and R1 go round: **Game** (Continue, Save, Load, Undo Load after a load, Quick Slot, Disc in a game on more than one disc, Player 2 in an NES game, Link Cable in a Game Boy or Game Boy Color game on Gambatte, Core Settings, Cheats, Achievements, Reset, Quit), **Display** (Display, Shader, Strength while the shader is an old screen, a DS game's Screens, Swap Screens and Stylus, and On-Screen Stats), **Controls** (what each button does, Pak in a Nintendo 64 game) and **Achievements** (the game's list, A opening one, or why it has none; A on the Game tab's Achievements row turns to it). See **Changing a button** below and **Player 2**. It opens when you let go, so MENU can be held for brightness, and it opens on the tab and row you left while you play the same game |
 | **X** (in the in-game menu) | Quit, from any row of any tab: the game ends and the shelf comes back, as A on Quit does. The Quit row shows the X button to remind you |
 | **SELECT+R1** (in game) | quick save: a state into the Quick Slot |
 | **SELECT+L1** (in game) | quick load: the state in the Quick Slot |
@@ -548,7 +548,7 @@ than any one console:
 | **Strength** | right under Shader while it is an old screen: `10%` to `100%`, how dark its lines and grid are on ZyperOS's screens. Left and right step it 10% at a time and stop at the ends. `100%` on a new device and after an upgrade |
 | **Controls** | every button and what it does, a page per place |
 | **Show Tutorial** | the tutorial a new handheld starts with, again - see [The first start](#the-first-start) |
-| **Developer Mode** | development images on the Pixel 2 only: `On` keeps the USB link to a computer always up, `Off` asks when one is plugged in - see **Plugging into a computer** |
+| **Developer Mode** | development images only: `On` keeps the USB link to a computer always up, `Off` asks when one is plugged in - see **Plugging into a computer** |
 | **About ZyperOS** | two pages: version, address, charge and uptime; then storage and estimated battery health |
 
 The Pixel 2 has no radio, so the rows that need Wi-Fi show only while a
@@ -1229,7 +1229,7 @@ ZyperOS speaks English, 简体中文, Español, Português (Brasil), Français, 
 
 ## Light and dark
 
-ZyperOS has two themes, Beard in light and Salt & Pepper in dark. **MENU > Display > Appearance** chooses `Light`, `Dark` or `Auto`, and the first start asks Light or Dark too. Auto is dark in Night Mode's hours and light the rest of the day: set the hours with **Night From** and **Until** on the **Night Mode** page (9:00 PM to 7:00 AM to start), whether Night Mode itself is on or not. Auto only follows those hours: Night Mode still decides the warmth on its own, and nothing in Night Mode changes when you pick or leave Auto. At Night From and Until the theme turns together with Night Mode's warmth, in the menus and under a game, and on the Pixel 2 the boot screen follows it. Every screen follows it. The File Transfer page follows the phone or computer it is open on instead. For the night, the Pixel 2 has **Night Mode** on the same tab: it warms the whole screen, always or by the same hours, and never changes the theme.
+ZyperOS has two themes, Beard in light and Salt & Pepper in dark. **MENU > Display > Appearance** chooses `Light`, `Dark` or `Auto`, and the first start asks Light or Dark too. Auto is dark in Night Mode's hours and light the rest of the day: set the hours with **Night From** and **Until** on the **Night Mode** page (9:00 PM to 7:00 AM to start), whether Night Mode itself is on or not. Auto only follows those hours: Night Mode still decides the warmth on its own, and nothing in Night Mode changes when you pick or leave Auto. At Night From and Until the theme turns together with Night Mode's warmth, in the menus and under a game, and on the Pixel 2 the boot screen follows it. Every screen follows it. The File Transfer page follows the phone or computer it is open on instead. For the night, **Night Mode** is on the same tab: it warms the whole screen, always or by the same hours, and never changes the theme.
 
 **MENU > Display > Theme** makes them yours: an accent from ten (lime, green, teal, blue, purple, pink, red, orange, yellow and silver), a background for each theme (warm, neutral or cool grey in light; black, deep blue or dark grey in dark), the folders' color (System Colors, each folder in its system's own, or one of the ten accents for every folder), rounded or square corners, and Zyper on or off. Both themes are drawn small at the top as you change them, and **Reset to Default** puts them back. ZyperOS works out every other color from the two you pick and keeps every word at the contrast it has as it ships.
 
@@ -1293,7 +1293,7 @@ In a game, the in-game menu's **Display** tab has a **Screen Colors** row too: A
 
 ### Battery care
 
-A battery too low to start says so and charges first; a charger plugged in while the Pixel 2 is off shows the charge and the time to full (hold POWER to start); **Getting hot** warns before the handheld slows down to cool, over a game or a port; and **MENU > Charge Limit** stops charging at 80, 85 or 90% to keep the battery young, and holds it within 2 points of the limit on the cable (78 to 80% at 80%). Need it all for a trip? **Y** on the charging screen charges to 100% this time; the limit is back when the cable comes out.
+A battery too low to start says so and charges first; a charger plugged in while the Pixel 2 or the TrimUI Brick is off shows the charge and the time to full (hold POWER to start; on a Brick, on a card written with ZyperOS Installer from 1.1.1 on, as the start that shows it lives in the card's boot loader, which System Update does not change); **Getting hot** warns before the handheld slows down to cool, over a game or a port; and **MENU > Charge Limit** stops charging at 80, 85 or 90% to keep the battery young, and holds it within 2 points of the limit on the cable (78 to 80% at 80%). Need it all for a trip? **Y** on the charging screen charges to 100% this time; the limit is back when the cable comes out.
 
 ### Clocks per system
 
@@ -1318,6 +1318,12 @@ Cheats are RetroArch's `.cht` files: libretro's cheat list, or a file of your ow
 **On the shelf**, a game with cheats on says `2 cheats on` under its name, after its play time and achievements. **Starting a game** with cheats on shows a pop-up, `2 cheats on`, so none is forgotten. A game that stopped by itself last time with cheats on asks whether to start without them; **Without Cheats** starts it with none this time and keeps them set for later.
 
 Whether a code works is up to the game's emulator core: a cheat in the list that the core cannot use does nothing. A cheat can also break a game or its save, so save a state before you try one.
+
+## Core Settings
+
+In a game, **MENU > Core Settings** (on the Game tab, over Cheats) lists the options of the core that runs it, with the core's own names for them and their values. **LEFT** and **RIGHT** change one, and **A** opens the list when there are more than two. A value is kept for that system and goes to the core at once; the next game of the system starts with it too. Putting an option back to its default forgets it. Some options take effect only when the game starts again (the core's name for those often says "Restart"): **Reset** starts it again.
+
+**Neo Geo mode.** On the Neo Geo shelf, **Neo-Geo mode** (FinalBurn Neo's option) picks the BIOS a game boots with, so the game plays as on an arcade cabinet (MVS) or on the home console (AES): **Use bios set in BIOS dipswitch** (as it starts, the game's own default), **MVS Europe/Asia (English)**, **MVS USA (English - Censored)**, **MVS Japan (Japanese)**, **AES Europe/Asia (English)**, **AES Japan (Japanese)** or **UNIBIOS** (the Universe BIOS). It takes effect at **Reset** or the next start. The BIOS comes from `neogeo.zip` in `Bios/`: AES Europe/Asia needs `neo-epo.bin` in it, AES Japan `neo-po.bin`, and UNIBIOS one of the `uni-bios_*.rom` files. When the file for a mode is not in `neogeo.zip`, FinalBurn Neo plays the game with its default BIOS instead, MVS Asia/Europe, and the menu does not say so. A game that needs a BIOS of its own does not show the option.
 
 ## File transfer
 
@@ -1477,8 +1483,8 @@ starts it again.
 
 ### SSH over the cable
 
-While **USB File Transfer** is open on the Pixel 2, the computer on the
-cable can also open a shell on the handheld:
+While **USB File Transfer** is open on the Pixel 2 or the Brick, the
+computer on the cable can also open a shell on the handheld:
 
 ```
 ssh root@zyperos.local
@@ -1491,7 +1497,7 @@ handheld your key once, with the PIN:
 ssh-copy-id root@zyperos.local
 ```
 
-The key stays on the card, in `.userdata/pixel2/ssh/`, with the handheld's
+The key stays on the card, in `.userdata/pixel2/ssh/` (`brick` on the Brick), with the handheld's
 own host key, so the computer knows it the next time. The screen's **SSH**
 row says `Waiting`, or how many are signed in. SSH only listens on the
 cable's address, never on Wi-Fi, and only while the screen is open: closing
@@ -1581,7 +1587,7 @@ is kept, so the offer never comes back.
 **Developer Mode** (MENU, under Show Tutorial, development images only) keeps
 the link on whenever a computer is plugged in, with no question, so
 `ssh root@10.42.0.1` with the developer's key always works. It is on by
-default, and kept on the card as `.userdata/pixel2/developer`, which the
+default, and kept on the card as `.userdata/pixel2/developer` (`brick` on the Brick), which the
 system reads at boot. A release image has no Developer Mode: it never turns
 the link on at boot, whatever that file says.
 

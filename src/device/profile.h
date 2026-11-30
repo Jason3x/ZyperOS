@@ -232,8 +232,9 @@ const td_model *dev_tutorial_model(const device_profile *p, const dev_chords *c)
  * everything that needs it (src/sys_menu.h) */
 bool plat_has_bluetooth(void);
 /* Whether Diatom draws its old screens here, the shaders a GPU draws (the
- * CRT, scanlines, the LCD grid; src/app.h SHADERS' gpu): on the Pixel 2,
- * whose pass is a GPU's; not on the Brick, whose is the CPU's */
+ * CRT, scanlines, the LCD grid; src/app.h SHADERS' gpu): on the Pixel 2 and
+ * the Brick, whose pass is a GPU's; not on a released Smart Pro, whose is
+ * the CPU's */
 bool plat_gpu_shaders(void);
 /* Whether a game whose core draws with the GPU can run here (the profile's
  * gpu_frames): the systems that need it (config/systems.cfg's needs lines)
@@ -247,9 +248,9 @@ bool plat_speaker_mono(void);
  * Brick's side switch. Where it has none the switch is never read. */
 bool plat_has_mute_switch(void);
 /* Whether the handheld has a rumble motor ZyperOS runs (the profile's
- * rumble): the Pixel 2's, on PWM0 through the joypad's force feedback. Not
- * the Brick's yet: its motor (GPIO 227 on the bldo3 rail) waits for the
- * tester's buzz (the Brick parity plan's item 14). */
+ * rumble): the Pixel 2's, on PWM0 through the joypad's force feedback, and
+ * the Brick's, GPIO 227 on the bldo3 rail run as a duty cycle
+ * (diatom/port/brick_motor.h). Not the R36S's or the Smart Pro's. */
 bool plat_has_rumble(void);
 /* Whether brightness is FUNCTION with the volume keys, the device having no
  * brightness keys of its own. What MENU > Controls calls them (controls.h). */
