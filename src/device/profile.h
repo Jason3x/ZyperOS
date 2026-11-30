@@ -257,7 +257,8 @@ bool plat_has_rumble(void);
 bool plat_brightness_on_volume(void);
 /* Whether the device shows the battery on lights of its own, L2 with R2
  * flashing the level there outside a game (the Pixel 2's four side lights,
- * which plastron's gauge drives). What MENU > Controls says. */
+ * and the TrimUI Brick's LEDs as four lights, which plastron's gauge
+ * drives). What MENU > Controls says. */
 bool plat_battery_lights(void);
 /* Whether NES Player 2 (src/p2.h) is offered here: a device whose own
  * hotspot (hostapd on a USB Wi-Fi adapter or the board's radio) and cable

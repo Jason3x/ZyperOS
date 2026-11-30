@@ -55,7 +55,9 @@ const device_profile device_profile_desktop = {
 		.aspect_w = 4, .aspect_h = 3,
 		.still = false,
 	},
-	.chords = { .bright = DEV_BRIGHT_KEYS, .home_chord = true },   /* the Brick's */
+	/* The Brick's (Home too) but its LEDs' (L2+R2, Side Lights): the host
+	 * has none */
+	.chords = { .bright = DEV_BRIGHT_KEYS, .home_chord = true },
 	.input = BRICK_INPUT,
 	.buttons = desktop_buttons,
 	.n_buttons = (int)(sizeof desktop_buttons / sizeof desktop_buttons[0]),

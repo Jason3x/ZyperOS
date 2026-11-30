@@ -123,8 +123,8 @@ static void brick(void)
 	ck(near(p->screen.active_w_mm, 65.0f) && near(p->screen.active_h_mm, 48.8f),
 	   "brick: 65.0 x 48.8 mm of glass");
 	ck(p->chords.bright == DEV_BRIGHT_KEYS && !p->chords.menu_on_release &&
-	   !p->chords.lr2_taps && p->chords.home_chord && !p->chords.battery_chord,
-	   "brick: brightness on its own keys, Home, no taps or battery lights");
+	   p->chords.lr2_taps && p->chords.home_chord && p->chords.battery_chord,
+	   "brick: brightness on its own keys, Home, and L2+R2 the battery on its LEDs (plastron's gauge)");
 	ck(p->model == &td_model_brick && !p->model_borrowed && p->bluetooth && p->gpu_shaders && p->gpu_frames &&
 	   !p->speaker_mono && p->player2 && p->link_wifi && !p->link_cable && !p->usb_shared_port &&
 	   p->wifi == DEV_WIFI_BUILTIN,
@@ -236,7 +236,16 @@ static void desktop(void)
 
 	ck(!strcmp(p->id, "desktop") && !strcmp(p->userdata, "brick"),
 	   "desktop: its id, and the Brick's folder the host has always used");
-	ck(!memcmp(&p->chords, &b->chords, sizeof p->chords), "desktop: the Brick's chords");
+	{
+		/* The Brick's chords but its LEDs': a host has no gauge, so its
+		 * L2 and R2 stay plain keys and MENU has no Side Lights */
+		dev_chords c = b->chords;
+
+		c.lr2_taps = false;
+		c.battery_chord = false;
+		ck(!memcmp(&p->chords, &c, sizeof p->chords) && !p->chords.lr2_taps && !p->chords.battery_chord,
+		   "desktop: the Brick's chords, but for the battery on its LEDs");
+	}
 	ck(p->model == &td_model_pixel2 && p->model_borrowed && p->bluetooth && p->gpu_shaders && p->gpu_frames &&
 	   !p->speaker_mono && !p->player2 && !p->usb_shared_port && p->wifi == DEV_WIFI_BUILTIN,
 	   "desktop: today's host answers (the Pixel 2's art, borrowed, shaders and GPU frames, the Brick's rest)");
@@ -590,7 +599,8 @@ static void menu_look(void)
 	   !strcmp(dev_role_keys(&device_profile_brick.chords, DEV_ROLE_HOME), "MENU+START"),
 	   "home: MENU+START on the Pixel 2 and the Brick");
 	ck(!strcmp(dev_role_keys(&device_profile_pixel2.chords, DEV_ROLE_BATTERY), "L2+R2") &&
-	   !dev_role_keys(&device_profile_brick.chords, DEV_ROLE_BATTERY), "battery: L2+R2 where it has lights");
+	   !strcmp(dev_role_keys(&device_profile_brick.chords, DEV_ROLE_BATTERY), "L2+R2") &&
+	   !dev_role_keys(&device_profile_desktop.chords, DEV_ROLE_BATTERY), "battery: L2+R2 where it has lights");
 	ck(!dev_role_keys(NULL, DEV_ROLE_BRIGHTNESS), "no chords: no buttons");
 	/* About's kernel thanks: ROCKNIX's on the Pixel 2 and on the host's shots,
 	 * Allwinner's on the Brick */
