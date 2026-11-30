@@ -684,7 +684,7 @@ void gm_gather(app *a, gm_ui *out)
 		 * decision of 2026-11-27), with Gambatte on the card, on a device
 		 * with the hotspot it is built on; quiet with no adapter in (a shot
 		 * draws it on the host) */
-		if (link_offered(q->cores[0] ? q->cores : q->core, plat_player2() || g_shot_link) &&
+		if (link_offered(q->cores[0] ? q->cores : q->core, plat_link_wifi() || g_shot_link) &&
 		    (g_shot_link || core_ready(q, LINK_CORE))) {
 			u.link = true;
 			u.link_value = gm_link_value(link_row_state());

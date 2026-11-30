@@ -5,8 +5,8 @@
  * Pixel 2's numbers for the roots, so both boot through one bootstate
  * script, board/zyperos/bootstate.cmd), and the games partition datapart
  * adds after it at the first start, at 5. Its payload carries System
- * Update's program, and Home (MENU+START held, tools/zyhome.c, its MENU
- * and START from src/device/brick_input.h). */
+ * Update's program, Home (MENU+START held, tools/zyhome.c, its MENU
+ * and START from src/device/brick_input.h), and p2d for NES Player 2. */
 #include "build.h"
 
 const dev_build device_build_brick = {
@@ -21,5 +21,5 @@ const dev_build device_build_brick = {
 	.part_root_a = 2,
 	.part_root_b = 4,
 	.part_games = 5,
-	.helpers = DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA,
+	.helpers = DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA | DEV_HELPER_P2D,
 };

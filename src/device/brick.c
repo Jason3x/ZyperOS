@@ -25,6 +25,7 @@
 #include "thermal.h"
 #include "wdog.h"
 #include "keymap.h"
+#include "spawn.h"     /* plat_wifi_radio: the Wi-Fi script */
 #ifdef ZYPEROS_DESK
 #include "desk.h"
 #include "deskcable.h"
@@ -1357,6 +1358,16 @@ bool plat_cable_link(char *addr, size_t n)
 	return true;
 }
 
+const char *plat_cable_addr(void)
+{
+#ifdef ZYPEROS_DESK
+	static char desk[32];
+
+	if (deskcable_on() && deskcable_link(desk, sizeof desk)) return desk;
+#endif
+	return CABLE_ADDR;
+}
+
 /* The cable as on the Pixel 2 (src/usblink.h): charging only until asked.
  * plastron's usbgadget script makes the network gadget at boot and binds it
  * only in Developer Mode (a development image's); ZyperOS asks once a plug
@@ -1946,6 +1957,17 @@ bool plat_cable_link(char *addr, size_t n)
 	(void)addr; (void)n;
 	return false;
 }
+/* The Brick's address on its cable (the device's CABLE_ADDR), or desk
+ * mode's stand-in for it */
+const char *plat_cable_addr(void)
+{
+#ifdef ZYPEROS_DESK
+	static char desk[32];
+
+	if (deskcable_on() && deskcable_link(desk, sizeof desk)) return desk;
+#endif
+	return "10.55.0.2";
+}
 void plat_cable_reconnect(void)
 {
 #ifdef ZYPEROS_DESK
@@ -2081,9 +2103,36 @@ void plat_brightness_set(int level)
  * wlan0 goes with it, so here no wlan0 is only the radio off - and MENU >
  * Wi-Fi, where the player turns it on, shows only where there is Wi-Fi. */
 bool plat_has_wifi(void)      { return true; }
-/* Bluetooth, CPU shaders (Off and Sharp-Shimmerless, port/brick.c), two
- * speakers, F1 and F2 for brightness, no battery lights and no Player 2:
- * its profile's (src/device/brick_profile.c), or on the host desktop's. */
+
+/* The hotspot's radio: with the supplicant stopped (wifi_down) the chip is
+ * off and wlan0 gone, so on is plastron's init.d/wpa_supplicant radio, the
+ * chip's modules and wlan0 up with no supplicant, and off its stop, the
+ * chip off again. Off after every hotspot, also when Wi-Fi comes back after
+ * it: the chip starts again from its firmware in station mode, as at a
+ * Wi-Fi On, never as hostapd left it. On the host, no chip. */
+#define WIFI_SCRIPT "/etc/init.d/wpa_supplicant"
+bool plat_wifi_radio(bool on)
+{
+#if defined(__linux__) && !defined(ZYPEROS_DESK)
+	char *argv[] = { (char *)WIFI_SCRIPT, (char *)(on ? "radio" : "stop"), NULL };
+	char out[256] = "";
+	int rc = spawn_capture(argv, out, sizeof out, 20);
+
+	if (!on) return true;
+	if (rc != 0 || access("/sys/class/net/wlan0", F_OK) != 0) {
+		fprintf(stderr, "wifi: the radio did not come on for the hotspot (%d)%s%s\n", rc,
+		        out[0] ? ": " : "", out);
+		return false;
+	}
+	fprintf(stderr, "wifi: the radio on for the hotspot, no supplicant\n");
+	return true;
+#else
+	return !on;
+#endif
+}
+/* Bluetooth, the GPU's shaders, two speakers, F1 and F2 for brightness, no
+ * battery lights, and Player 2: its profile's (src/device/brick_profile.c),
+ * or on the host desktop's. */
 
 side_lights plat_side_lights(void) { return LIGHTS_DEFAULT; }
 void plat_side_lights_set(side_lights on) { (void)on; }

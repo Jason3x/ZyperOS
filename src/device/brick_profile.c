@@ -52,7 +52,12 @@ const device_profile device_profile_brick = {
 	 * Hardware Check buzz it (a white and a red Brick, 2026-11-20 and 21),
 	 * so games run it, as a duty cycle (diatom/port/brick_motor.h) */
 	.rumble = true,
-	.player2 = false,
+	/* NES Player 2 on its own radio's hotspot (hostapd on the XR829,
+	 * plastron's brick_defconfig) and on the USB cable to a computer
+	 * (usb0, 10.55.0.2). Not yet tried on a Brick (1.1.1's test images). */
+	.player2 = true,
+	/* The Link Cable comes with its own changes (two models' names) */
+	.link_wifi = false,
 	.usb_shared_port = false,
 	/* The A133's TCON has a gamma table, set through /dev/disp
 	 * (src/panelgamma_sunxi.h), and its display engine a saturation */
