@@ -53,8 +53,10 @@ int sp_feed(sp_reader *r, const uint8_t *p, size_t n, sp_frame *out, int max)
 	return got;
 }
 
-/* The bits as Trimui_Inputd reads them; the keys the GKD Pixel 2's pad
- * sends, as the Brick's brick-pad does (plastron's patch 0039) */
+/* The bits as Trimui_Inputd reads them, the right half's face buttons as a
+ * real Smart Pro sends them (moroboshi69's, 2026-11-30: read the other way
+ * round, A and B and X and Y came out swapped); the keys the GKD Pixel 2's
+ * pad sends, as the Brick's brick-pad does (plastron's patch 0039) */
 const sp_button sp_buttons[] = {
 	{ SP_LEFT,  0x01, BTN_TL,         "L1" },
 	{ SP_LEFT,  0x02, BTN_TL2,        "L2" },
@@ -65,10 +67,10 @@ const sp_button sp_buttons[] = {
 	{ SP_LEFT,  0x80, BTN_MODE,       "Menu" },
 	{ SP_RIGHT, 0x01, BTN_TR,         "R1" },
 	{ SP_RIGHT, 0x02, BTN_TR2,        "R2" },
-	{ SP_RIGHT, 0x04, BTN_WEST,       "Y" },
-	{ SP_RIGHT, 0x08, BTN_NORTH,      "X" },
-	{ SP_RIGHT, 0x10, BTN_EAST,       "B" },
-	{ SP_RIGHT, 0x20, BTN_SOUTH,      "A" },
+	{ SP_RIGHT, 0x04, BTN_NORTH,      "X" },
+	{ SP_RIGHT, 0x08, BTN_WEST,       "Y" },
+	{ SP_RIGHT, 0x10, BTN_SOUTH,      "A" },
+	{ SP_RIGHT, 0x20, BTN_EAST,       "B" },
 	{ SP_RIGHT, 0x40, BTN_SELECT,     "Select" },
 	{ SP_RIGHT, 0x80, BTN_START,      "Start" },
 };

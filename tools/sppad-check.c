@@ -159,10 +159,18 @@ static void buttons(void)
 
 	n = sp_key_changes(SP_LEFT, 0x00, 0x04, codes, values, 16);
 	CHECK(n == 1 && codes[0] == BTN_DPAD_UP && values[0] == 1, "left 0x04 down: up");
-	n = sp_key_changes(SP_RIGHT, 0x00, 0x20, codes, values, 16);
-	CHECK(n == 1 && codes[0] == BTN_SOUTH && values[0] == 1, "right 0x20 down: A");
-	n = sp_key_changes(SP_RIGHT, 0x20, 0x00, codes, values, 16);
+	/* The right half's face bits as a real Smart Pro sends them
+	 * (moroboshi69's, 2026-11-30: A and B, X and Y had been swapped) */
+	n = sp_key_changes(SP_RIGHT, 0x00, 0x10, codes, values, 16);
+	CHECK(n == 1 && codes[0] == BTN_SOUTH && values[0] == 1, "right 0x10 down: A");
+	n = sp_key_changes(SP_RIGHT, 0x10, 0x00, codes, values, 16);
 	CHECK(n == 1 && codes[0] == BTN_SOUTH && values[0] == 0, "and up again");
+	n = sp_key_changes(SP_RIGHT, 0x00, 0x20, codes, values, 16);
+	CHECK(n == 1 && codes[0] == BTN_EAST && values[0] == 1, "right 0x20 down: B");
+	n = sp_key_changes(SP_RIGHT, 0x00, 0x04, codes, values, 16);
+	CHECK(n == 1 && codes[0] == BTN_NORTH && values[0] == 1, "right 0x04 down: X");
+	n = sp_key_changes(SP_RIGHT, 0x00, 0x08, codes, values, 16);
+	CHECK(n == 1 && codes[0] == BTN_WEST && values[0] == 1, "right 0x08 down: Y");
 	n = sp_key_changes(SP_LEFT, 0x81, 0x22, codes, values, 16);
 	CHECK(n == 4, "MENU and L1 up, L2 and down down: four changes (%d)", n);
 	n = sp_key_changes(SP_LEFT, 0x00, 0x40, codes, values, 16);
@@ -179,7 +187,7 @@ static void buttons(void)
 		int down = 0, up = 0, k;
 
 		frame_bytes(b, 0x00, 0, 0);
-		frame_bytes(b + 8, 0x10, 0, 0);
+		frame_bytes(b + 8, 0x20, 0, 0);
 		frame_bytes(b + 16, 0x00, 0, 0);
 		sp_reader_init(&r);
 		n = sp_feed(&r, b, 24, out, 4);
