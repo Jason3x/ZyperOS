@@ -24,6 +24,11 @@
 # Its installer offers that kit and nothing else (installer/src-tauri/src/
 # release.rs).
 #
+# A test card (tools/test-card.sh, a version like 1.1.1-r36s-test.7) is a
+# pre-release that is published whole from the Mac: its tag comes with it, and
+# there is nothing here to finish. A tag whose release is already published
+# (not a draft) builds nothing and ends here.
+#
 # dtolnay/rust-toolchain is a third-party action and runs with the job's
 # token, so it is pinned to a commit of its stable branch, not to the branch
 # name: a moved branch cannot change what runs here. Move the SHA on purpose.
@@ -44,6 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      published: ${{ steps.published.outputs.published }}
       throwaway_key: ${{ steps.throwaway.outputs.private }}
       throwaway_pub: ${{ steps.throwaway.outputs.public }}
     steps:
@@ -56,8 +62,25 @@ jobs:
           npx --yes @tauri-apps/cli@2 signer generate --ci -p "" -w "$RUNNER_TEMP/throwaway.key" > /dev/null
           echo "private=$(cat "$RUNNER_TEMP/throwaway.key")" >> "$GITHUB_OUTPUT"
           echo "public=$(cat "$RUNNER_TEMP/throwaway.key.pub")" >> "$GITHUB_OUTPUT"
+      # What this finishes is a draft (a release's, a candidate's, a kit's),
+      # which goes on. A release published already is a test card's
+      # (tools/test-card.sh), made whole on the Mac: nothing to build
+      - name: A release published already, with nothing to finish
+        id: published
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          state=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$state" = false ]; then
+            echo "$TAG is a published release already (a test card's, from tools/test-card.sh): nothing to build"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: One version everywhere, and the tag's
         id: v
+        if: steps.published.outputs.published != 'true'
         env:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
@@ -72,6 +95,7 @@ jobs:
 
   macos:
     needs: version
+    if: needs.version.outputs.published != 'true'
     runs-on: macos-latest
     defaults:
       run:
@@ -155,6 +179,7 @@ jobs:
 
   windows:
     needs: version
+    if: needs.version.outputs.published != 'true'
     runs-on: windows-latest
     defaults:
       run:
@@ -199,6 +224,7 @@ jobs:
 
   linux:
     needs: version
+    if: needs.version.outputs.published != 'true'
     # Built on the oldest Ubuntu GitHub has, so the packages run on it and
     # anything newer (Debian 12, current Ubuntu and Mint, Fedora)
     runs-on: ubuntu-22.04

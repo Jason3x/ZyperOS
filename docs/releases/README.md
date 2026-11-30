@@ -31,7 +31,8 @@ and once for the release:
 The installer has ZyperOS's version and downloads the newest published
 release's image, checked against its `SHA256SUMS`. A draft or a pre-release
 (a version with a hyphen, `0.2.0-beta.1`) is never offered, but to a test
-kit's own installer (Test kits, below).
+kit's own installer (Test kits, below), and a test card to none (Test cards,
+below).
 
 ## The devices
 
@@ -153,6 +154,63 @@ itself to the next release once there is one.
    `.rpm` (Tauri CLI 2.12 hands the version to the rpm crate as it is, and
    RPM versions can't have a hyphen), and checks that the draft has an image
    of at least one device.
+
+## Test cards
+
+A test card is one card image made to try a change on one device before it
+goes into a release: a fix for a tester's R36S, a memory test for a Pixel 2.
+Each card is a GitHub **pre-release** of its own, named by its version, and
+a release's, a release candidate's or a kit's page carries only its own
+files, never a card's. (1.1.1-rc.1's page had R36S test.7 and the Smart Pro's
+pad cards on it, which read as "it's rc7, but under rc1".)
+
+- **Version:** `<x.y.z>-<words>`, like `1.1.1-r36s-test.7`,
+  `1.1.1-memtest.2` or `1.1.1-smartpro-pads.4`: never a release's, a release
+  candidate's (`-rc.N`) or a kit's (`-kit.N`). A new card is a new version.
+- **Tag:** `v<version>`, at the exact commit the card was built from, which
+  is on the branch `test/<version>` on GitHub. The branch is pushed from that
+  commit when it isn't there yet: a new branch, never a force push, never
+  main.
+- **Title:** `ZyperOS <version> (test card for <device>)`, the device as its
+  `src/device/<id>_profile.c` names it.
+- **Files:** the image, `ZyperOS-v<version>-<id>.img.xz`, and a `SHA256SUMS`.
+- **Notes:** a first line that it is a test card for that device, not a
+  release, then the notes file's `## What changed` (a list), `## What to
+  test` and `## How to write it`, which says ZyperOS Installer and Image file
+  (for an R36S, also to pick its board on the installer's page), and last the
+  commit, its branch and the image's checksum.
+
+`tools/test-card.sh` does all of it in one step:
+
+```
+tools/test-card.sh [--dry-run] [--worktree DIR] [--commit REV] [--version V] IMAGE DEVICE NOTES
+```
+
+for example, in the worktree the card was built in:
+
+```
+tools/test-card.sh --dry-run ~/Documents/ZyperOS/images/ZyperOS-v1.1.1-r36s-test.7-r36s.img.xz r36s notes.md
+```
+
+It checks the image (`xz -t`, and its `.sha256` or the `SHA256SUMS` beside
+it), the version, the notes and the commit (the worktree's HEAD, with no
+changes not committed, or `--commit`), and stops when the tag or the release
+is there already. Then it pushes the branch if needed, makes the pre-release
+with `gh release create --prerelease --latest=false`, reads the files' sizes
+back from GitHub and prints the release's address. `--dry-run` does the
+checks and prints what it would do, changing nothing; `--version` names the
+version of an image whose name doesn't say it, and the image goes up under
+its release name. `make check-test-card` runs it against a git remote in a
+temporary folder and a stand-in `gh`.
+
+No installer and no System Update offers a card. System Update and
+zyperos.com read `releases/latest`, which GitHub never makes a pre-release
+(and the card is made with `--latest=false`, and has no update files). A
+release's installer takes only a published release with no hyphen in its
+version. A release candidate's or a kit's installer reads its own tag
+(`v1.1.1-rc.7`) and nothing else, so a card beside it changes nothing for it.
+The card's tag starts the Release workflow, which finishes drafts only: a tag
+whose release is published already ends there, with nothing built.
 
 Why the image is built on the Mac and the installer on GitHub: the image's
 inputs are on the Mac (the cores in `vendor/`, part fetched by
