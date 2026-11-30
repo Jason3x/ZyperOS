@@ -24,6 +24,7 @@
 #include "cheevos.h"
 #include "corefail.h"
 #include "diatom.h"
+#include "loading.h"
 #include "sgb.h"
 
 static bool bind_sym(void *h, void *slot, const char *name)
@@ -556,8 +557,15 @@ bool diatom_core_start(diatom_core *c, const char *rom_path)
 	 * wants to read from disk, and everything else gets the buffer. */
 	if (diatom_zip_is(rom_path) && !takes_archives(&si)) {
 		char inner[512];
+		bool unzipped;
 
-		if (!diatom_zip_load(rom_path, &data, &len, inner, sizeof inner)) {
+		/* The loading picture's words and its bar's fill (loading.h) */
+		diatom_loading_stage(LOADPIC_UNPACK);
+		diatom_zip_on_progress(diatom_loading_progress);
+		unzipped = diatom_zip_load(rom_path, &data, &len, inner, sizeof inner);
+		diatom_zip_on_progress(NULL);
+		diatom_loading_stage(LOADPIC_LOAD);
+		if (!unzipped) {
 			fprintf(stderr, "diatom: cannot extract %s\n", rom_path);
 			return false;
 		}
@@ -613,8 +621,14 @@ bool diatom_core_start(diatom_core *c, const char *rom_path)
 	{
 		/* Timed, as dlopen and retro_init are: a core that unpacks its
 		 * own zip does it in here (DSperate, into .dsperate beside the
-		 * zip, src/dscache.h), and this line is how long it took */
+		 * zip, src/dscache.h), and this line is how long it took. Its
+		 * loading picture says so: a zip it was handed whole is unpacked
+		 * in here, the first time (later ones load fast, well inside the
+		 * hold, and show nothing) */
 		double t0 = dbg_now_ms();
+
+		diatom_loading_stage(diatom_zip_is(rom_path) && takes_archives(&si)
+		                     ? LOADPIC_UNPACK : LOADPIC_LOAD);
 
 		ok = c->load_game(&gi);
 		fprintf(stderr, "diatom: retro_load_game %-21s %6.1f ms\n",

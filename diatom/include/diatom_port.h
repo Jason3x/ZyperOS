@@ -199,6 +199,26 @@ void diatom_port_strength(int percent);
  * screen is a bug that looks like a design choice. */
 void diatom_port_overlay(const uint8_t *bgra, int w, int h, unsigned ms);
 
+/* A game's loading picture (the host's src/loading.h): a whole frame the
+ * host made at the surface's size, XRGB8888, `w * 4` bytes a row, drawn as it
+ * is over the whole surface - none of a game's frame under it, no Border, no
+ * planes, nothing composited over it (no overlay, level bar, On-Screen Stats
+ * or low battery's disc: none is the game's yet).
+ *
+ * Called from the host's loading thread, not the frame loop's, and only
+ * while the frame loop presents nothing (it is in a game's load, or in a
+ * pause the launcher has handed the display back for). The host stops
+ * calling it before its next diatom_port_present. Copied. A frame shown
+ * this way counts as presented for diatom_port_present_stop. */
+void diatom_port_loading(const void *xrgb, int w, int h);
+/* What the panel shows now, whoever drew it, into `xrgb` (the surface's
+ * size, XRGB8888, `w * 4` bytes a row), for a loading picture to come in
+ * over when the host had none to give: true where the port can read its
+ * panel back (the Brick's framebuffer, which the launcher draws into too),
+ * false where it cannot (a panel behind KMS, a desk's window). From the
+ * host's loading thread, as diatom_port_loading. */
+bool diatom_port_shown(void *xrgb, int w, int h);
+
 /* The Border: a picture drawn under the game, filling the surface where the
  * game's picture does not (src/border.h). Stretched to the whole surface,
  * smoothly (a small one, the blur's 32x24, is soft by being stretched),
