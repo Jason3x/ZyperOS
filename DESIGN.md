@@ -1480,7 +1480,7 @@ where it was.)*
 | Tab | Rows |
 |---|---|
 | **Games** | Search Games, Play Time, Random Game, Downloads (11.53) |
-| **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Brick), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
+| **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
 | **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode |
 | **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, Side Lights, Storage, System Update |
@@ -6532,7 +6532,7 @@ screens the handheld draws (CRT, CRT Curved, Scanlines, LCD Grid);
 Sharp-Shimmerless sizes a game's pixels, and these screens have none to
 size, so it is not offered. **Strength** under it, 10% to 100%, while it is
 an old screen. Off and 100% to start with, so nothing changes for anybody who
-never picks one. On a handheld whose GPU draws no old screen (the Brick)
+never picks one. On a handheld whose GPU draws no old screen (the Smart Pro)
 both rows are gone from MENU.
 
 **A system's menu and the in-game menu** set that system's shader, for its
@@ -6612,8 +6612,8 @@ game's light pixels are, and the screens' white is the theme's. A card
 that names it for another system, `shader.<TAG>` or the old `shader` key
 (an edited database), gets that system's default instead: the old key's
 where that is for it, else Off. `launcher_shader` naming it is Off. Off by
-default everywhere, as every shader. The Pixel 2 only, as the old screens;
-the Brick has no row for it.
+default everywhere, as every shader. Where the old screens are drawn (the
+profile's `gpu_shaders`); the Smart Pro has no row for it.
 
 **What it costs.** Diatom's `lcd-unlit` filter (diatom/port/pixel2.c): LCD
 Grid's one texture read and its arithmetic, then one more read for the
@@ -6874,9 +6874,9 @@ game asks.", "65% of what a game asks." or "As strong as each game asks."
 second sentence did not fit). **Each step is felt**: the motor buzzes
 once, 160 ms, at the level it comes to, and in the list the level under the
 cursor buzzes as the cursor comes onto it (Off is still). Only on a handheld
-with a motor ZyperOS runs (the profile's `rumble`): the Pixel 2. The Brick's
-motor (GPIO 227 on the axp2202's bldo3 rail) waits for its tester's first
-buzz; its profile turns the rows on with it.
+with a motor ZyperOS runs (the profile's `rumble`): the Pixel 2 and the Brick,
+whose motor (GPIO 227 on the axp2202's bldo3 rail) two testers felt buzz in
+November 2026. The R36S and the Smart Pro have no row.
 
 **In a game, the Controls tab's Rumble row**, under the Pak: only for a game
 whose core asked for the motor (Diatom answers PAUSED with `rumble=1`), on a
@@ -7461,8 +7461,7 @@ offered in every mode.
   keeps anyway, cut to the screen's shape, blurred twice, its colors a little
   stronger, then 0.55 as bright, and the GPU stretches it smoothly). Only
   where the GPU draws every frame, as the device profile's `gpu_shaders` says:
-  the Pixel 2, and a Brick test kit's GPU path. A released Brick's frames are
-  its CPU's until its GPU path draws them all (the Brick parity plan's kit A).
+  the Pixel 2, and the Brick, whose releases draw on its GPU path since 1.1.0.
 - **Your Own**: the first PNG by name in `Borders/<the system's folder>/`
   on the card (`Borders/Game Boy/`), else in NextUI's `Overlays/<its tag>/`
   (`Overlays/GB/`; FC for the NES and PS for the PlayStation, as NextUI names
@@ -7866,8 +7865,7 @@ with no folder) is neither felt nor heard.
   (11.54): Off none, Low 35%, Medium 65%, Full all of it; in a game the
   level the game's own rumble runs at, its system's share in it (Diatom's
   `diatom_levels_buzz`); over your PICO-8 MENU's (portkeys's `buzz`). Only on
-  a handheld with a motor ZyperOS runs: the Pixel 2, and the Brick once its
-  motor runs.
+  a handheld with a motor ZyperOS runs: the Pixel 2 and the Brick.
 - **The shutter**: the **shutter** sound (9), at its own level, under the
   volume and the mute switch as every sound is; none under UI Sounds Off. In
   a game with a Bluetooth headset as its output none, as every UI sound (9);
