@@ -281,9 +281,11 @@ VERSION ?= 1.1.0
 # makes the draft GitHub release and pushes the tag, and GitHub adds ZyperOS
 # Installer for macOS, Windows and Linux and publishes it
 # (.github/workflows/release.yml). KIT=brick makes a test kit of those
-# devices instead, at a pre-release version (tools/release.sh --kit).
+# devices instead, at a pre-release version (tools/release.sh --kit). RC=1
+# makes a release candidate, with System Update's files for the Test channel
+# (tools/release.sh --rc, docs/releases/README.md).
 release:
-	@bash tools/release.sh $(if $(KIT),--kit "$(KIT)") $(if $(PUBLISH),--publish)
+	@bash tools/release.sh $(if $(KIT),--kit "$(KIT)") $(if $(RC),--rc) $(if $(PUBLISH),--publish)
 
 # ZyperOS Installer (installer/): its version is ZyperOS's, and its page
 # wears this repository's colors, fonts and Zyper. Its Rust tests run in CI

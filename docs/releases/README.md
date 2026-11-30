@@ -131,8 +131,9 @@ out, as it does Install and Thanks.
 
 A test kit is how a device is tested before it joins `config/devices`: a
 GitHub **pre-release** with a version like `1.0.6-kit.2`, for the devices
-it names. GitHub never makes a pre-release the latest, so System Update,
-zyperos.com and every installer pass it by; the kit's own installer
+it names. GitHub never makes a pre-release the latest, so System Update
+(its Test channel takes release candidates only), zyperos.com and every
+installer pass it by; the kit's own installer
 (version `1.0.6-kit.2`) offers that kit and nothing else, and updates
 itself to the next release once there is one.
 
@@ -141,7 +142,7 @@ itself to the next release once there is one.
    changes, and the branch is never merged: the tag keeps it.
 2. `make release KIT=brick` (`tools/release.sh --kit brick`) builds those
    devices' images from it as step 3 does, into `out/release/v<version>/`,
-   with no System Update files: System Update only reads the latest.
+   with no System Update files: no channel of System Update offers a kit.
 3. `tools/release.sh --kit brick --publish-built` publishes those files,
    also after a change to only the notes, the installer, the workflows or
    the docs, none of which goes into the image; or `make release KIT=brick
@@ -153,6 +154,45 @@ itself to the next release once there is one.
    `.rpm` (Tauri CLI 2.12 hands the version to the rpm crate as it is, and
    RPM versions can't have a hyphen), and checks that the draft has an image
    of at least one device.
+
+## Release candidates
+
+A release candidate is the version testers try before a release: a GitHub
+**pre-release** tagged `v<version>-rc.<n>` (`1.1.1-rc.8`), for every device
+in `config/devices`. GitHub never makes it the latest, so Stable's System
+Update, zyperos.com and a release's installer pass it by. System Update's
+**Test** channel offers it (docs/updates.md, "Channels"), so each candidate
+carries System Update's packs and signed lists as a release does: a
+candidate without them is passed by, as every one put up by hand before
+`--rc` was (images, sources and `SHA256SUMS` only).
+
+1. On a branch of its own off main: `tools/set-version.sh 1.1.1-rc.8`, and
+   its notes in `docs/releases/v1.1.1-rc.8.md`, committed on that branch
+   (until now a candidate's notes were only on its GitHub page). Their
+   "## What's new" points are the update lists' What's New on the device
+   (`tools/update-pack.py --notes`; with no such heading, every point of the
+   file, Which file's included), so put the changes there. Nothing else
+   changes, and the branch is never merged: the tag keeps it.
+2. `make release RC=1` (`tools/release.sh --rc`) builds every listed
+   device's image, packs and lists from it as step 3 does, into
+   `out/release/v<version>/`, signed with the System Update key, and no QEMU
+   image (fetch reads the latest). Try those files on the devices: File
+   Transfer's "Update ZyperOS" takes the packs and lists from the computer.
+3. `tools/release.sh --rc --publish-built` publishes those files as they
+   are, also after a change to only the installer, the workflows, this
+   script or the docs other than its notes (which are in its lists: a change
+   to them builds again); or `make release RC=1 PUBLISH=1` builds them again
+   first. Both refuse a version that is not `<a.b.c>-rc.<n>`, and a commit
+   that changes more than the version and the notes from main; neither needs
+   `Tested on` lines (the candidate is the test) or posts in #releases (its
+   testers get it in the devices' channels). The draft is a pre-release; the
+   tag starts the Release workflow, which builds its installer as for a kit
+   (no `.rpm`, its version has a hyphen) and publishes it.
+4. A version like `1.1.1-rc.8` is refused by a plain `tools/release.sh`
+   and by `--kit`: only `--rc` makes one.
+
+A test card (`tools/test-card.sh`, a tag `test/v<version>`) is never a
+release candidate: the Test channel takes only tags `v<a.b.c>-rc.<n>`.
 
 Why the image is built on the Mac and the installer on GitHub: the image's
 inputs are on the Mac (the cores in `vendor/`, part fetched by
