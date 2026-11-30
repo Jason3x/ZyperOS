@@ -125,7 +125,7 @@ check-blog:
 	@python3 mk/blog.py --check
 
 # zyperos.com with any number of handhelds (site/devices.json): the site built
-# with made-up ones added (three, then five in all), each at a computer's and
+# with made-up ones added (one, then three more), each at a computer's and
 # a phone's width in headless Chrome, with no error, no sideways scroll and
 # every pick followed. Needs Google Chrome; --shots DIR keeps the heroes.
 check-site-devices:
