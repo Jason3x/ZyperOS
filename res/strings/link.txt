@@ -336,15 +336,26 @@ ja = コードは 4 桁の数字で、もう一台の Pixel 2 に表示され�
 it = Un codice ha quattro cifre, come lo mostra l'altro Pixel 2.
 
 [link.cable_line]
-note = Under the Host and Join tiles when another device is on the USB-C cable: the link goes over the cable, with no code, and the one that chooses Join powers the other.
-en = On the USB-C cable: no code. Join gives the other one power.
-zh-Hans = 通过 USB-C 线连接：无需代码。加入的一方为另一台供电。
-es = Por el cable USB-C: sin código. Unirse le da energía al otro.
-pt-BR = Pelo cabo USB-C: sem código. Quem entra alimenta o outro.
-fr = Par le câble USB-C : pas de code. Rejoindre alimente l'autre.
-de = Über das USB-C-Kabel: kein Code. Beitreten versorgt den anderen mit Strom.
-ja = USB-C ケーブルで接続：コード不要。参加する側がもう一台に給電します。
-it = Con il cavo USB-C: nessun codice. Chi si unisce alimenta l'altro.
+note = Under the Host and Join tiles on the end of the USB-C cable that gives the power (the other one sees nothing on its port until it is fed): the link goes over the cable, with no code, and this one must choose Join before the other one can choose Host. Join and Host are link.join and link.host as they read in this language.
+en = On the USB-C cable: no code. Join here first, then Host on the other.
+zh-Hans = 通过 USB-C 线连接：无需代码。先在这里加入，再在另一台上主持。
+es = Por el cable USB-C: sin código. Primero Unirse aquí, luego Anfitrión en el otro.
+pt-BR = Pelo cabo USB-C: sem código. Primeiro Entrar aqui, depois Hospedar no outro.
+fr = Par le câble USB-C : pas de code. D'abord Rejoindre ici, puis Héberger sur l'autre.
+de = Über das USB-C-Kabel: kein Code. Erst hier Beitreten, dann auf dem anderen Hosten.
+ja = USB-C ケーブルで接続：コード不要。先にこちらで参加し、次にもう一台でホストします。
+it = Con il cavo USB-C: nessun codice. Prima Unisciti qui, poi Ospita sull'altro.
+
+[link.cable_line_host]
+note = Under the Host and Join tiles on the end of the USB-C cable that the other one powers (it chose Join): the link goes over the cable, with no code, and this one hosts. Host is link.host as it reads in this language.
+en = On the USB-C cable: no code. Choose Host here.
+zh-Hans = 通过 USB-C 线连接：无需代码。请在这里选择主持。
+es = Por el cable USB-C: sin código. Elige Anfitrión aquí.
+pt-BR = Pelo cabo USB-C: sem código. Escolha Hospedar aqui.
+fr = Par le câble USB-C : pas de code. Choisissez Héberger ici.
+de = Über das USB-C-Kabel: kein Code. Hier Hosten wählen.
+ja = USB-C ケーブルで接続：コード不要。こちらでホストを選んでください。
+it = Con il cavo USB-C: nessun codice. Scegli Ospita qui.
 
 [link.then_join_cable]
 note = Under link.this_one while this handheld hosts on the USB-C cable (no code): what to do on the other. Link Cable and Join are link.row and link.join as they read in this language.
@@ -380,15 +391,26 @@ ja = 通信中は、この本体がもう一台に給電します。
 it = Questo alimenta l'altro finché sono collegati.
 
 [link.fail_cable]
-note = Under the tiles when the link over the USB-C cable did not come: the other one was not on Host, or both chose Join, or it is no Pixel 2. Two lines at most.
-en = No link on the cable. Choose Host on the other Pixel 2, then Join here.
-zh-Hans = 线缆上没有连接。请先在另一台 Pixel 2 上选择主持，再在这里加入。
-es = No hay enlace por el cable. Elige Anfitrión en el otro Pixel 2 y luego Unirse aquí.
-pt-BR = Sem conexão pelo cabo. Escolha Hospedar no outro Pixel 2 e depois Entrar aqui.
-fr = Aucune liaison par le câble. Choisissez Héberger sur l'autre Pixel 2, puis Rejoindre ici.
-de = Keine Verbindung per Kabel. Erst Hosten auf dem anderen Pixel 2, dann hier Beitreten.
-ja = ケーブルで通信できません。もう一台の Pixel 2 でホストを選び、こちらで参加してください。
-it = Nessun collegamento sul cavo. Scegli Ospita sull'altro Pixel 2, poi Unisciti qui.
+note = Under the tiles when the link over the USB-C cable did not come, on the end that the other one powers (or with nothing seen on the port): the other one must choose Join first, then this one Host. Join and Host are link.join and link.host as they read in this language. Two lines at most.
+en = No link on the cable. Choose Join on the other Pixel 2, then Host here.
+zh-Hans = 线缆上没有连接。请先在另一台 Pixel 2 上选择加入，再在这里主持。
+es = No hay enlace por el cable. Elige Unirse en el otro Pixel 2 y luego Anfitrión aquí.
+pt-BR = Sem conexão pelo cabo. Escolha Entrar no outro Pixel 2 e depois Hospedar aqui.
+fr = Aucune liaison par le câble. Choisissez Rejoindre sur l'autre Pixel 2, puis Héberger ici.
+de = Keine Verbindung per Kabel. Erst Beitreten auf dem anderen Pixel 2, dann hier Hosten.
+ja = ケーブルで通信できません。もう一台の Pixel 2 で参加を選び、こちらでホストしてください。
+it = Nessun collegamento sul cavo. Scegli Unisciti sull'altro Pixel 2, poi Ospita qui.
+
+[link.fail_cable_join]
+note = Under the tiles when the link over the USB-C cable did not come, on the end that gives the power: this one must choose Join first, then the other one Host. Join and Host are link.join and link.host as they read in this language. Two lines at most.
+en = No link on the cable. Choose Join here, then Host on the other Pixel 2.
+zh-Hans = 线缆上没有连接。请先在这里选择加入，再在另一台 Pixel 2 上主持。
+es = No hay enlace por el cable. Elige Unirse aquí y luego Anfitrión en el otro Pixel 2.
+pt-BR = Sem conexão pelo cabo. Escolha Entrar aqui e depois Hospedar no outro Pixel 2.
+fr = Aucune liaison par le câble. Choisissez Rejoindre ici, puis Héberger sur l'autre Pixel 2.
+de = Keine Verbindung per Kabel. Hier Beitreten, dann Hosten auf dem anderen Pixel 2.
+ja = ケーブルで通信できません。こちらで参加を選び、もう一台の Pixel 2 でホストしてください。
+it = Nessun collegamento sul cavo. Scegli Unisciti qui, poi Ospita sull'altro Pixel 2.
 
 [link.gambatte_heading]
 note = The heading of the question the Link Cable row asks on a Game Boy or Game Boy Color game running on mGBA (Tarik's decision, 2026-11-27): the link runs on Gambatte, so the game starts again on it. A heading in Title Case, the action, never a question. Gambatte is a core's name, never translated.

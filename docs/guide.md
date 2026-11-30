@@ -540,7 +540,7 @@ than any one console:
 | **Strength** | right under Shader while it is an old screen: `10%` to `100%`, how dark its lines and grid are on ZyperOS's screens. Left and right step it 10% at a time and stop at the ends. `100%` on a new device and after an upgrade |
 | **Controls** | every button and what it does, a page per place |
 | **Show Tutorial** | the tutorial a new handheld starts with, again - see [The first start](#the-first-start) |
-| **Developer Mode** | development images on the Pixel 2 only: `On` keeps the USB link to a computer always up, `Off` asks when one is plugged in - see **Plugging into a computer** |
+| **Developer Mode** | development images only: `On` keeps the USB link to a computer always up, `Off` asks when one is plugged in - see **Plugging into a computer** |
 | **About ZyperOS** | two pages: version, address, charge and uptime; then storage and estimated battery health |
 
 The Pixel 2 has no radio, so the rows that need Wi-Fi show only while a
@@ -1221,7 +1221,7 @@ ZyperOS speaks English, 简体中文, Español, Português (Brasil), Français, 
 
 ## Light and dark
 
-ZyperOS has two themes, Beard in light and Salt & Pepper in dark. **MENU > Display > Appearance** chooses `Light`, `Dark` or `Auto`, and the first start asks Light or Dark too. Auto is dark in Night Mode's hours and light the rest of the day: set the hours with **Night From** and **Until** on the **Night Mode** page (9:00 PM to 7:00 AM to start), whether Night Mode itself is on or not. Auto only follows those hours: Night Mode still decides the warmth on its own, and nothing in Night Mode changes when you pick or leave Auto. At Night From and Until the theme turns together with Night Mode's warmth, in the menus and under a game, and on the Pixel 2 the boot screen follows it. Every screen follows it. The File Transfer page follows the phone or computer it is open on instead. For the night, the Pixel 2 has **Night Mode** on the same tab: it warms the whole screen, always or by the same hours, and never changes the theme.
+ZyperOS has two themes, Beard in light and Salt & Pepper in dark. **MENU > Display > Appearance** chooses `Light`, `Dark` or `Auto`, and the first start asks Light or Dark too. Auto is dark in Night Mode's hours and light the rest of the day: set the hours with **Night From** and **Until** on the **Night Mode** page (9:00 PM to 7:00 AM to start), whether Night Mode itself is on or not. Auto only follows those hours: Night Mode still decides the warmth on its own, and nothing in Night Mode changes when you pick or leave Auto. At Night From and Until the theme turns together with Night Mode's warmth, in the menus and under a game, and on the Pixel 2 the boot screen follows it. Every screen follows it. The File Transfer page follows the phone or computer it is open on instead. For the night, **Night Mode** is on the same tab: it warms the whole screen, always or by the same hours, and never changes the theme.
 
 **MENU > Display > Theme** makes them yours: an accent from ten (lime, green, teal, blue, purple, pink, red, orange, yellow and silver), a background for each theme (warm, neutral or cool grey in light; black, deep blue or dark grey in dark), the folders' color (System Colors, each folder in its system's own, or one of the ten accents for every folder), rounded or square corners, and Zyper on or off. Both themes are drawn small at the top as you change them, and **Reset to Default** puts them back. ZyperOS works out every other color from the two you pick and keeps every word at the contrast it has as it ships.
 
@@ -1285,7 +1285,7 @@ In a game, the in-game menu's **Display** tab has a **Screen Colors** row too: A
 
 ### Battery care
 
-A battery too low to start says so and charges first; a charger plugged in while the Pixel 2 is off shows the charge and the time to full (hold POWER to start); **Getting hot** warns before the handheld slows down to cool, over a game or a port; and **MENU > Charge Limit** stops charging at 80, 85 or 90% to keep the battery young, and holds it within 2 points of the limit on the cable (78 to 80% at 80%). Need it all for a trip? **Y** on the charging screen charges to 100% this time; the limit is back when the cable comes out.
+A battery too low to start says so and charges first; a charger plugged in while the Pixel 2 or the TrimUI Brick is off shows the charge and the time to full (hold POWER to start; on a Brick, on a card written with ZyperOS Installer from 1.1.1 on, as the start that shows it lives in the card's boot loader, which System Update does not change); **Getting hot** warns before the handheld slows down to cool, over a game or a port; and **MENU > Charge Limit** stops charging at 80, 85 or 90% to keep the battery young, and holds it within 2 points of the limit on the cable (78 to 80% at 80%). Need it all for a trip? **Y** on the charging screen charges to 100% this time; the limit is back when the cable comes out.
 
 ### Clocks per system
 
@@ -1475,8 +1475,8 @@ starts it again.
 
 ### SSH over the cable
 
-While **USB File Transfer** is open on the Pixel 2, the computer on the
-cable can also open a shell on the handheld:
+While **USB File Transfer** is open on the Pixel 2 or the Brick, the
+computer on the cable can also open a shell on the handheld:
 
 ```
 ssh root@zyperos.local
@@ -1489,7 +1489,7 @@ handheld your key once, with the PIN:
 ssh-copy-id root@zyperos.local
 ```
 
-The key stays on the card, in `.userdata/pixel2/ssh/`, with the handheld's
+The key stays on the card, in `.userdata/pixel2/ssh/` (`brick` on the Brick), with the handheld's
 own host key, so the computer knows it the next time. The screen's **SSH**
 row says `Waiting`, or how many are signed in. SSH only listens on the
 cable's address, never on Wi-Fi, and only while the screen is open: closing
@@ -1579,7 +1579,7 @@ is kept, so the offer never comes back.
 **Developer Mode** (MENU, under Show Tutorial, development images only) keeps
 the link on whenever a computer is plugged in, with no question, so
 `ssh root@10.42.0.1` with the developer's key always works. It is on by
-default, and kept on the card as `.userdata/pixel2/developer`, which the
+default, and kept on the card as `.userdata/pixel2/developer` (`brick` on the Brick), which the
 system reads at boot. A release image has no Developer Mode: it never turns
 the link on at boot, whatever that file says.
 
@@ -1748,11 +1748,20 @@ of the handheld's (Developer Mode's SSH over Wi-Fi among it) answers on its
 network.
 
 **With a USB-C cable instead:** take the Wi-Fi adapters out and join the two
-Pixel 2s with one USB-C to USB-C cable. The page then says the link goes over
-the cable, with no code. Choose **Host** on one first, then **Join** on the
-other: the one that joins gives the other power for as long as they are
-linked, so its battery goes down faster. The port stays powering the other
-until you pull the cable out.
+Pixel 2s with one USB-C to USB-C cable. The cable itself picks which one
+gives the power, each time it goes in, and that one joins first:
+
+1. Open MENU on both. On one, **Link Cable** shows `Off` and its page says
+   **Join here first**; on the other it says `Needs Wi-Fi`, since it sees
+   nothing on its port until it gets power.
+2. On the first one, choose **Join**. It gives the other one power for as
+   long as they are linked, so its battery goes down faster.
+3. On the other one, the row changes to `Off`: open **Link Cable** and choose
+   **Host**. The two link with no code.
+
+If both rows say `Needs Wi-Fi`, or the wrong choice only makes a sound, pull
+the cable out and put it back in. The port stays powering the other until
+you pull the cable out.
 
 The row says `Off`, `Waiting` (hosting, nobody yet), `Linked` or `Lost`.
 With no adapter in, it says `Needs Wi-Fi`. The two games run in step, so
@@ -2387,7 +2396,7 @@ Open **MENU > Wi-Fi File Transfer** (**USB File Transfer** over the USB cable), 
 
 A start normally reaches the home in about 2 seconds. If it takes longer, the boot screen says what it is doing after 5 seconds ("Checking the card · C3"), and after 20 seconds "Taking longer than usual" and what to do: if it stays like that, hold **POWER** for 10 seconds and turn the handheld on again. Testers can hold **SELECT** for 2 seconds on the boot screen to see the system's latest lines.
 
-If a start never finished, or the handheld froze while you played, and it was restarted, Zyper says so once on the home, with a short code such as **K1W · 0.6 s**: where it stopped (K1 is the kernel before the card was found, C3 the card's check, L1 ZyperOS starting, H while playing) and why (W a watchdog, P a crash). **MENU > About ZyperOS** keeps that code as **Last Restart** for 30 days. The full report is in your logs ([above](#sending-the-logs)) and, on the Pixel 2, in `zyperos-crash.txt` on the card's PX2BOOT drive; sending it with the code on the Discord helps find the cause.
+If a start never finished, or the handheld froze while you played, and it was restarted, Zyper says so once on the home, with a short code such as **K1W · 0.6 s**: where it stopped (K1 is the kernel before the card was found, C3 the card's check, L1 ZyperOS starting, H while playing) and why (W a watchdog, P a crash). **MENU > About ZyperOS** keeps that code as **Last Restart** for 30 days. The full report is in your logs ([above](#sending-the-logs)) and in `zyperos-crash.txt` on the card's boot drive (PX2BOOT on the Pixel 2, BRICKBOOT on the Brick); sending it with the code on the Discord helps find the cause.
 
 ## How it compares
 
