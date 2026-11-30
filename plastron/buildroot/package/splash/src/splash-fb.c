@@ -37,7 +37,8 @@
  * splash.c does: from 5 s the step under way, from 20 s "Taking longer than
  * usual" and what to do; SELECT held 2 s shows the kernel's latest lines;
  * and every 2 s from the start a beat goes into the kernel's log (slow_tick;
- * slowline.h, slowio.h; ZyperOS's DESIGN.md 11.20).
+ * slowline.h, slowio.h; ZyperOS's DESIGN.md 11.20). The card's check (C3)
+ * shows its time, the time left when there is a fair estimate, and a bar.
  *
  * Started first thing, by inittab's first line; the framebuffer is there long
  * before the panel lights, so the first frame is waiting when it does.
@@ -309,7 +310,7 @@ static void say_draw(uint32_t *pixels, unsigned w, unsigned h, unsigned *top, un
 static slow_run slow;
 static struct {
 	int      loaded, said_off, hold;
-	double   stage_at, beat_at;
+	double   stage_at, beat_at, check_at;
 	char     stage[4];
 	unsigned frames;
 	slowio_keys keys;
@@ -341,7 +342,8 @@ static int slow_tick(uint32_t *pixels, unsigned w, unsigned h, double now, unsig
 	}
 	slow.keep = sl.hold;
 	slowio_stage(sl.stage, now, &sl.stage_at);
-	held = slowio_select(&sl.keys, now) >= SLOW_TESTER_S;
+	slowio_check(&slow.check, sl.stage, now, &sl.check_at);
+	held =slowio_select(&sl.keys, now) >= SLOW_TESTER_S;
 	if (held) slowio_kmsg_poll(&sl.kmsg);
 	snprintf(foot, sizeof foot, "%s  %.1f s  %u frames", sl.stage[0] ? sl.stage : "-", now, sl.frames);
 	changed = slow_frame(&slow, pixels, now, sl.stage, held, sl.kmsg.line, sl.kmsg.n, foot, &l, &k);

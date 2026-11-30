@@ -726,6 +726,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **slide-hold** | 1400 | - | a name or a line too long for its place, still before it slides (at 70 units a second, its ends faded over 36: src/ui.c's marquee) |
 | **slide-end** | 900 | - | ...and still at its far end before it slides back |
 | **sheen** | 480 | turn | one light crossing a game's card with no art, once, as the cover row stops on it |
+| **sweep** | 1200 | turn | a bar whose end is not known (the card's check at the start with no estimate): a quarter of it in accent-ink crossing the track, then back |
 | **sharpen** | 200 | fade | a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it |
 | **hold-low-battery** | 6000 | - | the low-battery start screen before the handheld powers off |
 | **hold-heat** | 4000 | - | "Getting hot", on the home and over a game |
@@ -3441,12 +3442,56 @@ new.
   frame 15 s at the most; now as long as the start takes, half an hour at
   the most. The R36S's splash is the Pixel 2's, at the same scale.
 
+**Checking the card** *(Tarik, 2026-11-29: his Pixel 2 sat on "Checking the
+card · C3" after a crash and he took it for stuck; one player's check of
+141,000 files took 237 s)*. The card's check (C3) after a power-off that was
+not clean prints nothing as it goes, so its screen shows that it moves, from
+the step's 5 s, over Zyper where a slow start's two lines are:
+
+- **The time it has taken**, in **label** **text-soft** (baseline 80):
+  "1 min 20 s" ("48 s", "1 h 5 min"), every second. Its digits are each as
+  wide as the widest, so the line does not move from side to side.
+- **Under it** in **meta** **text-dim** (baseline 136), the time left when
+  there is a fair estimate: "About 3 min left", "About 40 s left" (in tens),
+  "Almost done" (under 15 s); when there is none, "This can take a few
+  minutes on a full card"; and the help ("Stuck? ...") once what the check
+  reads has not moved for a minute, as the copy's line becomes it.
+- **The bar** under the step, the first start's (420 by 6 at y 728,
+  **track**, **accent-ink**), filling as the check reads what the card's
+  last check read. With no estimate a quarter of it in accent-ink sweeps
+  across and back (**sweep**, 1200 on **turn**). A check that reaches its
+  last total and goes on gives the estimate up there and sweeps: the bar
+  never sits full, the time left never sits at nothing.
+- **Arriving** with the step, over **quick** on **out**, as the slow start's
+  lines do; and gone with it when the next step comes.
+
+What is measured is what the check asks to read (rchar, from /proc), which
+grows with its time: it reads every folder from the card once, and again
+from memory each time two names in a folder share their hash, which on a
+folder of thousands of games is nearly all of its time. Measured on a
+computer with the handhelds' exfatprogs 1.2.9 (2026-11-29): a folder of
+20,000 files read 30 GB in 9.1 s, a quarter, a half and three quarters of
+it at a quarter, a half and three quarters of the time; the bytes it read
+from the disk came early (83% at half time) and say little. The same files
+in 20 folders read 1.5 GB in 0.5 s, and nothing in the filesystem's own
+header (its clusters, its FAT, how full it is) tells the two apart, so a
+card's first check has no estimate. Each check's total is kept on the card's
+boot partition (`zyperos-card-check.txt`), the one place on the card that can
+be read before the games partition is checked, for that games partition only
+(its serial, which a format gives anew), and is the next check's estimate.
+Where the kernel has no rchar (the Brick's and the Smart Pro's), the CPU
+time the check has taken stands in, which grows with its time the same way.
+The splash's `cardcheck.sh` does the measuring around each device's
+datapart, which runs the same check as before.
+
 `check-bootslow` holds all of it on the splash's own code and frames, and
-`check-genbootslow` the pictures; `build-native/bootslow-check --shots DIR`
-shoots every handheld, theme and language. A full card's check measured on a
-computer (a 119 GiB exFAT volume, 32 KB clusters, 44,040 files in 163
-folders, 60 GB): fsck.exfat -p read 5.0 MB in 1,367 reads, so on a card it
-takes seconds, near the first step, never near the second.
+`check-genbootslow` the pictures; `check-cardcheck` the measuring and the
+kept total; `build-native/bootslow-check --shots DIR` shoots every handheld,
+theme and language, the card's check with an estimate and without. A full
+card's check measured on a computer (a 119 GiB exFAT volume, 32 KB clusters,
+44,040 files in 163 folders, 60 GB): fsck.exfat -p read 5.0 MB from the
+disk in 1,367 reads; the hash lookups, which that count leaves out, are what
+make a card with big folders take minutes.
 
 ### 11.21 Boot screen theme
 The boot animation is in the theme MENU > Appearance chose: Salt & Pepper's
