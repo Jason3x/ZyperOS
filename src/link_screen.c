@@ -19,6 +19,9 @@
 #include "usbpeer.h"
 #include "usblink.h"
 #include "zyperdraw.h"
+#ifdef ZYPEROS_DESK
+#include "device/desk.h"
+#endif
 
 #include <SDL.h>
 #include <fcntl.h>
@@ -515,10 +518,10 @@ static void name_from_adapter(void)
 	link_use(NULL, mac);
 }
 
-bool link_page(app *a, SDL_Texture *bg)
+link_page_end link_page(app *a, SDL_Texture *bg)
 {
 	int lv, sel = 0, host_sel = 0;
-	bool done = false, linked = false;
+	bool done = false, linked = false, quit = false;
 	link_state was = link_state_now();
 	float k;
 
@@ -563,6 +566,15 @@ bool link_page(app *a, SDL_Texture *bg)
 			break;
 		}
 		was = st;
+		/* X is Quit here too, in every state of the page, as from any row
+		 * of the in-game menu it opened from (DESIGN.md 11.28, gm_x_row):
+		 * heard as A is, and done by the menu's own Quit once the page has
+		 * closed; the game's end stops the link (link_game_end) */
+		if (!done && a->in.pressed[IN_X]) {
+			uisound_play(DS_SOUND_ACCEPT);
+			quit = done = true;
+			break;
+		}
 		if (!done && view_tiles(&v)) {
 			bool left = in_repeat(&a->in, IN_LEFT), right = in_repeat(&a->in, IN_RIGHT);
 
@@ -657,6 +669,10 @@ bool link_page(app *a, SDL_Texture *bg)
 		paused_backdrop(a, bg, k);
 		view_now(&v, false);
 		show(a, &v, view_tiles(&v) ? sel : host_sel);
+#ifdef ZYPEROS_DESK
+		/* tools/desk's `state`: the page's heading, as a menu says its own */
+		desk_note_focus(T(S_LINK_ROW), view_tiles(&v) ? sel : host_sel, "");
+#endif
 		plat_present();
 		ui_frame_rest(8);
 	}
@@ -667,7 +683,8 @@ bool link_page(app *a, SDL_Texture *bg)
 	panel_close(a, lv, false);
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);
-	return linked;
+	if (quit) fprintf(stderr, "link: X on the page, Quit\n");
+	return quit ? LINK_PAGE_QUIT : linked ? LINK_PAGE_LINKED : LINK_PAGE_BACK;
 }
 
 /* ---- on mGBA: the game again on Gambatte ----------------------------------
