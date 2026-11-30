@@ -21,7 +21,8 @@ y-up. The editable .blend and review renders go in build/r36s-model/; the
 deployment asset goes in site/models/r36s.glb. --render also draws the
 poster and its thumbnail in the Pixel 2 poster's pose and scale (8.807 px a
 millimetre), with the R36S's home (res/readme/r36s/systems.png, the
-Pixel 2's README shot as the R36S draws it) on its screen, or R36S_SCREEN.
+Pixel 2's README shot as the R36S draws it) on its screen, or R36S_SCREEN,
+and the music section's picture, its Now Playing on the screen.
 """
 import math
 import sys
@@ -473,4 +474,10 @@ if '--render' in sys.argv:
     thumb=bpy.data.images.load(str(ROOT/'site/models/r36s-poster.png'))
     thumb.scale(thumb.size[0]//4,thumb.size[1]//4)
     thumb.filepath_raw=str(ROOT/'site/models/r36s-thumb.png'); thumb.file_format='PNG'; thumb.save()
+    # The music section's picture, as the Pixel 2's: the same pose and
+    # scale, its own Now Playing (res/readme/r36s/nowplaying.png) on the screen
+    image.image=bpy.data.images.load(str(ROOT/'res/readme/r36s/nowplaying.png'))
+    scene.render.filepath=str(OUT/'music.png')
+    bpy.ops.render.render(write_still=True)
+    bpy.data.images['Render Result'].save_render(str(ROOT/'site/models/r36s-music.png'))
 print('R36S asset:',ROOT/'site/models/r36s.glb')
