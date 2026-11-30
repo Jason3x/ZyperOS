@@ -9149,9 +9149,10 @@ size and writes it while the hold runs (`diatom/src/loadpic.h`'s file: the
 picture, what the panel showed, the bar's line and color, a sprite's frames,
 a line for each stage). It takes the launcher 170 to 340 ms on a Pixel 2:
 asked at the hold, as in rc.7, the picture came 0.7 to 0.85 s after the
-start. A load that ends first stops the drawing at its RUNNING
-(`plat_resident_load_over`, asked between the drawing's steps and before the
-file is written): nothing is written for it, and nothing shown. One that
+start. A load that ends first stops the drawing at its RUNNING, or at the
+ERROR of one that failed (`plat_resident_load_over`, asked between the
+drawing's steps and before the file is written): nothing is written for it,
+and nothing shown. One that
 ends before Diatom's thread has woken is not asked for at all. Past the
 hold Diatom shows the file from a thread of its own while its frame loop is
 in the load, at 30 frames a second: the picture coming in, then its moving
@@ -9216,7 +9217,10 @@ bar at `--loadstate-fill` or sweeping at `--shot-at`), and
 `loadstate-resume-continue`, `-load` and `-reset` (`--loadstate KIND`),
 each failing where a line is short of its contrast. Diatom's
 `check-loadpic` holds the file and its frames, and `check-loading` the
-request, the frames, a resume's, and that a fast start is no slower;
-`check-loadstate` the launcher and Diatom together in desk mode, as the
-Pixel 2 and the Brick: a 2 s start, a 1.5 s Reset, and a fast start that
-asks for nothing.
+request, the frames, a resume's, and that a fast start does no picture
+work past its request (counted from Diatom's log, not timed);
+`check-resident` that an ERROR after a LOADING stops the drawing as a
+RUNNING does; `check-loadstate` the launcher and Diatom together in desk
+mode, as the Pixel 2 and the Brick: a 2 s start, a 1.5 s Reset, and a fast
+start whose drawing stops at its RUNNING or never begins, nothing
+written or shown.

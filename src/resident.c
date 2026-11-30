@@ -480,9 +480,12 @@ static void d_note_loading(const char *l)
 	d_on_loading(path, atoi(w), atoi(h), (unsigned)strtoul(seq, NULL, 10), stage);
 }
 
-/* Whether the load a LOADING was for has ended: a RUNNING (or an EXIT, a game
- * gone) among the lines that have come and not been read, all of them read
- * in now without waiting. The lines stay where they are for the wait loop. */
+/* Whether the load a LOADING was for has ended: a RUNNING, an ERROR (a start
+ * refused before its RUNNING, the wait loop's RES_DEAD; a resume's LOAD
+ * rejected, its RUNNING next) or an EXIT (a game gone) among the lines that
+ * have come and not been read, all of them read in now without waiting. The
+ * lines stay where they are for the wait loop. Lines before the LOADING were
+ * read before it, so an ERROR here came after it. */
 bool plat_resident_load_over(void)
 {
 	size_t at = 0;
@@ -504,7 +507,8 @@ bool plat_resident_load_over(void)
 		const char *l = dbuf + at, *nl = memchr(l, '\n', dused - at);
 
 		if (!nl) break;
-		if (!strncmp(l, "RUNNING", 7) || !strncmp(l, "EXIT", 4)) return true;
+		if (!strncmp(l, "RUNNING", 7) || !strncmp(l, "ERROR", 5) || !strncmp(l, "EXIT", 4))
+			return true;
 		at = (size_t)(nl - dbuf) + 1;
 	}
 	return false;

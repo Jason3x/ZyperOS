@@ -11,7 +11,7 @@
  * itself, never black. As the load starts Diatom asks for a picture
  * (LOADING), which this draws off the panel and writes for it
  * (diatom/src/loadpic.h) while the hold runs, stopping at once when the
- * load's RUNNING comes (plat_resident_load_over); past the hold Diatom shows
+ * load's RUNNING or an ERROR comes (plat_resident_load_over); past the hold Diatom shows
  * it, coming in over **load-in**: the launcher may not present while a game
  * has the display, so what moves is Diatom's.
  *
