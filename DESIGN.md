@@ -5330,8 +5330,14 @@ library's rows, so the card still works in the other system.
   `<publisher>` and `<rating>` out of 20; `<favorite>` makes it a favorite.
   The shelf takes the names at once, in place. A game with a row - a scrape,
   a rename, an earlier import - keeps it, and a scrape later writes over
-  what came from ES. Until the import has run, the details page reads the
-  game's entry itself.
+  what came from ES. One exception: imports before 2026-11-30 took a name
+  in other capitals than the file for no name and left the row without a
+  title, so such a `<name>` goes into a row with no title that no Rename
+  emptied. The library marks a row Rename moves (`games.renamed`, 1; 0 for
+  rows written since). A row from before the mark (NULL) could be either,
+  so it takes the name only where Rename never moves the file: an arcade
+  set, a BIOS set, a port. Until the import has run, the details page reads
+  the game's entry itself.
 
 Host shots: an ES card is a fixture of `Roms/nds` with `gamelist.xml`,
 `images/` and `videos/`; `--screen games` and `--info` draw from it.
