@@ -53,7 +53,7 @@ check-release-devices` checks both). From the list:
   (`ZyperOS-v<version>-<id>.img.xz`) for, and zyperos.com's download page has
   a card image button for each; a device with no image there is not offered.
 - The Pages workflow counts every listed device's image downloads for the
-  README's badge.
+  README's badge, every hour, a test card's left out.
 
 The TrimUI Brick is not listed yet: its test kits have to pass first.
 
@@ -216,7 +216,11 @@ release's installer takes only a published release with no hyphen in its
 version. A release candidate's or a kit's installer reads its own tag
 (`v1.1.1-rc.7`) and nothing else, so a card beside it changes nothing for it.
 The card's tag starts no workflow: the script refuses a tag that `v[0-9]*`
-or the tag patterns in the commit's own `release.yml` would take.
+or the tag patterns in the commit's own `release.yml` would take. Its
+release does start the Pages workflow on a commit from before #555, whose
+`pages.yml` still runs at each release: that run fails at the github-pages
+environment, which deploys from main alone, and changes nothing. The
+downloads badge leaves a card's image out.
 
 Why the image is built on the Mac and the installer on GitHub: the image's
 inputs are on the Mac (the cores in `vendor/`, part fetched by
