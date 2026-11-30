@@ -413,7 +413,7 @@ check-bounds: $(BOUNDS_TEST)
 $(BOUNDS_TEST): test/bounds_test.c src/zip.c src/proto.c src/diatom.h
 	@mkdir -p $(BUILD)
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O1 -g $(BOUNDS_SAN) \
-	      -Iinclude -Isrc $(LZMA_CFLAGS) -o $@ test/bounds_test.c src/zip.c src/proto.c -lz $(LZMA_LIBS)
+	      -Iinclude -Isrc $(LZMA_CFLAGS) -o $@ test/bounds_test.c src/zip.c src/proto.c -lz $(LZMA_LIBS) -lpthread
 
 # Zipped games by each method a zip tool offers (src/zip.c): stored, Deflate
 # and LZMA read whole, bzip2 refused rather than its readme handed over.

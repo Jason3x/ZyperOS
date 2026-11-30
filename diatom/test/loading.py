@@ -1,15 +1,19 @@
 """A game's loading picture end to end (src/loading.h), against the stub core.
 
   - A load longer than the hold: Diatom asks for the picture (LOADING path=
-    w= h= seq= stage=) once the hold is over and before RUNNING, a stand-in
-    launcher writes it, and its frames reach the desk's frame file: first
-    what the panel showed, then the picture. RUNNING follows the load, and
-    the game's frames replace the picture.
-  - A load inside the hold asks for nothing, shows nothing, and is no slower
-    than one with no picture named at all: the time from RUN to RUNNING
-    over a run of each, side by side (the cost a fast start must not pay).
-  - A resume: RESUMING over the paused game, its LOADING after the hold
-    while the menu has not said RESUME, the picture shown, then RESUME.
+    w= h= seq= stage=) as the load starts, so the launcher has the hold to
+    draw it; a stand-in launcher writes it at once, and nothing reaches the
+    panel before the hold: then its frames, first what the panel showed,
+    then the picture. RUNNING follows the load, and the game's frames
+    replace the picture.
+  - A load inside the hold is asked for too, LOADING always before its
+    RUNNING (the launcher stops its drawing at the RUNNING), shows nothing,
+    and is no slower than one with no picture named at all: the time from
+    RUN to RUNNING over a run of each, side by side, with the stand-in
+    writing a picture for each as the launcher may.
+  - A resume: RESUMING over the paused game, its LOADING at once, the
+    picture shown at the hold while the menu has not said RESUME, then
+    RESUME.
   - A picture written for the last request is not shown for this one.
 
 Needs build/desktop (diatom and stubcore.so) and SKIPS without them, as
@@ -18,7 +22,7 @@ file (DIATOM_DESKFB), which is how the launcher's desk mode sees them.
 
     python3 test/loading.py [diatom stubcore.so]
 """
-import os, socket, statistics, struct, subprocess, sys, tempfile, time
+import os, socket, statistics, struct, subprocess, sys, tempfile, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = sys.argv[1] if len(sys.argv) > 2 else f"{ROOT}/build/desktop/diatom"
@@ -120,16 +124,24 @@ check("a load past the hold asks for its picture", bool(asked), got)
 if asked:
     t, line = asked[0]
     f = fields(line)
-    check("...after the hold (300 ms), not before", t - t0 >= 0.29, f"{(t - t0) * 1000:.0f} ms")
+    check("...as the load starts, not at the hold", t - t0 < 0.15, f"{(t - t0) * 1000:.0f} ms")
     check("...at the surface's size, for its file",
           f.get("w") == str(W) and f.get("h") == str(H) and f.get("path") == PIC, f)
     check("...and says the load's stage", f.get("stage") == "load", f)
     picture(PIC, int(f["seq"]), W, H)
-    # the first frames come in from `from`; by the load-in's end, `to`
-    seen, end = set(), time.time() + 1.0
-    while time.time() < end:
-        seen.add(d.pixel()[0])
+    before = d.pixel()[1]
+    while time.monotonic() - t0 < 0.27:
         time.sleep(0.005)
+    check("nothing is shown before the hold", d.pixel()[1] == before, d.pixel()[1] - before)
+    # the first frames come in from `from`; by the load-in's end, `to`
+    first, seen, end = None, set(), time.time() + 1.0
+    while time.time() < end:
+        c, n = d.pixel()
+        if first is None and n != before: first = time.monotonic() - t0
+        seen.add(c)
+        time.sleep(0.005)
+    check("its first frame at the hold, the picture ready (within two frames of 300 ms)",
+          first is not None and 0.29 <= first <= 0.38, f"{(first or 0) * 1000:.0f} ms")
     check("its frames reach the panel: from what it showed to the picture",
           FROM in seen or any(c not in (TO, 0) for c in seen), sorted(hex(c) for c in seen)[:6])
     check("...and end on the picture", d.pixel()[0] == TO, hex(d.pixel()[0]))
@@ -141,14 +153,25 @@ d.send("STOP")
 d.lines("EXIT", 10)
 log = d.close()
 check("Diatom says the picture came and what it cost",
-      "its picture came" in log and "of CPU" in log,
+      "its picture shown" in log and "of CPU" in log,
       [l for l in log.splitlines() if "loading" in l])
 
 # ---- a fast start: nothing asked, no slower --------------------------------
 def start_ms(d, extra):
     t0 = time.monotonic()
     d.send(RUN + extra)
-    got = d.lines("RUNNING", 10)
+    got = d.lines("LOADING" if extra else "RUNNING", 10)
+    if extra:
+        # as the launcher may: the picture written, and the load goes on
+        asked = [l for _, l in got if l.startswith("LOADING")]
+        if asked:
+            # on a thread of its own, as the launcher is a process of its own:
+            # the RUNNING is read, and timed, as it comes
+            w = threading.Thread(target=picture, args=(PIC, int(fields(asked[0])["seq"]), W, H))
+            w.start()
+        got += d.lines("RUNNING", 10)
+        if asked:
+            w.join()
     t1 = [t for t, l in got if l.startswith("RUNNING")]
     d.send("STOP")
     d.lines("EXIT", 10)
@@ -157,15 +180,18 @@ def start_ms(d, extra):
 d = Diatom("fast")
 start_ms(d, "")                      # the core opened once, for both
 with_pic, without = [], []
-asked_any = False
+before_running = True
 for i in range(20):
+    f0 = d.pixel()[1] if os.path.exists(d.fb) else 0
     ms, got = start_ms(d, LOAD)
     with_pic.append(ms)
-    asked_any |= any(l.startswith("LOADING") for _, l in got)
+    kinds = [l.split("\t")[0] for _, l in got]
+    before_running &= "LOADING" in kinds and kinds.index("LOADING") < kinds.index("RUNNING")
     ms, got = start_ms(d, "")
     without.append(ms)
 log = d.close()
-check("a load inside the hold asks for nothing", not asked_any)
+check("a load inside the hold is asked for, LOADING before RUNNING each time", before_running)
+check("...and shows nothing", "picture shown" not in log, [l for l in log.splitlines() if "loading" in l][:3])
 mw, mo = statistics.median(with_pic), statistics.median(without)
 print(f"         RUN to RUNNING, median of 20: {mw:.2f} ms with a picture named, "
       f"{mo:.2f} ms without")
@@ -183,11 +209,11 @@ t0 = time.monotonic()
 d.send("RESUMING" + LOAD)
 got = d.lines("LOADING", 5)
 asked = [l for l in got if l[1].startswith("LOADING")]
-check("a resume still going at the hold asks for its picture", bool(asked), got)
+check("a resume asks for its picture", bool(asked), got)
 if asked:
     t, line = asked[0]
     f = fields(line)
-    check("...after the hold", t - t0 >= 0.29, f"{(t - t0) * 1000:.0f} ms")
+    check("...as it starts", t - t0 < 0.15, f"{(t - t0) * 1000:.0f} ms")
     check("...and says it is a resume", f.get("stage") == "resume", f)
     # first a picture for the request before, which is not shown
     picture(PIC, int(f["seq"]) - 1, W, H)
