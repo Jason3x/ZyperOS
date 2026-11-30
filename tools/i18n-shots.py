@@ -1778,6 +1778,22 @@ UPDATE_STATES = {
 }
 EXTRA.update({name: ("demo", "PS1", ["--update"]) for name in UPDATE_STATES})
 
+# MENU > System's System Update row with its value the news, the cursor on it:
+# an update found ("0.1.1 available", the demonstration card's status), in and
+# waiting for a restart, and going back waiting for one. Its label and value
+# share the panel (DESIGN.md 12): until the short forms, the label slid on
+# focus and was cut off it in Spanish, Portuguese, French, Japanese and
+# Italian on every handheld, and no shot drew the row (its card had no
+# update program)
+UPDATE_ROW = {"menu-update-row": None,
+              "menu-update-row-ready": "state ready\nversion 0.1.1\nkind system\ntime {now}\n",
+              "menu-update-row-back": "state rollback\nversion 0.0.9\nkind system\ntime {now}\n"}
+for _name in UPDATE_ROW:
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--menu-tab", "4", "--menu", "System Update"]))
+# The shots whose card has the update program (a stand-in that does nothing),
+# which MENU's System Update row needs (src/main.c, up_have)
+UPDATE_PROGRAM = set(UPDATE_ROW)
+
 # About's Details with a battery (src/about.c): the full charge never measured
 # (charge_full_learned 0, as the Pixel 2's kernel says until its first
 # measure: "Not measured yet") and measured worn ("81% estimate"). The
@@ -2111,6 +2127,12 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             # A state of the update page: its status, with or without a network
             up = card / "userdata/update"
             source = up / "source"
+            program = card / "ZyperOS/zyperos-update"
+            if name in UPDATE_PROGRAM:
+                program.write_text("#!/bin/sh\nexit 0\n")
+                program.chmod(0o755)
+            elif program.exists():
+                program.unlink()
             if name in UPDATE_STATES:
                 text, net = UPDATE_STATES[name]
                 (up / "status").write_text(text.format(now=int(time.time())))
@@ -2120,7 +2142,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                     source.unlink()
             elif up.is_dir():
                 # Back to the demonstration card's own, for the shots after
-                (up / "status").write_text(R.UPDATE_STATUS)
+                (up / "status").write_text((UPDATE_ROW.get(name) or R.UPDATE_STATUS).format(now=int(time.time())))
                 source.write_text("file:///nonexistent\n")
             target = out / (name + ".png")
             # The tutorial and the battery's screens draw no status corner

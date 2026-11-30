@@ -566,15 +566,15 @@ ja = 開発者モード
 it = Modalità sviluppatore
 
 [sysmenu.update]
-note = A MENU row
+note = A MENU row, and the heading of the notice over a game that says an update is there. tight: the row's value beside it is the news (update.value_available, update.value_restart_update, update.value_restart_back, update.value_downloading), and a row's label and its value share the panel's 864 units, so the glossary's short form of System Update where the feature's whole name leaves a value no room (es "Actualización del sistema" is 601 units, which leaves 227 for "0.1.1 disponible"'s 358). The page's own heading is updatepage.title, the whole name
 en = System Update
 zh-Hans = 系统更新
-es = Actualización del sistema
-pt-BR = Atualização do sistema
-fr = Mise à jour du système
-de = Systemupdate
-ja = システムアップデート
-it = Aggiornamento di sistema
+es = Actualización
+pt-BR = Atualização
+fr = Mise à jour
+de = Update
+ja = アップデート
+it = Aggiornamento
 
 [sysmenu.about]
 note = A MENU row

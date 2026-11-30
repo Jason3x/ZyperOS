@@ -450,10 +450,7 @@ transfer.why_console
 transfer.why_empty
 
 # update: no shot draws it yet
-update.value_restart_update
-update.value_restart_back
 update.value_downloading
-update.value_available
 update.not_looked
 update.look
 update.looking

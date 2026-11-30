@@ -4,29 +4,29 @@
 # and the buttons at the foot. Version numbers ("0.2.0") are the %s's.
 
 [update.value_restart_update]
-note = MENU's System Update row, its value: an update is in and waits for a restart. A status, begun with a capital.
+note = MENU's System Update row, its value: an update is in and waits for a restart. A status, begun with a capital. tight: beside sysmenu.update in the panel's 864 units, short as a value is (fr "Redémarrer pour mettre à jour" alone was 732)
 en = Restart to update
 zh-Hans = 重启以更新
-es = Reiniciar para actualizar
-pt-BR = Reiniciar para atualizar
-fr = Redémarrer pour mettre à jour
+es = Reiniciar e instalar
+pt-BR = Reiniciar e instalar
+fr = Redémarrer et installer
 de = Neustart für Update
 ja = 再起動で更新
-it = Riavvia per aggiornare
+it = Riavvia e installa
 
 [update.value_restart_back]
-note = MENU's System Update row, its value: going back to the version before waits for a restart
+note = MENU's System Update row, its value: going back to the version before waits for a restart. tight: beside sysmenu.update in the panel's 864 units, as update.value_restart_update
 en = Restart to go back
 zh-Hans = 重启以回退
-es = Reiniciar para volver
-pt-BR = Reiniciar para voltar
-fr = Redémarrer pour revenir
-de = Neustart zum Zurückstufen
+es = Reiniciar y volver
+pt-BR = Reiniciar e voltar
+fr = Redémarrer et revenir
+de = Bei Neustart zurück
 ja = 再起動で戻す
-it = Riavvia per tornare indietro
+it = Riavvia e torna
 
 [update.value_downloading]
-note = MENU's System Update row, its value while an update downloads
+note = MENU's System Update row, its value while an update downloads. tight: beside sysmenu.update in the panel's 864 units
 en = Downloading
 zh-Hans = 正在下载
 es = Descargando
@@ -37,7 +37,7 @@ ja = ダウンロード中
 it = Download in corso
 
 [update.value_available]
-note = MENU's System Update row, its value: %s is the new version ("0.2.0 available")
+note = MENU's System Update row, its value: %s is the new version ("0.2.0 available"). tight: beside sysmenu.update in the panel's 864 units
 en = %s available
 zh-Hans = %s 可用
 es = %s disponible
@@ -630,12 +630,12 @@ ja = ZyperOS %s をインストールできます
 it = ZyperOS %s è pronto da installare
 
 [update.news_where]
-note = The second line of Zyper's bubble (and of the notice over a game) under update.news_available or update.news_ready: where to go.
+note = The second line of Zyper's bubble (and of the notice over a game) under update.news_available or update.news_ready: where to go, the MENU row by its name there (sysmenu.update, the short form).
 en = Open MENU > System Update.
 zh-Hans = 打开 MENU > 系统更新。
-es = Abre MENU > Actualización del sistema.
-pt-BR = Abra MENU > Atualização do sistema.
-fr = Ouvrez MENU > Mise à jour du système.
-de = Öffne MENU > Systemupdate.
-ja = MENU > システムアップデートを開いてください。
-it = Apri MENU > Aggiornamento di sistema.
+es = Abre MENU > Actualización.
+pt-BR = Abra MENU > Atualização.
+fr = Ouvrez MENU > Mise à jour.
+de = Öffne MENU > Update.
+ja = MENU > アップデートを開いてください。
+it = Apri MENU > Aggiornamento.
