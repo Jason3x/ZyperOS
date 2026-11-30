@@ -2411,9 +2411,12 @@ check-device-compile:
 		diatom/port/pixel2.c diatom/port/rumble_evdev.c diatom/port/panelgamma.c; \
 	echo "  diatom: port/r36s.c (port/pixel2.c with the R36S's keys)"; \
 	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) diatom/port/r36s.c; \
-	echo "  portkeys: tools/portkeys.c, the Pixel 2's keys, bar and motor over a port, whole"; \
-	$(CC) $$F -Isrc -Idiatom/src -Idiatom/include tools/portkeys.c tools/pkkeys.c tools/pkfeel.c src/menukeys.c src/hotkeys.c \
-		tools/pkshutter.c src/pcm_out.c; \
+	echo "  portkeys: tools/portkeys.c, whole, with each handheld's hardware (tools/pkdev_<backend>.c)"; \
+	for d in pixel2 brick; do \
+		$(CC) $$F -Isrc -Idiatom/src -Idiatom/include -DZYPEROS_PROFILE=device_profile_$$d \
+			tools/portkeys.c tools/pkkeys.c tools/pkfeel.c src/menukeys.c src/hotkeys.c \
+			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$d.c; \
+	done; \
 	echo "  launcher: every src/*.c and src/ds/*.c as a device builds them (mk/cross.mk, no ZYPEROS_DESK),"; \
 	echo "    a call to an undeclared function an error, as plastron's GCC makes it"; \
 	mkdir -p build-native/device-compile; \

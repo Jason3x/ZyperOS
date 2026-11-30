@@ -506,9 +506,9 @@ static void builds(void)
 	ck(px->helpers == (DEV_HELPER_PORTKEYS | DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_P2D |
 	                   DEV_HELPER_PORTS | DEV_HELPER_P8FX),
 	   "pixel2: portkeys, zyhome, System Update, Player 2, ports, your PICO-8's shader library");
-	ck(br->helpers == (DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA |
+	ck(br->helpers == (DEV_HELPER_PORTKEYS | DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA |
 	                   DEV_HELPER_P2D | DEV_HELPER_PORTS | DEV_HELPER_P8FX),
-	   "brick: zyhome, System Update, btplayer, Bluetooth sound, Player 2, ports, your PICO-8's shader library");
+	   "brick: portkeys, zyhome, System Update, btplayer, Bluetooth sound, Player 2, ports, your PICO-8's shader library");
 	/* Home is MENU+START where zyhome runs, and only there: the profile's
 	 * chord and the build's helper say the same on every handheld */
 	{
