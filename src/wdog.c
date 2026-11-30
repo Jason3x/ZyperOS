@@ -46,11 +46,13 @@ static volatile sig_atomic_t g_stall;
 static wdog_cfg              g_cfg;
 static pthread_t             g_thread, g_hands_thread;
 static bool                  g_started;
-static atomic_uint           g_darks, g_lights, g_reboots;
+static atomic_uint           g_darks, g_lights, g_reboots, g_beats;
+static int                   g_beat_fd = -1;
 
 wdog_seen wdog_done(void)
 {
-	return (wdog_seen){ atomic_load(&g_darks), atomic_load(&g_lights), atomic_load(&g_reboots) };
+	return (wdog_seen){ atomic_load(&g_darks), atomic_load(&g_lights), atomic_load(&g_reboots),
+	                    atomic_load(&g_beats) };
 }
 
 void wdog_feed(void)
@@ -143,6 +145,19 @@ static void sysrq(char what)
 	close(fd);
 }
 
+/* The heartbeat for hwdog (wdog.h): a count, one write over the last in
+ * place, the same width each time, into a file in RAM (/run) */
+static void beat(void)
+{
+	char n[16];
+	unsigned b;
+
+	if (g_beat_fd < 0) return;
+	b = atomic_fetch_add(&g_beats, 1) + 1;
+	snprintf(n, sizeof n, "%010u\n", b);
+	if (pwrite(g_beat_fd, n, 11, 0) < 0) { /* hwdog then sees it stop: a restart, said */ }
+}
+
 /* ---- the watchdog ---------------------------------------------------- */
 
 static void *wdog_run(void *arg)
@@ -161,6 +176,7 @@ static void *wdog_run(void *arg)
 		fed = atomic_load_explicit(&g_fed, memory_order_relaxed);
 		v = wdog_judge(now, fed, atomic_load(&g_held) > 0, &g_cfg);
 		if (v == WDOG_FINE) {
+			beat();
 			if (dark) {
 				char line[160];
 
@@ -218,10 +234,15 @@ bool wdog_start(const wdog_cfg *c, void (*backlight)(bool on, const char *why))
 	if (c) {
 		g_cfg = *c;
 	} else {
-		g_cfg = (wdog_cfg){ WDOG_DARK_MS, WDOG_REBOOT_MS, 1000, 3000, "/proc/sysrq-trigger", NULL, 0 };
+		g_cfg = (wdog_cfg){ WDOG_DARK_MS, WDOG_REBOOT_MS, 1000, 3000, "/proc/sysrq-trigger", NULL, 0,
+		                    WDOG_BEAT };
 	}
 	if (backlight) g_cfg.backlight = backlight;
 	if (!g_cfg.tick_ms) g_cfg.tick_ms = 1000;
+	/* Kept open: the thread's write is then one call that waits on nothing
+	 * the stuck loop could hold */
+	if (g_cfg.beat && g_beat_fd < 0)
+		g_beat_fd = open(g_cfg.beat, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
 	atomic_store(&g_fed, mono_ms());
 	atomic_store(&g_run, true);
 	if (pthread_create(&g_hands_thread, NULL, hands_run, NULL)) return false;
