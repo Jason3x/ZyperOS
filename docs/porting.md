@@ -29,17 +29,18 @@ the release's file names (`ZyperOS-v<version>-<id>.img.xz`) and the site's
 
 | Part | Files | Step |
 |---|---|---|
-| The system image | `plastron/buildroot/board/<board>/`, `plastron/buildroot/configs/<id>_defconfig`, `plastron/Makefile`, `plastron/scripts/build.sh` | 1 |
+| The list of handhelds | `config/handhelds` → `src/device/handhelds.h` (`make device-files`) | 1 |
+| The system image | `plastron/buildroot/board/<board>/` with its `<id>.flavor`, `plastron/buildroot/configs/<id>_defconfig`, a target in `plastron/Makefile` | 1 |
 | The build and the card's layout | `src/device/<id>_build.c` → `config/device/<id>.mk`, `<id>.system` (`make device-files`) | 1 |
 | The card's script | `sd/<id>/device.sh` | 1 |
 | The keys | `src/device/<id>_input.h` | 1 |
 | What the handheld is | `src/device/<id>_profile.c` | 2 |
-| What it does at run time | `src/device/<backend>.c`, `<backend>_hw.c`, `<backend>_levels.h` | 2, 4 |
-| Diatom, over a game | `diatom/port/<port>.c` | 3 |
+| What it does at run time | `src/device/<backend>.c`, `<backend>_hw.c`, `<backend>_levels.h` | 1, 4 |
+| Diatom, over a game | `diatom/port/<port>.c`, `diatom/port/<port>.mk` | 3 |
 | The drawing for the tutorial and Controls | `src/device/<id>_model.c`, its art in `src/tourdevice.c` | 5 |
 | The site's 3D model | `tools/build-<id>-model.py` → `site/models/<id>.glb` and its pictures | 5 |
 | The site and the README | `site/devices.json`, `README.md` | 9 |
-| The installer | `installer/src-tauri/src/cards.rs` and the rest of step 8 | 8 |
+| The installer | one row of `DEVICES` in `installer/src-tauri/src/cards.rs`, and its copy in `installer/ui/app.js` | 8 |
 | Its page | `docs/devices/<id>.md` | all |
 
 The Smart Pro's `<backend>` and `<port>` are `brick`: a handheld whose board
@@ -95,8 +96,17 @@ Goal: the card starts, the screen shows the launcher, every key reaches it.
   partition, the USB role, the jack, the crash log).
 - `plastron/buildroot/configs/<id>_defconfig`, with
   `BR2_PLASTRON_DEVICE="<id>"`.
-- A target in `plastron/Makefile` and a `FLAVOR` line in
-  `plastron/scripts/build.sh`, as `r36s` has.
+- Its flavor file, `plastron/buildroot/board/<board>/<id>.flavor`: plain
+  `KEY=value` lines that `plastron/scripts/flavor.sh` reads and explains
+  (`DEVICE=<id>`, `NAME`, `SOC`, `DEFCONFIG=<id>_defconfig`, `FRAGMENTS`,
+  `OUTPUT=/work/output-<id>`). The shared scripts (`build.sh`,
+  `release.sh`, `third-party.py`, the kernel scripts) read it and name no
+  device; what is one chip's is keyed on `SOC`. `make -C plastron` builds
+  it with `FLAVOR=<id>`. Add a target in `plastron/Makefile`, as `r36s` has.
+- The boot animation's facts in the defconfig, or in the board's fragment
+  when the splash comes from one, as on the R36S (`BR2_PACKAGE_SPLASH_FB`,
+  `_FRAMES`, `_FRAMES_LIGHT`, `_PICTURES`, `_SLOW`;
+  `package/splash/Config.in` says each). The Pixel 2's are the defaults.
 - The boot partition's FAT label, at most 11 capitals (`R36SBOOT`,
   `SMARTBOOT`): the profile's `boot_label` and the installer read it.
 
@@ -107,8 +117,16 @@ architecture, the platform layer and Diatom port it runs, the card's
 partition numbers and the helpers its payload carries. Start with
 `DEV_HELPER_UPDATE` and add the rest (ports, Home, Player 2) when each is
 tried on one: the R36S's first card carried Home and System Update only.
-Add it to `DEVICE_BUILDS` in the `Makefile`, to `tools/devicegen.c`'s list
-and to `build.h`'s, then `make device-files`.
+
+**The list.** Add the id to `config/handhelds`, the one list of the
+handhelds in the tree, then `make device-files`: it writes
+`src/device/handhelds.h` (the C lists' X-macro) and `config/device/<id>.*`.
+Nothing else lists it by hand: the Makefile, `src/profile.c`, the
+generator, `check-device-compile` and the shot checks all read it.
+`make check-devicegen` fails while a profile, a build, a card folder or a
+`config/device` file disagrees with the list. A handheld listed there has
+its build and its profile (step 2) both, so the first pull request carries
+the two.
 
 **The card's script.** `sd/<id>/device.sh` is sourced by
 `sd/zyperos/launch.sh`: the card folder and the `HAS_*` switches for what
@@ -121,8 +139,27 @@ logical button (`src/inmodel.h`). The launcher, Diatom
 `evtest` on a real unit, or from its stock device tree until then; say which
 in a comment.
 
-Checks: `make check-devicegen`, `make check-inmodel`, and on Linux
-`make check-device-compile`. A first card is good when the screen, the keys
+**The platform layer.** `src/device/<backend>.c` (and its `_hw.c`) is what
+the launcher asks the handheld. Every hook in `src/platform.h`,
+`src/device.h`, `src/usbpeer.h`, `src/usbport.h` and `src/hwreport.h` ends
+in one mark:
+
+- `/* required */`: the platform file defines it (the display and its
+  present, input, the levels, the backlight, the battery, the cable's
+  address, the power key). About 27; nothing links without them.
+- `/* optional: <default> */`: `src/platform_default.c` gives a weak
+  default that says the handheld lacks the part, until the platform file
+  defines its own. Add each when that part works.
+- `/* shared: <file> */`: that file defines it for every handheld; a
+  platform file never does.
+
+Start with the required ones and add the rest part by part.
+`make check-platform-hooks` finds each backend from `config/device/*.mk`
+and fails on a required hook it lacks.
+
+Checks: `make check-devicegen`, `make check-platform-hooks`, `make
+check-plastron-flavors`, `make check-inmodel`, and on Linux `make
+check-device-compile`. A first card is good when the screen, the keys
 and the log come back (step 10).
 
 ## 2. The device profile
@@ -135,7 +172,8 @@ never guesses, each with where it came from.
 - **Folders:** `userdata` (the id) and `boot_label`.
 - **Screen:** the panel's pixels as it scans, its `turn`, the lit area in
   millimetres, the aspect. The canvas follows from it (`src/canvas.h`):
-  1024 x 768 on 4:3, 1368 x 768 on 16:9.
+  768 units high and as wide as the shape, 1024 on 4:3, 1368 on 16:9, any
+  shape from 1:1 to 2:1 (`check-devices` takes what the canvas takes).
 - **Buttons as printed** (`dev_button`): every control once, its label as
   the case prints it ("FN" where the R36S's MENU says FN), its cap (round,
   pill, rocker, d-pad, shoulder, stick) and its mark (DESIGN.md 11.9). A
@@ -152,10 +190,10 @@ never guesses, each with where it came from.
 - **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`.
 - **Model:** `.model = &td_model_<id>`, or `NULL` until step 5.
 
-Then add it to `DEVICE_PROFILES` in the `Makefile`, to `src/profile.c`'s
-`linked` list, to `profile.h`'s externs and to `tools/devicegen.c`, and
-give it its facts in `tools/devices-check.c`, as each handheld there has.
-Look at it on the computer:
+With its id in `config/handhelds` (step 1), the host build links it,
+`--device <id>` wears it and every check that poses each handheld takes
+it. Give it its facts in `tools/devices-check.c`, as each handheld there
+has. Look at it on the computer:
 
     build-native/zyperos --shot /tmp/tour.png --device <id> --tour menu 2000
 
@@ -170,8 +208,10 @@ the sound (`audio_write`, `audio_set`, mute), the keys and sticks
 (`input_poll`, `input_state`, `input_axes`), rumble, the volume and
 brightness bar (`level_*`), the power and clock (`power`, `fast_clock`)
 and the low battery. A port on another's board is that one's file with its
-own keys, as `diatom/port/r36s.c` is. Add the port's sources to
-`diatom/Makefile` and to the `check-device-compile` list.
+own keys, as `diatom/port/r36s.c` is. Its libraries and extra sources go
+in `diatom/port/<port>.mk` (a port on another's hardware includes that
+one's, as `r36s.mk` includes `pixel2.mk`); `diatom/Makefile` names no
+port. Add the port's line to `check-device-compile`'s Diatom part.
 
 Checks: Diatom's own (`make -C diatom check`), and `make
 check-device-compile` on Linux.
@@ -255,10 +295,15 @@ check-tour-chords`, `make check-capture-glyphs`, `make check-hotkeys`.
 ## 7. Strings and shots
 
 A string must fit on every handheld it is drawn on. `tools/i18n-shots.py`
-shoots every screen in every language as each handheld in its `DEVICES`;
-add the new id there once its screens are right, and to the other shot
-checks' lists (`tools/about-shot-check.py`, `tools/confirm-fit-check.py`,
-`tools/capture-glyphs-check.py`, `tools/tour-chords-check.py`). A line that
+shoots every screen in every language as each handheld in
+`config/handhelds`, and so do the other shot checks (`about-shot-check`,
+`confirm-fit-check`, `capture-glyphs-check`, `tour-chords-check`,
+`saver-place-check`, `tour-shot-check`'s Leave a Game): they read the
+list through `tools/handhelds.py`, so a handheld is shot from the day it
+is listed. The boot screen's checks (`tools/bootslow-check.c`,
+`tools/bootword-check.py`) keep a row of facts a handheld (its frames,
+their folder, turned or not) and fail on a listed handheld with none. A
+line that
 names the handheld's own key goes through the profile (`dev_menu_word`),
 never a new string per device. A handheld with a new canvas (a 16:9 or a
 square screen) needs its layouts looked at too: `--controls-fit` and the
@@ -271,22 +316,26 @@ check-confirm`. They are heavy: run them under a heavy slot
 ## 8. The installer
 
 ZyperOS Installer ([installer/README.md](../installer/README.md)) knows
-each handheld by its boot label:
-
-- `installer/src-tauri/src/cards.rs`: the `Device` enum, its id, `ALL`,
-  and `system_of` (the boot label);
-- `installer/src-tauri/src/image.rs`: the labels it reads in an image;
-- `installer/src-tauri/src/main.rs`: its name, and the image file
-  variable for a test;
-- `installer/ui/app.js`: `DEVICE` and `THE`, its name on the page.
+each handheld from one row of `DEVICES` in
+`installer/src-tauri/src/cards.rs`: its id, its name as the profile says
+it, its name in a sentence ("the R36S"), the line under its button, its
+boot label, the variable that names a test image (`ZYPEROS_<ID>_IMAGE`),
+whether it runs the Brick's system (the Brick's card layout, closed files
+and update), and its boards where a card differs by board. Nothing else in
+the installer names a device. Add the row, and the same words in
+`installer/ui/app.js`'s `DEVICES`, which draws the page's device buttons.
+The tests hold the row to the profile's `name` and `boot_label` and to
+`ZYDEV_BACKEND` in `config/device/<id>.mk`, and the page's copy to the row.
 
 A handheld whose boards differ in a way the card must know (the R36S's
 panels) has a module of its own for the choice, as
-`installer/src-tauri/src/r36s.rs` is. A test device is written only from an
-image file the tester picks, until a release carries it.
+`installer/src-tauri/src/r36s.rs` is, named in its row's `boards`. The
+installer offers a test device only for an image file the tester picks,
+until a release carries it. At that first release its id joins
+`config/devices` and the `CARRIED` list in `app.js`.
 
-Checks: `make check-installer`, and the Rust tests (`cargo test` in
-`installer/src-tauri`, which CI runs).
+Checks: `make check-installer`, and the Rust tests (`cargo test --locked`
+in `installer/src-tauri`, which CI runs).
 
 ## 9. The site and the README
 
@@ -320,14 +369,20 @@ the games partition; File Transfer's **Download logs** gets them too.
 
 **A release** carries a handheld from the version a tester has passed it:
 it joins `config/devices` then, never before, and stays. It needs its
-`res/update/min-system-<id>` for System Update, its release targets in
-`plastron/Makefile` and `plastron/scripts/release.sh`, its line in
-`plastron/scripts/third-party.py`, and a `Tested on <id>: <who, on what>`
-line in the release notes (`docs/releases/README.md`). A handheld that
+`res/update/min-system-<id>` for System Update; in its flavor file
+`RELEASE=1`, `SYSTEM_BOOT` for the boot files System Update's system pack
+carries beside the kernel, and `IMAGE_NEEDS` for the programs the image
+must carry; a `board/<board>/release-sources.sh` that lists what is built
+outside Buildroot (even nothing; `release.sh` refuses a released board
+without one); a `release-<id>` target in `plastron/Makefile`; and a
+`Tested on <id>: <who, on what>` line in the release notes
+(`docs/releases/README.md`). `third-party.py` takes its name from the
+flavor's `NAME`. A handheld that
 needs closed files (the Brick's GPU and Wi-Fi) has them fetched by the
 installer onto the player's card, never in the image or the release.
 
-Checks: `make check-release-devices`, `make check-third-party-rows`.
+Checks: `make check-plastron-flavors`, `make check-release-devices`,
+`make check-third-party-rows`.
 
 ## 11. The checks
 
@@ -337,7 +392,9 @@ in [docs/building.md](building.md)). For a new handheld:
 | Check | What it holds |
 |---|---|
 | `check-devices` | the profile whole, and no device by name in shared code |
-| `check-devicegen` | `config/device/<id>.*` is what its `_build.c` says |
+| `check-devicegen` | `config/device/<id>.*` is what its `_build.c` says, and `config/handhelds` agrees with every other list |
+| `check-platform-hooks` | the platform layer defines every required hook |
+| `check-plastron-flavors` | the flavor files agree with the configs |
 | `check-device-compile` | every device file compiles (Linux, CI's `devices` job) |
 | `check-inmodel` | every key, stick, chord and tutorial lesson |
 | `check-model`, `check-handhelds` | the drawing and the Simulator's copy |
@@ -353,6 +410,35 @@ A board may need its own check, as `check-smartpro-board` (the Smart Pro's
 board is the Brick's but for its own lines) and `check-splash-r36s` (its
 boot pictures are the Pixel 2's, turned) do: each is one file in
 `mk/checks/`, with its row.
+
+## Known gaps
+
+What a porter still meets that is not made from the profile or the lists
+yet. Each is said here so a port does not take it for a rule.
+
+- **The drawing's body is code per shape.** `td_model.h`'s `td_art` and
+  the art switch in `src/tourdevice.c` (`slab_draw`, `smartpro_draw`, the
+  Pixel 2's) name each art. A handheld shaped like one of them takes that
+  art with its own measures; a new shape adds an art there (step 5).
+- **No lid.** A clamshell's lid has no profile field and no hook yet, so
+  nothing in the launcher can ask whether it is closed. It needs a design
+  decision first (what a closed lid does to a game, to sleep and to a
+  download, DESIGN.md's sleep rules). Say so in the "New device" issue
+  rather than reading the lid's switch in the platform file.
+- **Some of plastron's packages still name a device:** `package/usbdrive`
+  takes the Brick's facts with `-DUSBDRIVE_BRICK` and `USBDRIVE_SMARTPRO`
+  (`devices-lint` counts those six conditions as known, so they only go
+  down), `package/diatom/diatom.mk` picks the GPU libraries on `brick`,
+  `package/zyperos/zyperos.mk` installs the SSH tools on `pixel2` alone,
+  and `plastron/Makefile` has a target a handheld. A new board reads what
+  it needs from its own files; one of these that does not fit is moved
+  into the board's files in the port, not given one more case.
+- **Lists that stay by hand:** `check-device-compile`'s Diatom lines (one a
+  port, each with its own libraries), `tools/desk`'s devices and panels,
+  and the checks that test one feature on the handhelds that have it
+  (`ingame-colors`, `loadstate`, `mp4views`, `coreopts-x`). Facts a
+  handheld (`devices-check.c`, `model-check.c`, the boot screen's rows) are
+  facts, not lists, and are given in the port.
 
 ## What makes a port mergeable
 
