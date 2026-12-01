@@ -8328,8 +8328,14 @@ there is nothing to ask.
 **Where the list comes from.** Diatom's `OPTIONS` lines fill it live over
 the paused game. With none, the page says **No options.** Values the
 player picks are kept as `coreopt.<TAG>.<key>` in the library, sent to the
-resident with `SETOPT`, and dropped again when they match the option's
-default so a later device default can still apply.
+resident with `SETOPT`, and dropped again when they match the value the game
+gets with no row: ZyperOS's default for that tag and option where it gives
+one (the device's, else every device's, `src/coreopts.c`), else the core's
+own; so a later device default can still apply. A pick that is the core's
+default but not ZyperOS's is kept: mGBA's **Grayscale** on the Game Boy
+shelf, whose ZyperOS default is DMG Green. *(1.1.1: the page dropped it, as
+it did Autodetect and Gambatte's disabled and Auto, and ZyperOS's default
+came back at the next start; check-coreopts.)*
 
 **The page.** Heading **Core Settings**, one option a row (its description
 at the left, the current value at the right). Left and Right step the value;

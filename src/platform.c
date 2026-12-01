@@ -120,6 +120,18 @@ const char *plat_coreopt(const char *tag, int i)
 	return kv;
 }
 
+const char *plat_coreopt_default(const char *tag, const char *option)
+{
+	const char *v = coreopt_default(plat_profile()->coreopts, tag, option);
+	const char *own = v ? NULL : derived_coreopt(tag);
+	size_t len = option ? strlen(option) : 0;
+
+	/* The derived one goes first, so a default in the set is sent after it
+	 * and wins; it stands only where the set has none */
+	if (own && len && !strncmp(own, option, len) && own[len] == '=') v = own + len + 1;
+	return v;
+}
+
 /* ---- turbo, read once from the library database -------------------------- */
 /* One canonical map per system tag, handed to Diatom after RUN. Diatom makes a
  * pulse a property of a BINDING, so `x:a~3,y:b~3` is the whole feature: X
