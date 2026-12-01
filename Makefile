@@ -125,7 +125,7 @@ check-blog:
 	@python3 mk/blog.py --check
 
 # zyperos.com with any number of handhelds (site/devices.json): the site built
-# with made-up ones added (three, then five in all), each at a computer's and
+# with made-up ones added (one, then three more), each at a computer's and
 # a phone's width in headless Chrome, with no error, no sideways scroll and
 # every pick followed. Needs Google Chrome; --shots DIR keeps the heroes.
 check-site-devices:
@@ -2510,9 +2510,10 @@ check-clock: build-native/clock-check
 # stubbed, against a made-up Diatom on a socket of its own
 # (tools/resident-check.c): SETPLAYER2's answer read while paused, the
 # picture on the way noted, a game's EXIT before it left for the wait
-# loop rather than eaten, and a running game's volume boost said to MP4 at
-# each LEVEL line, none from before its SETLEVEL. SDL for SDL_GetTicks
-# alone; skipped without it.
+# loop rather than eaten, a running game's volume boost said to MP4 at
+# each LEVEL line, none from before its SETLEVEL, and a load's ERROR after
+# its LOADING stopping the loading picture's drawing as a RUNNING does. SDL
+# for SDL_GetTicks alone; skipped without it.
 check-resident:
 	@if command -v sdl2-config > /dev/null 2>&1; then \
 		$(MAKE) --no-print-directory build-native/resident-check && ./build-native/resident-check; \
