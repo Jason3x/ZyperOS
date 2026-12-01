@@ -3,7 +3,7 @@
 # (docs/devices/r36s.md, "The hardware"), which nothing on this Mac can try
 # on the unit. Each line below is read from the files as they are: ZyperOS's
 # device tree (rk3326-gameconsole-r36s-zyperos.dts, ROCKNIX's beside it), its
-# overlay and its launcher file.
+# overlay (the gauge's board file, jackswitch) and its launcher file.
 set -u
 cd "$(dirname "$0")/.."
 B=plastron/buildroot/board/r36s
@@ -43,6 +43,35 @@ grep -q '^#define RK_JACK[[:space:]]*0' src/device/r36s.c &&
 grep -qx 'OUTPUT=HP' $B/rootfs-overlay/etc/default/jackswitch &&
 	ok "jackswitch holds the output at HP" ||
 	bad "board/r36s's etc/default/jackswitch does not hold OUTPUT=HP"
+
+# 4. The light: a red and a green LED on one GPIO, gpio2 PB5 (gpio 77), red
+# while it is high, as the stock firmware's scripts drive it ("Change LED to
+# Red.sh" writes 1, "Change LED to Green.sh" 0): one LED, red:status, lit red
+# and dark green, green from the probe
+node '&leds' > "${TMPDIR:-/tmp}/r36s-leds.$$"
+L="${TMPDIR:-/tmp}/r36s-leds.$$"
+grep -q 'gpios = <&gpio2 RK_PB5 GPIO_ACTIVE_HIGH>;' "$L" && grep -q 'color = <LED_COLOR_ID_RED>;' "$L" &&
+	grep -q 'function = LED_FUNCTION_STATUS;' "$L" && grep -q 'default-state = "off";' "$L" &&
+	ok "the light: gpio2 PB5 active high, red:status, green from the probe" ||
+	bad "ZyperOS's tree has no red:status LED on <&gpio2 RK_PB5 GPIO_ACTIVE_HIGH>, off at the probe"
+rm -f "$L"
+code "$R" | grep -q 'leds: gpio-leds {' &&
+	ok "ROCKNIX's tree has the gpio-leds node (&leds) that ZyperOS's tree adds to" ||
+	bad "ROCKNIX's tree has no leds: gpio-leds for ZyperOS's tree to add to"
+code "$R" | grep -q '&gpio2 RK_PB5\|<2 RK_PB5' && bad "ROCKNIX's tree already uses gpio2 PB5"
+[ "$(code "$Z" | grep -c '&gpio2 RK_PB5')" = 1 ] || bad "ZyperOS's tree names gpio2 PB5 more than once"
+
+# 5. plastron's gauge drives it: built for the R36S, and its board's file
+# names that LED, the R36S's own setting, and the battery's "Charging" as the
+# cable (its DC port is watched by a GPIO mainline's charger does not read)
+G=$B/rootfs-overlay/etc/default/gauge
+grep -qx 'BR2_PACKAGE_GAUGE=y' plastron/buildroot/configs/r36s_defconfig &&
+	ok "the gauge is built for the R36S" || bad "r36s_defconfig does not build the gauge"
+grep -qx 'ONE_LIGHT=/sys/class/leds/red:status/brightness' "$G" &&
+	grep -qx 'MODE=/mnt/SDCARD/.userdata/r36s/side-lights' "$G" && grep -qx 'DC_CHARGING=1' "$G" &&
+	ok "the gauge's board file: the one light red:status, the r36s folder's setting, DC_CHARGING" ||
+	bad "board/r36s's etc/default/gauge does not name ONE_LIGHT red:status, the r36s MODE and DC_CHARGING=1"
+grep -q '^FRAME' "$G" && bad "the R36S's gauge file names a frame of LEDs too"
 
 if [ "$fails" -gt 0 ]; then
 	echo "r36s-board-check: $fails failed"
