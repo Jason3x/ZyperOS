@@ -3544,6 +3544,20 @@ check-cjkface:
 		  ./build-native/cjkface-check; \
 	else echo "skipped: no SDL2 for the CJK face check"; fi
 
+# The four arrows no face has (U+2190 to U+2193, mGBA's palette names):
+# drawn as shapes, each its own way, and measured as one (src/padglyph.h)
+check-textarrows:
+	@if pkg-config --exists sdl2 SDL2_ttf SDL2_image; then \
+		mkdir -p build-native; \
+		$(CC) -std=gnu11 -D_GNU_SOURCE -O1 -g -Wall -Wextra \
+		  $$(pkg-config --cflags sdl2 SDL2_ttf SDL2_image) -Isrc \
+		  -o build-native/textarrows-check tools/textarrows-check.c src/ui.c src/ds/glyph.c src/ds/button.c src/folderart.c src/roundrect.c src/theme.c src/look.c \
+		  src/themefile.c src/linebreak.c src/blur.c src/cardgen.c src/cardart.c src/cardart_draw.c src/sysmark.c $(I18N_SRC) \
+		  $$(pkg-config --libs sdl2 SDL2_ttf SDL2_image) -lm && \
+		ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
+		  ./build-native/textarrows-check; \
+	else echo "skipped: no SDL2 for the text arrows check"; fi
+
 # MP4's tape labels' handwriting: what Caveat has not, in Lexend or Noto,
 # run by run (ui_hand_face), never boxes
 check-handface:
