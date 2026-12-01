@@ -69,6 +69,7 @@ that rebuilds it to the same bytes.
 | `pcsx_rearmed_libretro.so` | PlayStation | GPL-2.0 | https://github.com/libretro/pcsx_rearmed at 7b0e8f8, with ZyperOS's `mk/patches/pcsx_rearmed-memcard-resume.patch` (a memory card that is the same when a state is loaded is not shown to the game as a new card); built by `mk/build-pcsx-rearmed.sh` with the buildbot's toolchain, not by the buildbot |
 | `mgba_libretro.so` | Game Boy, Color and Advance | MPL-2.0 | https://github.com/libretro/mgba at e31759b plus mGBA's fixes 543a197, 685023e and 8485192 (https://github.com/mgba-emu/mgba); `mk/build-mgba-bridge.sh` builds it |
 | `snes9x2010_libretro.so` | SNES | **Non-commercial** | https://github.com/libretro/snes9x2010 at fe690dd |
+| `snes9x_libretro.so` | SNES (the second core) | **Non-commercial** | https://github.com/libretro/snes9x at 204ea1c (Snes9x 1.63), its libretro core; built by `mk/build-small-cores.sh`, not the buildbot |
 | `genesis_plus_gx_libretro.so` | Genesis, Master System, Game Gear | **Non-commercial** | https://github.com/libretro/Genesis-Plus-GX at b9c2316 |
 | `stella2014_libretro.so` | Atari 2600 | GPL-2.0 | https://github.com/libretro/stella2014-libretro at 7d1361e |
 | `prosystem_libretro.so` | Atari 7800 | GPL-2.0 | https://github.com/libretro/prosystem-libretro at 8a88014 |
@@ -124,9 +125,9 @@ system. The two licenses' notices, conditions and disclaimers ship beside it,
 `ZyperOS/openbor/LICENSE` and `LICENSE.libvpx`. The modules it plays are not
 part of it.
 
-**snes9x2010, genesis_plus_gx, fbneo, picodrive, opera and mame2003_plus carry
-a non-commercial restriction.** They are not open source under either the OSI or FSF
-definition and they forbid commercial redistribution outright: a card
+**snes9x2010, snes9x, genesis_plus_gx, fbneo, picodrive, opera and
+mame2003_plus carry a non-commercial restriction.** They are not open source
+under either the OSI or FSF definition and they forbid commercial redistribution outright: a card
 carrying them can't be sold, or shipped with a device that is. Hobby
 redistribution is what every firmware shipping them relies on. A card without
 SNES, the Sega systems, Arcade, Neo Geo, 3DO and MAME carries no such

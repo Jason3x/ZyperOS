@@ -41,6 +41,11 @@ static const struct { const char *core, *library; } LIBRARY[] = {
 	 * library_name, as it writes it in a state's header */
 	{ "mgba",             "mGBA" },
 	{ "gambatte",         "Gambatte" },
+	/* The SNES shelf's two: libretro/snes9x2010's libretro.c and
+	 * libretro/snes9x's libretro/libretro.cpp (at the commit
+	 * mk/build-small-cores.sh builds) */
+	{ "snes9x2010",       "Snes9x 2010" },
+	{ "snes9x",           "Snes9x" },
 };
 
 const char *cst_library(const char *core)
