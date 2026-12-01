@@ -325,6 +325,17 @@ marks. Measured on an M3 against Lexend (2026-11-07): 1 ms to open the eight
 sizes, 0.5 MB more memory, and a new line of Chinese about six times
 Lexend's time the first time it is drawn, then cached like any line.
 
+Four characters no face here has are drawn as shapes, wherever they come
+from: the arrows **←**, **↑**, **→** and **↓** (U+2190 to U+2193), in the
+text's color at a capital's height, as the PlayStation's faces are
+(`src/padglyph.h`, ui.c's shape marks). Lexend, the Noto cuts and Caveat
+have none, and a core's own words carry them: mGBA names its Game Boy Color
+palettes for the d-pad and the button held at the boot, **GBC Gray ←B**,
+which Core Settings (11.65) drew as an empty box. *(1.1.1;
+`make check-textarrows`, i18n shots `coreopts-page-arrows` and
+`coreopts-page-arrows-up`.)* The words stay the core's: no core's labels
+are rewritten.
+
 One place is handwritten: MP4's tape labels (11.64), the song and the line
 under the window, in **Caveat** SemiBold, `hand.ttf` beside `menu.ttf`
 (tools/handfont.py's static cut of Google Fonts' variable Caveat, SIL Open
@@ -5600,7 +5611,10 @@ game, a panel as the in-game menu's (11.3): **Player 2** in **label**
 **text-soft** over a rule in **edge**, a line that says what to do,
 a line for each player a friend can be ("Player 2" in **text-soft**, its
 state at the right in **text-dim**), a second rule and the key legend
-(11.4): A to turn it on or stop it, B to close the page. Continue goes back
+(11.4): A to turn it on or stop it, B to close the page. X is Quit, as
+from any row of the in-game menu the page opened from (11.28's **X is
+Quit**, as on Core Settings, 11.65): the page closes and the game ends as
+Quit ends it, which stops Player 2. Continue goes back
 to the game with Player 2 on. On the hotspot, once it is up, the page is
 laid out as 11.16 lays out its code, 944 wide: "Scan with your phone's
 camera; the game opens." in **meta** **text-dim** under the rule, the
@@ -8354,14 +8368,26 @@ A value shows as the label the core gives it, and the list shows the
 labels too; what is kept and sent is still the value. Diatom's `OPTION`
 line carries them as `labels=`, last on the line, pipe-joined in the
 values' order, and only when some value has a label that is not itself;
-a value with none, or past where a long line ran out, shows as itself.
+a value with none, or with one too long to keep, shows as itself.
+
+**A long list comes whole.** A line is at most 1022 characters, and a list
+longer than that carries on: the `OPTION` line says `more=N` and N lines
+`OPTMORE key=<key> values=… labels=…` follow it at once, each with whole
+values and their own labels. The page waits for the last option's too. A
+value is never cut: one Diatom could not take back in `SETOPT` (128 bytes
+or more, or with a pipe in it) is not offered at all. *(1.1.1: the values
+stopped at 512 bytes, so Gambatte's Internal Palette ended in "Sp" and
+picking it was `ERROR code=bad_option`; its TWB64 packs, 100 values each,
+ended a third of the way through. `make -C diatom check-options`,
+check-coreopts-page.)*
 Without them FBNeo's **Neo-Geo mode** read `DIPSWITCH`, `MVS_EUR` and
 `AES_JAP`; with them it reads **Use bios set in BIOS dipswitch**, **MVS
 Europe/Asia (English)**, **MVS USA (English - Censored)**, **MVS Japan
 (Japanese)**, **AES Europe/Asia (English)**, **AES Japan (Japanese)** and
 **UNIBIOS**. The words are the core's, in English: ZyperOS has no
 translation of every core's options, and a word of its own for one core
-would leave the rest as they are.
+would leave the rest as they are. An arrow in them (mGBA's **GBC Gray
+←B**) is drawn as a shape, as section 4 says.
 
 FBNeo (v1.0.0.03 da14132, `src/burner/libretro/retro_common.cpp`) offers
 `fbneo-neogeo-mode` only for a Neo Geo cartridge set whose BIOS dipswitch
@@ -9000,6 +9026,11 @@ Brick's port has no USB host, so it is never read for a link).
   A to stop, B to close.
 - A stop that brings the Wi-Fi back says "Bringing the Wi-Fi back" while it
   does, a second or two, as File Transfer's hotspot says its own.
+- X is Quit in every state of the page, as from any row of the in-game menu
+  it opened from (11.28's **X is Quit**, as on Core Settings, 11.65): the
+  page closes and the game ends as Quit ends it, which stops the link. So
+  does X on the page that opens by itself over a game started again on
+  Gambatte for it.
 
 The page's own lines say "handheld", never a model, since the other one
 can be either (1.1.1; "the other Pixel 2" until then). "Pixel 2" is never
