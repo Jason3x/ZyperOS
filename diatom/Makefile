@@ -76,74 +76,13 @@ LZ4_DIR := vendor/lz4
 LZ4_OBJ := $(BUILD)/$(LZ4_DIR)/lz4.o
 $(LZ4_OBJ): CFLAGS := -std=gnu11 -O3 -MMD -MP
 
-ifeq ($(PORT),desktop)
-  # sdl2-config ships with SDL2 itself; pkg-config is a separate install and is
-  # not always present. Prefer the one that comes with the dependency.
-  SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null || pkg-config --cflags sdl2 2>/dev/null)
-  SDL_LIBS   := $(shell sdl2-config --libs   2>/dev/null || pkg-config --libs   sdl2 2>/dev/null)
-  ifeq ($(strip $(SDL_LIBS)),)
-    $(error SDL2 not found: install it, or put sdl2-config/pkg-config on PATH)
-  endif
-  CFLAGS  += $(SDL_CFLAGS)
-  LDFLAGS += $(SDL_LIBS)
-  # NES player 2's share at the path in DIATOM_P2_SHARE when it is set, so a
-  # test (test/player2.py) never meets a real one. Here only: a device build
-  # writes /tmp/zyperos-p2, where p2d looks, whatever its environment says.
-  CFLAGS  += -DDIATOM_P2_SHARE_ENV
-  # dlopen lives in libc on macOS and on modern glibc; -ldl is harmless where
-  # it exists and absent where it does not. libm is separate on Linux, and
-  # macOS links it anyway: the resampler's cos() failed to link in a Linux
-  # build on 2026-10-01 without it.
-  ifeq ($(shell uname -s),Linux)
-    LDFLAGS += -ldl -lpthread -lm
-    # The test clock's spend (port/desktop.c, DIATOM_TEST_CLOCK), which the
-    # stub core finds by name, and that alone: every symbol exported would
-    # let the program's names stand in for a core's own. A Mac's program
-    # exports its names anyway, and a core's two-level namespace keeps them
-    # apart.
-    LDFLAGS += -Wl,--dynamic-list=port/desktop.dynlist
-  endif
-endif
+# The port's own libraries and the files it links beside port/$(PORT).c, in
+# port/$(PORT).mk: a new handheld's port brings its own, and nothing here
+# names one. A port on another's hardware includes that one's (port/r36s.mk).
+include port/$(PORT).mk
 # The stub's dlsym, in libdl on an older glibc
 ifeq ($(shell uname -s),Linux)
   STUB_LIBS := -ldl
-endif
-
-ifeq ($(PORT),brick)
-  # TrimUI Brick, on plastron. Built inside plastron's Buildroot, as the Pixel
-  # 2's is: it sets CC and puts a pkg-config on PATH that answers for the
-  # device system's own SDL2. The display is fbdev and the sound the codec's
-  # controls, which need no library.
-  PKG_CONFIG ?= pkg-config
-  # The level bar, ZyperOS's own drawing of it (port/osdbar.c), and the theme
-  # file the launcher writes for it to read (port/themefile.c), as on the Pixel 2;
-  # the Screen Colors' table math, which port/panelgamma_sunxi.h puts on the
-  # display (port/panelgamma.c); the FPS readout's drawing (port/hud.c), which
-  # the GPU path's shared drawing links. The GPU path draws with the
-  # PowerVR's EGL and GLES, whose headers and pkg-config files plastron's
-  # pvr-ge8300 package puts in the sysroot.
-  BRICK_PKGS := sdl2 egl glesv2
-  SRC += port/osdbar.c port/themefile.c port/panelgamma.c port/hud.c
-  CFLAGS  += $(shell $(PKG_CONFIG) --cflags $(BRICK_PKGS))
-  LDFLAGS += $(shell $(PKG_CONFIG) --libs $(BRICK_PKGS)) -lm -ldl -lpthread
-endif
-
-ifneq ($(filter pixel2 r36s,$(PORT)),)
-  # GKD Pixel 2, and the R36S, whose port is the Pixel 2's with its keys
-  # (port/r36s.c). Built inside plastron's Buildroot, which sets CC and puts a
-  # pkg-config on PATH that answers for the device system's own
-  # libraries: its SDL2 (audio and the clock), and Mesa's EGL, GLES and GBM
-  # with libdrm for the display.
-  PKG_CONFIG ?= pkg-config
-  PIXEL2_PKGS := sdl2 egl glesv2 gbm libdrm
-  # The level bar, ZyperOS's own drawing of it (port/osdbar.c), and the theme
-  # file the launcher writes for it to read (port/themefile.c); the rumble
-  # motor, through the joypad's force feedback (port/rumble_evdev.c); the
-  # display's gamma table, emptied (port/panelgamma.c); the FPS readout,
-  # ZyperOS's own drawing of it too (port/hud.c)
-  SRC += port/osdbar.c port/themefile.c port/rumble_evdev.c port/panelgamma.c port/hud.c
-  CFLAGS  += $(shell $(PKG_CONFIG) --cflags $(PIXEL2_PKGS))
-  LDFLAGS += $(shell $(PKG_CONFIG) --libs $(PIXEL2_PKGS)) -lm -ldl -lpthread
 endif
 
 .PHONY: all clean check check-seam check-proto check-port check-power \
