@@ -1413,9 +1413,9 @@ always more.
 **A question with two answers** *(my picks in the confirm panels lab,
 2026-11-22, `~/Documents/ZyperOS/labs/confirm-panels-lab.html`: "Our UI has
 to be flawless and consistent")*. Every question the launcher asks with two
-answers is one panel, 40 of them in one table (`src/confirmq.h`): Delete
+answers is one panel, 42 of them in one table (`src/confirmq.h`): Delete
 Game, Wi-Fi's and Bluetooth's Forget, Storage's, Downloads', Reset, the USB
-offer. A
+offer, Update Channel's Switch to Test. A
 question with three answers or more stays as it is (11.18, 11.36).
 
 - **The heading is the action** ("Delete Game", "Forget Network", "Reset
@@ -1516,7 +1516,7 @@ where it was.)*
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
 | **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode |
-| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, Side Lights, Storage, System Update |
+| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, Side Lights, Storage, System Update, Update Channel (11.17) |
 | **About** | About ZyperOS, Controls, Show Tutorial |
 
 **Wi-Fi and Bluetooth forget after asking.** X on a saved network (Wi-Fi)
@@ -3082,6 +3082,34 @@ Wi-Fi is back, and the page says so: "It goes on from where it stopped
 when Wi-Fi is back." Every state's words are
 in tools/sysupdate-check.c. *(My picks in the update lab, 2026-11-05:
 its own row, the full page, once a day on Wi-Fi.)*
+
+**Update Channel** *(Tarik's, 2026-11-30, asked for on the
+Discord: "like if I want the latest stable or this nightly version")*. A
+MENU row in System right under System Update, and only with it (a card with
+the update program): **Update Channel**, its value **Stable**, as it ships,
+or **Test**. It is a switch as USB Accessories is: Left, Right and A turn it
+over, with the ring's sound. Going to Test asks first, a question with two
+answers (11.3, `CQ_UPDATE_TEST`): the heading **Switch to Test**, "System
+Update will also offer test builds, the release candidates for testers. They
+may have bugs, and your logs help fix them. You can go back to Stable at any
+time.", **Cancel** on the left with the cursor on it and B's glyph, and
+**Switch to Test**, not in **warning** (nothing is lost: Stable comes back
+with one press). Only Switch to Test changes the setting; Cancel, B, MENU
+and POWER keep Stable. Back to Stable asks nothing. The setting is the
+device's `update_channel` (`stable` or `test`), which an update keeps, and a
+change looks again at once on the new channel. On Test, System Update offers
+the newer of the newest release candidate and the newest stable release
+(docs/updates.md, "Channels"); the page draws as on Stable, the candidate's
+version in **title** as any version, and while nothing else stands where
+the bar goes it says "Test channel: test builds are offered too." there.
+On Stable with a test build installed, nothing steps back: the page is up
+to date and says where the bar goes "1.1.1-rc.7 is a test build. Stable
+updates come again with the first stable release newer than it." About
+ZyperOS's first page has an **Update Channel** row, **Test**, while it is
+Test (as Developer Mode has its own), and none on Stable. A row on the
+page itself was not used: the page is a full page with no rows and no
+cursor, and its foot has A, B and Y already; the switch is MENU's, where
+every setting is.
 
 ### 11.18 Computer Connected
 The question the shelf asks when a computer is plugged into the Pixel 2,
