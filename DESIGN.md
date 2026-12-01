@@ -325,6 +325,17 @@ marks. Measured on an M3 against Lexend (2026-11-07): 1 ms to open the eight
 sizes, 0.5 MB more memory, and a new line of Chinese about six times
 Lexend's time the first time it is drawn, then cached like any line.
 
+Four characters no face here has are drawn as shapes, wherever they come
+from: the arrows **←**, **↑**, **→** and **↓** (U+2190 to U+2193), in the
+text's color at a capital's height, as the PlayStation's faces are
+(`src/padglyph.h`, ui.c's shape marks). Lexend, the Noto cuts and Caveat
+have none, and a core's own words carry them: mGBA names its Game Boy Color
+palettes for the d-pad and the button held at the boot, **GBC Gray ←B**,
+which Core Settings (11.65) drew as an empty box. *(1.1.1;
+`make check-textarrows`, i18n shots `coreopts-page-arrows` and
+`coreopts-page-arrows-up`.)* The words stay the core's: no core's labels
+are rewritten.
+
 One place is handwritten: MP4's tape labels (11.64), the song and the line
 under the window, in **Caveat** SemiBold, `hand.ttf` beside `menu.ttf`
 (tools/handfont.py's static cut of Google Fonts' variable Caveat, SIL Open
@@ -8355,7 +8366,8 @@ Europe/Asia (English)**, **MVS USA (English - Censored)**, **MVS Japan
 (Japanese)**, **AES Europe/Asia (English)**, **AES Japan (Japanese)** and
 **UNIBIOS**. The words are the core's, in English: ZyperOS has no
 translation of every core's options, and a word of its own for one core
-would leave the rest as they are.
+would leave the rest as they are. An arrow in them (mGBA's **GBC Gray
+←B**) is drawn as a shape, as section 4 says.
 
 FBNeo (v1.0.0.03 da14132, `src/burner/libretro/retro_common.cpp`) offers
 `fbneo-neogeo-mode` only for a Neo Geo cartridge set whose BIOS dipswitch
