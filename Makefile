@@ -47,6 +47,11 @@ src/i18n_tables.c: $(wildcard res/strings/*.txt) tools/i18n.py
 # time (2026-11-20: #421 twice, #422 and #428 once).
 CHECKS :=
 CHECKS_LINUX_SKIP :=
+# The handhelds in the tree, in their order (config/handhelds): every list
+# here that names each handheld is made from it (DEVICE_PROFILES,
+# DEVICE_BUILDS, check-device-compile's loops), and check-devicegen holds the
+# rest to it (tools/handhelds.py check)
+DEVICE_IDS := $(shell sed -e 's/\#.*//' config/handhelds)
 include $(sort $(wildcard mk/checks/*.mk))
 
 # All of them at once, as many at a time as there are cores (CHECK_JOBS=1 for
@@ -1908,16 +1913,15 @@ strings:
 	python3 tools/i18n.py
 
 # The device profiles' data (src/device/profile.h), for checks that pose a
-# device; src/profile.c is linked only where one is chosen (check-devices)
-DEVICE_PROFILES := src/device/pixel2_profile.c src/device/brick_profile.c src/device/smartpro_profile.c \
-                   src/device/r36s_profile.c src/device/desktop_profile.c \
-                   src/device/td_model.c src/device/pixel2_model.c src/device/brick_model.c src/device/smartpro_model.c \
-                   src/device/r36s_model.c \
-                   src/device/pixel2_coreopts.c src/device/brick_coreopts.c src/device/r36s_coreopts.c
+# device; src/profile.c is linked only where one is chosen (check-devices).
+# Each handheld's in config/handhelds (DEVICE_IDS), the host's, then the
+# models and core options the handhelds have
+DEVICE_PROFILES := $(foreach d,$(DEVICE_IDS),src/device/$(d)_profile.c) src/device/desktop_profile.c \
+                   src/device/td_model.c $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c)) \
+                   $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_coreopts.c))
 # Each device's build and card (src/device/build.h): the generator and the
 # checks link them; the launcher never does
-DEVICE_BUILDS := src/device/pixel2_build.c src/device/brick_build.c src/device/smartpro_build.c \
-                 src/device/r36s_build.c
+DEVICE_BUILDS := $(foreach d,$(DEVICE_IDS),src/device/$(d)_build.c)
 # The RetroAchievements hasher and the disc readers under it (src/rahash.h,
 # src/discimg.h): every check that links one links them all, and liblzma
 # for a CHD's LZMA hunks (Homebrew's xz on a Mac; the device has the
@@ -2362,12 +2366,16 @@ check-devices: build-native/devices-check
 # cross build and plastron read them with no host step. device-files writes
 # them; check-devicegen writes them again beside and fails on any that is
 # stale, or on a file there that no device writes.
-build-native/devicegen: tools/devicegen.c src/device/build.h $(DEVICE_BUILDS) FORCE
+build-native/devicegen: tools/devicegen.c src/device/build.h src/device/handhelds.h $(DEVICE_BUILDS) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -o $@ tools/devicegen.c $(DEVICE_BUILDS)
 
+# src/device/handhelds.h, the C lists' one list, is written from
+# config/handhelds first, so a handheld just added there is built too
 .PHONY: device-files
-device-files: build-native/devicegen
+device-files:
+	python3 tools/handhelds.py header > src/device/handhelds.h
+	@$(MAKE) --no-print-directory build-native/devicegen
 	@mkdir -p config/device
 	./build-native/devicegen config/device
 
@@ -2380,9 +2388,10 @@ check-devicegen: build-native/devicegen
 			echo "  FAIL $$f is not what its device's _build.c says (make device-files), or no device's"; bad=1; \
 		fi; \
 	done; \
-	for id in pixel2 brick; do for k in mk system; do \
+	for id in $(DEVICE_IDS); do for k in mk system; do \
 		[ -f config/device/$$id.$$k ] || { echo "  FAIL no config/device/$$id.$$k (make device-files)"; bad=1; }; \
 	done; done; \
+	python3 tools/handhelds.py check || bad=1; \
 	[ $$bad = 0 ] && echo "ok: config/device holds each device's build as its _build.c says"
 
 build-native/devices-check: tools/devices-check.c src/profile.c src/canvas.c src/canvas.h src/device/profile.h src/device/build.h src/device/brick_buttons.h src/inbutton.h \
@@ -2405,7 +2414,7 @@ check-device-compile:
 	@if [ "$$(uname -s)" != Linux ]; then echo "skipped: device files compile on Linux (CI job devices)"; exit 0; fi; \
 	set -e; F="-std=gnu11 -D_GNU_SOURCE -fsyntax-only -Wall -Wextra -Wno-unused-parameter"; \
 	S="$$(pkg-config --cflags sdl2)"; \
-	for d in pixel2 brick smartpro r36s; do \
+	for d in $(DEVICE_IDS); do \
 		b=$$(sed -n 's/^ZYDEV_BACKEND = //p' config/device/$$d.mk); \
 		echo "  launcher: src/device/$$b.c and its hardware report, for $$d"; \
 		$(CC) $$F -Isrc $$S -DZYPEROS_DEVICE_ID=\"$$d\" src/device/$$b.c $$(ls src/device/$${b}_hw.c 2>/dev/null); \
@@ -2427,17 +2436,22 @@ check-device-compile:
 		diatom/port/pixel2.c diatom/port/rumble_evdev.c diatom/port/panelgamma.c; \
 	echo "  diatom: port/r36s.c (port/pixel2.c with the R36S's keys)"; \
 	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) diatom/port/r36s.c; \
-	echo "  portkeys: tools/portkeys.c, whole, with each handheld's hardware (tools/pkdev_<backend>.c)"; \
-	for d in pixel2 brick; do \
+	echo "  portkeys: tools/portkeys.c, whole, for each handheld that carries it (ZYDEV_HELPERS),"; \
+	echo "    with its platform layer's hardware (tools/pkdev_<backend>.c)"; \
+	for d in $(DEVICE_IDS); do \
+		case " $$(sed -n 's/^ZYDEV_HELPERS = //p' config/device/$$d.mk) " in *" portkeys "*) ;; *) continue ;; esac; \
+		b=$$(sed -n 's/^ZYDEV_BACKEND = //p' config/device/$$d.mk); \
+		echo "    for $$d (tools/pkdev_$$b.c)"; \
 		$(CC) $$F -Isrc -Idiatom/src -Idiatom/include -DZYPEROS_PROFILE=device_profile_$$d \
 			tools/portkeys.c tools/pkkeys.c tools/pkfeel.c src/menukeys.c src/hotkeys.c \
-			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$d.c; \
+			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$b.c; \
 	done; \
 	echo "  launcher: every src/*.c and src/ds/*.c as a device builds them (mk/cross.mk, no ZYPEROS_DESK),"; \
 	echo "    a call to an undeclared function an error, as plastron's GCC makes it"; \
 	mkdir -p build-native/device-compile; \
 	printf '#define SS_DEVID ""\n#define SS_DEVPASS ""\n' > build-native/device-compile/ss_creds.h; \
-	for d in pixel2 brick; do \
+	for d in $(DEVICE_IDS); do \
+		echo "    for $$d"; \
 		$(CC) -std=gnu11 -D_GNU_SOURCE -fsyntax-only -Werror=implicit-function-declaration -Werror=implicit-int \
 			-DZYPEROS_VERSION='"0.0"' -DZYPEROS_PROFILE=device_profile_$$d -DZYPEROS_DEVICE_ID=\"$$d\" \
 			-Ibuild-native/device-compile -Isrc $$S $$(ls src/*.c src/ds/*.c | grep -v '^src/i18n_tables.c$$'); \
@@ -2450,13 +2464,12 @@ check-device-compile:
 check-model: build-native/model-check
 	@./build-native/model-check
 
+DEVICE_MODELS := $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c))
 build-native/model-check: tools/model-check.c src/device/td_model.h src/device/td_model.c \
-                          src/device/pixel2_model.c src/device/brick_model.c src/device/smartpro_model.c \
-                          src/device/r36s_model.c src/tdkey.h FORCE
+                          $(DEVICE_MODELS) src/tdkey.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/model-check.c src/device/td_model.c src/device/pixel2_model.c src/device/brick_model.c \
-	      src/device/smartpro_model.c src/device/r36s_model.c
+	      -o $@ tools/model-check.c src/device/td_model.c $(DEVICE_MODELS)
 
 # Developer mode (src/devmode.h): the unlock hold on a clock moved by hand,
 # the setting in a real database, the one-time password and the keys the
@@ -3543,6 +3556,20 @@ check-cjkface:
 		ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
 		  ./build-native/cjkface-check; \
 	else echo "skipped: no SDL2 for the CJK face check"; fi
+
+# The four arrows no face has (U+2190 to U+2193, mGBA's palette names):
+# drawn as shapes, each its own way, and measured as one (src/padglyph.h)
+check-textarrows:
+	@if pkg-config --exists sdl2 SDL2_ttf SDL2_image; then \
+		mkdir -p build-native; \
+		$(CC) -std=gnu11 -D_GNU_SOURCE -O1 -g -Wall -Wextra \
+		  $$(pkg-config --cflags sdl2 SDL2_ttf SDL2_image) -Isrc \
+		  -o build-native/textarrows-check tools/textarrows-check.c src/ui.c src/ds/glyph.c src/ds/button.c src/folderart.c src/roundrect.c src/theme.c src/look.c \
+		  src/themefile.c src/linebreak.c src/blur.c src/cardgen.c src/cardart.c src/cardart_draw.c src/sysmark.c $(I18N_SRC) \
+		  $$(pkg-config --libs sdl2 SDL2_ttf SDL2_image) -lm && \
+		ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
+		  ./build-native/textarrows-check; \
+	else echo "skipped: no SDL2 for the text arrows check"; fi
 
 # MP4's tape labels' handwriting: what Caveat has not, in Lexend or Noto,
 # run by run (ui_hand_face), never boxes

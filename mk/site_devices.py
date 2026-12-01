@@ -23,6 +23,8 @@ versions the page's addresses. Every handheld in the list gets:
 - {{device_names}}, {{device_names_or}} and {{device_list}} in the page, the
   names joined ("A, B and C", "A, B or C", "A, B, C"): the handhelds a
   release carries, not the test ones
+- its name on the download page's card image button (download/index.html's
+  #device-names, which downloads.js reads), for any release that carries it
 
 Then the CSS that shows one handheld's lines at a time (:has(), and
 html[data-device] for the page's script), its screen's shape (--screen) for
@@ -331,6 +333,19 @@ def data(out, devices):
     return f'<script type="application/json" id="device-data">{text}</script>'
 
 
+def download_names(out, devices):
+    """The download page's names for the card image buttons: every handheld's,
+    by id, so a release's image for any of them is named as the site names it"""
+    path = out / "download/index.html"
+    page = path.read_text(encoding="utf-8")
+    token = "<!--devices:names-->"
+    if page.count(token) != 1:
+        fail(f"site/download/index.html needs one {token}")
+    text = json.dumps({d["id"]: d["name"] for d in devices}, separators=(",", ":")).replace("</", "<\\/")
+    path.write_text(page.replace(token, f'<script type="application/json" id="device-names">{text}</script>'),
+                    encoding="utf-8")
+
+
 def build(out, devices_file):
     devices = load(devices_file)
     copy_assets(out, devices)
@@ -366,6 +381,7 @@ def build(out, devices_file):
     if "{{device" in page or "<!--devices:" in page:
         fail("a device placeholder left in the page")
     page_path.write_text(page, encoding="utf-8")
+    download_names(out, devices)
     print(f"devices: {', '.join(d['id'] for d in devices)}")
 
 

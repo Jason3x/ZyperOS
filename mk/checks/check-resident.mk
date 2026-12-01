@@ -10,4 +10,5 @@ CHECKS += check-resident
 #| drawing (`plat_resident_load_over`) as a RUNNING does, before it begins or at its next step; and
 #| the pid file a resident the launcher started again goes in
 #| (`plat_resident_note_pid`): launch.sh's own format, written over the crashed one's through a
-#| renamed file
+#| renamed file; and a core's options (`plat_resident_options`), the last option's OPTMORE lines
+#| (its more=) waited for though they come later, none left behind for the next answer

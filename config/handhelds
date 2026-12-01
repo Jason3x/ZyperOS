@@ -1,0 +1,22 @@
+# The handhelds in the tree, one device id a line, in the order the host
+# build links their profiles (src/profile.c), so --device, the shots and the
+# Simulator's handhelds keep one order. An id is lower case letters and
+# digits, as src/device/<id>_profile.c and <id>_build.c name it.
+#
+# This is the one list. Everything else that names every handheld is made
+# from it, or checked against it by make check-devicegen
+# (tools/handhelds.py check):
+#   - src/device/handhelds.h, the C lists' X-macro (src/profile.c's linked
+#     profiles, profile.h's and build.h's externs, tools/devicegen.c's
+#     builds), written by make device-files;
+#   - the Makefile's DEVICE_IDS, DEVICE_PROFILES and DEVICE_BUILDS, and the
+#     loops of check-device-compile;
+#   - the shot checks' and devices-lint's device lists (tools/handhelds.py).
+#
+# A handheld joins it with its profile and its build (docs/porting.md,
+# steps 1 and 2), testing or not. config/devices is another list: the
+# handhelds a release carries, which joins at a first release.
+pixel2
+brick
+smartpro
+r36s

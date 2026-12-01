@@ -37,6 +37,8 @@ W, H = 1024, 768
 WORD_W, WORD_BASE = 560.0, 0.79 * H
 
 # Each file, its theme, and how the launcher's units land on its pixels
+# (every handheld in config/handhelds has one at least: main fails on one
+# that has none)
 FILES = (
     ("frames.bin", "dark", "pixel2"),
     ("frames-light.bin", "light", "pixel2"),
@@ -140,6 +142,11 @@ def hexof(c):
 
 def main():
     fails = []
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    from handhelds import ids
+    for d in ids():
+        if not any(device == d for _, _, device in FILES):
+            fails.append("%s (config/handhelds) has no row in FILES: give it its splash frames" % d)
     points = letter_points()
     beard_z = None
     for name, theme, device in FILES:

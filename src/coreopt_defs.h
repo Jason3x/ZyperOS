@@ -15,9 +15,12 @@
 #define CODEFS_KEY_MAX   80
 #define CODEFS_VAL_MAX   128
 #define CODEFS_DESC_MAX  160
-#define CODEFS_VALUES_MAX 64
-#define CODEFS_PIPE_MAX  512
-/* Diatom's lines are at most 1022 characters, so labels= is under that */
+/* libretro's most values for one option (RETRO_NUM_CORE_OPTION_VALUES_MAX):
+ * Gambatte's TWB64 packs have 100 */
+#define CODEFS_VALUES_MAX 128
+/* Diatom's lines are at most 1022 characters, a list longer than that
+ * carried on in OPTMORE lines, so values= and labels= are each under that */
+#define CODEFS_PIPE_MAX  1024
 #define CODEFS_LABELS_MAX 1024
 
 typedef struct {
@@ -36,6 +39,12 @@ typedef struct {
 	 * then. codef_label says which to show. */
 	char *lblob;
 	const char *labels[CODEFS_VALUES_MAX];
+	/* OPTMORE lines still to come for this option (its OPTION line's
+	 * more=), each adding values with codef_parse_more */
+	int  more;
+	/* Which of the values= fields each value was: one Diatom could not
+	 * take back is left out, so labels= is matched by this */
+	unsigned char src[CODEFS_VALUES_MAX];
 } codef;
 
 typedef struct {
@@ -53,7 +62,15 @@ void codefs_clear(codefs *s);
  * or lacks a key. On success `o` owns a blob; clear it when done. */
 bool codef_parse_line(const char *line, codef *o);
 
-/* Split `pipe` ("a|b|c") into a heap blob and `o->vals` / `o->nvals`. */
+/* One OPTMORE line ("OPTMORE\tkey=<key>\tvalues=...\tlabels=..."): its
+ * values, and their labels, after `o`'s. False, and `o` as it was, for a line
+ * that is not one or is another option's. A long list comes as an OPTION
+ * line saying more=N and N of these right after it, every value whole. */
+bool codef_parse_more(const char *line, codef *o);
+
+/* Split `pipe` ("a|b|c") into a heap blob and `o->vals` / `o->nvals`. A
+ * value of CODEFS_VAL_MAX bytes or more is left out, not cut: a cut value
+ * is one the core does not offer. */
 void codef_set_values(codef *o, const char *pipe);
 
 /* Split `pipe` ("MVS Europe/Asia (English)|AES Japan (Japanese)") into

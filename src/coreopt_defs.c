@@ -86,99 +86,130 @@ static void put_field(FILE *f, const char *s)
 	}
 }
 
+/* `pipe`'s fields, split in *buf (its copy on the heap, NULL for none; free
+ * it): at most `max` into `out`, an empty one kept as "". The count. */
+static int split(char **buf, const char *pipe, const char **out, int max)
+{
+	char *p;
+	int k = 0;
+
+	*buf = NULL;
+	if (!pipe || !pipe[0] || !(*buf = strdup(pipe))) return 0;
+	p = *buf;
+	while (k < max) {
+		char *bar = strchr(p, '|');
+
+		out[k++] = p;
+		if (!bar) break;
+		*bar = '\0';
+		p = bar + 1;
+	}
+	return k;
+}
+
+/* `o`'s values and labels made again from `v` and `l` (`n` of each, a label
+ * NULL or "" for none), each in one heap string; `src` as given */
+static void rebuild(codef *o, const char *const *v, const char *const *l,
+                    const unsigned char *src, int n)
+{
+	size_t need = 0, lneed = 0;
+	char *blob = NULL, *lblob = NULL, *d, *ld;
+	bool any = false;
+	int k;
+
+	for (k = 0; k < n; k++) {
+		need += strlen(v[k]) + 1;
+		lneed += (l[k] ? strlen(l[k]) : 0) + 1;
+		any = any || (l[k] && l[k][0]);
+	}
+	/* No labels, no label blob: each value is its own */
+	if (n > 0 && !(blob = malloc(need))) n = 0;
+	if (n > 0 && any && !(lblob = malloc(lneed))) {
+		free(blob);
+		blob = NULL;
+		n = 0;
+	}
+	d = blob;
+	ld = lblob;
+	for (k = 0; k < n; k++) {
+		size_t a = strlen(v[k]) + 1, b = (l[k] ? strlen(l[k]) : 0) + 1;
+
+		memcpy(d, v[k], a);
+		o->vals[k] = d;
+		o->labels[k] = NULL;
+		if (lblob) {
+			memcpy(ld, l[k] ? l[k] : "", b);
+			if (ld[0]) o->labels[k] = ld;
+			ld += b;
+		}
+		o->src[k] = src[k];
+		d += a;
+	}
+	for (; k < CODEFS_VALUES_MAX; k++) {
+		o->vals[k] = o->labels[k] = NULL;
+		o->src[k] = 0;
+	}
+	free(o->blob);
+	free(o->lblob);
+	o->blob = blob;
+	o->lblob = lblob;
+	o->nvals = n;
+}
+
+/* A label kept, or NULL: one as long as a value cannot be shows the value */
+static const char *keep_label(const char *l)
+{
+	return l && l[0] && strlen(l) < CODEFS_VAL_MAX ? l : NULL;
+}
+
+/* `vpipe`'s values (and `lpipe`'s labels, by place) after the first `base`
+ * of `o`'s, leaving out a value that is empty or too long to keep whole */
+static void put_values(codef *o, int base, const char *vpipe, const char *lpipe)
+{
+	char *vb, *lb;
+	const char *fv[CODEFS_VALUES_MAX], *fl[CODEFS_VALUES_MAX];
+	const char *v[CODEFS_VALUES_MAX], *l[CODEFS_VALUES_MAX];
+	unsigned char src[CODEFS_VALUES_MAX];
+	int nv, nl, k, n;
+
+	nv = split(&vb, vpipe, fv, CODEFS_VALUES_MAX);
+	nl = split(&lb, lpipe, fl, CODEFS_VALUES_MAX);
+	for (n = 0; n < base && n < o->nvals; n++) {
+		v[n] = o->vals[n];
+		l[n] = o->labels[n];
+		src[n] = o->src[n];
+	}
+	for (k = 0; k < nv && n < CODEFS_VALUES_MAX; k++) {
+		if (!fv[k][0] || strlen(fv[k]) >= CODEFS_VAL_MAX) continue;
+		v[n] = fv[k];
+		l[n] = k < nl ? keep_label(fl[k]) : NULL;
+		src[n] = (unsigned char)k;
+		n++;
+	}
+	rebuild(o, v, l, src, n);
+	free(vb);
+	free(lb);
+}
+
 void codef_set_values(codef *o, const char *pipe)
 {
-	const char *p;
-	char *dst;
-	int n = 0;
-	size_t need = 0;
-
 	if (!o) return;
-	free(o->blob);
-	o->blob = NULL;
-	o->nvals = 0;
-	memset(o->vals, 0, sizeof o->vals);
-	if (!pipe || !pipe[0]) return;
-
-	/* Measure truncated fields, still walking each full | field so a long
-	 * value does not leave its tail as the next entry. */
-	p = pipe;
-	while (*p && n < CODEFS_VALUES_MAX) {
-		size_t i = 0, copy;
-
-		while (p[i] && p[i] != '|') i++;
-		copy = i < CODEFS_VAL_MAX ? i : CODEFS_VAL_MAX - 1;
-		if (copy > 0) {
-			need += copy + 1;
-			n++;
-		}
-		p += i;
-		if (*p == '|') p++;
-	}
-	if (n == 0 || need == 0) return;
-	o->blob = malloc(need);
-	if (!o->blob) return;
-
-	dst = o->blob;
-	p = pipe;
-	n = 0;
-	while (*p && n < CODEFS_VALUES_MAX) {
-		size_t i = 0, copy;
-
-		while (p[i] && p[i] != '|') i++;
-		copy = i < CODEFS_VAL_MAX ? i : CODEFS_VAL_MAX - 1;
-		if (copy > 0) {
-			memcpy(dst, p, copy);
-			dst[copy] = '\0';
-			o->vals[n++] = dst;
-			dst += copy + 1;
-		}
-		p += i;
-		if (*p == '|') p++;
-	}
-	o->nvals = n;
+	put_values(o, 0, pipe, NULL);
 }
 
 void codef_set_labels(codef *o, const char *pipe)
 {
-	const char *p;
-	char *dst;
-	int n;
-	size_t need = 0;
+	char *lb;
+	const char *fl[CODEFS_VALUES_MAX], *l[CODEFS_VALUES_MAX];
+	int nl, k;
 
-	if (!o) return;
-	free(o->lblob);
-	o->lblob = NULL;
-	memset(o->labels, 0, sizeof o->labels);
-	if (!pipe || !pipe[0] || o->nvals <= 0) return;
-
-	/* As codef_set_values, but an empty field keeps its place: the labels
-	 * go with the values by position, and an empty one is the value's */
-	for (p = pipe, n = 0; n < o->nvals; n++) {
-		size_t i = 0;
-
-		while (p[i] && p[i] != '|') i++;
-		need += (i < CODEFS_VAL_MAX ? i : CODEFS_VAL_MAX - 1) + 1;
-		p += i;
-		if (*p != '|') break;
-		p++;
-	}
-	o->lblob = malloc(need);
-	if (!o->lblob) return;
-	dst = o->lblob;
-	for (p = pipe, n = 0; n < o->nvals; n++) {
-		size_t i = 0, copy;
-
-		while (p[i] && p[i] != '|') i++;
-		copy = i < CODEFS_VAL_MAX ? i : CODEFS_VAL_MAX - 1;
-		memcpy(dst, p, copy);
-		dst[copy] = '\0';
-		if (copy > 0) o->labels[n] = dst;
-		dst += copy + 1;
-		p += i;
-		if (*p != '|') break;
-		p++;
-	}
+	if (!o || o->nvals <= 0) return;
+	/* As the values, but an empty field keeps its place: the labels go
+	 * with the values by position, and an empty one is the value's */
+	nl = split(&lb, pipe, fl, CODEFS_VALUES_MAX);
+	for (k = 0; k < o->nvals; k++) l[k] = o->src[k] < nl ? keep_label(fl[o->src[k]]) : NULL;
+	rebuild(o, o->vals, l, o->src, o->nvals);
+	free(lb);
 }
 
 const char *codef_label(const codef *o, int i)
@@ -203,6 +234,23 @@ bool codef_parse_line(const char *line, codef *o)
 	codef_set_values(o, vals);
 	copy_field(labels, sizeof labels, line, "labels");
 	codef_set_labels(o, labels);
+	copy_field(vals, sizeof vals, line, "more");
+	o->more = atoi(vals);
+	if (o->more < 0) o->more = 0;
+	return true;
+}
+
+bool codef_parse_more(const char *line, codef *o)
+{
+	char key[CODEFS_KEY_MAX], vals[CODEFS_PIPE_MAX], labels[CODEFS_LABELS_MAX];
+
+	if (!line || !o || strncmp(line, "OPTMORE\t", 8) != 0) return false;
+	copy_field(key, sizeof key, line, "key");
+	if (!key[0] || strcmp(key, o->key)) return false;
+	copy_field(vals, sizeof vals, line, "values");
+	copy_field(labels, sizeof labels, line, "labels");
+	put_values(o, o->nvals, vals, labels);
+	if (o->more > 0) o->more--;
 	return true;
 }
 
@@ -220,6 +268,7 @@ bool codefs_load_file(codefs *out, const char *path)
 		codef o;
 
 		line[strcspn(line, "\r\n")] = '\0';
+		if (out->n > 0 && codef_parse_more(line, &out->opt[out->n - 1])) continue;
 		if (!codef_parse_line(line, &o)) continue;
 		if (out->n >= CODEFS_MAX) {
 			codef_clear(&o);
@@ -231,6 +280,47 @@ bool codefs_load_file(codefs *out, const char *path)
 	return out->n > 0;
 }
 
+/* What put_field writes for `s`, in characters */
+static size_t esc_len(const char *s)
+{
+	size_t n = 0;
+
+	for (; s && *s; s++) n += strchr("\\\t\n\r", *s) ? 2 : 1;
+	return n;
+}
+
+/* Where the values from `from` that fit `room` characters as "\tvalues=..."
+ * (and "\tlabels=..." when `lab`) end */
+static int chunk_end(const codef *o, int from, size_t room, bool lab)
+{
+	size_t used = 8 + (lab ? 8 : 0);
+	int k;
+
+	for (k = from; k < o->nvals; k++) {
+		size_t need = esc_len(o->vals[k]) + (k > from) +
+		              (lab ? esc_len(o->labels[k]) + (k > from) : 0);
+
+		if (used + need > room) break;
+		used += need;
+	}
+	return k;
+}
+
+static void put_run(FILE *f, const codef *o, int from, int to, bool labels)
+{
+	int k;
+
+	fputs(labels ? "\tlabels=" : "\tvalues=", f);
+	for (k = from; k < to; k++) {
+		if (k > from) fputc('|', f);
+		put_field(f, labels ? (o->labels[k] ? o->labels[k] : "") : o->vals[k]);
+	}
+}
+
+/* A cache line is read in 1024 bytes (codefs_load_file); a list longer than
+ * that goes on in OPTMORE lines, as Diatom sends one */
+#define SAVE_LINE 1000
+
 bool codefs_save_file(const codefs *in, const char *path)
 {
 	FILE *f;
@@ -241,6 +331,23 @@ bool codefs_save_file(const codefs *in, const char *path)
 	if (!f) return false;
 	for (i = 0; i < in->n; i++) {
 		const codef *o = &in->opt[i];
+		size_t head, room;
+		bool lab;
+		int end, at, more = 0;
+
+		for (k = 0; k < o->nvals; k++)
+			if (o->labels[k]) break;
+		lab = k < o->nvals;
+		head = strlen("OPTION\tkey=\tvalue=\tdefault=\tdesc=\tmore=128") + esc_len(o->key) +
+		       esc_len(o->value) + esc_len(o->deflt) + esc_len(o->desc);
+		room = head < SAVE_LINE ? SAVE_LINE - head : 0;
+		end = chunk_end(o, 0, room, lab);
+		for (at = end; at < o->nvals; more++) {
+			int e = chunk_end(o, at, SAVE_LINE - strlen("OPTMORE\tkey=") - esc_len(o->key), lab);
+
+			if (e == at) break;
+			at = e;
+		}
 
 		fputs("OPTION\tkey=", f);
 		put_field(f, o->key);
@@ -248,23 +355,21 @@ bool codefs_save_file(const codefs *in, const char *path)
 		put_field(f, o->value);
 		fputs("\tdefault=", f);
 		put_field(f, o->deflt);
-		fputs("\tvalues=", f);
-		for (k = 0; k < o->nvals; k++) {
-			if (k) fputc('|', f);
-			put_field(f, o->vals[k]);
-		}
+		put_run(f, o, 0, end, false);
 		fputs("\tdesc=", f);
 		put_field(f, o->desc);
-		for (k = 0; k < o->nvals; k++)
-			if (o->labels[k]) break;
-		if (k < o->nvals) {
-			fputs("\tlabels=", f);
-			for (k = 0; k < o->nvals; k++) {
-				if (k) fputc('|', f);
-				put_field(f, o->labels[k] ? o->labels[k] : "");
-			}
-		}
+		if (more) fprintf(f, "\tmore=%d", more);
+		if (lab && end > 0) put_run(f, o, 0, end, true);
 		fputc('\n', f);
+		for (at = end; at < o->nvals; at = end) {
+			end = chunk_end(o, at, SAVE_LINE - strlen("OPTMORE\tkey=") - esc_len(o->key), lab);
+			if (end == at) break;
+			fputs("OPTMORE\tkey=", f);
+			put_field(f, o->key);
+			put_run(f, o, at, end, false);
+			if (lab) put_run(f, o, at, end, true);
+			fputc('\n', f);
+		}
 	}
 	if (ferror(f)) {
 		atomic_abort(f, path);

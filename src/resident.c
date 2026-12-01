@@ -1127,10 +1127,13 @@ bool plat_resident_options(void (*fn)(const char *line, void *ctx), void *ctx,
 {
 	unsigned t0 = SDL_GetTicks();
 	char *l;
-	int want = -1, got = 0;
+	int want = -1, got = 0, more = 0;
 
 	if (!fn || dsock < 0) return false;
 	if (!plat_resident_line("OPTIONS")) return false;
+	/* A list longer than a line comes on in OPTMORE lines right after its
+	 * OPTION line, as many as its more= says (diatom/src/options.c): the
+	 * last option's are waited for too */
 	while ((int)(SDL_GetTicks() - t0) < timeout_ms) {
 		int left = timeout_ms - (int)(SDL_GetTicks() - t0);
 		const char *next = dpeek(left > 0 ? left : 0);
@@ -1147,9 +1150,18 @@ bool plat_resident_options(void (*fn)(const char *line, void *ctx), void *ctx,
 			continue;
 		}
 		if (strncmp(l, "OPTION\t", 7) == 0) {
+			const char *m = strstr(l, "\tmore=");
+
+			more = m ? atoi(m + 6) : 0;
 			fn(l, ctx);
 			got++;
-			if (want >= 0 && got >= want) return got > 0;
+			if (want >= 0 && got >= want && more <= 0) return got > 0;
+			continue;
+		}
+		if (strncmp(l, "OPTMORE\t", 8) == 0) {
+			fn(l, ctx);
+			more--;
+			if (want >= 0 && got >= want && more <= 0) return got > 0;
 			continue;
 		}
 		if (strncmp(l, "DISPLAY\t", 8) == 0) d_note_display(l);

@@ -14,8 +14,9 @@
                                                 languages and handhelds (CI's
                                                 macOS job, one part a runner)
 
-Every screen is shot as each handheld ZyperOS runs on (DEVICES: the Pixel 2,
-the README's, first, then the Brick and the Smart Pro), with its own keys,
+Every screen is shot as each handheld ZyperOS runs on (DEVICES, from
+config/handhelds: the Pixel 2, the README's, first, then the Brick, the
+Smart Pro and the R36S), with its own keys,
 rows and words: the Brick's MENU is the word on its key, wider than the
 Pixel 2's three dots, and it has rows the Pixel 2 has not (Bluetooth) and
 the other way round (Side Lights); the Smart Pro's canvas is 1368 units wide
@@ -65,11 +66,12 @@ _spec = importlib.util.spec_from_file_location("readme_shots", ROOT / "tools" / 
 R = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(R)
 
-# The handhelds every screen is shot as: the README's first, whose every row
-# a shot finds (a missing one is a renamed row), then the rest, which may lack
-# one (the Brick's Strength row, with no GPU shaders); the Smart Pro for its
-# wide canvas
-DEVICES = ["pixel2", "brick", "smartpro"]
+# The handhelds every screen is shot as, config/handhelds' (tools/handhelds.py):
+# the README's first, whose every row a shot finds (a missing one is a renamed
+# row), then the rest, which may lack one (the Brick's Strength row, with no
+# GPU shaders); the Smart Pro for its wide canvas
+from handhelds import ids  # noqa: E402
+DEVICES = ids()
 
 # The string IDs of a text the launcher drew: src/ui.c says the text, not the
 # ID (a label is copied into a row's buffer, or formatted around a name, and
@@ -950,6 +952,22 @@ _COREOPTS_CACHE = (
 EXTRA.setdefault("coreopts-page", ("demo", "NES", ["--screen", "games", "--coreopts-page", "0"]))
 SHOT_FILES["coreopts-page"] = [_COREOPTS_CACHE]
 EXTRA.setdefault("coreopts-page-empty", ("demo", "PS1", ["--screen", "games", "--coreopts-page", "0"]))
+# mGBA's Game Boy palettes (mgba 0.11.0's own OPTION lines under Diatom):
+# its Game Boy Color ones are named for the d-pad and the button held at a
+# Game Boy Color's boot ("GBC Gray \u2190B"), arrows no face here has, drawn
+# as shapes (src/padglyph.h); the row on one, from the library as the page
+# keeps it, the left arrow's and the up arrow's
+_MGBA_PALETTES = (
+    "userdata/coreopt-defs/mgba.txt",
+    "OPTION\tkey=mgba_gb_colors\tvalue=Grayscale\tdefault=Grayscale\t"
+    "values=Grayscale|DMG Green|GB Pocket|GB Light|GBC Brown \u2191|GBC Red \u2191A|GBC Dark Brown \u2191B|GBC Pale Yellow \u2193|GBC Orange \u2193A|GBC Yellow \u2193B|GBC Blue \u2190|GBC Dark Blue \u2190A|GBC Gray \u2190B|GBC Green \u2192|GBC Dark Green \u2192A|GBC Reverse \u2192B|SGB 1-A|SGB 1-B|SGB 1-C|SGB 1-D|SGB 1-E|SGB 1-F|SGB 1-G|SGB 1-H|SGB 2-A|SGB 2-B|SGB 2-C|SGB 2-D|SGB 2-E|SGB 2-F|SGB 2-G|SGB 2-H|SGB 3-A|SGB 3-B|SGB 3-C|SGB 3-D|SGB 3-E|SGB 3-F|SGB 3-G|SGB 3-H|SGB 4-A|SGB 4-B|SGB 4-C|SGB 4-D|SGB 4-E|SGB 4-F|SGB 4-G|SGB 4-H\tdesc=Default Game Boy Palette\n"
+    "OPTION\tkey=mgba_gb_model\tvalue=Autodetect\tdefault=Autodetect\t"
+    "values=Autodetect|Game Boy|Super Game Boy|Game Boy Color|Super Game Boy Color|Game Boy Advance\t"
+    "desc=Game Boy Model (Restart)\n"
+)
+for _name in ("coreopts-page-arrows", "coreopts-page-arrows-up"):
+    EXTRA.setdefault(_name, ("demo", "GB", ["--screen", "games", "--coreopts-page", "0"]))
+    SHOT_FILES[_name] = [_MGBA_PALETTES]
 
 # The in-game menu's Controls tab (src/ctltab.c), beside the handheld: its
 # end (Reset Buttons, Hotkeys), a button's choices, the system over a game
@@ -1027,6 +1045,9 @@ SHOT_LIB = {"gamemenu-rumble-own-list": {"rumble.N64.Mario Kart 64 (USA).z64": "
             # Both, and what each does; and Y given cross as well, the two
             # rows each with the other's glyph (issue #305)
             "gamemenu-controls-shared": {_MGS: "1;y:b"}}
+# mGBA's palette row on a Game Boy Color palette, as the page keeps a pick
+for _name, _pick in (("coreopts-page-arrows", "GBC Gray \u2190B"), ("coreopts-page-arrows-up", "GBC Red \u2191A")):
+    SHOT_LIB[_name] = {"coreopt.GB.mgba_gb_colors": _pick}
 
 
 # MENU > Display > Home Systems (src/homesys.h, DESIGN.md 11.48): its row with

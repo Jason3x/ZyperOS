@@ -11,6 +11,8 @@ brick-front.png, r36s-front.png), the product on a transparent
 ground in the site poster's studio light, and its .json, where its screen is
 in that picture, in pixels. Both at the same pixels a millimetre, so the two
 stand side by side true to size. video/scripts/prepare-assets.sh runs it.
+The handheld is the one of site/devices.json the scene holds, and its picture's
+shape is its model.video_tall there.
 """
 import json
 import sys
@@ -25,12 +27,18 @@ width = int(argv[1]) if len(argv) > 1 else 2000
 out.mkdir(parents=True, exist_ok=True)
 
 scene = bpy.context.scene
-# Which handheld the scene holds: its name, the picture's height to its width,
-# and the camera's frame, 109 mm over the Pixel 2's height (22 px a mm at 2000)
-DEVICES = {'GKD Pixel 2': ('pixel2-front', 1.2, 109), 'TrimUI Brick': ('brick-front', 1.45, 109 * 1.45 / 1.2),
-           'R36S': ('r36s-front', 1.4, 109 * 1.4 / 1.2)}
-name = next(n for n in DEVICES if n in bpy.data.objects)
-stem, tall, frame = DEVICES[name]
+# Which handheld the scene holds: the one in site/devices.json whose name its
+# model's script gave the scene's root, with the picture's height to its width
+# there (model.video_tall). The camera's frame is 109 mm over the Pixel 2's
+# 1.2 (22 px a mm at 2000), the same pixels a millimetre for every handheld.
+SITE = json.loads((Path(__file__).resolve().parents[2] / 'site/devices.json').read_text())['devices']
+device = next((d for d in SITE if d['name'] in bpy.data.objects), None)
+if device is None:
+    sys.exit('render-device: no handheld of site/devices.json in this scene')
+if 'video_tall' not in device['model']:
+    sys.exit(f"render-device: {device['id']} has no model.video_tall in site/devices.json")
+name, stem, tall = device['name'], device['id'] + '-front', device['model']['video_tall']
+frame = 109 * tall / 1.2
 root = bpy.data.objects[name]
 root.rotation_euler = (0, 0, 0)          # straight on, still
 camera = scene.camera

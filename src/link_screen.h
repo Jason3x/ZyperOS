@@ -31,10 +31,14 @@ extern link_shot g_shot_link_kind;
 /* --link KIND's name to its kind; false for none */
 bool link_shot_parse(const char *kind);
 
-/* The page, from the in-game menu's Link Cable row over the paused game
- * `bg`: true when it closed because the link was made, and the game goes on
- * (the menu closes with it) */
-bool link_page(app *a, SDL_Texture *bg);
+/* How the page closed: B (or MENU, or power), back to what opened it; the
+ * link made, and the game goes on (the menu closes with it); or X, Quit from
+ * the page as from the in-game menu's rows (DESIGN.md 11.28), and the caller
+ * quits the game as the menu's Quit row does */
+typedef enum { LINK_PAGE_BACK, LINK_PAGE_LINKED, LINK_PAGE_QUIT } link_page_end;
+
+/* The page, from the in-game menu's Link Cable row over the paused game `bg` */
+link_page_end link_page(app *a, SDL_Texture *bg);
 
 /* What the row says: the state, and whether the link can start: a Wi-Fi
  * adapter in, or another device on the USB-C cable (the row is quiet with
