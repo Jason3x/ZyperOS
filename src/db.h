@@ -135,6 +135,15 @@ typedef struct { db_title_row *rows; int n; } db_titles;
 bool db_titles_load(db *d, const char *folder, db_titles *out);
 /* The stored title of `file`, or NULL */
 const char *db_titles_find(const db_titles *t, const char *file);
+/* A folder's rows whose title is still the one gamelist.xml gave them
+ * (es_import, src/esmedia.h): nothing since wrote over it, a scrape, Rename
+ * or a download of names. Those follow gamelist.xml when it changes. As
+ * db_titles_load. */
+bool db_es_titles_load(db *d, const char *folder, db_titles *out);
+/* The row's title marked as gamelist.xml's, where the row's title is
+ * `title` (title_text'd as stored): after es_import's db_game_set or
+ * db_game_title_fill. False when the row has another title or none. */
+bool db_game_es_set(db *d, const char *folder, const char *file, const char *title);
 void db_titles_free(db_titles *t);
 
 /* The player's own name for a game whose file keeps its name (Rename on an

@@ -131,6 +131,7 @@ static const char GAMES_SCHEMA[] =
 	"  scraped INTEGER,"
 	"  title TEXT NOT NULL DEFAULT '',"
 	"  renamed INTEGER,"
+	"  es TEXT,"
 	"  PRIMARY KEY(folder, file)"
 	");";
 
@@ -174,11 +175,17 @@ static bool run(db *d, const char *sql)
  * renamed (db.h, db_game_title_fill): 1 on a row Rename moved (db_game_move),
  * 0 on one written since it came (db_game_set), and NULL on a row from before
  * it, which nothing on the card can tell either way: an import and a Rename
- * left the same row. */
+ * left the same row.
+ *
+ * es (db.h, db_es_titles_load): the title gamelist.xml gave the row when
+ * es_import wrote it, NULL on every other row. db_game_set's INSERT OR
+ * REPLACE leaves it NULL (a scrape's row is the scrape's), and Rename
+ * empties it with the title. NULL on a row from before it too: an import's
+ * and a scrape's rows were the same, so those keep their title as before. */
 static bool games_schema(db *d)
 {
 	sqlite3_stmt *st = NULL;
-	bool has_title = false, has_renamed = false;
+	bool has_title = false, has_renamed = false, has_es = false;
 	int rc;
 
 	if (!run(d, GAMES_SCHEMA) || !run(d, SS_MISS_SCHEMA) || !run(d, USER_TITLES_SCHEMA)) return false;
@@ -188,11 +195,13 @@ static bool games_schema(db *d)
 		const char *name = (const char *)sqlite3_column_text(st, 1);
 		if (name && !strcmp(name, "title")) has_title = true;
 		if (name && !strcmp(name, "renamed")) has_renamed = true;
+		if (name && !strcmp(name, "es")) has_es = true;
 	}
 	sqlite3_finalize(st);
 	return rc == SQLITE_DONE &&
 	       (has_title || run(d, "ALTER TABLE games ADD COLUMN title TEXT NOT NULL DEFAULT '';")) &&
-	       (has_renamed || run(d, "ALTER TABLE games ADD COLUMN renamed INTEGER;"));
+	       (has_renamed || run(d, "ALTER TABLE games ADD COLUMN renamed INTEGER;")) &&
+	       (has_es || run(d, "ALTER TABLE games ADD COLUMN es TEXT;"));
 }
 
 /* A database SQLite cannot read where it starts - not a database at all, or
@@ -588,6 +597,32 @@ bool db_titles_load(db *d, const char *folder, db_titles *out)
 	return titles_load(d, "SELECT file, title FROM games WHERE folder=? AND title<>'';", folder, out);
 }
 
+bool db_es_titles_load(db *d, const char *folder, db_titles *out)
+{
+	/* Still gamelist.xml's: nothing wrote another title over it */
+	return titles_load(d, "SELECT file, title FROM games WHERE folder=? AND title<>'' AND es=title;",
+	                   folder, out);
+}
+
+bool db_game_es_set(db *d, const char *folder, const char *file, const char *title)
+{
+	sqlite3_stmt *st = NULL;
+	char t[GAME_TITLE_MAX];
+	bool ok;
+
+	if (!d || !folder || !file) return false;
+	title_text(title, t, sizeof t);
+	if (!t[0] || sqlite3_prepare_v2(d->h, "UPDATE games SET es=?1 WHERE folder=?2 AND file=?3 AND title=?1;",
+	                                -1, &st, NULL) != SQLITE_OK)
+		return false;
+	sqlite3_bind_text(st, 1, t, -1, SQLITE_TRANSIENT);
+	sqlite3_bind_text(st, 2, folder, -1, SQLITE_TRANSIENT);
+	sqlite3_bind_text(st, 3, file, -1, SQLITE_TRANSIENT);
+	ok = sqlite3_step(st) == SQLITE_DONE && sqlite3_changes(d->h) > 0;
+	sqlite3_finalize(st);
+	return ok;
+}
+
 /* --- the player's own names (db.h, db_user_title) ------------------------ */
 
 bool db_user_titles_load(db *d, const char *folder, db_titles *out)
@@ -815,7 +850,7 @@ bool db_game_move(db *d, const char *folder, const char *from, const char *to)
 	bool ok;
 
 	if (!d || !folder || !from || !to ||
-	    sqlite3_prepare_v2(d->h, "UPDATE OR REPLACE games SET file=?, title='', renamed=1 WHERE folder=? AND file=?;",
+	    sqlite3_prepare_v2(d->h, "UPDATE OR REPLACE games SET file=?, title='', renamed=1, es=NULL WHERE folder=? AND file=?;",
 	                       -1, &st, NULL) != SQLITE_OK)
 		return false;
 	sqlite3_bind_text(st, 1, to, -1, SQLITE_TRANSIENT);

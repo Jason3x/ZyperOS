@@ -363,6 +363,52 @@ int main(void)
 		lib_free(&l);
 	}
 
+	/* The list edited with the card in a computer (Snowero, 2026-12-01): a
+	 * row whose title is still the list's follows it, a scrape's or a
+	 * renamed one does not, and an unchanged list writes nothing */
+	printf("a list that changed:\n");
+	{
+		static const char before[] =
+			"<gameList>\n"
+			"<game><path>./Dragoon.nds</path><name>Legend of the Dragoon, The</name><desc>Old words</desc></game>\n"
+			"<game><path>./Scraped.nds</path><name>Gamelist Name</name></game>\n"
+			"<game><path>./Moved.nds</path><name>Moved Name</name></game>\n"
+			"</gameList>\n";
+		static const char after[] =
+			"<gameList>\n"
+			"<game><path>./Dragoon.nds</path><name>The Legend of the Dragoon</name><desc>New words</desc></game>\n"
+			"<game><path>./Scraped.nds</path><name>Gamelist Name 2</name></game>\n"
+			"<game><path>./Moved.nds</path><name>Moved Name 2</name></game>\n"
+			"</gameList>\n";
+		game_list l = { 0 };
+		game_meta have = { 0 };
+		char t[256];
+
+		put("Roms/chg/Dragoon.nds", "rom");
+		put("Roms/chg/Scraped.nds", "rom");
+		put("Roms/chg/Moved.nds", "rom");
+		put("Roms/chg/gamelist.xml", before);
+		CHECK(lib_scan_listing(roms, "chg", "nds", &l) && l.count == 3);
+		CHECK(es_import(roms, "chg", &l, NULL, NULL, NULL) == 3);
+		snprintf(have.title, sizeof have.title, "%s", "Scraped Title");
+		CHECK(db_game_set(db_lib(), "chg", "Scraped.nds", &have));            /* a scrape */
+		CHECK(db_game_move(db_lib(), "chg", "Moved.nds", "Moved2.nds"));      /* a Rename, */
+		CHECK(db_game_move(db_lib(), "chg", "Moved2.nds", "Moved.nds"));      /* and back */
+		es_forget_folder("chg");
+		CHECK(es_import(roms, "chg", &l, NULL, NULL, NULL) == 0);             /* unchanged */
+		put("Roms/chg/gamelist.xml", after);
+		es_forget_folder("chg");                                            /* a new start */
+		CHECK(es_import(roms, "chg", &l, NULL, NULL, NULL) == 1);
+		CHECK(db_game_title(db_lib(), "chg", "Dragoon.nds", t, sizeof t) &&
+		      !strcmp(t, "The Legend of the Dragoon"));
+		CHECK(db_game_get(db_lib(), "chg", "Dragoon.nds", &have) && !strcmp(have.synopsis, "New words"));
+		CHECK(db_game_title(db_lib(), "chg", "Scraped.nds", t, sizeof t) && !strcmp(t, "Scraped Title"));
+		CHECK(!db_game_title(db_lib(), "chg", "Moved.nds", t, sizeof t));    /* renamed: stays empty */
+		es_forget_folder("chg");
+		CHECK(es_import(roms, "chg", &l, NULL, NULL, NULL) == 0);             /* once */
+		lib_free(&l);
+	}
+
 	printf("rename's half:\n");
 	{
 		char rel[16][ES_PATH], to[16][ES_PATH], *before, *after;
