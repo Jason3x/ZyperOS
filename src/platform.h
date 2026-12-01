@@ -358,6 +358,10 @@ void plat_resident_on_progress(void (*fn)(int id, const char *text, int value,
  * NULL to stop. */
 void plat_resident_on_loading(void (*fn)(const char *path, int w, int h, unsigned seq,
                                          const char *stage));
+/* Inside that `fn`: the load it draws for has ended (its RUNNING, an ERROR
+ * or an EXIT has come and waits to be read), and what it draws will not be
+ * shown: it stops at once */
+bool plat_resident_load_over(void);
 
 /* Called from inside plat_resident_wait roughly ten times a second, which is
  * the rate its socket poll already runs at. For work the launcher wants to do
@@ -397,6 +401,11 @@ bool plat_resident_audio(char *out, size_t cap);
 /* Forget that report: a SETAUDIO has just gone, and until Diatom answers it -
  * its audio_set always does - what it said last describes the moment before. */
 void plat_resident_audio_asked(void);
+/* Outside a game, where nothing else reads what Diatom says: the lines
+ * waiting, read without waiting for more, its answer to a SETAUDIO noted for
+ * plat_resident_audio, and the rest dropped, as RUN drops them anyway; an
+ * EXIT is left for the wait loop. False when no Diatom is connected. */
+bool plat_resident_audio_poll(void);
 /* The volume Diatom last reported while a game runs - an index on its own
  * ladder, with the ladder's length in *count - or -1 when it has said nothing
  * since the game started. It is applied to this side only when the game ends
@@ -416,6 +425,11 @@ const char *plat_resident_last_preview(void);
  * retro_load_game and setting one afterwards does nothing until next launch. */
 int         plat_coreopt_count(const char *tag);
 const char *plat_coreopt(const char *tag, int i);
+/* The value `tag`'s games get for `option` with no row of the player's:
+ * this handheld's default, every device's, or the Nintendo DS's language
+ * (the shelf's Game Language), whichever plat_coreopt would send; NULL when
+ * ZyperOS gives none and the core's own default stands. */
+const char *plat_coreopt_default(const char *tag, const char *option);
 /* After the Core Settings page (or --set) writes a coreopt. row: drop the
  * in-memory merge so the next plat_coreopt_* rebuilds from the library. */
 void        plat_coreopts_invalidate(void);
@@ -483,7 +497,9 @@ bool plat_resident_sync_screens(int timeout_ms);
  * can send EXIT, and this would eat it. */
 bool plat_resident_sync_line(const char *prefix, char *out, size_t n, int timeout_ms);
 /* Ask the resident core for its option table (Diatom's OPTIONS): each
- * OPTION line is passed to `fn` until count is met or the time runs out.
+ * OPTION line, and each OPTMORE line carrying on a long one's values, is
+ * passed to `fn` until count is met, the last option's OPTMORE lines (its
+ * more=) included, or the time runs out.
  * Only while paused, as sync_line. False when Diatom is not there or
  * answers with count=0. */
 bool plat_resident_options(void (*fn)(const char *line, void *ctx), void *ctx,

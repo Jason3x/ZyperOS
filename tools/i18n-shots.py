@@ -726,7 +726,7 @@ CONFIRM_QUESTIONS = (
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
-    "link-gambatte")
+    "link-gambatte", "update-test")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
 # System Update (DESIGN.md 11.17, 2026-11-11): What's New scrolled to its
@@ -945,6 +945,22 @@ _COREOPTS_CACHE = (
 EXTRA.setdefault("coreopts-page", ("demo", "NES", ["--screen", "games", "--coreopts-page", "0"]))
 SHOT_FILES["coreopts-page"] = [_COREOPTS_CACHE]
 EXTRA.setdefault("coreopts-page-empty", ("demo", "PS1", ["--screen", "games", "--coreopts-page", "0"]))
+# mGBA's Game Boy palettes (mgba 0.11.0's own OPTION lines under Diatom):
+# its Game Boy Color ones are named for the d-pad and the button held at a
+# Game Boy Color's boot ("GBC Gray \u2190B"), arrows no face here has, drawn
+# as shapes (src/padglyph.h); the row on one, from the library as the page
+# keeps it, the left arrow's and the up arrow's
+_MGBA_PALETTES = (
+    "userdata/coreopt-defs/mgba.txt",
+    "OPTION\tkey=mgba_gb_colors\tvalue=Grayscale\tdefault=Grayscale\t"
+    "values=Grayscale|DMG Green|GB Pocket|GB Light|GBC Brown \u2191|GBC Red \u2191A|GBC Dark Brown \u2191B|GBC Pale Yellow \u2193|GBC Orange \u2193A|GBC Yellow \u2193B|GBC Blue \u2190|GBC Dark Blue \u2190A|GBC Gray \u2190B|GBC Green \u2192|GBC Dark Green \u2192A|GBC Reverse \u2192B|SGB 1-A|SGB 1-B|SGB 1-C|SGB 1-D|SGB 1-E|SGB 1-F|SGB 1-G|SGB 1-H|SGB 2-A|SGB 2-B|SGB 2-C|SGB 2-D|SGB 2-E|SGB 2-F|SGB 2-G|SGB 2-H|SGB 3-A|SGB 3-B|SGB 3-C|SGB 3-D|SGB 3-E|SGB 3-F|SGB 3-G|SGB 3-H|SGB 4-A|SGB 4-B|SGB 4-C|SGB 4-D|SGB 4-E|SGB 4-F|SGB 4-G|SGB 4-H\tdesc=Default Game Boy Palette\n"
+    "OPTION\tkey=mgba_gb_model\tvalue=Autodetect\tdefault=Autodetect\t"
+    "values=Autodetect|Game Boy|Super Game Boy|Game Boy Color|Super Game Boy Color|Game Boy Advance\t"
+    "desc=Game Boy Model (Restart)\n"
+)
+for _name in ("coreopts-page-arrows", "coreopts-page-arrows-up"):
+    EXTRA.setdefault(_name, ("demo", "GB", ["--screen", "games", "--coreopts-page", "0"]))
+    SHOT_FILES[_name] = [_MGBA_PALETTES]
 
 # The in-game menu's Controls tab (src/ctltab.c), beside the handheld: its
 # end (Reset Buttons, Hotkeys), a button's choices, the system over a game
@@ -1022,6 +1038,9 @@ SHOT_LIB = {"gamemenu-rumble-own-list": {"rumble.N64.Mario Kart 64 (USA).z64": "
             # Both, and what each does; and Y given cross as well, the two
             # rows each with the other's glyph (issue #305)
             "gamemenu-controls-shared": {_MGS: "1;y:b"}}
+# mGBA's palette row on a Game Boy Color palette, as the page keeps a pick
+for _name, _pick in (("coreopts-page-arrows", "GBC Gray \u2190B"), ("coreopts-page-arrows-up", "GBC Red \u2191A")):
+    SHOT_LIB[_name] = {"coreopt.GB.mgba_gb_colors": _pick}
 
 
 # MENU > Display > Home Systems (src/homesys.h, DESIGN.md 11.48): its row with
@@ -1775,8 +1794,36 @@ UPDATE_STATES = {
     "update-space-old": ("state space\nversion 0.2.0\ndownload 14200000\ntime {now}\n", True),
     "update-available-offline": ("state available\nversion 0.1.1\ndownload 83000000\nkind system\ntime {now}\n", False),
     "update-ready": ("state ready\nversion 0.1.1\nkind system\ntime {now}\n", True),
+    # The update channel (docs/updates.md, "Channels"): a test build on
+    # Stable waits for a newer stable release, said where the bar goes
+    # (UPDATE_VERSION's installed version); and the Test channel, said there
+    "update-stable-waits": ("state uptodate\nversion 1.1.0\ntime {now}\n", True),
+    "update-test-channel": ("state available\nversion 1.1.1-rc.8\ndownload 14200000\nchannel test\n"
+                            "time {now}\n", True),
 }
 EXTRA.update({name: ("demo", "PS1", ["--update"]) for name in UPDATE_STATES})
+# The installed version a state's shot stands on (the card's ZyperOS/VERSION),
+# 0.1.0 for every other shot
+UPDATE_VERSION = {"update-stable-waits": "1.1.1-rc.7"}
+SHOT_SETTINGS["update-test-channel"] = {"update_channel": "test"}
+# MENU > Update Channel on Test (the System tab, on its row) and About
+# ZyperOS's row that says it
+EXTRA.setdefault("menu-update-channel-test", ("demo", "PS1", ["--menu-tab", "4", "--menu", "Update Channel"]))
+# ...and on Stable, the default, so its value is drawn too
+EXTRA.setdefault("menu-update-channel", ("demo", "PS1", ["--menu-tab", "4", "--menu", "Update Channel"]))
+SHOT_SETTINGS["menu-update-channel-test"] = {"update_channel": "test"}
+EXTRA.setdefault("about-0-test-channel", ("demo", "PS1", ["--about", "0"]))
+SHOT_SETTINGS["about-0-test-channel"] = {"update_channel": "test"}
+# The shots whose card has the update program (a stand-in that does
+# nothing), which MENU's System Update and Update Channel rows and About's
+# need (src/main.c, up_have)
+UPDATE_PROGRAM = {"menu-update-channel-test", "menu-update-channel", "about-0-test-channel"}
+# ...and up to date there, so System Update's row says the installed version
+# (with an update found, its value "0.1.1 disponible" cuts the row's label
+# on the Brick and the Smart Pro in Spanish, Portuguese, French, Japanese and
+# Italian: that row's own fit, not the channel's)
+UPDATE_STATUS_FOR = {"menu-update-channel-test": "state uptodate\nversion 0.1.0\ntime {now}\n",
+                     "menu-update-channel": "state uptodate\nversion 0.1.0\ntime {now}\n"}
 
 # About's Details with a battery (src/about.c): the full charge never measured
 # (charge_full_learned 0, as the Pixel 2's kernel says until its first
@@ -2111,6 +2158,15 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             # A state of the update page: its status, with or without a network
             up = card / "userdata/update"
             source = up / "source"
+            version = card / "ZyperOS/VERSION"
+            if version.exists():
+                version.write_text(UPDATE_VERSION.get(name, "0.1.0") + "\n")
+            program = card / "ZyperOS/zyperos-update"
+            if name in UPDATE_PROGRAM:
+                program.write_text("#!/bin/sh\nexit 0\n")
+                program.chmod(0o755)
+            elif program.exists():
+                program.unlink()
             if name in UPDATE_STATES:
                 text, net = UPDATE_STATES[name]
                 (up / "status").write_text(text.format(now=int(time.time())))
@@ -2120,7 +2176,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                     source.unlink()
             elif up.is_dir():
                 # Back to the demonstration card's own, for the shots after
-                (up / "status").write_text(R.UPDATE_STATUS)
+                (up / "status").write_text(UPDATE_STATUS_FOR.get(name, R.UPDATE_STATUS).format(now=int(time.time())))
                 source.write_text("file:///nonexistent\n")
             target = out / (name + ".png")
             # The tutorial and the battery's screens draw no status corner
