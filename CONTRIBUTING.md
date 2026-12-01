@@ -41,3 +41,12 @@ with nothing to fix, write "Not a fix" under Root cause.
 Run the checks that cover what you change (`make check-<name>`; the Makefile
 lists them), and say in the pull request what you checked on a real handheld
 and what you did not.
+
+## Adding a device
+
+A new handheld follows [docs/porting.md](docs/porting.md): the steps in the
+order a port is done, which handheld to copy for each part, the files and
+checks of each step, and what makes a port mergeable. Open a "New device"
+issue first, with its chip, its boards and its stock firmware, and say what
+already works on a real unit. Every hardware fact in a port says where it
+comes from, and its device code stays in its own files.

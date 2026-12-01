@@ -695,6 +695,8 @@ device). A new handheld's platform file links with the required ones alone;
 `make check-platform-hooks` holds the marks, the defaults and each platform
 file.
 
+A new handheld, from its board to its release, is [porting.md](porting.md).
+
 `desktop` answers as the host always has, so every shot taken before
 profiles is taken the same. `make check-devices` holds each profile whole and
 no device guessed in `src/` (`tools/devices-lint.py`); `make
