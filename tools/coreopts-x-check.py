@@ -70,7 +70,22 @@ def desk_module():
 def wait_log(path, text, timeout=15):
     end = time.time() + timeout
     while time.time() < end:
- def gb_rom():
+        if path.exists() and text in path.read_text(errors='replace'):
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def wait_state(sock, ok, timeout=10):
+    end = time.time() + timeout
+    st = ask(sock, 'state')
+    while not ok(st) and time.time() < end:
+        time.sleep(0.05)
+        st = ask(sock, 'state')
+    return st
+
+
+def gb_rom():
     spec = importlib.util.spec_from_file_location('gblink_rom', ROOT / 'tools/gblink-rom.py')
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -128,7 +143,16 @@ def page_x(sock, ctl, llog_path, dlog_path, device, game, core, row, quit_line):
     ask(sock, 'tap a')
     wait_state(sock, lambda s: s.get('screen') == row)
     ask(sock, 'tap x')
-    check(wait_log(llog_path, quit_line, 5), f'{device}: X on the {row} page is Quit')
+    quit = wait_log(llog_path, quit_line, 5)
+    check(quit, f'{device}: X on the {row} page is Quit')
+    if not quit:
+        # The page still open: B to the menu, and X on its rows quits, so
+        # the next page starts from the shelf as it would have
+        ask(sock, 'tap b')
+        wait_state(sock, lambda s: s.get('screen') != row)
+        ask(sock, 'tap x')
+        wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
+        return
     st = wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
     check(st.get('screen') in ('games', 'systems'),
           f'{device}: after X on {row} the game ends and the shelf is back (screen "{st.get("screen")}")')
@@ -208,21 +232,6 @@ def run(desk, tmp, device):
             if f.exists():
                 f.unlink()
         shutil.rmtree(ctl, ignore_errors=True)
-
-
-TimeoutExpired:
-                p.kill()
-        if dp.poll() is None:
-            dp.terminate()
-            try:
-                dp.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                dp.kill()
-        llog.close()
-        dlog.close()
-        for f in (sock, dsock):
-            if f.exists():
-                f.unlink()
 
 
 def main():
