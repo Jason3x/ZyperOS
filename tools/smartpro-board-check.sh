@@ -18,18 +18,22 @@ trap 'rm -rf "$T"' EXIT
 # Lines that are not comments or blank
 lines() { grep -v '^[[:space:]]*#' "$1" | grep -v '^[[:space:]]*$'; }
 
-# 1. Buildroot: the Brick's, with its own device, name and post-script argument
+# 1. Buildroot: the Brick's, with its own device, name, post-script argument
+# and boot pictures (its panel's 1280x720)
 lines $B/configs/brick_defconfig |
 	sed -e 's/^BR2_TARGET_GENERIC_HOSTNAME="brick"$/BR2_TARGET_GENERIC_HOSTNAME="smartpro"/' \
 	    -e 's/^BR2_TARGET_GENERIC_ISSUE="brick"$/BR2_TARGET_GENERIC_ISSUE="smartpro"/' \
 	    -e 's/^BR2_PLASTRON_DEVICE="brick"$/BR2_PLASTRON_DEVICE="smartpro"/' \
+	    -e 's#^BR2_PACKAGE_SPLASH_FRAMES="frames-brick.bin"$#BR2_PACKAGE_SPLASH_FRAMES="smartpro/frames.bin"#' \
+	    -e 's/^BR2_PACKAGE_SPLASH_FRAMES_LIGHT="frames-brick-light.bin"$/BR2_PACKAGE_SPLASH_FRAMES_LIGHT=""/' \
+	    -e 's/^BR2_PACKAGE_SPLASH_SLOW="brick"$/BR2_PACKAGE_SPLASH_PICTURES="smartpro"\nBR2_PACKAGE_SPLASH_SLOW="smartpro"/' \
 	    -e 's#^\(BR2_ROOTFS_POST_BUILD_SCRIPT=.*/board/brick/post-build.sh"\)$#\1\nBR2_ROOTFS_POST_SCRIPT_ARGS="smartpro"#' \
 	> "$T/want"
 lines $B/configs/smartpro_defconfig > "$T/have"
 if cmp -s "$T/want" "$T/have"; then
-	ok "smartpro_defconfig is brick_defconfig with its own device, name and post-script argument"
+	ok "smartpro_defconfig is brick_defconfig with its own device, name, post-script argument and boot pictures"
 else
-	bad "smartpro_defconfig is not brick_defconfig with its four lines:"; diff "$T/want" "$T/have" | sed 's/^/       /'
+	bad "smartpro_defconfig is not brick_defconfig with its own lines:"; diff "$T/want" "$T/have" | sed 's/^/       /'
 fi
 
 # 2. The card: the Brick's layout, its own boot label and device tree
