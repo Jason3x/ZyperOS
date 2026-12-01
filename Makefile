@@ -125,7 +125,7 @@ check-blog:
 	@python3 mk/blog.py --check
 
 # zyperos.com with any number of handhelds (site/devices.json): the site built
-# with made-up ones added (three, then five in all), each at a computer's and
+# with made-up ones added (one, then three more), each at a computer's and
 # a phone's width in headless Chrome, with no error, no sideways scroll and
 # every pick followed. Needs Google Chrome; --shots DIR keeps the heroes.
 check-site-devices:
@@ -2042,7 +2042,8 @@ design:
 	python3 tools/designdef.py
 
 # The interface sounds' rule (src/uisound.c): which press plays what, where
-# they may be heard - never on a Bluetooth headset - the setting's four
+# they may be heard - a Bluetooth headset only while the launcher holds it -
+# the setting's four
 # positions, the WAVs the launcher reads, and the mix. Plain C, no SDL.
 check-uisound: build-native/uisound-check
 	@./build-native/uisound-check
@@ -2052,6 +2053,19 @@ build-native/uisound-check: tools/uisound-check.c src/uisound.c src/uisound.h \
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/uisound-check.c src/uisound.c src/audioout.c $(I18N_SRC)
+
+# The launcher's own mix (src/pcmmix.c), what a Bluetooth headset hears of
+# the interface sounds and the menu music together while the launcher holds
+# it: a ring per player that wraps and never gives more than it holds, the
+# sum held to 16 bits, and the ramp to silence and back that a mute and a
+# hand-over make, with no step larger than its own. Plain C, no SDL or ALSA.
+check-pcmmix: build-native/pcmmix-check
+	@./build-native/pcmmix-check
+
+build-native/pcmmix-check: tools/pcmmix-check.c src/pcmmix.c src/pcmmix.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/pcmmix-check.c src/pcmmix.c
 
 # Menu music's rules (src/bgm.h): the tracks, from Menu Music and its folders
 # and ZyperOS's own, the settings, the shuffle, the history L2 goes
@@ -2515,9 +2529,10 @@ check-clock: build-native/clock-check
 # stubbed, against a made-up Diatom on a socket of its own
 # (tools/resident-check.c): SETPLAYER2's answer read while paused, the
 # picture on the way noted, a game's EXIT before it left for the wait
-# loop rather than eaten, and a running game's volume boost said to MP4 at
-# each LEVEL line, none from before its SETLEVEL. SDL for SDL_GetTicks
-# alone; skipped without it.
+# loop rather than eaten, a running game's volume boost said to MP4 at
+# each LEVEL line, none from before its SETLEVEL, and a load's ERROR after
+# its LOADING stopping the loading picture's drawing as a RUNNING does. SDL
+# for SDL_GetTicks alone; skipped without it.
 check-resident:
 	@if command -v sdl2-config > /dev/null 2>&1; then \
 		$(MAKE) --no-print-directory build-native/resident-check && ./build-native/resident-check; \
