@@ -1,5 +1,5 @@
 {
-  "about": "The handhelds zyperos.com shows, first the default. mk/site_devices.py builds the page's device parts from this list: the hero's handheld and its row of picks, the facts, the tour's and galleries' screenshots, the marks on what a handheld doesn't have yet, the install step and its FAQ. Adding a handheld is one entry here and its files: its model (tools/build-<id>-model.py writes the .glb, the poster and its thumbnail) and its captures in res/readme/<captures>/, by the first handheld's names (tools/readme-shots.py with DEVICE set to its id). Keys: test, true for a handheld no release carries yet (its name stays out of the page's title and its install step's list, and its pick says In testing); missing names what the page offers that it doesn't have yet (the data-needs marks in site/index.html; null for the plain mark, or the mark's own words); lines replaces a data-line element's words for it; swap uses another capture in a screen's place; alts gives a capture its own description. model.music is the music section's picture, its poster's pose with its Now Playing on the screen. model.studio sets the 3D model's light on the page (site/pixel2.js): env, its studio reflections; tone, on its colours; softbox, the light its face mirrors; coat, its clear coat; tuned until its face is its colour's hex.",
+  "about": "The handhelds zyperos.com shows, first the default. mk/site_devices.py builds the page's device parts from this list: the hero's handheld and its row of picks, the facts, the tour's and galleries' screenshots, the marks on what a handheld doesn't have yet, the install step and its FAQ. Adding a handheld is one entry here and its files: its model (tools/build-<id>-model.py writes the .glb, the poster and its thumbnail) and its captures in res/readme/<captures>/, by the first handheld's names (tools/readme-shots.py with DEVICE set to its id). Keys: test, true for a handheld no release carries yet (its name stays out of the page's title and its install step's list, and its pick says In testing); missing names what the page offers that it doesn't have yet (the data-needs marks in site/index.html; null for the plain mark, or the mark's own words); lines replaces a data-line element's words for it; swap uses another capture in a screen's place; alts gives a capture its own description. model.video_tall is the videos' picture of it (video/device/render-device.py), its height to its width, framed at the Pixel 2's pixels a millimetre; none for a handheld not in a video yet. model.music is the music section's picture, its poster's pose with its Now Playing on the screen. model.studio sets the 3D model's light on the page (site/pixel2.js): env, its studio reflections; tone, on its colours; softbox, the light its face mirrors; coat, its clear coat; tuned until its face is its colour's hex.",
   "devices": [
     {
       "id": "pixel2",
@@ -14,6 +14,7 @@
         "music": "models/pixel2-music.png",
         "poster_px": [800, 960],
         "frame_mm": 109,
+        "video_tall": 1.2,
         "label": "Green GKD Pixel 2",
         "studio": { "env": 0.5, "tone": 0.47, "softbox": 0.3 }
       },
@@ -43,6 +44,7 @@
         "music": "models/brick-music.png",
         "poster_px": [800, 1100],
         "frame_mm": 124.9,
+        "video_tall": 1.45,
         "label": "Purple TrimUI Brick",
         "studio": { "env": 0.4, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
       },
@@ -170,6 +172,7 @@
         "music": "models/r36s-music.png",
         "poster_px": [880, 1200],
         "frame_mm": 136.25,
+        "video_tall": 1.4,
         "label": "White R36S",
         "studio": { "env": 0.4, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
       },
