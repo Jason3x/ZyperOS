@@ -38,6 +38,17 @@ grep -q '^#define RK_JACK[[:space:]]*0' src/device/r36s.c &&
 	bad "src/device/r36s.c still turns the jack off (RK_JACK 0)" ||
 	ok "the launcher reads the R36S's jack (no RK_JACK 0)"
 
+# 2b. And Diatom in a game, the same way (its port/pixel2.c's RK_JACK, 1
+# unless a port says 0, on the codec's SW_HEADPHONE_INSERT): a game moves to
+# the jack's volume window with headphones in, as the home does
+grep -q '^#define RK_JACK[[:space:]]*0' diatom/port/r36s.c &&
+	bad "diatom/port/r36s.c still turns the jack off (RK_JACK 0): a game keeps the speaker's window with headphones in" ||
+	ok "Diatom's R36S port reads the jack (no RK_JACK 0)"
+awk '/^#ifndef RK_JACK/ { getline; print; exit }' diatom/port/pixel2.c | grep -q '^#define RK_JACK[[:space:]]*1' &&
+	grep -q 'RK_JACK && g_jack_fd < 0 && BIT_IS_SET(sw, SW_HEADPHONE_INSERT)' diatom/port/pixel2.c &&
+	ok "Diatom's RK3326 port reads SW_HEADPHONE_INSERT unless a port says RK_JACK 0" ||
+	bad "diatom/port/pixel2.c does not default RK_JACK to 1 or does not read SW_HEADPHONE_INSERT by it"
+
 # 3. The output held at HP, where the speaker and the headphones both play,
 # as the stock firmware holds SPK_HP: the jack does not move it
 grep -qx 'OUTPUT=HP' $B/rootfs-overlay/etc/default/jackswitch &&
@@ -62,15 +73,26 @@ code "$R" | grep -q '&gpio2 RK_PB5\|<2 RK_PB5' && bad "ROCKNIX's tree already us
 [ "$(code "$Z" | grep -c '&gpio2 RK_PB5')" = 1 ] || bad "ZyperOS's tree names gpio2 PB5 more than once"
 
 # 5. plastron's gauge drives it: built for the R36S, and its board's file
-# names that LED, the R36S's own setting, and the battery's "Charging" as the
-# cable (its DC port is watched by a GPIO mainline's charger does not read)
+# names that LED, the R36S's own setting, and its charger: the DC port's
+# gpio-charger (the tree's dc-charger, gpio0 PB3), the online the launcher
+# (RK_DC_ONLINE) and lastoff read too, so the light is red on the DC port's
+# charger, which the RK817's plug-in bit does not follow
 G=$B/rootfs-overlay/etc/default/gauge
+DC=/sys/class/power_supply/dc-charger/online
 grep -qx 'BR2_PACKAGE_GAUGE=y' plastron/buildroot/configs/r36s_defconfig &&
 	ok "the gauge is built for the R36S" || bad "r36s_defconfig does not build the gauge"
 grep -qx 'ONE_LIGHT=/sys/class/leds/red:status/brightness' "$G" &&
-	grep -qx 'MODE=/mnt/SDCARD/.userdata/r36s/side-lights' "$G" && grep -qx 'DC_CHARGING=1' "$G" &&
-	ok "the gauge's board file: the one light red:status, the r36s folder's setting, DC_CHARGING" ||
-	bad "board/r36s's etc/default/gauge does not name ONE_LIGHT red:status, the r36s MODE and DC_CHARGING=1"
+	grep -qx 'MODE=/mnt/SDCARD/.userdata/r36s/side-lights' "$G" &&
+	ok "the gauge's board file: the one light red:status, the r36s folder's setting" ||
+	bad "board/r36s's etc/default/gauge does not name ONE_LIGHT red:status and the r36s MODE"
+grep -qx "CHARGER=$DC" "$G" &&
+	grep -q "^#define RK_DC_ONLINE[[:space:]]*\"$DC\"" src/device/r36s.c &&
+	grep -qx "ONLINE=$DC" $B/rootfs-overlay/etc/default/lastoff &&
+	code "$Z" | grep -q 'dc-charger {' &&
+	ok "the gauge's charger is the DC port's dc-charger, as the launcher's and lastoff's" ||
+	bad "board/r36s's etc/default/gauge does not say CHARGER=$DC, the dc-charger the launcher and lastoff read"
+grep -q 'DC_CHARGING' "$G" plastron/buildroot/package/gauge/src/gauge.c &&
+	bad "the gauge still takes the battery's \"Charging\" for the cable (DC_CHARGING): it says so only with the RK817's own input in"
 grep -q '^FRAME' "$G" && bad "the R36S's gauge file names a frame of LEDs too"
 
 if [ "$fails" -gt 0 ]; then

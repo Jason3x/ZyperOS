@@ -7,11 +7,13 @@
 # (rk3326-gameconsole-r36s-zyperos.dts); the gauge shows each part as a
 # colour can say it (lights.h, lights_one).
 #
-# DC_CHARGING: the battery's own "Charging" says it is on the cable too. The
-# R36S charges from a DC port its stock tree watches on a GPIO of its own
-# (the BSP charger's dc_det_gpio, gpio0 PB3), which mainline's rk817_charger
-# does not read, so rk817-charger/online says nothing of it (ZyperOS's
-# src/device/pixel2.c, RK_DC_CHARGING, reads it the same way).
+# CHARGER: the DC port, the R36S's charging port. Its stock tree watches it
+# on a line of its own (the BSP charger's dc_det_gpio, gpio0 PB3, high with a
+# charger in), which the RK817's plug-in bit does not follow, so
+# rk817-charger/online stays 0 with a charger in. ZyperOS's tree makes that
+# line a gpio-charger, dc-charger (rk3326-gameconsole-r36s-zyperos.dts), whose
+# online the launcher (src/device/r36s.c, RK_DC_ONLINE) and lastoff read for
+# the cable too. Its uevents wake the gauge as the RK817's do.
 MODE=/mnt/SDCARD/.userdata/r36s/side-lights
 ONE_LIGHT=/sys/class/leds/red:status/brightness
-DC_CHARGING=1
+CHARGER=/sys/class/power_supply/dc-charger/online

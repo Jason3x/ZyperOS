@@ -48,8 +48,7 @@
  * kernel's /sys/class/led/frame), which LEDs are each of the four lights and
  * how bright (lights.h, lights_map_parse): the same picture, in colour.
  * The R36S's names its one light, red or green and never dark (ONE_LIGHT,
- * lights.h's lights_one), and DC_CHARGING: the battery's "Charging" is the
- * cable too.
+ * lights.h's lights_one), and its charger, the DC port's gpio-charger.
  *
  * For trying each state without waiting on the battery, /tmp/gauge-test
  * holding "PERCENT PLUGGED [HELD]" ("60 1", "5 0", "85 1 1") stands in for
@@ -86,7 +85,6 @@ static char MODE[128]    = "/mnt/SDCARD/.userdata/pixel2/side-lights";
 
 static int led_fd[5] = { -1, -1, -1, -1, -1 };
 static int one_fd = -1;            /* the R36S's: one light, 1 red, 0 green */
-static int dc_charging;            /* the battery's "Charging" is the cable too */
 static int frame_fd = -1;          /* the Brick's: all its LEDs in one write */
 static struct lights_map frame_map;
 static int shown = -1;   /* what the lights show now, as bits */
@@ -138,8 +136,6 @@ static void read_battery(int *pct, int *plugged, int *held)
 	*pct = read_int(BATTERY, 100);
 	*plugged = read_int(CHARGER, 0) == 1;
 	read_text(STATUS, buf, sizeof buf);
-	if (dc_charging && !*plugged && !strncmp(buf, "Charging", 8))
-		*plugged = 1;
 	*held = *plugged && !strncmp(buf, "Not charging", 12);
 	read_text(TEST, buf, sizeof buf);
 	if (sscanf(buf, "%d %d %d", &p, &c, &h) >= 2) {
@@ -172,7 +168,6 @@ static int read_board(void)
 	if (lights_default(text, "STATUS", v, sizeof v)) snprintf(STATUS, sizeof STATUS, "%s", v);
 	if (lights_default(text, "CHARGER", v, sizeof v)) snprintf(CHARGER, sizeof CHARGER, "%s", v);
 	if (lights_default(text, "MODE", v, sizeof v)) snprintf(MODE, sizeof MODE, "%s", v);
-	dc_charging = lights_default(text, "DC_CHARGING", v, sizeof v) && !strcmp(v, "1");
 	if (lights_default(text, "ONE_LIGHT", v, sizeof v)) {
 		one_fd = open(v, O_WRONLY | O_CLOEXEC);
 		if (one_fd < 0) {
