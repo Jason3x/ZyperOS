@@ -7,7 +7,7 @@
  * - its keys and its two sticks, its profile's table (src/device/
  *   r36s_input.h): the A cap BTN_EAST and the B cap BTN_SOUTH (the Pixel 2's
  *   the other way round), FN BTN_MODE, L2 and R2 plain keys (it has no
- *   battery lights for them to ask for), the left stick the d-pad, the right
+ *   light that can flash four levels for them), the left stick the d-pad, the right
  *   one its own four, their clicks L3 and R3;
  * - no headphone jack read (RK_JACK 0): the jack's line (gpio2 PC6) reads
  *   high with headphones in and with none, at the start and through plugs in
