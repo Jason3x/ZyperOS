@@ -59,6 +59,7 @@ static void merge(void)
 	ck(has(line, "mgba_frameskip=auto") && has(line, "snes9x_2010_frameskip=auto") &&
 	   has(line, "genesis_plus_gx_frameskip=auto") && has(line, "pcsx_rearmed_frameskip_type=auto") &&
 	   has(line, "picodrive_frameskip=auto"), "fast forward's frameskip, the cores' automatic one");
+	ck(!strstr(line, "snes9x_frameskip"), "and none for the current Snes9x, which has no such option");
 	ck(has(line, "mgba_gb_model=Game Boy") && has(line, "mgba_gb_colors=DMG Green"),
 	   "the Game Boy's model for the GB");
 	sent(NULL, dev_coreopts_pixel2, "GBC", line, sizeof line);

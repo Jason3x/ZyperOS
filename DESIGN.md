@@ -8196,6 +8196,14 @@ which builds a small core systems.cfg names and the vendor folder lacks and
 only looks when none is missing; mk/payload.sh, which refuses a card without
 it, names that command.
 
+The SNES shelf has two cores the same way (Tarik's OK, after 1.1.1-rc.8):
+**snes9x2010**, the default it always was, or **snes9x**, libretro's
+current Snes9x (libretro/snes9x at 204ea1c, Snes9x 1.63), built in the same
+image by the same script, not patched. A resume point is one core's own
+here too: the header says "Snes9x 2010" or "Snes9x" (src/corestate.c). The
+current Snes9x has no frameskip option of its own, so fast forward draws
+every frame it runs on it (src/coreopts.c).
+
 ### 11.63 Zipped games
 *(NextUI's top ten; Tarik: "ok".)*
 
