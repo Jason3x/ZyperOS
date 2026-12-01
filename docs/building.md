@@ -679,6 +679,8 @@ new handheld's buttons need that table and nothing else; `make
 check-inmodel` walks every code, stick, chord and tutorial lesson of every
 profile through it (DESIGN.md 11.9, "One input model").
 
+A new handheld, from its board to its release, is [porting.md](porting.md).
+
 `desktop` answers as the host always has, so every shot taken before
 profiles is taken the same. `make check-devices` holds each profile whole and
 no device guessed in `src/` (`tools/devices-lint.py`); `make
