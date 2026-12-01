@@ -3266,7 +3266,7 @@ check-mp4look: build-native/mp4look-check
 
 # START on MP4's shelf turns its View (DESIGN.md 11.67), on the real launcher
 # in desk mode's dummy window, as check-desk runs it: Covers, Grid, List and
-# round (no Video), kept as view.MUSE, and SELECT with START, the lock's
+# round (no Video), kept as view.MP4, and SELECT with START, the lock's
 # pair, in either order, turns nothing.
 check-mp4views: native
 	@python3 tools/mp4views-check.py

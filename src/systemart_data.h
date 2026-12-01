@@ -161,6 +161,10 @@ static const sa_frame SA_FRAMES_MAME[] = {
     { 1, 400 }, { 0, 400 },
 };
 
+static const sa_frame SA_FRAMES_MP4[] = {
+    { 1, 400 }, { 0, 400 },
+};
+
 static const sa_frame SA_FRAMES_MSX2[] = {
     { 27, 94 }, { 28, 94 }, { 29, 93 }, { 30, 94 }, { 31, 94 }, { 32, 94 }, { 33, 93 }, { 34, 94 },
     { 35, 94 }, { 36, 94 }, { 37, 93 }, { 38, 94 }, { 1, 94 }, { 0, 562 }, { 0, 188 }, { 1, 94 },
@@ -168,10 +172,6 @@ static const sa_frame SA_FRAMES_MSX2[] = {
     { 10, 93 }, { 11, 94 }, { 12, 94 }, { 13, 94 }, { 14, 93 }, { 15, 94 }, { 16, 94 }, { 17, 94 },
     { 18, 93 }, { 19, 94 }, { 20, 1688 }, { 21, 93 }, { 22, 94 }, { 23, 94 }, { 24, 94 }, { 25, 93 },
     { 26, 94 },
-};
-
-static const sa_frame SA_FRAMES_MUSE[] = {
-    { 1, 400 }, { 0, 400 },
 };
 
 static const sa_frame SA_FRAMES_MUSIC[] = {
@@ -397,8 +397,8 @@ static const sa_asset SA_ASSETS[] = {
     { "J2ME", "system-icons/J2ME.png", "system-icons/J2ME-still.png", 256, 2, 1, 5, 96, 55, 64, 76, 6000, SA_FRAMES_J2ME },
     { "LYNX", "system-icons/LYNX.png", "system-icons/LYNX-still.png", 256, 2, 1, 5, 87, 109, 79, 50, 6000, SA_FRAMES_LYNX },
     { "MAME", "system-icons/MAME.png", "system-icons/MAME-still.png", 256, 1, 2, 2, 12, 90, 232, 87, 800, SA_FRAMES_MAME },
+    { "MP4", "system-icons/MP4.png", "system-icons/MP4-still.png", 256, 2, 1, 2, 168, 82, 71, 105, 800, SA_FRAMES_MP4 },
     { "MSX2", "system-icons/MSX2.png", "system-icons/MSX2-still.png", 256, 4, 10, 41, 155, 42, 64, 61, 6000, SA_FRAMES_MSX2 },
-    { "MUSE", "system-icons/MUSE.png", "system-icons/MUSE-still.png", 256, 2, 1, 2, 168, 82, 71, 105, 800, SA_FRAMES_MUSE },
     { "MUSIC", "system-icons/MUSIC.png", "system-icons/MUSIC-still.png", 256, 0, 0, 1, 0, 0, 0, 0, 0, SA_FRAMES_MUSIC },
     { "N64", "system-icons/N64.png", "system-icons/N64-still.png", 256, 4, 7, 27, 110, 16, 68, 57, 6000, SA_FRAMES_N64 },
     { "NAOMI", "system-icons/NAOMI.png", "system-icons/NAOMI-still.png", 256, 2, 13, 27, 21, 31, 142, 126, 6000, SA_FRAMES_NAOMI },

@@ -169,7 +169,7 @@ class BuildTests(unittest.TestCase):
         export(art, "RECENTS", moving, [(0, 400), (1, 400)])
         export(art, "COLLECTIONS", moving, [(0, 400), (1, 400)])
         export(art, "SCREENSHOTS", moving, [(0, 400), (1, 400)])
-        export(art, "MUSE", moving, [(0, 400), (1, 400)])
+        export(art, "MP4", moving, [(0, 400), (1, 400)])
         export(art, "FOLDER_SMALL", [pose()], [(0, 1000)])
         for key in ("ROMS", "MUSIC", "BOOKS", "VIDEOS", "BIOS", "SAVES", "STATES", "BGM"):
             export(art, key, [pose()], [(0, 1000)])
@@ -198,7 +198,7 @@ int main(void) {
     const sa_asset *m = &SA_ASSETS[8], *mp4 = &SA_ASSETS[7];
     if (strcmp(m->key, "MUSIC") || strcmp(m->still, "system-icons/MUSIC-still.png") ||
         m->rw || m->nframes != 1 || m->duration_ms) return 7;
-    if (strcmp(mp4->key, "MUSE") || mp4->nframes != 2) return 8;
+    if (strcmp(mp4->key, "MP4") || mp4->nframes != 2) return 8;
     if (strcmp(SA_ASSETS[9].key, "RECENTS") || SA_ASSETS[9].nframes != 2) return 9;
     if (strcmp(SA_ASSETS[3].key, "COLLECTIONS") || SA_ASSETS[3].nframes != 2) return 10;
     if (strcmp(SA_ASSETS[12].key, "SCREENSHOTS") || SA_ASSETS[12].nframes != 2) return 11;
@@ -227,10 +227,10 @@ int main(void) {
             sa.build(self.root, check=True)
 
     def test_a_shelf_without_a_design_and_a_stray_output_fail(self):
-        (self.root / sa.ART / "MUSE.json").unlink()
+        (self.root / sa.ART / "MP4.json").unlink()
         with self.assertRaises(sa.ArtError):
             sa.build(self.root)
-        export(self.root / sa.ART, "MUSE", [pose(), pose(mark=(1, 1, 2, 2, (0, 0, 0, 255)))], [(0, 400), (1, 400)])
+        export(self.root / sa.ART, "MP4", [pose(), pose(mark=(1, 1, 2, 2, (0, 0, 0, 255)))], [(0, 400), (1, 400)])
         sa.build(self.root)
         (self.root / sa.OUTPUT / "STRAY.png").write_bytes(b"")
         with self.assertRaises(sa.ArtError):

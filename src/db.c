@@ -943,6 +943,26 @@ void db_each_prefix(db *d, const char *prefix, db_each_fn fn, void *ctx)
 	sqlite3_finalize(st);
 }
 
+void db_each_glob(db *d, const char *glob, db_each_fn fn, void *ctx)
+{
+	sqlite3_stmt *st = NULL;
+	const unsigned char *k, *v;
+
+	if (!d || !glob || !fn) return;
+	/* GLOB, not LIKE: its case is kept, and a key's own _ or % is no
+	 * wildcard there */
+	if (sqlite3_prepare_v2(d->h, "SELECT key,value FROM settings WHERE key GLOB ? ORDER BY key;",
+	                       -1, &st, NULL) != SQLITE_OK)
+		return;
+	sqlite3_bind_text(st, 1, glob, -1, SQLITE_TRANSIENT);
+	while (sqlite3_step(st) == SQLITE_ROW) {
+		k = sqlite3_column_text(st, 0);
+		v = sqlite3_column_text(st, 1);
+		if (!fn(k ? (const char *)k : "", v ? (const char *)v : "", ctx)) break;
+	}
+	sqlite3_finalize(st);
+}
+
 /* Whether a key's VALUE is a credential, by the name it was given.
  *
  * A convention rather than a list, so a key added next year is covered by

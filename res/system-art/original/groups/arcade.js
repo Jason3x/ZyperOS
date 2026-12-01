@@ -110,7 +110,7 @@
     "width": 1254,
     "height": 1254,
     "duration": 800,
-    "key": "MUSE",
+    "key": "MP4",
     "name": "MP4",
     "description": "Video and audio playback",
     "motionBounds": [
@@ -358,7 +358,7 @@
     // One export pixel is 1254/256 source units. These translations keep the
     // pixel grid intact; arbitrary-angle rotation scattered bright highlights.
     if(key==='PICO8')moveIsolated(c,key,[740,460,230,220],[850,565],env,0,-4*1254/256);
-    if(key==='MUSE')move(c,key,[823,460,356,460],env,{dy:-60});
+    if(key==='MP4')move(c,key,[823,460,356,460],env,{dy:-60});
     if(key==='TIC80'){
       moveIsolated(c,key,[310,345,225,320],[390,480],env,-6*1254/256,0);
       moveIsolated(c,key,[728,345,217,320],[840,480],env,6*1254/256,0);

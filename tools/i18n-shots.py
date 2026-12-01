@@ -362,13 +362,13 @@ EXTRA = {
     # field (src/gamern_screen.c)
     "keyboard-rename-shown": ("demo", "PS1", ["--screen", "games", "--kb-rename-shown"]),
     "keyboard-rename-shown-empty": ("demo", "PS1", ["--screen", "games", "--kb-rename-shown", "empty"]),
-    "video-controls": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--video", "controls"]),
-    "video-full": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--video", "hidden"]),
+    "video-controls": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "controls"]),
+    "video-full": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "hidden"]),
     # A video this CPU cannot carry, its notice: too big (AV1 at 60 fps), with
     # the controls it brings up; no picture at all, alone in the black
-    "video-too-big": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--video", "controls",
+    "video-too-big": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "controls",
                                        "--video-size", "1920x1080", "--video-trouble", "too-big"]),
-    "video-no-picture": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--video", "hidden",
+    "video-no-picture": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "hidden",
                                           "--video-size", "1920x1080", "--video-trouble", "no-picture"]),
     # MP4's lock screen, its panel with the bar a hold fills: over music, and
     # over a video, where the panel is the same and the picture is under it
@@ -376,51 +376,51 @@ EXTRA = {
     # (shelf.videos' one form). Until 2026-12-01 no shot drew it: a question's
     # line that happened to end in " video" read as it ("%d video"), and the
     # confirm panel's wider lines took that line away
-    "home-mp4": ("media", "MUSE", ["--home", "spotlight"]),
+    "home-mp4": ("media", "MP4", ["--home", "spotlight"]),
     # MP4's menu on its shelf, which shows All (albums and videos mixed)
-    "mp4-menu": ("media", "MUSE", ["--screen", "games", "--menu"]),
+    "mp4-menu": ("media", "MP4", ["--screen", "games", "--menu"]),
     # MP4's shelf in its other two Views, START's turns (DESIGN.md 11.67);
     # the README's mp4 is Covers
-    "mp4-grid": ("media", "MUSE", ["--screen", "games"]),
-    "mp4-list": ("media", "MUSE", ["--screen", "games"]),
+    "mp4-grid": ("media", "MP4", ["--screen", "games"]),
+    "mp4-list": ("media", "MP4", ["--screen", "games"]),
     # MP4's Player Looks (DESIGN.md 11.64): each on Now Playing, Classic
     # paused too (its panel says so where the time's words would), and
     # MENU's Player Look list with its picture, the look under the cursor
-    "np-cassette": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "cassette"]),
-    "np-vinyl": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "vinyl"]),
-    "np-classic": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "classic"]),
-    "np-classic-paused": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "classic", "--paused"]),
-    "np-spectrum": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "spectrum"]),
+    "np-cassette": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cassette"]),
+    "np-vinyl": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "vinyl"]),
+    "np-classic": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "classic"]),
+    "np-classic-paused": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "classic", "--paused"]),
+    "np-spectrum": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "spectrum"]),
     # ...its list with the cursor on each look, so every look's note is
     # drawn in its picture's narrow column
-    **{"mp4-look-list-%s" % _l: ("media", "MUSE", ["--screen", "games", "--menu", "Player Look", "--press",
+    **{"mp4-look-list-%s" % _l: ("media", "MP4", ["--screen", "games", "--menu", "Player Look", "--press",
                                                    "a", "--pick-at", str(_k)])
        for _k, _l in enumerate(("cover", "cassette", "vinyl", "classic", "spectrum"))},
     # MP4's Tape Styles (DESIGN.md 11.64): the Clear card, Worn paused (its
     # pause's word where the time left was), a style's name in its pill as
     # Up or Down leaves it, and MENU's Tape Style list on each style, its
     # note in the picture's narrow column
-    "np-tape-clear": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "cassette", "--np-tape", "clear"]),
-    "np-tape-worn-paused": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "cassette",
+    "np-tape-clear": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cassette", "--np-tape", "clear"]),
+    "np-tape-worn-paused": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cassette",
                                              "--np-tape", "worn", "--paused"]),
-    "np-tape-said": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "cassette",
+    "np-tape-said": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cassette",
                                       "--np-tape", "band", "--np-tape-said"]),
-    **{"mp4-tape-list-%s" % _l: ("media", "MUSE", ["--screen", "games", "--np-look", "cassette", "--menu",
+    **{"mp4-tape-list-%s" % _l: ("media", "MP4", ["--screen", "games", "--np-look", "cassette", "--menu",
                                                    "Tape Style", "--press", "a", "--pick-at", str(_k)])
        for _k, _l in enumerate(("pinstripe", "band", "ferric", "metal", "clear", "red", "worn"))},
     # its Repeat row on One, the value no other shot has
-    "mp4-menu-repeat-one": ("media", "MUSE", ["--screen", "games", "--menu", "Repeat", "--mode", "repeat one"]),
+    "mp4-menu-repeat-one": ("media", "MP4", ["--screen", "games", "--menu", "Repeat", "--mode", "repeat one"]),
     # MP4's menu with its cursor on the Equalizer row, the same as MENU's
-    "mp4-menu-eq": ("media", "MUSE", ["--screen", "games", "--menu", "Equalizer"]),
+    "mp4-menu-eq": ("media", "MP4", ["--screen", "games", "--menu", "Equalizer"]),
     # its Album Art row, under the fold since Repeat and Equalizer (opened, it
     # asks MusicBrainz, which no shot can hold still)
-    "mp4-menu-art": ("media", "MUSE", ["--screen", "games", "--menu", "Album Art"]),
-    "mp4-locked": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--locked"]),
+    "mp4-menu-art": ("media", "MP4", ["--screen", "games", "--menu", "Album Art"]),
+    "mp4-locked": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--locked"]),
     # MENU+L2's lock on any screen (src/menukeys_screen.h), its unlock held
     # half way; and MENU+L1's notice over the shelf
     "menu-locked": ("demo", "PS1", ["--menu-lock", ".5"]),
     "menu-shot-notice": ("demo", "PS1", ["--screen", "games", "--menu-shot-notice"]),
-    "mp4-locked-video": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--video", "hidden", "--locked"]),
+    "mp4-locked-video": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "hidden", "--locked"]),
     "tour-lang": ("demo", "PS1", ["--tour", "lang", "3500"]),
     "tour-lang-ja": ("demo", "PS1", ["--tour", "lang", "3000", "--tour-pick", "6"]),
     "tour-welcome": ("demo", "PS1", ["--tour", "welcome", "3000"]),
@@ -774,8 +774,8 @@ SHOT_SETTINGS = {**R.SHOT_SETTINGS,
                  "screens-scanlines-shelf": {"launcher_shader": "scanlines"},
                  "screens-lcd-menu": {"launcher_shader": "lcd", "launcher_strength": "50"},
                  "menu-saver-off": {"saver": "0"},
-                 "mp4-grid": {"view.MUSE": "grid"},
-                 "mp4-list": {"view.MUSE": "list"}}
+                 "mp4-grid": {"view.MP4": "grid"},
+                 "mp4-list": {"view.MP4": "list"}}
 
 # MENU > Menu Music with the card's own tracks in its Menu Music folder, at
 # the top of the card (src/bgm.h): ZyperOS Tracks and the note in each of its counts,

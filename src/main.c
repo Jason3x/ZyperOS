@@ -1147,7 +1147,7 @@ void pak_put(const char *tag, const char *file, const char *value)
  * at startup, and the shelf is put in order by sort_all once both are done.
  *
  * MP4's shelf has orders of its own, by artist and by album, stored by their
- * own names under the same key - sort.MUSE. */
+ * own names under the same key - sort.MP4. */
 void sort_load(app *a)
 {
 	char key[CFG_STR + 16], name[CFG_STR];
@@ -1567,7 +1567,7 @@ unsigned g_mp4_gen;
 
 bool is_mp4(const system_cfg *s)
 {
-	return s && !strcmp(s->tag, "MUSE");
+	return s && !strcmp(s->tag, MP4_TAG);
 }
 
 /* What is known about each album's cover: one per album in g_mp4, rebuilt
@@ -8258,6 +8258,17 @@ int main(int argc, char *argv[])
 		 * reads them, and in a shot too, whose card may be an old one */
 		if (mp4keys_migrate(db_dev()))
 			fprintf(stderr, "mp4: settings moved under mp4., once\n");
+		/* ...and what is keyed by its shelf's tag, MUSE until 1.1.1
+		 * (sort.MUSE and the rest, a card's .last): before the shelf reads
+		 * them, in a shot too */
+		{
+			char last[512];
+			int moved = mp4keys_tag_migrate(db_dev()) + mp4keys_tag_migrate(db_lib());
+
+			snprintf(last, sizeof last, "%s/.last", P_ROOT);
+			if (mp4keys_last_migrate(last)) moved++;
+			if (moved) fprintf(stderr, "mp4: %d setting(s) moved from the tag MUSE to MP4, once\n", moved);
+		}
 		/* Rewritten at every boot, not only on change: it is derived, so a
 		 * card that lost it or never had one gets a correct one for free. */
 		db_write_boot_env();

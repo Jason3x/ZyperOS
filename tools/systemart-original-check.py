@@ -11,10 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 # Every shelf: config/systems.cfg's card stems and the shelves it does not
 # list; then the designs that are not shelves: PortMaster, the two generic
 # folders and the card's own folders
-SYNTHETIC = {'FAVORITES','RECENTS','COLLECTIONS','SCREENSHOTS','MUSE'}
+SYNTHETIC = {'FAVORITES','RECENTS','COLLECTIONS','SCREENSHOTS','MP4'}
 CARD_FOLDERS = {'MUSIC','ROMS','BOOKS','VIDEOS','BIOS','SAVES','STATES','BGM'}
 SUPPLEMENTAL = {'PORTMASTER','FOLDER','FOLDER_SMALL'} | CARD_FOLDERS
-TWO_POSE = {'FAVORITES','RECENTS','COLLECTIONS','SCREENSHOTS','MUSE','ARCADE','SCUMMVM','MAME','PICO8','OPENBOR','PORTS','DOOM','TIC80','PORTMASTER'}
+TWO_POSE = {'FAVORITES','RECENTS','COLLECTIONS','SCREENSHOTS','MP4','ARCADE','SCUMMVM','MAME','PICO8','OPENBOR','PORTS','DOOM','TIC80','PORTMASTER'}
 LIDS = {'SATURN','DC','NEOCD','SEGACD','NES'}
 CARTRIDGES = {'32X','A2600','A5200','A7800','GENESIS','N64','NEOGEO','PCE','SMS','VB','COLECO','MSX2'}
 
@@ -61,7 +61,7 @@ def main():
                 assert 'groups/console-lids.js' in asset['renderer_sha256'], f'{key}: mechanical lid/tray action is missing'
             if key in CARTRIDGES:
                 assert 'groups/console-cartridges.js' in asset['renderer_sha256'], f'{key}: cartridge loading is missing'
-            if key=='MUSE':
+            if key=='MP4':
                 assert asset['name']=='MP4', 'MP4 has the wrong display name'
         for frame in asset['frames']:
             assert 0 <= frame['tile'] < asset['unique']
