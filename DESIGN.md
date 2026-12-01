@@ -3068,7 +3068,12 @@ the transfer is doing, and the lab's whole screen had room for it.)*
 ### 11.17 System Update
 MENU > System Update, just above About ZyperOS, on a card that has the
 update program (docs/updates.md). Its value is the installed version, or the
-news: "0.2.0 available", "downloading", "restart to update". The screen is a
+news: "0.2.0 available", "downloading", "restart to update". The label and the
+news share the row (12, Copy), so MENU names it by the glossary's short form
+where the whole name leaves no room (*Actualización*, *Mise à jour*), and the
+news is short as a value is ("Reiniciar e instalar"); the page keeps the
+whole name *(2026-11-30: "0.1.1 disponible" cut the label in five languages;
+`menu-update-row` and its `-ready` and `-back` shots hold it)*. The screen is a
 full page on **ground** with the wash, as the tutorial's: "System Update" in
 **label** **text-soft** centered at y 66; Zyper at rest, 150 tall, centered
 on (158, 232); the versions in **title** **text** from x 270 on y 200,
@@ -8192,6 +8197,14 @@ and plastron's card builds run `mk/build-small-cores.sh --missing` first,
 which builds a small core systems.cfg names and the vendor folder lacks and
 only looks when none is missing; mk/payload.sh, which refuses a card without
 it, names that command.
+
+The SNES shelf has two cores the same way (Tarik's OK, after 1.1.1-rc.8):
+**snes9x2010**, the default it always was, or **snes9x**, libretro's
+current Snes9x (libretro/snes9x at 204ea1c, Snes9x 1.63), built in the same
+image by the same script, not patched. A resume point is one core's own
+here too: the header says "Snes9x 2010" or "Snes9x" (src/corestate.c). The
+current Snes9x has no frameskip option of its own, so fast forward draws
+every frame it runs on it (src/coreopts.c).
 
 ### 11.63 Zipped games
 *(NextUI's top ten; Tarik: "ok".)*

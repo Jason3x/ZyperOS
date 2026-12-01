@@ -46,6 +46,12 @@ static const dev_default SHARED[] = {
 	{ "coreopt..mgba_frameskip",            "auto" },
 	{ "coreopt..snes9x_2010_frameskip",     "auto" },
 	{ "coreopt..genesis_plus_gx_frameskip", "auto" },
+	/* The SNES shelf's second core, libretro's current Snes9x, has no such
+	 * option (libretro/libretro_core_options.h at the commit
+	 * mk/build-small-cores.sh builds): it skips drawing only when the
+	 * frontend's GET_AUDIO_VIDEO_ENABLE says the video is off, which Diatom
+	 * never says (diatom/src/env.c). So nothing here for it: a key the core
+	 * never asks for is no default at all. */
 	/* PicoDrive's own default, PAR, reports square pixels, 1.4286 for
 	 * 320x224, where genesis_plus_gx reports 1.3061 for the same Genesis
 	 * picture. CRT reports 1.2991, so the Sega CD and 32X shelves take the
