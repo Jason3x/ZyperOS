@@ -61,6 +61,19 @@ static unsigned ms_now(void)
 	return (unsigned)(ts.tv_sec * 1000u + (unsigned)(ts.tv_nsec / 1000000));
 }
 
+/* This thread's own CPU time in microseconds: the work a caller pays for,
+ * whatever else the machine runs. The wall clock counted the time a loop
+ * waited for a CPU, so beside 15 other checks the filter's loop measured
+ * 6270 ns a line to the plain stream's 1960 and failed, where alone the two
+ * were 980 and 895 (the merge train of 2026-12-01) */
+static unsigned long long cpu_us(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+	return (unsigned long long)ts.tv_sec * 1000000u + (unsigned long long)(ts.tv_nsec / 1000);
+}
+
 static void nap(unsigned ms)
 {
 	struct timespec t = { (time_t)(ms / 1000), (long)(ms % 1000) * 1000000L };
@@ -232,23 +245,26 @@ static void check_klog_rate(void)
 	{
 		int keep = dup(2), null = open("/dev/null", O_WRONLY);
 		FILE *plain;
-		unsigned t0, t_filter, t_plain, t_kept;
+		unsigned long long t0;
+		unsigned t_filter, t_plain, t_kept;
 		const int N = 200000;
 
 		dup2(null, 2);
 		plain = fdopen(dup(2), "w");
 		setvbuf(plain, NULL, _IOLBF, 4096);
-		t0 = ms_now();
+		/* The two loops in this thread's CPU time (cpu_us), in ms */
+		t0 = cpu_us();
 		for (int i = 0; i < N; i++) fprintf(stderr, "art: cover %d of a shelf, nothing kept\n", i);
-		t_filter = ms_now() - t0;
-		t0 = ms_now();
+		t_filter = (unsigned)((cpu_us() - t0) / 1000);
+		t0 = cpu_us();
 		for (int i = 0; i < N; i++) fprintf(plain, "art: cover %d of a shelf, nothing kept\n", i);
-		t_plain = ms_now() - t0;
+		t_plain = (unsigned)((cpu_us() - t0) / 1000);
 		fclose(plain);
-		/* A kept line costs its caller no sync: the thread does it */
+		/* A kept line costs its caller no sync: the thread does it. On the
+		 * wall clock, as a sync waits without using the CPU */
 		t0 = ms_now();
 		for (int i = 0; i < 20; i++) fprintf(stderr, "usb: kept %d\n", i);
-		t_kept = ms_now() - t0;
+		t_kept = ms_now() - (unsigned)t0;
 		dup2(keep, 2);
 		close(keep);
 		close(null);
