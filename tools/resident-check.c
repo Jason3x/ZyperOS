@@ -233,6 +233,50 @@ static void fake_game(int listener)
 	}
 }
 
+/* A Diatom asked for its options: a list longer than a line goes on in
+ * OPTMORE lines after its OPTION line's more= (diatom/src/options.c), the
+ * last option's too, and here they come a moment after it, as a loaded
+ * device may send them; then the answer to the next line asked */
+static void fake_options(int listener)
+{
+	static const char *const first =
+		"OPTIONS\tcount=2\n"
+		"OPTION\tkey=gambatte_gb_colorization\tvalue=internal\tdefault=disabled\t"
+		"values=disabled|auto|GBC|SGB|internal|custom\tdesc=GB Colorization\n"
+		"OPTION\tkey=gambatte_gb_palette_twb64_1\tvalue=TWB64 001 - Aqours Blue\t"
+		"default=TWB64 001 - Aqours Blue\tvalues=TWB64 001 - Aqours Blue\tdesc=TWB64 Pack 1\tmore=2\n";
+	static const char *const rest =
+		"OPTMORE\tkey=gambatte_gb_palette_twb64_1\tvalues=TWB64 002 - Anime Expo Ver.\n"
+		"OPTMORE\tkey=gambatte_gb_palette_twb64_1\tvalues=TWB64 100 - Precure Marble Raspberry\n"
+		"NOPE\tthere\n";
+	char buf[512];
+	int c = accept(listener, NULL, NULL);
+
+	if (c < 0) _exit(1);
+	if (write(c, "READY\tproto=14\tstate=idle\n", 26) != 26) _exit(1);
+	if (read(c, buf, sizeof buf) <= 0) _exit(1);         /* OPTIONS */
+	if (write(c, first, strlen(first)) != (ssize_t)strlen(first)) _exit(1);
+	{
+		struct timespec later = { 0, 300 * 1000000L };
+
+		nanosleep(&later, NULL);
+	}
+	if (write(c, rest, strlen(rest)) != (ssize_t)strlen(rest)) _exit(1);
+	while (read(c, buf, sizeof buf) > 0) {}
+	_exit(0);
+}
+
+static char options_got[1024];
+static int options_lines;
+
+static void option_line(const char *line, void *ctx)
+{
+	(void)ctx;
+	options_lines++;
+	strncat(options_got, line, sizeof options_got - strlen(options_got) - 2);
+	strcat(options_got, "\n");
+}
+
 /* What the fake below says to a STEP line (a check's own, no command of
  * Diatom's): nothing, unless a check sets it before the fork */
 static const char *refusing_later = "";
@@ -533,6 +577,32 @@ int main(void)
 		CHECK(r == RES_DEAD, "and the wait loop still reads the ERROR: the game never started");
 		plat_resident_on_loading(NULL);
 	}
+
+	/* Core Settings' list (src/coreopts_page.c): the last option's
+	 * OPTMORE lines are waited for and handed over with the rest */
+	printf("a core's options, a long list carried on:\n");
+	snprintf(path, sizeof path, "/tmp/zyperos-resident-check-opts-%d.sock", (int)getpid());
+	unlink(path);
+	listener = socket(AF_UNIX, SOCK_STREAM, 0);
+	memset(&a, 0, sizeof a);
+	a.sun_family = AF_UNIX;
+	snprintf(a.sun_path, sizeof a.sun_path, "%s", path);
+	if (listener < 0 || bind(listener, (struct sockaddr *)&a, sizeof a) != 0 || listen(listener, 1) != 0) {
+		printf("FAIL: no socket at %s\n", path);
+		return 1;
+	}
+	if ((pid = fork()) == 0) fake_options(listener);
+	close(listener);
+	setenv("ZYPEROS_DIATOM_SOCKET", path, 1);
+	CHECK(plat_resident_options(option_line, NULL, SYNC_MS) && options_lines == 4,
+	      "both OPTION lines and the two OPTMORE lines after the last, which came later");
+	CHECK(strstr(options_got, "OPTMORE\tkey=gambatte_gb_palette_twb64_1\tvalues=TWB64 100 - Precure Marble Raspberry\n") != NULL,
+	      "  ...the last one too");
+	CHECK(plat_resident_sync_line("NOPE\t", out, sizeof out, SYNC_MS) && !strcmp(out, "NOPE\tthere"),
+	      "and the next answer is the next line, none of the list's left behind");
+	kill(pid, SIGTERM);
+	waitpid(pid, NULL, 0);
+	unlink(path);
 
 	/* The pid file a resident the launcher started again goes in, where
 	 * launch.sh looks before it starts one of its own */

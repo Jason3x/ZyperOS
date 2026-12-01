@@ -106,6 +106,7 @@ pub const BOARDS: [Board; 18] = [
 ];
 
 /// A board by the page's value for it
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn find(id: &str) -> Option<&'static Board> {
     BOARDS.iter().find(|b| b.id == id)
 }
@@ -388,7 +389,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("zyperos-r36s-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("written.img"), &written).unwrap();
-        assert_eq!(crate::image::device_of(&dir.join("written.img")).unwrap(), Some(crate::cards::Device::R36s));
+        assert_eq!(crate::image::device_of(&dir.join("written.img")).unwrap(), Some(crate::cards::dev("r36s")));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

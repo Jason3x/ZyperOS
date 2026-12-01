@@ -29,6 +29,15 @@ static void ck(int cond, const char *what)
 
 static bool near(float a, float b) { return a - b < 0.01f && b - a < 0.01f; }
 
+/* Whether the canvas is made for a panel of this shape as it is: CANVAS_H
+ * times the aspect inside CANVAS_W_MIN..CANVAS_W_MAX (src/canvas.h), from a
+ * 1:1 panel to a 2:1 one, 4:3, 16:9 and 3:2 among them */
+static bool canvas_takes(int aw, int ah)
+{
+	return aw > 0 && ah > 0 && (long)CANVAS_H * aw >= (long)CANVAS_W_MIN * ah &&
+	       (long)CANVAS_H * aw <= (long)CANVAS_W_MAX * ah;
+}
+
 static void whole(const device_profile *p)
 {
 	char what[128];
@@ -45,11 +54,11 @@ static void whole(const device_profile *p)
 	 * names it ZyperOS */
 	snprintf(what, sizeof what, "%s: a short name for the other handheld, 14 bytes at most", p->id);
 	ck(p->short_name && *p->short_name && strlen(p->short_name) <= 14 && !strchr(p->short_name, '\t'), what);
-	/* The picture is 4:3 everywhere; a 16:9 panel shows it scaled to its
-	 * height, bars at each side (src/device/brick.c) */
-	snprintf(what, sizeof what, "%s: a 4:3 screen, or a 16:9 one with side bars", p->id);
-	ck(p->screen.aspect_w * 3 == p->screen.aspect_h * 4 || p->screen.aspect_w * 9 == p->screen.aspect_h * 16,
-	   what);
+	/* The canvas follows the panel's shape (src/canvas.h), so a shape is
+	 * right when the canvas is made for it as it is, not held to its
+	 * narrowest or widest */
+	snprintf(what, sizeof what, "%s: a screen of a shape the canvas is made for (1:1 to 2:1)", p->id);
+	ck(canvas_takes(p->screen.aspect_w, p->screen.aspect_h), what);
 	snprintf(what, sizeof what, "%s: the panel's own pixels are its aspect", p->id);
 	ck((p->screen.turn % 180 ? p->screen.panel_h * p->screen.aspect_h == p->screen.panel_w * p->screen.aspect_w
 	                         : p->screen.panel_w * p->screen.aspect_h == p->screen.panel_h * p->screen.aspect_w),
@@ -256,16 +265,17 @@ static void desktop(void)
  * profile in force */
 static void answers(void)
 {
-	static const char *const ids[] = { "pixel2", "brick", "smartpro", "r36s", "desktop" };
 	char what[96];
-	size_t i;
+	const device_profile *at;
+	int i;
 
-	for (i = 0; i < sizeof ids / sizeof ids[0]; i++) {
+	/* every linked one: each handheld in config/handhelds, and the host */
+	for (i = 0; (at = plat_profile_at(i)); i++) {
 		const device_profile *p;
 
-		ck(plat_profile_select(ids[i]), "a profile to answer from");
+		ck(plat_profile_select(at->id), "a profile to answer from");
 		p = plat_profile();
-		snprintf(what, sizeof what, "%s: the platform answers from its profile", ids[i]);
+		snprintf(what, sizeof what, "%s: the platform answers from its profile", at->id);
 		ck(plat_has_bluetooth() == p->bluetooth && plat_gpu_shaders() == p->gpu_shaders &&
 		   plat_gpu_frames() == p->gpu_frames &&
 		   plat_speaker_mono() == p->speaker_mono && plat_player2() == p->player2 &&
@@ -668,10 +678,15 @@ static void choosing(void)
 	ck(!plat_system_has("teleporter") && !plat_system_has(NULL),
 	   "a part the system cannot have is never had");
 	{
-		char ids[64];
+		/* config/handhelds' ids in its order (src/device/handhelds.h), then
+		 * the host's */
+#define ZY_ID(id) #id ", "
+		static const char want[] = ZY_HANDHELDS(ZY_ID) "desktop";
+#undef ZY_ID
+		char ids[sizeof want + 16];
 
 		plat_profile_ids(ids, sizeof ids);
-		ck(!strcmp(ids, "pixel2, brick, smartpro, r36s, desktop"), "the linked ids, for --device's error");
+		ck(!strcmp(ids, want), "the linked ids, for --device's error");
 		plat_profile_ids(ids, 9);
 		ck(!strcmp(ids, "pixel2, "), "and cut to the room there is");
 	}
@@ -695,6 +710,19 @@ static void canvas(void)
 		         shapes[i].w, w);
 		ck(w == shapes[i].w && w % 8 == 0, what);
 	}
+	/* The shapes a profile may have: what the canvas is made for, no more */
+	{
+		static const struct { int aw, ah; bool ok; } takes[] = {
+			{ 4, 3, true }, { 16, 9, true }, { 3, 2, true }, { 1, 1, true }, { 2, 1, true },
+			{ 16, 10, true }, { 5, 3, true }, { 21, 9, false }, { 3, 4, false }, { 0, 0, false }, { 4, 0, false },
+		};
+
+		for (i = 0; i < sizeof takes / sizeof takes[0]; i++) {
+			snprintf(what, sizeof what, "canvas: a %d:%d panel is %s", takes[i].aw, takes[i].ah,
+			         takes[i].ok ? "one it is made for" : "not one it is made for");
+			ck(canvas_takes(takes[i].aw, takes[i].ah) == takes[i].ok, what);
+		}
+	}
 	canvas_init(&device_profile_pixel2);
 	ck(canvas_w == 1024 && !canvas_wide() && canvas_col_x() == 0, "canvas: the Pixel 2's is 1024, as it was");
 	canvas_init(&device_profile_brick);
@@ -709,11 +737,17 @@ static void canvas(void)
 
 int main(void)
 {
-	whole(&device_profile_pixel2);
-	whole(&device_profile_brick);
-	whole(&device_profile_smartpro);
-	whole(&device_profile_r36s);
-	whole(&device_profile_desktop);
+	{
+		/* every linked profile whole: each handheld in config/handhelds,
+		 * and the host's */
+		const device_profile *at;
+		int i, n = 0;
+
+		for (i = 0; (at = plat_profile_at(i)); i++, n++) whole(at);
+#define ZY_COUNT(id) + 1
+		ck(n == 0 ZY_HANDHELDS(ZY_COUNT) + 1, "every handheld in config/handhelds is linked, and the host");
+#undef ZY_COUNT
+	}
 	pixel2();
 	brick();
 	smartpro();

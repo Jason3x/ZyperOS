@@ -24,7 +24,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / 'build-native/zyperos'
-DEVICES = ('pixel2', 'brick', 'smartpro', 'r36s')
+# Every handheld in config/handhelds (tools/handhelds.py)
+sys.path.insert(0, str(ROOT / 'tools'))
+from handhelds import ids  # noqa: E402
+DEVICES = tuple(ids())
 
 
 def ask(sock, line, timeout=10):

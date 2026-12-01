@@ -95,20 +95,53 @@ static int frame_decode(frames *fr, unsigned n)
 	return 0;
 }
 
+/* Each handheld's frames as plastron's splash.mk installs them: its id
+ * (config/handhelds), the frames, the slow lines' folder (slow/<dir>, at its
+ * panel's scale), whether the frames are stored turned (the Pixel 2's
+ * 480x640 panel), and the theme's colors. Every handheld in config/handhelds
+ * has a row at least: main() fails on one that has none */
 typedef struct {
-	const char *name, *frames, *dir;
+	const char *name, *id, *frames, *dir;
 	int turned, light;
 	uint32_t ground, soft, dim;
 } handheld;
 
 static const handheld HANDHELDS[] = {
-	{ "pixel2-dark", PKG "frames.bin", "px2", 1, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
-	{ "pixel2-light", PKG "frames-light.bin", "px2", 1, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
-	{ "brick", PKG "frames-brick.bin", "brick", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
-	{ "brick-light", PKG "frames-brick-light.bin", "brick", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
-	{ "smartpro", PKG "smartpro/frames.bin", "smartpro", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
+	{ "pixel2-dark", "pixel2", PKG "frames.bin", "px2", 1, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
+	{ "pixel2-light", "pixel2", PKG "frames-light.bin", "px2", 1, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
+	{ "brick", "brick", PKG "frames-brick.bin", "brick", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
+	{ "brick-light", "brick", PKG "frames-brick-light.bin", "brick", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
+	{ "smartpro", "smartpro", PKG "smartpro/frames.bin", "smartpro", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
+	/* The R36S's: the Pixel 2's turned back to its 640x480 landscape panel
+	 * (make-splash-frames.py --r36s), with the Pixel 2's lines (splash.mk's
+	 * SPLASH_SLOW = px2), in both themes */
+	{ "r36s-dark", "r36s", PKG "r36s/frames.bin", "px2", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
+	{ "r36s-light", "r36s", PKG "r36s/frames-light.bin", "px2", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
 };
-#define NHH 5
+#define NHH (int)(sizeof HANDHELDS / sizeof HANDHELDS[0])
+
+/* Every handheld in config/handhelds has a row above */
+static void every_handheld(void)
+{
+	FILE *f = fopen("config/handhelds", "r");
+	char line[128];
+	int n = 0;
+
+	CHECK(f, "config/handhelds does not read");
+	if (!f) return;
+	while (fgets(line, sizeof line, f)) {
+		char *e = strchr(line, '#'), id[64];
+		int have = 0;
+
+		if (e) *e = 0;
+		if (sscanf(line, "%63s", id) != 1) continue;
+		n++;
+		for (int h = 0; h < NHH; h++) have |= !strcmp(HANDHELDS[h].id, id);
+		CHECK(have, "%s (config/handhelds) has no row in HANDHELDS: give it its frames as splash.mk installs them", id);
+	}
+	fclose(f);
+	CHECK(n > 0, "config/handhelds names no handheld");
+}
 
 static int near(uint32_t a, uint32_t b, int tol)
 {
@@ -432,6 +465,7 @@ int main(int argc, char **argv)
 	char line[160], word[4];
 
 	if (shots) mkdir(shots, 0755);
+	every_handheld();
 	check_logic();
 
 	/* When: nothing before 5 s, the step from 5 s, all three from 20 s */

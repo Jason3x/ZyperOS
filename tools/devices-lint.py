@@ -8,9 +8,9 @@ In src/*.c and src/*.h, outside src/device/ and src/profile.c, it fails on:
   - access("/usr/sbin/...") - what the system has is plat_system_has()'s;
   - plat_usb_peer() compared with USB_PEER_UNKNOWN as a capability (a port
     that cannot tell what is plugged in is not a device's identity);
-  - the string literals "pixel2", "brick" and "smartpro" - a device by name;
-  - device_profile_pixel2, _brick, _smartpro or _desktop - a device's profile by name,
-    which a device build does not even link (it has its own alone);
+  - a handheld's id as a string literal ("pixel2") - a device by name;
+  - device_profile_<id> or device_profile_desktop - a device's profile by
+    name, which a device build does not even link (it has its own alone);
   - td_model_pixel2 and the like - a handheld's drawing by name, for the
     same reason (plat_profile()->model is the one in force).
 src/usblink.c may still compare with USB_PEER_UNKNOWN: it acts on the peer
@@ -21,9 +21,12 @@ launcher's shared USB code (src/ outside src/device/: its usb, udc,
 gadget, xfer, link, cable, hare, sshlink, devmode, phonelink and hotspot
 files), in plastron's shared USB programs (package/usbrole, package/usbdrive)
 or in a shared script (every shell script in board/px2's overlay, which the
-R36S's image takes too, and in board/zyperos's, and sd/zyperos's): an
-r36s, R36S, pixel2 or PIXEL2 word in an if, an #if, a case, a test, a ?: or
-an && / ||. A device's behaviour enters through its own file (src/device/,
+R36S's image takes too, and in board/zyperos's, and sd/zyperos's): a word
+with a handheld's id in it, in lower or upper case (r36s, R36S, PIXEL2), in
+an if, an #if, a case, a test, a ?: or an && / ||.
+
+The ids are config/handhelds' (tools/handhelds.py), so a handheld added
+there is held to all of it at once. A device's behaviour enters through its own file (src/device/,
 src/usbport.h's plat_usb_port) or its board's defaults
 (board/<board>/rootfs-overlay/etc/default/*). Comments may cite a device.
 
@@ -35,20 +38,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'src'
+sys.path.insert(0, str(ROOT / 'tools'))
+from handhelds import ids  # noqa: E402
+
+HANDHELDS = ids()
+NAMES = '|'.join(HANDHELDS)
 
 RULES = [
     (re.compile(r'access\(\s*("/usr/sbin/|HOSTAPD\b)'), 'a system program by its file: use plat_system_has()'),
     (re.compile(r'plat_usb_peer\(\)\s*[!=]=\s*USB_PEER_UNKNOWN|USB_PEER_UNKNOWN\s*[!=]=\s*plat_usb_peer\(\)'),
      'the USB peer as a device guess: use the profile (usb_shared_port, wifi)'),
-    (re.compile(r'"(pixel2|brick|smartpro|r36s)"'), 'a device by name: ask the profile'),
-    (re.compile(r'\bdevice_profile_(pixel2|brick|smartpro|desktop)\b'),
+    (re.compile(r'"(%s)"' % NAMES), 'a device by name: ask the profile'),
+    (re.compile(r'\bdevice_profile_(%s|desktop)\b' % NAMES),
      'a device\'s profile by name (a device build links its own alone): use plat_profile() or plat_profile_at()'),
-    (re.compile(r'\btd_model_(pixel2|brick|smartpro|desktop)\b'),
+    (re.compile(r'\btd_model_(%s|desktop)\b' % NAMES),
      'a handheld\'s model by name (a device build links its own alone): use plat_profile()->model'),
 ]
 # A device's name in a condition (above), in C with its comments out
 COND_C = re.compile(r'^\s*#\s*(if|ifdef|ifndef|elif)\b|\b(if|while|switch|case)\b|\?|&&|\|\|')
-DEVICE_WORD = re.compile(r'\b\w*(r36s|R36S|pixel2|PIXEL2)\w*\b')
+DEVICE_WORD = re.compile(r'\b\w*(%s|%s)\w*\b' % (NAMES, NAMES.upper()))
 # and in shell, its comments out
 COND_SH = re.compile(r'\b(if|elif|while|case|test)\b|\[|&&|\|\|')
 # Every script of the overlays more than one board takes (board/px2's, which
@@ -63,6 +71,17 @@ USB_FILE = re.compile(r'usb|udc|gadget|xfer|link|cable|hare|sshlink|devmode|phon
 # Files a rule does not apply to, each with its reason
 ALLOW = {
     ('src/usblink.c', 1): 'acts on the peer it is told about',
+}
+# Device names in a shared condition that were there before the rule named
+# every handheld (it named the R36S and the Pixel 2 alone until
+# config/handhelds): how many each file has, and why. More fails; fewer
+# says to lower the number, so the debt only goes down. usbdrive takes the
+# Brick's facts and keys on -DUSBDRIVE_BRICK and USBDRIVE_SMARTPRO
+# (usbdrive.mk); moving them into per-board files is a known gap
+# (docs/porting.md, "Known gaps")
+KNOWN = {
+    'plastron/buildroot/package/usbdrive/src/device.h': 2,
+    'plastron/buildroot/package/usbdrive/src/usbdrive.c': 4,
 }
 
 
@@ -119,7 +138,8 @@ def self_test():
     """The two rules on lines whose answer is known, so a rule that stops
     matching fails here and not in silence"""
     bad_c = ['#if RK_R36S_PORT', 'if (!strcmp(RK_ID, "r36s")) return;', 'ok = is_pixel2 && free;',
-             'case DEV_R36S:', 'return r36s ? host : device;']
+             'case DEV_R36S:', 'return r36s ? host : device;', '#ifdef USBDRIVE_BRICK',
+             'if (smartpro_pads) return;']
     good_c = ['/* the R36S\'s port */', 'static const usb_port r36s_port = { true };', 'x = y ? 1 : 2;']
     bad_sh = ['if [ "$BOARD" = r36s ]; then', 'case $DEVICE in pixel2) ;; esac', '[ -e /r36s ] && ROLE=host']
     good_sh = ['# the R36S binds here too', 'PRODUCT="R36S"', 'if [ -r /etc/default/usbgadget ]; then']
@@ -167,10 +187,15 @@ def main():
     for path in c_files:
         rel = path.relative_to(ROOT).as_posix()
         text = strip_comments(path.read_text(errors='replace'))
-        for n, line in enumerate(text.split('\n'), 1):
-            if COND_C.search(line) and DEVICE_WORD.search(line):
+        hits = [n for n, line in enumerate(text.split('\n'), 1)
+                if COND_C.search(line) and DEVICE_WORD.search(line)]
+        known = KNOWN.get(rel, 0)
+        if len(hits) > known:
+            for n in hits:
                 print(f'FAIL {rel}:{n}: a device by name in a condition: give it a hook in its device file')
-                bad += 1
+            bad += len(hits) - known
+        elif len(hits) < known:
+            print(f'note: {rel} has {len(hits)} device conditions, KNOWN says {known}: lower it')
     for path in shared_scripts():
         rel = path.relative_to(ROOT).as_posix()
         for n, line in enumerate(path.read_text(errors='replace').split('\n'), 1):
