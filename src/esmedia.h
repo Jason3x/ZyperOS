@@ -14,7 +14,11 @@
  * them; these are read only for a game with none of its own. A game's
  * details and title are its row in the card's library database, and
  * gamelist.xml's go in only for a game with no row (es_import): a scrape
- * after that writes over them, an import never writes over a scrape.
+ * after that writes over them, an import never writes over a scrape. A row
+ * the import wrote keeps following the list while nothing else wrote over
+ * its title (db.h, db_es_titles_load): a <name> or details edited in the
+ * file later come in at the next start, as the file is what the player
+ * changed.
  *
  * The order for one game, where the folder has the file:
  *   cover  gamelist.xml's <thumbnail> (the box, on Batocera), <image>, then
