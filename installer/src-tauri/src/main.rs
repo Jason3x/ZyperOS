@@ -103,7 +103,7 @@ async fn latest_zyperos() -> Result<Latest, String> {
 
 fn latest() -> Result<Latest, String> {
     let local: Vec<(cards::Device, PathBuf)> =
-        cards::Device::ALL.into_iter().filter_map(|d| local_release(d).map(|p| (d, p))).collect();
+        cards::Device::all().filter_map(|d| local_release(d).map(|p| (d, p))).collect();
     let Some((_, path)) = local.first() else {
         let r = release::latest()?;
         return Ok(Latest { version: r.version().to_string(), devices: r.devices() });
@@ -119,7 +119,7 @@ fn latest() -> Result<Latest, String> {
 
 /// The released devices and the local ones together, in the page's order
 fn with_local(released: &[cards::Device], local: &[cards::Device]) -> Vec<cards::Device> {
-    cards::Device::ALL.into_iter().filter(|d| released.contains(d) || local.contains(d)).collect()
+    cards::Device::all().filter(|d| released.contains(d) || local.contains(d)).collect()
 }
 
 /// A newer installer, if one is out, and whether this one can put it in its
@@ -371,18 +371,12 @@ async fn pick_pico8(app: AppHandle) -> Result<Option<String>, String> {
 }
 
 /// A card image to use instead of downloading one, for trying out a build
-/// before it is published: ZYPEROS_BRICK_IMAGE for the Brick,
-/// ZYPEROS_SMARTPRO_IMAGE for the Smart Pro, ZYPEROS_R36S_IMAGE for the R36S,
-/// ZYPEROS_IMAGE for the Pixel. Its device is offered even when the release
-/// has no image for it.
+/// before it is published: the device's own variable (cards::Spec's
+/// image_var), ZYPEROS_IMAGE for the Pixel, ZYPEROS_BRICK_IMAGE for the Brick
+/// and so on. Its device is offered even when the release has no image for
+/// it.
 fn local_release(device: cards::Device) -> Option<PathBuf> {
-    let var = match device {
-        cards::Device::Pixel2 => "ZYPEROS_IMAGE",
-        cards::Device::Brick => "ZYPEROS_BRICK_IMAGE",
-        cards::Device::SmartPro => "ZYPEROS_SMARTPRO_IMAGE",
-        cards::Device::R36s => "ZYPEROS_R36S_IMAGE",
-    };
-    std::env::var_os(var).map(PathBuf::from)
+    std::env::var_os(device.spec().image_var).map(PathBuf::from)
 }
 
 fn find(card_id: &str, size: u64) -> Result<cards::Card, String> {
@@ -463,12 +457,7 @@ fn source(
 }
 
 fn device_name(d: cards::Device) -> &'static str {
-    match d {
-        cards::Device::Pixel2 => "the GKD Pixel 2",
-        cards::Device::Brick => "the TrimUI Brick",
-        cards::Device::SmartPro => "the TrimUI Smart Pro",
-        cards::Device::R36s => "the R36S",
-    }
+    d.spec().the
 }
 
 /// What the PICO-8 row says when the card's games partition can't be
@@ -583,9 +572,9 @@ enum Job {
 /// events. `action` is update, fresh or pico8 (Add PICO-8); `size` is the
 /// card's size as the player confirmed it; `image` a local card image, or
 /// none to download the latest release; `pico8` the player's PICO-8 zip, to
-/// go on the card too (Add PICO-8's own); `board` the R36S's board
-/// (r36s::BOARDS), whose panel goes in its r36s-boot.txt, and nothing for
-/// any other device.
+/// go on the card too (Add PICO-8's own); `board` the device's board
+/// (cards::Spec's boards, the R36S's), whose panel goes in its
+/// r36s-boot.txt, and nothing for a device with no boards to pick.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 fn start(app: AppHandle, running: State<Running>, card: String, size: u64, device: String, action: String,
@@ -672,22 +661,29 @@ fn start(app: AppHandle, running: State<Running>, card: String, size: u64, devic
     Ok(())
 }
 
-/// The R36S's boards, for the page's board choice (r36s.rs)
+/// A device's boards, for the page's board choice (cards::Spec's boards, the
+/// R36S's from r36s.rs): none for a device whose card is the same on every
+/// board, and for an id this installer doesn't know
 #[tauri::command]
-fn r36s_boards() -> Vec<r36s::Board> {
-    r36s::BOARDS.to_vec()
+fn boards(device: String) -> Vec<r36s::Board> {
+    cards::Device::from_id(&device).map(|d| d.spec().boards.to_vec()).unwrap_or_default()
 }
 
-/// The panel a write puts in r36s-boot.txt: the R36S board's, None for its
-/// default (the card's own panel 4) and for every other device, whatever the
-/// page sends
+/// The panel a write puts in r36s-boot.txt: the picked board's, None for its
+/// default (the card's own panel 4) and for every device with no boards to
+/// pick, whatever the page sends
 fn panel_for(device: cards::Device, board: Option<&str>) -> Result<Option<&'static str>, String> {
-    if device != cards::Device::R36s {
+    let boards = device.spec().boards;
+    if boards.is_empty() {
         return Ok(None);
     }
     match board {
         None | Some("") => Ok(None),
-        Some(id) => Ok(r36s::find(id).ok_or("Unknown R36S board")?.panel),
+        Some(id) => Ok(boards
+            .iter()
+            .find(|b| b.id == id)
+            .ok_or_else(|| format!("Unknown {} board", device.spec().name))?
+            .panel),
     }
 }
 
@@ -734,14 +730,14 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![list_cards, latest_zyperos, installer_update, download_update,
                                                  restart_to_update, open_installer_releases, check_image, pick_image,
-                                                 check_pico8, pick_pico8, r36s_boards, start, cancel])
+                                                 check_pico8, pick_pico8, boards, start, cancel])
         .run(tauri::generate_context!())
         .expect("ZyperOS Installer could not start");
 }
 
 #[cfg(test)]
 mod tests {
-    use super::cards::Device;
+    use super::cards::dev;
 
     /// A local image's device is offered beside the release's, in the page's
     /// order: a Brick image to try is offered when the release has the Pixel
@@ -749,22 +745,22 @@ mod tests {
     #[test]
     fn offers_a_local_images_device_too() {
         use super::with_local;
-        assert_eq!(with_local(&[Device::Pixel2], &[]), vec![Device::Pixel2]);
-        assert_eq!(with_local(&[Device::Pixel2], &[Device::Brick]), vec![Device::Pixel2, Device::Brick]);
-        assert_eq!(with_local(&[], &[Device::Brick]), vec![Device::Brick], "GitHub not answering");
-        assert_eq!(with_local(&[Device::Brick, Device::Pixel2], &[Device::Pixel2]), vec![Device::Pixel2, Device::Brick]);
+        assert_eq!(with_local(&[dev("pixel2")], &[]), vec![dev("pixel2")]);
+        assert_eq!(with_local(&[dev("pixel2")], &[dev("brick")]), vec![dev("pixel2"), dev("brick")]);
+        assert_eq!(with_local(&[], &[dev("brick")]), vec![dev("brick")], "GitHub not answering");
+        assert_eq!(with_local(&[dev("brick"), dev("pixel2")], &[dev("pixel2")]), vec![dev("pixel2"), dev("brick")]);
     }
 
     /// Only the R36S gets a panel, and only from a board it knows
     #[test]
     fn only_the_r36s_gets_a_panel() {
         use super::panel_for;
-        assert_eq!(panel_for(Device::R36s, Some("v22")), Ok(Some("4v22")));
-        assert_eq!(panel_for(Device::R36s, Some("v12-panel0")), Ok(Some("0")));
-        assert_eq!(panel_for(Device::R36s, Some("not-sure")), Ok(None), "the card's own default");
-        assert_eq!(panel_for(Device::R36s, None), Ok(None));
-        assert!(panel_for(Device::R36s, Some("panel-9")).is_err());
-        for d in [Device::Pixel2, Device::Brick, Device::SmartPro] {
+        assert_eq!(panel_for(dev("r36s"), Some("v22")), Ok(Some("4v22")));
+        assert_eq!(panel_for(dev("r36s"), Some("v12-panel0")), Ok(Some("0")));
+        assert_eq!(panel_for(dev("r36s"), Some("not-sure")), Ok(None), "the card's own default");
+        assert_eq!(panel_for(dev("r36s"), None), Ok(None));
+        assert!(panel_for(dev("r36s"), Some("panel-9")).is_err());
+        for d in [dev("pixel2"), dev("brick"), dev("smartpro")] {
             assert_eq!(panel_for(d, Some("v22")), Ok(None), "{d:?}");
             assert_eq!(panel_for(d, None), Ok(None), "{d:?}");
         }
