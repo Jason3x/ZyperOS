@@ -372,6 +372,11 @@ EXTRA = {
                                           "--video-size", "1920x1080", "--video-trouble", "no-picture"]),
     # MP4's lock screen, its panel with the bar a hold fills: over music, and
     # over a video, where the panel is the same and the picture is under it
+    # The home on MP4 with the card's one film: its line counts "1 video"
+    # (shelf.videos' one form). Until 2026-12-01 no shot drew it: a question's
+    # line that happened to end in " video" read as it ("%d video"), and the
+    # confirm panel's wider lines took that line away
+    "home-mp4": ("media", "MUSE", ["--home", "spotlight"]),
     # MP4's menu on its shelf, which shows All (albums and videos mixed)
     "mp4-menu": ("media", "MUSE", ["--screen", "games", "--menu"]),
     # MP4's shelf in its other two Views, START's turns (DESIGN.md 11.67);
