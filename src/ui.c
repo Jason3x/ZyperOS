@@ -1318,7 +1318,8 @@ SDL_Surface *ui_text_surface(TTF_Font *f, const char *s, SDL_Color col)
  * formatted from one is caught as well. */
 /* Drawing a picture of a screen into a texture, not the screen (ui_fit_away):
  * its words are that screen's, which its own shots hold, and are not held
- * against the screen it is drawn on */
+ * against the screen it is drawn on. Also round a shape drawn under a word
+ * that is no box for it (a stick cap's top ring, ui_button) */
 static int fit_away;
 
 void ui_fit_away(bool on) { fit_away += on ? 1 : -1; }
@@ -3281,14 +3282,23 @@ void ui_button(SDL_Renderer *r, const char *label, int cx, int cy, int size,
 	in = (SDL_Rect){ q.x + ring, q.y + ring, q.w - ring * 2, q.h - ring * 2 };
 	ui_round_rect(r, &q, size / 2, edge);
 	ui_round_rect(r, &in, size / 2 - ring, fill);
-	/* A stick's cap: its top's ring inside, under the word */
+	/* A stick's cap: its top's ring inside, under the word. The word is
+	 * drawn over the ring, so the ring is no box the word keeps inside
+	 * (ui_fit): the cap's face is. The R36S's "L3" is wider than the ring,
+	 * by design, and was said as past its box. */
 	if (k.shape == DS_KEY_STICK) {
 		const int sd = size * 7 / 10;
 		SDL_Rect s = { cx - sd / 2, cy - sd / 2, sd, sd };
 		SDL_Rect si = { s.x + ring, s.y + ring, sd - ring * 2, sd - ring * 2 };
 
+#ifdef I18N_PSEUDO
+		ui_fit_away(true);
+#endif
 		ui_round_rect(r, &s, sd / 2, edge);
 		ui_round_rect(r, &si, sd / 2 - ring, fill);
+#ifdef I18N_PSEUDO
+		ui_fit_away(false);
+#endif
 	}
 
 	/* Centered on the capitals: every label is capitals and digits, and the

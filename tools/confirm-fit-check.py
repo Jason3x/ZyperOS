@@ -32,9 +32,11 @@ spec = importlib.util.spec_from_file_location("rs", ROOT / "tools" / "readme-sho
 R = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(R)
 
-# The Smart Pro too, once its profile is in the tree (its wide canvas, #398):
-# the panel is its 4:3 width in the middle of it
-DEVICES = ("pixel2", "brick") + (("smartpro",) if (ROOT / "src/device/smartpro_profile.c").exists() else ())
+# Every handheld in config/handhelds (tools/handhelds.py); on a wide canvas
+# (the Smart Pro's, #398) the panel is its 4:3 width in the middle of it
+sys.path.insert(0, str(ROOT / "tools"))
+from handhelds import ids  # noqa: E402
+DEVICES = tuple(ids())
 LANGS = ("en", "zh-Hans", "es", "pt-BR", "fr", "de", "ja", "it")
 QUESTIONS = 42
 LINE = re.compile(r"confirm-fit: (\S+) (\S+) side=(\d) small=(\d) meta=(\d) lines=(\d+) scroll=(\d) "

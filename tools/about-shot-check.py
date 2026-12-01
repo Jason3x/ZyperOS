@@ -77,7 +77,9 @@ WANT = {4: ["https://discord.gg/Ust8sE22Tm"], 5: ["https://zyperos.com/tip/"]}
 zbar = shutil.which("zbarimg")
 if not zbar:
     print("note: no zbarimg here, the last pages' codes are not read back")
-for device in ("pixel2", "brick", "r36s", "smartpro"):
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from handhelds import ids  # noqa: E402
+for device in ids():   # every handheld in config/handhelds
     for theme in ("light", "dark"):
         for page, want in WANT.items():
             name = "support-%d-%s-%s" % (page, device, theme)
