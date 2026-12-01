@@ -378,6 +378,7 @@ static void try_header(app *a, const SDL_Rect *r)
 		gx += ui_button_width(name, size) + 2 * DS_GRID;
 	}
 	ui_text_tabular(a->r, big, pct, gx, ui_line_y(UI_F_TITLE, top + l1), -1, UI_TEXT);
+	ui_fit_drawn(pct);   /* drawn in runs, its digits in cells, so said whole to the host's check */
 	ui_text(a->r, word, T(gait), tx, ui_line_y(UI_F_MENU, top + l1 + l2), -1,
 	        gait == S_STICKS_RUN ? ui_col(theme()->accent_ink, 255) : UI_TEXT_SOFT);
 }
