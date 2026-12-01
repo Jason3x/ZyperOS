@@ -39,10 +39,25 @@
  * Device-generic: the backlight is the platform's own call (plat_backlight),
  * handed in, and the restart the kernel's. Started by the launcher's main
  * mode only, never in a host's shot or the other modes. tools/wdog-check.c
- * runs it with short times and a stuck loop. */
+ * runs it with short times and a stuck loop.
+ *
+ * And a heartbeat for the system's own watchdog petter, plastron's hwdog,
+ * which otherwise pets the chip's watchdog whatever the launcher does: a
+ * number in WDOG_BEAT, written again at each look that finds the loop fine
+ * (fed, or a task held), and at no other. So it stops when the loop has
+ * been stuck for WDOG_DARK_MS, when this thread is stuck itself (a process
+ * stuck in the kernel can stop every thread of it), at wdog_stop, and when
+ * the process is gone or is stuck on its way out. hwdog, finding it
+ * unchanged for its own time (150 s, past WDOG_REBOOT_MS, so this watchdog
+ * always has its turn first), lists the blocked tasks in the kernel's log
+ * and stops petting: the chip's watchdog then panics, and pstore keeps the
+ * whole log for crashlog. launch.sh removes the file once the launcher has
+ * ended, as it does to hand the handheld to a port, USB Drive or a
+ * power-off, and hwdog watches nothing while there is none. */
 
 #define WDOG_DARK_MS   60000u
 #define WDOG_REBOOT_MS 120000u
+#define WDOG_BEAT      "/run/zyperos-heartbeat"
 
 typedef struct {
 	unsigned    dark_ms, reboot_ms;
@@ -51,6 +66,7 @@ typedef struct {
 	const char *sysrq;            /* /proc/sysrq-trigger */
 	void      (*backlight)(bool on, const char *why);
 	unsigned    stall_ms;         /* the test hook's stop (0: WDOG_STALL_S) */
+	const char *beat;             /* the heartbeat's file (NULL: none) */
 } wdog_cfg;
 
 enum { WDOG_FINE, WDOG_DARK, WDOG_REBOOT };
@@ -60,7 +76,8 @@ enum { WDOG_FINE, WDOG_DARK, WDOG_REBOOT };
 int wdog_judge(unsigned now, unsigned fed, bool held, const wdog_cfg *c);
 
 /* The thread, with these times (NULL: the device's, WDOG_DARK_MS,
- * WDOG_REBOOT_MS, /proc/sysrq-trigger, and plat_backlight given here) */
+ * WDOG_REBOOT_MS, /proc/sysrq-trigger, WDOG_BEAT, and plat_backlight given
+ * here) */
 bool wdog_start(const wdog_cfg *c, void (*backlight)(bool on, const char *why));
 void wdog_stop(void);
 
@@ -74,8 +91,8 @@ void wdog_feed(void);
 void wdog_hold(const char *what);
 void wdog_release(void);
 
-/* For the check: what was done so far */
-typedef struct { unsigned darks, lights, reboots; } wdog_seen;
+/* For the check: what was done so far (beats: the heartbeat's writes) */
+typedef struct { unsigned darks, lights, reboots, beats; } wdog_seen;
 wdog_seen wdog_done(void);
 
 #endif
