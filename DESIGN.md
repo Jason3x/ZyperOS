@@ -5611,7 +5611,10 @@ game, a panel as the in-game menu's (11.3): **Player 2** in **label**
 **text-soft** over a rule in **edge**, a line that says what to do,
 a line for each player a friend can be ("Player 2" in **text-soft**, its
 state at the right in **text-dim**), a second rule and the key legend
-(11.4): A to turn it on or stop it, B to close the page. Continue goes back
+(11.4): A to turn it on or stop it, B to close the page. X is Quit, as
+from any row of the in-game menu the page opened from (11.28's **X is
+Quit**, as on Core Settings, 11.65): the page closes and the game ends as
+Quit ends it, which stops Player 2. Continue goes back
 to the game with Player 2 on. On the hotspot, once it is up, the page is
 laid out as 11.16 lays out its code, 944 wide: "Scan with your phone's
 camera; the game opens." in **meta** **text-dim** under the rule, the
@@ -9023,6 +9026,11 @@ Brick's port has no USB host, so it is never read for a link).
   A to stop, B to close.
 - A stop that brings the Wi-Fi back says "Bringing the Wi-Fi back" while it
   does, a second or two, as File Transfer's hotspot says its own.
+- X is Quit in every state of the page, as from any row of the in-game menu
+  it opened from (11.28's **X is Quit**, as on Core Settings, 11.65): the
+  page closes and the game ends as Quit ends it, which stops the link. So
+  does X on the page that opens by itself over a game started again on
+  Gambatte for it.
 
 The page's own lines say "handheld", never a model, since the other one
 can be either (1.1.1; "the other Pixel 2" until then). "Pixel 2" is never
