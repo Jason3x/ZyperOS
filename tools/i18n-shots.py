@@ -1811,7 +1811,7 @@ UPDATE_STATES = {
 EXTRA.update({name: ("demo", "PS1", ["--update"]) for name in UPDATE_STATES})
 # The installed version a state's shot stands on (the card's ZyperOS/VERSION),
 # 0.1.0 for every other shot
-UPDATE_VERSION = {"update-stable-waits": "1.1.1-rc.7"}
+UPDATE_VERSION = {"update-stable-waits": "1.1.1-rc.7", "menu-update-row-installed": "1.1.1-smartpro.dram.1"}
 SHOT_SETTINGS["update-test-channel"] = {"update_channel": "test"}
 # MENU > Update Channel on Test (the System tab, on its row) and About
 # ZyperOS's row that says it
@@ -1831,6 +1831,28 @@ UPDATE_PROGRAM = {"menu-update-channel-test", "menu-update-channel", "about-0-te
 # Italian: that row's own fit, not the channel's)
 UPDATE_STATUS_FOR = {"menu-update-channel-test": "state uptodate\nversion 0.1.0\ntime {now}\n",
                      "menu-update-channel": "state uptodate\nversion 0.1.0\ntime {now}\n"}
+
+# MENU > System's System Update row with its value the news, the cursor on it:
+# an update found ("0.1.1 available", the demonstration card's status), in and
+# waiting for a restart, and going back waiting for one. Its label and value
+# share the panel (DESIGN.md 12): until the short forms, the label slid on
+# focus and was cut off it in Spanish, Portuguese, French, Japanese and
+# Italian on every handheld, and no shot drew the row (its card had no
+# update program)
+UPDATE_ROW = {"menu-update-row": None,
+              "menu-update-row-ready": "state ready\nversion 0.1.1\nkind system\ntime {now}\n",
+              "menu-update-row-back": "state rollback\nversion 0.0.9\nkind system\ntime {now}\n",
+              # a release candidate found on the Test channel: the longest version
+              # the row says ("1.1.1-rc.10 disponibile")
+              "menu-update-row-test": "state available\nversion 1.1.1-rc.10\ndownload 14200000\n"
+                                      "kind system\nchannel test\ntime {now}\n",
+              # up to date on a test card: the row says the installed version,
+              # a test card's the longest there is ("1.1.1-smartpro.dram.1")
+              "menu-update-row-installed": "state uptodate\nversion 1.1.1-smartpro.dram.1\ntime {now}\n"}
+for _name in UPDATE_ROW:
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--menu-tab", "4", "--menu", "System Update"]))
+# ...and these: MENU's System Update row needs it too (src/main.c, up_have)
+UPDATE_PROGRAM |= set(UPDATE_ROW)
 
 # About's Details with a battery (src/about.c): the full charge never measured
 # (charge_full_learned 0, as the Pixel 2's kernel says until its first
@@ -2183,7 +2205,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                     source.unlink()
             elif up.is_dir():
                 # Back to the demonstration card's own, for the shots after
-                (up / "status").write_text(UPDATE_STATUS_FOR.get(name, R.UPDATE_STATUS).format(now=int(time.time())))
+                (up / "status").write_text((UPDATE_ROW.get(name) or UPDATE_STATUS_FOR.get(name, R.UPDATE_STATUS)).format(now=int(time.time())))
                 source.write_text("file:///nonexistent\n")
             target = out / (name + ".png")
             # The tutorial and the battery's screens draw no status corner

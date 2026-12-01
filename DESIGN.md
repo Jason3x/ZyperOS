@@ -3066,7 +3066,12 @@ the transfer is doing, and the lab's whole screen had room for it.)*
 ### 11.17 System Update
 MENU > System Update, just above About ZyperOS, on a card that has the
 update program (docs/updates.md). Its value is the installed version, or the
-news: "0.2.0 available", "downloading", "restart to update". The screen is a
+news: "0.2.0 available", "downloading", "restart to update". The label and the
+news share the row (12, Copy), so MENU names it by the glossary's short form
+where the whole name leaves no room (*Actualización*, *Mise à jour*), and the
+news is short as a value is ("Reiniciar e instalar"); the page keeps the
+whole name *(2026-11-30: "0.1.1 disponible" cut the label in five languages;
+`menu-update-row` and its `-ready` and `-back` shots hold it)*. The screen is a
 full page on **ground** with the wash, as the tutorial's: "System Update" in
 **label** **text-soft** centered at y 66; Zyper at rest, 150 tall, centered
 on (158, 232); the versions in **title** **text** from x 270 on y 200,
