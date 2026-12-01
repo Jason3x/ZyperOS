@@ -1,0 +1,149 @@
+From: plastron
+Subject: [PATCH] input: rocknix-singleadc-joypad: each stick direction's gain in sysfs
+
+The driver scales each half of each stick axis by its own gain, the
+device tree's abs_{x,y,rx,ry}-{p,n}-tuning, read once at probe. One
+value per board does not fit the unit in hand: on an R36S-V21 the sticks
+reached, with the board's gain of 200, X -1304..1800, Y -1662..1414,
+RX -1800..1230 and RY -1634..1575 of -1800..1800 (2026-12-01), so each
+axis falls short on one side by an amount of its own, and in Super Mario
+64 the left stick pushed fully left only walks.
+
+This puts the eight gains in sysfs, named by the direction the input
+device reports (the report's invert comes after the gain), so a
+calibration measured on the unit can set them at each start: every
+program reading the joypad then gets full scale each way, as ROCKNIX's
+GPcal does for the drivers of the handhelds it calibrates. Read at the
+next poll; the device tree's values stay the default.
+---
+diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/joystick/rocknix-singleadc-joypad.c
+index 3245131..3e9db3e 100644
+--- a/drivers/input/joystick/rocknix-singleadc-joypad.c
++++ b/drivers/input/joystick/rocknix-singleadc-joypad.c
+@@ -383,6 +383,108 @@ static struct attribute_group joypad_rumble_attr_group = {
+ 	.attrs = joypad_rumble_attrs,
+ };
+ 
++/*----------------------------------------------------------------------------*/
++/*
++ * /sys/devices/platform/<joypad>/abs_{x,y,rx,ry}_{neg,pos}_tuning [rw]
++ *
++ * Each stick direction's gain in percent, the device tree's
++ * abs_*-{n,p}-tuning (ADC_DATA_TUNING), named by the direction the input
++ * device reports. The report's invert (invert-abs*) comes after the gain,
++ * so an inverted axis's reported negative side is its ADC's positive one,
++ * tuning_p. For a calibration per unit: a stick's two halves reach
++ * different lengths on each unit, and one gain each way brings both to
++ * full scale. Taken at the next poll; 1 to 1000.
++ */
++/*----------------------------------------------------------------------------*/
++struct joypad_tuning_attr {
++	struct device_attribute attr;
++	int report_type;
++	bool neg;
++};
++
++static int *joypad_tuning_of(struct joypad *joypad,
++			     struct joypad_tuning_attr *ta)
++{
++	int n;
++
++	for (n = 0; n < joypad->amux_count; n++) {
++		struct bt_adc *adc = &joypad->adcs[n];
++
++		if (adc->report_type == ta->report_type)
++			return ta->neg != adc->invert ? &adc->tuning_n
++						      : &adc->tuning_p;
++	}
++	return NULL;
++}
++
++static ssize_t joypad_show_tuning(struct device *dev,
++				  struct device_attribute *attr, char *buf)
++{
++	struct joypad *joypad = platform_get_drvdata(to_platform_device(dev));
++	struct joypad_tuning_attr *ta =
++		container_of(attr, struct joypad_tuning_attr, attr);
++	int *t = joypad_tuning_of(joypad, ta);
++
++	if (!t)
++		return -ENODEV;
++	return sysfs_emit(buf, "%d\n", READ_ONCE(*t));
++}
++
++static ssize_t joypad_store_tuning(struct device *dev,
++				   struct device_attribute *attr,
++				   const char *buf, size_t count)
++{
++	struct joypad *joypad = platform_get_drvdata(to_platform_device(dev));
++	struct joypad_tuning_attr *ta =
++		container_of(attr, struct joypad_tuning_attr, attr);
++	int *t = joypad_tuning_of(joypad, ta);
++	unsigned int v;
++	int error;
++
++	if (!t)
++		return -ENODEV;
++	error = kstrtouint(buf, 10, &v);
++	if (error)
++		return error;
++	if (v < 1 || v > 1000)
++		return -EINVAL;
++	WRITE_ONCE(*t, v);
++	return count;
++}
++
++#define JOYPAD_TUNING_ATTR(_name, _type, _neg)				\
++	static struct joypad_tuning_attr dev_attr_##_name = {		\
++		.attr = __ATTR(_name, 0644, joypad_show_tuning,		\
++			       joypad_store_tuning),			\
++		.report_type = _type,					\
++		.neg = _neg,						\
++	}
++
++JOYPAD_TUNING_ATTR(abs_x_neg_tuning, ABS_X, true);
++JOYPAD_TUNING_ATTR(abs_x_pos_tuning, ABS_X, false);
++JOYPAD_TUNING_ATTR(abs_y_neg_tuning, ABS_Y, true);
++JOYPAD_TUNING_ATTR(abs_y_pos_tuning, ABS_Y, false);
++JOYPAD_TUNING_ATTR(abs_rx_neg_tuning, ABS_RX, true);
++JOYPAD_TUNING_ATTR(abs_rx_pos_tuning, ABS_RX, false);
++JOYPAD_TUNING_ATTR(abs_ry_neg_tuning, ABS_RY, true);
++JOYPAD_TUNING_ATTR(abs_ry_pos_tuning, ABS_RY, false);
++
++static struct attribute *joypad_tuning_attrs[] = {
++	&dev_attr_abs_x_neg_tuning.attr.attr,
++	&dev_attr_abs_x_pos_tuning.attr.attr,
++	&dev_attr_abs_y_neg_tuning.attr.attr,
++	&dev_attr_abs_y_pos_tuning.attr.attr,
++	&dev_attr_abs_rx_neg_tuning.attr.attr,
++	&dev_attr_abs_rx_pos_tuning.attr.attr,
++	&dev_attr_abs_ry_neg_tuning.attr.attr,
++	&dev_attr_abs_ry_pos_tuning.attr.attr,
++	NULL,
++};
++
++static struct attribute_group joypad_tuning_attr_group = {
++	.attrs = joypad_tuning_attrs,
++};
++
+ /*----------------------------------------------------------------------------*/
+ static void joypad_gpio_check(struct input_polled_dev *poll_dev)
+ {
+@@ -1411,6 +1513,17 @@ static int joypad_probe(struct platform_device *pdev)
+ 		return error;
+ 	}
+ 
++	/* the sticks' gains, each way (abs_*_tuning above) */
++	if (joypad->amux_count) {
++		error = sysfs_create_group(&pdev->dev.kobj,
++					   &joypad_tuning_attr_group);
++		if (error) {
++			dev_err(dev, "create sysfs group fail, error: %d\n",
++				error);
++			return error;
++		}
++	}
++
+         if (joypad->has_rumble) {
+ 		/* rumble setup */
+ 		error = sysfs_create_group(&pdev->dev.kobj, &joypad_rumble_attr_group);

@@ -34,6 +34,7 @@
 #include "portmenu.h"
 #include "screenfx_draw.h"
 #include "spawn.h"
+#include "stickcal.h"
 #include "thermal.h"
 #include "wdog.h"
 
@@ -1501,6 +1502,10 @@ void plat_settings_init(void)
 	 * nothing of the last one's (screen_saturation_on starts at 0) */
 	screen_saturation_on = SCREEN_COLORS_RANGE + 1;
 	screen_saturation_apply(db_get_int(db_dev(), "screen_saturation", 0));
+	/* The sticks' gains from their calibration, before any game or port
+	 * reads them (src/stickcal.h); nothing where none was kept, or on a
+	 * pad without sticks */
+	stickcal_apply(db_dev(), NULL);
 	usb_volume_create();
 	if (cur_vol >= 0) apply_volume(cur_vol);
 	apply_brightness(cur_bright);
