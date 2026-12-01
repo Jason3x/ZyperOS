@@ -1039,7 +1039,11 @@ static TTF_Font *hand_face_for(int h, const char *s, unsigned c, TTF_Font *line)
 }
 
 /* Line s cut into runs of one face each, a space keeping the face it
- * follows; `fn` is told of each. Returns the runs. */
+ * follows; `fn` is told of each. A shape no face has (padglyph.h: the
+ * PlayStation's faces and the four arrows, which Caveat and Lexend both
+ * lack) is a run of its own with no face, drawn as the shape the rest of
+ * the launcher's text draws (shape_put): a song named with an arrow
+ * ("→Pia-no-jaC←") showed a box on its tape. Returns the runs. */
 typedef void (*hand_run_fn)(void *ctx, TTF_Font *f, const char *run);
 
 static int hand_runs(int h, const char *s, hand_run_fn fn, void *ctx)
@@ -1051,10 +1055,26 @@ static int hand_runs(int h, const char *s, hand_run_fn fn, void *ctx)
 
 	while (*p) {
 		int len;
-		unsigned c = utf8_at(p, &len);
-		TTF_Font *f = (c == ' ' || c == 0xA0 || (c >= 0x2000 && c <= 0x200F)) && cur ? cur
-		              : hand_face_for(h, s, c, line);
+		unsigned c;
+		TTF_Font *f;
 
+		if (pad_glyph_at(p) >= 0) {
+			if (cur && p > start) {
+				snprintf(run, sizeof run, "%.*s", (int)(p - start), start);
+				fn(ctx, cur, run);
+				n++;
+			}
+			snprintf(run, sizeof run, "%.3s", p);
+			fn(ctx, NULL, run);
+			n++;
+			p += 3;
+			start = p;
+			cur = NULL;
+			continue;
+		}
+		c = utf8_at(p, &len);
+		f = (c == ' ' || c == 0xA0 || (c >= 0x2000 && c <= 0x200F)) && cur ? cur
+		    : hand_face_for(h, s, c, line);
 		if (cur && f != cur) {
 			snprintf(run, sizeof run, "%.*s", (int)(p - start), start);
 			fn(ctx, cur, run);
@@ -1072,30 +1092,43 @@ static int hand_runs(int h, const char *s, hand_run_fn fn, void *ctx)
 	return n;
 }
 
+typedef struct { int h, w; } hand_w;
+
 static void hand_w_run(void *ctx, TTF_Font *f, const char *run)
 {
+	hand_w *hw = ctx;
 	int w = 0;
 
-	TTF_SizeUTF8(f, run, &w, NULL);
-	*(int *)ctx += w;
+	if (!f) w = shape_mark_of(hands[hw->h].f).adv;
+	else TTF_SizeUTF8(f, run, &w, NULL);
+	hw->w += w;
 }
 
 static int hand_width(int h, const char *s)
 {
-	int w = 0;
+	hand_w hw = { h, 0 };
 
-	hand_runs(h, s, hand_w_run, &w);
-	return w;
+	hand_runs(h, s, hand_w_run, &hw);
+	return hw.w;
 }
 
-typedef struct { SDL_Surface *out; int x, asc; SDL_Color col; } hand_put;
+typedef struct { SDL_Surface *out; int x, asc, h; SDL_Color col; } hand_put;
 
 static void hand_put_run(void *ctx, TTF_Font *f, const char *run)
 {
 	hand_put *hp = ctx;
-	SDL_Surface *t = TTF_RenderUTF8_Blended(f, run, hp->col);
+	SDL_Surface *t;
 	int w = 0;
 
+	/* A shape, in the hand's own measure: a capital's height on its line */
+	if (!f) {
+		shape_mark m = shape_mark_of(hands[hp->h].f);
+
+		shape_put(hp->out, hp->x, m, pad_glyph_at(run), hp->col);
+		hp->x += m.adv;
+		return;
+	}
+	t = TTF_RenderUTF8_Blended(f, run, hp->col);
 	TTF_SizeUTF8(f, run, &w, NULL);
 	if (t) {
 		SDL_SetSurfaceBlendMode(t, SDL_BLENDMODE_BLEND);
@@ -1108,7 +1141,7 @@ static void hand_put_run(void *ctx, TTF_Font *f, const char *run)
 /* The line, its runs on the hand's baseline, as tall as the hand's line */
 static SDL_Surface *hand_render(int h, const char *s, SDL_Color col)
 {
-	hand_put hp = { NULL, 0, TTF_FontAscent(hands[h].f), col };
+	hand_put hp = { NULL, 0, TTF_FontAscent(hands[h].f), h, col };
 	int w = hand_width(h, s);
 
 	if (w <= 0) return NULL;
@@ -1122,7 +1155,8 @@ static SDL_Surface *hand_render(int h, const char *s, SDL_Color col)
 }
 
 /* The runs of a line, for a check: each run's face, 0 the hand, 1 Lexend,
- * 2 Chinese, 3 Japanese, up to `max`; how many */
+ * 2 Chinese, 3 Japanese, 4 a shape no face has (padglyph.h), up to `max`;
+ * how many */
 typedef struct { int h, n, max, *faces; } hand_count;
 
 static void hand_count_run(void *ctx, TTF_Font *f, const char *run)
@@ -1131,7 +1165,8 @@ static void hand_count_run(void *ctx, TTF_Font *f, const char *run)
 
 	(void)run;
 	if (c->n < c->max)
-		c->faces[c->n] = f == hands[c->h].f ? 0 : f == hands[c->h].lex ? 1 : f == hands[c->h].cjk[SET_SC] ? 2 : 3;
+		c->faces[c->n] = !f ? 4 : f == hands[c->h].f ? 0 : f == hands[c->h].lex ? 1 :
+		                 f == hands[c->h].cjk[SET_SC] ? 2 : 3;
 	c->n++;
 }
 

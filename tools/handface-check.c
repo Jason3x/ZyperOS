@@ -77,6 +77,42 @@ static void pass(const char *lang_name, TTF_Font *f, int pt, bool bold)
 	runs_are(f, "夜明けのメロディー", "3");
 	runs_are(f, "爱情故事 (Live)", "20");
 	runs_are(f, "Ω mega", "10");
+	/* The shapes no face has (padglyph.h): the four arrows and the
+	 * PlayStation's faces, each a run of its own, drawn as the shape */
+	runs_are(f, "\xe2\x86\x92Pia-no-jaC\xe2\x86\x90", "404");
+	runs_are(f, "Up \xe2\x86\x91 Down", "040");
+	runs_are(f, "Press \xee\x80\x80", "04");
+	{
+		int a = ui_text_width(f, "\xe2\x86\x92");
+
+		if (a <= 0 || a == width_of(DS_FONT_HAND, pt, "\xe2\x86\x92"))
+			fail("an arrow measured as the hand's box", "\xe2\x86\x92");
+	}
+	/* ...and drawn: a shaft across the arrow's middle row, where a missing
+	 * glyph's box has ink only at its two sides */
+	{
+		SDL_Surface *s = ui_text_surface(f, "\xe2\x86\x92", (SDL_Color){ 0, 0, 0, 255 });
+		int x, y, best = 0;
+
+		if (!s) { fail("no picture", "\xe2\x86\x92"); return; }
+		SDL_LockSurface(s);
+		for (y = 0; y < s->h; y++) {
+			int ink = 0;
+
+			for (x = 0; x < s->w; x++) {
+				Uint32 p = ((Uint32 *)((Uint8 *)s->pixels + y * s->pitch))[x];
+				Uint8 r, g, b, al;
+
+				SDL_GetRGBA(p, s->format, &r, &g, &b, &al);
+				if (al > 128) ink++;
+			}
+			if (ink > best) best = ink;
+		}
+		SDL_UnlockSurface(s);
+		x = s->w;
+		SDL_FreeSurface(s);
+		if (best * 2 < x) fail("an arrow drawn with no shaft (a box?)", "\xe2\x86\x92");
+	}
 	/* A mixed line's width: its runs' own */
 	w = ui_text_width(f, "Midnight 东京");
 	want = width_of(DS_FONT_HAND, pt, "Midnight ") + width_of(bold ? DS_FONT_CJK_TITLE : DS_FONT_CJK, lex, "东京");
