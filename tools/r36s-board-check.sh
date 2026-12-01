@@ -38,6 +38,17 @@ grep -q '^#define RK_JACK[[:space:]]*0' src/device/r36s.c &&
 	bad "src/device/r36s.c still turns the jack off (RK_JACK 0)" ||
 	ok "the launcher reads the R36S's jack (no RK_JACK 0)"
 
+# 2b. And Diatom in a game, the same way (its port/pixel2.c's RK_JACK, 1
+# unless a port says 0, on the codec's SW_HEADPHONE_INSERT): a game moves to
+# the jack's volume window with headphones in, as the home does
+grep -q '^#define RK_JACK[[:space:]]*0' diatom/port/r36s.c &&
+	bad "diatom/port/r36s.c still turns the jack off (RK_JACK 0): a game keeps the speaker's window with headphones in" ||
+	ok "Diatom's R36S port reads the jack (no RK_JACK 0)"
+awk '/^#ifndef RK_JACK/ { getline; print; exit }' diatom/port/pixel2.c | grep -q '^#define RK_JACK[[:space:]]*1' &&
+	grep -q 'RK_JACK && g_jack_fd < 0 && BIT_IS_SET(sw, SW_HEADPHONE_INSERT)' diatom/port/pixel2.c &&
+	ok "Diatom's RK3326 port reads SW_HEADPHONE_INSERT unless a port says RK_JACK 0" ||
+	bad "diatom/port/pixel2.c does not default RK_JACK to 1 or does not read SW_HEADPHONE_INSERT by it"
+
 # 3. The output held at HP, where the speaker and the headphones both play,
 # as the stock firmware holds SPK_HP: the jack does not move it
 grep -qx 'OUTPUT=HP' $B/rootfs-overlay/etc/default/jackswitch &&

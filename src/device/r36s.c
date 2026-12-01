@@ -16,16 +16,19 @@
  *   output stays held at HP (plastron's board/r36s etc/default/jackswitch),
  *   which plays the speaker and the headphones both, so the jack moves the
  *   volume's window, the status bar's headphones and Audio Output only;
- * - its charging also from the battery's own "Charging" (RK_DC_CHARGING):
- *   its DC port is watched by a GPIO of its own in its stock tree, which
- *   mainline's charger does not read.
+ * - its charger: the DC port, which its stock device tree watches on a GPIO
+ *   of its own (the BSP charger's dc_det_gpio, gpio0 PB3, high with a
+ *   charger in) and the RK817's plug-in bit does not follow. plastron's tree
+ *   makes that line a gpio-charger, dc-charger, whose online is the cable
+ *   (RK_DC_ONLINE): for the status bar's charging, the charging screen and
+ *   the power-off onto it (docs/devices/r36s.md, "Charging").
  *
  * Its panel scans 640x480 as it is seen, so pixel2.c's turn, which follows
  * the panel's mode, is none here. Nothing in this file was run on an R36S
  * yet: the key codes are the device tree's, not measured (evtest on a real
  * one says; docs/devices/r36s.md, "For a tester"). */
 #define RK_ID            "r36s"
-#define RK_DC_CHARGING   1
+#define RK_DC_ONLINE     "/sys/class/power_supply/dc-charger/online"
 
 #include "pixel2.c"
 
