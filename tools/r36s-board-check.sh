@@ -53,6 +53,19 @@ grep -q '^bool plat_headphones_present(void) { return jack_present() != 0; }' "$
 	ok "the status bar's headphones read the same switch (plat_headphones_present)" ||
 	bad "the headphones mark does not read pixel2.c's jack_present through plat_headphones_present"
 
+# 2c. And the line under the switch, from the card's start for ten minutes
+# (sd/r36s/device.sh's device_jack_follow): the jack GPIO's level and flags
+# from debugfs, its pin's pull, and simple-card's interrupt count, each time
+# one changes, so a plug in and out shows which way the line reads and
+# whether its interrupt comes
+D=sd/r36s/device.sh
+grep -q '^	device_jack_follow >> "\$LOG" 2>&1 &$' "$D" &&
+	grep -q "grep -h -i -E 'headphone|hp-det' /sys/kernel/debug/gpio" "$D" &&
+	grep -q "grep 'Headphone detection' /proc/interrupts" "$D" &&
+	grep -q "(gpio2-22)" "$D" &&
+	ok "the card's log follows the jack's line: level, pull and interrupts (device_jack_follow)" ||
+	bad "sd/r36s/device.sh does not log the jack line's GPIO, pull and interrupt count"
+
 # 2b. And Diatom in a game, the same way (its port/pixel2.c's RK_JACK, 1
 # unless a port says 0, on the codec's SW_HEADPHONE_INSERT): a game moves to
 # the jack's volume window with headphones in, as the home does
