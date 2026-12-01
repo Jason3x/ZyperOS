@@ -14,7 +14,9 @@
 
 #include "../src/device/build.h"
 
-static const dev_build *const BUILDS[] = { &device_build_pixel2, &device_build_brick, &device_build_smartpro, &device_build_r36s };
+/* Every handheld's, in config/handhelds' order (src/device/handhelds.h) */
+#define ZY_BUILD(id) &device_build_##id,
+static const dev_build *const BUILDS[] = { ZY_HANDHELDS(ZY_BUILD) };
 
 static const struct { unsigned bit; const char *word; } HELPERS[] = {
 	{ DEV_HELPER_PORTKEYS, "portkeys" }, { DEV_HELPER_ZYHOME, "zyhome" },
