@@ -38,16 +38,33 @@ static const char *units_kept(const char *text)
 	return out;
 }
 
-/* The lines `text` takes at `w` in `f`, balanced, as a centered paragraph is (lb_balance),
- * into `out`; more than DS_CONFIRM_LINES says DS_CONFIRM_LINES + 1 */
+/* The lines `text` takes at `w` in `f`, filled, each as full as it goes (lb_fill), into
+ * `out`; more than DS_CONFIRM_LINES says DS_CONFIRM_LINES + 1. Filled, not balanced:
+ * balanced lines come out near one length, well short of the answers' row
+ * under them (1.1.1-rc.8's Switch to Test: five lines of 450 px over a 576 px
+ * row on the Pixel 2), and the question is to stand as wide as that row */
 static int lines_of(TTF_Font *f, const char *text, int w, char out[DS_CONFIRM_LINES][LB_LINE])
 {
 	static char big[DS_CONFIRM_LINES + 1][LB_LINE];
 	int n;
 
 	if (!text || !*text) return 0;
-	n = ui_balance_lines(f, units_kept(text), w, DS_CONFIRM_LINES + 1, big);
+	n = ui_fill_lines(f, units_kept(text), w, DS_CONFIRM_LINES + 1, big);
 	if (n < 0) n = 0;
+	/* No word alone on the last line (filling left "quiser." alone under
+	 * Portuguese's Switch to Test): the line before gives it its own last
+	 * word, when both fit together and the line before keeps one. Words are
+	 * what spaces part, so Chinese, broken between characters, stays filled */
+	if (n >= 2 && n <= DS_CONFIRM_LINES && !strchr(big[n - 1], ' ')) {
+		char *cut = strrchr(big[n - 2], ' '), two[LB_LINE];
+
+		if (cut && cut > big[n - 2] &&
+		    snprintf(two, sizeof two, "%s %s", cut + 1, big[n - 1]) < (int)sizeof two &&
+		    ui_text_width(f, two) <= w) {
+			*cut = '\0';
+			memcpy(big[n - 1], two, sizeof two);
+		}
+	}
 	memcpy(out, big, sizeof big[0] * (size_t)(n < DS_CONFIRM_LINES ? n : DS_CONFIRM_LINES));
 	return n;
 }
@@ -107,18 +124,21 @@ void ds_confirm_layout(const ds_confirm *c, int screen_w, int screen_h, int top,
 	}
 	ans_h = l->side ? row : 2 * row;
 
-	/* The question: wrapped in **menu**; in **meta** when that does not
-	 * fit over the answers; scrolling in its room only past that */
+	/* The question: wrapped in **menu** to the answers' row, so its lines
+	 * stand as wide as the two slabs under them (Tarik on 1.1.1-rc.8's
+	 * Switch to Test, 2026-12-01: the content's width, then balanced, left
+	 * it a narrow column over a full-width row); in **meta** when that does
+	 * not fit over the answers; scrolling in its room only past that */
 	room = avail - content_off - pad - ans_h;
 	if (room < step_s) room = step_s;
 	l->window = room;
 	l->step = step_m;
-	n = lines_of(fm, c->text, c->width, l->lines);
+	n = lines_of(fm, c->text, full, l->lines);
 	fit = room / step_m;
 	if (n > fit) {
 		l->meta = true;
 		l->step = step_s;
-		n = lines_of(fs, c->text, c->width, l->lines);
+		n = lines_of(fs, c->text, full, l->lines);
 		fit = room / step_s;
 		if (n > fit) {
 			l->scroll = true;

@@ -1152,10 +1152,10 @@ int menu_build(app *a, screen_id screen, int sys,
 	/* File Transfer behind the shelf: its row says so, under its name */
 	u.xfer = xs_row_value();
 	u.xfer_cable = xs_row_cable();
-	u.no_lights = !plat_battery_lights();
+	u.no_lights = !plat_side_light_parts();
 	u.no_rumble = !plat_has_rumble();
 	u.no_screen_colors = !plat_screen_colors_here();
-	u.no_charge_limit = !plat_charge_limit_supported();
+	u.no_charge_limit = !charge_limit_offered();
 	u.charge_limit = g_charge_limit;
 	u.no_usb_power = !usb_power_offered();
 	u.usb_auto = g_usb_auto;
@@ -1278,7 +1278,7 @@ int menu_build(app *a, screen_id screen, int sys,
 		u.saver     = g_saver_s;
 		{
 			static char lv[16];
-			u.lights = u.no_lights ? NULL : side_lights_value(plat_side_lights(), lv, sizeof lv);
+			u.lights = u.no_lights ? NULL : side_lights_value(plat_side_lights(), plat_side_light_parts(), lv, sizeof lv);
 		}
 		{
 			static char clk[32];
@@ -2763,9 +2763,9 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		sys_ui dev = { .no_wifi = !plat_has_wifi(), .no_bt = !plat_has_bluetooth(),
 		               .cable_xfer = xfer_link_up(), .online = net_internet(NULL),
 		               .no_developer = !dev_offered(),
-		               .no_lights = !plat_battery_lights(),
+		               .no_lights = !plat_side_light_parts(),
 		               .no_screen_colors = !plat_screen_colors_here(),
-		               .no_charge_limit = !plat_charge_limit_supported(),
+		               .no_charge_limit = !charge_limit_offered(),
 		               .no_usb_power = !usb_power_offered(),
 		               .no_usb_wait = !usb_wait_row(),
 		               /* the same rule as the build's (menu_build): a card with
@@ -3093,9 +3093,9 @@ void zyperos_menu_for(app *a, int screen)
 		sys_ui dev = { .no_wifi = !plat_has_wifi(), .no_bt = !plat_has_bluetooth(),
 		               .cable_xfer = xfer_link_up(), .online = net_internet(NULL),
 		               .no_developer = !dev_offered(),
-		               .no_lights = !plat_battery_lights(),
+		               .no_lights = !plat_side_light_parts(),
 		               .no_screen_colors = !plat_screen_colors_here(),
-		               .no_charge_limit = !plat_charge_limit_supported(),
+		               .no_charge_limit = !charge_limit_offered(),
 		               .no_usb_power = !usb_power_offered(),
 		               .no_usb_wait = !usb_wait_row(),
 		               .update = up_have() ? "" : NULL,
