@@ -180,7 +180,7 @@ $(BUILD)/%.o: %.c
 # backend exists. Cheap to check, so check it.
 # Mechanical checks, each guarding a rule that decays the moment nothing fails
 # when it is broken: check-seam has held since day one for exactly that reason.
-check: check-seam check-copies check-corefacts check-rates check-cheevos check-screens check-chord check-fdsdisk check-sgb check-fdssgb check-border check-border-e2e check-pace check-emumeter check-corefail check-corefail-e2e check-flipwatch check-stick check-bounds check-zipmethods check-rumble check-statefile check-proto check-port check-power check-power-e2e check-flipwatch-e2e check-fastforward check-lateskip check-stateplane check-resident check-hotkeys check-coreend check-rtc check-cardframe check-now check-hudspeed check-displaylock check-rumble-e2e check-player2 check-states check-statereads check-cheats check-shotfeel check-loadpic check-loading
+check: check-seam check-options check-copies check-corefacts check-rates check-cheevos check-screens check-chord check-fdsdisk check-sgb check-fdssgb check-border check-border-e2e check-pace check-emumeter check-corefail check-corefail-e2e check-flipwatch check-stick check-bounds check-zipmethods check-rumble check-statefile check-proto check-port check-power check-power-e2e check-flipwatch-e2e check-fastforward check-lateskip check-stateplane check-resident check-hotkeys check-coreend check-rtc check-cardframe check-now check-hudspeed check-displaylock check-rumble-e2e check-player2 check-states check-statereads check-cheats check-shotfeel check-loadpic check-loading
 
 # A game's loading picture (src/loadpic.h): the launcher's file read, one the
 # wrong size or for another request refused, and its frames - the load-in
@@ -251,6 +251,21 @@ $(CHORD_TEST): test/chord_test.c src/chord.c src/chord.h include/diatom_port.h
 	@mkdir -p $(BUILD)
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O2 \
 	      -Iinclude -Isrc -o $@ test/chord_test.c src/chord.c
+
+# OPTIONS lines (src/options.c): a list longer than a line carries on in
+# OPTMORE lines, whole values only (Gambatte's Internal Palette ended in "Sp",
+# half a value, before), libretro's 128 values with their labels all arrive,
+# and a value SETOPT could not take back is not offered. Offline:
+# src/options.c alone.
+OPTIONS_TEST := $(BUILD)/options-test
+
+check-options: $(OPTIONS_TEST)
+	@./$(OPTIONS_TEST)
+
+$(OPTIONS_TEST): test/options_test.c src/options.c src/diatom.h
+	@mkdir -p $(BUILD)
+	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O1 -g $(BOUNDS_SAN) \
+	      -Iinclude -Isrc -o $@ test/options_test.c src/options.c
 
 # A Famicom Disk System disk, as FCEUmm says what L1 and R1 did
 # (src/fdsdisk.h): the core's own words, each side of a two-disk game, read

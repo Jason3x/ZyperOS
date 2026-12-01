@@ -8348,7 +8348,18 @@ A value shows as the label the core gives it, and the list shows the
 labels too; what is kept and sent is still the value. Diatom's `OPTION`
 line carries them as `labels=`, last on the line, pipe-joined in the
 values' order, and only when some value has a label that is not itself;
-a value with none, or past where a long line ran out, shows as itself.
+a value with none, or with one too long to keep, shows as itself.
+
+**A long list comes whole.** A line is at most 1022 characters, and a list
+longer than that carries on: the `OPTION` line says `more=N` and N lines
+`OPTMORE key=<key> values=… labels=…` follow it at once, each with whole
+values and their own labels. The page waits for the last option's too. A
+value is never cut: one Diatom could not take back in `SETOPT` (128 bytes
+or more, or with a pipe in it) is not offered at all. *(1.1.1: the values
+stopped at 512 bytes, so Gambatte's Internal Palette ended in "Sp" and
+picking it was `ERROR code=bad_option`; its TWB64 packs, 100 values each,
+ended a third of the way through. `make -C diatom check-options`,
+check-coreopts-page.)*
 Without them FBNeo's **Neo-Geo mode** read `DIPSWITCH`, `MVS_EUR` and
 `AES_JAP`; with them it reads **Use bios set in BIOS dipswitch**, **MVS
 Europe/Asia (English)**, **MVS USA (English - Censored)**, **MVS Japan

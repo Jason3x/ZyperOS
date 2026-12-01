@@ -492,7 +492,9 @@ bool plat_resident_sync_screens(int timeout_ms);
  * can send EXIT, and this would eat it. */
 bool plat_resident_sync_line(const char *prefix, char *out, size_t n, int timeout_ms);
 /* Ask the resident core for its option table (Diatom's OPTIONS): each
- * OPTION line is passed to `fn` until count is met or the time runs out.
+ * OPTION line, and each OPTMORE line carrying on a long one's values, is
+ * passed to `fn` until count is met, the last option's OPTMORE lines (its
+ * more=) included, or the time runs out.
  * Only while paused, as sync_line. False when Diatom is not there or
  * answers with count=0. */
 bool plat_resident_options(void (*fn)(const char *line, void *ctx), void *ctx,
