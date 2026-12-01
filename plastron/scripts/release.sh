@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs inside the build container (make release), once per device. Builds the
 # device's ZyperOS image without the developer's SSH key and puts what a
-# release carries in /work/release, for the Makefile to copy out:
+# release carries in /work/release/v<version>, for the Makefile to copy out:
 #
 #   ZyperOS-v<version>-<device>.img.xz        the card image, compressed
 #   ZyperOS-v<version>-<device>-sources.tar   the licenses and sources of
@@ -40,7 +40,10 @@ NAME=ZyperOS-v$VERSION-$DEVICE
 DEVICE_NAME=$(flavor_get "$flavor" SYSTEM_NAME)
 [ -n "$DEVICE_NAME" ] || DEVICE_NAME=$(flavor_get "$flavor" NAME)
 OUTPUT=/work/release-output-$DEVICE
-RELEASE=/work/release
+# A folder of each version's own: a release of another version, or a test
+# card's release build, never empties it or writes its lists over this one's
+# (two builds of one device still wait for each other on its output's lock)
+RELEASE=/work/release/v$VERSION
 SOURCES=$OUTPUT/legal-info/sources
 
 # Its output's lock before emptying it; build.sh finds it held (scripts/lock.sh)

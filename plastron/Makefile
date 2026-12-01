@@ -237,14 +237,14 @@ linux-rebuild: builder volume
 VERSION ?= $(shell sed -n 's/^VERSION ?= //p' $(ZYPEROS_SRC)/Makefile)
 release: builder volume brick-inputs brick-kernel
 	@[ -n "$(VERSION)" ] || { echo "no VERSION in $(ZYPEROS_SRC)/Makefile" >&2; exit 1; }
-	docker run --rm -v $(VOLUME):/work --user root $(IMAGE) rm -rf /work/release
+	docker run --rm -v $(VOLUME):/work --user root $(IMAGE) rm -rf /work/release/v$(VERSION)
 	mkdir -p out
 	$(MAKE) -j2 release-pixel2 release-brick VERSION=$(VERSION)
-	docker run --rm -v $(VOLUME):/work $(IMAGE) sh -c 'cd /work/release && sha256sum *.img.xz *.tar > SHA256SUMS && cat SHA256SUMS'
+	docker run --rm -v $(VOLUME):/work $(IMAGE) sh -c 'cd /work/release/v$(VERSION) && sha256sum *.img.xz *.tar > SHA256SUMS && cat SHA256SUMS'
 	rm -rf out/release
 	mkdir -p out/release
 	docker run --rm -v $(VOLUME):/work -v $(CURDIR)/out:/out --user root $(IMAGE) \
-		sh -c 'cp /work/release/* /out/release/ && chown -R $(shell id -u):$(shell id -g) /out/release'
+		sh -c 'cp /work/release/v$(VERSION)/* /out/release/ && chown -R $(shell id -u):$(shell id -g) /out/release'
 	@ls -l out/release
 
 # Each image's package list (buildroot/board/<board>/third-party-packages.md),
@@ -295,7 +295,7 @@ release-qemu: builder volume
 	rm -rf out/release-qemu
 	mkdir -p out/release-qemu
 	docker run --rm -v $(VOLUME):/work -v $(CURDIR)/out:/out --user root $(IMAGE) \
-		sh -c 'cp /work/release/ZyperOS-v$(VERSION)-qemu.tar.xz /work/release/ZyperOS-v$(VERSION)-qemu-sources.tar /out/release-qemu/ && chown -R $(shell id -u):$(shell id -g) /out/release-qemu'
+		sh -c 'cp /work/release/v$(VERSION)/ZyperOS-v$(VERSION)-qemu.tar.xz /work/release/v$(VERSION)/ZyperOS-v$(VERSION)-qemu-sources.tar /out/release-qemu/ && chown -R $(shell id -u):$(shell id -g) /out/release-qemu'
 	@ls -l out/release-qemu
 
 OUTPUT ?= output
