@@ -26,6 +26,7 @@
 #include "wdog.h"
 #include "keymap.h"
 #include "spawn.h"     /* plat_wifi_radio: the Wi-Fi script */
+#include "stickcal.h"  /* plat_stick_tuning_here: the driver's gains */
 #ifdef ZYPEROS_DESK
 #include "desk.h"
 #include "deskcable.h"
@@ -1788,6 +1789,14 @@ bool plat_screen_saturation_here(void)
 	return access(SCREEN_SATURATION_FILE, W_OK) == 0;
 }
 
+/* The sticks' gains in a joypad driver's sysfs (src/stickcal.h): the Brick
+ * has no sticks, and the Smart Pro's come from its pad's own program
+ * (tools/sppad.c), no driver with gains; said by what is there */
+bool plat_stick_tuning_here(void)
+{
+	return stickcal_dir()[0] != '\0';
+}
+
 static void screen_saturation_apply(int step)
 {
 	char text[8];
@@ -2058,6 +2067,10 @@ void plat_night_preview(int warmth) { (void)warmth; }
 bool plat_night_tick(void) { return false; }
 /* The host draws the Pixel 2's page whole, Saturation too, for the shots */
 bool plat_screen_saturation_here(void) { return true; }
+/* No driver here: the profile worn says (stick_gains, the R36S's), so the
+ * shots and desk mode show the Sticks row and the tutorial's step where
+ * that handheld shows them */
+bool plat_stick_tuning_here(void) { return plat_profile()->stick_gains; }
 
 /* No settings database on the host, so the config defaults are all there is.
  * Taken anyway rather than ignored: a shelf rendered by --shot should show the

@@ -445,6 +445,17 @@ EXTRA = {
     "tour-unlock-wrong": ("demo", "PS1", ["--tour", "unlock", "3000", "--tour-wrong", "a", "420"]),
     "tour-bright": ("demo", "PS1", ["--tour", "bright", "2000"]),
     "tour-power": ("demo", "PS1", ["--tour", "power", "1800"]),
+    # The sticks step (the R36S's; DESIGN.md 11.10, 11.74): both sticks let
+    # go, the left stick spun, the right one's hold, saved, and a button
+    # pressed while it waits for the rest and while a stick spins
+    "tour-sticks-rest": ("demo", "PS1", ["--tour", "sticks", "2000", "--stickcal", "0"]),
+    "tour-sticks": ("demo", "PS1", ["--tour", "sticks", "2000", "--stickcal", "1"]),
+    "tour-sticks-hold": ("demo", "PS1", ["--tour", "sticks", "2000", "--stickcal", "4"]),
+    "tour-sticks-done": ("demo", "PS1", ["--tour", "sticks", "4000", "300", "--stickcal", "4"]),
+    "tour-sticks-wrong-rest": ("demo", "PS1", ["--tour", "sticks", "3000", "--stickcal", "0",
+                                               "--tour-wrong", "a", "420"]),
+    "tour-sticks-wrong": ("demo", "PS1", ["--tour", "sticks", "3000", "--stickcal", "1",
+                                          "--tour-wrong", "a", "420"]),
     "tour-finish": ("demo", "PS1", ["--tour", "finish", "500"]),
     # Every step's wrong press, Zyper's answer in his bubble beside him: clear
     # of the step's title, line and note in every language (the note yields
@@ -996,6 +1007,26 @@ for _name, _tag, _flags in (
         ("shared", "PS1", ["--gamemenu", "5"])):
     EXTRA.setdefault("gamemenu-controls-" + _name,
                      ("demo", _tag, ["--screen", "games", "--gm-tab", "2"] + _flags))
+# The sticks' calibration (src/stickcal_screen.h, DESIGN.md 11.74), on a
+# handheld whose sticks can be calibrated (the R36S; the others draw the
+# screen too, never reached there): the Controls tab's Sticks row, its last,
+# Calibrated; MENU > System's under Hotkeys; the measure at each stage over
+# MENU (X Reset with a calibration kept), Try It calibrated and before,
+# Reset's question; and the measure over a paused game, nothing kept
+EXTRA.setdefault("gamemenu-sticks", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",
+                                                     "--sticks-kept", "1"]))
+EXTRA.setdefault("menu-system-sticks", ("demo", "PS1", ["--menu-tab", "4", "--menu", "4", "--sticks-kept", "0"]))
+for _i, _name in enumerate(("rest", "left", "left-hold", "right", "right-hold", "try", "try-before", "reset")):
+    EXTRA.setdefault("stickcal-" + _name, ("demo", "PS1", ["--stickcal", str(_i), "--sticks-kept", "1"]))
+# Try It's other pushes, so each of its words is drawn: both sticks let go
+# (Still), the right stick fully right (R3, Right, Run), the left 60% up and
+# the right 50% down (Walk)
+for _name, _push in (("still", ["0", "0", "0"]), ("right", ["1", "100", "0"]),
+                     ("up", ["0", "0", "-60"]), ("down", ["1", "0", "50"])):
+    EXTRA.setdefault("stickcal-try-" + _name, ("demo", "PS1", ["--stickcal", "5", "--sticks-kept", "1",
+                                                              "--stickcal-push"] + _push))
+EXTRA.setdefault("stickcal-game", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",
+                                                   "--stickcal", "1", "--sticks-kept", "0"]))
 # A Nintendo 64 game's Pak row, back in the Controls tab
 EXTRA.setdefault("gamemenu-pak", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "2"]))
 # Rumble, an N64 game's whose core asked for the motor: the row under the

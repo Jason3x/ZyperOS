@@ -67,6 +67,7 @@ typedef enum {
 	CQ_LINK_GAMBATTE,        /* the Link Cable row on a Game Boy game on mGBA */
 	CQ_STORE_DS_COPIES,      /* Storage's Unpacked DS Games (src/dscache.h) */
 	CQ_UPDATE_TEST,          /* MENU > Update Channel going to Test */
+	CQ_STICKS_RESET,         /* X on Calibrate Sticks, a calibration kept */
 	CQ_COUNT
 } cq_id;
 

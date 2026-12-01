@@ -1,0 +1,303 @@
+# The sticks' calibration (src/stickcal_screen.c, DESIGN.md 11.74): the
+# Sticks row in a game's Controls tab and in MENU > System, Calibrate
+# Sticks, Reset's question and Try It, on a handheld whose sticks the
+# driver can scale (the R36S). The handheld's two sticks are named as the
+# tutorial names them (tour.key.right_stick_left): stick in es, fr and it,
+# analógico in pt-BR, Stick in de, 摇杆 in zh-Hans, スティック in ja.
+
+[sticks.row]
+note = The row in a game's Controls tab (after Hotkeys) and in MENU > System (after Hotkeys) that opens the calibration; its value sticks.calibrated or controls.default. A row's label: in the Controls tab's 580-unit column, beside its value. The handheld's two sticks together.
+en = Sticks
+zh-Hans = 摇杆
+es = Sticks
+pt-BR = Analógicos
+fr = Sticks
+de = Sticks
+ja = スティック
+it = Stick
+
+[sticks.calibrated]
+note = The Sticks row's value once the sticks are calibrated (else controls.default, Default); and Try It's Y hint back to the calibration from sticks.key_before. Begins with a capital, as every value does; the plural where the language agrees it with the sticks.
+en = Calibrated
+zh-Hans = 已校准
+es = Calibrados
+pt-BR = Calibrados
+fr = Calibrés
+de = Kalibriert
+ja = 調整済み
+it = Calibrati
+
+[sticks.heading]
+note = The calibration panel's heading: what it does. Title Case in English, sentence case where the language writes headings so.
+en = Calibrate Sticks
+zh-Hans = 校准摇杆
+es = Calibrar sticks
+pt-BR = Calibrar analógicos
+fr = Calibrer les sticks
+de = Sticks kalibrieren
+ja = スティックの調整
+it = Calibra stick
+
+[sticks.rest]
+note = The calibration's first line, before anything is measured: both sticks must rest untouched for a moment (their middle). The panel's first line, in meta, centred over the handheld and the circle; also the tutorial step's line. One line in the panel's 864 units.
+en = Let go of both sticks.
+zh-Hans = 松开两个摇杆。
+es = Suelta los dos sticks.
+pt-BR = Solte os dois analógicos.
+fr = Relâchez les deux sticks.
+de = Lass beide Sticks los.
+ja = 両方のスティックから指を離してください。
+it = Rilascia entrambi gli stick.
+
+[sticks.rest_note]
+note = Under sticks.rest, the quieter second line: the sticks are read while they rest, a ring filling round the circle.
+en = Hold still a moment.
+zh-Hans = 稍等片刻，保持不动。
+es = Quédate quieto un momento.
+pt-BR = Fique parado um instante.
+fr = Ne bougez plus un instant.
+de = Einen Moment stillhalten.
+ja = 少しそのままお待ちください。
+it = Resta fermo un momento.
+
+[sticks.spin_left]
+note = The calibration's line for the left stick: push it to its edge and turn it round, so every way's furthest point is recorded. One line in the panel's 864 units.
+en = Spin the left stick all the way round.
+zh-Hans = 把左摇杆推到底转一圈。
+es = Gira el stick izquierdo por todo el borde.
+pt-BR = Gire o analógico esquerdo por toda a borda.
+fr = Faites tourner le stick gauche tout autour.
+de = Dreh den linken Stick ganz außen herum.
+ja = 左スティックを端まで倒して一周回してください。
+it = Ruota lo stick sinistro lungo tutto il bordo.
+
+[sticks.spin_right]
+note = As sticks.spin_left, the right stick, after the left.
+en = Spin the right stick all the way round.
+zh-Hans = 把右摇杆推到底转一圈。
+es = Gira el stick derecho por todo el borde.
+pt-BR = Gire o analógico direito por toda a borda.
+fr = Faites tourner le stick droit tout autour.
+de = Dreh den rechten Stick ganz außen herum.
+ja = 右スティックを端まで倒して一周回してください。
+it = Ruota lo stick destro lungo tutto il bordo.
+
+[sticks.spin_note]
+note = Under sticks.spin_left and sticks.spin_right: how much spinning it takes (each way counts once reached twice).
+en = Two or three slow turns.
+zh-Hans = 慢慢转两三圈。
+es = Dos o tres vueltas lentas.
+pt-BR = Duas ou três voltas lentas.
+fr = Deux ou trois tours lents.
+de = Zwei oder drei langsame Runden.
+ja = ゆっくり 2、3 周。
+it = Due o tre giri lenti.
+
+[sticks.hold]
+note = Every one of the eight ways has counted: a ring fills for a second while the outline holds still, then the stick is done by itself.
+en = Every way reached.
+zh-Hans = 每个方向都到了。
+es = Todas las direcciones listas.
+pt-BR = Todas as direções alcançadas.
+fr = Toutes les directions atteintes.
+de = Alle Richtungen erreicht.
+ja = すべての方向に届きました。
+it = Tutte le direzioni raggiunte.
+
+[sticks.hold_next]
+note = Under sticks.hold for the left stick: when its ring is full the right stick is asked for.
+en = The right stick is next.
+zh-Hans = 接下来是右摇杆。
+es = Ahora sigue el stick derecho.
+pt-BR = Agora é a vez do analógico direito.
+fr = Le stick droit ensuite.
+de = Gleich kommt der rechte Stick.
+ja = 次は右スティックです。
+it = Ora tocca allo stick destro.
+
+[sticks.hold_save]
+note = Under sticks.hold for the right stick: when its ring is full the calibration is saved by itself.
+en = Saving in a moment.
+zh-Hans = 马上保存。
+es = Se guarda en un momento.
+pt-BR = Salvando em um instante.
+fr = Enregistrement dans un instant.
+de = Gleich wird gespeichert.
+ja = まもなく保存します。
+it = Salvataggio tra un momento.
+
+[sticks.reset]
+note = X's hint on the calibration panel while a calibration is kept, and the right answer of Reset's question (in the warning color): the sticks back as the handheld came, the calibration deleted. As Reset Buttons' "Reset" (gamemenu.reset_buttons), never the game's restart.
+en = Reset
+zh-Hans = 重置
+es = Restablecer
+pt-BR = Restaurar
+fr = Rétablir
+de = Zurücksetzen
+ja = リセット
+it = Ripristina
+
+[sticks.reset_heading]
+note = Reset's question's heading, the action, as gamemenu.reset_buttons names its own.
+en = Reset Sticks
+zh-Hans = 重置摇杆
+es = Restablecer sticks
+pt-BR = Restaurar analógicos
+fr = Rétablir les sticks
+de = Sticks zurücksetzen
+ja = スティックをリセット
+it = Ripristina stick
+
+[sticks.reset_ask]
+note = Reset's question: the sticks back to the scale the handheld came with (its device tree's), the calibration deleted. sticks.reset_lost follows it, joined.
+en = Put back the sticks as they came?
+zh-Hans = 把摇杆恢复为出厂时的样子吗？
+es = ¿Dejar los sticks como venían?
+pt-BR = Deixar os analógicos como vieram?
+fr = Remettre les sticks comme à l'origine ?
+de = Die Sticks wieder wie ab Werk einstellen?
+ja = スティックを最初の状態に戻しますか？
+it = Riportare gli stick come all'inizio?
+
+[sticks.reset_lost]
+note = After sticks.reset_ask: what is lost. A calibration once gone takes a new one.
+en = Your calibration goes.
+zh-Hans = 你的校准会被删除。
+es = Tu calibración se borra.
+pt-BR = Sua calibração será apagada.
+fr = Votre calibrage sera effacé.
+de = Deine Kalibrierung wird gelöscht.
+ja = 調整した内容は消えます。
+it = La tua calibrazione verrà cancellata.
+
+[sticks.try_heading]
+note = The panel after a calibration is saved, where the sticks are tried in a stand-in game: a dog that walks under 90% of a push and runs past it. Title Case in English.
+en = Try It
+zh-Hans = 试一试
+es = Pruébalo
+pt-BR = Experimente
+fr = Essayez
+de = Ausprobieren
+ja = 試してみる
+it = Prova
+
+[sticks.try_calibrated]
+note = Try It's line over the push's share, with the calibration on: the dog runs past %d%% of a full push (90). In meta, beside the circle; one line of about 540 units.
+en = Calibrated: run past %d%%.
+zh-Hans = 已校准：超过 %d%% 就跑。
+es = Calibrados: corre desde el %d%%.
+pt-BR = Calibrados: corre a partir de %d%%.
+fr = Calibrés : court au-delà de %d%%.
+de = Kalibriert: ab %d%% wird gerannt.
+ja = 調整済み：%d%% を超えると走ります。
+it = Calibrati: corre oltre il %d%%.
+
+[sticks.try_before]
+note = As sticks.try_calibrated, with Y's gains of before the calibration on, to feel the difference.
+en = Before: run past %d%%.
+zh-Hans = 校准前：超过 %d%% 就跑。
+es = Antes: corre desde el %d%%.
+pt-BR = Antes: corre a partir de %d%%.
+fr = Avant : court au-delà de %d%%.
+de = Vorher: ab %d%% wird gerannt.
+ja = 調整前：%d%% を超えると走ります。
+it = Prima: corre oltre il %d%%.
+
+[sticks.still]
+note = Try It's dog under the push: standing (under 12% of a push). A value beside the circle, begun with a capital.
+en = Still
+zh-Hans = 不动
+es = Quieto
+pt-BR = Parado
+fr = Immobile
+de = Steht
+ja = 停止
+it = Fermo
+
+[sticks.walk]
+note = As sticks.still: walking (under 90% of a push).
+en = Walk
+zh-Hans = 走
+es = Camina
+pt-BR = Anda
+fr = Marche
+de = Geht
+ja = 歩く
+it = Cammina
+
+[sticks.run]
+note = As sticks.still: running (past 90% of a push), in accent-ink.
+en = Run
+zh-Hans = 跑
+es = Corre
+pt-BR = Corre
+fr = Court
+de = Rennt
+ja = 走る
+it = Corre
+
+[sticks.left_pct]
+note = Try It's big number: the push's way and its share of a full push, %d its percent (100 is the end). In the title size, beside the stick's glyph (L3 or R3).
+en = Left %d%%
+zh-Hans = 左 %d%%
+es = Izquierda %d%%
+pt-BR = Esquerda %d%%
+fr = Gauche %d%%
+de = Links %d%%
+ja = 左 %d%%
+it = Sinistra %d%%
+
+[sticks.right_pct]
+note = As sticks.left_pct, pushed right.
+en = Right %d%%
+zh-Hans = 右 %d%%
+es = Derecha %d%%
+pt-BR = Direita %d%%
+fr = Droite %d%%
+de = Rechts %d%%
+ja = 右 %d%%
+it = Destra %d%%
+
+[sticks.up_pct]
+note = As sticks.left_pct, pushed up.
+en = Up %d%%
+zh-Hans = 上 %d%%
+es = Arriba %d%%
+pt-BR = Cima %d%%
+fr = Haut %d%%
+de = Oben %d%%
+ja = 上 %d%%
+it = Su %d%%
+
+[sticks.down_pct]
+note = As sticks.left_pct, pushed down.
+en = Down %d%%
+zh-Hans = 下 %d%%
+es = Abajo %d%%
+pt-BR = Baixo %d%%
+fr = Bas %d%%
+de = Unten %d%%
+ja = 下 %d%%
+it = Giù %d%%
+
+[sticks.key_done]
+note = Try It's A hint: leave, the calibration kept. The glossary's Done.
+en = Done
+zh-Hans = 完成
+es = Listo
+pt-BR = Pronto
+fr = Terminé
+de = Fertig
+ja = 完了
+it = Fatto
+
+[sticks.key_before]
+note = Try It's Y hint: the gains of before the calibration on, to feel the difference (Y again: sticks.calibrated).
+en = Before
+zh-Hans = 校准前
+es = Antes
+pt-BR = Antes
+fr = Avant
+de = Vorher
+ja = 調整前
+it = Prima

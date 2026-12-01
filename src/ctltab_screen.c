@@ -21,6 +21,7 @@
 #include "platform.h"
 #include "remapstore.h"
 #include "shots.h"
+#include "stickcal_screen.h"
 #include "uisound.h"
 #include "tourdevice.h"
 #include "tween.h"
@@ -175,6 +176,8 @@ static void refresh(const ctlscr_game *g)
 		m->rumble_own = rumble_own(g->s->tag, rf, &own_level);
 	}
 	m->face_offered = ctl_letter_layout(g->s->tag, &m->letters);
+	m->sticks = g->sticks ? stickcal_row_value() : NULL;
+	m->sticks_calibrated = g->sticks && stickcal_row_calibrated();
 	/* The N64's SELECT layer is its C buttons; the Dreamcast's stick rule
 	 * (mode dpad) takes SELECT for its own d-pad while it is on */
 	m->select_held_c = ct_select_held_c(&m->cur);
@@ -985,6 +988,19 @@ static void pages(app *a, const ctlscr_game *g)
 	g_cs.stale = true;
 }
 
+/* The Sticks row: Calibrate Sticks over the paused game, at the tab's
+ * width (src/stickcal_screen.h); its value read again after */
+static void sticks(app *a, const ctlscr_game *g)
+{
+	cs_ctx c;
+	menu_style st = cs_style(g, false);
+
+	memset(&c, 0, sizeof c);
+	c.g = g;
+	stickcal_screen(a, &st, &c);
+	g_cs.stale = true;
+}
+
 cq_id ctlscr_question_id(const ctlscr_game *g)
 {
 	return scope_all(g) ? CQ_BUTTONS_RESET_ALL : CQ_BUTTONS_RESET_GAME;
@@ -1084,6 +1100,9 @@ menu_result ctlscr_key(app *a, const ctlscr_game *g, in_button key, int id)
 		break;
 	case CT_HOTKEYS:
 		if (key == IN_ACCEPT) pages(a, g);
+		break;
+	case CT_STICKS:
+		if (key == IN_ACCEPT && m->sticks) sticks(a, g);
 		break;
 	default:
 		bt = ct_button_of((ct_row)id);

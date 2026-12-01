@@ -345,6 +345,8 @@ bool plat_in_key(in_state *st, int code, int value)
 bool plat_in_wants_axis(int code) { return ie_wants_axis(plat_profile(), code); }
 void plat_in_axis(int code, int value, int min, int max, int flat) { ie_axis(engine(), code, value, min, max, flat); }
 void plat_in_abs(int code, int value) { ie_abs(engine(), code, value); }
+void plat_sticks_raw(bool on) { ie_sticks_raw(engine(), on); }
+bool plat_stick_at(int stick, int *x, int *y) { return ie_stick_at(engine(), stick, x, y); }
 
 void plat_in_sync(in_state *st)
 {

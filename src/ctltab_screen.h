@@ -34,6 +34,9 @@ typedef struct {
 	/* The Rumble row: the handheld has a motor and the game's core asked
 	 * for it (PAUSED rumble=1, plat_resident_rumble_asked) */
 	bool        rumble;
+	/* The Sticks row: the handheld's sticks can be calibrated
+	 * (plat_stick_tuning_here), in a game's tab */
+	bool        sticks;
 	/* Applies To says the system (every game of it): kept with the in-game
 	 * menu's memory, so it stays with the tab and the row until the game ends */
 	bool       *scope_all;

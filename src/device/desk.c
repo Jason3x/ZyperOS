@@ -655,15 +655,52 @@ static in_button pad_button(Uint8 b)
 	}
 }
 
+/* A stick of the handheld worn, where its profile has one: told to the
+ * engine as its evdev axis is on the handheld (plat_in_axis, plat_in_abs),
+ * at the R36S joypad's range and flat (src/device/r36s_input.h), so the left
+ * stick moves as the d-pad where the profile says, and the sticks'
+ * calibration reads it as it does there (plat_stick_at). A controller's
+ * stick, or the socket's `stick` (tools/desk stick l|r X Y). False where
+ * the profile has no such stick. */
+#define DESK_STICK_MAX  1800
+#define DESK_STICK_FLAT 32
+
+static bool stick_put(in_state *st, int i, int k, int v)
+{
+	static bool told[DEV_STICKS];
+	const dev_stick *d = &plat_profile()->input.stick[i];
+
+	if (i < 0 || i >= DEV_STICKS || !d->present) return false;
+	if (!told[i]) {
+		plat_in_axis(d->axis_x, 0, -DESK_STICK_MAX, DESK_STICK_MAX, DESK_STICK_FLAT);
+		plat_in_axis(d->axis_y, 0, -DESK_STICK_MAX, DESK_STICK_MAX, DESK_STICK_FLAT);
+		told[i] = true;
+	}
+	if (v < -DESK_STICK_MAX) v = -DESK_STICK_MAX;
+	if (v > DESK_STICK_MAX) v = DESK_STICK_MAX;
+	plat_in_abs(k ? d->axis_y : d->axis_x, v);
+	plat_in_sync(st);
+	return true;
+}
+
 static void pad_axis(in_state *st, Uint8 axis, Sint16 v)
 {
 	static bool on[6][2];
 	const int press = 16000, let_go = 11000;
+	const int scaled = (int)v * DESK_STICK_MAX / 32767;
 	in_button lo = IN_NONE, hi = IN_NONE;
 
 	switch (axis) {
-	case SDL_CONTROLLER_AXIS_LEFTX:        lo = IN_LEFT; hi = IN_RIGHT; break;
-	case SDL_CONTROLLER_AXIS_LEFTY:        lo = IN_UP;   hi = IN_DOWN;  break;
+	/* The handheld's own sticks where it has them; else the left one is
+	 * the d-pad, as it always was here */
+	case SDL_CONTROLLER_AXIS_LEFTX:
+		if (stick_put(st, DEV_STICK_L, 0, scaled)) return;
+		lo = IN_LEFT; hi = IN_RIGHT; break;
+	case SDL_CONTROLLER_AXIS_LEFTY:
+		if (stick_put(st, DEV_STICK_L, 1, scaled)) return;
+		lo = IN_UP;   hi = IN_DOWN;  break;
+	case SDL_CONTROLLER_AXIS_RIGHTX:       stick_put(st, DEV_STICK_R, 0, scaled); return;
+	case SDL_CONTROLLER_AXIS_RIGHTY:       stick_put(st, DEV_STICK_R, 1, scaled); return;
 	case SDL_CONTROLLER_AXIS_TRIGGERLEFT:  hi = IN_L2; break;
 	case SDL_CONTROLLER_AXIS_TRIGGERRIGHT: hi = IN_R2; break;
 	default: return;
@@ -1080,6 +1117,15 @@ static void ctl_event(const SDL_Event *e, in_state *st)
 		g_help = *a1 ? *a1 == '1' : !g_help;
 		g_dirty = true;
 		reply(fd, "{\"ok\":true,\"help\":%s}", g_help ? "true" : "false");
+	} else if (!strcmp(verb, "stick") && (!strcmp(a1, "l") || !strcmp(a1, "r"))) {
+		/* Where a stick is, in the kernel's units: tools/desk stick l -1800 0 */
+		int x = 0, y = 0;
+		const int i = *a1 == 'l' ? DEV_STICK_L : DEV_STICK_R;
+		bool ok = sscanf(line, "%*s %*s %d %d", &x, &y) == 2;
+
+		ok = ok && stick_put(st, i, 0, x) && stick_put(st, i, 1, y);
+		g_dirty = true;
+		reply(fd, ok ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"stick l|r X Y (-1800..1800), on a handheld with that stick\"}");
 	} else if (!strcmp(verb, "quit")) {
 		SDL_Event q;
 		SDL_zero(q);
@@ -1088,7 +1134,8 @@ static void ctl_event(const SDL_Event *e, in_state *st)
 		reply(fd, "{\"ok\":true}");
 	} else {
 		reply(fd, "{\"ok\":false,\"error\":\"state | press|release|tap BUTTON[+BUTTON] [MS] | latency BUTTON | "
-		          "shot FILE.png [window] | wait-frames N | stats | zoom N | frame 0|1 | hints [0|1] | help [0|1] | quit\"}");
+		          "shot FILE.png [window] | wait-frames N | stats | zoom N | frame 0|1 | hints [0|1] | help [0|1] | "
+		          "stick l|r X Y | quit\"}");
 	}
 	free(line);
 }

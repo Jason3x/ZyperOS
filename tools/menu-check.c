@@ -2734,6 +2734,20 @@ static void ctl_tab(void)
 	ck(ct_lit(&m, CT_BUTTON + RM_R1) == 1u << TD_R1 && ct_lit(&m, CT_BUTTON + RM_SELECT) == 1u << TD_SELECT,
 	   "a button row lights its button");
 	ck(ct_lit(&m, CT_STICK) == 1u << TD_DPAD, "D-pad as Stick lights the d-pad, no SELECT on the PlayStation");
+	ck(ct_at(ids, n, CT_STICKS) < 0, "no Sticks row where the sticks cannot be calibrated");
+	/* Sticks, the handheld's calibration (DESIGN.md 11.74): last, after
+	 * Hotkeys, Default plain, Calibrated in accent-ink; both sticks lit */
+	m.sticks = "Default";
+	n = ct_rows(&m, ids, rows, vcol, &b);
+	ck(n == 15 && ids[14] == CT_STICKS && !strcmp(rows[14].label, "Sticks") && rows[14].live &&
+	   !strcmp(val(&rows[14]), "Default") && !vcol[14], "Sticks: the last row, after Hotkeys, Default and plain");
+	m.sticks = "Calibrated";
+	m.sticks_calibrated = true;
+	n = ct_rows(&m, ids, rows, vcol, &b);
+	ck(!strcmp(val(&rows[14]), "Calibrated") && vcol[14] == 1u, "Calibrated in accent-ink");
+	ck(ct_lit(&m, CT_STICKS) == (1u << TD_L3 | 1u << TD_R3), "and it lights both sticks");
+	m.sticks = NULL;
+	m.sticks_calibrated = false;
 	/* All PlayStation, and a stick off its default */
 	m.scope_all = true;
 	n = ct_rows(&m, ids, rows, vcol, &b);
@@ -3587,11 +3601,46 @@ static void power_row(void)
 	u.tab = PT_SYSTEM;
 	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
 	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;
-	ck(k < n && k + 1 < n && tab[k + 1] == PM_SLEEP && k > 0 && tab[k - 1] == PM_HOTKEYS &&
-	   k > 1 && tab[k - 2] == PM_LANGUAGE,
-	   "on System's page between Hotkeys (after Language) and Auto Off");
+	ck(k < n && k + 1 < n && tab[k + 1] == PM_SLEEP && k > 1 && tab[k - 1] == PM_STICKS &&
+	   tab[k - 2] == PM_HOTKEYS && k > 2 && tab[k - 3] == PM_LANGUAGE,
+	   "on System's page between Sticks (after Hotkeys and Language) and Auto Off");
 	ck(!strcmp(rows[PM_HOTKEYS].label, "Hotkeys") && rows[PM_HOTKEYS].live && !rows[PM_HOTKEYS].value,
 	   "Hotkeys: a row that opens its list");
+	u.no_sticks = true;
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;
+	ck(k < n && k > 0 && tab[k - 1] == PM_HOTKEYS, "and right under Hotkeys where there is no Sticks row");
+}
+
+/* Sticks (src/stickcal_screen.h, DESIGN.md 11.74): on System under Hotkeys,
+ * where the sticks can be calibrated, Default until they are, Calibrated
+ * after; no row where they cannot */
+static void sticks_row(void)
+{
+	menu_row rows[MENU_MAX_ROWS];
+	menu_bufs b;
+	const char *heading;
+	sys_ui u;
+	pm_row tab[PM_ROWS];
+	int n, k, found = 0;
+
+	printf("the Sticks row:\n");
+	ck(sys_menu_tab_of(PM_STICKS) == PT_SYSTEM && PM_STICKS == PM_HOTKEYS + 1, "on System, under Hotkeys");
+	memset(&u, 0, sizeof u);
+	u.tab = PT_TABS;
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(rows[PM_STICKS].label, "Sticks") && rows[PM_STICKS].live &&
+	   !strcmp(val(&rows[PM_STICKS]), "Default"), "live, and Default until a calibration is kept");
+	u.sticks = "Calibrated";
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(val(&rows[PM_STICKS]), "Calibrated"), "says Calibrated once one is");
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0; k < n; k++) found += tab[k] == PM_STICKS;
+	ck(found == 1, "on the page once");
+	u.no_sticks = true;
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0, found = 0; k < n; k++) found += tab[k] == PM_STICKS;
+	ck(!found, "no sticks the driver can scale: no row");
 }
 
 /* Home Systems (1.0.6, src/homesys.h): on Display under System Order, All
@@ -4030,6 +4079,7 @@ int main(void)
 	rumble_row();
 	charge_row();
 	power_row();
+	sticks_row();
 	homesys_rows();
 	shots_menu();
 	lights_row();

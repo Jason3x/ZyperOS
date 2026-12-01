@@ -132,6 +132,8 @@ static unsigned lit_of(const tour *t, tour_step s)
 	case TOUR_BRIGHT: return t->bright == DEV_BRIGHT_MENU_VOL ? 1u << TD_MENU | 1u << TD_VOLUP | 1u << TD_VOLDN
 	                                                          : 1u << TD_F1 | 1u << TD_F2;
 	case TOUR_POWER:  return 1u << TD_POWER;
+	/* The stick the measure asks for (tour_sticks_at) */
+	case TOUR_STICKS: return t->sticks_stick ? 1u << TD_R3 : 1u << TD_L3;
 	default:          return 0;
 	}
 }
@@ -260,8 +262,9 @@ static td_view lesson_view(const td_model *m, unsigned lit, int ms, td_look look
 
 bool tourdev_shown(const tour *t)
 {
+	/* Beside every lesson, and the sticks step, its stick lit */
 	return t && t->model && t->step >= TOUR_FIRST_LESSON &&
-	       t->step < TOUR_FIRST_LESSON + TOUR_LESSONS;
+	       (t->step < TOUR_FIRST_LESSON + TOUR_LESSONS || t->step == TOUR_STICKS);
 }
 
 /* ---- the frame's colors and view ------------------------------------------------ */

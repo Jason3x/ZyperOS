@@ -755,6 +755,8 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **sharpen** | 200 | fade | a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it |
 | **hold-load** | 500 | - | a game's start or resume still loading this long after it was asked for, before its loading picture comes (DESIGN.md 11.73): a start or a resume that is done by then never shows it |
 | **load-in** | 200 | fade | ...and the loading picture coming in over what the panel showed |
+| **rest-read** | 600 | - | both sticks let go and still this long before the stick calibration reads their middle (DESIGN.md 11.74), a ring filling round its circle |
+| **hold-steady** | 1000 | - | ...and a stick's outline steady this long, every way reached, before that stick is done by itself |
 | **hold-low-battery** | 6000 | - | the low-battery start screen before the handheld powers off |
 | **hold-heat** | 4000 | - | "Getting hot", on the home and over a game |
 | **hold-charge-lit** | 10000 | - | the charging screen lit after the last button, before it goes dark |
@@ -2054,6 +2056,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 | Volume | the VOL rocker | a stand-in bar slides onto the stage and steps up | VOL+ or VOL-, which change the real volume and show the real bar |
 | Brightness | MENU+VOL: the MENU pill, a plus and the rocker (F1 and F2 on the Brick) | the stand-in bar's sun steps up | the chord, which changes the real brightness |
 | Power | POWER | the shelf fades to the ground and the power-off's own frames play small, "Saved. See you soon." | POWER, which in this step only does not turn the handheld off; the line under it says so, and after the press it says to hold POWER for 10 s only if the screen stops answering |
+| Calibrate the Sticks (11.74), only where the sticks can be calibrated | the stick measured as the handheld prints its click, L3 then R3, lit on the handheld | the calibration's own measure on the stage: "Let go of both sticks." while a ring fills, then "Spin the left stick all the way round." with the circle and the outline growing, then the right stick; "Saved. Every push now reaches the end." | the measure ends by itself, both sticks done and kept; every button press is a wrong one, and START skips it, leaving the sticks as they were |
 | Theme | none: the choices side by side | the home screen in Light and in Dark | A, on the one focused |
 | Home Screen | none | the home screen in Spotlight, in Gallery and in Grid | A |
 | Sounds | none | four tiles, Wood, Glass, Bubble and Off, heard as they are focused | A |
@@ -9381,3 +9384,106 @@ RUNNING does; `check-loadstate` the launcher and Diatom together in desk
 mode, as the Pixel 2 and the Brick: a 2 s start, a 1.5 s Reset, and a fast
 start whose drawing stops at its RUNNING or never begins, nothing
 written or shown.
+
+### 11.74 Stick calibration
+
+*(My idea, 2026-12-01, after the R36S's sticks came short on one side: a
+calibration in the Controls page. My picks in the stick calibration lab the
+same day: a Sticks row in a game's Controls tab and in MENU > System; a
+tutorial step too; one stick at a time; a circle with the outline it
+records; it ends by itself after a steady second; X resets, asking first; a
+Try It after saving. In 1.1.1, since the R36S ships in it.)*
+
+**Why.** Each stick's two halves reach different lengths, and differently on
+each unit. My R36S-V21 on test.10 (#558's range line, of -1800..1800): X
+-1304..1800, Y -1662..1414, RX -1800..1230, RY -1634..1575. The joypad driver
+centres a stick at rest and scales both halves alike, so a game reads the
+short side as a part push: Mario walks left and runs right.
+
+**Where it is fixed.** In the driver, so every program that reads the pad gets
+it: Diatom, PortMaster's ports (SDL, gptokeyb), standalone emulators and
+PICO-8. plastron's kernel patch 8-px2-joypad-stick-tuning gives the joypad
+driver eight files, `abs_{x,y,rx,ry}_{neg,pos}_tuning`, one gain (percent,
+1 to 1000) for each way the input device reports, before the driver's invert.
+The launcher keeps each way's reach in the handheld's database
+(`stick.x.neg` ... `stick.ry.pos`) and writes the gains at each start, before
+any game or port reads the pad. Nothing kept, nothing written: the device
+tree's gains, as before. SDL scales an axis min..max as one line, so the
+input layer above the driver could not give two halves two scales.
+
+**Who has it.** A handheld whose joypad driver has the files
+(`plat_stick_tuning_here`): today the R36S. The Pixel 2's driver makes no
+files (no sticks), the Brick has no sticks, and the Smart Pro's sticks come
+from its pad program, not this driver. Elsewhere there is no Sticks row and no
+tutorial step. The host follows the profile worn (`stick_gains`), so shots and
+desk mode show what the handheld does.
+
+**The row.** **Sticks** in a game's Controls tab and in MENU > System, after
+Hotkeys, valued **Default** or **Calibrated**. A opens the calibration over
+the panel it came from, as wide as it.
+
+**The measure** (`src/stickcal.h`). The heading **Calibrate Sticks**, two
+lines, and under them the handheld at its Controls tab pose beside the
+gauge: a circle with the stick's dot and the outline it has reached.
+
+1. **Let go of both sticks. / Hold still a moment.** Both sticks must rest:
+   every read within 160 units of the others and within 600 of the middle
+   for **rest-read** (600 ms), a ring filling round the circle. A stick held
+   pushed is no rest.
+2. **Spin the left stick all the way round. / Two or three slow turns.** Each
+   of eight ways (45 degrees each) counts once the stick has been out that
+   way twice past half the range, the second time adding under 2% to the
+   first, and its furthest past 60% (the shortest side measured, 68%,
+   passes; a gentle spin does not). The outline is one furthest point in each
+   of 64 angles, from a fifth of the range out. A way that begins to count
+   plays **move**, soft.
+3. **Every way reached. / The right stick is next.** A ring fills for
+   **hold-steady** (1 s); a reach 2% further starts it again, a way that
+   stops counting stops it. Full, the left stick is done (**accept**), and
+   the right one goes the same way, ending on **Saving in a moment.**
+4. Both done: the reaches are kept, the gains written, **reward**, and Try It
+   opens in the measure's place.
+
+The reads are taken at gain 100 on every way (the driver's clamp at full
+scale hid the true end at the board's 200). The rules and the outline are on
+the scale a game had before, so the shape is what a game reads today. The
+gain kept for a way is the one that meets full scale (1800) at 98% of its
+reach: a push to the edge seldom comes back to the very furthest point, so 2%
+of travel stays spare, as muOS's joycal keeps.
+
+While the screen is up the sticks are read as they are (`plat_sticks_raw`):
+the R36S's left stick moves no cursor. B cancels and writes back the eight
+gains read before the measure, exactly. Any other button plays **deny**.
+
+**Reset.** With a calibration kept, X is **Reset** in the keys. It asks first
+(11.3's question, the cursor on Cancel): **Reset Sticks**, "Put back the
+sticks as they came? Your calibration goes.", Reset in the warning color.
+Reset deletes the kept reaches and writes the device tree's gains back, read
+from the joypad's own node (`of_node`, its `abs_*-tuning` values, 180 where
+one is missing, as the driver's default; an inverted axis takes the other
+side's gain, as the driver does).
+
+**Try It.** **Try It**, a stand-in game's strip with a dog that stands under
+12% of a push, walks under 90% and runs past it, and the stick's dot in a
+circle with the run line at 90%. Beside it: "Calibrated: run past 90%.", the
+stick's click glyph (L3 or R3) and the push in the **title** size ("Left
+100%"), and the gait (Still, Walk, Run, Run in **accent-ink**). The stick
+pushed further is the one shown. Y puts the gains of before on the driver
+(**Before**, "Before: run past 90%.") and Y again the calibration's; A or B
+leaves, and the calibration is what stays.
+
+**The tutorial.** The sticks step (11.10) after Power, before the choices:
+the same measure on the stage, the step's glyph the stick measured. Every
+button press is a wrong one, and Zyper says to use the sticks, or, while it
+waits for the rest, to let go of them. START skips, and a skip leaves the
+sticks as they were.
+
+**Performance.** Nothing runs in a game: the gains are written once at the
+launcher's start, and the driver applies them in the poll it already runs.
+
+**Checks.** `check-stickcal` (the gain from a reach, the eight files written
+only where a reach is kept, 100 for the measure, the device tree's gains with
+its inverts from a stand-in folder, the measure's rules from scripted spins),
+`check-tour` (the step only where the sticks can be calibrated), and the
+i18n shots: the row in both places, each stage of the measure, Try It in
+every push word, Reset's question, and the tutorial step.

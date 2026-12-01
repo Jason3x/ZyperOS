@@ -3053,6 +3053,18 @@ build-native/coreopts-page-check: tools/coreopts-page-check.c src/coreopt_defs.c
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
 	      -o $@ tools/coreopts-page-check.c src/coreopt_defs.c src/atomic.c
 
+# The sticks' calibration (src/stickcal.h): the gains from the reaches, the
+# device tree's from the joypad's of_node, and the measure's rules
+check-stickcal: build-native/stickcal-check
+	@./build-native/stickcal-check
+
+build-native/stickcal-check: tools/stickcal-check.c src/stickcal.c src/stickcal.h src/design.h src/db.c src/db.h \
+                             src/atomic.c src/strength.c FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/stickcal-check.c src/stickcal.c src/db.c src/atomic.c src/strength.c \
+	      -lsqlite3 -lpthread -lm
+
 # MP4's settings under its own name (src/mp4keys.h): a handheld's "muse."
 # settings from before 1.1.0 moved under "mp4." at its first start, each
 # value kept; the new one kept where both are; nothing for a second start

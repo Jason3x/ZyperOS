@@ -60,6 +60,7 @@
 #include "scraper_screen.h"
 #include "shelf_draw.h"
 #include "storage_screen.h"
+#include "stickcal_screen.h"
 #include "sysmenu_screen.h"
 #include "devmode_screen.h"
 #include "diskpopup.h"
@@ -299,6 +300,7 @@ static void gm_said_preview(app *a, int k)
 
 int shot_controls = -1;
 int shot_hotkeys = -1, shot_hk_scope = -1, shot_hk_capture, shot_hk_key = -1;
+int shot_stickcal = -1;
 /* --glyph-warm: the button faces a long session has opened asked for first
  * (src/ui.c, button_font), so a shot shows a glyph as it is drawn after an
  * hour on the handheld, not as the first screen of a start draws it */
@@ -654,6 +656,11 @@ static void shot_draw_ctltab(app *a, menu_tabs *tabs)
 	if (!rows[sel].live) {
 		sel = menu_step_sel(rows, n, sel, +1);
 		if (!rows[sel].live) sel = menu_step_sel(rows, n, sel, -1);
+	}
+	/* A on the Sticks row: the calibration over the paused game */
+	if (shot_stickcal >= 0) {
+		stickcal_shot(a, &over, shot_stickcal, shot_sticks_kept > 0);
+		return;
 	}
 	if (shot_gm_pick) {
 		ctlscr_shot_pick(a, &g, ids[sel]);
@@ -2031,6 +2038,11 @@ static void shot_compose_once(app *a)
 		menu_draw_caption(a, head, rows, n, -1, menu_std_width(a), MENU_ZYPEROS, NULL, false,
 		                  0, count);
 	}
+	/* MENU > System > Sticks: the calibration over the shelf */
+	if (shot_stickcal >= 0 && !shot_gamemenu) {
+		ui_scrim(a->r, 0);
+		stickcal_shot(a, NULL, shot_stickcal, shot_sticks_kept > 0);
+	}
 	if (shot_menu_lock >= 0) mk_lock_shot(a, shot_menu_lock);
 	if (shot_menu_notice) mk_notice_shot(a);
 	if (shot_hotkeys >= 0) {
@@ -3067,13 +3079,31 @@ void shot_loadstate_take(app *a)
 	fprintf(stderr, "wrote %s  [loadstate] %s\n", shot_path, shot_loadstate);
 }
 
+/* --tour sticks: its stage's measure, at --stickcal's stage (the left
+ * stick spun, by default), as Tarik's R36S-V21's sticks would make it */
+static struct { stickcal_run run; int raw[2][2]; uint32_t at; } g_shot_ts;
+
+static void shot_tour_sticks(void *ctx, SDL_Renderer *r, float x, float y, float w, float h, float op,
+                             uint32_t now)
+{
+	const int stick = g_shot_ts.run.stage == SC_REST ? 0 : g_shot_ts.run.stick;
+	ds_gauge g;
+
+	(void)ctx;
+	(void)now;
+	stickcal_gauge_of(&g_shot_ts.run, stick, g_shot_ts.raw[stick], g_shot_ts.at, x + w / 2,
+	                  y + (h - TOUR_GLYPH_IN) / 2, (h - TOUR_GLYPH_IN) / 2 - DS_GAUGE_MARGIN, &g);
+	g.op = op;
+	ds_gauge_draw(r, &g);
+}
+
 /* --tour's frame, at a clock fixed for the shot, so the same arguments draw
  * the same picture: the loops, Zyper's breath and the confetti are all read
  * from it. */
 static void shot_tour_draw(app *a)
 {
 	const uint32_t now = 1000000u;
-	const tour_hooks hk = { tour_zyper_draw, tour_poweroff_draw, a, P_ROOT };
+	const tour_hooks hk = { tour_zyper_draw, tour_poweroff_draw, a, P_ROOT, shot_tour_sticks };
 	tour t;
 	int at[TOUR_CHOICES];
 
@@ -3092,6 +3122,17 @@ static void shot_tour_draw(app *a)
 		          &c, dev_tutorial_model(plat_profile(), &c));
 		tour_lang_from(&t, (int)i18n_lang());
 		tour_set_music(&t, shot_tour_music);
+		/* The sticks step where the handheld has it, and in its own shot */
+		tour_set_sticks(&t, plat_stick_tuning_here() || t.step == TOUR_STICKS);
+		if (t.step == TOUR_STICKS) {
+			const int stage = shot_stickcal >= SCS_REST && shot_stickcal <= SCS_RIGHT_HOLD ? shot_stickcal : SCS_LEFT;
+
+			g_shot_ts.at = stickcal_shot_run(&g_shot_ts.run, stage, g_shot_ts.raw[0], g_shot_ts.raw[1]);
+			/* Landed: the measure was done, its ring full */
+			if (t.done) g_shot_ts.run.stage = SC_DONE;
+			tour_sticks_at(&t, g_shot_ts.run.stage == SC_REST ? 0 : g_shot_ts.run.stage == SC_GO ? 1 : 2,
+			               g_shot_ts.run.stick);
+		}
 		tour_settings(a, at);
 		tour_choices_from(&t, at);
 		if (shot_tour_pick >= 0)
