@@ -358,6 +358,10 @@ void plat_resident_on_progress(void (*fn)(int id, const char *text, int value,
  * NULL to stop. */
 void plat_resident_on_loading(void (*fn)(const char *path, int w, int h, unsigned seq,
                                          const char *stage));
+/* Inside that `fn`: the load it draws for has ended (its RUNNING, an ERROR
+ * or an EXIT has come and waits to be read), and what it draws will not be
+ * shown: it stops at once */
+bool plat_resident_load_over(void);
 
 /* Called from inside plat_resident_wait roughly ten times a second, which is
  * the rate its socket poll already runs at. For work the launcher wants to do

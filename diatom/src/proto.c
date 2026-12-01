@@ -33,6 +33,7 @@
  * connect before its first frame, and the Brick sat frozen on 2026-09-18.
  */
 #include <errno.h>
+#include <pthread.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <stdarg.h>
@@ -112,6 +113,8 @@ void diatom_proto_close(void)
 bool diatom_proto_active(void)     { return g_listen >= 0; }
 bool diatom_proto_connected(void)  { return g_conn   >= 0; }
 
+static pthread_mutex_t g_send_mx = PTHREAD_MUTEX_INITIALIZER;
+
 void diatom_proto_send(const char *fmt, ...)
 {
 	char buf[1024];
@@ -134,8 +137,12 @@ void diatom_proto_send(const char *fmt, ...)
 	/* MSG_NOSIGNAL: a launcher that died mid-write must not take Diatom with
 	 * it. The write fails, the next poll reports the hangup, and the game
 	 * keeps running - which is the whole point of a separate process. */
+	/* One line at a time whoever sends it: the frame loop's thread and the
+	 * loading picture's (loading.h) both may */
+	pthread_mutex_lock(&g_send_mx);
 	if (send(g_conn, buf, (size_t)n, MSG_NOSIGNAL) < 0 && errno != EAGAIN)
 		log_(DIATOM_LOG_WARN, "proto: send: %s", strerror(errno));
+	pthread_mutex_unlock(&g_send_mx);
 }
 
 /* The crash path. Async-signal-safe, which rules out the send above: vsnprintf
