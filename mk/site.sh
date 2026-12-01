@@ -70,7 +70,7 @@ assert {a['key'] for a in assets} == keys
 for asset in assets:
     for name in (asset['atlas'], asset['still']):
         shutil.copyfile(source / name, out / 'art' / name)
-for name in ('MUSE-still.png', 'FAVORITES-still.png'):
+for name in ('MP4-still.png', 'FAVORITES-still.png'):
     shutil.copyfile(source / name, out / 'art' / name)
 (out / 'art/catalogue.json').write_text(json.dumps([{k: a[k] for k in fields} for a in assets], separators=(',', ':')) + '\n')
 # Returning visitors must receive the device code with the motion control,

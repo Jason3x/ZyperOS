@@ -37,7 +37,7 @@ static void dated(const char *rel, bool dir, long when)
 	else { FILE *f = fopen(path, "wb"); CHECK(f != NULL); if (f) fclose(f); }
 	CHECK(utime(path, &t) == 0);
 }
-static bool is_mp4(const system_cfg *s) { return !strcmp(s->tag, "MUSE"); }
+static bool is_mp4(const system_cfg *s) { return !strcmp(s->tag, "MP4"); }
 static void mp4_order_view(sysview *v) { (void)v; failures++; }
 /* The Screenshots shelf's own order (src/shots_screen.h): no shelf here is it */
 static bool shots_shelf(app *a, int s) { (void)a; (void)s; return false; }
@@ -86,7 +86,7 @@ int main(void)
 	strcpy(a.sys.systems[0].tag, "FAV");
 	strcpy(a.sys.systems[1].tag, "NES"); strcpy(a.sys.systems[1].folder, "NES");
 	strcpy(a.sys.systems[2].tag, "SNES"); strcpy(a.sys.systems[2].folder, "SNES");
-	strcpy(a.sys.systems[3].tag, "MUSE");
+	strcpy(a.sys.systems[3].tag, "MP4");
 	a.view[0].list = (game_list){.items = fav, .count = 3}; a.view[0].owner = owners;
 	a.view[1].list = (game_list){.items = nes, .count = 2};
 	a.view[2].list = (game_list){.items = snes, .count = 1};

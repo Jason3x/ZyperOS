@@ -10,6 +10,7 @@
 #include "gamern.h"
 #include "homesys.h"
 #include "mp4c.h"
+#include "mp4keys.h"   /* MP4_TAG */
 #include "pico8.h"
 #include "pminstall.h"
 #include "savedlib.h"
@@ -1609,11 +1610,12 @@ static void build_mp4_shelf(app *a, bool tidy)
 	shelf_insert(a, i);
 	s = &a->sys.systems[i];
 	/* MP4, the media player, once the audio player Muse (until 2026-11-05).
-	 * The tag and the card's file keep that name, MUSE: settings and themes
-	 * are keyed by them, and a card's .last. */
+	 * Its tag is MP4 from 1.1.1; until then it kept the old name, MUSE, and
+	 * the settings keyed by the tag and a card's .last moved over at the
+	 * first start (src/mp4keys.h, mp4keys_tag_migrate). */
 	snprintf(s->name, CFG_STR, "%s", "MP4");
-	snprintf(s->tag, sizeof s->tag, "%s", "MUSE");
-	snprintf(s->card, CFG_STR, "%s", "MUSE.png");
+	snprintf(s->tag, sizeof s->tag, "%s", MP4_TAG);
+	snprintf(s->card, CFG_STR, "%s", MP4_TAG ".png");
 	s->accent = ZYPEROS_ACCENT;
 	mp4_fill_view(&a->view[i]);
 	fprintf(stderr, "scan: %-16s %d artists, %d albums, %d books, %d videos, %d tracks\n", "MP4",
@@ -2425,7 +2427,7 @@ static void saved_follow(app *a, const char *folder)
 	for (i = 0; i < sys_kept(a) && n < CFG_MAX_SYSTEMS; i++) {
 		const system_cfg *sc = &a->sys.systems[i];
 
-		if (a->view[i].owner || !strcmp(sc->tag, "MUSE") || !sc->folder[0]) continue;
+		if (a->view[i].owner || !strcmp(sc->tag, MP4_TAG) || !sc->folder[0]) continue;
 		rows[n++] = (savedlib_row){ sc->folder, sc->exts, sys_games(&a->view[i]) };
 	}
 	saved_path(path, sizeof path);

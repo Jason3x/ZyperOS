@@ -80,6 +80,10 @@ long db_changes(db *d);
  * another row, so there is nothing to preserve. */
 typedef bool (*db_each_fn)(const char *key, const char *value, void *ctx);
 void db_each_prefix(db *d, const char *prefix, db_each_fn fn, void *ctx);
+/* Every key matching SQLite's GLOB `glob` (case kept; *, ? and [...] its
+ * wildcards), in key order, as db_each_prefix: for a walk no prefix names,
+ * a setting keyed by a shelf's tag whatever came before it */
+void db_each_glob(db *d, const char *glob, db_each_fn fn, void *ctx);
 
 /* --- what a scrape knows about one game -----------------------------------
  * A TABLE, not more settings rows. The settings namespace above is key/value

@@ -4,7 +4,7 @@
 the real launcher: desk mode in SDL's dummy window, as check-desk runs it, so
 no window opens, on the README's media card, driven over its control socket.
 SELECT opens MP4 from the home; START let go turns Covers to Grid to List and round (never Video: an album
-has no snap), each kept as view.MUSE in the handheld's database; SELECT with
+has no snap), each kept as view.MP4 in the handheld's database; SELECT with
 START, in either order, is the lock's pair and turns nothing, and its SELECT
 closes nothing either. build-native/zyperos must be built (make native)."""
 import importlib.machinery
@@ -79,7 +79,7 @@ def until(get, ok, secs=5.0):
 def view(card):
     """MP4's shelf's View as the handheld's database keeps it"""
     with sqlite3.connect(card / 'userdata/zyperos.db') as db:
-        row = db.execute("SELECT value FROM settings WHERE key='view.MUSE'").fetchone()
+        row = db.execute("SELECT value FROM settings WHERE key='view.MP4'").fetchone()
     return row[0] if row else 'covers'
 
 

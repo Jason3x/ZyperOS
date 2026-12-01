@@ -3,7 +3,6 @@
   "generator": "Built-in image_gen",
   "created": "2026-11-12",
   "styleReferences": [
-    "source/PS1.png",
     "source/SNES.png"
   ],
   "assets": [
@@ -872,7 +871,6 @@
     }
   ],
   "styleReferenceHashes": {
-    "source/PS1.png": "4a482252c0997eeec1c6d5f9a71e5973459cda5f0bcb6d32b8bebdbc96b7ef0a",
     "source/SNES.png": "d52d322f4474a72c3e9d77903c4ea8070d2d2639194949806f5c4c525448eb64"
   },
   "validation": {

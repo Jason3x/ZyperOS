@@ -1345,32 +1345,6 @@
       "status": "ready-for-integrated-review"
     }
   ],
-  "rejectedGenerations": [
-    {
-      "key": "32X",
-      "prompt": "Use case: stylized-concept. Asset type: isolated cartridge animation layer for ZyperOS. Image 1 is the approved console, provided ONLY as the exact pixel style, lighting and camera reference. Create ONLY ONE Sega 32X cartridge. Wide black low rounded-shoulder rectangular shell, wider than tall, shallow ridged upper edge, bottom connector edge downward, small restrained label reading 32X on the broad FRONT face. View slightly from above, with nearly horizontal front edges and a small right side visible. Across axis must be horizontal, parallel to the reference 32X top slot. Not the mushroom-shaped 32X adaptor. Use crisp chunky square pixel clusters, near-black outlines, lavender-grey plastic shading and warm cream upper-left highlights, matching the console. Draw the complete cartridge alone, floating centered on a truly transparent square canvas. It fills about 70 percent of image width with generous transparent margins. No console, controller, cable, hand, ground, shadow outside the cartridge, scene, arrow, stand or duplicate. Hardware must use the real cartridge shape. This is original generated pixel art; do not reduce a photograph or copy icon-pack pixels. Keep the front face upright for rigid vertical insertion. No fake perspective vanishing point or decorative glow.",
-      "generatedOutput": "/Users/tarikbc/.codex/generated_images/01a1d33f-3324-76e0-824d-2c0f11f214a5/exec-d862e982-6bda-4486-b277-cd6a4bb0527a.png",
-      "file": "32X-cartridge.png",
-      "width": 1254,
-      "height": 1254,
-      "source": "source/32X-cartridge.png",
-      "sha256": "dda5525c46bda97a74a38e9c0d4253a962b62a0a4cf35d2e7c26d3b9cd846bca",
-      "bbox": [
-        0,
-        37,
-        1232,
-        1230
-      ],
-      "baseSha256": "9d72d17ee64bf39afcecde0293e4c14813b15d99bfa95a784e79b94dc7bbe745",
-      "crop": [
-        126,
-        419,
-        998,
-        488
-      ],
-      "reason": "The first shell had incorrect top ribs and an adaptor-style badge. The replacement uses a real cartridge photo."
-    }
-  ],
   "browserReview": {
     "status": "passed",
     "checks": [

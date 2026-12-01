@@ -2686,10 +2686,12 @@ The media player, Muse until it played video (2026-11-05): "MP4" on
 its card, its Controls page, the tutorial and every line that names it, and
 in the code from 1.1.0: `mp4` in its names, the daemon `mp4d` on
 /tmp/mp4d.sock, its settings under `mp4.*`. A handheld's `muse.*` settings move
-there once, at its first start (src/mp4keys.h). A book's and a video's places
-(`book.*`, `video.*`) and the shelf's tag, `MUSE` (a card's `.last`, its sort
-and view settings, the system art), keep their names, so a card's saved places
-and modes still read.
+there once, at its first start (src/mp4keys.h). The shelf's tag is `MP4` too
+from 1.1.1 (it kept the old name, `MUSE`, until then): what is keyed by it -
+its sort, view and other settings in the handheld's database and the card's
+library, a card's `.last` - moves to `MP4` once, at the first start, and the
+system art is `MP4` (my call, 2026-12-01: one name, inside and out). A book's and a video's places (`book.*`, `video.*`) are
+keyed by the file, not the tag, and keep their names.
 
 - **Shelf.** One card, three kinds: MENU > Show steps All, Music,
   Audiobooks and Videos, only the kinds the card has, and is there with two
@@ -8568,7 +8570,7 @@ and only what is said of each differs. *(Mine, 2026-11-19, on seeing MP4's
 first Grid and List beside its own covers: "Can we reutilize the same view
 components we do for systems in mp4? As those are more polished?")* Before,
 its covers were a shelf of their own, square cards turning in a coverflow
-with the album's title in the header. Kept as `view.MUSE`, the key every shelf's
+with the album's title in the header. Kept as `view.MP4`, the key every shelf's
 View is kept under by its tag. Right and Left step it; A steps it on, as a
 system's View row does.
 
