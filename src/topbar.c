@@ -100,7 +100,7 @@ void topbar_song_mark(SDL_Renderer *r, int x, int theme, bool paused)
 void topbar_draw(SDL_Renderer *r, topbar *t, topbar_drawn *out)
 {
 	const ds_theme *th = theme_at(t->theme);
-	TTF_Font *fb = page_font(PAGE_CHROME), *fc = page_font(PAGE_ACTION);
+	TTF_Font *fb = page_font(PAGE_CHROME);
 	int mw;
 
 	memset(out, 0, sizeof *out);
@@ -127,12 +127,20 @@ void topbar_draw(SDL_Renderer *r, topbar *t, topbar_drawn *out)
 	out->marks_w = mw;
 	out->marks = (SDL_Rect){ TOPBAR_RIGHT - mw, TOPBAR_TOP, mw, STATUS_ROW };
 	if (t->clock && t->clock[0]) {
-		/* Digits in cells, so 9:59 to 10:00 moves nothing but the hour */
-		int w = ui_text_tabular(r, fc, t->clock, TOPBAR_CLOCK_X, ui_cap_y(fc, TOPBAR_MID), -1,
-		                        ui_col(th->text, 255));
+		int w = topbar_clock(r, t->clock, t->theme, 1.0f);
 
 		out->clock = (SDL_Rect){ TOPBAR_CLOCK_X, TOPBAR_TOP, w, STATUS_ROW };
 	}
+}
+
+int topbar_clock(SDL_Renderer *r, const char *clock, int theme, float k)
+{
+	TTF_Font *fc = page_font(PAGE_ACTION);
+
+	if (!fc || !clock || !clock[0]) return 0;
+	/* Digits in cells, so 9:59 to 10:00 moves nothing but the hour */
+	return ui_text_tabular(r, fc, clock, TOPBAR_CLOCK_X, ui_cap_y(fc, TOPBAR_MID), -1,
+	                       ui_fade(ui_col(theme_at(theme)->text, 255), k));
 }
 
 int topbar_half(const topbar_drawn *d)
