@@ -7,6 +7,7 @@
 #include "place.h"
 #include "status.h"
 #include "theme.h"
+#include "topbar.h"     /* topbar_clock: the header's clock */
 #include "uisound.h"
 #include "ui.h"
 #include "ds/mark.h"     /* ds_bar_in */
@@ -423,9 +424,10 @@ void chg_draw(app *a, unsigned now, float dim, float k)
 	                zyper_brow_lift(p.tilt), dim, 255);
 	if (!ft || !fl || !fm || k <= 0.0f) return;
 	chg_zs(a->r, since, k * (1.0f - dim));
-	if (status_clock(time(NULL), clk, sizeof clk))
-		ui_text(a->r, fm, clk, STATUS_RIGHT, ui_cap_y(fm, STATUS_MID), 1,
-		        ui_fade(ui_col(t->text_soft, 255), k));
+	/* The clock in its corner, the header's (11.12): at the left end, as
+	 * on every other screen; it stood at the right, where the header's marks
+	 * go, since the charging lab (Tarik, 2026-12-01) */
+	if (status_clock(time(NULL), clk, sizeof clk)) topbar_clock(a->r, clk, theme_index(), k);
 	/* The mark and the percentage as one row, centered */
 	snprintf(pct, sizeof pct, "%d%%", g_chg.valid ? g_chg.r.pct : 0);
 	tw = ui_text_tabular_width(ft, pct);

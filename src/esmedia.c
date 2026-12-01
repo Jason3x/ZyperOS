@@ -938,10 +938,19 @@ void es_import_free(es_import_list *l)
 	memset(l, 0, sizeof *l);
 }
 
+/* The details the library keeps, the same in both (the title aside) */
+static bool same_details(const game_meta *a, const game_meta *b)
+{
+	return !strcmp(a->year, b->year) && !strcmp(a->publisher, b->publisher) &&
+	       !strcmp(a->developer, b->developer) && !strcmp(a->players, b->players) &&
+	       !strcmp(a->genres, b->genres) && !strcmp(a->esrb, b->esrb) &&
+	       !strcmp(a->note, b->note) && !strcmp(a->synopsis, b->synopsis);
+}
+
 int es_import(const char *roms, const char *folder, const game_list *list, es_import_list *out,
               bool (*keeps_name)(const game_entry *g, void *ctx), void *ctx)
 {
-	db_titles titles;
+	db_titles titles, ours;
 	size_t len = 0;
 	char *buf;
 	int rows = 0;
@@ -958,15 +967,18 @@ int es_import(const char *roms, const char *folder, const game_list *list, es_im
 	/* The list read once, its entries found by the index's offsets */
 	if (!(buf = list_read(roms, folder, &len))) return 0;
 	db_titles_load(db_lib(), folder, &titles);
+	db_es_titles_load(db_lib(), folder, &ours);
 	for (int i = 0; i < list->count; i++) {
 		const game_entry *e = &list->items[i];
 		game_meta m, have;
 		long off = -1;
 		int elen = 0, k;
-		const char *gs, *ge, *bb, *be;
+		const char *gs, *ge, *bb, *be, *es = db_titles_find(&ours, e->file);
 		bool fav = false;
 
-		if (db_titles_find(&titles, e->file)) continue;
+		/* A titled row is left alone unless its title is still the one
+		 * this list gave it */
+		if (db_titles_find(&titles, e->file) && !es) continue;
 		pthread_mutex_lock(&g_lock);
 		if ((x = index_find(folder)) && (k = entry_of(x, e->file, e->name)) >= 0) {
 			off = x->g[k].off;
@@ -977,6 +989,26 @@ int es_import(const char *roms, const char *folder, const game_list *list, es_im
 		if (!next_game(buf + off, buf + off + elen, &gs, &ge, &bb, &be)) continue;
 		details_of(bb, be, e->name, &m, &fav);
 		if (!meta_any(&m)) continue;
+		/* A row whose title is still gamelist.xml's follows the list when
+		 * its <name> or details changed since (edited with the card in a
+		 * computer: Snowero's "Legend of the Dragoon, The" stayed after the
+		 * list said "The Legend of the Dragoon", 2026-12-01). A list whose
+		 * <name> went back to the file's own leaves the title. */
+		if (es) {
+			char t[GAME_TITLE_MAX];
+
+			title_text(m.title, t, sizeof t);
+			if (!t[0] || (!strcmp(t, es) && db_game_get(db_lib(), folder, e->file, &have) &&
+			              same_details(&have, &m)))
+				continue;
+			if (!began) began = db_begin(db_lib());
+			if (!db_game_set(db_lib(), folder, e->file, &m)) continue;
+			db_game_es_set(db_lib(), folder, e->file, m.title);
+			rows++;
+			if (out && !lib_names_file() && !db_user_title(db_lib(), folder, e->file, t, sizeof t))
+				got_add(out, e->file, m.title, false);
+			continue;
+		}
 		/* a row without a title: a scrape's prose, or a rename's. Before
 		 * 2026-11-30 the import read a <name> that was its file's stem in
 		 * other capitals as no name ("Airwolf" of airwolf.zip), and left
@@ -989,6 +1021,8 @@ int es_import(const char *roms, const char *folder, const game_list *list, es_im
 				                       keeps_name && keeps_name(e, ctx))) {
 					char mine[8];
 
+					/* Not marked as the list's (db_game_es_set): only
+					 * its title is, its details are another writer's */
 					rows++;
 					/* on the shelf at once, where it is what the shelf
 					 * shows: not under the player's name or File Name */
@@ -1001,10 +1035,12 @@ int es_import(const char *roms, const char *folder, const game_list *list, es_im
 		}
 		if (!began) began = db_begin(db_lib());
 		if (!db_game_set(db_lib(), folder, e->file, &m)) continue;
+		db_game_es_set(db_lib(), folder, e->file, m.title);
 		rows++;
 		if (out) got_add(out, e->file, m.title, fav);
 	}
 	if (began) db_commit(db_lib());
+	db_titles_free(&ours);
 	db_titles_free(&titles);
 	free(buf);
 	return rows;

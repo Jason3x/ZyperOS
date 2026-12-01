@@ -67,10 +67,12 @@ bool plat_has_bluetooth(void)        { return active->bluetooth; }
 bool plat_gpu_shaders(void)          { return active->gpu_shaders; }
 bool plat_gpu_frames(void)           { return active->gpu_frames; }
 bool plat_speaker_mono(void)         { return active->speaker_mono; }
+int plat_boost_vol_cells(void)       { return active->boost_vol_cells; }
 bool plat_has_mute_switch(void)      { return active->mute_switch; }
 bool plat_has_rumble(void)           { return active->rumble; }
 bool plat_brightness_on_volume(void) { return active->chords.bright == DEV_BRIGHT_MENU_VOL; }
 bool plat_battery_lights(void)       { return active->chords.battery_chord; }
+unsigned plat_side_light_parts(void) { return active->side_lights; }
 bool plat_player2(void)              { return active->player2; }
 bool plat_link_wifi(void)            { return active->link_wifi; }
 bool plat_link_cable(void)           { return active->link_cable; }

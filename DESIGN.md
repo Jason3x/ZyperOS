@@ -1435,9 +1435,14 @@ question with three answers or more stays as it is (11.18, 11.36).
   states, cover and video go too. This cannot be undone."), however long:
   it is never moved to the heading. A heading too wide for the panel is
   broken onto two lines, never slid.
-- **The question wraps** to the panel's width (`menu_std_width`, at most
-  `menu_most_w`'s 864, the 4:3 room on the Smart Pro's wide canvas too),
-  balanced and centered in **menu** **text-dim**, lines 67 apart. When its
+- **The question wraps** to the answers' row: the panel's width
+  (`menu_std_width`, at most `menu_most_w`'s 864, the 4:3 room on the Smart
+  Pro's wide canvas too) and its pads, less confirm-inset (26) on each side,
+  so its lines stand as wide as the two slabs under them (my pick on
+  1.1.1-rc.8, 2026-12-01: wrapped to the content's width and balanced, Switch
+  to Test read as a narrow column over a full-width row). Filled, each line
+  as full as it goes and the last one shorter, not balanced, and centered in
+  **menu** **text-dim**, lines 67 apart. When its
   lines do not fit over the answers it is set in **meta** (lines 55 apart),
   never under it; only past that does it scroll itself in its room, as a
   card's body does, which no question in the launcher needs
@@ -1663,6 +1668,21 @@ to the new rung nearest its light. The player's Screen Colors (11.42) go in
 the same table, on every rung. *(Discord, 1.0.6: "one or two dimmer
 steps"; Tarik, 2026-11-15, after a 20 kHz backlight went black under 17.)*
 
+On the R36S (src/device/r36s_levels.h) the twenty volume steps are the
+Pixel 2's 1.8 dB a press, but under a lower top: its speaker plays on the
+codec's headphone output through an amplifier of its own, louder for the
+same value than the Pixel 2's. Step 20 is attenuation 24 (-9 dB), the step
+15 of the Pixel 2's window where distortion began on Tarik's R36S, and step
+1 is 34 dB under it. Its volume boost has four cells, not six, so the top
+and every cell reach exactly the old window's first cell past 20 (+3 dB)
+and no further. On the jack the steps are the Pixel 2's EarPods window with
+its top at -6.75 dB, the stock firmware's own ceiling on that register,
+which no R36S step passes. Its brightness is the Pixel 2's rungs. *(Tarik,
+2026-11-30, on his R36S V21: "i started seeing distortions on level 15. so i
+would have regular volume go up to the 15 db level, and boost go up to what
+we have in 21"; "brightness looks good". moroboshi69 on his V21 put the
+safe top lower, at step 10.)*
+
 **The boost past the top** (src/boost.h, src/levels.c). Some films and
 games are quiet even at volume 20, and the top rung of brightness is already
 the backlight's own maximum. At the top, the up key held **hold-boost** (1 s)
@@ -1697,13 +1717,14 @@ beside the level (`volume_boost`, `brightness_boost`), so it is there at the
 next start. A plug going in or out closes the volume boost: the new output
 starts at the top without it.
 
-- **Volume:** six cells of 3 dB, up to +18 dB (2 dB and +12 dB until 2026-11-20: "make each step a little higher db boost"), a bit more than a step under
-  the top (1.8 dB on the Pixel 2's speaker, 2.3 on the Brick). The gain is software,
+- **Volume:** six cells of 3 dB, up to +18 dB (2 dB and +12 dB until 2026-11-20: "make each step a little higher db boost"; four cells, +12 dB, on the R36S, its profile's `boost_vol_cells`), a bit more than a step under
+  the top (1.8 dB on the Pixel 2's and the R36S's speaker, 2.3 on the Brick). The gain is software,
   in src/eqdsp.h after the equalizer's bands, moving over 20 ms, with a
   limiter that keeps every peak under -1 dB of full scale (down at once, back
   over 100 ms, both channels together): a quiet film gets louder, a loud one
   only flatter, and the speaker never gets more than a loud game gives it at
-  20. That is cells 1 to 3, to the sample. Cells 4 to 6 compress harder: a
+  20 (on the R36S, under the old window's step 15, where its distortion
+  began; `check-r36s-levels`). That is cells 1 to 3, to the sample. Cells 4 to 6 compress harder: a
   compressor (stereo-linked, a soft knee, a 5 ms attack and a 300 ms
   release) and a soft clip into the same ceiling come between the gain and
   the limiter, each harder a cell (src/eqdsp.h's EQ_COMP_TAB), so a loud game
@@ -3819,8 +3840,13 @@ lithium battery ages slower when it is not kept full.
 ring, as Side Lights is. Only where the charger can stop short: plastron's
 rk817 driver on the GKD Pixel 2 (`charge_control_end_threshold`), and its
 AXP2202 driver on the TrimUI Brick (kernel patch 0047, 1.1.1: the USB input
-held to 100 mA the same way, the same band), which at
-the limit lets the cable give only 80 mA, less than the handheld draws, so
+held to 100 mA the same way, the same band). Not on the R36S: its DC port
+feeds a charger of its own, beside the RK817's, that nothing in the system
+can stop (docs/devices/r36s.md, "Charging"), so its profile says
+`no_charge_limit` and the row is not there, and a limit kept on its card is
+read as Off. The default offers it, so every other handheld is as before.
+The drivers that have one at
+the limit let the cable give only 80 mA, less than the handheld draws, so
 the battery takes no charge and slowly gives the rest, and 2 points under it
 (`charge_control_start_threshold`) charges again: the battery holds between
 the limit minus 2 and the limit, 78 to 80% at 80%, it does not sit full all
@@ -3877,6 +3903,28 @@ low brightness (TrimUI's own limit). The same gauge and the same rules draw
 them; L2+R2 and MENU > Side Lights are the Brick's too (its profile's
 battery_chord). Which LED is where on the Brick is a first guess until a
 tester has seen them lit.
+
+The R36S has one light, a red and a green LED on one GPIO (gpio2 PB5), red
+while the line is high and green while it is low, so it is always one or the
+other, never dark: its own firmware drives it so ("Change LED to Red.sh",
+"Change LED to Green.sh", and its battery warning, which keeps it green and
+turns it red when the battery is low). The same gauge, the same setting and
+the same lines show on it each part a colour can say, green the rest
+(package/gauge/src/lights.h, lights_one), my ask "Implement led modes like
+we do on the pixel" (2026-11-30):
+
+- **Charging Bar**: red while it charges, green when full or while Charge
+  Limit holds it.
+- **Low Battery**: the four's red flash, the same times, over everything.
+- **Files and Covers**: files moving, red for the filling half of each run of
+  the wave and green for the emptying half, at the wave's pace; Done, red as
+  the climb reaches the top, twice.
+- **Achievements**: the sparkle's two pairs as red and green in turn.
+
+Battery Level and Volume and Brightness are not on its page: one light cannot
+say four levels or eight steps, and the one it could say, under 10%, is Low
+Battery's. Nor is L2+R2: there L2 and R2 are game keys. Its page has four
+rows, and "All on" counts those four (its profile's side_lights).
 
 - **Charging Bar**, on the cable: the lights held for each full quarter, then
   one more every 400 ms up to all four, and again, in games as on the shelf
@@ -3946,7 +3994,7 @@ battery level over all of it, four times in 2 s, in every setting.
 **Side Lights** in MENU, under Charge Limit, says how many parts are on ("All
 on", "3 on", "Off"); A opens its page ("A page of switches"): Charging Bar,
 Low Battery, Battery Level, Volume and Brightness, Files and Covers,
-Achievements, each On or Off, stepped by Left, Right or A and heard as a
+Achievements (on the R36S the four its light shows), each On or Off, stepped by Left, Right or A and heard as a
 ring. All on means every part, Battery Level too, so a card that kept the
 default (Battery Level off) reads "5 on" *(my ask, 2026-11-21: "on the led
 settings Battery level was off and it said all on")*. Every change is

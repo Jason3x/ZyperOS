@@ -209,7 +209,7 @@
         "systems-ports": "No PortMaster ports on the R36S yet.",
         "p2-adapter": "Not on the R36S yet.",
         "hotspot": "The R36S has no Wi-Fi of its own: a USB Wi-Fi adapter goes in its OTG port.",
-        "headphones": "ZyperOS does not read the R36S's headphone jack yet.",
+        "headphones": "The R36S takes wired headphones, but it cannot tell when they are in, so no headphone mark shows and the volume stays on the speaker's steps.",
         "bluetooth": "The R36S has no Bluetooth.",
         "wifi-faq": "Yes: the R36S has no Wi-Fi built in, and takes a USB Wi-Fi adapter in its OTG port. On my V21 board's last test card, the port saw no adapter yet.",
         "guide": "The guide shows the GKD Pixel 2. R36S test images come from the ZyperOS Discord."

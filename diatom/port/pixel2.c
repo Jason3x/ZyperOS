@@ -37,20 +37,32 @@
 #ifndef RK_STICKS
 #define RK_STICKS 0
 #endif
-/* Whether the headphone jack's switch is read, for the volume's window: not
- * on the R36S (RK_JACK 0), whose line read "plugged" whatever was in the
- * jack (ZyperOS's src/device/r36s.c says more). Its volume then keeps the
+/* Whether the headphone jack's switch is read (SW_HEADPHONE_INSERT on the
+ * codec's input), for the volume's window: the Pixel 2's and the R36S's are,
+ * as the launcher reads them (ZyperOS's src/device/pixel2.c, RK_JACK). 0 is
+ * for a handheld whose line cannot be trusted, which then keeps the
  * speaker's window, as the launcher's does. */
 #ifndef RK_JACK
 #define RK_JACK 1
 #endif
 /* Whether the DDR has a ceiling to set: its rate through the kernel's DMC
- * driver, /sys/class/devfreq/dmc. Not on the R36S (RK_DMC 0), whose device
- * tree leaves the DMC off and its DDR at the loader's rate: with the ceiling
- * in its steps, every level's write failed there, and its log said "could
- * not set every clock ceiling" at each one (Tarik's R36S, 2026-11-28). */
+ * driver, /sys/class/devfreq/dmc. Not on the R36S (RK_DMC 0), whose DMC has
+ * one step (528 MHz, its own firmware's), so there is nothing to lower it
+ * to. Before its tree turned the DMC on, every level's write failed there,
+ * and its log said "could not set every clock ceiling" at each one (Tarik's
+ * R36S, 2026-11-28). */
 #ifndef RK_DMC
 #define RK_DMC 1
+#endif
+/* Whether the handheld brings its own volume windows (RK_LEVELS 1:
+ * SPK_ATT_TOP, SPK_ATT_BOTTOM, HP_ATT_TOP, HP_ATT_BOTTOM) and boost cells
+ * (RK_BOOST_VOL_CELLS), the launcher's for it (the R36S's in port/r36s.c,
+ * ZyperOS's src/device/r36s_levels.h). The Pixel 2's below. */
+#ifndef RK_LEVELS
+#define RK_LEVELS 0
+#endif
+#ifndef RK_BOOST_VOL_CELLS
+#define RK_BOOST_VOL_CELLS 0   /* every handheld's own */
 #endif
 
 #include <SDL.h>
@@ -247,10 +259,12 @@ struct dm_ctl_elem_value {
  * gives: a level that crosses the socket has to mean the same thing on both.
  * Change one, change the other. */
 #define GAIN_RAW_MAX    255
+#if !RK_LEVELS
 #define SPK_ATT_TOP     0
 #define SPK_ATT_BOTTOM  97   /* 87 until 1.0.6: two old steps under the old floor */
 #define HP_ATT_TOP      11
 #define HP_ATT_BOTTOM   188
+#endif
 
 /* A USB-C DAC's volume: "USB Playback Volume" on the codec's card, a software
  * volume that plastron's ALSA config puts in front of the DAC (its pcm.usb),
@@ -1602,6 +1616,8 @@ bool diatom_port_level_plugged(void)
 {
 	return __atomic_exchange_n(&g_jack_moved, false, __ATOMIC_RELAXED);
 }
+
+int diatom_port_level_boost_cells(void) { return RK_BOOST_VOL_CELLS; }
 
 /* On-Screen Stats' host side (port/hud_host.h), on the Pixel 2's sensors */
 #define HUD_ZONE_A       "soc-thermal"
