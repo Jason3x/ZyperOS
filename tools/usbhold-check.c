@@ -118,6 +118,21 @@ static int at(const char *what, int from)
 	return found;
 }
 
+/* Until `what` is in the log after line `from`, up to within_ms: the last
+ * step of a switch the stand-in kernel makes in usbrole's process, so the
+ * order is read once that switch is done. Its role file comes before its
+ * 5 V (kernel_role, as dwc2's host start), so a wait for the role alone
+ * read the log between the two: "not unbind, host, 5 V on in that order
+ * (3 4 5)", alone and in a merge train's gate, 2026-12-01 */
+static bool logged(const char *what, int from, unsigned within_ms)
+{
+	for (unsigned t = 0;; t += 5) {
+		if (at(what, from) >= 0) return true;
+		if (t >= within_ms) return false;
+		usleep(5000);
+	}
+}
+
 static int log_end(void)
 {
 	char line[96];
@@ -383,6 +398,7 @@ int main(void)
 	CHECK(role_is("device", 0), "a host again while the computer's session was on the cable");
 	plat_usb_peer();                      /* the unbind done */
 	CHECK(role_is("host", 500), "not a host again after the link went");
+	CHECK(logged("5V on", from, 500), "the 5 V not on again after the link went");
 	a = at("unbind asked", from);
 	b = at("unbind", from);
 	c = at("role host", from);
@@ -422,6 +438,7 @@ int main(void)
 		usblink_port_start();             /* the next launcher's start */
 		plat_usb_peer();
 		CHECK(role_is("host", 500), "the next launcher's start did not bring the port back to host");
+		CHECK(logged("5V on", from, 500), "the 5 V not on again after the restart");
 		CHECK(at("unbind", from) >= 0 && at("role host", from) > at("unbind", from) &&
 		      at("5V on", from) > at("role host", from), "not unbind, host, 5 V on after the restart");
 	}
