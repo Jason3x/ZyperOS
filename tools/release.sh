@@ -417,11 +417,17 @@ docker run --rm -v plastron-work:/work --user root plastron-builder rm -rf /work
 # What comes out of the container: each device's image and sources, and its
 # packs with their lists unsigned
 GET=
+# Each device's facts from its plastron flavor (plastron/scripts/flavor.sh)
+PLASTRON_BOARDS=$PLASTRON/buildroot/board
+. "$PLASTRON/scripts/flavor.sh"
 for d in $DEVICES; do
-	if [ "$d" = brick ] || [ "$d" = smartpro ]; then
-		# Its kernel and modules first, from this commit's patches, as
-		# plastron's make release builds them (board/brick/post-image.sh
-		# stops without them); the Smart Pro's is the Brick's with its own
+	flavor=$(flavor_of_device "$d")
+	[ -n "$flavor" ] || stop "plastron has no flavor for $d (plastron/buildroot/board/*/*.flavor with DEVICE=$d)"
+	if [ "$(flavor_get "$flavor" SOC)" = a133 ]; then
+		# The A133's kernel and modules first, from this commit's patches,
+		# as plastron's make release builds them (board/brick/post-image.sh
+		# stops without them): built outside Buildroot, by make <id>-kernel
+		# (the Smart Pro's is the Brick's with its own)
 		say "The $d's kernel and modules"
 		make -C "$PLASTRON" "$d-kernel"
 	fi

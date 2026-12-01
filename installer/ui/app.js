@@ -20,10 +20,18 @@ const TAURI = window.__TAURI__ || null;
 const invoke = TAURI ? TAURI.core.invoke : demo().invoke;
 const listen = TAURI ? TAURI.event.listen : demo().listen;
 
-// Every device the page knows, in its order; which of them it offers is
-// offered()'s
-const DEVICE = { pixel2: "GKD Pixel 2", brick: "TrimUI Brick", smartpro: "TrimUI Smart Pro", r36s: "R36S" };
-const THE = { pixel2: "the GKD Pixel 2", brick: "the TrimUI Brick", smartpro: "the TrimUI Smart Pro", r36s: "the R36S" };
+// Every device the page knows, in its order: cards.rs's DEVICES, whose test
+// the_page_has_the_same_devices holds this copy to it. Its name, its name in
+// a sentence, the line under its button, and whether its board is picked
+// (boards). Which of them it offers is offered()'s
+const DEVICES = /* devices */[
+	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "note": "The system ZyperOS is made for", "boards": false},
+	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "note": "Brick and Brick Hammer", "boards": false},
+	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "note": "TG5040, not the Smart Pro S", "boards": false},
+	{"id": "r36s", "name": "R36S", "the": "the R36S", "note": "A test card", "boards": true}
+]/* /devices */;
+const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));
+const THE = Object.fromEntries(DEVICES.map((d) => [d.id, d.the]));
 // The devices this installer's own release carries (config/devices, which
 // tools/release.sh builds an image of each for; cards.rs's test holds this
 // copy to it). Every device stays in config/devices once it is there, so the
@@ -31,12 +39,29 @@ const THE = { pixel2: "the GKD Pixel 2", brick: "the TrimUI Brick", smartpro: "t
 // GitHub answers and when it can't be reached, and the release only adds to
 // them (a test kit's Smart Pro image)
 const CARRIED = /* carried-devices */["pixel2", "brick"]/* /carried-devices */;
-// The R36S's boards' groups, in the page's order (r36s.rs's BOARDS)
+// The boards' groups, in the page's order (r36s.rs's BOARDS)
 const BOARD_GROUPS = { common: "Most common", other: "Other boards", panel: "By panel" };
 // The card's own panel, when no board is picked (r36s.rs's DEFAULT_PANEL)
 const DEFAULT_PANEL = "4";
 // A card this big is likely a drive, not a card: said on its row
 const LARGE = 256e9;
+
+// The device buttons, one a device, from DEVICES. Those this installer's
+// release carries are shown from the first frame; render() shows the rest
+// as each is offered
+for (const d of DEVICES) {
+	const b = document.createElement("button");
+	b.className = "opt";
+	b.dataset.value = d.id;
+	b.setAttribute("role", "radio");
+	b.hidden = !CARRIED.includes(d.id);
+	const name = document.createElement("b");
+	name.textContent = d.name;
+	const note = document.createElement("span");
+	note.textContent = d.note;
+	b.append(name, note);
+	document.querySelector("[data-group=device]").append(b);
+}
 
 const state = {
 	screen: "main",
@@ -61,9 +86,10 @@ const state = {
 	pico8Checking: null,
 	action: null,
 	job: null,
-	// The R36S's boards (r36s_boards), and the one picked: "not-sure", the
-	// card's own panel 4, until another is
-	boards: null,
+	// Each device's boards (boards), by its id, for a device whose board is
+	// picked; and the one picked: "not-sure", the card's own panel 4, until
+	// another is
+	boards: {},
 	board: "not-sure",
 };
 
@@ -131,11 +157,13 @@ function selected() {
 	return state.cards.find((c) => c.id === state.cardId) || null;
 }
 
-// The R36S's board picked, while it is the device and a system is written:
-// null for every other device and for Add PICO-8
+// The board picked, while the device is one whose board is picked (the
+// R36S) and a system is written: null for every other device and for Add
+// PICO-8
 function boardFor(device, action) {
-	if (device !== "r36s" || action === "pico8" || !state.boards) return null;
-	return state.boards.find((b) => b.id === state.board) || state.boards[0];
+	const boards = state.boards[device];
+	if (action === "pico8" || !boards || !boards.length) return null;
+	return boards.find((b) => b.id === state.board) || boards[0];
 }
 
 // The board, in a sentence for the note and the confirm sheet
@@ -408,9 +436,12 @@ function menuOptions() {
 
 function buildBoardMenu() {
 	const menu = $("board-menu");
-	if (menu.childElementCount || !state.boards) return;
+	const boards = state.boards[state.device];
+	if (menu.dataset.device === state.device || !boards) return;
+	menu.replaceChildren();
+	menu.dataset.device = state.device;
 	let group = null;
-	for (const b of state.boards) {
+	for (const b of boards) {
 		if (b.group !== group) {
 			group = b.group;
 			const g = document.createElement("div");
@@ -1059,7 +1090,9 @@ listen("finished", (e) => finish(e.payload));
 if (TAURI) TAURI.app.getVersion().then((v) => { $("ver").textContent = v; });
 findUpdate();
 findRelease();
-invoke("r36s_boards").then((boards) => { state.boards = boards; render(); }, () => {});
+for (const d of DEVICES.filter((d) => d.boards)) {
+	invoke("boards", { device: d.id }).then((boards) => { state.boards[d.id] = boards; render(); }, () => {});
+}
 render();
 refresh();
 setInterval(refresh, 2000);
@@ -1157,7 +1190,7 @@ function demo() {
 						file_bytes: 74e6, image_bytes: 352321536, device: "pixel2", checksum: true });
 			// r36s.rs's BOARDS, as the app gives them (its test
 			// the_pages_demo_has_the_same_boards keeps the two the same)
-			case "r36s_boards": return Promise.resolve(boards);
+			case "boards": return Promise.resolve(args.device === "r36s" ? boards : []);
 			case "cancel": stop = true; return Promise.resolve();
 			case "start": {
 				stop = false;
