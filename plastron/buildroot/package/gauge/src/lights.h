@@ -159,9 +159,9 @@ void lights_one_parts(struct lights_cfg *c);
  * ended): 1 when the line is there with a value, else 0 and out "". So the
  * Pixel 2 needs no file, and the TrimUI Brick names its own battery, charger,
  * setting and LEDs (board/brick/rootfs-overlay/etc/default/gauge). The R36S
- * names its setting, its one light (ONE_LIGHT, lights_one) and DC_CHARGING=1:
- * the battery's own "Charging" says it is on the cable too, as its DC port is
- * watched by a GPIO mainline's charger does not read
+ * names its setting, its one light (ONE_LIGHT, lights_one) and its charger:
+ * the DC port's line, a gpio-charger in its device tree (dc-charger), as the
+ * RK817's plug-in bit does not follow that port
  * (board/r36s/rootfs-overlay/etc/default/gauge).
  */
 int lights_default(const char *text, const char *key, char *out, unsigned long n);
