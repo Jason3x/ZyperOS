@@ -18,7 +18,11 @@
  *   volume's window, the status bar's headphones and Audio Output only;
  * - its charging also from the battery's own "Charging" (RK_DC_CHARGING):
  *   its DC port is watched by a GPIO of its own in its stock tree, which
- *   mainline's charger does not read.
+ *   mainline's charger does not read;
+ * - its levels (RK_LEVELS_H, src/device/r36s_levels.h): the volume's windows
+ *   for a speaker on the headphone output through an amplifier of its own,
+ *   the top held at the loudest a tester called safe, and the backlight's
+ *   rungs from 2, where its one-to-one table still lights.
  *
  * Its panel scans 640x480 as it is seen, so pixel2.c's turn, which follows
  * the panel's mode, is none here. Nothing in this file was run on an R36S
@@ -26,6 +30,7 @@
  * one says; docs/devices/r36s.md, "For a tester"). */
 #define RK_ID            "r36s"
 #define RK_DC_CHARGING   1
+#define RK_LEVELS_H      "r36s_levels.h"
 
 #include "pixel2.c"
 

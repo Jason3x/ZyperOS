@@ -23,4 +23,19 @@
 #define RK_JACK          0
 #define RK_DMC           0
 
+/* Its levels, ZyperOS's src/device/r36s_levels.h's, which says why each is
+ * what it is (make check-r36s-levels holds the two the same): the speaker,
+ * on the codec's headphone output through an amplifier of its own, topped
+ * at the loudest a tester called safe and the Pixel 2's 97 steps under it;
+ * the jack the Pixel 2's EarPods window, its top at the stock kernel's
+ * ceiling; the backlight's rungs equal ratios from 2, where its one-to-one
+ * table still lights, so the gamma table dims nothing. */
+#define RK_LEVELS        1
+#define SPK_ATT_TOP      49
+#define SPK_ATT_BOTTOM   146
+#define HP_ATT_TOP       18
+#define HP_ATT_BOTTOM    188
+#define RK_BRIGHT_LADDER 2, 3, 5, 8, 12, 18, 28, 44, 68, 106, 164, 255
+#define RK_BL_FLOOR      2
+
 #include "pixel2.c"

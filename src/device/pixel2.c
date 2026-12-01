@@ -65,6 +65,12 @@
 #ifndef RK_DC_CHARGING
 #define RK_DC_CHARGING   0
 #endif
+/* Its levels' numbers: the windows of the codec's volume on the speaker and
+ * the jack, and the backlight's rungs and floor (the R36S's
+ * src/device/r36s_levels.h). The Pixel 2's here. */
+#ifndef RK_LEVELS_H
+#define RK_LEVELS_H      "pixel2_levels.h"
+#endif
 
 #include <dirent.h>
 #include <errno.h>
@@ -1085,10 +1091,11 @@ struct px_ctl_tlv {
 
 /* The levels' numbers - the codec's windows, the DAC's, the backlight's
  * rungs - and why each is what it is: src/device/pixel2_levels.h, shared with
- * tools/portkeys.c, which keeps these keys while a port runs. */
-#include "pixel2_levels.h"
+ * tools/portkeys.c, which keeps these keys while a port runs, or the one
+ * RK_LEVELS_H names (above) */
+#include RK_LEVELS_H
 #include "pixel2_backlight.h"
-_Static_assert(VOL_MAX == PLAT_VOL_MAX, "pixel2_levels.h vs PLAT_VOL_MAX");
+_Static_assert(VOL_MAX == PLAT_VOL_MAX, "the levels header vs PLAT_VOL_MAX");
 _Static_assert(BRIGHT_MAX == PLAT_BRIGHT_MAX, "bright_ladder vs PLAT_BRIGHT_MAX");
 
 /* The backlight's files, its level kept while off, and the lock the
@@ -1242,15 +1249,17 @@ static void usb_volume_create(void)
 static panelgamma_color screen_color;
 
 /* The table for the backlight's value now and the Screen Colors
- * (panelgamma.h): the dimming one at 9 and 13, none from 17 up in Standard.
- * Only while this process holds the display - at the start the splash still
- * does, and take_from_splash sets it then. */
+ * (panelgamma.h): the dimming one under the backlight's floor (the Pixel 2's
+ * rungs 9 and 13; none on the R36S, which lights from its lowest rung), none
+ * from 17 up in Standard. Only while this process holds the display - at
+ * the start the splash still does, and take_from_splash sets it then. */
 static void display_gamma(const char *when)
 {
 	int raw, n;
 
 	if (drm_fd < 0 || !display_held || (raw = backlight_level_now()) < 0) return;
-	n = panelgamma_apply_color(drm_fd, raw, &screen_color);
+	/* Dimming only under what the backlight lights itself (BL_FLOOR) */
+	n = panelgamma_apply_color(drm_fd, panelgamma_raw_for(raw, BL_FLOOR), &screen_color);
 	if (n > 0)
 		fprintf(stderr, "video: the display's gamma table set for brightness %d, %s\n",
 		        raw, when);
@@ -1451,7 +1460,10 @@ void plat_settings_init(void)
 	/* A position kept before 1.0.6 is on the old ladder, 17 at the bottom:
 	 * moved once to the new rung nearest its light, or every player would
 	 * start 1.0.6 two rungs darker, under the floor. "brightness_ladder" says
-	 * the kept position is on this one, so it moves only the once. */
+	 * the kept position is on this one, so it moves only the once. Only
+	 * where the levels header has 1.0.5's ladder (LADDER_105): a handheld
+	 * that never ran 1.0.5 has none. */
+#ifdef LADDER_105
 	if (db_get_int(db_dev(), "brightness_ladder", 0) < 2) {
 		if (b >= 0) {
 			int to = px2_bright_from_105(b);
@@ -1464,6 +1476,7 @@ void plat_settings_init(void)
 		}
 		db_set_int(db_dev(), "brightness_ladder", 2);
 	}
+#endif
 	/* 0 is a launcher stopped with the light off (plat_backlight), no rung */
 	if (b < 0 && (raw = read_int(BACKLIGHT)) > 0) {
 		int i;
@@ -1563,8 +1576,7 @@ void plat_backlight_dim(bool dim)
 	if (cur_bright < 0) return;
 	/* Dim is the backlight's floor, and a rung under it stays as it is: its
 	 * table is already on the display, and the floor would be brighter */
-	backlight_level(dim && bright_ladder[cur_bright] > PANELGAMMA_FLOOR ? PANELGAMMA_FLOOR
-	                                                                    : bright_ladder[cur_bright]);
+	backlight_level(dim && bright_ladder[cur_bright] > BL_FLOOR ? BL_FLOOR : bright_ladder[cur_bright]);
 }
 
 void plat_display_plain(void)
