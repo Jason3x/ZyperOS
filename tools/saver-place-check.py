@@ -29,7 +29,10 @@ ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / 'build-native/zyperos'
 ART = (255, 0, 255)
 NAME = 'The Legend of Zelda - A Link to the Past'
-DEVICES = ('pixel2', 'brick', 'smartpro')
+# Every handheld in config/handhelds (tools/handhelds.py)
+sys.path.insert(0, str(ROOT / 'tools'))
+from handhelds import ids  # noqa: E402
+DEVICES = tuple(ids())
 LANGS = ('en', 'zh-Hans', 'es', 'pt-BR', 'fr', 'de', 'ja', 'it')
 COVERS = {'tall': (300, 420), 'wide': (420, 236), 'square': (320, 320)}
 SNAPS = {'snap43': (640, 480), 'snap169': (640, 360), 'snapds': (256, 384)}
@@ -148,7 +151,7 @@ def main():
               'or a snap off the whole screen')
         return 1
     print(f'ok: the screensaver\'s covers clear of both slabs and its snaps over the whole screen '
-          f'in {n} frames (tall, wide, square covers; 4:3, 16:9, tall snaps; three handhelds, '
+          f'in {n} frames (tall, wide, square covers; 4:3, 16:9, tall snaps; {", ".join(DEVICES)}, '
           '8 languages, both themes)')
     return 0
 

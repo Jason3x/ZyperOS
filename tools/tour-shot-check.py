@@ -454,7 +454,9 @@ QUIT_CHECKS = (300, 383, 1000, 413)
 
 def quit_checks():
     print("Leave a Game: MENU's check as it counts, and X's too as it lands, on every handheld")
-    for dev in ("pixel2", "brick", "r36s"):
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    from handhelds import ids
+    for dev in ids():   # every handheld in config/handhelds
         for th in ("light", "dark"):
             wait = shot("quit-wait-%s-%s" % (dev, th), "--theme", th, "--device", dev,
                         "--tour", "quit", "2000")
@@ -464,12 +466,17 @@ def quit_checks():
                         "--tour", "quit", "4000", "300")
             if None in (wait, menu, done):
                 continue
-            w, m, d = (accent_runs(i, QUIT_CHECKS) for i in (wait, menu, done))
+            # the stage keeps to the canvas's right: on a wide one (the
+            # Smart Pro's 1368, src/canvas.h) it is that much further right
+            bpp, rows = done
+            dx = len(rows[0]) // bpp - 1024
+            box = (QUIT_CHECKS[0] + dx, QUIT_CHECKS[1], QUIT_CHECKS[2] + dx, QUIT_CHECKS[3])
+            w, m, d = (accent_runs(i, box) for i in (wait, menu, done))
             ck(not w, "%s %s: no glyph's check while Leave a Game waits (%s)" % (dev, th, w))
             ck(len(m) == 1, "%s %s: MENU counted, one check, MENU's (%s)" % (dev, th, m))
             ck(len(d) == 2 and m and d[0] == m[0],
                "%s %s: X landed, its check beside MENU's, both there (%s)" % (dev, th, d))
-            ck(count(done, ACCENT, (852, 40, 1000, 130)) > 1000,
+            ck(count(done, ACCENT, (852 + dx, 40, 1000 + dx, 130)) > 1000,
                "%s %s: and the reward's check disc, at the stage's top right" % (dev, th))
 
 

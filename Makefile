@@ -47,6 +47,11 @@ src/i18n_tables.c: $(wildcard res/strings/*.txt) tools/i18n.py
 # time (2026-11-20: #421 twice, #422 and #428 once).
 CHECKS :=
 CHECKS_LINUX_SKIP :=
+# The handhelds in the tree, in their order (config/handhelds): every list
+# here that names each handheld is made from it (DEVICE_PROFILES,
+# DEVICE_BUILDS, check-device-compile's loops), and check-devicegen holds the
+# rest to it (tools/handhelds.py check)
+DEVICE_IDS := $(shell sed -e 's/\#.*//' config/handhelds)
 include $(sort $(wildcard mk/checks/*.mk))
 
 # All of them at once, as many at a time as there are cores (CHECK_JOBS=1 for
@@ -125,7 +130,7 @@ check-blog:
 	@python3 mk/blog.py --check
 
 # zyperos.com with any number of handhelds (site/devices.json): the site built
-# with made-up ones added (three, then five in all), each at a computer's and
+# with made-up ones added (one, then three more), each at a computer's and
 # a phone's width in headless Chrome, with no error, no sideways scroll and
 # every pick followed. Needs Google Chrome; --shots DIR keeps the heroes.
 check-site-devices:
@@ -281,9 +286,11 @@ VERSION ?= 1.1.0
 # makes the draft GitHub release and pushes the tag, and GitHub adds ZyperOS
 # Installer for macOS, Windows and Linux and publishes it
 # (.github/workflows/release.yml). KIT=brick makes a test kit of those
-# devices instead, at a pre-release version (tools/release.sh --kit).
+# devices instead, at a pre-release version (tools/release.sh --kit). RC=1
+# makes a release candidate, with System Update's files for the Test channel
+# (tools/release.sh --rc, docs/releases/README.md).
 release:
-	@bash tools/release.sh $(if $(KIT),--kit "$(KIT)") $(if $(PUBLISH),--publish)
+	@bash tools/release.sh $(if $(KIT),--kit "$(KIT)") $(if $(RC),--rc) $(if $(PUBLISH),--publish)
 
 # ZyperOS Installer (installer/): its version is ZyperOS's, and its page
 # wears this repository's colors, fonts and Zyper. Its Rust tests run in CI
@@ -734,7 +741,7 @@ check-battempty: build-native/battempty-check
 	@./build-native/battempty-check
 
 build-native/battempty-check: tools/battempty-check.c src/battempty.c src/battempty.h src/status.h \
-                              src/device/pixel2_levels.h FORCE
+                              src/device/pixel2_levels.h src/device/rk817_levels.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -g \
 	      -o $@ tools/battempty-check.c src/battempty.c
@@ -834,7 +841,7 @@ check-pkkeys: build-native/pkkeys-check
 	@./build-native/pkkeys-check
 
 build-native/pkkeys-check: tools/pkkeys-check.c tools/pkkeys.c tools/pkkeys.h src/keyrepeat.h \
-                           src/device/pixel2_levels.h src/audioout.c src/audioout.h \
+                           src/device/pixel2_levels.h src/device/rk817_levels.h src/audioout.c src/audioout.h \
                            src/boost.h src/osdbar.h src/design.h src/eqdsp.h \
                            tools/pkhot.c tools/pkhot.h diatom/src/chord.c diatom/src/chord.h \
                            tools/pkkbd.c tools/pkkbd.h tools/pkshot.c tools/pkshot.h src/p8draw.c src/p8draw.h \
@@ -1214,7 +1221,7 @@ check-bootbright:
 check-seed-version:
 	@sh tools/seed-version-check.sh
 
-UPDATE_SRC = update/main.c update/manifest.c update/status.c update/slots.c
+UPDATE_SRC = update/main.c update/manifest.c update/status.c update/slots.c update/channel.c
 build-native/zyperos-update: $(UPDATE_SRC) update/update.h FORCE
 	@mkdir -p build-native
 	@if pkg-config --exists libcrypto libcurl zlib 2>/dev/null; then \
@@ -1906,16 +1913,15 @@ strings:
 	python3 tools/i18n.py
 
 # The device profiles' data (src/device/profile.h), for checks that pose a
-# device; src/profile.c is linked only where one is chosen (check-devices)
-DEVICE_PROFILES := src/device/pixel2_profile.c src/device/brick_profile.c src/device/smartpro_profile.c \
-                   src/device/r36s_profile.c src/device/desktop_profile.c \
-                   src/device/td_model.c src/device/pixel2_model.c src/device/brick_model.c src/device/smartpro_model.c \
-                   src/device/r36s_model.c \
-                   src/device/pixel2_coreopts.c src/device/brick_coreopts.c src/device/r36s_coreopts.c
+# device; src/profile.c is linked only where one is chosen (check-devices).
+# Each handheld's in config/handhelds (DEVICE_IDS), the host's, then the
+# models and core options the handhelds have
+DEVICE_PROFILES := $(foreach d,$(DEVICE_IDS),src/device/$(d)_profile.c) src/device/desktop_profile.c \
+                   src/device/td_model.c $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c)) \
+                   $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_coreopts.c))
 # Each device's build and card (src/device/build.h): the generator and the
 # checks link them; the launcher never does
-DEVICE_BUILDS := src/device/pixel2_build.c src/device/brick_build.c src/device/smartpro_build.c \
-                 src/device/r36s_build.c
+DEVICE_BUILDS := $(foreach d,$(DEVICE_IDS),src/device/$(d)_build.c)
 # The RetroAchievements hasher and the disc readers under it (src/rahash.h,
 # src/discimg.h): every check that links one links them all, and liblzma
 # for a CHD's LZMA hunks (Homebrew's xz on a Mac; the device has the
@@ -1982,6 +1988,24 @@ check-brick-closed:
 check-smartpro-board:
 	@sh tools/smartpro-board-check.sh
 
+# The R36S's plastron board holds what its own firmware proves: the headphone
+# jack's line and its light as its stock tree and firmware have them
+check-r36s-board:
+	@sh tools/r36s-board-check.sh
+
+# The R36S's volume and brightness steps and the boost past their top
+# (src/device/r36s_levels.h). Plain C, no device.
+check-r36s-levels: build-native/r36s-levels-check
+	@./build-native/r36s-levels-check
+
+build-native/r36s-levels-check: tools/r36s-levels-check.c src/device/r36s_levels.h src/device/rk817_levels.h \
+                                src/device/pixel2_levels.h src/audioout.c src/audioout.h src/device/r36s_profile.c \
+                                src/boost.h src/eqdsp.h diatom/port/r36s.c src/device/r36s.c \
+                                $(I18N_SRC) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/r36s-levels-check.c src/audioout.c $(I18N_SRC) -lm
+
 # The log pack's hardware report (src/hwreport.c): its lines from a device's
 # facts, and the readers of the kernel's text they come from
 check-hwreport:
@@ -2037,7 +2061,8 @@ design:
 	python3 tools/designdef.py
 
 # The interface sounds' rule (src/uisound.c): which press plays what, where
-# they may be heard - never on a Bluetooth headset - the setting's four
+# they may be heard - a Bluetooth headset only while the launcher holds it -
+# the setting's four
 # positions, the WAVs the launcher reads, and the mix. Plain C, no SDL.
 check-uisound: build-native/uisound-check
 	@./build-native/uisound-check
@@ -2047,6 +2072,19 @@ build-native/uisound-check: tools/uisound-check.c src/uisound.c src/uisound.h \
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/uisound-check.c src/uisound.c src/audioout.c $(I18N_SRC)
+
+# The launcher's own mix (src/pcmmix.c), what a Bluetooth headset hears of
+# the interface sounds and the menu music together while the launcher holds
+# it: a ring per player that wraps and never gives more than it holds, the
+# sum held to 16 bits, and the ramp to silence and back that a mute and a
+# hand-over make, with no step larger than its own. Plain C, no SDL or ALSA.
+check-pcmmix: build-native/pcmmix-check
+	@./build-native/pcmmix-check
+
+build-native/pcmmix-check: tools/pcmmix-check.c src/pcmmix.c src/pcmmix.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/pcmmix-check.c src/pcmmix.c
 
 # Menu music's rules (src/bgm.h): the tracks, from Menu Music and its folders
 # and ZyperOS's own, the settings, the shuffle, the history L2 goes
@@ -2346,12 +2384,16 @@ check-devices: build-native/devices-check
 # cross build and plastron read them with no host step. device-files writes
 # them; check-devicegen writes them again beside and fails on any that is
 # stale, or on a file there that no device writes.
-build-native/devicegen: tools/devicegen.c src/device/build.h $(DEVICE_BUILDS) FORCE
+build-native/devicegen: tools/devicegen.c src/device/build.h src/device/handhelds.h $(DEVICE_BUILDS) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -o $@ tools/devicegen.c $(DEVICE_BUILDS)
 
+# src/device/handhelds.h, the C lists' one list, is written from
+# config/handhelds first, so a handheld just added there is built too
 .PHONY: device-files
-device-files: build-native/devicegen
+device-files:
+	python3 tools/handhelds.py header > src/device/handhelds.h
+	@$(MAKE) --no-print-directory build-native/devicegen
 	@mkdir -p config/device
 	./build-native/devicegen config/device
 
@@ -2364,9 +2406,10 @@ check-devicegen: build-native/devicegen
 			echo "  FAIL $$f is not what its device's _build.c says (make device-files), or no device's"; bad=1; \
 		fi; \
 	done; \
-	for id in pixel2 brick; do for k in mk system; do \
+	for id in $(DEVICE_IDS); do for k in mk system; do \
 		[ -f config/device/$$id.$$k ] || { echo "  FAIL no config/device/$$id.$$k (make device-files)"; bad=1; }; \
 	done; done; \
+	python3 tools/handhelds.py check || bad=1; \
 	[ $$bad = 0 ] && echo "ok: config/device holds each device's build as its _build.c says"
 
 build-native/devices-check: tools/devices-check.c src/profile.c src/canvas.c src/canvas.h src/device/profile.h src/device/build.h src/device/brick_buttons.h src/inbutton.h \
@@ -2389,7 +2432,7 @@ check-device-compile:
 	@if [ "$$(uname -s)" != Linux ]; then echo "skipped: device files compile on Linux (CI job devices)"; exit 0; fi; \
 	set -e; F="-std=gnu11 -D_GNU_SOURCE -fsyntax-only -Wall -Wextra -Wno-unused-parameter"; \
 	S="$$(pkg-config --cflags sdl2)"; \
-	for d in pixel2 brick smartpro r36s; do \
+	for d in $(DEVICE_IDS); do \
 		b=$$(sed -n 's/^ZYDEV_BACKEND = //p' config/device/$$d.mk); \
 		echo "  launcher: src/device/$$b.c and its hardware report, for $$d"; \
 		$(CC) $$F -Isrc $$S -DZYPEROS_DEVICE_ID=\"$$d\" src/device/$$b.c $$(ls src/device/$${b}_hw.c 2>/dev/null); \
@@ -2411,17 +2454,22 @@ check-device-compile:
 		diatom/port/pixel2.c diatom/port/rumble_evdev.c diatom/port/panelgamma.c; \
 	echo "  diatom: port/r36s.c (port/pixel2.c with the R36S's keys)"; \
 	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) diatom/port/r36s.c; \
-	echo "  portkeys: tools/portkeys.c, whole, with each handheld's hardware (tools/pkdev_<backend>.c)"; \
-	for d in pixel2 brick; do \
+	echo "  portkeys: tools/portkeys.c, whole, for each handheld that carries it (ZYDEV_HELPERS),"; \
+	echo "    with its platform layer's hardware (tools/pkdev_<backend>.c)"; \
+	for d in $(DEVICE_IDS); do \
+		case " $$(sed -n 's/^ZYDEV_HELPERS = //p' config/device/$$d.mk) " in *" portkeys "*) ;; *) continue ;; esac; \
+		b=$$(sed -n 's/^ZYDEV_BACKEND = //p' config/device/$$d.mk); \
+		echo "    for $$d (tools/pkdev_$$b.c)"; \
 		$(CC) $$F -Isrc -Idiatom/src -Idiatom/include -DZYPEROS_PROFILE=device_profile_$$d \
 			tools/portkeys.c tools/pkkeys.c tools/pkfeel.c src/menukeys.c src/hotkeys.c \
-			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$d.c; \
+			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$b.c; \
 	done; \
 	echo "  launcher: every src/*.c and src/ds/*.c as a device builds them (mk/cross.mk, no ZYPEROS_DESK),"; \
 	echo "    a call to an undeclared function an error, as plastron's GCC makes it"; \
 	mkdir -p build-native/device-compile; \
 	printf '#define SS_DEVID ""\n#define SS_DEVPASS ""\n' > build-native/device-compile/ss_creds.h; \
-	for d in pixel2 brick; do \
+	for d in $(DEVICE_IDS); do \
+		echo "    for $$d"; \
 		$(CC) -std=gnu11 -D_GNU_SOURCE -fsyntax-only -Werror=implicit-function-declaration -Werror=implicit-int \
 			-DZYPEROS_VERSION='"0.0"' -DZYPEROS_PROFILE=device_profile_$$d -DZYPEROS_DEVICE_ID=\"$$d\" \
 			-Ibuild-native/device-compile -Isrc $$S $$(ls src/*.c src/ds/*.c | grep -v '^src/i18n_tables.c$$'); \
@@ -2434,13 +2482,12 @@ check-device-compile:
 check-model: build-native/model-check
 	@./build-native/model-check
 
+DEVICE_MODELS := $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c))
 build-native/model-check: tools/model-check.c src/device/td_model.h src/device/td_model.c \
-                          src/device/pixel2_model.c src/device/brick_model.c src/device/smartpro_model.c \
-                          src/device/r36s_model.c src/tdkey.h FORCE
+                          $(DEVICE_MODELS) src/tdkey.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/model-check.c src/device/td_model.c src/device/pixel2_model.c src/device/brick_model.c \
-	      src/device/smartpro_model.c src/device/r36s_model.c
+	      -o $@ tools/model-check.c src/device/td_model.c $(DEVICE_MODELS)
 
 # Developer mode (src/devmode.h): the unlock hold on a clock moved by hand,
 # the setting in a real database, the one-time password and the keys the
@@ -2510,9 +2557,10 @@ check-clock: build-native/clock-check
 # stubbed, against a made-up Diatom on a socket of its own
 # (tools/resident-check.c): SETPLAYER2's answer read while paused, the
 # picture on the way noted, a game's EXIT before it left for the wait
-# loop rather than eaten, and a running game's volume boost said to MP4 at
-# each LEVEL line, none from before its SETLEVEL. SDL for SDL_GetTicks
-# alone; skipped without it.
+# loop rather than eaten, a running game's volume boost said to MP4 at
+# each LEVEL line, none from before its SETLEVEL, and a load's ERROR after
+# its LOADING stopping the loading picture's drawing as a RUNNING does. SDL
+# for SDL_GetTicks alone; skipped without it.
 check-resident:
 	@if command -v sdl2-config > /dev/null 2>&1; then \
 		$(MAKE) --no-print-directory build-native/resident-check && ./build-native/resident-check; \
@@ -3526,6 +3574,20 @@ check-cjkface:
 		ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
 		  ./build-native/cjkface-check; \
 	else echo "skipped: no SDL2 for the CJK face check"; fi
+
+# The four arrows no face has (U+2190 to U+2193, mGBA's palette names):
+# drawn as shapes, each its own way, and measured as one (src/padglyph.h)
+check-textarrows:
+	@if pkg-config --exists sdl2 SDL2_ttf SDL2_image; then \
+		mkdir -p build-native; \
+		$(CC) -std=gnu11 -D_GNU_SOURCE -O1 -g -Wall -Wextra \
+		  $$(pkg-config --cflags sdl2 SDL2_ttf SDL2_image) -Isrc \
+		  -o build-native/textarrows-check tools/textarrows-check.c src/ui.c src/ds/glyph.c src/ds/button.c src/folderart.c src/roundrect.c src/theme.c src/look.c \
+		  src/themefile.c src/linebreak.c src/blur.c src/cardgen.c src/cardart.c src/cardart_draw.c src/sysmark.c $(I18N_SRC) \
+		  $$(pkg-config --libs sdl2 SDL2_ttf SDL2_image) -lm && \
+		ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
+		  ./build-native/textarrows-check; \
+	else echo "skipped: no SDL2 for the text arrows check"; fi
 
 # MP4's tape labels' handwriting: what Caveat has not, in Lexend or Noto,
 # run by run (ui_hand_face), never boxes

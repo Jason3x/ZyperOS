@@ -70,6 +70,6 @@ void hw_note_gl(void);
 const char *hw_gl(void);
 
 /* The device's facts, read where it runs (src/device/<id>.c) */
-void plat_hw_facts(hw_facts *f);
+void plat_hw_facts(hw_facts *f);   /* optional: the common facts only */
 
 #endif

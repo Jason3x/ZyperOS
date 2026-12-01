@@ -827,19 +827,33 @@ static void zyperos_menu_online(void)
 	   "live, and its value is the room left");
 	ck(PM_STORAGE == PM_UPDATE - 1, "and sits just above System Update");
 
-	/* System Update (DESIGN.md 11.17): just above About, its value the
-	 * installed version or the news, on a card with the update program */
+	/* System Update (DESIGN.md 11.17): just above Update Channel, its value
+	 * the installed version or the news, on a card with the update program */
 	printf("the System Update row:\n");
 	ck(!strcmp(rows[PM_UPDATE].label, "System Update"), "it is there");
 	ck(rows[PM_UPDATE].live && !strcmp(val(&rows[PM_UPDATE]), "0.2.0 available"),
 	   "live, and its value says the news");
-	ck(sys_menu_tab_of(PM_UPDATE) == PT_SYSTEM && PM_UPDATE == PM_ABOUT - 1,
+	ck(sys_menu_tab_of(PM_UPDATE) == PT_SYSTEM && PM_UPDATE == PM_CHANNEL - 1,
+	   "and sits just above Update Channel");
+
+	/* Update Channel (docs/updates.md, "Channels"): under System Update,
+	 * closing System, Stable as it ships and Test when chosen, a ring of
+	 * two as every switch; only with System Update */
+	printf("the Update Channel row:\n");
+	ck(!strcmp(rows[PM_CHANNEL].label, "Update Channel"), "it is there");
+	ck(rows[PM_CHANNEL].live && !strcmp(val(&rows[PM_CHANNEL]), "Stable"), "live, and Stable as it ships");
+	ck(b.sound[PM_CHANNEL] == MENU_SND_RING, "a switch's sound, round its two values");
+	ck(sys_menu_tab_of(PM_CHANNEL) == PT_SYSTEM && PM_CHANNEL == PM_ABOUT - 1,
 	   "and closes System, the tab before About");
+	u.update_test = true;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(val(&rows[PM_CHANNEL]), "Test"), "Test says Test");
+	u.update_test = false;
 	u.update = NULL;
 	n = sys_menu_build(&u, rows, &b, &heading);
-	ck(n == PM_ROWS - 1 && !has_label(rows, n, "System Update") &&
+	ck(n == PM_ROWS - 2 && !has_label(rows, n, "System Update") && !has_label(rows, n, "Update Channel") &&
 	   !strcmp(rows[n - 1].label, "Show Tutorial"),
-	   "a card without the program has no row, and Show Tutorial stays last");
+	   "a card without the program has neither row, and Show Tutorial stays last");
 
 	/* Developer Mode (src/usblink.h): a development image's, on or off,
 	 * between Show Tutorial and System Update; a release image has none.
@@ -854,7 +868,7 @@ static void zyperos_menu_online(void)
 	ck(!strcmp(val(&rows[PM_DEVELOPER]), "On"), "on says On");
 	u.no_developer = true;
 	n = sys_menu_build(&u, rows, &b, &heading);
-	ck(n == PM_ROWS - 2 && !has_label(rows, n, "Developer Mode"),
+	ck(n == PM_ROWS - 3 && !has_label(rows, n, "Developer Mode"),
 	   "and a release image has none");
 	u.no_developer = false;
 	u.developer = false;
@@ -3704,7 +3718,7 @@ static void lights_row(void)
 			   "opens a page on A, so it does not step round");
 		}
 	ck(found == 1, "is there once");
-	u.lights = side_lights_value(1u << LP_LOW, buf, sizeof buf);
+	u.lights = side_lights_value(1u << LP_LOW, LIGHTS_ALL, buf, sizeof buf);
 	n = sys_menu_build(&u, rows, &b, &heading);
 	ck(!strcmp(val_of(rows, n, "Side Lights"), "1 on"), "the row counts the parts on");
 
@@ -3717,7 +3731,7 @@ static void lights_row(void)
 
 	/* The page: the five parts, as I picked them in the side lights lab, and
 	 * Battery Level with the battery's two (my ask after testing 1.0.6) */
-	n = sys_menu_lights_rows(LIGHTS_ALL, page, ids);
+	n = sys_menu_lights_rows(LIGHTS_ALL, LIGHTS_ALL, page, ids);
 	ck(n == 6, "the page has six rows");
 	ck(!strcmp(lbl(&page[0]), "Charging Bar") && !strcmp(lbl(&page[1]), "Low Battery") &&
 	   !strcmp(lbl(&page[2]), "Battery Level") && !strcmp(lbl(&page[3]), "Volume and Brightness") &&
@@ -3730,22 +3744,45 @@ static void lights_row(void)
 			ck(page[i].live && !strcmp(val(&page[i]), "On") && ids[i] == want[i],
 			   "each On, live, and its part");
 	}
-	n = sys_menu_lights_rows(LIGHTS_DEFAULT, page, ids);
+	n = sys_menu_lights_rows(LIGHTS_DEFAULT, LIGHTS_ALL, page, ids);
 	for (i = 0; i < n; i++)
 		ck(!strcmp(val(&page[i]), i == 2 ? "Off" : "On"), "a new card: Battery Level Off, the rest On");
-	n = sys_menu_lights_rows(side_lights_flip(LIGHTS_ALL, LP_DONE), page, ids);
+	n = sys_menu_lights_rows(side_lights_flip(LIGHTS_ALL, LP_DONE), LIGHTS_ALL, page, ids);
 	ck(!strcmp(val(&page[4]), "Off") && !strcmp(val(&page[3]), "On"), "a part off says Off");
-	ck(!strcmp(side_lights_value(LIGHTS_ALL, buf, sizeof buf), "All on") &&
-	   !strcmp(side_lights_value(0, buf, sizeof buf), "Off") &&
-	   !strcmp(side_lights_value((1u << LP_BAR) | (1u << LP_CHEER), buf, sizeof buf), "2 on"),
+	ck(!strcmp(side_lights_value(LIGHTS_ALL, LIGHTS_ALL, buf, sizeof buf), "All on") &&
+	   !strcmp(side_lights_value(0, LIGHTS_ALL, buf, sizeof buf), "Off") &&
+	   !strcmp(side_lights_value((1u << LP_BAR) | (1u << LP_CHEER), LIGHTS_ALL, buf, sizeof buf), "2 on"),
 	   "the row's words");
-	ck(!strcmp(side_lights_value(LIGHTS_DEFAULT, buf, sizeof buf), "5 on"),
+	ck(!strcmp(side_lights_value(LIGHTS_DEFAULT, LIGHTS_ALL, buf, sizeof buf), "5 on"),
 	   "a new card, Battery Level off to start, reads 5 on, not All on");
-	ck(!strcmp(side_lights_value(1u << LP_BATTERY, buf, sizeof buf), "1 on") &&
-	   !strcmp(side_lights_value((1u << LP_BAR) | (1u << LP_CHEER) | (1u << LP_BATTERY), buf, sizeof buf), "3 on") &&
-	   !strcmp(side_lights_value(LIGHTS_DEFAULT & ~(1u << LP_DONE), buf, sizeof buf), "4 on") &&
-	   !strcmp(side_lights_value(LIGHTS_ALL & ~(1u << LP_DONE), buf, sizeof buf), "5 on"),
+	ck(!strcmp(side_lights_value(1u << LP_BATTERY, LIGHTS_ALL, buf, sizeof buf), "1 on") &&
+	   !strcmp(side_lights_value((1u << LP_BAR) | (1u << LP_CHEER) | (1u << LP_BATTERY), LIGHTS_ALL, buf, sizeof buf), "3 on") &&
+	   !strcmp(side_lights_value(LIGHTS_DEFAULT & ~(1u << LP_DONE), LIGHTS_ALL, buf, sizeof buf), "4 on") &&
+	   !strcmp(side_lights_value(LIGHTS_ALL & ~(1u << LP_DONE), LIGHTS_ALL, buf, sizeof buf), "5 on"),
 	   "Battery Level counts like every other part");
+
+	/* The R36S: one light, red or green, and the parts a colour can say
+	 * (its profile's side_lights): no Battery Level, no Volume and
+	 * Brightness, and the row counts its four */
+	{
+		const side_lights one = (1u << LP_BAR) | (1u << LP_LOW) | (1u << LP_DONE) | (1u << LP_CHEER);
+
+		n = sys_menu_lights_rows(LIGHTS_ALL, one, page, ids);
+		ck(n == 4 && ids[0] == LP_BAR && ids[1] == LP_LOW && ids[2] == LP_DONE && ids[3] == LP_CHEER &&
+		   !strcmp(lbl(&page[0]), "Charging Bar") && !strcmp(lbl(&page[1]), "Low Battery") &&
+		   !strcmp(lbl(&page[2]), "Files and Covers") && !strcmp(lbl(&page[3]), "Achievements"),
+		   "one light: its four rows, in the page's order");
+		n = sys_menu_lights_rows(side_lights_flip(LIGHTS_DEFAULT, LP_CHEER), one, page, ids);
+		ck(n == 4 && !strcmp(val(&page[3]), "Off") && !strcmp(val(&page[0]), "On"), "a part off says Off there too");
+		ck(!strcmp(side_lights_value(LIGHTS_DEFAULT, one, buf, sizeof buf), "All on"),
+		   "a new card reads All on: Battery Level is not one of its parts");
+		ck(!strcmp(side_lights_value(LIGHTS_ALL & ~(1u << LP_DONE), one, buf, sizeof buf), "3 on") &&
+		   !strcmp(side_lights_value(1u << LP_LEVEL | 1u << LP_BATTERY, one, buf, sizeof buf), "Off"),
+		   "parts it cannot show are not counted");
+		n = sys_menu_lights_rows(LIGHTS_ALL, 0, page, ids);
+		ck(n == 0 && !strcmp(side_lights_value(LIGHTS_ALL, 0, buf, sizeof buf), "Off"),
+		   "no lights: no rows");
+	}
 }
 
 /* How each row sounds (DESIGN.md 9): the class each build sets beside its

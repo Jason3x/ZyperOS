@@ -10,7 +10,7 @@
 //
 // What is on a card decides what the installer offers. A card with ZyperOS's
 // own system on it is known by its boot partition: PX2BOOT on the GKD Pixel
-// 2's, BRICKBOOT on the Brick's. Its games partition is ZYPEROS, made by its
+// 2's, BRICKBOOT on the Brick's, each device's own (DEVICES). Its games partition is ZYPEROS, made by its
 // first start (TORTOS on a card from before ZyperOS, which updates in place).
 // ZyperOS/VERSION there says which ZyperOS (TortOS/VERSION, which TortOS).
 
@@ -18,47 +18,146 @@ use serde::Serialize;
 use std::fs;
 use std::path::Path;
 
-#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
-#[serde(rename_all = "lowercase")]
-pub enum Device {
-    Brick,
-    Pixel2,
-    /// The TrimUI Smart Pro, which runs the Brick's system: its card is the
-    /// Brick's layout, with the same closed files
-    SmartPro,
-    /// The R36S, on the Pixel 2's system and card layout with its own boot
-    /// partition (plastron's board/r36s): a test device, offered as the
-    /// Smart Pro is, only for an image file that is for it, until a release
-    /// carries its image (config/devices). Its board's panel is picked on
-    /// the page (r36s.rs)
-    R36s,
+/// What the installer knows of one handheld. A row in DEVICES is all a new
+/// handheld needs here: nothing else in the installer names a device. Its
+/// facts are its own in ZyperOS (a test holds each row to them): `name` and
+/// `boot_label` its profile's (src/device/<id>_profile.c), `brick_system`
+/// its build's (config/device/<id>.mk). The page's own copy of the words is
+/// app.js's DEVICES, held to this table by a test too.
+#[derive(Debug)]
+pub struct Spec {
+    /// Its id, as ZyperOS names it (config/devices, the release's
+    /// ZyperOS-v<version>-<id>.img.xz, the page's data-value)
+    pub id: &'static str,
+    /// Its name, as its profile and the page say it
+    pub name: &'static str,
+    /// Its name in a sentence: "This card is for the R36S."
+    pub the: &'static str,
+    /// The page's line under its name: shown from app.js's copy, held to
+    /// this one by the_page_has_the_same_devices
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub note: &'static str,
+    /// Its boot partition's FAT label, which says a card or an image is its
+    pub boot_label: &'static str,
+    /// The variable that names a card image to use instead of downloading
+    /// one, for trying a build before it is published: its device is offered
+    /// even when the release has no image for it
+    pub image_var: &'static str,
+    /// On the Brick's system (plastron's board/brick, ZYDEV_BACKEND = brick):
+    /// its card is the Brick's layout, its closed files the Brick's
+    /// (closed.rs), and its update the Brick's
+    pub brick_system: bool,
+    /// The boards picked on the page, each with the panel its card drives
+    /// (r36s.rs); empty where a card is the same for every board
+    pub boards: &'static [crate::r36s::Board],
+}
+
+/// Every handheld this installer knows, in the order the page shows them.
+/// A test handheld is here too: it is offered only for an image file that
+/// is for it, until a release carries its image (config/devices).
+pub static DEVICES: [Spec; 4] = [
+    Spec {
+        id: "pixel2",
+        name: "GKD Pixel 2",
+        the: "the GKD Pixel 2",
+        note: "The system ZyperOS is made for",
+        boot_label: "PX2BOOT",
+        // The first device, before there were others to tell apart
+        image_var: "ZYPEROS_IMAGE",
+        brick_system: false,
+        boards: &[],
+    },
+    Spec {
+        id: "brick",
+        name: "TrimUI Brick",
+        the: "the TrimUI Brick",
+        note: "Brick and Brick Hammer",
+        boot_label: "BRICKBOOT",
+        image_var: "ZYPEROS_BRICK_IMAGE",
+        brick_system: true,
+        boards: &[],
+    },
+    // The TrimUI Smart Pro runs the Brick's system: its card is the Brick's
+    // layout, with the same closed files
+    Spec {
+        id: "smartpro",
+        name: "TrimUI Smart Pro",
+        the: "the TrimUI Smart Pro",
+        note: "TG5040, not the Smart Pro S",
+        boot_label: "SMARTBOOT",
+        image_var: "ZYPEROS_SMARTPRO_IMAGE",
+        brick_system: true,
+        boards: &[],
+    },
+    // The R36S, on the Pixel 2's system and card layout with its own boot
+    // partition (plastron's board/r36s). Its board's panel is picked on the
+    // page (r36s.rs)
+    Spec {
+        id: "r36s",
+        name: "R36S",
+        the: "the R36S",
+        note: "A test card",
+        boot_label: "R36SBOOT",
+        image_var: "ZYPEROS_R36S_IMAGE",
+        brick_system: false,
+        boards: &crate::r36s::BOARDS,
+    },
+];
+
+/// A handheld this installer knows: a row of DEVICES. The page gets its id.
+#[derive(Clone, Copy)]
+pub struct Device(&'static Spec);
+
+impl PartialEq for Device {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.id == other.0.id
+    }
+}
+
+impl Eq for Device {}
+
+impl std::fmt::Debug for Device {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0.id)
+    }
+}
+
+impl Serialize for Device {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.0.id)
+    }
 }
 
 impl Device {
     /// Every device this installer knows, in the order the page shows them
-    pub const ALL: [Device; 4] = [Device::Pixel2, Device::Brick, Device::SmartPro, Device::R36s];
-
-    /// Its id, as ZyperOS names it (config/devices, the release's
-    /// ZyperOS-v<version>-<id>.img.xz, the page's data-value)
-    pub fn id(self) -> &'static str {
-        match self {
-            Device::Pixel2 => "pixel2",
-            Device::Brick => "brick",
-            Device::SmartPro => "smartpro",
-            Device::R36s => "r36s",
-        }
+    pub fn all() -> impl Iterator<Item = Device> {
+        DEVICES.iter().map(Device)
     }
 
-    /// A handheld on the Brick's system (ZyperOS's plastron board/brick): its
-    /// card is the Brick's layout, its closed files the Brick's, and its
-    /// update the Brick's
+    /// Its facts (Spec)
+    pub fn spec(self) -> &'static Spec {
+        self.0
+    }
+
+    /// Its id, as ZyperOS names it (Spec::id)
+    pub fn id(self) -> &'static str {
+        self.0.id
+    }
+
+    /// A handheld on the Brick's system (Spec::brick_system)
     pub fn on_brick_system(self) -> bool {
-        matches!(self, Device::Brick | Device::SmartPro)
+        self.0.brick_system
     }
 
     pub fn from_id(id: &str) -> Option<Device> {
-        Device::ALL.into_iter().find(|d| d.id() == id)
+        Device::all().find(|d| d.id() == id)
     }
+}
+
+/// A device by its id, for the tests
+#[cfg(test)]
+pub fn dev(id: &str) -> Device {
+    Device::from_id(id).unwrap_or_else(|| panic!("no device {id}"))
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -95,17 +194,11 @@ pub struct Card {
     pub pico8: Option<String>,
 }
 
-/// The device whose system a boot partition's label names: PX2BOOT the GKD
-/// Pixel 2's, BRICKBOOT the Brick's, SMARTBOOT the Smart Pro's, R36SBOOT the
-/// R36S's. None for any other label.
+/// The device whose system a boot partition's label names (Spec::boot_label):
+/// PX2BOOT the GKD Pixel 2's, BRICKBOOT the Brick's, and so on. None for any
+/// other label.
 pub fn system_of(label: &str) -> Option<Device> {
-    match label {
-        "PX2BOOT" => Some(Device::Pixel2),
-        "BRICKBOOT" => Some(Device::Brick),
-        "SMARTBOOT" => Some(Device::SmartPro),
-        "R36SBOOT" => Some(Device::R36s),
-        _ => None,
-    }
+    Device::all().find(|d| d.0.boot_label == label)
 }
 
 /// The games partition's label: ZYPEROS, or TORTOS on a card made before
@@ -776,8 +869,8 @@ mod tests {
         write(root.join("Audiobooks/notes.txt"), "").unwrap();
 
         let mut c = card();
-        read_contents(&mut c, &root, Some(Device::Pixel2));
-        assert_eq!(c.device, Some(Device::Pixel2));
+        read_contents(&mut c, &root, Some(dev("pixel2")));
+        assert_eq!(c.device, Some(dev("pixel2")));
         assert_eq!((c.os.as_deref(), c.version.as_deref()), (Some("ZyperOS"), Some("0.1.0")));
         assert_eq!((c.games, c.songs, c.books), (2, 2, 2));
         assert_eq!(c.pico8, None);
@@ -785,7 +878,7 @@ mod tests {
         create_dir_all(root.join("Bios/PICO-8")).unwrap();
         write(root.join("Bios/PICO-8/pico8_64"), "").unwrap();
         write(root.join("Bios/PICO-8/version.txt"), "0.2.7\n").unwrap();
-        read_contents(&mut c, &root, Some(Device::Pixel2));
+        read_contents(&mut c, &root, Some(dev("pixel2")));
         assert_eq!(c.pico8.as_deref(), Some("0.2.7"));
         // A card with no ZyperOS isn't asked
         let mut other = card();
@@ -801,7 +894,7 @@ mod tests {
         create_dir_all(root.join("TortOS")).unwrap();
         write(root.join("TortOS/VERSION"), "2.1.1\n").unwrap();
         let mut c = card();
-        read_contents(&mut c, &root, Some(Device::Pixel2));
+        read_contents(&mut c, &root, Some(dev("pixel2")));
         assert_eq!((c.os.as_deref(), c.version.as_deref()), (Some("TortOS"), Some("2.1.1")));
         let _ = fs::remove_dir_all(&root);
     }
@@ -815,8 +908,8 @@ mod tests {
         create_dir_all(root.join("Roms/NES")).unwrap();
         write(root.join("Roms/NES/Contra (USA).nes"), "").unwrap();
         let mut c = card();
-        read_contents(&mut c, &root, Some(Device::Brick));
-        assert_eq!(c.device, Some(Device::Brick));
+        read_contents(&mut c, &root, Some(dev("brick")));
+        assert_eq!(c.device, Some(dev("brick")));
         assert_eq!(c.version.as_deref(), Some("0.1.0"));
         assert_eq!(c.games, 1);
         let _ = fs::remove_dir_all(&root);
@@ -841,7 +934,7 @@ mod tests {
         assert_eq!(cards.len(), 1, "only the card: not the system disk, not the empty slot");
         assert_eq!(cards[0].id, "/dev/sdb");
         assert_eq!(cards[0].name, "ZYPEROS");
-        assert_eq!(cards[0].device, Some(Device::Pixel2));
+        assert_eq!(cards[0].device, Some(dev("pixel2")));
         assert!(!cards[0].locked);
         let locked = json.replace(r#""size":62534975488,"rm":true,"#, r#""size":62534975488,"rm":true,"ro":true,"#);
         assert!(system::parse(&locked)[0].locked, "a card with its lock switch down");
@@ -865,14 +958,14 @@ mod tests {
         let cards = system::parse(started);
         assert_eq!(cards.len(), 1);
         assert_eq!((cards[0].name.as_str(), cards[0].started), ("TORTOS", true));
-        assert_eq!(cards[0].device, Some(Device::Brick));
+        assert_eq!(cards[0].device, Some(dev("brick")));
         assert_eq!(cards[0].volume.as_deref(), Some("/media/nonexistent/TORTOS"), "the games partition, not the root");
 
         let fresh = started.replace(r#",
                        {"name":"sdb4","path":"/dev/sdb4","size":63508054016,"rm":true,"hotplug":true,"type":"part","model":null,"label":"TORTOS","mountpoint":"/media/nonexistent/TORTOS"}"#, "");
         let cards = system::parse(&fresh);
         assert_eq!((cards[0].started, cards[0].volume.as_deref()), (false, None), "never the root");
-        assert_eq!(cards[0].device, Some(Device::Brick));
+        assert_eq!(cards[0].device, Some(dev("brick")));
     }
 
     /// A Brick card whose games partition the desktop hasn't mounted: that one
@@ -947,35 +1040,129 @@ mod tests {
     fn knows_the_games_partition() {
         assert!(is_games("ZYPEROS") && is_games("TORTOS"));
         assert!(!is_games("PX2BOOT") && !is_games("rootfs") && !is_games(""));
-        assert_eq!(system_of("PX2BOOT"), Some(Device::Pixel2));
-        assert_eq!(system_of("BRICKBOOT"), Some(Device::Brick));
-        assert_eq!(system_of("SMARTBOOT"), Some(Device::SmartPro));
-        assert_eq!(system_of("R36SBOOT"), Some(Device::R36s));
+        assert_eq!(system_of("PX2BOOT"), Some(dev("pixel2")));
+        assert_eq!(system_of("BRICKBOOT"), Some(dev("brick")));
+        assert_eq!(system_of("SMARTBOOT"), Some(dev("smartpro")));
+        assert_eq!(system_of("R36SBOOT"), Some(dev("r36s")));
         assert_eq!(system_of("EMUELEC"), None);
     }
 
     #[test]
     fn the_smart_pro_is_on_the_bricks_system() {
-        assert_eq!(Device::from_id("smartpro"), Some(Device::SmartPro));
+        assert_eq!(Device::from_id("smartpro"), Some(dev("smartpro")));
         // Its closed files and its update are the Brick's; the Pixel 2's are not
-        assert!(Device::SmartPro.on_brick_system() && Device::Brick.on_brick_system());
-        assert!(!Device::Pixel2.on_brick_system());
+        assert!(dev("smartpro").on_brick_system() && dev("brick").on_brick_system());
+        assert!(!dev("pixel2").on_brick_system());
         // The R36S's card is the Pixel 2's layout: the Pixel 2's update
-        assert!(!Device::R36s.on_brick_system());
-        assert_eq!(Device::from_id("r36s"), Some(Device::R36s));
+        assert!(!dev("r36s").on_brick_system());
+        assert_eq!(Device::from_id("r36s"), Some(dev("r36s")));
+    }
+
+    /// The page offers the devices this installer's release carries from the
+    /// start (app.js's CARRIED): config/devices, the list tools/release.sh
+    /// builds an image for each of, every one a device this installer knows
+    #[test]
+    fn the_page_offers_the_devices_its_release_carries() {
+        let config = include_str!("../../../config/devices");
+        let carried: Vec<&str> =
+            config.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+        assert!(carried.contains(&"pixel2"), "config/devices: {carried:?}");
+        for id in &carried {
+            assert!(Device::from_id(id).is_some(), "config/devices names {id}, which this installer doesn't know");
+        }
+        let js = include_str!("../../ui/app.js");
+        let start = js.find("/* carried-devices */").expect("app.js's CARRIED") + "/* carried-devices */".len();
+        let end = js.find("/* /carried-devices */").expect("its end");
+        let page: Vec<String> = serde_json::from_str(&js[start..end]).unwrap();
+        assert_eq!(page, carried, "app.js's CARRIED is not config/devices");
     }
 
     #[test]
     fn names_each_device_as_zyperos_does() {
-        for d in Device::ALL {
+        for d in Device::all() {
             assert_eq!(Device::from_id(d.id()), Some(d));
             // The page gets the same word from serde as from id()
             assert_eq!(serde_json::to_string(&d).unwrap(), format!("\"{}\"", d.id()));
         }
-        assert_eq!(Device::from_id("pixel2"), Some(Device::Pixel2));
-        assert_eq!(Device::from_id("brick"), Some(Device::Brick));
+        assert_eq!(Device::from_id("pixel2"), Some(dev("pixel2")));
+        assert_eq!(Device::from_id("brick"), Some(dev("brick")));
         assert_eq!(Device::from_id("Pixel2"), None);
         assert_eq!(Device::from_id("brickpro"), None);
+    }
+
+    /// Each device's facts as the installer had them when each was its own
+    /// match arm: its order on the page, its name, its boot label, its test
+    /// image's variable, whether it is on the Brick's system, and whether its
+    /// board is picked
+    #[test]
+    fn each_devices_facts_are_as_they_were() {
+        let rows: Vec<_> = Device::all()
+            .map(|d| {
+                let s = d.spec();
+                (s.id, s.name, s.the, s.boot_label, s.image_var, s.brick_system, !s.boards.is_empty())
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("pixel2", "GKD Pixel 2", "the GKD Pixel 2", "PX2BOOT", "ZYPEROS_IMAGE", false, false),
+                ("brick", "TrimUI Brick", "the TrimUI Brick", "BRICKBOOT", "ZYPEROS_BRICK_IMAGE", true, false),
+                ("smartpro", "TrimUI Smart Pro", "the TrimUI Smart Pro", "SMARTBOOT", "ZYPEROS_SMARTPRO_IMAGE", true, false),
+                ("r36s", "R36S", "the R36S", "R36SBOOT", "ZYPEROS_R36S_IMAGE", false, true),
+            ]
+        );
+        assert_eq!(dev("r36s").spec().boards, &crate::r36s::BOARDS[..]);
+    }
+
+    /// Each row says what ZyperOS says of the handheld: its name and boot
+    /// label as its profile has them (src/device/<id>_profile.c), on the
+    /// Brick's system where its build runs the Brick's platform layer
+    /// (config/device/<id>.mk), and no two rows with the same id, label or
+    /// variable
+    #[test]
+    fn each_device_is_as_its_profile_and_build_say() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let field = |text: &str, name: &str| -> Option<String> {
+            text.lines().find_map(|l| {
+                let rest = l.trim().strip_prefix(&format!(".{name} = \""))?;
+                Some(rest[..rest.find('"')?].to_string())
+            })
+        };
+        for d in Device::all() {
+            let s = d.spec();
+            assert!(!s.id.is_empty() && s.id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()), "{}", s.id);
+            let profile = fs::read_to_string(repo.join(format!("src/device/{}_profile.c", s.id)))
+                .unwrap_or_else(|e| panic!("{}'s profile: {e}", s.id));
+            assert_eq!(field(&profile, "name").as_deref(), Some(s.name), "{}'s name", s.id);
+            assert_eq!(field(&profile, "boot_label").as_deref(), Some(s.boot_label), "{}'s boot label", s.id);
+            assert_eq!(s.the, format!("the {}", s.name));
+            let build = fs::read_to_string(repo.join(format!("config/device/{}.mk", s.id)))
+                .unwrap_or_else(|e| panic!("{}'s build: {e}", s.id));
+            let backend = build.lines().find_map(|l| l.strip_prefix("ZYDEV_BACKEND = ")).map(str::trim);
+            assert_eq!(s.brick_system, backend == Some("brick"), "{}: ZYDEV_BACKEND {backend:?}", s.id);
+            assert_eq!(system_of(s.boot_label), Some(d));
+            for o in Device::all().filter(|&o| o != d) {
+                let t = o.spec();
+                assert!(t.boot_label != s.boot_label && t.image_var != s.image_var, "{} and {}", s.id, t.id);
+            }
+        }
+    }
+
+    /// The page's copy of the devices (app.js's DEVICES, which it draws its
+    /// device buttons and names from) is this table's
+    #[test]
+    fn the_page_has_the_same_devices() {
+        let js = include_str!("../../ui/app.js");
+        let start = js.find("/* devices */").expect("app.js's DEVICES") + "/* devices */".len();
+        let end = js.find("/* /devices */").expect("its end");
+        let page: serde_json::Value = serde_json::from_str(&js[start..end]).unwrap();
+        let want: Vec<serde_json::Value> = Device::all()
+            .map(|d| {
+                let s = d.spec();
+                serde_json::json!({ "id": s.id, "name": s.name, "the": s.the, "note": s.note, "boards": !s.boards.is_empty() })
+            })
+            .collect();
+        assert_eq!(page, serde_json::Value::from(want), "app.js's DEVICES is not cards.rs's DEVICES");
     }
 
     #[cfg(target_os = "macos")]

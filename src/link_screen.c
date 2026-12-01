@@ -19,6 +19,9 @@
 #include "usbpeer.h"
 #include "usblink.h"
 #include "zyperdraw.h"
+#ifdef ZYPEROS_DESK
+#include "device/desk.h"
+#endif
 
 #include <SDL.h>
 #include <fcntl.h>
@@ -126,6 +129,41 @@ static int lop_udp_open(const char *addr, int port)
 	return linknet_open(addr, port);
 }
 
+/* A stand-in host's own ports, on this same computer: its beat socket
+ * (ZYPEROS_DESK_LINK_HOST_PORT, where the hello goes in place of 56399) and
+ * its core's (ZYPEROS_DESK_LINK_GAME_PORT in place of 56400). A check picks
+ * free ones for each run, so two runs at once (two worktrees' gates) never
+ * meet each other's host: with the handheld's own numbers one run's joiner
+ * linked with the other run's host, and its own host could not bind.
+ * Never on a handheld, where each end has its own address. */
+static int desk_port(const char *name, int port)
+{
+	const char *e = getenv(name);
+
+	return desk_cable() && e && *e ? atoi(e) : port;
+}
+
+static bool lop_udp_send(int s, const char *addr, int port, const char *buf, unsigned len)
+{
+	/* Desk mode only joins: every datagram to 56399 is to its host */
+	if (port == LINK_BEAT_PORT) port = desk_port("ZYPEROS_DESK_LINK_HOST_PORT", port);
+	return linknet_send(s, addr, port, buf, len);
+}
+
+static bool lop_resident(const char *line)
+{
+	static const char PORT_KEY[] = "SETOPT\tkey=gambatte_gb_link_network_port\tvalue=";
+	char moved[96];
+
+	if (!strncmp(line, PORT_KEY, sizeof PORT_KEY - 1)) {
+		int port = desk_port("ZYPEROS_DESK_LINK_GAME_PORT", atoi(line + sizeof PORT_KEY - 1));
+
+		snprintf(moved, sizeof moved, "%s%d", PORT_KEY, port);
+		line = moved;
+	}
+	return plat_resident_line("%s", line);
+}
+
 static int desk_cable_addr(char *addr, unsigned n)
 {
 	struct sockaddr_in a, me;
@@ -146,6 +184,8 @@ static int desk_cable_addr(char *addr, unsigned n)
 }
 #else
 #define lop_udp_open linknet_open
+#define lop_udp_send linknet_send
+static bool lop_resident(const char *line) { return plat_resident_line("%s", line); }
 static bool desk_cable(void) { return false; }
 static int desk_cable_addr(char *addr, unsigned n) { (void)addr; (void)n; return -1; }
 #endif
@@ -515,10 +555,10 @@ static void name_from_adapter(void)
 	link_use(NULL, mac);
 }
 
-bool link_page(app *a, SDL_Texture *bg)
+link_page_end link_page(app *a, SDL_Texture *bg)
 {
 	int lv, sel = 0, host_sel = 0;
-	bool done = false, linked = false;
+	bool done = false, linked = false, quit = false;
 	link_state was = link_state_now();
 	float k;
 
@@ -563,6 +603,15 @@ bool link_page(app *a, SDL_Texture *bg)
 			break;
 		}
 		was = st;
+		/* X is Quit here too, in every state of the page, as from any row
+		 * of the in-game menu it opened from (DESIGN.md 11.28, gm_x_row):
+		 * heard as A is, and done by the menu's own Quit once the page has
+		 * closed; the game's end stops the link (link_game_end) */
+		if (!done && a->in.pressed[IN_X]) {
+			uisound_play(DS_SOUND_ACCEPT);
+			quit = done = true;
+			break;
+		}
 		if (!done && view_tiles(&v)) {
 			bool left = in_repeat(&a->in, IN_LEFT), right = in_repeat(&a->in, IN_RIGHT);
 
@@ -657,6 +706,10 @@ bool link_page(app *a, SDL_Texture *bg)
 		paused_backdrop(a, bg, k);
 		view_now(&v, false);
 		show(a, &v, view_tiles(&v) ? sel : host_sel);
+#ifdef ZYPEROS_DESK
+		/* tools/desk's `state`: the page's heading, as a menu says its own */
+		desk_note_focus(T(S_LINK_ROW), view_tiles(&v) ? sel : host_sel, "");
+#endif
 		plat_present();
 		ui_frame_rest(8);
 	}
@@ -667,7 +720,8 @@ bool link_page(app *a, SDL_Texture *bg)
 	panel_close(a, lv, false);
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);
-	return linked;
+	if (quit) fprintf(stderr, "link: X on the page, Quit\n");
+	return quit ? LINK_PAGE_QUIT : linked ? LINK_PAGE_LINKED : LINK_PAGE_BACK;
 }
 
 /* ---- on mGBA: the game again on Gambatte ----------------------------------
@@ -725,8 +779,6 @@ void link_game_end(app *a)
 }
 
 /* ---- what the link is done with (link_ops) -------------------------------- */
-
-static bool lop_resident(const char *line) { return plat_resident_line("%s", line); }
 
 static bool lop_hs_start(const char *ssid, const char *pass) { return hotspot_start_named(ssid, pass); }
 static int  lop_hs_poll(void) { return (int)hotspot_poll(); }
@@ -879,7 +931,7 @@ static const link_ops g_link_ops = {
 	lop_resident, linknet_code, lop_hs_start, lop_hs_poll, lop_hs_stop,
 	lop_scan_start, lop_scan_poll, lop_scan_take,
 	lop_join_start, lop_join_poll, lop_join_end,
-	lop_udp_open, linknet_send, linknet_recv, linknet_close,
+	lop_udp_open, lop_udp_send, linknet_recv, linknet_close,
 	lop_cable_host_up, lop_cable_host_down, lop_cable_join_start, lop_cable_join_poll, lop_cable_join_end,
 	lop_now, lop_notice,
 };

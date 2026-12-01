@@ -1152,7 +1152,7 @@ int menu_build(app *a, screen_id screen, int sys,
 	/* File Transfer behind the shelf: its row says so, under its name */
 	u.xfer = xs_row_value();
 	u.xfer_cable = xs_row_cable();
-	u.no_lights = !plat_battery_lights();
+	u.no_lights = !plat_side_light_parts();
 	u.no_rumble = !plat_has_rumble();
 	u.no_screen_colors = !plat_screen_colors_here();
 	u.no_charge_limit = !plat_charge_limit_supported();
@@ -1242,6 +1242,7 @@ int menu_build(app *a, screen_id screen, int sys,
 		{
 			static char upv[48];
 			u.update = up_have() ? su_menu_value(up_view(false), upv, sizeof upv) : NULL;
+			u.update_test = g_up_test;
 		}
 		u.storage = storage_menu_value();
 		u.appearance = appearance_name(theme_appearance());
@@ -1277,7 +1278,7 @@ int menu_build(app *a, screen_id screen, int sys,
 		u.saver     = g_saver_s;
 		{
 			static char lv[16];
-			u.lights = u.no_lights ? NULL : side_lights_value(plat_side_lights(), lv, sizeof lv);
+			u.lights = u.no_lights ? NULL : side_lights_value(plat_side_lights(), plat_side_light_parts(), lv, sizeof lv);
 		}
 		{
 			static char clk[32];
@@ -2762,7 +2763,7 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		sys_ui dev = { .no_wifi = !plat_has_wifi(), .no_bt = !plat_has_bluetooth(),
 		               .cable_xfer = xfer_link_up(), .online = net_internet(NULL),
 		               .no_developer = !dev_offered(),
-		               .no_lights = !plat_battery_lights(),
+		               .no_lights = !plat_side_light_parts(),
 		               .no_screen_colors = !plat_screen_colors_here(),
 		               .no_charge_limit = !plat_charge_limit_supported(),
 		               .no_usb_power = !usb_power_offered(),
@@ -2930,6 +2931,21 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		if (g_usb_auto) usb_auto_message(a);
 		return MENU_CHANGED;
 	}
+	/* Stable or Test, so left, right and A all turn it over. Test says
+	 * what it means first, Cancel on the left (DESIGN.md 11.17); Stable
+	 * comes back at once */
+	if (sel == PM_CHANNEL && (d || key == IN_ACCEPT)) {
+		int answer = CQ_NONE;
+
+		if (!g_up_test) {
+			char q[512];
+
+			cq_text(CQ_UPDATE_TEST, q, sizeof q);
+			answer = confirm_ask(a, CQ_UPDATE_TEST, q) ? CQ_RIGHT : CQ_LEFT;
+		}
+		up_channel_save(su_channel_next(g_up_test, answer));
+		return MENU_CHANGED;
+	}
 	/* A plug waiting: the question again, for that plug */
 	if (sel == PM_USB_WAIT && key == IN_ACCEPT) {
 		if (g_usb_wait) usb_power_ask(a, g_usb_wait);
@@ -3077,7 +3093,7 @@ void zyperos_menu_for(app *a, int screen)
 		sys_ui dev = { .no_wifi = !plat_has_wifi(), .no_bt = !plat_has_bluetooth(),
 		               .cable_xfer = xfer_link_up(), .online = net_internet(NULL),
 		               .no_developer = !dev_offered(),
-		               .no_lights = !plat_battery_lights(),
+		               .no_lights = !plat_side_light_parts(),
 		               .no_screen_colors = !plat_screen_colors_here(),
 		               .no_charge_limit = !plat_charge_limit_supported(),
 		               .no_usb_power = !usb_power_offered(),

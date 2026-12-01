@@ -31,8 +31,10 @@ spec = importlib.util.spec_from_file_location("rs", ROOT / "tools" / "readme-sho
 R = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(R)
 
-DEVICES = ["pixel2", "brick"] + [d for d in ("smartpro", "r36s")
-                                 if (ROOT / "src/device" / (d + "_profile.c")).exists()]
+# Every handheld in config/handhelds (tools/handhelds.py)
+sys.path.insert(0, str(ROOT / "tools"))
+from handhelds import ids  # noqa: E402
+DEVICES = ids()
 # src/hotkeys.h's keys: L1, R1, L2, R2
 SHOULDERS = {4: "L1", 5: "R1", 6: "L2", 7: "R2"}
 # The rows whose capture is shot: Next Shader (SELECT and a key) and the

@@ -434,68 +434,184 @@ bool diatom_options_take_update(void)
  * (English)" for FBNeo's MVS_EUR), pipe-joined in the values' order, last on
  * the line and only when some value has a label that is not its value: a
  * menu shows "AES_JAP" otherwise. A label with a tab, a newline or a pipe in
- * it has a space there instead. They go on whole while the line has room
- * (proto.c sends 1022 characters of one), and a value with no label sent,
- * or an empty one, reads as itself. */
+ * it has a space there instead; for a value with none, an empty one or one
+ * too long to keep (as long as a value may be, below), the value stands in.
+ *
+ * Every line fits what proto.c sends of one (1022 characters), and a list
+ * that does not is carried on, whole values only: the OPTION line says
+ * more=N, and N lines `OPTMORE key=<key> values=<the next values>` follow
+ * it at once, each with the labels of its own values. Until 2026-12-01 the
+ * values went into 512 bytes and stopped wherever that ran out: Gambatte's
+ * Internal Palette ended in "Sp", half of "Special 3", and picking it was
+ * ERROR code=bad_option. An older launcher ignores OPTMORE (an unknown
+ * verb) and offers the first line's values, every one of them whole.
+ *
+ * A value is offered only when it comes back: one Diatom can hold (value[]
+ * and SETOPT's pending value[] are 128 bytes) with no pipe, tab or newline in
+ * it. libretro allows 128 values (RETRO_NUM_CORE_OPTION_VALUES_MAX), so a
+ * list is at most 128 x 128 bytes, a few dozen lines. */
 #define LINE_MAX_SENT 1022   /* what proto.c sends of a line */
+#define VALUE_ROOM    ((int)sizeof ((diatom_option *)0)->value)
+/* The OPTION line's own fields before the values, the description cut to
+ * fit: room for "\tmore=128", and a value and its label after them */
+#define HEAD_MAX      (LINE_MAX_SENT - 9 - 2 * (8 + VALUE_ROOM))
+
+static bool offerable(const char *v)
+{
+	return v && v[0] && strlen(v) < (size_t)VALUE_ROOM && !strpbrk(v, "|\t\r\n");
+}
+
+/* What labels= says for value j: its label, or the value itself standing in
+ * for none, an empty one or one too long to keep */
+static const char *label_of(const diatom_option *o, int j)
+{
+	const char *l = o->values[j].label;
+
+	return l && l[0] && strlen(l) < (size_t)VALUE_ROOM ? l : o->values[j].value;
+}
 
 static bool has_labels(const diatom_option *o)
 {
 	int j;
 
 	for (j = 0; j < o->nvalues; j++)
-		if (o->values[j].label && o->values[j].label[0] &&
-		    strcmp(o->values[j].label, o->values[j].value))
-			return true;
+		if (offerable(o->values[j].value) && strcmp(label_of(o, j), o->values[j].value)) return true;
 	return false;
 }
 
-static void add_labels(char *line, size_t cap, const diatom_option *o)
+/* `s` onto `line` at *used, a tab, newline or pipe as a space */
+static void put_clean(char *line, size_t *used, const char *s)
 {
-	size_t used = strlen(line);
-	int j;
+	for (; *s; s++) line[(*used)++] = *s == '\t' || *s == '\n' || *s == '\r' || *s == '|' ? ' ' : *s;
+	line[*used] = '\0';
+}
 
-	if (used + 8 >= cap) return;
-	memcpy(line + used, "\tlabels=", 8);
-	used += 8;
-	line[used] = '\0';
-	for (j = 0; j < o->nvalues; j++) {
-		const char *l = o->values[j].label && o->values[j].label[0] ? o->values[j].label
-		                                                             : o->values[j].value;
-		size_t n = strlen(l), k;
+/* The values from `*j` that fit in `room` characters, labels too when `lab`,
+ * appended to `line` at *used as "\tvalues=...[\tlabels=...]"; *j moves past
+ * them (and past any not offered). False when none was left. */
+static bool put_values(char *line, size_t *used, size_t room, const diatom_option *o, int *j, bool lab)
+{
+	char labs[LINE_MAX_SENT + 1];
+	size_t lu = 0, vu = 0, start = *used;
+	int k = *j, n = 0;
 
-		if (used + (j ? 1 : 0) + n >= cap) break;
-		if (j) line[used++] = '|';
-		for (k = 0; k < n; k++) {
-			char c = l[k];
-			line[used++] = c == '\t' || c == '\n' || c == '\r' || c == '|' ? ' ' : c;
+	labs[0] = '\0';
+	memcpy(line + *used, "\tvalues=", 8);
+	*used += 8;
+	line[*used] = '\0';
+	for (; k < o->nvalues; k++) {
+		const char *v = o->values[k].value, *l;
+		size_t need;
+
+		if (!offerable(v)) continue;
+		l = lab ? label_of(o, k) : "";
+		need = (n ? 1 : 0) + strlen(v) + (lab ? (n ? 1 : 0) + strlen(l) : 0);
+		if (8 + vu + (lab ? 8 + lu : 0) + need > room) break;
+		if (n) { line[(*used)++] = '|'; vu++; }
+		memcpy(line + *used, v, strlen(v));
+		*used += strlen(v);
+		vu += (n ? 1 : 0) + strlen(v);
+		line[*used] = '\0';
+		if (lab) {
+			if (n) labs[lu++] = '|';
+			put_clean(labs, &lu, l);
 		}
-		line[used] = '\0';
+		n++;
+	}
+	*j = k;
+	if (!n) {
+		*used = start;
+		line[*used] = '\0';
+		return false;
+	}
+	if (lab) {
+		memcpy(line + *used, "\tlabels=", 8);
+		*used += 8;
+		memcpy(line + *used, labs, lu + 1);
+		*used += lu;
+	}
+	return true;
+}
+
+/* How many OPTMORE lines follow `o`'s OPTION line, its values from `j` on */
+static int more_lines(const diatom_option *o, int j, bool lab, size_t room)
+{
+	char scratch[LINE_MAX_SENT + 1];
+	int n = 0;
+
+	for (;;) {
+		size_t used = 0;
+
+		if (!put_values(scratch, &used, room, o, &j, lab)) return n;
+		n++;
 	}
 }
 
 void diatom_options_emit(void)
 {
-	int i, j;
+	int i;
 
 	if (!g_active) { diatom_proto_send("OPTIONS\tcount=0"); return; }
 	diatom_proto_send("OPTIONS\tcount=%d", g_active->n);
 	for (i = 0; i < g_active->n; i++) {
 		const diatom_option *o = &g_active->opt[i];
-		char vals[512], line[LINE_MAX_SENT + 1];
-		size_t used = 0;
+		const bool lab = o->values && has_labels(o);
+		char line[LINE_MAX_SENT + 1], tail[LINE_MAX_SENT + 1];
+		size_t used, room, more_room;
+		int j = 0, more = 0, cut;
 
-		vals[0] = '\0';
-		for (j = 0; j < o->nvalues && used < sizeof vals - 1; j++) {
-			int n = snprintf(vals + used, sizeof vals - used, "%s%s",
-			                 used ? "|" : "", o->values[j].value);
-			if (n < 0) break;
-			used += (size_t)n;
+		/* Head: key, value, default; then the first values; then desc
+		 * (cut to fit, at a character's start), more= and labels= */
+		used = (size_t)snprintf(line, sizeof line, "OPTION\tkey=%s\tvalue=%s\tdefault=%s",
+		                        o->key, o->value, o->deflt);
+		snprintf(tail, sizeof tail, "\tdesc=");
+		cut = (int)strlen(tail);
+		if (o->desc) {
+			size_t at = strlen(tail), k;
+
+			for (k = 0; o->desc[k] && used + at < HEAD_MAX; k++) {
+				char c = o->desc[k];
+
+				tail[at++] = c == '\t' || c == '\n' || c == '\r' ? ' ' : c;
+				if (((unsigned char)o->desc[k + 1] & 0xC0) != 0x80) cut = (int)at;
+			}
+			tail[cut] = '\0';
 		}
-		snprintf(line, sizeof line, "OPTION\tkey=%s\tvalue=%s\tdefault=%s\tvalues=%s\tdesc=%s",
-		         o->key, o->value, o->deflt, vals, o->desc ? o->desc : "");
-		if (o->values && has_labels(o)) add_labels(line, sizeof line, o);
+		if (!o->values) {
+			diatom_proto_send("%s\tvalues=%s", line, tail);
+			continue;
+		}
+		room = LINE_MAX_SENT - used - strlen(tail) - 9;
+		more_room = LINE_MAX_SENT - strlen("OPTMORE\tkey=") - strlen(o->key);
+		{
+			/* The first line's values, in a copy so desc goes after them */
+			char vals[LINE_MAX_SENT + 1];
+			size_t vu = 0;
+			int k = 0;
+
+			vals[0] = '\0';
+			if (put_values(vals, &vu, room, o, &k, lab)) {
+				char *lp = lab ? strstr(vals, "\tlabels=") : NULL;
+
+				if (lp) *lp = '\0';
+				used += (size_t)snprintf(line + used, sizeof line - used, "%s%s", vals, tail);
+				more = more_lines(o, k, lab, more_room);
+				if (more) used += (size_t)snprintf(line + used, sizeof line - used, "\tmore=%d", more);
+				if (lp) {
+					*lp = '\t';
+					snprintf(line + used, sizeof line - used, "%s", lp);
+				}
+			} else {
+				snprintf(line + used, sizeof line - used, "\tvalues=%s", tail);
+			}
+			j = k;
+		}
 		diatom_proto_send("%s", line);
+		while (more-- > 0) {
+			used = (size_t)snprintf(line, sizeof line, "OPTMORE\tkey=%s", o->key);
+			if (!put_values(line, &used, more_room, o, &j, lab)) break;
+			diatom_proto_send("%s", line);
+		}
 	}
 }
 

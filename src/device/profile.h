@@ -27,6 +27,7 @@
 #include "../inbutton.h"
 #include "devinput.h"   /* dev_input: the codes and sticks it reports */
 #include "td_model.h"   /* td_model: a handheld's 3D drawing */
+#include "handhelds.h"  /* ZY_HANDHELDS: every handheld in the tree (config/handhelds) */
 
 /* How brightness is changed: keys of its own (the Brick's F1 and F2), or
  * MENU with a volume key, on a device that has none (the Pixel 2) */
@@ -117,6 +118,12 @@ typedef struct device_profile {
 	 * (SET_HW_RENDER): the Dreamcast's, the N64's, the PSP's, Saturn's */
 	bool gpu_frames;
 	bool speaker_mono;       /* one built-in speaker */
+	/* The volume boost's cells past the top (src/boost.h, DESIGN.md 11.6),
+	 * each BOOST_DB_CELL dB; 0 for BOOST_VOL_CELLS, every handheld's six.
+	 * Fewer where the top and the cells together would pass what its
+	 * speaker was heard to take (the R36S's four, src/device/
+	 * r36s_levels.h) */
+	int boost_vol_cells;
 	/* A side switch that mutes every output (the Brick's, gpio243): the top
 	 * bar's muted speaker and the volume bar's Muted follow it. The Smart
 	 * Pro has none, though the pin is exported on its system too */
@@ -134,6 +141,13 @@ typedef struct device_profile {
 	/* A gamma table between the frame and the panel, per channel, that
 	 * MENU > Display > Screen Colors sets (src/panelgamma.h): the Pixel 2's VOP */
 	bool screen_colors;
+	/* The parts of MENU > Side Lights the device's own lights can show, a bit
+	 * each as src/sidelights.h numbers them (1u << LP_BAR ...), drawn by
+	 * plastron's gauge; 0 where it has none, and no Side Lights row. The
+	 * Pixel 2's four lights and the Brick's LEDs show every part; the R36S's
+	 * one light, red or green and never dark, shows those a colour can say
+	 * (docs/devices/r36s.md, "The light"). */
+	unsigned side_lights;
 	dev_wifi wifi;
 	/* The chip's thermal zones by their type, as its device tree names
 	 * them, the hottest of them its temperature (src/thermal.h);
@@ -150,10 +164,11 @@ typedef struct device_profile {
 	const dev_default *coreopts;
 } device_profile;
 
-extern const device_profile device_profile_pixel2;
-extern const device_profile device_profile_brick;
-extern const device_profile device_profile_smartpro;
-extern const device_profile device_profile_r36s;
+/* Each handheld's, device_profile_<id> in src/device/<id>_profile.c, for
+ * every id in config/handhelds (src/device/handhelds.h), and the host's */
+#define ZY_PROFILE_EXTERN(id) extern const device_profile device_profile_##id;
+ZY_HANDHELDS(ZY_PROFILE_EXTERN)
+#undef ZY_PROFILE_EXTERN
 extern const device_profile device_profile_desktop;
 
 /* The Pixel 2's core options (src/device/pixel2_coreopts.c), linked on every
@@ -247,6 +262,8 @@ bool plat_gpu_frames(void);
  * the Brick has two: Audio Channels' Auto is mono there and stereo on
  * everything else (src/audioout.h). */
 bool plat_speaker_mono(void);
+/* The profile's boost_vol_cells, 0 for every handheld's own */
+int plat_boost_vol_cells(void);
 /* Whether the handheld has a mute switch (the profile's mute_switch): the
  * Brick's side switch. Where it has none the switch is never read. */
 bool plat_has_mute_switch(void);
@@ -263,6 +280,9 @@ bool plat_brightness_on_volume(void);
  * and the TrimUI Brick's LEDs as four lights, which plastron's gauge
  * drives). What MENU > Controls says. */
 bool plat_battery_lights(void);
+/* The parts of MENU > Side Lights this device's lights show (the profile's
+ * side_lights): its page's rows, and no row in MENU where it is 0. */
+unsigned plat_side_light_parts(void);
 /* Whether NES Player 2 (src/p2.h) is offered here: a device whose own
  * hotspot (hostapd on a USB Wi-Fi adapter or the board's radio) and cable
  * link (the USB network gadget) it was built and tried on, the Pixel 2 and

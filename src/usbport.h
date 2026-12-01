@@ -2,7 +2,7 @@
 /* The USB port's policy: what the port is when nothing holds it, how its far
  * end is told apart while something does, and a word about the cable. Each
  * device's platform file may give its own (plat_usb_port); the default, in
- * usbport.c, is a port that is a USB device first, whose PHY tells a computer
+ * platform_default.c, is a port that is a USB device first, whose PHY tells a computer
  * by itself, and that gets the computer question at a plug: usblink.h's.
  *
  * A port that is a host by default (host_default) powers what is plugged
@@ -48,9 +48,9 @@ typedef struct {
 	str_id   cable_hint;
 } usb_port;
 
-/* The device's port. The default (usbport.c) is the Pixel 2's: a device
- * first, no peer of its own, no cable line. */
-const usb_port *plat_usb_port(void);
+/* The device's port. The default (platform_default.c) is the Pixel 2's: a
+ * device first, no peer of its own, no cable line. */
+const usb_port *plat_usb_port(void);   /* optional: a device first */
 
 /* How long usbport_hold(true) waits for usbrole to make the port a device
  * before the link is asked for anyway (its pull-up waits for the device role

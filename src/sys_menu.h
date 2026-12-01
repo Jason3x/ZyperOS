@@ -54,6 +54,10 @@
 /* System Update just above About (the update lab, 2026-11-05): its value is
  * the installed version, or the news when there is some. Only on a device
  * whose card has the update program (docs/updates.md). */
+/* PM_CHANNEL is Update Channel, under System Update and only with it:
+ * Stable, as it ships, or Test, release candidates too (docs/updates.md,
+ * "Channels"). Left, right and A turn it over; Test asks first
+ * (CQ_UPDATE_TEST). Tarik's, 2026-11-30, from the Discord. */
 /* PM_CHARGE is Charge Limit, directly under Auto Off: where charging stops,
  * Off, 80%, 85% or 90%, stepped round (DESIGN.md 11.26; my picks in
  * the charge limit lab, 2026-11-06). Only where the charger can stop short
@@ -66,7 +70,7 @@
 /* PM_LIGHTS is Side Lights, under Auto Off and Charge Limit: what the battery
  * lights show (src/sidelights.h), the other row about the battery, a page of
  * switches since the side lights lab (2026-11-06). Only where the device has
- * such lights (no_lights). */
+ * such lights (no_lights: plat_side_light_parts is none). */
 /* Show Tutorial between Controls and About: the same buttons as Controls,
  * taught a step at a time rather than listed (DESIGN.md 11.10), and like the
  * two either side of it, a row nobody needs every day. */
@@ -151,7 +155,7 @@ typedef enum {
 	PM_USB_WAIT, PM_WIFI, PM_BT, PM_XFER, PM_USB, PM_DEVELOPER,
 	/* System */
 	PM_CLOCK, PM_HOURS, PM_LANGUAGE, PM_HOTKEYS, PM_POWER, PM_SLEEP, PM_CHARGE, PM_LIGHTS,
-	PM_STORAGE, PM_UPDATE,
+	PM_STORAGE, PM_UPDATE, PM_CHANNEL,
 	/* About */
 	PM_ABOUT, PM_CONTROLS, PM_TOUR,
 	PM_ROWS
@@ -396,8 +400,8 @@ typedef struct {
 	 * way it runs, `xfer_cable` saying which; NULL when it is off */
 	const char *xfer;
 	bool        xfer_cable;
-	/* No lights of its own for the battery (plat_battery_lights), so no Side
-	 * Lights row. False means present like the two above, so a check that
+	/* No lights of its own that Side Lights sets (plat_side_light_parts),
+	 * so no Side Lights row. False means present like the two above, so a check that
 	 * says nothing gets every row in the enum's order - on a Brick the
 	 * launcher sets it. */
 	bool        no_lights;
@@ -438,8 +442,10 @@ typedef struct {
 	const char *scraper;
 	const char *sys_downloads;  /* a console's Downloads row: its count, or NULL */
 	/* System Update (src/sysupdate.h): the row's value, or NULL on a device
-	 * or card without the update program, which has no row */
+	 * or card without the update program, which has no row (nor Update
+	 * Channel) */
 	const char *update;
+	bool update_test;           /* Update Channel is Test */
 	/* Storage's value, the room left on the card ("7.4 GB free") */
 	const char *storage;
 	/* The Appearance setting's name, "Light", "Dark" or "Auto" - what
@@ -629,9 +635,10 @@ int sys_menu_snaps_rows(const snaps_ui *u, snaps_bufs *b, menu_row *out,
 /* Bytes as the rows write them: "212 MB", "1.4 GB". */
 void sys_menu_bytes(unsigned long long n, char *out, size_t outn);
 
-/* MENU > Side Lights' page (src/sidelights.h): a row for each part, On or
- * Off, stepped by Left, Right or A. `ids` gets each row's part. */
-int sys_menu_lights_rows(side_lights on, menu_row *out, side_light_part *ids);
+/* MENU > Side Lights' page (src/sidelights.h): a row for each part the
+ * device's lights show (`parts`, plat_side_light_parts), On or Off, stepped
+ * by Left, Right or A. `ids` gets each row's part. */
+int sys_menu_lights_rows(side_lights on, side_lights parts, menu_row *out, side_light_part *ids);
 
 /* MENU > Display > Home Systems' page (src/homesys.h): Favorites, Recents, Collections (with one) and Screenshots (with one),
  * a rule, then every system the card has games for (`names` and `tags`, `n`
