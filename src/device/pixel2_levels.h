@@ -67,12 +67,7 @@
  * ratios from 9 to 255, about 35% a step, since brightness reads in ratios;
  * twelve of them, as before, and the top where it was.
  *
- * BL_FLOOR is that floor: under it the display's gamma table takes the light
- * the rest of the way (src/panelgamma.h's PANELGAMMA_FLOOR is this
- * backlight's), and the light dims to it before the screen sleeps.
- *
  * Diatom's port holds the same rungs; change one, change the other. */
-#define BL_FLOOR 17
 static const unsigned char bright_ladder[] __attribute__((unused)) = {
 	9, 13, 17, 23, 31, 42, 57, 77, 103, 140, 189, 255
 };

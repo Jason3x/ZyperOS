@@ -52,13 +52,15 @@
 #ifndef RK_DMC
 #define RK_DMC 1
 #endif
-/* Whether the handheld brings its own levels (RK_LEVELS 1): the volume's
- * windows (SPK_ATT_TOP, SPK_ATT_BOTTOM, HP_ATT_TOP, HP_ATT_BOTTOM), the
- * backlight's rungs (RK_BRIGHT_LADDER) and its floor (RK_BL_FLOOR), each
- * the launcher's for it (the R36S's in port/r36s.c, ZyperOS's
- * src/device/r36s_levels.h). The Pixel 2's below. */
+/* Whether the handheld brings its own volume windows (RK_LEVELS 1:
+ * SPK_ATT_TOP, SPK_ATT_BOTTOM, HP_ATT_TOP, HP_ATT_BOTTOM) and boost cells
+ * (RK_BOOST_VOL_CELLS), the launcher's for it (the R36S's in port/r36s.c,
+ * ZyperOS's src/device/r36s_levels.h). The Pixel 2's below. */
 #ifndef RK_LEVELS
 #define RK_LEVELS 0
+#endif
+#ifndef RK_BOOST_VOL_CELLS
+#define RK_BOOST_VOL_CELLS 0   /* every handheld's own */
 #endif
 
 #include <SDL.h>
@@ -286,14 +288,11 @@ static int  g_level = -1;           /* the position last read or written; -1 non
  * rungs under it, 9 and 13, keep the backlight at the floor, and the
  * display's gamma table takes the light to 9/17 and 13/17 of it
  * (port/panelgamma.h; display_gamma sets it). The rungs are equal ratios from
- * 9 to 255, since brightness is perceived in ratios (spike 2026-08-26).
- * RK_BL_FLOOR is that floor: under it the gamma table dims the light. */
+ * 9 to 255, since brightness is perceived in ratios (spike 2026-08-26). */
 #define BACKLIGHT "/sys/class/backlight/backlight/brightness"
-#if !RK_LEVELS
-#define RK_BRIGHT_LADDER 9, 13, 17, 23, 31, 42, 57, 77, 103, 140, 189, 255
-#define RK_BL_FLOOR      17
-#endif
-static const unsigned char bright_ladder[] = { RK_BRIGHT_LADDER };
+static const unsigned char bright_ladder[] = {
+	9, 13, 17, 23, 31, 42, 57, 77, 103, 140, 189, 255
+};
 #define BRIGHT_LEVELS ((int)(sizeof bright_ladder / sizeof bright_ladder[0]) - 1)
 
 /* ---------- input ----------------------------------------------------------- */
@@ -853,8 +852,7 @@ static void display_gamma(void)
 		}
 	}
 	if (want == g_gamma_have) return;
-	/* Dimming only under what the backlight lights itself (RK_BL_FLOOR) */
-	n = panelgamma_apply_color(g_drm_fd, panelgamma_raw_for(want, RK_BL_FLOOR), &g_gamma_color);
+	n = panelgamma_apply_color(g_drm_fd, want, &g_gamma_color);
 	if (n > 0)
 		port_logf(DIATOM_LOG_INFO, RK_PORT ": the display's gamma table set for brightness %d%s",
 		          want, g_gamma_color.night ? ", Night Mode on" : "");
@@ -1577,6 +1575,8 @@ bool diatom_port_level_plugged(void)
 {
 	return __atomic_exchange_n(&g_jack_moved, false, __ATOMIC_RELAXED);
 }
+
+int diatom_port_level_boost_cells(void) { return RK_BOOST_VOL_CELLS; }
 
 /* On-Screen Stats' host side (port/hud_host.h), on the Pixel 2's sensors */
 #define HUD_ZONE_A       "soc-thermal"

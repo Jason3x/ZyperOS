@@ -66,8 +66,8 @@
 #define RK_DC_CHARGING   0
 #endif
 /* Its levels' numbers: the windows of the codec's volume on the speaker and
- * the jack, and the backlight's rungs and floor (the R36S's
- * src/device/r36s_levels.h). The Pixel 2's here. */
+ * the jack, and the backlight's rungs (the R36S's src/device/r36s_levels.h).
+ * The Pixel 2's here. */
 #ifndef RK_LEVELS_H
 #define RK_LEVELS_H      "pixel2_levels.h"
 #endif
@@ -1249,17 +1249,15 @@ static void usb_volume_create(void)
 static panelgamma_color screen_color;
 
 /* The table for the backlight's value now and the Screen Colors
- * (panelgamma.h): the dimming one under the backlight's floor (the Pixel 2's
- * rungs 9 and 13; none on the R36S, which lights from its lowest rung), none
- * from 17 up in Standard. Only while this process holds the display - at
- * the start the splash still does, and take_from_splash sets it then. */
+ * (panelgamma.h): the dimming one at 9 and 13, none from 17 up in Standard.
+ * Only while this process holds the display - at the start the splash still
+ * does, and take_from_splash sets it then. */
 static void display_gamma(const char *when)
 {
 	int raw, n;
 
 	if (drm_fd < 0 || !display_held || (raw = backlight_level_now()) < 0) return;
-	/* Dimming only under what the backlight lights itself (BL_FLOOR) */
-	n = panelgamma_apply_color(drm_fd, panelgamma_raw_for(raw, BL_FLOOR), &screen_color);
+	n = panelgamma_apply_color(drm_fd, raw, &screen_color);
 	if (n > 0)
 		fprintf(stderr, "video: the display's gamma table set for brightness %d, %s\n",
 		        raw, when);
@@ -1576,7 +1574,8 @@ void plat_backlight_dim(bool dim)
 	if (cur_bright < 0) return;
 	/* Dim is the backlight's floor, and a rung under it stays as it is: its
 	 * table is already on the display, and the floor would be brighter */
-	backlight_level(dim && bright_ladder[cur_bright] > BL_FLOOR ? BL_FLOOR : bright_ladder[cur_bright]);
+	backlight_level(dim && bright_ladder[cur_bright] > PANELGAMMA_FLOOR ? PANELGAMMA_FLOOR
+	                                                                    : bright_ladder[cur_bright]);
 }
 
 void plat_display_plain(void)

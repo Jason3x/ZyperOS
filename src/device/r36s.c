@@ -21,8 +21,8 @@
  *   mainline's charger does not read;
  * - its levels (RK_LEVELS_H, src/device/r36s_levels.h): the volume's windows
  *   for a speaker on the headphone output through an amplifier of its own,
- *   the top held at the loudest a tester called safe, and the backlight's
- *   rungs from 2, where its one-to-one table still lights.
+ *   the top where distortion began on Tarik's V21; its profile's four boost
+ *   cells come from there too.
  *
  * Its panel scans 640x480 as it is seen, so pixel2.c's turn, which follows
  * the panel's mode, is none here. Nothing in this file was run on an R36S

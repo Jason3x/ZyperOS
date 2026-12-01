@@ -53,16 +53,6 @@
  * light, and no table is wanted */
 #define PANELGAMMA_FLOOR 17
 
-/* The backlight value the table goes by (`raw` below) for sysfs value `raw`
- * on a backlight whose own lowest lit value is `floor`: from `floor` up that
- * backlight makes the light itself, so the table dims nothing there, and
- * `raw` under PANELGAMMA_FLOOR goes by the floor. A backlight whose floor is
- * PANELGAMMA_FLOOR (the Pixel 2's) gets `raw` as it is. */
-static inline int panelgamma_raw_for(int raw, int floor)
-{
-	return raw >= floor && raw > 0 && raw < PANELGAMMA_FLOOR ? PANELGAMMA_FLOOR : raw;
-}
-
 /* ioctl(2) as these call it; a check puts a stand-in display here. */
 typedef int (*panelgamma_ioctl_fn)(int fd, unsigned long request, void *arg);
 extern panelgamma_ioctl_fn panelgamma_ioctl;

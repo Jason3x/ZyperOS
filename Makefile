@@ -1993,12 +1993,12 @@ check-r36s-levels: build-native/r36s-levels-check
 	@./build-native/r36s-levels-check
 
 build-native/r36s-levels-check: tools/r36s-levels-check.c src/device/r36s_levels.h src/device/rk817_levels.h \
-                                src/device/pixel2_levels.h src/audioout.c src/audioout.h src/panelgamma.c \
-                                src/panelgamma.h src/boost.h src/eqdsp.h diatom/port/r36s.c src/device/r36s.c \
+                                src/device/pixel2_levels.h src/audioout.c src/audioout.h src/device/r36s_profile.c \
+                                src/boost.h src/eqdsp.h diatom/port/r36s.c src/device/r36s.c \
                                 $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/r36s-levels-check.c src/audioout.c src/panelgamma.c $(I18N_SRC) -lm
+	      -o $@ tools/r36s-levels-check.c src/audioout.c $(I18N_SRC) -lm
 
 # The log pack's hardware report (src/hwreport.c): its lines from a device's
 # facts, and the readers of the kernel's text they come from
