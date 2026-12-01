@@ -503,6 +503,29 @@ game's", then the last page, In a game: MENU, MENU then X (Quit), volume,
 brightness and POWER. Left and right change the page, B goes back, and MENU
 goes back to the game.
 
+**Sticks** (on a handheld whose sticks can be calibrated: the R36S). A
+stick often reaches further one way than the other, so a game reads a full
+push on the short side as a part push: in Super Mario 64, Mario walks one way
+and runs the other. **Sticks**, under Hotkeys in **MENU > System** and in a
+game's **Controls** tab, measures how far each stick goes each way and makes
+every way reach the end, for every game, port and emulator. It says
+**Default** until you calibrate, then **Calibrated**. The tutorial does it
+once too, after the power step; START skips it there.
+
+1. Let go of both sticks while a ring fills round the circle.
+2. Spin the left stick slowly round its edge, two or three turns. The outline
+   grows as it reaches further; once every way has been reached twice and the
+   outline holds still for a second, the stick is done by itself.
+3. Do the same with the right stick. It saves by itself.
+
+Then **Try It** opens: a little dog walks under 90% of a push and runs past
+it, and the push shows as a way and a share ("Left 100%"). **Y** switches to
+how the sticks were before, to feel the difference, and Y again back. **A**
+or **B** leaves; the calibration is what stays. **B** during the measure
+cancels it and keeps what was there. With a calibration kept, **X** on the
+measure is **Reset**: it asks first, then puts the sticks back as the
+handheld came.
+
 **OpenBOR has the in-game menu too**, though it runs as a program of its
 own rather than a libretro core. MENU stops the game where it is and opens
 the same menu as in any game, with its **Game**, **Display** and **Controls**

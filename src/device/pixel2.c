@@ -1315,6 +1315,14 @@ static void night_plan(time_t now, bool force)
 #define SCREEN_SATURATION_LIT  "/sys/devices/platform/ff470000.vop/saturation"
 static int screen_saturation_on = 0;   /* the step on the knob now */
 
+/* The sticks' gains in the joypad driver's sysfs (plastron's kernel patch
+ * 8-px2-joypad-stick-tuning): the R36S's sticks; the Pixel 2 has none, and
+ * its driver makes no files */
+bool plat_stick_tuning_here(void)
+{
+	return stickcal_dir()[0] != '\0';
+}
+
 bool plat_screen_saturation_here(void)
 {
 	return access(SCREEN_SATURATION_FILE, W_OK) == 0;

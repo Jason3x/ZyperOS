@@ -40,13 +40,16 @@
  *                     whose change left a game button with none, by what
  *                     the game is sent
  *   Reset Buttons     live only when the shown scope differs from its own
- *   Hotkeys           A opens the read-only pages */
+ *   Hotkeys           A opens the read-only pages
+ *   [Sticks]          Calibrated or Default, a handheld whose sticks can be
+ *                     calibrated (src/stickcal_screen.h); Calibrated in
+ *                     accent-ink, as a changed button */
 
 /* A row's identity, whatever its place: a warning is CT_WARN plus the
  * target (RT_*) it is about */
 typedef enum {
 	CT_SCOPE, CT_OWN_NOTE, CT_STICK, CT_PAK, CT_RUMBLE, CT_FACE, CT_BUTTON,
-	CT_WARN = CT_BUTTON + RM_BUTTONS, CT_RESET = CT_WARN + 16, CT_HOTKEYS, CT_MAX
+	CT_WARN = CT_BUTTON + RM_BUTTONS, CT_RESET = CT_WARN + 16, CT_HOTKEYS, CT_STICKS, CT_MAX
 } ct_row;
 
 /* Each identity at most once, and room for the quiet rows' lines: the
@@ -95,6 +98,10 @@ typedef struct {
 	/* The buttons Diatom keeps for itself on this system (ct_held_of),
 	 * 1u << RM_*: dead rows, never a swap's partner */
 	unsigned    held;
+	/* The Sticks row's value (stickcal_row_value), NULL for no row; and
+	 * whether it says Calibrated */
+	const char *sticks;
+	bool        sticks_calibrated;
 } ct_model;
 
 /* The buttons Diatom keeps for itself, which no map reaches, since it hides

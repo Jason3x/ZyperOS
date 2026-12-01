@@ -1662,6 +1662,8 @@ void gm_ctl_game(app *a, gm_ctx *c, ctlscr_game *g)
 	/* Rumble where the handheld has a motor and the game's core asked for
 	 * it (a shot's --gm-rumble stands in for the asking) */
 	g->rumble = plat_has_rumble() && e && (shot_path ? g_shot_rumble : plat_resident_rumble_asked());
+	/* The handheld's sticks, calibrated from here as from MENU > System */
+	g->sticks = plat_stick_tuning_here();
 	g->scope_all = &g_gm_mem.scope_all;
 	/* A shot sends nothing: there is no game; nor a program's menu */
 	g->running = !shot_path && !g_port_menu;

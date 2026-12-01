@@ -68,6 +68,8 @@ int sys_menu_zyperos_rows(const sys_ui *u, pm_row *out)
 		if (u->no_night && r == PM_NIGHT) continue;
 		/* Rumble where there is a motor ZyperOS runs */
 		if (u->no_rumble && r == PM_RUMBLE) continue;
+		/* Sticks where the driver can scale them */
+		if (u->no_sticks && r == PM_STICKS) continue;
 		out[n++] = (pm_row)r;
 	}
 	return n;
@@ -88,7 +90,7 @@ pm_tab sys_menu_tab_of(pm_row r)
 	case PM_USB_WAIT: case PM_WIFI: case PM_BT: case PM_XFER: case PM_USB:
 	case PM_DEVELOPER:
 		return PT_CONNECTIONS;
-	case PM_CLOCK: case PM_HOURS: case PM_LANGUAGE: case PM_HOTKEYS: case PM_POWER: case PM_SLEEP:
+	case PM_CLOCK: case PM_HOURS: case PM_LANGUAGE: case PM_HOTKEYS: case PM_STICKS: case PM_POWER: case PM_SLEEP:
 	case PM_CHARGE: case PM_LIGHTS: case PM_STORAGE: case PM_UPDATE: case PM_CHANNEL:
 		return PT_SYSTEM;
 	case PM_ABOUT: case PM_CONTROLS: case PM_TOUR:
@@ -709,6 +711,9 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* SELECT held and a button, for every game here (src/hotkeys.h): A
 	 * opens the list, its keys drawn as the buttons */
 	full[PM_HOTKEYS]      = (menu_row){ ctl_page_name(CTL_HOTKEYS), NULL, true };
+	/* The sticks' calibration, the Controls tab's row (src/stickcal_screen.h):
+	 * A opens it */
+	full[PM_STICKS]       = (menu_row){ T(S_STICKS_ROW), u->sticks ? u->sticks : T(S_CONTROLS_DEFAULT), true };
 	/* Press or Hold: what turns the handheld off (src/powerhold.h) */
 	full[PM_POWER]        = (menu_row){ T(S_SYSMENU_POWER_BUTTON),
 	                                   u->power_hold ? T(S_SYSMENU_POWER_HOLD)

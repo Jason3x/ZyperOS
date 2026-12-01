@@ -7,6 +7,8 @@
 #include "bgm.h"
 #include "panel.h"
 #include "shelf_draw.h"
+#include "stickcal.h"
+#include "stickcal_screen.h"
 #include "tour.h"
 #include "tourdraw.h"
 #include "uisound.h"
@@ -66,6 +68,84 @@ void tour_poweroff_draw(void *ctx, unsigned t, float cx, float cy, float h,
 static void tour_sound(int s)
 {
 	if (s != TOUR_QUIET) uisound_play((ds_sound)s);
+}
+
+/* ---- the sticks step ----------------------------------------------------------- *
+ *
+ * The calibration's measure (src/stickcal.h), run here while the step is
+ * on, as Calibrate Sticks runs it (src/stickcal_screen.c): the gains in
+ * force read first, every direction at 100, the sticks read as they are;
+ * kept and applied once both are done, the step's reward; the gains put
+ * back if the step is left before (START skips, POWER). Its gauge is the
+ * stage's (tour_hooks' sticks). */
+static struct {
+	bool         on, saved;
+	stickcal_run run;
+	int          raw[2][2];
+	int          before[STICKCAL_DIRS];
+	bool         have_before;
+} g_ts;
+
+static void sticks_stage(void *ctx, SDL_Renderer *r, float x, float y, float w, float h, float op, uint32_t now)
+{
+	const int stick = g_ts.run.stage == SC_REST ? 0 : g_ts.run.stick;
+	ds_gauge g;
+
+	(void)ctx;
+	/* Over the step's glyph, which stands on the stage's foot half in it */
+	stickcal_gauge_of(&g_ts.run, stick, g_ts.raw[stick], now, x + w / 2, y + (h - TOUR_GLYPH_IN) / 2,
+	                  (h - TOUR_GLYPH_IN) / 2 - DS_GAUGE_MARGIN, &g);
+	g.op = op;
+	ds_gauge_draw(r, &g);
+}
+
+static void sticks_begin(uint32_t now)
+{
+	g_ts.have_before = stickcal_read(NULL, g_ts.before);
+	stickcal_measure(NULL);
+	plat_sticks_raw(true);
+	stickcal_begin(&g_ts.run, g_ts.have_before ? g_ts.before : NULL, now);
+	memset(g_ts.raw, 0, sizeof g_ts.raw);
+	g_ts.on = true;
+	g_ts.saved = false;
+}
+
+static void sticks_end(void)
+{
+	if (!g_ts.on) return;
+	if (!g_ts.saved) {
+		if (g_ts.have_before) stickcal_write(NULL, g_ts.before);
+		else stickcal_apply(db_dev(), NULL);
+	}
+	plat_sticks_raw(false);
+	g_ts.on = false;
+}
+
+/* One frame of the measure: its sounds, and the step's reward once kept */
+static void sticks_frame(tour *t, uint32_t now)
+{
+	sc_event e;
+	int i;
+
+	for (i = 0; i < 2; i++)
+		if (!plat_stick_at(i, &g_ts.raw[i][0], &g_ts.raw[i][1])) g_ts.raw[i][0] = g_ts.raw[i][1] = 0;
+	e = stickcal_step(&g_ts.run, g_ts.raw[0], g_ts.raw[1], now);
+	tour_sticks_at(t, g_ts.run.stage == SC_REST ? 0 : g_ts.run.stage == SC_GO ? 1 : 2, g_ts.run.stick);
+	if (e == SC_EV_RESTED) uisound_play(DS_SOUND_MOVE);
+	else if (e == SC_EV_WAY) uisound_cue((uis_cue){ DS_SOUND_MOVE, DS_SOUND_HELD_LEVEL });
+	else if (e == SC_EV_NEXT) uisound_play(DS_SOUND_ACCEPT);
+	else if (e == SC_EV_DONE) {
+		int reach[4];
+
+		for (i = 0; i < 2; i++) {
+			stickcal_reaches(&g_ts.run, i, reach);
+			stickcal_keep(db_dev(), i, reach);
+		}
+		stickcal_apply(db_dev(), NULL);
+		g_ts.saved = true;
+		fprintf(stderr, "tour: the sticks calibrated and kept\n");
+		tour_sound(tour_sticks_done(t, now));
+	}
 }
 
 /* "Show Tutorial is in MENU." over the shelf, after a skip at the first
@@ -156,7 +236,7 @@ static void tour_apply(app *a, int c, int v, bool save)
 
 void tour_run(app *a, bool first)
 {
-	const tour_hooks hk = { tour_zyper_draw, tour_poweroff_draw, a, P_ROOT };
+	const tour_hooks hk = { tour_zyper_draw, tour_poweroff_draw, a, P_ROOT, sticks_stage };
 	tour t;
 	bool saved = false, shown = false, kept[TOUR_CHOICES] = { false };
 	int snd[IN_COUNT], n, i, at[TOUR_CHOICES], looked[TOUR_CHOICES];
@@ -186,6 +266,8 @@ void tour_run(app *a, bool first)
 	tour_start(&t, plat_now_ms(), &plat_profile()->chords,
 	           dev_tutorial_model(plat_profile(), &plat_profile()->chords));
 	tour_lang_from(&t, (int)i18n_lang());
+	/* The sticks step where the sticks can be calibrated (the R36S's) */
+	tour_set_sticks(&t, plat_stick_tuning_here());
 	tour_settings(a, at);
 	tour_choices_from(&t, at);
 	memcpy(looked, at, sizeof looked);
@@ -263,6 +345,11 @@ void tour_run(app *a, bool first)
 		 * as the presses the answers read (src/inengine.h) */
 		tour_hands(&t, a->in.held, now);
 		tour_tick(&t, now);
+		/* The sticks step's measure, from the frame it comes on until it
+		 * is left */
+		if (t.step == TOUR_STICKS && !t.over && !g_ts.on) sticks_begin(now);
+		if (g_ts.on && (t.step != TOUR_STICKS || t.over)) sticks_end();
+		if (g_ts.on && !t.done) sticks_frame(&t, now);
 		/* Each step as it comes on, for the checks that press through it
 		 * (check-menukeys) */
 		if (t.step != said_step) {
@@ -300,6 +387,7 @@ void tour_run(app *a, bool first)
 		shown = true;
 		ui_frame_rest(6);
 	}
+	sticks_end();
 	mk_tour(false);
 	tour_draw_free();
 	if (!saved) tour_save(db_dev(), &t);

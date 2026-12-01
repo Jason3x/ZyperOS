@@ -449,6 +449,14 @@ window.ZYPER_TOKENS = {
       "ms": 200,
       "curve": "fade"
     },
+    "rest-read": {
+      "ms": 600,
+      "curve": "-"
+    },
+    "hold-steady": {
+      "ms": 1000,
+      "curve": "-"
+    },
     "hold-low-battery": {
       "ms": 6000,
       "curve": "-"

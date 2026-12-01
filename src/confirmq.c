@@ -98,6 +98,10 @@ static const cq_def CQ[CQ_COUNT] = {
 	 * is lost */
 	[CQ_UPDATE_TEST] = { "update-test", S_UPDATE_TEST_HEADING, S_UPDATE_TEST_ASK, NONE,
 	                     CANCEL, S_UPDATE_TEST_HEADING, 0 },
+	/* My pick in the stick calibration lab, 2026-12-01: X on the screen,
+	 * asked first; a calibration once gone takes a new one */
+	[CQ_STICKS_RESET] = { "sticks-reset", S_STICKS_RESET_HEADING, S_STICKS_RESET_ASK, S_STICKS_RESET_LOST,
+	                      CANCEL, S_STICKS_RESET, CQ_LOSES },
 };
 
 const cq_def *cq_of(cq_id q)

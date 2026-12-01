@@ -72,6 +72,8 @@ typedef struct {
 	struct { int value, min, max, flat; bool known; } axis[DEV_STICKS][2];
 	bool      moved;
 	stickpad  stick[DEV_STICKS];
+	/* The sticks read as they are (ie_sticks_raw): no push is a button */
+	bool      raw;
 } inengine;
 
 /* For `p`'s handheld, nothing held */
@@ -108,5 +110,15 @@ in_button ie_due(inengine *e);
 /* Everything held forgotten, no edge said: a flush, whose let-gos are
  * never read. Where the axes are stays. */
 void ie_forget(inengine *e);
+
+/* The sticks read as they are, by a screen that draws them (the sticks'
+ * calibration, src/stickcal_screen.h): while on, no push of theirs is a
+ * button, so a spin moves no cursor and is no wrong press, and the
+ * directions they held are let go at the next report's end. Off, the next
+ * report says what they hold again. */
+void ie_sticks_raw(inengine *e, bool on);
+/* Where stick `stick` (DEV_STICK_*) is, as the kernel last said its two
+ * axes; false before both are known */
+bool ie_stick_at(const inengine *e, int stick, int *x, int *y);
 
 #endif

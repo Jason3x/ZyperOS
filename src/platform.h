@@ -193,6 +193,20 @@ void plat_set_menu_keys(bool (*take)(in_button b), void (*run)(in_state *st, in_
  * caller's to free), on this thread; NULL to forget one asked for */
 void plat_grab_next(void (*done)(SDL_Surface *frame));   /* shared: platform.c */
 
+/* The sticks read as they are (src/inengine.h, ie_sticks_raw): while on,
+ * their pushes are no buttons; for the sticks' calibration and its Try It
+ * (src/stickcal_screen.h) */
+void plat_sticks_raw(bool on);   /* shared: platform.c */
+/* Where stick `stick` (DEV_STICK_L, DEV_STICK_R) is now, as the kernel last
+ * reported its axes (-1800..1800 on the R36S); false where the handheld has
+ * no such stick, or before it reported */
+bool plat_stick_at(int stick, int *x, int *y);   /* shared: platform.c */
+/* Whether the sticks can be calibrated here: the joypad's driver has the
+ * gain of each direction in sysfs (src/stickcal.h, stickcal_dir), so the
+ * Sticks row shows (MENU > System, a game's Controls tab) and the
+ * tutorial has its sticks step. No sticks, or a driver without them: no. */
+bool plat_stick_tuning_here(void);   /* optional: false */
+
 bool plat_input_init(void);   /* required */
 /* The motor once, at `scale` (0 to 1, rumble_run_pct's share over 100) for
  * `ms` milliseconds, then still by itself: Rumble's step, felt as it is

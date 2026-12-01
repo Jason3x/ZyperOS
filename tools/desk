@@ -49,6 +49,9 @@ Simulator: one command, its JSON answer.
     tools/desk wait-frames N
     tools/desk stats                     frames a second, the last presses' ms
     tools/desk zoom N | frame 0|1 | hints 0|1 | help [0|1] | quit
+    tools/desk stick l|r X Y             a stick of the handheld's where it has one
+                                         (the R36S's), at X, Y of -1800..1800: as the
+                                         kernel reports it (0 0 lets it go)
     tools/desk open GAME [--fresh] [--core NAME]
                                          a game by its path under Roms/ (NES/ZyperOS
                                          Test.nes), as A on it in its shelf opens it
@@ -77,7 +80,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DESK = ROOT / 'build-native/desk'
 DEVICES = ('pixel2', 'brick', 'r36s', 'desktop')
 CLIENT = ('state', 'press', 'release', 'tap', 'latency', 'shot', 'wait-frames', 'stats',
-          'zoom', 'frame', 'bar', 'hints', 'help', 'quit')
+          'zoom', 'frame', 'bar', 'hints', 'help', 'stick', 'quit')
 PANEL = {'pixel2': (640, 480), 'brick': (1024, 768), 'r36s': (640, 480), 'desktop': (1024, 768)}
 CORES = DESK / 'cores'
 # Cores for desk mode, built here for this computer from the source the

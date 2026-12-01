@@ -5,7 +5,9 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <glob.h>
+#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -104,4 +106,330 @@ int stickcal_measure(const char *dir)
 	if (!*dir) return 0;
 	for (i = 0; i < STICKCAL_DIRS; i++) n += put(dir, i, 100);
 	return n;
+}
+
+bool stickcal_read(const char *dir, int g[STICKCAL_DIRS])
+{
+	int i, n = 0;
+
+	if (!dir) dir = stickcal_dir();
+	for (i = 0; i < STICKCAL_DIRS; i++) {
+		char path[320], text[16];
+		int fd;
+		ssize_t k;
+
+		g[i] = 0;
+		if (!*dir) continue;
+		snprintf(path, sizeof path, "%s/%s_tuning", dir, names[i]);
+		if ((fd = open(path, O_RDONLY | O_CLOEXEC)) < 0) continue;
+		k = read(fd, text, sizeof text - 1);
+		close(fd);
+		if (k <= 0) continue;
+		text[k] = '\0';
+		g[i] = atoi(text);
+		if (g[i] > 0) n++;
+	}
+	return n == STICKCAL_DIRS;
+}
+
+int stickcal_write(const char *dir, const int g[STICKCAL_DIRS])
+{
+	int i, n = 0;
+
+	if (!dir) dir = stickcal_dir();
+	if (!*dir) return 0;
+	for (i = 0; i < STICKCAL_DIRS; i++)
+		if (g[i] >= 1 && g[i] <= 1000) n += put(dir, i, g[i]);
+	return n;
+}
+
+/* A device tree property of one big-endian u32, or `fallback` where the
+ * node has none */
+static int tree_u32(const char *node, const char *prop, int fallback)
+{
+	char path[384];
+	unsigned char b[4];
+	int fd;
+	ssize_t k;
+
+	snprintf(path, sizeof path, "%s/%s", node, prop);
+	if ((fd = open(path, O_RDONLY | O_CLOEXEC)) < 0) return fallback;
+	k = read(fd, b, sizeof b);
+	close(fd);
+	if (k != (ssize_t)sizeof b) return fallback;
+	return (int)((unsigned)b[0] << 24 | (unsigned)b[1] << 16 | (unsigned)b[2] << 8 | b[3]);
+}
+
+bool stickcal_tree(const char *dir, int g[STICKCAL_DIRS])
+{
+	/* The driver's names: abs_x-p-tuning, invert-absx (probe and
+	 * joypad_dt_parse in 5-rocknix-joypad.patch) */
+	static const char *const axis[4] = { "x", "y", "rx", "ry" };
+	char node[320];
+	int a;
+
+	if (!dir) dir = stickcal_dir();
+	snprintf(node, sizeof node, "%s/of_node", dir);
+	if (!*dir || access(node, R_OK) != 0) return false;
+	for (a = 0; a < 4; a++) {
+		char prop[32], path[384];
+		int p, n;
+		bool inv;
+
+		snprintf(prop, sizeof prop, "abs_%s-p-tuning", axis[a]);
+		p = tree_u32(node, prop, STICKCAL_TREE_DEFAULT);
+		snprintf(prop, sizeof prop, "abs_%s-n-tuning", axis[a]);
+		n = tree_u32(node, prop, STICKCAL_TREE_DEFAULT);
+		/* A flag with no value: there or not */
+		snprintf(path, sizeof path, "%s/invert-abs%s", node, axis[a]);
+		inv = access(path, F_OK) == 0;
+		/* The invert comes after the gain: an inverted axis reports its
+		 * ADC's positive side as negative */
+		g[a * 2]     = inv ? p : n;
+		g[a * 2 + 1] = inv ? n : p;
+	}
+	return true;
+}
+
+bool stickcal_kept(db *d)
+{
+	int i;
+
+	for (i = 0; d && i < STICKCAL_DIRS; i++)
+		if (db_has(d, keys[i])) return true;
+	return false;
+}
+
+void stickcal_keep(db *d, int stick, const int reach[4])
+{
+	int i;
+
+	if (!d || stick < 0 || stick > 1) return;
+	for (i = 0; i < 4; i++) db_set_int(d, keys[stick * 4 + i], reach[i]);
+}
+
+int stickcal_reset(db *d, const char *dir)
+{
+	int g[STICKCAL_DIRS], i;
+
+	for (i = 0; d && i < STICKCAL_DIRS; i++) db_del(d, keys[i]);
+	if (!dir) dir = stickcal_dir();
+	if (!*dir) return 0;
+	if (!stickcal_tree(dir, g)) {
+		fprintf(stderr, "stickcal: %s has no of_node, so the device tree's gains are not known; left as they are\n",
+		        dir);
+		return 0;
+	}
+	fprintf(stderr, "stickcal: reset, the device tree's gains %d %d %d %d %d %d %d %d\n",
+	        g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]);
+	return stickcal_write(dir, g);
+}
+
+/* ---- the measure ------------------------------------------------------------ */
+
+#define PI_F 3.14159265f
+
+void stickcal_begin(stickcal_run *r, const int scale[STICKCAL_DIRS], uint32_t now)
+{
+	int i;
+
+	memset(r, 0, sizeof *r);
+	for (i = 0; i < STICKCAL_DIRS; i++)
+		r->scale[i] = scale && scale[i] > 0 ? scale[i] : STICKCAL_TREE_DEFAULT;
+	r->stage = SC_REST;
+	r->rest_t0 = now;
+	r->go_t0 = now;
+}
+
+/* Axis k (0 x, 1 y) of stick `stick` at `v`, at gain 100, on today's scale */
+static float today_units(const stickcal_run *r, int stick, int k, int v)
+{
+	const int dir = stick * 4 + k * 2 + (v < 0 ? 0 : 1);
+
+	return (float)v * (float)r->scale[dir] / 100.0f;
+}
+
+void stickcal_today(const stickcal_run *r, int stick, const int raw[2], float *x, float *y)
+{
+	*x = today_units(r, stick, 0, raw[0]) / STICKCAL_FULL;
+	*y = today_units(r, stick, 1, raw[1]) / STICKCAL_FULL;
+}
+
+/* The rest: true once the reads have held still long enough */
+static bool rest_step(stickcal_run *r, const int left[2], const int right[2], uint32_t now)
+{
+	int v[4], i;
+	bool ok = true;
+
+	for (i = 0; i < 2; i++) {
+		v[i] = (int)today_units(r, 0, i, left[i]);
+		v[2 + i] = (int)today_units(r, 1, i, right[i]);
+	}
+	if (r->rest_on) {
+		for (i = 0; i < 4; i++) {
+			const int lo = v[i] < r->rest_lo[i] ? v[i] : r->rest_lo[i];
+			const int hi = v[i] > r->rest_hi[i] ? v[i] : r->rest_hi[i];
+			const long mean = (r->rest_sum[i] + v[i]) / (r->rest_n + 1);
+
+			if (hi - lo > STICKCAL_REST_SPREAD || labs(mean) > STICKCAL_REST_FAR) ok = false;
+		}
+	}
+	if (!r->rest_on || !ok) {
+		/* Again from this read */
+		r->rest_on = true;
+		r->rest_t0 = now;
+		r->rest_n = 1;
+		for (i = 0; i < 4; i++) {
+			r->rest_lo[i] = r->rest_hi[i] = v[i];
+			r->rest_sum[i] = v[i];
+		}
+		return false;
+	}
+	for (i = 0; i < 4; i++) {
+		if (v[i] < r->rest_lo[i]) r->rest_lo[i] = v[i];
+		if (v[i] > r->rest_hi[i]) r->rest_hi[i] = v[i];
+		r->rest_sum[i] += v[i];
+	}
+	r->rest_n++;
+	return now - r->rest_t0 >= STICKCAL_REST_MS;
+}
+
+/* One read of the measured stick into its record; true when a way began to
+ * count */
+static bool rec_step(stickcal_run *r, const int raw[2])
+{
+	stickcal_rec *rec = &r->rec[r->stick];
+	float x, y, rr, a;
+	int k, w;
+	bool became = false;
+
+	for (k = 0; k < 2; k++) {
+		if (raw[k] < rec->lo[k]) rec->lo[k] = raw[k];
+		if (raw[k] > rec->hi[k]) rec->hi[k] = raw[k];
+	}
+	stickcal_today(r, r->stick, raw, &x, &y);
+	rr = sqrtf(x * x + y * y);
+	a = atan2f(y, x);
+	k = ((int)floorf(a / (PI_F / 4) + 0.5f) % STICKCAL_WAYS + STICKCAL_WAYS) % STICKCAL_WAYS;
+	if (rr > STICKCAL_OUTLINE_MIN) {
+		const float t = fmodf(a + 2 * PI_F, 2 * PI_F) / (2 * PI_F);
+		const int b = (int)(t * STICKCAL_BINS) % STICKCAL_BINS;
+
+		if (rr > rec->bins[b]) rec->bins[b] = rr < STICKCAL_OUTLINE_CAP ? rr : STICKCAL_OUTLINE_CAP;
+	}
+	for (w = 0; w < STICKCAL_WAYS; w++) {
+		stickcal_way *q = &rec->way[w];
+
+		if (w == k && rr >= STICKCAL_WAY_IN) {
+			if (!q->inside) {
+				q->inside = true;
+				q->visits++;
+				q->before = q->max;
+			}
+			if (rr > q->max) q->max = rr;
+		} else if (q->inside) {
+			const float grew = q->max - q->before;
+
+			q->inside = false;
+			if (q->visits >= 2 && grew < STICKCAL_WAY_GREW && q->max >= STICKCAL_WAY_MIN) {
+				if (!q->steady) became = true;
+				q->steady = true;
+			} else if (grew >= STICKCAL_WAY_GREW) {
+				q->steady = false;
+			}
+		}
+	}
+	return became;
+}
+
+static bool all_steady(const stickcal_run *r)
+{
+	int w;
+
+	for (w = 0; w < STICKCAL_WAYS; w++)
+		if (!r->rec[r->stick].way[w].steady) return false;
+	return true;
+}
+
+sc_event stickcal_step(stickcal_run *r, const int left[2], const int right[2], uint32_t now)
+{
+	const int *raw = r->stick ? right : left;
+	stickcal_rec *rec = &r->rec[r->stick];
+	bool became;
+	int w;
+
+	switch (r->stage) {
+	case SC_REST:
+		if (!rest_step(r, left, right, now)) return SC_EV_NONE;
+		r->stage = SC_GO;
+		r->go_t0 = now;
+		return SC_EV_RESTED;
+	case SC_DONE:
+		return SC_EV_NONE;
+	default:
+		break;
+	}
+	became = rec_step(r, raw);
+	if (r->stage == SC_GO) {
+		if (!all_steady(r)) return became ? SC_EV_WAY : SC_EV_NONE;
+		r->stage = SC_HOLD;
+		r->hold_t0 = now;
+		for (w = 0; w < STICKCAL_WAYS; w++) r->hold_base[w] = rec->way[w].max;
+		return became ? SC_EV_WAY : SC_EV_NONE;
+	}
+	/* The hold: a way that stops counting stops it, a reach further starts
+	 * it again, and full it is done */
+	if (!all_steady(r)) {
+		r->stage = SC_GO;
+		return SC_EV_NONE;
+	}
+	for (w = 0; w < STICKCAL_WAYS; w++)
+		if (rec->way[w].max - r->hold_base[w] >= STICKCAL_WAY_GREW) break;
+	if (w < STICKCAL_WAYS) {
+		for (w = 0; w < STICKCAL_WAYS; w++) r->hold_base[w] = rec->way[w].max;
+		r->hold_t0 = now;
+		return SC_EV_NONE;
+	}
+	if (now - r->hold_t0 < STICKCAL_HOLD_MS) return SC_EV_NONE;
+	if (r->stick == 0) {
+		r->stick = 1;
+		r->stage = SC_GO;
+		r->go_t0 = now;
+		return SC_EV_NEXT;
+	}
+	r->stage = SC_DONE;
+	return SC_EV_DONE;
+}
+
+float stickcal_rest_fill(const stickcal_run *r, uint32_t now)
+{
+	float k;
+
+	if (r->stage != SC_REST || !r->rest_on) return 0.0f;
+	k = (float)(now - r->rest_t0) / STICKCAL_REST_MS;
+	return k < 1.0f ? k : 1.0f;
+}
+
+float stickcal_hold_fill(const stickcal_run *r, uint32_t now)
+{
+	float k;
+
+	if (r->stage != SC_HOLD) return r->stage == SC_DONE ? 1.0f : 0.0f;
+	k = (float)(now - r->hold_t0) / STICKCAL_HOLD_MS;
+	return k < 1.0f ? k : 1.0f;
+}
+
+bool stickcal_way_steady(const stickcal_run *r, int stick, int w)
+{
+	return stick >= 0 && stick < 2 && w >= 0 && w < STICKCAL_WAYS && r->rec[stick].way[w].steady;
+}
+
+void stickcal_reaches(const stickcal_run *r, int stick, int reach[4])
+{
+	const stickcal_rec *rec = &r->rec[stick < 0 || stick > 1 ? 0 : stick];
+
+	reach[0] = -rec->lo[0];
+	reach[1] = rec->hi[0];
+	reach[2] = -rec->lo[1];
+	reach[3] = rec->hi[1];
 }

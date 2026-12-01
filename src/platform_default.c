@@ -34,6 +34,10 @@ PLAT_DEFAULT SDL_Texture *plat_shown(void) { return NULL; }
 /* No pictures of the panel to load */
 PLAT_DEFAULT SDL_Texture *plat_load_screen(const char *path) { (void)path; return NULL; }
 
+/* ---- the sticks: none the driver tunes ---- */
+
+PLAT_DEFAULT bool plat_stick_tuning_here(void) { return false; }
+
 /* ---- the motor ---- */
 
 PLAT_DEFAULT bool plat_rumble_buzz(float scale, int ms) { (void)scale; (void)ms; return false; }

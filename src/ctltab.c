@@ -270,6 +270,11 @@ int ct_rows(const ct_model *m, ct_row *ids, menu_row *out, unsigned *vcol, ct_bu
 	}
 	ROW(CT_RESET, ((menu_row){ T(S_GAMEMENU_RESET_BUTTONS), NULL, ct_reset_live(m) }), 0u);
 	ROW(CT_HOTKEYS, ((menu_row){ ctl_page_name(CTL_HOTKEYS), NULL, true }), 0u);
+	/* The sticks' calibration, the handheld's and not the game's: after
+	 * Hotkeys, Calibrated in accent-ink as a changed button is (my pick in
+	 * the stick calibration lab, 2026-12-01) */
+	if (m->sticks) ROW(CT_STICKS, ((menu_row){ T(S_STICKS_ROW), m->sticks, true }),
+	                   m->sticks_calibrated ? 1u : 0u);
 #undef ROW
 	return n;
 }
@@ -290,6 +295,9 @@ unsigned ct_lit(const ct_model *m, ct_row id)
 		return k;
 	}
 	switch (id) {
+	case CT_STICKS:
+		/* Both sticks, where the handheld draws them as keys (L3, R3) */
+		return 1u << TD_L3 | 1u << TD_R3;
 	case CT_STICK:
 		/* SELECT where the stick's rule takes it: then the d-pad held
 		 * under it is the system's own d-pad */

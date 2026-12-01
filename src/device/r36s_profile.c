@@ -98,6 +98,9 @@ const device_profile device_profile_r36s = {
 	/* None: ROCKNIX's R36S joypad sets no rumble and its tree has no
 	 * pwm-vibrator */
 	.rumble = false,
+	/* rocknix-singleadc-joypad, the Pixel 2's driver, with its sticks'
+	 * gains in sysfs (src/stickcal.h) */
+	.stick_gains = true,
 	.player2 = false,       /* not built or tried on it */
 	/* Its OTG port is for the computer and accessories alike; its DC port
 	 * charges */

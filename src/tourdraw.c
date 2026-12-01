@@ -1133,6 +1133,11 @@ static void stage_inner(SDL_Renderer *r, const tour *t, uint32_t now, const tour
 		quit_stage(r, t, now, hk);
 		return;
 	}
+	/* The sticks' measure, the caller's: its gauge in the stage */
+	if (t->step == TOUR_STICKS) {
+		if (hk && hk->sticks) hk->sticks(hk->ctx, r, g_ox, g_oy, STAGE_W, STAGE_H, g_op, now);
+		return;
+	}
 	if (t->step == TOUR_LOCK) {
 		lock_stage(r, t, now, hk);
 		return;
@@ -1250,6 +1255,11 @@ static void glyph(SDL_Renderer *r, const tour *t, tour_step s, float cx, float c
 		break;
 	case TG_POWER:
 		ui_power(r, x, y, 96, P(TP_POWER), k, op);
+		break;
+	case TG_STICK:
+		/* The stick measured, as its click is printed (L3, R3), as big as
+		 * a face; a stick is moved, never pressed here */
+		ui_button_pressed(r, st->label, x, y, 96, UI_BUTTON_PLAIN, 0.0f, k, op);
 		break;
 	case TG_KEYS: {
 		/* Two keys by name, "MENU, X" or "MENU+L2", each its own glyph at
@@ -1380,10 +1390,11 @@ static float device_op(const tour *t, uint32_t now)
 	return t->step == TOUR_FIRST_LESSON ? tour_ease(TC_OUT, now, t->step_at, DS_MS_MOVE) : 1.0f;
 }
 
-/* Zyper's cheer for a step's reward: a lesson's, or a choice's "Saved!" */
+/* Zyper's cheer for a step's reward: a lesson's, or a choice's "Saved!",
+ * and the sticks' calibration's, which is kept as a choice is */
 static const char *cheer_of(tour_step s)
 {
-	return tour_choice_of(s) >= 0 ? T(S_TOUR_CHEER_SAVED) : tour_cheer(s - TOUR_FIRST_LESSON);
+	return tour_choice_of(s) >= 0 || s == TOUR_STICKS ? T(S_TOUR_CHEER_SAVED) : tour_cheer(s - TOUR_FIRST_LESSON);
 }
 
 /* Zyper's corner, his bubble and "START: skip", where they are in every

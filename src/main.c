@@ -193,6 +193,7 @@
 #include "gamern.h"
 #include "stats_screen.h"
 #include "ingame_screen.h"
+#include "stickcal_screen.h"
 #include "sysmenu_screen.h"
 #include "launch_screen.h"
 #include "saver_screen.h"
@@ -6496,7 +6497,7 @@ const char *const TOUR_STEP_NAMES[TOUR_STEPS] = {
 	[TOUR_B] = "b", [TOUR_X] = "x", [TOUR_Y] = "y", [TOUR_MENU] = "menu",
 	[TOUR_QUIT] = "quit", [TOUR_LOCK] = "lock", [TOUR_UNLOCK] = "unlock",
 	[TOUR_SELECT] = "select", [TOUR_VOL] = "vol", [TOUR_BRIGHT] = "bright",
-	[TOUR_POWER] = "power", [TOUR_THEME] = "theme", [TOUR_HOME] = "home",
+	[TOUR_POWER] = "power", [TOUR_STICKS] = "sticks", [TOUR_THEME] = "theme", [TOUR_HOME] = "home",
 	[TOUR_SOUNDS] = "sounds", [TOUR_MUSIC] = "music", [TOUR_FINISH] = "finish" };
 
 /* The start's scan off the main thread (main says why): from the saved
@@ -7549,6 +7550,15 @@ int main(int argc, char *argv[])
 				shot_sgdb = atoi(argv[++i]);
 		}
 		else if (!strcmp(argv[i], "--hotkeys") && i + 1 < argc) shot_hotkeys = atoi(argv[++i]);
+		/* The sticks' calibration at a stage (SCS_*), and the card's
+		 * calibration kept or not (src/stickcal_screen.h) */
+		else if (!strcmp(argv[i], "--stickcal") && i + 1 < argc) shot_stickcal = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--sticks-kept") && i + 1 < argc) shot_sticks_kept = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--stickcal-push") && i + 3 < argc) {
+			shot_stickcal_push[0] = atoi(argv[++i]);
+			shot_stickcal_push[1] = atoi(argv[++i]);
+			shot_stickcal_push[2] = atoi(argv[++i]);
+		}
 		/* MENU's chords: the lock over the screen, the unlock held K of
 		 * the way (0 to 1); the screenshot's notice */
 		else if (!strcmp(argv[i], "--menu-lock") && i + 1 < argc) shot_menu_lock = (float)atof(argv[++i]);
