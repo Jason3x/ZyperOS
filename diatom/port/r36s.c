@@ -10,11 +10,10 @@
  * ABS_RY, read as the RetroPad's analog sticks, and L3 and R3 as BTN_THUMBL
  * and BTN_THUMBR.
  *
- * Its headphone jack read (pixel2.c's RK_JACK), as ZyperOS's launcher reads
- * it (its src/device/r36s.c): the line active low, as the R36S's own device
- * tree has it (plastron's rk3326-gameconsole-r36s-zyperos.dts), so a game
- * moves to the jack's volume window with headphones in, as the home does.
- * ROCKNIX's active high read "plugged" with nothing in it on board R36S-V12.
+ * No headphone jack read (RK_JACK 0), as ZyperOS's launcher (its
+ * src/device/r36s.c): the jack's line reads the same with headphones in and
+ * with none (R36S-V21 and V12), so a game keeps the speaker's volume window,
+ * as the home does.
  *
  * No DDR ceiling (RK_DMC 0): its device tree leaves the DMC off, so there is
  * no /sys/class/devfreq/dmc to write. */
@@ -23,5 +22,6 @@
 #define RK_KEYS          R36S_KEYS
 #define RK_STICKS        1
 #define RK_DMC           0
+#define RK_JACK          0
 
 #include "pixel2.c"
