@@ -525,7 +525,14 @@ static void check_wdog(void)
 	t0 = ms_now();
 	wdog_feed();                        /* stops here */
 	CHECK(ms_now() - t0 >= 590, "the test hook did not stop the loop (%u ms)", ms_now() - t0);
-	for (t0 = ms_now(); ms_now() - t0 < 300 && wdog_done().lights == 0;) {
+	/* Until the screen is on again: the backlight's own call, not the
+	 * watchdog's count of it. The watchdog thread hands the light to its
+	 * hands thread (src/wdog.c, hand) and counts it at once; that thread
+	 * writes the line first and calls the backlight after, so under load
+	 * the count came before the call (a merge train's gate, 2026-12-01:
+	 * "the screen not on again (1, 0)"). The 5 s only end a watchdog that
+	 * never lights it */
+	for (t0 = ms_now(); ms_now() - t0 < 5000 && (wdog_done().lights == 0 || g_light != 1);) {
 		wdog_feed();
 		nap(10);
 	}
