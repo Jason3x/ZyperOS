@@ -92,7 +92,7 @@ impl Release {
     /// in the page's order. A device this installer doesn't know is left out:
     /// it can't tell its card or write it
     pub fn devices(&self) -> Vec<Device> {
-        Device::ALL.into_iter().filter(|&d| self.asset(d).is_ok()).collect()
+        Device::all().filter(|&d| self.asset(d).is_ok()).collect()
     }
 }
 
@@ -321,6 +321,7 @@ pub fn check_local(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cards::dev;
 
     fn release(tag: &str, names: &[&str]) -> Release {
         Release {
@@ -362,9 +363,9 @@ mod tests {
               "ZyperOS-v0.1.0-brick-sources.tar", "ZyperOS-v0.1.0-brick.img.xz"],
         );
         assert_eq!(r.version(), "0.1.0");
-        assert_eq!(r.asset(Device::Brick).unwrap().name, "ZyperOS-v0.1.0-brick.img.xz");
-        assert_eq!(r.asset(Device::Pixel2).unwrap().name, "ZyperOS-v0.1.0-pixel2.img.xz");
-        assert!(release("v0.2.0", &["ZyperOS-v0.2.0-pixel2.img.xz"]).asset(Device::Brick).is_err());
+        assert_eq!(r.asset(dev("brick")).unwrap().name, "ZyperOS-v0.1.0-brick.img.xz");
+        assert_eq!(r.asset(dev("pixel2")).unwrap().name, "ZyperOS-v0.1.0-pixel2.img.xz");
+        assert!(release("v0.2.0", &["ZyperOS-v0.2.0-pixel2.img.xz"]).asset(dev("brick")).is_err());
     }
 
     #[test]
@@ -377,10 +378,10 @@ mod tests {
               "ZyperOS-v1.0.5-pixel2-update.zpk", "ZyperOS-pixel2-update.txt", "ZyperOS-v1.0.5-pixel2-system.zpk",
               "ZyperOS-pixel2-system.txt", "ZyperOS-Installer-1.0.5-macOS.zip", "ZyperOS-Installer-1.0.5-Windows.exe"],
         );
-        assert_eq!(r.devices(), vec![Device::Pixel2]);
+        assert_eq!(r.devices(), vec![dev("pixel2")]);
         // Both, in the page's order whatever the release's
         let both = release("v1.1.0", &["ZyperOS-v1.1.0-brick.img.xz", "SHA256SUMS", "ZyperOS-v1.1.0-pixel2.img.xz"]);
-        assert_eq!(both.devices(), vec![Device::Pixel2, Device::Brick]);
+        assert_eq!(both.devices(), vec![dev("pixel2"), dev("brick")]);
         // Only an image counts: the Brick's sources, update files or an
         // image of another version are no image to download
         let not = release(
@@ -388,7 +389,7 @@ mod tests {
             &["ZyperOS-v1.1.0-pixel2.img.xz", "ZyperOS-v1.1.0-brick-sources.tar", "ZyperOS-v1.1.0-brick-update.zpk",
               "ZyperOS-brick-update.txt", "ZyperOS-v1.0.9-brick.img.xz", "ZyperOS-v1.1.0-brick.img", "ZyperOS-v1.1.0-Brick.img.xz"],
         );
-        assert_eq!(not.devices(), vec![Device::Pixel2]);
+        assert_eq!(not.devices(), vec![dev("pixel2")]);
         // A device this installer doesn't know, and a release with no image
         assert_eq!(release("v1.2.0", &["ZyperOS-v1.2.0-brickpro.img.xz"]).devices(), vec![]);
         assert_eq!(release("v1.2.0", &["SHA256SUMS", "ZyperOS-Installer-1.2.0-macOS.zip"]).devices(), vec![]);
@@ -527,16 +528,16 @@ mod tests {
         let r = release_for(&base, "1.0.5").unwrap();
         assert_eq!(r.version(), "0.1.0");
         let mut last = None;
-        let path = download(&r, r.asset(Device::Pixel2).unwrap(), &dir, &mut |p| last = Some(p), &|| false).unwrap();
+        let path = download(&r, r.asset(dev("pixel2")).unwrap(), &dir, &mut |p| last = Some(p), &|| false).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), image);
         assert_eq!(last, Some(Progress::Downloading { done: image.len() as u64, total: image.len() as u64 }));
-        assert!(r.asset(Device::Brick).is_err(), "no Brick image in this release");
-        assert_eq!(r.devices(), vec![Device::Pixel2], "so the Brick is not offered");
+        assert!(r.asset(dev("brick")).is_err(), "no Brick image in this release");
+        assert_eq!(r.devices(), vec![dev("pixel2")], "so the Brick is not offered");
 
         // The same release with a checksum that doesn't match
         let base = fake_github(image.clone(), format!("{}  ZyperOS-v0.1.0-pixel2.img.xz\n", "0".repeat(64)), 3);
         let r = release_for(&base, "1.0.5").unwrap();
-        let e = download(&r, r.asset(Device::Pixel2).unwrap(), &dir, &mut |_| {}, &|| false).unwrap_err();
+        let e = download(&r, r.asset(dev("pixel2")).unwrap(), &dir, &mut |_| {}, &|| false).unwrap_err();
         assert!(e.contains("didn't match its checksum"), "{e}");
         assert!(!dir.join("ZyperOS-v0.1.0-pixel2.img.xz").exists(), "a bad download is removed");
 
@@ -560,8 +561,8 @@ mod tests {
         let r = release_for(&base, "0.2.0-kit.1").unwrap();
         assert_eq!(r.version(), "0.2.0-kit.1");
         assert!(!r.published(), "a kit is never a published release");
-        assert_eq!(r.devices(), vec![Device::Brick]);
-        let path = download(&r, r.asset(Device::Brick).unwrap(), &dir, &mut |_| {}, &|| false).unwrap();
+        assert_eq!(r.devices(), vec![dev("brick")]);
+        let path = download(&r, r.asset(dev("brick")).unwrap(), &dir, &mut |_| {}, &|| false).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), image);
         assert_eq!(release_for(&base, "0.2.0-kit.2").unwrap_err(), NO_RELEASE, "a draft");
         assert_eq!(release_for(&base, "0.2.0-kit.3").unwrap_err(), NO_RELEASE, "not out");

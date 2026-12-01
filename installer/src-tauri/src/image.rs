@@ -230,12 +230,12 @@ mod tests {
 
     #[test]
     fn knows_which_device_an_image_is_for() {
-        use crate::cards::Device;
+        use crate::cards::dev;
         let dir = std::env::temp_dir().join(format!("zyperos-installer-device-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let cases = [("PX2BOOT", false, Some(Device::Pixel2)), ("PX2BOOT", true, Some(Device::Pixel2)),
-                     ("BRICKBOOT", true, Some(Device::Brick)), ("SMARTBOOT", true, Some(Device::SmartPro)),
-                     ("R36SBOOT", true, Some(Device::R36s)), ("EMUELEC", true, None)];
+        let cases = [("PX2BOOT", false, Some(dev("pixel2"))), ("PX2BOOT", true, Some(dev("pixel2"))),
+                     ("BRICKBOOT", true, Some(dev("brick"))), ("SMARTBOOT", true, Some(dev("smartpro"))),
+                     ("R36SBOOT", true, Some(dev("r36s"))), ("EMUELEC", true, None)];
         for (label, fat32, want) in cases {
             let p = dir.join("t.img.xz");
             std::fs::write(&p, xz(&mbr_image(label, fat32))).unwrap();

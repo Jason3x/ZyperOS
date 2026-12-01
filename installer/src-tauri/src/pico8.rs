@@ -738,7 +738,7 @@ pub(crate) mod tests {
         assert_eq!(written[(1 << 20) + boot.len()..], image[(1 << 20) + boot.len()..]);
         let dir = temp("ride");
         std::fs::write(dir.join("written.img"), &written).unwrap();
-        assert_eq!(crate::image::device_of(&dir.join("written.img")).unwrap(), Some(crate::cards::Device::Pixel2));
+        assert_eq!(crate::image::device_of(&dir.join("written.img")).unwrap(), Some(crate::cards::dev("pixel2")));
     }
 
     #[test]
