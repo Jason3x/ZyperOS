@@ -393,7 +393,7 @@ steady_memory() {
 # starts ZyperOS again the moment ZyperOS goes, then ZyperOS, MP4 and Diatom,
 # waiting up to 2 s for Diatom, which saves a running game on its TERM
 stop() {
-	local p kids
+	local p kids said
 	if [ -f $PID ] && read p < $PID; then
 		# Its children too, read before it goes and they pass to init:
 		# launch.sh's Wi-Fi loop ran on after it, one more for every stop
@@ -409,6 +409,17 @@ stop() {
 	# that ended some other way: the session's marker, on a board whose
 	# crashlog makes one (its /etc/default/crashlog's SESSION), goes too
 	rm -f "$ZYSTART" "$ZYSESSION"
+	# What this stop did, on the card beside the marker, for a computer to
+	# read: an R36S powered off cleanly at the tutorial kept its marker, and
+	# its next start reported a start that never reached the home
+	# (2026-12-01, test.10; the kernel's log, where the lines above go, is
+	# lost with the power). Absent after a power-off: this never ran, or
+	# nothing it wrote reached the card. The last stop's alone.
+	if [ -d "${ZYSTART%/*}" ]; then
+		if [ -e "$ZYSTART" ]; then said="still there"; else said="gone"; fi
+		echo "stop at $(date '+%Y-%m-%d %H:%M:%S'), uptime $(cut -d' ' -f1 /proc/uptime) s: the start's marker $said" \
+			2> /dev/null > "${ZYSTART%/*}/shutdown.txt"
+	fi
 	# And the launcher's heartbeat, which launch.sh, stopped first above, no
 	# longer takes away: the shutdown's wait is not the launcher's (plastron's
 	# hwdog stops the chip's watchdog at its TERM, just after)
