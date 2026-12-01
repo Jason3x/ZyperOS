@@ -18,8 +18,8 @@
 
 /* Its marks, in the launcher's units, the lab's */
 #define DS_GAUGE_EDGE     3     /* the full-scale ring, the cross, the run line */
-#define DS_GAUGE_DASH     10    /* the ring's dashes and the gaps between them */
-#define DS_GAUGE_GAP      12
+#define DS_GAUGE_DASH     10    /* the ring's dashes */
+#define DS_GAUGE_GAP      12    /* ...and the gaps between them: the dash pattern's shape, not a place */
 #define DS_GAUGE_CROSS    28    /* the cross's arms, end to end */
 #define DS_GAUGE_OUTLINE  7     /* the outline's stroke */
 #define DS_GAUGE_MARK     7     /* a way's mark, its radius */

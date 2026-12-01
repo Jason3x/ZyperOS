@@ -9,6 +9,7 @@
 2 device/r36s_levels.h
 2 device/rk817_levels.h
 2 dl_screen.c
+2 ds/gauge.h
 1 ds/glyph.c
 4 emptyhome.h
 2 emptyhome_draw.c
@@ -43,6 +44,7 @@
 13 shelf_draw.c
 2 shots.c
 4 status.h
+2 stickcal_screen.c
 18 storage_page.c
 1 strength.h
 1 sys_menu.h
