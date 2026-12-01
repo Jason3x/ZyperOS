@@ -413,7 +413,9 @@ HAVE_LOCK=1
 echo "ZyperOS release $TAG (tools/release.sh)" > $LOCK/owner
 
 make -C "$PLASTRON" builder volume
-docker run --rm -v plastron-work:/work --user root plastron-builder rm -rf /work/release
+# This version's folder alone (plastron/scripts/release.sh): another version's
+# build beside this one keeps its files
+docker run --rm -v plastron-work:/work --user root plastron-builder rm -rf "/work/release/v$VERSION"
 # What comes out of the container: each device's image and sources, and its
 # packs with their lists unsigned
 GET=
@@ -456,7 +458,7 @@ fi
 rm -rf "$OUT"
 mkdir -p "$OUT"
 docker run --rm -v plastron-work:/work -v "$OUT":/out --user root plastron-builder \
-	sh -c "cd /work/release && cp $GET /out/ && chown -R $(id -u):$(id -g) /out"
+	sh -c "cd /work/release/v$VERSION && cp $GET /out/ && chown -R $(id -u):$(id -g) /out"
 rm -rf $LOCK
 HAVE_LOCK=0
 echo "release.sh: $LOCK released"
