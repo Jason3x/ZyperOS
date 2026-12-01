@@ -1806,7 +1806,7 @@ UPDATE_STATES = {
 EXTRA.update({name: ("demo", "PS1", ["--update"]) for name in UPDATE_STATES})
 # The installed version a state's shot stands on (the card's ZyperOS/VERSION),
 # 0.1.0 for every other shot
-UPDATE_VERSION = {"update-stable-waits": "1.1.1-rc.7"}
+UPDATE_VERSION = {"update-stable-waits": "1.1.1-rc.7", "menu-update-row-installed": "1.1.1-smartpro.dram.1"}
 SHOT_SETTINGS["update-test-channel"] = {"update_channel": "test"}
 # MENU > Update Channel on Test (the System tab, on its row) and About
 # ZyperOS's row that says it
@@ -1840,7 +1840,10 @@ UPDATE_ROW = {"menu-update-row": None,
               # a release candidate found on the Test channel: the longest version
               # the row says ("1.1.1-rc.10 disponibile")
               "menu-update-row-test": "state available\nversion 1.1.1-rc.10\ndownload 14200000\n"
-                                      "kind system\nchannel test\ntime {now}\n"}
+                                      "kind system\nchannel test\ntime {now}\n",
+              # up to date on a test card: the row says the installed version,
+              # a test card's the longest there is ("1.1.1-smartpro.dram.1")
+              "menu-update-row-installed": "state uptodate\nversion 1.1.1-smartpro.dram.1\ntime {now}\n"}
 for _name in UPDATE_ROW:
     EXTRA.setdefault(_name, ("demo", "PS1", ["--menu-tab", "4", "--menu", "System Update"]))
 # ...and these: MENU's System Update row needs it too (src/main.c, up_have)
