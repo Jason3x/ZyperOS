@@ -83,8 +83,9 @@ static void seed_and_cycle(void)
 	ck(!strcmp(s.opt[2].vals[codef_value_step(&s.opt[2], i, 1)], "sccexpanded") ||
 	   codef_value_step(&s.opt[2], i, 1) != i,
 	   "stepping moves to another value");
-	/* A value longer than CODEFS_VAL_MAX: truncated, and the next field
-	 * is still the next field (not the cut tail). */
+	/* A value longer than CODEFS_VAL_MAX: left out, not cut (a cut value
+	 * is one the core does not offer), and the next field is still the
+	 * next field (not the cut tail). */
 	{
 		char longv[CODEFS_VAL_MAX + 40], pipe[CODEFS_PIPE_MAX];
 		codef o;
@@ -95,9 +96,10 @@ static void seed_and_cycle(void)
 		snprintf(pipe, sizeof pipe, "%s|short", longv);
 		memset(&o, 0, sizeof o);
 		codef_set_values(&o, pipe);
-		ck(o.nvals == 2 && o.vals[0] && strlen(o.vals[0]) == CODEFS_VAL_MAX - 1 &&
-		   o.vals[1] && !strcmp(o.vals[1], "short"),
-		   "a long value is cut; the next stays intact");
+		ck(o.nvals == 1 && o.vals[0] && !strcmp(o.vals[0], "short"),
+		   "a long value is left out, not cut; the next stays intact");
+		codef_set_labels(&o, "Too Long|Short");
+		ck(!strcmp(codef_label(&o, 0), "Short"), "and the labels still go with their values");
 		codef_clear(&o);
 	}
 	codefs_clear(&s);
@@ -267,6 +269,84 @@ static void labels(void)
 	codefs_clear(&b);
 }
 
+/* A list longer than a line: Diatom's OPTION line says more=N and N
+ * OPTMORE lines carry on with whole values (diatom/src/options.c). Until
+ * 2026-12-01 the values stopped at 512 bytes, so Gambatte's Internal Palette
+ * ended in "Sp", half of "Special 3", and picking it was ERROR
+ * code=bad_option. */
+static void long_lists(void)
+{
+	char path[] = "/tmp/zyperos-coreopt-longXXXXXX";
+	static char line[1100], pipe[4096], lpipe[4096];
+	codefs a = {0}, b = {0};
+	codef o;
+	int fd, k, ok;
+
+	printf("long lists:\n");
+	memset(&o, 0, sizeof o);
+	ck(codef_parse_line("OPTION\tkey=gambatte_gb_internal_palette\tvalue=GB - DMG\tdefault=GB - DMG\t"
+	                    "values=GB - DMG|GB - Pocket\tdesc=Internal Palette\tmore=2", &o) &&
+	   o.nvals == 2 && o.more == 2, "an OPTION line says how many OPTMORE lines follow");
+	ck(codef_parse_more("OPTMORE\tkey=gambatte_gb_internal_palette\tvalues=Special 1|Special 2", &o) &&
+	   o.nvals == 4 && o.more == 1 && !strcmp(o.vals[3], "Special 2") && !strcmp(o.vals[0], "GB - DMG"),
+	   "an OPTMORE line adds its values after the others");
+	ck(!codef_parse_more("OPTMORE\tkey=gambatte_gb_colorization\tvalues=x", &o) && o.nvals == 4,
+	   "another option's OPTMORE line adds nothing");
+	ck(!codef_parse_more("OPTION\tkey=gambatte_gb_internal_palette\tvalues=x", &o) && o.nvals == 4,
+	   "nor does an OPTION line");
+	ck(codef_parse_more("OPTMORE\tkey=gambatte_gb_internal_palette\tvalues=Special 3|Special 4\t"
+	                    "labels=Three|", &o) &&
+	   o.nvals == 6 && o.more == 0 && !strcmp(codef_label(&o, 4), "Three") &&
+	   !strcmp(codef_label(&o, 5), "Special 4") && !strcmp(codef_label(&o, 1), "GB - Pocket"),
+	   "Special 3 and 4 whole, each with its own label");
+	ck(codef_value_index(&o, "Special 3") == 4 && codef_value_index(&o, "Sp") < 0,
+	   "and no cut value among them");
+	codef_clear(&o);
+
+	/* libretro's most, 127 here, each with a label: a cache line is read in
+	 * 1024 bytes, so the cache carries them on as Diatom does */
+	pipe[0] = lpipe[0] = '\0';
+	for (k = 0; k < CODEFS_VALUES_MAX - 1; k++) {
+		char v[64];
+
+		snprintf(v, sizeof v, "%sTWB64 %03d - Value", k ? "|" : "", k + 1);
+		strcat(pipe, v);
+		snprintf(v, sizeof v, "%sThe Words For %03d", k ? "|" : "", k + 1);
+		strcat(lpipe, v);
+	}
+	snprintf(a.opt[0].key, sizeof a.opt[0].key, "gambatte_gb_palette_twb64_1");
+	snprintf(a.opt[0].deflt, sizeof a.opt[0].deflt, "TWB64 001 - Value");
+	snprintf(a.opt[0].value, sizeof a.opt[0].value, "TWB64 001 - Value");
+	codef_set_values(&a.opt[0], pipe);
+	codef_set_labels(&a.opt[0], lpipe);
+	a.n = 1;
+	ck(a.opt[0].nvals == CODEFS_VALUES_MAX - 1, "127 values fit");
+	fd = mkstemp(path);
+	ck(fd >= 0, "a temp cache file");
+	if (fd < 0) return;
+	close(fd);
+	ok = codefs_save_file(&a, path) && codefs_load_file(&b, path) && b.n == 1 &&
+	     b.opt[0].nvals == a.opt[0].nvals;
+	for (k = 0; ok && k < a.opt[0].nvals; k++)
+		ok = !strcmp(b.opt[0].vals[k], a.opt[0].vals[k]) &&
+		     !strcmp(codef_label(&b.opt[0], k), codef_label(&a.opt[0], k));
+	ck(ok, "the cache keeps every value and label of a long list");
+	{
+		FILE *f = fopen(path, "r");
+		int lines = 0, longest = 0;
+
+		while (f && fgets(line, sizeof line, f)) {
+			lines++;
+			if ((int)strlen(line) > longest) longest = (int)strlen(line);
+		}
+		if (f) fclose(f);
+		ck(lines > 1 && longest < 1024, "on lines a cache read takes whole");
+	}
+	unlink(path);
+	codefs_clear(&a);
+	codefs_clear(&b);
+}
+
 int main(void)
 {
 	parse_and_key();
@@ -274,6 +354,7 @@ int main(void)
 	seed_and_cycle();
 	whitelist();
 	cache_roundtrip();
+	long_lists();
 	printf("%d checks, %d failed\n", checks, fails);
 	return fails ? 1 : 0;
 }
