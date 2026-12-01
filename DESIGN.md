@@ -1424,9 +1424,14 @@ question with three answers or more stays as it is (11.18, 11.36).
   states, cover and video go too. This cannot be undone."), however long:
   it is never moved to the heading. A heading too wide for the panel is
   broken onto two lines, never slid.
-- **The question wraps** to the panel's width (`menu_std_width`, at most
-  `menu_most_w`'s 864, the 4:3 room on the Smart Pro's wide canvas too),
-  balanced and centered in **menu** **text-dim**, lines 67 apart. When its
+- **The question wraps** to the answers' row: the panel's width
+  (`menu_std_width`, at most `menu_most_w`'s 864, the 4:3 room on the Smart
+  Pro's wide canvas too) and its pads, less confirm-inset (26) on each side,
+  so its lines stand as wide as the two slabs under them (my pick on
+  1.1.1-rc.8, 2026-12-01: wrapped to the content's width and balanced, Switch
+  to Test read as a narrow column over a full-width row). Filled, each line
+  as full as it goes and the last one shorter, not balanced, and centered in
+  **menu** **text-dim**, lines 67 apart. When its
   lines do not fit over the answers it is set in **meta** (lines 55 apart),
   never under it; only past that does it scroll itself in its room, as a
   card's body does, which no question in the launcher needs
