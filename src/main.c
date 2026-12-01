@@ -8992,6 +8992,9 @@ int main(int argc, char *argv[])
 		/* On the shelf: menu music may play, back from a game or for the
 		 * first time since the launcher started */
 		bgm_hold(BGM_HOLD_START | BGM_HOLD_GAME, false);
+		/* ...and a Bluetooth headset is the launcher's again, for it and
+		 * the interface sounds, once the game's has let it go (aout_apply) */
+		aout_on_shelf();
 		/* ...and Zyper says each new song while it is up here */
 		song_watch();
 		/* ...and "Getting hot", when the chip has passed the trip */

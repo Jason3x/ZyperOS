@@ -818,11 +818,28 @@ the volume keys and the mute switch set them too.
 
 They play on the speaker, the headphone jack and a USB-C DAC, through the
 same shared output MP4 and Diatom use, in every screen the launcher draws,
-the in-game menu over a paused game included. With a Bluetooth headset as
-the output they are off: its A2DP stream is held by one player at a time,
-and its fifth of a second of delay would put every tick after the press it
-answers. *(This document's call.)* They follow Audio Channels: mono on one
-side plays them on that side only.
+the in-game menu over a paused game included. **On a Bluetooth headset they
+play too, and the menu music with them**, on the launcher's own screens. A
+headset's A2DP stream is one program's at a time (bluealsa 3.1), so it is
+handed between them (`aout_headset_holder`, src/audioout.h): MP4 while it
+is heard, a game from its launch until the shelf, its in-game menu
+included, and the launcher on its own screens, which opens it once and
+mixes the two into it (src/pcm_share.h). Whoever has it lets go before the
+next one opens it. Before a game or MP4, the launcher lets the press that
+starts it finish (60 ms; A's accept is 55), fades to silence over 10 ms,
+writes a buffer of that silence so the fade is heard whole, and closes, all
+before Diatom or MP4 is told. Back on the shelf, Diatom's answer that it
+closed the headset, and MP4's, come before the launcher opens it. So over a
+game, its menu included, and while MP4 plays, they are not heard on a
+headset, and on one every tick comes after the headset's own delay. The
+volume keys set them there as the rest, through the headset's own volume,
+and the Brick's mute switch cuts them there too, the launcher's mix ramping
+to silence and back over 10 ms. *(Tarik, 2026-11-30: "let's have sounds on
+bluetooth. delay is negligible", after a tester heard games but no menu
+music and no menu sounds on a headset, on a Smart Pro and a Brick. Until
+then they were off on a headset, this document's call, for its delay and
+its one player at a time.)* They follow Audio Channels: mono on one side
+plays them on that side only.
 
 There are three **voices** of the same seven sounds, each sound a WAV that
 `tools/gensounds.py` synthesizes from the tones below (`make sounds`): Wood,
@@ -7949,7 +7966,8 @@ with no folder) is neither felt nor heard.
   a handheld with a motor ZyperOS runs: the Pixel 2 and the Brick.
 - **The shutter**: the **shutter** sound (9), at its own level, under the
   volume and the mute switch as every sound is; none under UI Sounds Off. In
-  a game with a Bluetooth headset as its output none, as every UI sound (9);
+  a game with a Bluetooth headset as its output none: the headset is the
+  game's there, and no UI sound is heard on it over a game (9);
   your PICO-8 never plays on one, so over it the shutter is heard where
   PICO-8 is. Both follow Audio Channels as every UI sound does. It is a
   player of its own on the mix the game plays into (the system's `default`, a
