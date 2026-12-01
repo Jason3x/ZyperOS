@@ -85,7 +85,8 @@ run() {
 	LOG=$D/card/.userdata/$dev/logs/zyperos.log
 }
 
-for dev in pixel2 brick smartpro; do
+# every handheld in config/handhelds, each with its sd/<id>/device.sh
+for dev in $(python3 tools/handhelds.py list); do
 	prepare || continue
 	U=$D/card/.userdata/$dev
 	printf "WIFI='1\nBLU\001\377'\"\`)(" > "$U/boot.env"

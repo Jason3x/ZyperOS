@@ -256,16 +256,17 @@ static void desktop(void)
  * profile in force */
 static void answers(void)
 {
-	static const char *const ids[] = { "pixel2", "brick", "smartpro", "r36s", "desktop" };
 	char what[96];
-	size_t i;
+	const device_profile *at;
+	int i;
 
-	for (i = 0; i < sizeof ids / sizeof ids[0]; i++) {
+	/* every linked one: each handheld in config/handhelds, and the host */
+	for (i = 0; (at = plat_profile_at(i)); i++) {
 		const device_profile *p;
 
-		ck(plat_profile_select(ids[i]), "a profile to answer from");
+		ck(plat_profile_select(at->id), "a profile to answer from");
 		p = plat_profile();
-		snprintf(what, sizeof what, "%s: the platform answers from its profile", ids[i]);
+		snprintf(what, sizeof what, "%s: the platform answers from its profile", at->id);
 		ck(plat_has_bluetooth() == p->bluetooth && plat_gpu_shaders() == p->gpu_shaders &&
 		   plat_gpu_frames() == p->gpu_frames &&
 		   plat_speaker_mono() == p->speaker_mono && plat_player2() == p->player2 &&
@@ -668,10 +669,15 @@ static void choosing(void)
 	ck(!plat_system_has("teleporter") && !plat_system_has(NULL),
 	   "a part the system cannot have is never had");
 	{
-		char ids[64];
+		/* config/handhelds' ids in its order (src/device/handhelds.h), then
+		 * the host's */
+#define ZY_ID(id) #id ", "
+		static const char want[] = ZY_HANDHELDS(ZY_ID) "desktop";
+#undef ZY_ID
+		char ids[sizeof want + 16];
 
 		plat_profile_ids(ids, sizeof ids);
-		ck(!strcmp(ids, "pixel2, brick, smartpro, r36s, desktop"), "the linked ids, for --device's error");
+		ck(!strcmp(ids, want), "the linked ids, for --device's error");
 		plat_profile_ids(ids, 9);
 		ck(!strcmp(ids, "pixel2, "), "and cut to the room there is");
 	}
@@ -709,11 +715,17 @@ static void canvas(void)
 
 int main(void)
 {
-	whole(&device_profile_pixel2);
-	whole(&device_profile_brick);
-	whole(&device_profile_smartpro);
-	whole(&device_profile_r36s);
-	whole(&device_profile_desktop);
+	{
+		/* every linked profile whole: each handheld in config/handhelds,
+		 * and the host's */
+		const device_profile *at;
+		int i, n = 0;
+
+		for (i = 0; (at = plat_profile_at(i)); i++, n++) whole(at);
+#define ZY_COUNT(id) + 1
+		ck(n == 0 ZY_HANDHELDS(ZY_COUNT) + 1, "every handheld in config/handhelds is linked, and the host");
+#undef ZY_COUNT
+	}
 	pixel2();
 	brick();
 	smartpro();

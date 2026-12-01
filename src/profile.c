@@ -17,9 +17,12 @@
 #error "ZYPEROS_PROFILE names the build's device profile (mk/cross.mk, mk/native.mk)"
 #endif
 
+/* The host build links every handheld's, in config/handhelds' order
+ * (src/device/handhelds.h), then the host's own */
+#define ZY_LINKED(id) &device_profile_##id,
 static const device_profile *const linked[] = {
 #ifdef ZYPEROS_PROFILES_ALL
-	&device_profile_pixel2, &device_profile_brick, &device_profile_smartpro, &device_profile_r36s, &device_profile_desktop,
+	ZY_HANDHELDS(ZY_LINKED) &device_profile_desktop,
 #else
 	&ZYPEROS_PROFILE,
 #endif
