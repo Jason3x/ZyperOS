@@ -5368,13 +5368,21 @@ library's rows, so the card still works in the other system.
 - **Names and details.** After a start's first frame, with the check of the
   saved library, each folder's `gamelist.xml` is written into the card's
   library for its games with no row there yet: `<name>` as the title (not
-  when it is only the file's name, which ZyperOS tidies better),
+  when it is only the file's name letter for letter, which ZyperOS tidies
+  better; in other capitals it is a name, an arcade set's "Airwolf" of
+  `airwolf.zip`),
   `<desc>`, `<releasedate>`'s year, `<genre>`, `<players>`, `<developer>`,
   `<publisher>` and `<rating>` out of 20; `<favorite>` makes it a favorite.
   The shelf takes the names at once, in place. A game with a row - a scrape,
   a rename, an earlier import - keeps it, and a scrape later writes over
-  what came from ES. Until the import has run, the details page reads the
-  game's entry itself.
+  what came from ES. One exception: imports before 2026-11-30 took a name
+  in other capitals than the file for no name and left the row without a
+  title, so such a `<name>` goes into a row with no title that no Rename
+  emptied. The library marks a row Rename moves (`games.renamed`, 1; 0 for
+  rows written since). A row from before the mark (NULL) could be either,
+  so it takes the name only where Rename never moves the file: an arcade
+  set, a BIOS set, a port. Until the import has run, the details page reads
+  the game's entry itself.
 
 Host shots: an ES card is a fixture of `Roms/nds` with `gamelist.xml`,
 `images/` and `videos/`; `--screen games` and `--info` draw from it.
@@ -8326,7 +8334,10 @@ default so a later device default can still apply.
 **The page.** Heading **Core Settings**, one option a row (its description
 at the left, the current value at the right). Left and Right step the value;
 A opens the list when there are more than two, as every option row does
-(11.3). B closes. Each option's allowed values live as one heap string
+(11.3). B closes. X is Quit, as from any row of the in-game menu the page
+opened from (11.28's **X is Quit**): the page closes and the game ends as
+Quit ends it. *(1.1.1-rc.7, a tester on the Brick: X inside Core Settings
+did nothing.)* Each option's allowed values live as one heap string
 (`codef.blob`), not a fixed `vals[64][128]` table, so opening the page no
 longer stacks nearly a megabyte. Host shots: `--coreopts-page ROW`
 (tools/i18n-shots.py: `coreopts-page`, `coreopts-page-empty`).
@@ -9189,12 +9200,20 @@ the game's first frame replaces it.
 
 **Who draws it.** Diatom presents through its port and the launcher through
 GL, and the two never present at the same time: after RUN the display is
-Diatom's. So at the hold Diatom asks for the picture (`LOADING path= w= h=
-seq= stage=`), the launcher draws it off the panel at the panel's size and
-writes it (`diatom/src/loadpic.h`'s file: the picture, what the panel showed,
-the bar's line and color, a sprite's frames, a line for each stage), and
-Diatom shows it from a thread of its own while its frame loop is in the
-load, at 30 frames a second: the picture coming in, then its moving parts.
+Diatom's. So as the load starts Diatom asks for the picture (`LOADING path=
+w= h= seq= stage=`), and the launcher draws it off the panel at the panel's
+size and writes it while the hold runs (`diatom/src/loadpic.h`'s file: the
+picture, what the panel showed, the bar's line and color, a sprite's frames,
+a line for each stage). It takes the launcher 170 to 340 ms on a Pixel 2:
+asked at the hold, as in rc.7, the picture came 0.7 to 0.85 s after the
+start. A load that ends first stops the drawing at its RUNNING, or at the
+ERROR of one that failed (`plat_resident_load_over`, asked between the
+drawing's steps and before the file is written): nothing is written for it,
+and nothing shown. One that
+ends before Diatom's thread has woken is not asked for at all. Past the
+hold Diatom shows the file from a thread of its own while its frame loop is
+in the load, at 30 frames a second: the picture coming in, then its moving
+parts.
 The launcher has its last frame in a texture on the Pixel 2 and the host
 (`plat_shown`); on the Brick, which draws straight into its framebuffer,
 Diatom reads the panel back instead (`diatom_port_shown`). Each port draws
@@ -9236,15 +9255,18 @@ top at 470, in Salt & Pepper's **text** as everything over a paused game:
 "Resuming.", "Loading the save state." or "Starting again.".
 
 **Cost.** Measured on the host (an M-series Mac, Diatom's desktop port, its
-stub core): RUN to RUNNING for a load inside the hold, 20 runs each, the
-median 0.61 ms with the picture named and 0.74 ms without (no cost: the
-thread sleeps through the hold and is not waited for at the end); the
-picture drawn and written by the launcher 12 to 19 ms after it was asked
-for, so it comes 34 to 42 ms after the hold; Diatom's thread 0.10 to 0.16
-ms of CPU a frame at 640 x 480 and 0.24 to 0.26 ms at 1024 x 768. On a
-handheld these are to be measured. A start whose load ends as it asks is
-not drawn (the launcher sees RUNNING behind LOADING); one that ends while
-the launcher draws shows nothing (Diatom stops at its end).
+stub core). Diatom alone: RUN to RUNNING for a load inside the hold, 20 runs
+each, a median of 0.90 ms with the picture named (and a stand-in launcher
+writing it) and 0.83 ms without. The launcher and Diatom in desk mode, A to
+the game's first frame, 30 runs each against the build that asked at the
+hold: a 100 ms load 107.0 ms (min 103.1, max 140.3) against 108.4 ms (104.0,
+112.8), its picture drawn and written in 5 to 15 ms and not shown; a load of
+no time 4.0 ms (2.3, 14.7) against 5.0 ms (2.3, 7.6), the launcher stopping
+at its RUNNING with nothing drawn in 29 of 30. A slow load's picture is
+shown at the hold (504 and 505 ms in). Diatom's thread 0.10 to 0.16 ms of
+CPU a frame at 640 x 480 and 0.24 to 0.29 ms at 1024 x 768. On the Pixel 2
+(rc.7) the launcher took 170 to 340 ms to draw it and Diatom's thread about
+6 ms of CPU a frame.
 
 Host shots: `loadstate-start-unpack`, `loadstate-start-load` and
 `loadstate-start-restore` (`--loadstate start --loadstate-stage STAGE`, the
@@ -9252,7 +9274,10 @@ bar at `--loadstate-fill` or sweeping at `--shot-at`), and
 `loadstate-resume-continue`, `-load` and `-reset` (`--loadstate KIND`),
 each failing where a line is short of its contrast. Diatom's
 `check-loadpic` holds the file and its frames, and `check-loading` the
-request, the frames, a resume's, and that a fast start is no slower;
-`check-loadstate` the launcher and Diatom together in desk mode, as the
-Pixel 2 and the Brick: a 2 s start, a 1.5 s Reset, and a fast start that
-asks for nothing.
+request, the frames, a resume's, and that a fast start does no picture
+work past its request (counted from Diatom's log, not timed);
+`check-resident` that an ERROR after a LOADING stops the drawing as a
+RUNNING does; `check-loadstate` the launcher and Diatom together in desk
+mode, as the Pixel 2 and the Brick: a 2 s start, a 1.5 s Reset, and a fast
+start whose drawing stops at its RUNNING or never begins, nothing
+written or shown.
