@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "coreopts.h"
 #include "db.h"
 #include "i18n.h"
 #include "ingame_screen.h"
@@ -82,11 +83,13 @@ static void keep(coreopts_ui *ui, int i)
 	if (i < 0 || i >= ui->defs.n) return;
 	o = &ui->defs.opt[i];
 	codef_db_key(ui->tag, o->key, key, sizeof key);
-	/* Same default load_current uses: the option's default, else the
-	 * first value. At the default, drop the library key so a later
-	 * device default can still apply. */
+	/* The core's default (its OPTION line's, else its first value) counts
+	 * only where ZyperOS gives none: a pick of the value the game gets with
+	 * no row drops the key, so a later device default can still apply;
+	 * any other pick is kept, the core's own default too, or ZyperOS's
+	 * (DMG Green for mGBA's Game Boy) would come back at the next start */
 	deflt = o->deflt[0] ? o->deflt : (o->nvals > 0 ? o->vals[0] : "");
-	if (!strcmp(ui->cur[i], deflt))
+	if (coreopt_at_default(plat_coreopt_default(ui->tag, o->key), deflt, ui->cur[i]))
 		db_del(db_lib(), key);
 	else
 		db_set_str(db_lib(), key, ui->cur[i]);

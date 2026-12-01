@@ -441,6 +441,11 @@ const char *plat_resident_last_preview(void);   /* shared: resident.c */
  * retro_load_game and setting one afterwards does nothing until next launch. */
 int         plat_coreopt_count(const char *tag);   /* shared: platform.c */
 const char *plat_coreopt(const char *tag, int i);   /* shared: platform.c */
+/* The value `tag`'s games get for `option` with no row of the player's:
+ * this handheld's default, every device's, or the Nintendo DS's language
+ * (the shelf's Game Language), whichever plat_coreopt would send; NULL when
+ * ZyperOS gives none and the core's own default stands. */
+const char *plat_coreopt_default(const char *tag, const char *option);   /* shared: platform.c */
 /* After the Core Settings page (or --set) writes a coreopt. row: drop the
  * in-memory merge so the next plat_coreopt_* rebuilds from the library. */
 void        plat_coreopts_invalidate(void);   /* shared: platform.c */
