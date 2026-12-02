@@ -262,10 +262,22 @@ third-party-smartpro:
 	docker run --rm -v $(VOLUME):/work -v $(CURDIR):/src:ro $(IMAGE) python3 /src/scripts/third-party.py \
 		/work/release-output-smartpro/legal-info/manifest.csv smartpro > buildroot/board/smartpro/third-party-packages.md
 
+# The R36S's, from its release build (make release-r36s), on its own
+third-party-r36s:
+	docker run --rm -v $(VOLUME):/work -v $(CURDIR):/src:ro $(IMAGE) python3 /src/scripts/third-party.py \
+		/work/release-output-r36s/legal-info/manifest.csv r36s > buildroot/board/r36s/third-party-packages.md
+
 release-pixel2: cores
 	@mkdir -p out
 	$(DOCKER_RUN) sh /src/scripts/release.sh $(VERSION) pixel2 > out/release-pixel2.log 2>&1 || \
 		{ tail -30 out/release-pixel2.log; exit 1; }
+
+# The R36S's, on the Pixel 2's system (board/r36s): its kernel is built in
+# Buildroot, as the Pixel 2's
+release-r36s: cores
+	@mkdir -p out
+	$(DOCKER_RUN) sh /src/scripts/release.sh $(VERSION) r36s > out/release-r36s.log 2>&1 || \
+		{ tail -30 out/release-r36s.log; exit 1; }
 
 # The Brick's closed files there first, as release has them (its kernel from
 # make brick-kernel: board/brick/post-image.sh stops without it)
