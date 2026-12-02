@@ -294,6 +294,12 @@ static bool rest_step(stickcal_run *r, const int left[2], const int right[2], ui
 	return now - r->rest_t0 >= STICKCAL_REST_MS;
 }
 
+/* The outline's bin b reached as far as rr, if that is further */
+static void outline_mark(stickcal_rec *rec, int b, float rr)
+{
+	if (rr > rec->bins[b]) rec->bins[b] = rr < STICKCAL_OUTLINE_CAP ? rr : STICKCAL_OUTLINE_CAP;
+}
+
 /* One read of the measured stick into its record; true when a way began to
  * count */
 static bool rec_step(stickcal_run *r, const int raw[2])
@@ -315,7 +321,30 @@ static bool rec_step(stickcal_run *r, const int raw[2])
 		const float t = fmodf(a + 2 * PI_F, 2 * PI_F) / (2 * PI_F);
 		const int b = (int)(t * STICKCAL_BINS) % STICKCAL_BINS;
 
-		if (rr > rec->bins[b]) rec->bins[b] = rr < STICKCAL_OUTLINE_CAP ? rr : STICKCAL_OUTLINE_CAP;
+		outline_mark(rec, b, rr);
+		/* A spin passes several bins between two reads (a turn in half a
+		 * second is some 30 reads for 64 bins): those between the last
+		 * read and this one, the shorter way round, take the reach
+		 * between theirs, so the outline is one line where the stick went,
+		 * not dashes. A jump of more than a quarter turn (a let go, a flick
+		 * through the middle) fills none */
+		if (rec->last_on && rec->last_bin != b) {
+			int d = (b - rec->last_bin + STICKCAL_BINS) % STICKCAL_BINS, s = 1, i;
+
+			if (d > STICKCAL_BINS / 2) {
+				d = STICKCAL_BINS - d;
+				s = -1;
+			}
+			if (d <= STICKCAL_BINS / 4)
+				for (i = 1; i < d; i++)
+					outline_mark(rec, (rec->last_bin + s * i + STICKCAL_BINS) % STICKCAL_BINS,
+					             rec->last_rr + (rr - rec->last_rr) * (float)i / (float)d);
+		}
+		rec->last_bin = b;
+		rec->last_rr = rr;
+		rec->last_on = true;
+	} else {
+		rec->last_on = false;
 	}
 	for (w = 0; w < STICKCAL_WAYS; w++) {
 		stickcal_way *q = &rec->way[w];
