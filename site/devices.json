@@ -190,7 +190,6 @@
       "missing": {
         "ports": null,
         "player2": null,
-        "link-cable": null,
         "rumble": null,
         "shaders-old": "not tried on one yet",
         "usb-tethering": "not working on its test cards yet",
@@ -208,6 +207,7 @@
         "systems-ports": "No PortMaster ports on the R36S yet.",
         "p2-adapter": "Not on the R36S yet.",
         "hotspot": "The R36S has no Wi-Fi of its own: a USB Wi-Fi adapter goes in its OTG port.",
+        "link-cable": "an R36S with a Pixel 2 over one USB-C cable.",
         "headphones": "The R36S takes wired headphones, but it cannot tell when they are in, so no headphone mark shows and the volume stays on the speaker's steps.",
         "bluetooth": "The R36S has no Bluetooth.",
         "wifi-faq": "Yes: the R36S has no Wi-Fi built in, and takes a USB Wi-Fi adapter in its OTG port. On my V21 board's last test card, the port saw no adapter yet.",
