@@ -65,7 +65,6 @@
 #include <sys/ioctl.h>
 #include <sys/inotify.h>
 #include <sys/mman.h>
-#include <sys/mount.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -316,7 +315,7 @@ static void read_request(void)
  * whenever one changes (looked at on each USB or power event, and every
  * FACTS_MS): every power supply's online and uevent (its moving values left
  * out, rule.c), the role switch, each extcon's cables, the USB controller's
- * own registers where debugfs has them, each gadget controller's state (a
+ * own registers (FACTS_DWC2, dwc2_line), each gadget controller's state (a
  * computer's session: "configured"), and the USB devices on the bus. What a
  * rule for that port can be built from: whether a computer's power reaches
  * anything the system can read (Tarik's R36S, 2026-11-28). Nothing written
@@ -340,20 +339,100 @@ static void read_flat(const char *path, char *out, size_t n)
 	for (char *c = out; *c; c++) if (*c == '\n') *c = ' ';
 }
 
-/* A regdump file in words (rule.c), "-" unreadable. The whole dump: every
- * endpoint's and host channel's registers come before HPRT0 */
-static void regdump_line(const char *path, char *out, size_t n)
+/* One page of registers at the base a board's DEFAULTS key names, mapped
+ * through /dev/mem read-only; NULL when the key is not there, or with why
+ * said (base_out, when given, the base) */
+static const volatile unsigned *map_named_page(const char *key, unsigned long *base_out,
+                                               char *why, size_t n)
 {
-	static char dump[32768];
-	int fd = open(path, O_RDONLY | O_CLOEXEC);
-	ssize_t got = 0, k;
+	char v[32];
+	unsigned long base;
+	long page = sysconf(_SC_PAGESIZE);
+	void *m;
+	int fd;
 
-	if (fd < 0) { snprintf(out, n, "-"); return; }
-	while (got < (ssize_t)sizeof dump - 1 && (k = read(fd, dump + got, sizeof dump - 1 - got)) > 0)
-		got += k;
+	if (!ur_default(defaults, key, v, sizeof v) || page <= 0)
+		return NULL;
+	base = strtoul(v, NULL, 0);
+	if (base_out) *base_out = base;
+	if (!base || (base & ((unsigned long)page - 1))) {
+		snprintf(why, n, "unread (%.32s is not a page's start)", v);
+		return NULL;
+	}
+	if ((fd = open("/dev/mem", O_RDONLY | O_SYNC | O_CLOEXEC)) < 0) {
+		snprintf(why, n, "unread (/dev/mem: %s)", strerror(errno));
+		return NULL;
+	}
+	m = mmap(NULL, (size_t)page, PROT_READ, MAP_SHARED, fd, (off_t)base);
 	close(fd);
-	dump[got] = '\0';
-	ur_dwc2_line(dump, out, n);
+	if (m == MAP_FAILED) {
+		snprintf(why, n, "unread (its mapping: %s)", strerror(errno));
+		return NULL;
+	}
+	return m;
+}
+
+/* The DWC2 controller's registers in words (rule.c, ur_dwc2_line), read
+ * through /dev/mem at its DEFAULTS' FACTS_DWC2 base, read-only, and only the
+ * ones of the mode it is in: GOTGCTL, GUSBCFG and GINTSTS, which both modes
+ * have, then HPRT0 in host mode, or DCTL and DSTS in device mode. A register
+ * of the other mode raises the controller's Mode Mismatch interrupt, which
+ * its driver logs as a warning: its debugfs regdump, read here each second
+ * until 1.1.1, reads every register of both, and put 289 of them into the
+ * kernel's log in 7 ms each second on the R36S, more than its 16 KB holds,
+ * so the log of a plug was gone a second later (2026-12-02). Read only while
+ * the dwc2 driver holds the controller, so its clocks are on. 0 when the
+ * board names no FACTS_DWC2 (out untouched), else 1 and out said. */
+static const volatile unsigned *dwc2_regs;
+static unsigned long dwc2_base;
+static int dwc2_tried;
+static char dwc2_why[96];
+
+static int dwc2_bound(unsigned long base)
+{
+	char at[24];
+	DIR *d = opendir("/sys/bus/platform/drivers/dwc2");
+	struct dirent *e;
+	int found = 0;
+
+	if (!d) return 0;
+	snprintf(at, sizeof at, "%lx.", base);    /* its device: "ff300000.usb" */
+	while (!found && (e = readdir(d)))
+		found = !strncmp(e->d_name, at, strlen(at));
+	closedir(d);
+	return found;
+}
+
+static int dwc2_line(char *out, size_t n)
+{
+	char regs[160];
+	unsigned gintsts;
+	int k;
+
+	if (!dwc2_tried) {
+		dwc2_tried = 1;
+		dwc2_regs = map_named_page("FACTS_DWC2", &dwc2_base, dwc2_why, sizeof dwc2_why);
+	}
+	if (!dwc2_regs && !dwc2_why[0])
+		return 0;
+	if (!dwc2_regs) {
+		snprintf(out, n, "%s", dwc2_why);
+		return 1;
+	}
+	if (!dwc2_bound(dwc2_base)) {
+		snprintf(out, n, "unread (no dwc2 driver holds it)");
+		return 1;
+	}
+	gintsts = dwc2_regs[0x014 / 4];         /* bit 0: 1 in host mode */
+	k = snprintf(regs, sizeof regs, "GOTGCTL = 0x%08x\nGUSBCFG = 0x%08x\nGINTSTS = 0x%08x\n",
+	             dwc2_regs[0x000 / 4], dwc2_regs[0x00c / 4], gintsts);
+	if (gintsts & 1)
+		snprintf(regs + k, sizeof regs - (size_t)k, "HPRT0 = 0x%08x\n", dwc2_regs[0x440 / 4]);
+	else
+		snprintf(regs + k, sizeof regs - (size_t)k, "DCTL = 0x%08x\nDSTS = 0x%08x\n",
+		         dwc2_regs[0x804 / 4], dwc2_regs[0x808 / 4]);
+	ur_dwc2_line(regs, out, n);
+	return 1;
 }
 
 /* Once a start, with one role for good, the first time the port is a device
@@ -365,8 +444,8 @@ static void regdump_line(const char *path, char *out, size_t n)
  * computer's port (its pull-downs) or nothing shows both low. */
 static int line_probe(void)
 {
-	DIR *d, *g;
-	struct dirent *e, *u;
+	DIR *d;
+	struct dirent *e;
 	char path[320], words[700], line[800];
 	int ran = 0;
 
@@ -385,16 +464,7 @@ static int line_probe(void)
 		}
 		usleep(100000);
 		words[0] = '\0';
-		if ((g = opendir("/sys/kernel/debug/usb"))) {
-			while ((u = readdir(g)))
-				if (u->d_name[0] != '.' && strstr(u->d_name, e->d_name)) {
-					char rp[320];
-
-					snprintf(rp, sizeof rp, "/sys/kernel/debug/usb/%s/regdump", u->d_name);
-					regdump_line(rp, words, sizeof words);
-				}
-			closedir(g);
-		}
+		dwc2_line(words, sizeof words);        /* device mode: DCTL, DSTS */
 		if (write(fd, "connect", 7) != 7) { /* said by the facts that follow */ }
 		close(fd);
 		/* the device side's part alone: the host port's lines follow it */
@@ -421,6 +491,8 @@ static int line_probe(void)
  *   and users (/sys/class/regulator): the R36S's vcc_host, the OTG port's
  *   5 V as the controller's vbus-supply, usb_midu, the RK817's boost, and
  *   otg_switch, the RK817's switch out of its charger input (the DC side);
+ * - FACTS_DWC2, the DWC2 controller's register base: the registers of the
+ *   mode it is in (dwc2_line), through /dev/mem, read-only;
  * - FACTS_PX30_USB2PHY, the RK3326's USB2 PHY's GRF base: its OTG port's
  *   status and control registers (rule.c, ur_usb2phy_line), read through
  *   /dev/mem, read-only. The R36S's device tree leaves that port disabled,
@@ -437,31 +509,9 @@ static char phy_grf_why[96];             /* why it is not, for the facts */
 
 static void phy_grf_map(void)
 {
-	char v[32];
-	unsigned long base;
-	long page = sysconf(_SC_PAGESIZE);
-	void *m;
-	int fd;
-
 	if (phy_grf_tried) return;
 	phy_grf_tried = 1;
-	if (!ur_default(defaults, "FACTS_PX30_USB2PHY", v, sizeof v) || page <= 0)
-		return;
-	base = strtoul(v, NULL, 0);
-	if (!base || (base & ((unsigned long)page - 1))) {
-		snprintf(phy_grf_why, sizeof phy_grf_why, "unread (%.32s is not a page's start)", v);
-		return;
-	}
-	if ((fd = open("/dev/mem", O_RDONLY | O_SYNC | O_CLOEXEC)) < 0) {
-		snprintf(phy_grf_why, sizeof phy_grf_why, "unread (/dev/mem: %s)", strerror(errno));
-		return;
-	}
-	m = mmap(NULL, (size_t)page, PROT_READ, MAP_SHARED, fd, (off_t)base);
-	if (m == MAP_FAILED)
-		snprintf(phy_grf_why, sizeof phy_grf_why, "unread (its mapping: %s)", strerror(errno));
-	else
-		phy_grf = m;
-	close(fd);
+	phy_grf = map_named_page("FACTS_PX30_USB2PHY", NULL, phy_grf_why, sizeof phy_grf_why);
 }
 
 /* The named regulator's facts in words, "-" when it is not found */
@@ -579,22 +629,12 @@ static void log_facts(void)
 		}
 		closedir(d);
 	}
-	/* The DWC2's own registers (its debugfs regdump, where debugfs is
-	 * mounted), in words (rule.c, ur_dwc2_line): the mode, the sessions and
-	 * the ID it sees, the pull-up, the device side's state and lines, the
-	 * host port's power and connection */
-	if ((d = opendir("/sys/kernel/debug/usb"))) {
-		while ((e = readdir(d))) {
-			char what[300];
-
-			if (e->d_name[0] == '.' || !strstr(e->d_name, ".usb")) continue;
-			snprintf(path, sizeof path, "/sys/kernel/debug/usb/%s/regdump", e->d_name);
-			snprintf(what, sizeof what, "controller %.40s", e->d_name);
-			regdump_line(path, v, sizeof v);
-			ADD(what, v);
-		}
-		closedir(d);
-	}
+	/* The DWC2's own registers of the mode it is in, in words (dwc2_line):
+	 * the mode, the sessions and the ID it sees, a forced role, then the
+	 * pull-up and the device side's state and lines, or the host port's
+	 * power, connection and lines */
+	if (dwc2_line(v, sizeof v))
+		ADD("controller", v);
 	{
 		char names[256], *tok, *save = NULL;
 
@@ -875,10 +915,6 @@ int main(void)
 		close(watch);
 		watch = -1;
 	}
-	/* The controller's registers for the facts (log_facts): debugfs, which
-	 * only setuplog mounts, and only on a first start */
-	if (fixed_role && access("/sys/kernel/debug/usb", F_OK) != 0 &&
-	    mount("debugfs", "/sys/kernel/debug", "debugfs", 0, NULL) < 0) { /* the facts go without */ }
 	unsigned again = follow_pin();
 	/* A DAC already in, if init restarted us. Card 0 is the RK817. */
 	for (int card = 1; card < 8; card++)
