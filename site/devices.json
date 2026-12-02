@@ -185,7 +185,7 @@
         { "value": "45", "label": "Systems on its shelves", "note": true },
         { "value": "2", "label": "Sticks in your games, L3 and R3 too" }
       ],
-      "fact_note": "*On its test cards. Nobody has played the Dreamcast, Nintendo 64, PSP or Saturn on one yet.",
+      "fact_note": "*On its 1.1.1 release candidates. I play the Nintendo 64 and the PSP on my own; nobody has played the Saturn on one yet.",
       "hidden_systems": [],
       "missing": {
         "ports": null,
@@ -196,12 +196,11 @@
         "usb-tethering": "not working on its test cards yet",
         "usb-ask": "no USB question; SSH while File Transfer is open",
         "hotspot": "no Wi-Fi adapter seen on its test cards yet",
-        "charge-limit": "not tried on one yet",
-        "charging-off": "not tried on one yet",
-        "side-lights": "it has none"
+        "charge-limit": "it charges from its DC port, which no software can limit",
+        "charging-off": "a charger going in does not turn it on"
       },
       "lines": {
-        "release-note": "Free and open source. On the R36S, in testing: no release yet.",
+        "release-note": "Free and open source. On the R36S, in testing: it comes with 1.1.1.",
         "summary-systems": "45 systems and the Nintendo DS. Ports come later.",
         "summary-gameplay": "Save slots, hotkeys and shaders.",
         "summary-care": "Battery care and sensible power use.",
@@ -221,7 +220,7 @@
           "id": "r36s-faq",
           "q": "Does it run on the R36S?",
           "a": [
-            "Not in a release yet. The R36S (RK3326) runs ZyperOS from test images on its first card slot. Its boards and screens differ, so ZyperOS Installer asks which board you have: the V12, V21, V22, V30 and their kin. Clone boards are not supported. It runs on a tester's V12 board, and I test it on my own V21. Ports, NES Player 2, the Link Cable, Bluetooth, rumble and the headphone jack are not there yet, and USB Wi-Fi adapters do not work on it yet.",
+            "Not in a release yet: it comes with 1.1.1, and its release candidates have it from rc.9 on. The R36S (RK3326) runs ZyperOS from its first card slot. Its boards and screens differ, so ZyperOS Installer asks which board you have: the V12, V21, V22, V30 and their kin. Clone boards are not supported. It runs on a tester's V12 board, and I test it on my own V21. Headphones play, charging from the DC port shows, and its red and green light are in MENU > Side Lights. Ports, NES Player 2 and the Link Cable are not there yet, USB Wi-Fi adapters do not work on it yet, and it has no Bluetooth or rumble.",
             "Players on the ZyperOS Discord test it with me, and their logs show me what to fix."
           ],
           "link": "See the page for the R36S"
