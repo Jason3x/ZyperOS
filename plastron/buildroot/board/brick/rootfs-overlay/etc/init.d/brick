@@ -35,6 +35,62 @@ closed_check() {
 	[ "$found" = 1 ] || { echo "(no list of them)"; return 1; }
 }
 
+# Why the check failed, as this start saw it, for the card's
+# zyperos-no-start.txt (ZyperOS's init copies /tmp/zyperos-no-start.txt to
+# the games partition, which a computer shows, once it is mounted; /tmp is
+# gone at the next start). The files of a card that failed were whole on a
+# computer (T-78, 2026-12-02), so what the boot saw is the question: every
+# listed file with its listed size and the card's, the boot partition's
+# mount (its status and message, given as $2 and $3, and /proc/mounts), the
+# folders as they are, the system and its slot, the card's partitions, and
+# the kernel's lines on the card and FAT
+closed_report() {
+	echo "ZyperOS could not start: the closed files check failed at $1."
+	sed -n 's/^version /System version: /p' /etc/zyperos/system 2> /dev/null
+	echo "Kernel: $(uname -r), up $(cut -d' ' -f1 /proc/uptime 2> /dev/null) s, $(date '+%Y-%m-%d %H:%M:%S')"
+	echo "Command line: $(cat /proc/cmdline 2> /dev/null)"
+	echo
+	echo "--- the boot partition's mount ---"
+	echo "status ${2:-?}${3:+: $3}"
+	grep ' /boot ' /proc/mounts 2> /dev/null || echo "(/boot is not in /proc/mounts)"
+	echo
+	echo "--- each listed file: the size listed, the card's ---"
+	for list in "$CLOSED_LISTS"/*.list; do
+		[ -f "$list" ] || { echo "(no list in $CLOSED_LISTS)"; continue; }
+		echo "${list##*/}"
+		while read -r size name; do
+			[ -n "$name" ] || continue
+			f=$CLOSED_DIR/$name
+			if [ ! -e "$f" ]; then
+				have="not there"
+			elif have=$(wc -c < "$f" 2>&1); then
+				have=$(echo $have)
+				[ "$have" = "$size" ] && have="$have ok"
+			else
+				have="unreadable ($(echo $have))"
+			fi
+			echo "  $name: $size, $have"
+		done < "$list"
+	done
+	echo
+	echo "--- $CLOSED_DIR ---"
+	ls -la "$CLOSED_DIR" 2>&1
+	echo
+	echo "--- ${CLOSED_DIR%/*} ---"
+	ls -la "${CLOSED_DIR%/*}" 2>&1
+	[ -f "${CLOSED_DIR%/*}/bootstate.txt" ] && echo "bootstate.txt: $(cat "${CLOSED_DIR%/*}/bootstate.txt")"
+	echo
+	echo "--- the card's partitions ---"
+	cat /proc/partitions 2>&1
+	for p in /sys/class/block/mmcblk0p*; do
+		[ -f "$p/uevent" ] && echo "${p##*/}: $(sed -n 's/^PARTNAME=//p' "$p/uevent")"
+	done
+	echo
+	echo "--- the kernel on the card and FAT ---"
+	dmesg 2> /dev/null | grep -i -E 'mmc|fat|i/o error|blk_update|gpt' | tail -n 60
+	echo "--- end ---"
+}
+
 start() {
 	# The card read ahead 2 MB at a time rather than 128 KB, first, before
 	# anything below loads: the boot reads about 15 MB from the root before
@@ -66,10 +122,13 @@ start() {
 	# the GPU's driver its firmware, ZyperOS's libraries the rest. System
 	# Update remounts it to write a slot's files (ZyperOS's update/slots.c).
 	# A card without the closed files can't start ZyperOS: the splash says so
-	# instead, until POWER turns the Brick off, and nothing else starts
-	mount -t vfat -o ro,noatime,nosuid,nodev /dev/mmcblk0p1 /boot
+	# instead, until POWER turns the Brick off, and nothing else starts. Why
+	# goes to the card's zyperos-no-start.txt (closed_report)
+	boot_said=$(mount -t vfat -o ro,noatime,nosuid,nodev /dev/mmcblk0p1 /boot 2>&1)
+	boot_status=$?
 	if ! missing=$(closed_check); then
-		echo "brick: the closed files are not all on the card ($missing missing): ZyperOS can't start" > /dev/kmsg
+		echo "brick: the closed files are not all on the card ($missing missing, the boot partition's mount status $boot_status): ZyperOS can't start" > /dev/kmsg
+		closed_report "$missing" "$boot_status" "$boot_said" > /tmp/zyperos-no-start.txt 2>&1
 		echo "$missing" > /tmp/zyperos-no-start
 		kill $(pidof splash) 2>/dev/null
 		splash missing &

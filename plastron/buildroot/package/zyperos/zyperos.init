@@ -271,12 +271,29 @@ bright_keep() {
 	done
 }
 
+# A device's start that stopped ZyperOS may say why in a report (the Brick's
+# init.d/brick, closed_report): copied to the top of the card's games
+# partition as zyperos-no-start.txt, which a computer shows, while /tmp is
+# gone at the next start. Written whole under another name and renamed over,
+# as crashlog writes its own. Kept until the player deletes it: the start
+# after the installer's Update works, and would lose it otherwise
+no_start_note() {
+	local note=${ZYPEROS_NO_START_NOTE:-/tmp/zyperos-no-start.txt}
+	local mounts=${ZYPEROS_MOUNTS:-/proc/mounts}
+	[ -s "$note" ] || return 0
+	grep -q " $CARD " "$mounts" 2> /dev/null || return 0
+	cp "$note" "$CARD/zyperos-no-start.new" && sync &&
+		mv "$CARD/zyperos-no-start.new" "$CARD/zyperos-no-start.txt" && sync &&
+		echo "zyperos: why it did not start is on the card, zyperos-no-start.txt" 2> /dev/null > /dev/kmsg
+}
+
 start() {
 	# A device's own start said ZyperOS can't run on this card (the Brick's
 	# init.d/brick, when its closed files are missing, the player's own copy
 	# the ZyperOS Installer adds): its splash says so, and nothing starts
 	if [ -f /tmp/zyperos-no-start ]; then
 		echo "zyperos: not started, $(cat /tmp/zyperos-no-start) is missing" > /dev/kmsg
+		no_start_note
 		return 0
 	fi
 	bright_keep
