@@ -28,8 +28,10 @@ First-party guides can explain the product without a research section.
 mk/site.sh runs this with --out after it lays out the landing page, so
 Cloudflare Pages builds the blog with it: python3's standard library only, as
 the build image has nothing else. It writes the posts, the index, the RSS
-feed, the sitemap (the landing page's line included) and a Blog section at
-the end of llms.txt, all from the same files, so none of them can miss a post.
+feed, the sitemap (the landing page's line included), a Blog section at the
+end of llms.txt, and llms-full.txt, which is llms.txt's own top and then
+every post's article as text, all from the same files, so none of them can
+miss a post.
 
     python3 mk/blog.py --out DIR [--home-lastmod YYYY-MM-DD]
     python3 mk/blog.py --check    builds the whole site in a scratch folder and
@@ -482,11 +484,142 @@ def render_sitemap(posts, home_day):
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s\n</urlset>\n' % lines)
 
 
+def llms_order(posts):
+    """The posts as llms.txt and llms-full.txt list them: by topic, then weight."""
+    return [p for topic in TOPICS
+            for p in sorted((p for p in posts if p["topic"] == topic), key=lambda p: (p["weight"], p["slug"]))]
+
+
 def llms_section(posts):
     out = ["", "## Blog", "- [Blog index](%s/blog/): guides and comparisons for the GKD Pixel 2." % SITE]
-    for topic in TOPICS:
-        for p in sorted((p for p in posts if p["topic"] == topic), key=lambda p: (p["weight"], p["slug"])):
-            out.append("- [%s](%s): %s" % (p["title"], p["url"], p["summary"]))
+    for p in llms_order(posts):
+        out.append("- [%s](%s): %s" % (p["title"], p["url"], p["summary"]))
+    return "\n".join(out) + "\n"
+
+
+class PlainText(HTMLParser):
+    """A post's article as text for llms-full.txt: an <h2> or <h3> as a
+    Markdown heading under the post's own, each paragraph, list item and
+    table row a line of its own, a link as [words](address), code in
+    backticks and a <pre> fenced; the pictures left out."""
+
+    HEADS = {"h2": "#### ", "h3": "##### "}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.blocks = []    # a paragraph, a list or a table each
+        self.words = []     # the line being read
+        self.prefix = ""    # its start: a heading's hashes, an item's mark
+        self.tight = False  # the last block a list or a table, which the next line joins
+        self.lists = []     # the open lists: [tag, items so far]
+        self.cells = None   # the cells of the row being read
+        self.rows = 0       # the table's rows so far
+        self.hrefs = []
+        self.pre = False
+
+    def add(self, text, tight=False):
+        if tight and self.tight:
+            self.blocks[-1] += "\n" + text
+        else:
+            self.blocks.append(text)
+        self.tight = tight
+
+    def flush(self):
+        text = re.sub(r"\s+", " ", "".join(self.words)).strip()
+        self.words = []
+        if text:
+            self.add(self.prefix + text, tight=bool(self.lists))
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("p", "h2", "h3", "figcaption", "summary", "li", "ul", "ol", "table", "tr", "pre"):
+            self.flush()
+        if tag in ("ul", "ol"):
+            self.lists.append([tag, 0])
+        elif tag == "li" and self.lists:
+            self.lists[-1][1] += 1
+            kind, n = self.lists[-1]
+            self.prefix = "  " * (len(self.lists) - 1) + ("%d. " % n if kind == "ol" else "- ")
+        elif tag in self.HEADS:
+            self.prefix = self.HEADS[tag]
+        elif tag == "table":
+            self.rows, self.tight = 0, False
+        elif tag == "tr":
+            self.cells = []
+        elif tag in ("td", "th"):
+            self.words = []
+        elif tag == "a":
+            href = dict(attrs).get("href") or ""
+            href = SITE + href if href.startswith("/") else href if re.match(r"https?:", href) else ""
+            self.hrefs.append(href)
+            if href:
+                self.words.append("[")
+        elif tag == "code" and not self.pre:
+            self.words.append("`")
+        elif tag == "pre":
+            self.pre = True
+        elif tag == "br":
+            self.words.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag in ("p", "h2", "h3", "figcaption", "summary", "li"):
+            self.flush()
+            self.prefix = ""
+        elif tag in ("ul", "ol"):
+            self.flush()
+            self.lists.pop()
+            self.tight = self.tight and bool(self.lists)
+        elif tag in ("td", "th") and self.cells is not None:
+            self.cells.append(re.sub(r"\s+", " ", "".join(self.words)).strip().replace("|", "\\|"))
+            self.words = []
+        elif tag == "tr" and self.cells is not None:
+            row = "| " + " | ".join(self.cells) + " |"
+            if not self.rows:
+                row += "\n|" + " --- |" * len(self.cells)
+            self.add(row, tight=self.rows > 0)
+            self.tight = True
+            self.rows += 1
+            self.cells = None
+        elif tag == "table":
+            self.tight = False
+        elif tag == "a":
+            href = self.hrefs.pop() if self.hrefs else ""
+            if href:
+                self.words.append("](%s)" % href)
+        elif tag == "code" and not self.pre:
+            self.words.append("`")
+        elif tag == "pre":
+            self.add("```\n%s\n```" % "".join(self.words).strip("\n"))
+            self.words, self.pre = [], False
+
+    def handle_data(self, data):
+        self.words.append(data)
+
+
+def plain(body):
+    """A post's article as llms-full.txt has it: a mark as its words (Yes,
+    No or Unknown, its tooltip after it), then PlainText."""
+    def mark(m):
+        if m.group(1) == "unk":
+            return "Unknown"
+        words = (m.group(2) or "").strip()
+        return ("Yes" if m.group(1) == "yes" else "No") + (" (%s)" % words if words else "")
+    t = PlainText()
+    t.feed(re.sub(r"\[(yes|no|unk)(?::\s*([^\]]*))?\]", mark, body))
+    t.close()
+    t.flush()
+    return "\n\n".join(t.blocks)
+
+
+def llms_full(posts):
+    """What llms-full.txt has after llms.txt's own top: every post's whole
+    article as text, in llms.txt's order, under its title, address and days."""
+    out = ["", "## Blog", "", "Every post on %s/blog/, in full." % SITE]
+    for p in llms_order(posts):
+        when = "published " + long_day(p["published"])
+        if p["updated"] != p["published"]:
+            when += ", updated " + long_day(p["updated"])
+        out += ["", "### " + p["title"], "", "%s · %s · %s" % (p["url"], TOPICS[p["topic"]][0], when),
+                "", plain(p["body"])]
     return "\n".join(out) + "\n"
 
 
@@ -511,7 +644,9 @@ def build(out, home_day):
             shutil.copyfile(SHOTS / (name + ".png"), dest)
     llms = out / "llms.txt"
     if llms.exists():
-        llms.write_text(llms.read_text(encoding="utf-8").rstrip("\n") + "\n" + llms_section(posts), encoding="utf-8")
+        top = llms.read_text(encoding="utf-8").rstrip("\n") + "\n"
+        llms.write_text(top + llms_section(posts), encoding="utf-8")
+        (out / "llms-full.txt").write_text(top + llms_full(posts), encoding="utf-8")
     return posts
 
 
@@ -622,6 +757,16 @@ def check(out, posts):
     for p in posts:
         if p["url"] not in llms:
             problems.append("llms.txt has no line for %s" % p["slug"])
+    full = (out / "llms-full.txt").read_text(encoding="utf-8")
+    if not full.startswith(llms.partition("\n## Blog\n")[0]):
+        problems.append("llms-full.txt does not start with llms.txt's own top")
+    for p in posts:
+        if "\n### %s\n\n%s " % (p["title"], p["url"]) not in full:
+            problems.append("llms-full.txt has no text for %s" % p["slug"])
+    left = re.search(r"</?(?:a|p|li|ul|ol|table|thead|tbody|tr|td|th|h[1-6]|div|figure|figcaption|img"
+                     r"|strong|em|code|kbd|pre|span|br)\b[^>]*>", full)
+    if left:
+        problems.append("llms-full.txt has HTML in it: %s" % left.group(0))
     pages = sorted(out.rglob("*.html"))
     ids = {}
     for page in pages:
@@ -669,7 +814,8 @@ def run_check():
         print("check-blog: " + p, file=sys.stderr)
     if problems:
         return 1
-    print("check-blog: %d posts, their index, feed, sitemap and llms.txt lines, every link reaching a page" % len(posts))
+    print("check-blog: %d posts, their index, feed, sitemap, llms.txt lines and llms-full.txt text, "
+          "every link reaching a page" % len(posts))
     return 0
 
 
