@@ -326,9 +326,12 @@ static void board_facts(void)
 	free(t);
 	/* no kernel patch moves dwc2's order (its role switch, its vbus-supply)
 	 * but the one that makes its vbus-supply's enable and disable pair up
-	 * across role switches, so the disable is never skipped */
+	 * across role switches, so the disable is never skipped. 040 sets only
+	 * the Rockchip params' otg_caps.otg_rev (the gadget's OTG descriptor,
+	 * read at bind): no role switch, no vbus-supply (read again 2026-12-02) */
 	CHECK(system("! grep -rl 'drivers/usb/dwc2/' plastron/buildroot/board/px2/patches/linux | "
-	             "grep -v '/2-rk3326-010-dwc2-track-vbus-supply-state.patch$' | grep -q .") == 0,
+	             "grep -v -e '/2-rk3326-010-dwc2-track-vbus-supply-state.patch$' "
+	             "-e '/2-rk3326-040-dwc2-rk-otg-descriptor-no-hnp.patch$' | grep -q .") == 0,
 	      "another kernel patch touches drivers/usb/dwc2: read again that the 5 V goes off before the device role");
 }
 
