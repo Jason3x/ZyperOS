@@ -98,8 +98,9 @@ PY
 # Zyper's photo, in The name
 cp "$ROOT/res/readme/zyper-photo.jpg" "$OUT/img/"
 # The blog (mk/blog.py, python3's standard library): the posts in site/blog/
-# as pages under /blog/, its index and RSS feed, the sitemap, and a Blog
-# section at the end of llms.txt. The landing page's sitemap line is dated by
+# as pages under /blog/, its index and RSS feed, the sitemap, a Blog
+# section at the end of llms.txt, and llms-full.txt, llms.txt's own top with
+# every post's article as text after it. The landing page's sitemap line is dated by
 # its last commit (a shallow clone may only know the newest commit; today's
 # date if git knows none); each post by its own updated date.
 day=$(git -C "$ROOT" log -1 --format=%cs -- site/index.html 2>/dev/null || true)

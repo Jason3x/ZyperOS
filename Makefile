@@ -124,8 +124,8 @@ check-menu-tap:
 # zyperos.com's blog (mk/blog.py): the whole site built in a scratch folder as
 # Cloudflare Pages builds it, then each post's title and description lengths,
 # its structured data, every link and picture on the blog and the landing page
-# reaching a file or a path in _redirects (/tip), every post in the sitemap and llms.txt, and the blog's
-# colors still the landing page's.
+# reaching a file or a path in _redirects (/tip), every post in the sitemap, llms.txt and
+# llms-full.txt, and the blog's colors still the landing page's.
 check-blog:
 	@python3 mk/blog.py --check
 
