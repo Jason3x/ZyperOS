@@ -24,6 +24,9 @@ with its size filled in. In a table cell, [yes: what it has], [no: what it
 lacks] and [unk] become the landing page's tick, cross and dash, the words
 as the mark's tooltip. Comparison posts end with a Sources section.
 First-party guides can explain the product without a research section.
+A post written ahead of the release it describes waits in site/blog/drafts/,
+which nothing here reads; it goes live when it moves up to site/blog/ with
+its days set.
 
 mk/site.sh runs this with --out after it lays out the landing page, so
 Cloudflare Pages builds the blog with it: python3's standard library only, as
