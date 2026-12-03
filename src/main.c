@@ -6733,11 +6733,16 @@ static int port_played_main(void)
  * the buttons and the faces. No scan of the card, no Diatom, no MP4, no menu
  * music, no File Transfer: the port has the memory, and the menu wants none
  * of them. Auto Off is off: a port has no state to come back to after it,
- * and the battery run flat is still POWER (idle_due). */
+ * and the battery run flat is still POWER (idle_due). But over MENU's lock
+ * (PORT_MENU_LOCK_ARG) Auto Off is MENU > Auto Off's, as the lock's is on
+ * every screen and over a game: a handheld locked and left is nobody
+ * playing, and its time with nothing pressed ends the program and turns the
+ * handheld off as POWER does (port_lock). */
 static int port_menu_main(int argc, char **argv)
 {
 	static app a;
 	const char *tag = argc > 2 ? argv[2] : "", *game = argc > 3 ? argv[3] : "";
+	const bool lock = argc > 4 && !strcmp(argv[4], PORT_MENU_LOCK_ARG);
 	const char *dot = strrchr(game, '.');
 	const system_cfg *s = NULL;
 	char path[CFG_STR * 2];
@@ -6833,7 +6838,7 @@ static int port_menu_main(int argc, char **argv)
 	clock24_load();
 	batt_icon_load();
 	a.tint = s->accent;
-	a.auto_off = 0;
+	a.auto_off = lock ? auto_off_load() : 0;
 	a.running = true;
 	/* The systems' Display rows, for the row over your PICO-8, by the core
 	 * each runs on (a row never set goes by it) */
@@ -6866,8 +6871,11 @@ static int port_menu_main(int argc, char **argv)
 	 * paused game (src/levels.h), and portkeys reads the cells back */
 	levels_game_paused(true);
 	/* Next Display over your PICO-8 (portkeys's hotkey): its question
-	 * alone, no menu; and Reset Game's, the same way */
-	if (argc > 4 && !strcmp(argv[4], PORT_MENU_DISPLAY_ARG) && port_menu_display(s->tag))
+	 * alone, no menu; and Reset Game's, the same way; and MENU's lock over
+	 * any program of its own */
+	if (lock)
+		how = port_lock(&a);
+	else if (argc > 4 && !strcmp(argv[4], PORT_MENU_DISPLAY_ARG) && port_menu_display(s->tag))
 		how = port_display_next(&a);
 	else if (argc > 4 && !strcmp(argv[4], PORT_MENU_RESET_ARG) && port_resets(s->tag))
 		how = port_reset_ask(&a);

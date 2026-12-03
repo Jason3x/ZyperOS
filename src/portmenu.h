@@ -214,12 +214,20 @@ static inline bool port_resets(const char *tag)
  * menu; a missing file is no hotkeys and no screenshot. */
 #define PORT_KEYS_FILE "/tmp/zyperos-port-keys"
 
-/* "Locked" and how to open it, MENU's lock over a port (src/menukeys.h,
- * DESIGN.md 11.61), in both themes, for portkeys to hold over the port
- * while it is locked: the launcher cannot draw while the port runs. DTOV as
- * the heat notice's. */
-#define PORT_LOCK_LIGHT "/tmp/zyperos-port-lock-light.dtov"
-#define PORT_LOCK_DARK  "/tmp/zyperos-port-lock-dark.dtov"
+/* After the tag and the game, in place of PORT_MENU_WAITING: MENU's lock
+ * chord over the program (src/menukeys.h, DESIGN.md 11.61). The lock is the
+ * launcher's own, as on every screen and over a Diatom game (Tarik on the
+ * R36S, 2026-12-03: "why can't it behave like the other locks where the
+ * screen goes dark and we have that popup for holding start+select?"):
+ * portkeys stops the program and lets go of its display as for the menu,
+ * and the launcher locks over it (mk_lock_port), the panel and how to open
+ * it as it locks and at each press, the screen dark between, until SELECT
+ * and START are held for Hold to Unlock. No menu. PORT_MENU_CONTINUE once
+ * it is opened, and the program goes on where it was; PORT_MENU_POWER when
+ * Auto Off or the battery came while it was locked, which ends the program
+ * and turns the handheld off as POWER over its menu does. Over a program
+ * still starting too: the lock needs no cart. */
+#define PORT_MENU_LOCK_ARG "--lock"
 
 /* "Screenshot saved" over a port, in both themes, for portkeys to show
  * with the shot itself in it (DESIGN.md 11.61's pop-up): the launcher cannot

@@ -282,8 +282,9 @@ def launcher(tmp):
         check(shots.startswith(f'{card}/Screenshots/PICO-8/') and shots.rsplit('/', 1)[-1].lower().startswith('celeste'),
               f'and where a screenshot goes, the cart by its name ({shots})')
         lock = [flags / f'zyperos-port-lock-{t}.dtov' for t in ('light', 'dark')]
-        check(all(f.exists() and f.read_bytes()[:4] == b'DTOV' for f in lock),
-              'and MENU\'s lock over it, "Locked" in both themes (PORT_LOCK_LIGHT, _DARK)')
+        check(not any(f.exists() for f in lock),
+              'and no picture of MENU\'s lock for portkeys to hold: the lock over it is the launcher\'s '
+              '(--lock, check-port-menu)')
         pad = pad_file.read_text().rstrip('\n') if pad_file.exists() else ''
         check(pad == SWAPPED + '\n' + VSWAPPED,
               f'PICO-8.sh gets the joypad\'s and portkeys\'s pad\'s lines from map.PICO8 ({pad})')

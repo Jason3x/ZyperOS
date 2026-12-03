@@ -8044,13 +8044,25 @@ the launcher's (`menukeys` in its database). **The screenshot**: over your
 PICO-8 its own 128 x 128 picture as before, over any other port the whole
 frame on the panel, turned back to landscape, to `Screenshots/<System>/<the
 game> <time>.png` (the launcher hands the folder over to every port), with
-the shutter, the buzz and the pop-up with the shot in it. **The lock**:
-every input device held (the port sees no key), "Locked" and "Hold
-SELECT+START to unlock" over the port (the launcher renders it as it hands
-over, both themes), and SELECT and START held together for Hold to Unlock's
-time give it all back; POWER still turns the handheld off. A port sees the
-chord's button itself (portkeys holds no pad over it, but over your
-PICO-8, whose pad it gives).
+the shutter, the buzz and the pop-up with the shot in it. **The lock** is
+the launcher's own, as on every screen and in a game *(Tarik on the R36S,
+2026-12-03: "why can't it behave like the other locks where the screen goes
+dark and we have that popup for holding start+select?"; until then portkeys
+held the keys and a pop-up over the running port, the screen lit)*: the
+program stops where it is as for the in-game menu, its sound with it, and
+portkeys starts the launcher for the lock alone (`--port-menu TAG GAME
+--lock`). The panel and how to open it as it locks, for **hold-lock-lit**,
+and again at each press, the screen dark between, the volume keys through,
+POWER blocked, and SELECT and START held for Hold to Unlock with the bar
+filling (11.14's lock, the same code); then the program goes on where it
+was, nothing pressed for the lock reaching it. Over a program still
+starting too. Auto Off while it is locked (MENU > Auto Off's time; while it
+plays only your PICO-8 has it) and the battery run flat end the program and turn
+the handheld off as POWER over its menu does: a locked handheld left alone
+is nobody playing. The backlight is the launcher's, each handheld's own, so
+every handheld with portkeys has it as soon as its in-game menu over a port
+works. A port sees the chord's button itself (portkeys holds no pad over it,
+but over your PICO-8, whose pad it gives).
 
 **The screenshot** is the game's own frame at its own size, as a save's
 picture is, not the screen with its shader and border: Diatom keeps that

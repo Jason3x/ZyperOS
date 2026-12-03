@@ -3101,6 +3101,18 @@ void game_lock(app *a)
 	gm_resume(a, NULL);
 }
 
+/* MENU's lock chord over a program of its own (src/portmenu.h's
+ * PORT_MENU_LOCK_ARG): portkeys stopped it and started this process for the
+ * lock alone, which is game_lock's over a Diatom game. Auto Off while it is
+ * locked says POWER, and portkeys ends the program and turns the handheld
+ * off as for POWER over its menu; a TERM to this process is no answer, and
+ * the program goes on (port_menu's rule). */
+int port_lock(app *a)
+{
+	if (mk_lock_port(a) && !want_quit) return PORT_MENU_POWER;
+	return PORT_MENU_CONTINUE;
+}
+
 /* Next Shader and Next Display, the hotkeys (src/hotkeys.h), while the game
  * runs: the system's own row stepped on, kept and sent as the menu's rows
  * do; the name now on into `out`, for the pop-up */
