@@ -82,11 +82,32 @@ The first time it opens:
    handheld; the row says which, and nothing is written until the zip is
    removed or another is chosen. Each file is written to a temporary name,
    read back and compared with the zip's, then renamed into place.
-5. **What to do:**
+5. **PortMaster for use without Wi-Fi**, if you want it (only for a device
+   that runs ports: the GKD Pixel 2 and the TrimUI Brick; off until you
+   click it): PortMaster's own full installer, `Install.Full.PortMaster.sh`
+   from the latest release of
+   [PortMaster-GUI](https://github.com/PortsMaster/PortMaster-GUI/releases/latest),
+   about 664 MB: PortMaster and the runtimes most ports need. The row says
+   its version and size. It goes in `Roms/Ports/PortMaster-offline` on the
+   card's ZYPEROS partition, where the handheld's **Install** on
+   PortMaster's page takes it with no network (docs/guide.md, "PortMaster
+   without Wi-Fi"). The installer downloads it once into its own cache
+   folder (a download cut off goes on from where it stopped the next time),
+   checks it against the size and the SHA-256 GitHub keeps for it and
+   against the size its own header gives, keeps it there for the next card
+   (the next PortMaster release replaces it), then copies it to the card
+   under a temporary name, reads it back and compares, and renames it into
+   place. It is never run, here or on the handheld. A card that never
+   started has no ZYPEROS partition yet, and the file is far too big for
+   the boot partition PICO-8 rides in: after **Fresh install**, start the
+   card in the handheld once, then put it back and choose **Add
+   PortMaster**. `src-tauri/src/portmaster.rs` has the rest.
+6. **What to do:**
    - **Update** a card that already has ZyperOS (or TortOS) for that
      device: the system part is written, and the games, music, saves and
-     settings stay. Your PICO-8, if chosen, is copied first, while the
-     ZYPEROS partition is still mounted.
+     settings stay. Your PICO-8 and PortMaster's file, if chosen, are
+     copied first, while the ZYPEROS partition is still mounted
+     (PortMaster's file is downloaded before anything is written).
    - **Fresh install** on any card: it is erased, and ZyperOS goes on. A
      card has no ZYPEROS partition until its first start makes it, so your
      PICO-8, if chosen, goes in `pico8/` on the image's boot partition, on
@@ -94,9 +115,10 @@ The first time it opens:
      update of a card that never started does the same. When the boot
      partition has no room for it, the installer says so and writes
      nothing.
-   - **Add PICO-8** on a card that has started in the handheld: your
-     PICO-8 only, copied to its ZYPEROS partition. No system is written,
-     and no password is asked.
+   - **Add PICO-8**, **Add PortMaster** or **Add to card** (both) on a
+     card that has started in the handheld: your PICO-8 and PortMaster's
+     file only, copied to its ZYPEROS partition. No system is written, and
+     no password is asked.
 
 **The Brick's graphics and Wi-Fi files.** The Brick needs closed files for
 its graphics and its Wi-Fi and Bluetooth: Imagination's PowerVR driver and
@@ -208,7 +230,8 @@ made-up write, to look at the design: serve `ui/` and open it (add
 Brick's too, `?nocard` for no card, and
 `?update=available` for a newer installer to update to; `downloading`,
 `ready`, `installing`, `failed` and `page` show the chip's other states;
-`?zip=windows` makes the PICO-8 row's Choose take a zip it refuses).
+`?zip=windows` makes the PICO-8 row's Choose take a zip it refuses;
+`?pm=offline` makes PortMaster's row find no GitHub).
 
 ### The installer's own updates
 

@@ -1024,7 +1024,9 @@ check-pmart:
 # The PortMaster installer itself (res/portmaster/pm-install.py), on this
 # computer against a made-up release served from a folder: an install, a
 # second press, a checksum that does not match, a zip with a member outside
-# PortMaster/, a release list that makes no sense, runtimes kept
+# PortMaster/, a release list that makes no sense, runtimes kept; and with no
+# network, from PortMaster's own release file on the card (made-up makeself
+# archives, PortMaster.zip), refused whole when cut short or damaged
 check-pmhelper:
 	@python3 -I tools/pminstall-run.py
 
