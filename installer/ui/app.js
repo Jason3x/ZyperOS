@@ -1292,7 +1292,7 @@ async function begin() {
 	try {
 		await invoke("start", { card: c.card.id, size: c.card.size_bytes, device: c.device, action: c.action,
 			image: local ? state.image.path : null, pico8: c.pico8 ? c.pico8.path : null,
-			portmaster: !!c.portmaster, board: c.board ? c.board.id : null });
+			portmaster: !!c.portmaster, board: c.board ? c.board.id : null, systemsOff: c.systemsOff });
 	} catch (e) {
 		finish({ ok: false, cancelled: false, message: String(e) });
 	}

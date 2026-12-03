@@ -142,7 +142,21 @@ Add, the extras when nothing can go on that card).
      step says instead: start the card in the handheld once, then put it
      back and choose **Add PICO-8 or PortMaster**. The finished page says it
      again. `src-tauri/src/portmaster.rs` has the rest.
-7. **Review:** the card by name, what is on it, its disk and its size;
+7. **Systems** (**Erase and install** only): which systems the home
+   shows, a box each in the home's order (`config/systems.cfg`), the
+   systems first and the engines and apps (Doom, J2ME, ScummVM, OpenBOR,
+   PICO-8, TIC-80, Ports) after them, each group with **All** and
+   **None**. All are on, as a card ships, and **Next** keeps them; at least
+   one stays on. Ports shows only for a handheld that runs ports. A PICO-8
+   zip chosen in Extras turns PICO-8 on, and its box says so. Nothing is
+   left off the card: a system turned off only leaves the home, its games
+   still start from Favorites and Recents, and MENU > Display > Home
+   Systems turns it on again. The installer puts the tags turned off in
+   `zyperos-home.txt` on the image's boot partition on its way to the card
+   (`hidden=N64,DC`), reads it back, and the card's first start sets Home
+   Systems from it (`src-tauri/src/home.rs`). With every system on there
+   is no file.
+8. **Review:** the card by name, what is on it, its disk and its size;
    each choice with **Change**, back to its step; and what happens to the
    card. **Erase and install** has the card's name and size in a box to
    tick, and its button is in warning's color, off until the box is
