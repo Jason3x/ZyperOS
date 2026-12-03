@@ -229,8 +229,8 @@ Subject: [PATCH] The Smart Pro's DX delays found once per unit, as TrimUI's
 + *
 + * dram_sun50i_a133.c includes this after its DRAM helpers and defines the
 + * card's side after it (dxrec_unit(), dxrec_bss_ok(), dxrec_card(),
-+ * dxrec_rw()). The host check (tools/dxrec-check.c) includes it with fake
-+ * hardware, so the same code runs on both.
++ * dxrec_rw()). ZyperOS's host check, tools/smartpro-dxrec-check.c,
++ * includes it with fake hardware, so the same code runs on both.
 + */
 +
 +#define DXREC_MAGIC		0x5844595a	/* "ZYDX" */
