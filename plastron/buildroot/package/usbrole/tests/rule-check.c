@@ -412,7 +412,7 @@ static void fixed_and_facts(void)
 		text[got] = '\0';
 		CHECK(ur_fixed_role(text) && !strcmp(ur_fixed_role(text), "host"), "the R36S's port is a host for good");
 		CHECK(got < sizeof text - 1, "the R36S's file fits usbrole's room for it");
-		CHECK(ur_default(text, "FACTS_REGULATORS", out, sizeof out) && !strcmp(out, "otg_switch usb_midu"),
+		CHECK(ur_default(text, "FACTS_REGULATORS", out, sizeof out) && !strcmp(out, "vcc_host usb_midu otg_switch"),
 		      "the R36S's facts name its port's regulators: '%s'", out);
 		CHECK(ur_default(text, "FACTS_PX30_USB2PHY", out, sizeof out) && !strcmp(out, "0xff2c0000"),
 		      "the R36S's facts name its USB2 PHY's GRF: '%s'", out);
@@ -457,6 +457,17 @@ static void r36s_facts(void)
 	CHECK(!strcmp(a, "host mode; B session 1, A session 1, ID A; forced host; pull-up off; "
 	                 "host port power 1, connected 1, enabled 1, lines D+ 0 D- 0"),
 	      "a host with a device on its port, no override: '%s'", a);
+	/* what usbrole's dwc2_line reads now: the mode's own registers alone */
+	ur_dwc2_line("GOTGCTL = 0x000d0000\nGUSBCFG = 0x2000140f\nGINTSTS = 0x04000021\n"
+	             "HPRT0 = 0x00001000\n", a, sizeof a);
+	CHECK(!strcmp(a, "host mode; B session 1, A session 1, ID B; forced host; "
+	                 "host port power 1, connected 0, enabled 0, lines D+ 0 D- 0"),
+	      "a host's own registers, no device side: '%s'", a);
+	ur_dwc2_line("GOTGCTL = 0x000980dc\nGUSBCFG = 0x4000140f\nGINTSTS = 0x04008020\n"
+	             "DCTL = 0x00000002\nDSTS = 0x00400003\n", a, sizeof a);
+	CHECK(!strcmp(a, "device mode; B session 1 (the driver's override, 1), A session 0, ID B; "
+	                 "forced device; pull-up off; device side suspended 1, speed full, lines D+ 1 D- 0"),
+	      "a device's own registers, no host port: '%s'", a);
 	ur_dwc2_line("", a, sizeof a);
 	CHECK(!strcmp(a, "-"), "no registers: '%s'", a);
 	ur_dwc2_line(t3, a, 20);

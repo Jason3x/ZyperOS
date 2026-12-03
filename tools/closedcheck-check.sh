@@ -6,7 +6,9 @@
 #   - The Brick's start checking them (board/brick/rootfs-overlay/etc/init.d/
 #     brick, closed_check) against the lists its image carries, over a
 #     made-up card: all there passes; one missing, one cut short, an empty
-#     folder or no list fails and names what is wrong.
+#     folder or no list fails and names what is wrong. And why, for the
+#     card: closed_report's lines, and ZyperOS's init putting them on the
+#     games partition (no_start_note).
 #   - The list itself well made (closed-files.sh verify): its names on the
 #     card are their sums', its URLs https; a list that breaks a rule is
 #     refused.
@@ -18,6 +20,8 @@
 #   - make brick-fetch (plastron/scripts/fetch-brick-inputs.sh), with a
 #     stand-in for curl: it asks each file's URL, puts it at its path in its
 #     package's folder, and stops on one that is not the list's.
+#   - The log pack's count of them (src/device/brick_hw.c, closed_count) over
+#     the image's lists, whose lines are longer than a short line buffer.
 # The installer reads the same list (installer/src-tauri/build.rs; its test
 # the_list_is_plastrons holds it to every line).
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -65,6 +69,37 @@ printf '3 0123456789abcdef-libEGL.so 0123456789abcdef%s https://example.invalid/
 	"$(printf '0%.0s' $(seq 48))" > "$T/lists/pvr-ge8300.list"
 out=$(check) && [ -z "$out" ] && ok "a list with sums and URLs: it reads the size and the name" ||
 	bad "a list with sums and URLs: '$out'"
+
+# Why, for the card's zyperos-no-start.txt (closed_report): each listed file
+# with its listed size and the card's, and the boot partition's mount as the
+# start saw it
+report() { (BRICK_INIT_TEST=1 CLOSED_LISTS=$T/lists CLOSED_DIR=$T/boot/closed; . "$ROOT/plastron/buildroot/board/brick/rootfs-overlay/etc/init.d/brick"; closed_report "$@"); }
+mkdir -p "$T/boot/closed"
+printf 'egl' > "$T/boot/closed/libEGL.so"
+printf 'fir' > "$T/boot/closed/rgx.fw.22.102.54.38"
+printf '3 libEGL.so\n8 rgx.fw.22.102.54.38\n' > "$T/lists/pvr-ge8300.list"
+printf '5 fw_xr829.bin\n' > "$T/lists/xr829-firmware.list"
+out=$(report rgx.fw.22.102.54.38 32 "mount: mounting /dev/mmcblk0p1 on /boot failed: Invalid argument")
+has() { printf '%s\n' "$out" | grep -q -F -x -- "$1"; }
+has "ZyperOS could not start: the closed files check failed at rgx.fw.22.102.54.38." &&
+	ok "report: names the file the check stopped at" || bad "report: no first line in '$out'"
+has "status 32: mount: mounting /dev/mmcblk0p1 on /boot failed: Invalid argument" &&
+	ok "report: the boot partition's mount, its status and message" || bad "report: no mount line in '$out'"
+has "  libEGL.so: 3, 3 ok" && has "  rgx.fw.22.102.54.38: 8, 3" && has "  fw_xr829.bin: 5, not there" &&
+	ok "report: every listed file, whole, cut short and not there" || bad "report: file lines in '$out'"
+has "--- $T/boot/closed ---" && has "--- end ---" &&
+	ok "report: the folder's listing, to its end" || bad "report: no listing or end in '$out'"
+out=$(report libEGL.so 0)
+has "status 0" && ok "report: a mount that worked, no message" || bad "report: status 0 in '$out'"
+
+# ...and the lists as the packages write them now (size, name on the card,
+# sum, URL): each file by its name on the card, not the rest of the line
+printf 'egl' > "$T/boot/closed/0123456789abcdef-libEGL.so"
+printf '3 0123456789abcdef-libEGL.so %s https://example.invalid/libEGL.so\n' "$(printf '0%.0s' $(seq 64))" > "$T/lists/pvr-ge8300.list"
+rm "$T/lists/xr829-firmware.list"
+out=$(report 0123456789abcdef-libEGL.so 0)
+has "  0123456789abcdef-libEGL.so: 3, 3 ok" && ok "report: a list with sums and URLs, by the name on the card" ||
+	bad "report: a list with sums and URLs in '$out'"
 
 # --- the one list --------------------------------------------------------------
 LIST=$ROOT/plastron/buildroot/board/brick/closed-files.txt
@@ -169,6 +204,65 @@ printf 'other wifi' > "$T/pub/xr829-firmware/fw_xr829.bin"
 rm -rf "$T/gpu" "$T/xr"
 fetch && bad "make brick-fetch takes a file that is not the list's" || ok "make brick-fetch stops on a file that is not the list's"
 unset CLOSED_FILES
+
+# --- the log pack's count --------------------------------------------------------
+# src/device/brick_hw.c's closed_count over the image's lists as the packages
+# write them from the real list (its URLs make lines longer than a short line
+# buffer), and a card with each file, then one short of them
+HW=$ROOT/src/device/brick_hw.c
+mkdir -p "$T/hw/closed" "$T/hw/lists"
+rows "$LIST" | while read -r pkg fpath s name url; do
+	mkdir -p "$T/hw/site/$pkg/$(dirname "$fpath")"
+	printf 'made up %s' "$fpath" > "$T/hw/site/$pkg/$fpath"
+	cp "$T/hw/site/$pkg/$fpath" "$T/hw/closed/$name"
+done
+for pkg in pvr-ge8300 xr829-firmware; do
+	CLOSED_FILES=$LIST sh "$CL" list $pkg "$T/hw/site/$pkg" > "$T/hw/lists/$pkg.list" || bad "the image's $pkg list from the real one"
+done
+{
+	echo '#include <stdio.h>'
+	echo '#include <string.h>'
+	echo '#include <sys/stat.h>'
+	echo 'typedef struct { int closed_present, closed_total; } hw_facts;'
+	sed -n '/^static void closed_count(hw_facts \*f)$/,/^}$/p' "$HW" |
+		sed -e "s|\"/usr/share/zyperos/closed/|\"$T/hw/lists/|" -e "s|\"/boot/closed/%s\"|\"$T/hw/closed/%s\"|"
+	printf '%s\n' 'int main(void) { hw_facts f; closed_count(&f); printf("%d of %d\n", f.closed_present, f.closed_total); return 0; }'
+} > "$T/hw/count.c"
+grep -q "$T/hw/lists/" "$T/hw/count.c" && grep -q "$T/hw/closed/" "$T/hw/count.c" || bad "no closed_count with the lists' and closed/'s paths in $HW"
+n=$(rows "$LIST" | wc -l | tr -d ' ')
+if ${CC:-cc} -Wall -Wextra -o "$T/hw/count" "$T/hw/count.c"; then
+	out=$("$T/hw/count")
+	[ "$out" = "$n of $n" ] && ok "the log pack counts each closed file once, all there ($out)" ||
+		bad "the log pack's count with them all: '$out', not '$n of $n'"
+	rm "$T/hw/closed/$(rows "$LIST" | awk 'NR == 1 { print $4 }')"
+	out=$("$T/hw/count")
+	[ "$out" = "$((n - 1)) of $n" ] && ok "  ...and one short of them ($out)" ||
+		bad "the log pack's count one short: '$out', not '$((n - 1)) of $n'"
+else
+	bad "closed_count from $HW does not build"
+fi
+
+# ZyperOS's init copies the report to the top of the card's games partition
+# (package/zyperos/zyperos.init, no_start_note), once the card is mounted,
+# and never deletes one there
+ZINIT=$ROOT/plastron/buildroot/package/zyperos/zyperos.init
+sed -n '/^no_start_note() {$/,/^}$/p' "$ZINIT" > "$T/note.sh"
+grep -q '^no_start_note() {' "$T/note.sh" || bad "no no_start_note in $ZINIT"
+note() { (CARD=$T/card ZYPEROS_NO_START_NOTE=$T/why.txt ZYPEROS_MOUNTS=$T/mounts; . "$T/note.sh"; no_start_note); }
+mkdir -p "$T/card"
+echo "the report" > "$T/why.txt"
+echo "/dev/mmcblk0p5 $T/card exfat rw,noatime 0 0" > "$T/mounts"
+note; [ "$(cat "$T/card/zyperos-no-start.txt" 2>/dev/null)" = "the report" ] && [ ! -e "$T/card/zyperos-no-start.new" ] &&
+	ok "note: the report on the card, whole" || bad "note: not copied to the card"
+rm -f "$T/card/zyperos-no-start.txt"
+: > "$T/mounts"
+note; [ ! -e "$T/card/zyperos-no-start.txt" ] && ok "note: a card not mounted gets nothing" ||
+	bad "note: written to a card not mounted"
+echo "/dev/mmcblk0p5 $T/card exfat rw,noatime 0 0" > "$T/mounts"
+echo "an old report" > "$T/card/zyperos-no-start.txt"
+rm "$T/why.txt"
+note; [ "$(cat "$T/card/zyperos-no-start.txt")" = "an old report" ] &&
+	ok "note: no report this start, the card's old one kept" || bad "note: the card's old report changed"
 
 rm -rf "$T"
 if [ $fails -gt 0 ]; then

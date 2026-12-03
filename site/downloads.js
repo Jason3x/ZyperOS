@@ -10,8 +10,14 @@
   const status = panel.querySelector('[data-download-status]');
   const retry = panel.querySelector('[data-download-retry]');
   const endpoint = 'https://api.github.com/repos/tarikbc/ZyperOS/releases/latest';
-  // A device's name on its button; an id not here shows as it is
-  const deviceNames = { pixel2: 'GKD Pixel 2', brick: 'TrimUI Brick', brickpro: 'TrimUI Brick Pro' };
+  // A device's name on its button, as site/devices.json names it (mk/site_devices.py
+  // writes them into the page); an id with none shows as it is
+  let deviceNames = {};
+  try {
+    deviceNames = JSON.parse(document.querySelector('#device-names')?.textContent || '{}');
+  } catch (error) {
+    deviceNames = {};
+  }
   let pending = false;
 
   function releaseFiles(release) {

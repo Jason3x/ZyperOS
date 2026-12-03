@@ -102,13 +102,15 @@
  * table, src/device/<id>_input.h: MENU, the volume keys, the Brick's own
  * brightness keys F1 and F2), with its thermal zones and its battery's
  * empty voltage; how its codec, its backlight and its battery are driven is
- * tools/pkdev_<backend>.c's (tools/pkdev.h). The bar, the in-game menu, the
- * screenshot and the overlays are the DRM display's, the Pixel 2's (and
- * QEMU's): on the Brick, whose display is a framebuffer that the port's
- * PowerVR swap chain holds whole (Diatom's Brick port says why), there is no
- * card to borrow, so each of them finds no display and says so in the log,
- * and the keys, POWER, the battery run flat, the heat and Auto Off go on
- * without them. */
+ * tools/pkdev_<backend>.c's (tools/pkdev.h). The bar, the screenshot and the
+ * overlays are the DRM display's, the Pixel 2's (and QEMU's): on the Brick,
+ * whose display is a framebuffer (fb0) with no master to borrow, each of them
+ * finds no display and says so in the log, and the keys, POWER, the battery
+ * run flat, the heat and Auto Off go on without them. The in-game menu is
+ * the Brick's too: there every program that draws has a PowerVR display
+ * context of its own on fb0's pages, the menu's launcher as well, so the menu
+ * needs nothing let go of, only the port's frame kept and put back
+ * (menu_show_fb, tools/pkfb.h). */
 #include <dirent.h>
 #include <drm/drm.h>
 #include <drm/drm_mode.h>
@@ -161,6 +163,7 @@ struct dma_buf_sync { __u64 flags; };
 #include "menukeys.h"
 #include "device/profile.h"
 #include "pkdev.h"
+#include "pkfb.h"
 #include "thermal.h"
 #include "pkhot.h"
 #include "pkkbd.h"
@@ -2104,8 +2107,18 @@ static void port_input_flush(int pg)
 {
 	DIR *proc = opendir("/proc");
 	struct dirent *pe;
-	int queues = 0, procs = 0;
+	int queues = 0, procs = 0, self = (int)syscall(SYS_pidfd_open, getpid(), 0);
 
+	/* A kernel before 5.3 (the Brick's 4.9) has no pidfds, so no queue of
+	 * the port's can be reached: the menu's launcher held the keys alone
+	 * there instead, for as long as it was up (plat_input_alone) */
+	if (self < 0 && errno == ENOSYS) {
+		if (proc) closedir(proc);
+		fprintf(stderr, "portkeys: no pidfds in this kernel: the port's input queues are left as "
+		        "they are (the menu held the keys alone)\n");
+		return;
+	}
+	if (self >= 0) close(self);
 	while (proc && (pe = readdir(proc))) {
 		int pid = atoi(pe->d_name), n;
 
@@ -2275,6 +2288,203 @@ static int menu_waiting(void)
 	return 1;
 }
 
+/* A process's state letter, as /proc says it (after the last ')', the name
+ * being free to hold one); '\0' for none */
+static char proc_state(int pid)
+{
+	char path[64], buf[512], *p;
+	ssize_t r;
+	int fd;
+
+	snprintf(path, sizeof path, "/proc/%d/stat", pid);
+	if ((fd = open(path, O_RDONLY | O_CLOEXEC)) < 0) return '\0';
+	r = read(fd, buf, sizeof buf - 1);
+	close(fd);
+	if (r <= 0) return '\0';
+	buf[r] = '\0';
+	p = strrchr(buf, ')');
+	return p && p[1] == ' ' ? p[2] : '\0';
+}
+
+/* Whether process `pid` has the GPU open: a file under /dev/dri/, the
+ * PowerVR's on the Brick, as each program that draws has for its display
+ * context of its own (pkfb.h) */
+static bool uses_gpu(int pid)
+{
+	char dir[64];
+	DIR *fds;
+	struct dirent *fe;
+	bool gpu = false;
+
+	snprintf(dir, sizeof dir, "/proc/%d/fd", pid);
+	if (!(fds = opendir(dir))) return false;
+	while (!gpu && (fe = readdir(fds))) {
+		char link[352], target[64];
+		ssize_t n;
+
+		if (fe->d_name[0] == '.') continue;
+		snprintf(link, sizeof link, "%s/%s", dir, fe->d_name);
+		if ((n = readlink(link, target, sizeof target - 1)) <= 0) continue;
+		target[n] = '\0';
+		gpu = !strncmp(target, "/dev/dri/", 9);
+	}
+	closedir(fds);
+	return gpu;
+}
+
+/* The program on a framebuffer panel: a process with the GPU open, outside
+ * this process's group (launch.sh's, whose MP4 follower goes on beside the
+ * port), as the master's process is on a DRM display. 0 for none: the port
+ * is still starting, under the panel the launcher left. */
+static pid_t gpu_holder(void)
+{
+	DIR *proc = opendir("/proc");
+	struct dirent *pe;
+	pid_t found = 0, self = getpid(), ours = getpgrp();
+
+	while (proc && !found && (pe = readdir(proc))) {
+		int pid = atoi(pe->d_name);
+
+		if (pid <= 1 || pid == self || pgrp_of(pid) == ours) continue;
+		if (uses_gpu(pid)) found = pid;
+	}
+	if (proc) closedir(proc);
+	return found;
+}
+
+/* Every process of group `pg` stopped, or a zombie, which runs no more, as
+ * /proc says; false for a group with none */
+static bool group_stopped(int pg)
+{
+	DIR *proc = opendir("/proc");
+	struct dirent *pe;
+	int seen = 0;
+	bool all = true;
+
+	while (all && proc && (pe = readdir(proc))) {
+		int pid = atoi(pe->d_name);
+		char st;
+
+		if (pid <= 1 || pgrp_of(pid) != pg) continue;
+		seen++;
+		st = proc_state(pid);
+		all = st == 'T' || st == 't' || st == 'Z' || st == 'X';
+	}
+	if (proc) closedir(proc);
+	return seen && all;
+}
+
+/* The in-game menu on a framebuffer panel (pkdev_menu_fb; tools/pkfb.h says
+ * why it needs no display let go of): the port's group stopped, the frame
+ * on the panel kept and written as the menu's backdrop, the launcher started
+ * for the menu, which makes a display context of its own, then the frame put
+ * back on every page and the pan where it was, and the group let go on. Over
+ * a port with nothing of its group on the GPU yet (still starting), the menu
+ * over what the panel shows, Continue named Keep Waiting, as menu_waiting
+ * does on a DRM display. `extra` as menu_show_as's. 1 when the menu was up.
+ *
+ * No wait for a flip the port asked for before it stopped: one the GPU
+ * finishes after the frame was kept only makes the backdrop the frame
+ * before it, and the frame put back is then that one until the port draws
+ * its next. */
+static int menu_show_fb(const char *extra)
+{
+	pid_t holder = gpu_holder(), pg = holder > 0 ? getpgid(holder) : port_group(), child;
+	const char *arg = extra;
+	bool all_stopped = false, draws = holder > 0;
+	int status = 0, how = PORT_MENU_CONTINUE, i;
+	long t0 = now_ms();
+	pkfb fb;
+
+	if (pg <= 1 || pg == getpgrp()) {
+		fprintf(stderr, "portkeys: MENU, but no port's group to stop; no menu\n");
+		return 0;
+	}
+	if (!draws) {
+		/* A hotkey's question has no cart to be about yet */
+		if (extra) {
+			fprintf(stderr, "portkeys: a hotkey's question, but nothing on the display yet\n");
+			return 0;
+		}
+		arg = PORT_MENU_WAITING;
+	}
+	if (!pkfb_open(&fb, pkdev_menu_fb)) {
+		fprintf(stderr, "portkeys: MENU, but %s cannot be read (%s); no menu\n", pkdev_menu_fb,
+		        strerror(errno));
+		return 0;
+	}
+	if (draws)
+		fprintf(stderr, "portkeys: MENU, the in-game menu over pid %d, group %d (%ux%u, %u pages)\n",
+		        (int)holder, (int)pg, fb.w, fb.h, fb.pages);
+	else
+		fprintf(stderr, "portkeys: MENU while the port starts (group %d); the menu over the panel as it is\n",
+		        (int)pg);
+	kill(-pg, SIGSTOP);
+	for (i = 0; i < 50 && !(all_stopped = group_stopped(pg)); i++) usleep(2000);
+	if (!all_stopped) fprintf(stderr, "portkeys: group %d not all stopped yet; the menu all the same\n", (int)pg);
+	unlink(PORT_MENU_STILL);
+	if (!pkfb_keep(&fb))
+		fprintf(stderr, "portkeys: the frame on the panel cannot be kept; the menu over the theme's ground\n");
+	else if (!pkfb_still(&fb, PORT_MENU_STILL))
+		fprintf(stderr, "portkeys: the frame kept (%u bits a pixel) is no XRGB8888 still; "
+		        "the menu over the theme's ground\n", fb.bpp);
+
+	/* The memory the menu starts into, as on a DRM display (menu_show_as) */
+	fprintf(stderr, "portkeys: %ld MB free for the menu\n", mem_available_mb());
+	follow_hold(true);
+	child = fork();
+	if (child == 0) {
+		int o = open("/proc/self/oom_score_adj", O_WRONLY | O_CLOEXEC);
+
+		if (o >= 0) {
+			if (write(o, PORT_MENU_OOM, strlen(PORT_MENU_OOM)) < 0) {}
+			close(o);
+		}
+		execl(menu_elf, menu_elf, PORT_MENU_ARG, menu_tag, menu_game, arg, (char *)NULL);
+		_exit(127);
+	}
+	if (child < 0) fprintf(stderr, "portkeys: cannot start the menu (%s)\n", strerror(errno));
+	while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR) {}
+	follow_hold(false);
+	if (child > 0 && WIFEXITED(status) &&
+	    (WEXITSTATUS(status) == PORT_MENU_QUIT || WEXITSTATUS(status) == PORT_MENU_POWER ||
+	     WEXITSTATUS(status) == PORT_MENU_RESTART ||
+	     (draws && WEXITSTATUS(status) == PORT_MENU_RESET)))
+		how = WEXITSTATUS(status);
+	else if (child > 0 && !(WIFEXITED(status) && WEXITSTATUS(status) == PORT_MENU_CONTINUE))
+		fprintf(stderr, "portkeys: the menu ended with status %d; the game goes on\n", status);
+
+	/* The port's frame back on every page and the pan where it was: the
+	 * menu drew over the pages its display context shares with the port's */
+	if (fb.kept && !pkfb_put_back(&fb))
+		fprintf(stderr, "portkeys: cannot put the port's frame back (%s)\n", strerror(errno));
+	pkfb_close(&fb);
+	/* Nothing held as the game goes on: the A that chose Continue, the B or
+	 * MENU that closed the menu (menu_show_as says why) */
+	wait_released(1500);
+	port_input_flush(pg);
+	kill(-pg, SIGCONT);
+	pk_levels_load(db, pkdev_backlight_file, pkdev_ladder, &L);
+	pk_boost_load(db, &L, &BO);
+	over_load();
+	keys_load();
+	fprintf(stderr, "portkeys: the menu was up %ld ms: %s\n", now_ms() - t0,
+	        how == PORT_MENU_QUIT ? "Quit" : how == PORT_MENU_POWER ? "POWER" :
+	        how == PORT_MENU_RESET ? "Reset" : how == PORT_MENU_RESTART ? "start again" :
+	        draws ? "Continue" : "Keep Waiting");
+	if (how == PORT_MENU_QUIT || how == PORT_MENU_RESTART) {
+		pid_t parent = getppid();
+
+		if (parent > 1) kill(parent, SIGUSR2);
+	} else if (how == PORT_MENU_POWER) {
+		end_port();
+	} else if (how == PORT_MENU_RESET) {
+		if (pkkbd_ctrl_r(kbd, nap_ms)) fprintf(stderr, "portkeys: CTRL-R, the cart starts again\n");
+		else fprintf(stderr, "portkeys: Reset, but no keyboard to send CTRL-R on\n");
+	}
+	return 1;
+}
+
 /* `extra` after the tag and the game, NULL for none: PORT_MENU_RESET_ARG for
  * Reset Game's hotkey, which asks its question alone (hot_do) */
 static int menu_show_as(const char *extra)
@@ -2292,6 +2502,8 @@ static int menu_show_as(const char *extra)
 	release(false);
 	vbl_close();
 	vpad_let_go();
+	/* A framebuffer panel: no master to borrow (pkfb.h) */
+	if (pkdev_menu_fb) return menu_show_fb(extra);
 	if (!master_copy_settled()) {
 		/* Still starting, under its loading screen: the menu over that;
 		 * a hotkey's question (`extra`) has no cart to be about yet */

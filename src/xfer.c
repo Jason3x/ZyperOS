@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* See xfer.h for why every path the browser sends comes through here. */
+#include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "xfer.h"
@@ -239,6 +241,34 @@ bool xfer_name_ok(const char *name)
 		if (strchr("\\:*?\"<>|", *name)) return false;
 	}
 	return true;
+}
+
+bool xfer_inside(const char *abs)
+{
+	char dir[XFER_PATH_MAX], rdir[PATH_MAX], rroot[PATH_MAX];
+	const xfer_root *root;
+	const char *p, *seg;
+	size_t n;
+	int depth;
+
+	if (!abs || abs[0] != '/' || !(root = root_of(abs, &depth))) return false;
+	/* Name by name past the root, as xfer_resolve decides them: the root's
+	 * own path is the launcher's, and realpath below speaks for it */
+	p = abs + strlen(root->path);
+	if (*p != '/') return false;                     /* the root itself */
+	do {
+		seg = ++p;
+		while (*p && *p != '/') p++;
+		n = (size_t)(p - seg);
+		if (!n || (n == 1 && seg[0] == '.') || (n == 2 && seg[0] == '.' && seg[1] == '.'))
+			return false;
+	} while (*p);
+	/* Its folder where the links take it, under where they take the root */
+	if (snprintf(dir, sizeof dir, "%s", abs) >= (int)sizeof dir) return false;
+	*strrchr(dir, '/') = '\0';
+	if (!realpath(dir, rdir) || !realpath(root->path, rroot)) return false;
+	n = strlen(rroot);
+	return !strncmp(rdir, rroot, n) && (rdir[n] == '\0' || rdir[n] == '/');
 }
 
 bool xfer_resolve(const char *url_path, char *out, size_t outn)

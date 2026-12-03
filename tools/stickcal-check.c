@@ -1,0 +1,364 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* The sticks' calibration (src/stickcal.h), against a folder standing for
+ * the joypad driver's (plastron's 8-px2-joypad-stick-tuning):
+ *
+ *   - the gain: a reach measured at gain 100 meets full scale at 98% of
+ *     it, so Tarik's R36S-V21's X to the left, 652 at gain 100 (1304 at
+ *     the board's 200), gets 282; a full reach of 1800 gets 102; a reach
+ *     whose gain the driver does not take (outside 1..1000) gets none;
+ *   - at the start: only the directions the database keeps are written,
+ *     each its gain and a line end, into its own file; a kept value with
+ *     no gain is left out; nothing kept, nothing written (the device
+ *     tree's gains, as before);
+ *   - for the measure: every direction at 100;
+ *   - the gains in force read back, and written back (a cancel);
+ *   - the device tree's gains from the joypad's of_node, a missing one the
+ *     driver's 180, each reported direction the tree's same side unless its
+ *     axis is inverted (invert-abs*), then the other side's, as the driver
+ *     applies the gain before the invert; Reset deleting what is kept and
+ *     writing those;
+ *   - the measure (the lab's rules): no spin before both sticks rest, a
+ *     stick held pushed never rests; the left stick spun round its edge
+ *     done once every way counts and the outline has held still 1 s, then
+ *     the right; its reaches each axis's furthest each way at gain 100; a
+ *     reach further starts the hold again; a spin under 60% never ends.
+ *
+ *   make check-stickcal
+ */
+#include "../src/stickcal.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+static int fails;
+
+#define CHECK(c, ...) do { if (!(c)) { fprintf(stderr, "FAIL %s:%d: ", __FILE__, __LINE__); \
+	fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); fails++; } } while (0)
+
+static char dir[64];
+
+/* The file of direction i: its text, "" when absent */
+static const char *file(int i)
+{
+	static char text[32];
+	char path[128];
+	FILE *f;
+	size_t n;
+
+	snprintf(path, sizeof path, "%s/%s_tuning", dir, stickcal_name(i));
+	text[0] = '\0';
+	if (!(f = fopen(path, "r"))) return text;
+	n = fread(text, 1, sizeof text - 1, f);
+	text[n] = '\0';
+	fclose(f);
+	return text;
+}
+
+/* The eight files, empty, as the driver has them (the launcher opens them
+ * to write, never makes them) */
+static void files_fresh(void)
+{
+	int i;
+
+	for (i = 0; i < STICKCAL_DIRS; i++) {
+		char path[128];
+		FILE *f;
+
+		snprintf(path, sizeof path, "%s/%s_tuning", dir, stickcal_name(i));
+		if ((f = fopen(path, "w"))) fclose(f);
+	}
+}
+
+/* A device tree property, a big-endian u32, into dir/of_node */
+static void prop(const char *name, unsigned v)
+{
+	char path[160];
+	unsigned char b[4] = { (unsigned char)(v >> 24), (unsigned char)(v >> 16), (unsigned char)(v >> 8),
+	                       (unsigned char)v };
+	FILE *f;
+
+	snprintf(path, sizeof path, "%s/of_node/%s", dir, name);
+	if ((f = fopen(path, "wb"))) {
+		if (v != ~0u) fwrite(b, 1, sizeof b, f);
+		fclose(f);
+	}
+}
+
+/* ---- the measure, on a stick modelled as Tarik's R36S-V21's ----------------
+ *
+ * At gain 100, each axis's ends (#558's log at the board's 200, halved; a
+ * side that met 1800 there modelled 10% past it, as the lab does): a push is
+ * a point in the round gate, each axis mapped to its own ends. */
+static const int ENDS[2][2][2] = {
+	{ { -652, 995 }, { -831, 707 } },   /* left: x, y */
+	{ { -995, 615 }, { -817, 788 } },   /* right: rx, ry */
+};
+
+static void model(int stick, float px, float py, int out[2])
+{
+	const float p[2] = { px, py };
+	int k;
+
+	for (k = 0; k < 2; k++)
+		out[k] = (int)lroundf(p[k] >= 0 ? p[k] * (float)ENDS[stick][k][1] : -p[k] * (float)ENDS[stick][k][0]);
+}
+
+/* Reads every 16 ms from `t0` for `ms`: stick `stick` turned round at `reach`
+ * of its gate, a turn in 1.1 s (the lab's Spin), the other let go; the
+ * last event that was not SC_EV_NONE, and when */
+static sc_event spin(stickcal_run *r, int stick, float reach, uint32_t t0, int ms, uint32_t *at)
+{
+	sc_event last = SC_EV_NONE;
+	int t;
+
+	for (t = 0; t <= ms; t += 16) {
+		const float a = (float)t / 1100.0f * 6.2831853f;
+		int l[2] = { 0, 0 }, rr[2] = { 0, 0 };
+		sc_event e;
+
+		model(stick, reach * cosf(a), reach * sinf(a), stick ? rr : l);
+		e = stickcal_step(r, l, rr, t0 + (uint32_t)t);
+		if (e != SC_EV_NONE) {
+			last = e;
+			if (at) *at = t0 + (uint32_t)t;
+			if (e == SC_EV_NEXT || e == SC_EV_DONE) break;
+		}
+	}
+	return last;
+}
+
+/* Both sticks let go from `t0` until the rest is read; when it was */
+static uint32_t rest(stickcal_run *r, uint32_t t0)
+{
+	const int zero[2] = { 0, 0 };
+	uint32_t t;
+
+	for (t = t0; t < t0 + 5000; t += 16)
+		if (stickcal_step(r, zero, zero, t) == SC_EV_RESTED) return t;
+	return t;
+}
+
+static void measure_checks(void)
+{
+	static const int board[STICKCAL_DIRS] = { 200, 200, 200, 200, 200, 200, 200, 200 };
+	const int zero[2] = { 0, 0 }, held[2] = { 700, 0 };
+	stickcal_run r;
+	uint32_t at = 0, t;
+	int reach[4], i, k;
+	sc_event e;
+
+	/* No spin before both sticks rest: 600 ms of still reads */
+	stickcal_begin(&r, board, 1000);
+	for (t = 1000; t < 1000 + STICKCAL_REST_MS; t += 16)
+		CHECK(stickcal_step(&r, zero, zero, t) == SC_EV_NONE, "rested before %d ms", STICKCAL_REST_MS);
+	CHECK(stickcal_step(&r, zero, zero, 1000 + STICKCAL_REST_MS) == SC_EV_RESTED, "no rest after %d ms",
+	      STICKCAL_REST_MS);
+	CHECK(r.stage == SC_GO && r.stick == 0, "the left stick first");
+
+	/* A stick held pushed (700 at 100 is 1400 on the board's scale) never
+	 * rests */
+	stickcal_begin(&r, board, 1000);
+	for (t = 1000; t < 4000; t += 16) stickcal_step(&r, held, zero, t);
+	CHECK(r.stage == SC_REST, "a stick held pushed taken as rest");
+
+	/* The left stick spun: done once every way counts and the outline
+	 * held still 1 s; then the right one */
+	stickcal_begin(&r, board, 0);
+	rest(&r, 0);
+	CHECK(r.stage == SC_GO, "not spinning after the rest");
+	e = spin(&r, 0, 1.0f, 1000, 12000, &at);
+	CHECK(e == SC_EV_NEXT, "the left stick's spin did not end (%d)", (int)e);
+	for (k = 0; k < STICKCAL_WAYS; k++) CHECK(stickcal_way_steady(&r, 0, k), "left way %d not counted", k);
+	/* Past a turn for every way's second visit, and the hold after */
+	CHECK(at >= 1000 + 1100 + STICKCAL_HOLD_MS && at < 1000 + 3 * 1100 + STICKCAL_HOLD_MS,
+	      "ended %u ms in, not after a second visit each way and the hold", (unsigned)(at - 1000));
+	CHECK(r.stick == 1 && r.stage == SC_GO, "not on the right stick after the left");
+	stickcal_reaches(&r, 0, reach);
+	for (i = 0; i < 4; i++) {
+		const int want = i % 2 ? ENDS[0][i / 2][1] : -ENDS[0][i / 2][0];
+
+		CHECK(reach[i] <= want && reach[i] >= want * 99 / 100, "left reach %d: %d, not %d", i, reach[i], want);
+	}
+	/* The short side's outline at 72% of full scale, the long one past it */
+	CHECK(fabsf(r.rec[0].bins[STICKCAL_BINS / 2] - 0.724f) < 0.02f, "the outline's left %.3f, not 0.72",
+	      (double)r.rec[0].bins[STICKCAL_BINS / 2]);
+	CHECK(r.rec[0].bins[0] > 1.0f, "the outline's right %.3f, not past the end", (double)r.rec[0].bins[0]);
+	e = spin(&r, 1, 1.0f, at + 16, 12000, &at);
+	CHECK(e == SC_EV_DONE && r.stage == SC_DONE, "the right stick's spin did not end (%d)", (int)e);
+	stickcal_reaches(&r, 1, reach);
+	CHECK(reach[1] <= 615 && reach[1] >= 609, "right stick's rx pos %d, not 615", reach[1]);
+	CHECK(stickcal_hold_fill(&r, at) == 1.0f, "done, the ring not full");
+
+	/* A reach further starts the hold again */
+	stickcal_begin(&r, board, 0);
+	rest(&r, 0);
+	at = 0;
+	spin(&r, 0, 0.9f, 1000, 4400, NULL);
+	CHECK(r.stage == SC_HOLD || r.stage == SC_GO, "stage %d after a short spin", (int)r.stage);
+	if (r.stage == SC_HOLD) {
+		const uint32_t t0 = r.hold_t0;
+		int l[2];
+
+		model(0, 1.0f, 0.0f, l);
+		stickcal_step(&r, l, zero, t0 + 500);
+		CHECK(r.hold_t0 == t0 + 500, "a reach 10%% further did not start the hold again");
+	}
+
+	/* A spin under 60% never ends */
+	stickcal_begin(&r, board, 0);
+	rest(&r, 0);
+	e = spin(&r, 0, 0.27f, 1000, 15000, NULL);
+	CHECK(r.stage == SC_GO && r.stick == 0, "a gentle spin ended the measure (%d)", (int)e);
+	CHECK(stickcal_hold_fill(&r, 16000) == 0.0f, "a gentle spin filled the ring");
+}
+
+int main(void)
+{
+	char dbpath[96];
+	db *d;
+	int i, n;
+
+	/* The gain */
+	CHECK(stickcal_gain(652) == 282, "652 at 100: %d, not 282", stickcal_gain(652));
+	CHECK(stickcal_gain(1800) == 102, "1800 at 100: %d, not 102", stickcal_gain(1800));
+	CHECK(stickcal_gain(900) == 204, "900 at 100: %d, not 204", stickcal_gain(900));
+	CHECK(stickcal_gain(0) == 0 && stickcal_gain(-5) == 0, "no reach given a gain");
+	CHECK(stickcal_gain(150) == 0, "a reach of 150 needs 1224%%, past the driver's 1000: %d", stickcal_gain(150));
+	CHECK(stickcal_gain(184) == 998, "184 at 100: %d, not 998", stickcal_gain(184));
+	for (i = 0; i < STICKCAL_DIRS; i++)
+		CHECK(!strncmp(stickcal_key(i), "stick.", 6) && !strncmp(stickcal_name(i), "abs_", 4),
+		      "direction %d: %s, %s", i, stickcal_key(i), stickcal_name(i));
+	CHECK(!strcmp(stickcal_name(0), "abs_x_neg") && !strcmp(stickcal_key(7), "stick.ry.pos"),
+	      "the directions' order");
+
+	snprintf(dir, sizeof dir, "/tmp/stickcal-check-XXXXXX");
+	if (!mkdtemp(dir)) return 2;
+	snprintf(dbpath, sizeof dbpath, "%s/zyperos.db", dir);
+	if (!(d = db_open(dbpath, DB_DEVICE))) { fprintf(stderr, "FAIL no database\n"); return 1; }
+
+	/* Nothing kept: nothing written */
+	files_fresh();
+	n = stickcal_apply(d, dir);
+	CHECK(n == 0, "nothing kept, %d written", n);
+	for (i = 0; i < STICKCAL_DIRS; i++) CHECK(!*file(i), "nothing kept, %s says \"%s\"", stickcal_name(i), file(i));
+
+	/* Two kept, one with no gain: the one written alone */
+	db_set_int(d, "stick.x.neg", 652);
+	db_set_int(d, "stick.rx.pos", 20);
+	n = stickcal_apply(d, dir);
+	CHECK(n == 1, "one of two kept written: %d", n);
+	CHECK(!strcmp(file(0), "282\n"), "abs_x_neg: \"%s\", not 282", file(0));
+	CHECK(!*file(5), "a reach of 20 written: \"%s\"", file(5));
+	for (i = 1; i < STICKCAL_DIRS; i++) if (i != 5) CHECK(!*file(i), "%s written: \"%s\"", stickcal_name(i), file(i));
+
+	/* All eight: Tarik's R36S, at gain 100 (half its log's values at 200;
+	 * the full sides clamped there, 900 standing in) */
+	{
+		static const int reach[STICKCAL_DIRS] = { 652, 900, 831, 707, 900, 615, 817, 788 };
+
+		files_fresh();
+		for (i = 0; i < STICKCAL_DIRS; i++) db_set_int(d, stickcal_key(i), reach[i]);
+		n = stickcal_apply(d, dir);
+		CHECK(n == STICKCAL_DIRS, "eight kept, %d written", n);
+		for (i = 0; i < STICKCAL_DIRS; i++) {
+			char want[16];
+
+			snprintf(want, sizeof want, "%d\n", stickcal_gain(reach[i]));
+			CHECK(!strcmp(file(i), want), "%s: \"%s\", not %s", stickcal_name(i), file(i), want);
+		}
+	}
+
+	/* A driver without the files (an older kernel): none written, said */
+	{
+		char none[96];
+
+		snprintf(none, sizeof none, "%s/none", dir);
+		CHECK(stickcal_apply(d, none) == 0, "files that are not there written");
+		CHECK(stickcal_measure(none) == 0, "measure into files that are not there");
+	}
+
+	/* The measure: all eight at 100 */
+	files_fresh();
+	n = stickcal_measure(dir);
+	CHECK(n == STICKCAL_DIRS, "the measure wrote %d", n);
+	for (i = 0; i < STICKCAL_DIRS; i++) CHECK(!strcmp(file(i), "100\n"), "measure: %s \"%s\"", stickcal_name(i), file(i));
+
+	/* The gains in force read back, and a cancel writing them back */
+	{
+		static const int was[STICKCAL_DIRS] = { 282, 102, 204, 255, 102, 293, 220, 228 };
+		int g[STICKCAL_DIRS];
+
+		CHECK(stickcal_write(dir, was) == STICKCAL_DIRS, "eight not written");
+		CHECK(stickcal_read(dir, g), "eight not read back");
+		for (i = 0; i < STICKCAL_DIRS; i++) CHECK(g[i] == was[i], "%s read %d, not %d", stickcal_name(i), g[i], was[i]);
+		files_fresh();
+		CHECK(!stickcal_read(dir, g), "empty files read as gains");
+	}
+
+	/* The device tree's gains, by reported direction: x inverted (as the
+	 * R36S's left stick is), y not in the tree at all, rx plain, ry
+	 * inverted */
+	{
+		char node[96];
+		int g[STICKCAL_DIRS];
+		static const int want[STICKCAL_DIRS] = { 200, 150, 180, 180, 190, 210, 220, 170 };
+
+		CHECK(!stickcal_tree(dir, g), "a tree read with no of_node");
+		snprintf(node, sizeof node, "%s/of_node", dir);
+		mkdir(node, 0755);
+		prop("abs_x-p-tuning", 200);
+		prop("abs_x-n-tuning", 150);
+		prop("invert-absx", ~0u);
+		prop("abs_rx-p-tuning", 210);
+		prop("abs_rx-n-tuning", 190);
+		prop("abs_ry-p-tuning", 220);
+		prop("abs_ry-n-tuning", 170);
+		prop("invert-absry", ~0u);
+		CHECK(stickcal_tree(dir, g), "the tree not read");
+		for (i = 0; i < STICKCAL_DIRS; i++)
+			CHECK(g[i] == want[i], "the tree's %s: %d, not %d", stickcal_name(i), g[i], want[i]);
+
+		/* Reset: what is kept goes, the tree's gains written */
+		for (i = 0; i < STICKCAL_DIRS; i++) db_set_int(d, stickcal_key(i), 700);
+		CHECK(stickcal_kept(d), "eight kept and none seen");
+		files_fresh();
+		n = stickcal_reset(d, dir);
+		CHECK(n == STICKCAL_DIRS, "reset wrote %d", n);
+		CHECK(!stickcal_kept(d), "kept after the reset");
+		for (i = 0; i < STICKCAL_DIRS; i++) {
+			char w[16];
+
+			snprintf(w, sizeof w, "%d\n", want[i]);
+			CHECK(!strcmp(file(i), w), "reset: %s \"%s\", not %d", stickcal_name(i), file(i), want[i]);
+		}
+		/* A stick's four kept by stickcal_keep, under their names */
+		{
+			const int four[4] = { 652, 995, 831, 707 };
+
+			stickcal_keep(d, 1, four);
+			CHECK(db_get_int(d, "stick.rx.neg", 0) == 652 && db_get_int(d, "stick.ry.pos", 0) == 707 &&
+			      !db_has(d, "stick.x.neg"), "the right stick's four not kept as stick.rx/ry");
+		}
+	}
+
+	measure_checks();
+
+	db_close(d);
+	{
+		char cmd[96];
+
+		snprintf(cmd, sizeof cmd, "rm -rf %s", dir);
+		if (system(cmd) != 0) fprintf(stderr, "stickcal-check: %s left\n", dir);
+	}
+	if (fails) {
+		fprintf(stderr, "check-stickcal: %d failed\n", fails);
+		return 1;
+	}
+	printf("check-stickcal: each stick direction's gain from its calibration, written only where kept, "
+	       "100 for the measure\n");
+	return 0;
+}

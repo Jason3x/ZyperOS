@@ -49,7 +49,7 @@
     "SCUMMVM": "source/SCUMMVM.png",
     "MAME": "source/MAME.png",
     "MSX2": "source/MSX2.png",
-    "MUSE": "source/MP4.png",
+    "MP4": "source/MP4.png",
     "NAOMI": "source/NAOMI.png",
     "PICO8": "source/PICO8.png",
     "OPENBOR": "source/OPENBOR.png",
@@ -108,12 +108,6 @@
       "bytes": 878803
     },
     {
-      "file": "source/32X-cartridge.png",
-      "selected": false,
-      "sha256": "dda5525c46bda97a74a38e9c0d4253a962b62a0a4cf35d2e7c26d3b9cd846bca",
-      "bytes": 567649
-    },
-    {
       "file": "source/32X.png",
       "selected": true,
       "sha256": "9d72d17ee64bf39afcecde0293e4c14813b15d99bfa95a784e79b94dc7bbe745",
@@ -124,12 +118,6 @@
       "selected": true,
       "sha256": "735376474b757bfa5c5c80032e55d8462607530678404623cffd3a92ea44b449",
       "bytes": 688294
-    },
-    {
-      "file": "source/3DO-tray.png",
-      "selected": false,
-      "sha256": "52df133cf776b47e2242cd9fc8fadb056fc183cff7da423d8c1af49e7943d748",
-      "bytes": 651305
     },
     {
       "file": "source/3DO.png",
@@ -270,12 +258,6 @@
       "bytes": 695486
     },
     {
-      "file": "source/GBA.png",
-      "selected": false,
-      "sha256": "afd205d53e0f9f01df695d39d47919e754d0cbcc2bee196bb424481b6bca32fa",
-      "bytes": 614597
-    },
-    {
       "file": "source/GBC.png",
       "selected": true,
       "sha256": "f26cecc23be1ab88d817f35b077b7d2609755aa315df690409c4a36984b6fa3d",
@@ -340,12 +322,6 @@
       "selected": true,
       "sha256": "c7f3c13675bb00c531cbe02195ca516d1ad7a32d30f648be59da0c9c8085b4ea",
       "bytes": 693397
-    },
-    {
-      "file": "source/MUSE.png",
-      "selected": false,
-      "sha256": "b8c7cf06d2447cb1b16f8ceb50ec7a2627cd4274e7fdeb074df9238fe9c1aee7",
-      "bytes": 479508
     },
     {
       "file": "source/MUSIC.png",
@@ -486,12 +462,6 @@
       "bytes": 697803
     },
     {
-      "file": "source/PS1.png",
-      "selected": false,
-      "sha256": "4a482252c0997eeec1c6d5f9a71e5973459cda5f0bcb6d32b8bebdbc96b7ef0a",
-      "bytes": 634189
-    },
-    {
       "file": "source/PSP.png",
       "selected": true,
       "sha256": "1fddee8343dd7bff767e2c4e2437abf4d99e734f0921e7437d887ca7328a563e",
@@ -502,18 +472,6 @@
       "selected": true,
       "sha256": "2b68ef853740c1db8b19d21ba00d9abb30fc320479072e1944520ea22634e7d2",
       "bytes": 819890
-    },
-    {
-      "file": "source/ROMS-pins.png",
-      "selected": false,
-      "sha256": "f25f43c16a61b21c8dc3b3e2ffe83237770f03f7e94f4d99ccbaa533c45b1f2d",
-      "bytes": 670932
-    },
-    {
-      "file": "source/ROMS.png",
-      "selected": false,
-      "sha256": "f69e01edad4f078e47588f5013dc5190516f40905afbdb4d2823eab250ed5a7c",
-      "bytes": 754530
     },
     {
       "file": "source/SATURN-bay.png",

@@ -51,6 +51,7 @@
 #include "link_screen.h"
 #include "pminstall.h"
 #include "portload.h"
+#include "loadstate.h"
 #include "powerscreens.h"
 #include "rabadge.h"
 #include "remapstore.h"
@@ -59,6 +60,7 @@
 #include "scraper_screen.h"
 #include "shelf_draw.h"
 #include "storage_screen.h"
+#include "stickcal_screen.h"
 #include "sysmenu_screen.h"
 #include "devmode_screen.h"
 #include "diskpopup.h"
@@ -298,6 +300,7 @@ static void gm_said_preview(app *a, int k)
 
 int shot_controls = -1;
 int shot_hotkeys = -1, shot_hk_scope = -1, shot_hk_capture, shot_hk_key = -1;
+int shot_stickcal = -1;
 /* --glyph-warm: the button faces a long session has opened asked for first
  * (src/ui.c, button_font), so a shot shows a glyph as it is drawn after an
  * hour on the handheld, not as the first screen of a start draws it */
@@ -472,6 +475,8 @@ bool shot_status_parse(const char *spec)
 		else if (!strcmp(w, "phones=on")) shot_st.m.phones = true;
 		/* the mute switch down: the crossed speaker */
 		else if (!strcmp(w, "muted")) shot_st.m.muted = true;
+		/* online through a phone's USB tethering: the link mark */
+		else if (!strcmp(w, "tether=on")) shot_st.m.tether = true;
 		else if (!strncmp(w, "xfer=", 5) && w[5] >= '0' && w[5] <= '9') {
 			shot_st.m.xfer = shot_st.m.xfer_moving = true;
 			shot_st.m.xfer_pct = atoi(w + 5);
@@ -651,6 +656,11 @@ static void shot_draw_ctltab(app *a, menu_tabs *tabs)
 	if (!rows[sel].live) {
 		sel = menu_step_sel(rows, n, sel, +1);
 		if (!rows[sel].live) sel = menu_step_sel(rows, n, sel, -1);
+	}
+	/* A on the Sticks row: the calibration over the paused game */
+	if (shot_stickcal >= 0) {
+		stickcal_shot(a, &over, shot_stickcal, shot_sticks_kept > 0);
+		return;
 	}
 	if (shot_gm_pick) {
 		ctlscr_shot_pick(a, &g, ids[sel]);
@@ -2028,6 +2038,11 @@ static void shot_compose_once(app *a)
 		menu_draw_caption(a, head, rows, n, -1, menu_std_width(a), MENU_ZYPEROS, NULL, false,
 		                  0, count);
 	}
+	/* MENU > System > Sticks: the calibration over the shelf */
+	if (shot_stickcal >= 0 && !shot_gamemenu) {
+		ui_scrim(a->r, 0);
+		stickcal_shot(a, NULL, shot_stickcal, shot_sticks_kept > 0);
+	}
 	if (shot_menu_lock >= 0) mk_lock_shot(a, shot_menu_lock);
 	if (shot_menu_notice) mk_notice_shot(a);
 	if (shot_hotkeys >= 0) {
@@ -3019,13 +3034,76 @@ void shot_portload_take(app *a)
 	        a->view[a->sys_cursor].list.items[gi].title);
 }
 
+/* --loadstate start|continue|load|reset: a game's loading picture as Diatom
+ * shows it once it has come in (DESIGN.md 11.73, src/loadstate.h). A
+ * start's, for the game under the cursor, with --loadstate-stage's words
+ * (unpack, load, restore; load without it) and its bar filled to
+ * --loadstate-fill (0 to 1), or sweeping at --shot-at's time without it; a
+ * resume's over --backdrop's picture or a made-up frame, Zyper at
+ * --shot-at's frame. The shot fails (exit 3) when a line is short of its
+ * contrast, or the resume's Zyper is not found. */
+const char *shot_loadstate, *shot_loadstate_stage;
+float shot_loadstate_fill = -1.0f;
+
+void shot_loadstate_take(app *a)
+{
+	unsigned at = shot_at > 0 ? (unsigned)shot_at : 0;
+	SDL_Surface *out;
+	bool held;
+
+	if (!strcmp(shot_loadstate, "start")) {
+		if (a->view[a->sys_cursor].list.count <= 0) {
+			fprintf(stderr, "--loadstate: no game under the cursor\n");
+			shot_failed = 1;
+			return;
+		}
+		held = loadstate_draw_start(a, shot_loadstate_stage, shot_loadstate_fill, at);
+	} else {
+		loadstate_resume_kind kind = !strcmp(shot_loadstate, "load") ? LOADSTATE_LOAD
+		                           : !strcmp(shot_loadstate, "reset") ? LOADSTATE_RESET
+		                           : LOADSTATE_CONTINUE;
+		SDL_Texture *bg = shot_backdrop ? IMG_LoadTexture(a->r, shot_backdrop)
+		                                : fake_frame(a->r, 4.0f / 3);
+
+		held = loadstate_draw_resume(a, kind, bg, at);
+		if (bg) SDL_DestroyTexture(bg);
+	}
+	if (!held) shot_failed = 1;
+	out = SDL_CreateRGBSurfaceWithFormat(0, ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H, 32,
+	                                     SDL_PIXELFORMAT_RGBA32);
+	if (!out) return;
+	SDL_RenderReadPixels(a->r, NULL, SDL_PIXELFORMAT_RGBA32, out->pixels, out->pitch);
+	plat_present();
+	IMG_SavePNG(out, shot_path);
+	SDL_FreeSurface(out);
+	fprintf(stderr, "wrote %s  [loadstate] %s\n", shot_path, shot_loadstate);
+}
+
+/* --tour sticks: its stage's measure, at --stickcal's stage (the left
+ * stick spun, by default), as Tarik's R36S-V21's sticks would make it */
+static struct { stickcal_run run; int raw[2][2]; uint32_t at; } g_shot_ts;
+
+static void shot_tour_sticks(void *ctx, SDL_Renderer *r, float x, float y, float w, float h, float op,
+                             uint32_t now)
+{
+	const int stick = g_shot_ts.run.stage == SC_REST ? 0 : g_shot_ts.run.stick;
+	ds_gauge g;
+
+	(void)ctx;
+	(void)now;
+	stickcal_gauge_of(&g_shot_ts.run, stick, g_shot_ts.raw[stick], g_shot_ts.at, x + w / 2,
+	                  y + (h - TOUR_GLYPH_IN) / 2, (h - TOUR_GLYPH_IN) / 2 - DS_GAUGE_MARGIN, &g);
+	g.op = op;
+	ds_gauge_draw(r, &g);
+}
+
 /* --tour's frame, at a clock fixed for the shot, so the same arguments draw
  * the same picture: the loops, Zyper's breath and the confetti are all read
  * from it. */
 static void shot_tour_draw(app *a)
 {
 	const uint32_t now = 1000000u;
-	const tour_hooks hk = { tour_zyper_draw, tour_poweroff_draw, a, P_ROOT };
+	const tour_hooks hk = { tour_zyper_draw, tour_poweroff_draw, a, P_ROOT, shot_tour_sticks };
 	tour t;
 	int at[TOUR_CHOICES];
 
@@ -3044,6 +3122,17 @@ static void shot_tour_draw(app *a)
 		          &c, dev_tutorial_model(plat_profile(), &c));
 		tour_lang_from(&t, (int)i18n_lang());
 		tour_set_music(&t, shot_tour_music);
+		/* The sticks step where the handheld has it, and in its own shot */
+		tour_set_sticks(&t, plat_stick_tuning_here() || t.step == TOUR_STICKS);
+		if (t.step == TOUR_STICKS) {
+			const int stage = shot_stickcal >= SCS_REST && shot_stickcal <= SCS_RIGHT_HOLD ? shot_stickcal : SCS_LEFT;
+
+			g_shot_ts.at = stickcal_shot_run(&g_shot_ts.run, stage, g_shot_ts.raw[0], g_shot_ts.raw[1]);
+			/* Landed: the measure was done, its ring full */
+			if (t.done) g_shot_ts.run.stage = SC_DONE;
+			tour_sticks_at(&t, g_shot_ts.run.stage == SC_REST ? 0 : g_shot_ts.run.stage == SC_GO ? 1 : 2,
+			               g_shot_ts.run.stick);
+		}
 		tour_settings(a, at);
 		tour_choices_from(&t, at);
 		if (shot_tour_pick >= 0)

@@ -81,6 +81,9 @@ typedef struct {
 	const tour_loop *loop;
 } step_def;
 
+/* The sticks step's measure, where it is (tour_sticks_at): its words */
+static int g_sticks_stage, g_sticks_stick;
+
 /* MENU's chords, for the MENU lesson and the lock's (tour_menu_keys), and
  * how long SELECT and START open the lock (tour_lock_hold) */
 static in_button g_mk_key[2] = { IN_L1, IN_L2 };
@@ -151,6 +154,12 @@ static const step_def STEPS[TOUR_STEPS] = {
 	[TOUR_POWER]   = { S_TOUR_POWER_TITLE, S_TOUR_POWER_LINE, NO_TEXT,
 	                   S_TOUR_POWER_NOTE, S_TOUR_POWER_NOTE_DONE,
 	                   TG_POWER, NULL, NO_TEXT, "POWER", NULL, &LOOP_POWER },
+	/* The sticks' calibration: its words are the measure's, where it is
+	 * (tour_sticks_at), the calibration screen's own; no loop, the stage
+	 * is the measure itself */
+	[TOUR_STICKS]  = { S_TOUR_STICKS_TITLE, S_STICKS_REST, NO_TEXT,
+	                   S_STICKS_REST_NOTE, S_TOUR_STICKS_DONE,
+	                   TG_STICK, "L3", NO_TEXT, NULL, NULL, NULL },
 	/* The choices: no glyph, the choices themselves side by side, and the
 	 * row MENU keeps them in named in the note. */
 	[TOUR_THEME]   = { S_TOUR_THEME_TITLE, S_TOUR_CHOICE_LOOK, NO_TEXT,
@@ -232,6 +241,18 @@ const tour_info *tour_step_info(tour_step s)
 	                       with_menu(line_fn[s], sizeof line_fn[s], d->line_fn), said(d->note),
 	                       said(d->note_done), d->glyph, d->label,
 	                       d->want == NO_TEXT ? wk : T(d->want), wf, d->loop };
+	if (s == TOUR_STICKS) {
+		static const str_id line[3][2] = { { S_STICKS_REST, S_STICKS_REST },
+		                                   { S_STICKS_SPIN_LEFT, S_STICKS_SPIN_RIGHT },
+		                                   { S_STICKS_HOLD, S_STICKS_HOLD } };
+		const int stage = g_sticks_stage < 0 || g_sticks_stage > 2 ? 0 : g_sticks_stage;
+		const int stick = g_sticks_stick ? 1 : 0;
+
+		info[s].line = T(line[stage][stick]);
+		info[s].note = T(stage == 0 ? S_STICKS_REST_NOTE : stage == 1 ? S_STICKS_SPIN_NOTE
+		                 : stick ? S_STICKS_HOLD_SAVE : S_STICKS_HOLD_NEXT);
+		info[s].label = stick ? "R3" : "L3";
+	}
 	if (s == TOUR_MENU) {
 		static char note[200], shot[24];
 
@@ -821,10 +842,12 @@ static void enter(tour *t, tour_step s, uint32_t now)
 	}
 }
 
-/* The step after `s`: the menu music's only on a card that has some */
+/* The step after `s`: the sticks' only on a handheld whose sticks can be
+ * calibrated, the menu music's only on a card that has some */
 static tour_step next_step(const tour *t, tour_step s)
 {
 	s = (tour_step)(s + 1);
+	if (s == TOUR_STICKS && !t->sticks) s = TOUR_THEME;
 	if (s == TOUR_MUSIC && !t->music) s = TOUR_FINISH;
 	return s;
 }
@@ -847,16 +870,28 @@ void tour_set_music(tour *t, bool has)
 	t->music = has;
 }
 
+void tour_set_sticks(tour *t, bool has)
+{
+	t->sticks = has;
+}
+
+void tour_sticks_at(tour *t, int stage, int stick)
+{
+	t->sticks_stage = g_sticks_stage = stage;
+	t->sticks_stick = g_sticks_stick = stick ? 1 : 0;
+}
+
 int tour_segments(const tour *t)
 {
-	return TOUR_LESSONS + TOUR_CHOICES - (t->music ? 0 : 1);
+	return TOUR_LESSONS + (t->sticks ? 1 : 0) + TOUR_CHOICES - (t->music ? 0 : 1);
 }
 
 int tour_segment(const tour *t)
 {
 	if (t->step == TOUR_LANG || t->step == TOUR_WELCOME) return -1;
 	if (t->step == TOUR_FINISH) return tour_segments(t);
-	if (tour_choice_of(t->step) >= 0) return TOUR_LESSONS + tour_choice_of(t->step);
+	if (t->step == TOUR_STICKS) return TOUR_LESSONS;
+	if (tour_choice_of(t->step) >= 0) return TOUR_LESSONS + (t->sticks ? 1 : 0) + tour_choice_of(t->step);
 	return t->step - TOUR_FIRST_LESSON;
 }
 
@@ -957,7 +992,12 @@ static int missed(tour *t, tour_key k, uint32_t now)
 	 * KEY_IN), and the rest name no key */
 	const str_id wrong = k >= TK_RS_LEFT && k <= TK_RS_DOWN ? S_TOUR_WRONG_STICK : S_TOUR_WRONG;
 
-	if (t->step == TOUR_QUIT && t->moves == 0 && k == TK_X)
+	/* The sticks step's: no button is the answer, the sticks are (or, while
+	 * the measure waits for them to rest, letting go of them is) */
+	if (t->step == TOUR_STICKS)
+		snprintf(t->hint, sizeof t->hint, T(t->sticks_stage == 0 ? S_TOUR_WRONG_STICKS_REST : S_TOUR_WRONG_STICKS),
+		         key_said(k));
+	else if (t->step == TOUR_QUIT && t->moves == 0 && k == TK_X)
 		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG_FIRST), key_said(k), g_menu_word);
 	else if (t->step == TOUR_QUIT)
 		snprintf(t->hint, sizeof t->hint, T(wrong), key_said(k), t->moves ? "X" : g_menu_word);
@@ -1107,6 +1147,9 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 		}
 		return missed(t, k, now);
 	}
+	/* The sticks step: every press is a wrong one; the measure lands it
+	 * (tour_sticks_done) */
+	if (t->step == TOUR_STICKS) return missed(t, k, now);
 	/* Lock the Screen: every press that reaches the step is a wrong one,
 	 * the chord itself coming as TK_LOCK (above); Unlock the Screen's is
 	 * a hold (tour_hold), and any press is a wrong one there too */
@@ -1215,6 +1258,12 @@ bool tour_key_checked(const tour *t, int i)
 {
 	if (t->step != TOUR_QUIT) return false;
 	return i == 0 ? tour_quit_menu_in(t) : i == 1 && t->done;
+}
+
+int tour_sticks_done(tour *t, uint32_t now)
+{
+	if (t->over || t->step != TOUR_STICKS || t->done) return TOUR_QUIET;
+	return landed(t, now);
 }
 
 bool tour_takes_power(const tour *t)

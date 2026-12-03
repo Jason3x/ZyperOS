@@ -416,6 +416,32 @@ de = Bild eingefroren? Halte POWER 10 s.
 ja = フリーズしたら POWER を 10 秒長押し。
 it = Schermo bloccato? Tieni POWER per 10 s.
 
+# The sticks step, on a handheld whose sticks can be calibrated (the R36S):
+# the calibration's measure on the stage; its lines are the calibration
+# screen's (sticks.rest and the rest)
+
+[tour.sticks.title]
+note = The sticks step's title, after Power and before the choices: the calibration of both sticks, run on the stage. Title Case in English.
+en = Calibrate the Sticks
+zh-Hans = 校准摇杆
+es = Calibra los sticks
+pt-BR = Calibre os analógicos
+fr = Calibrez les sticks
+de = Sticks kalibrieren
+ja = スティックの調整
+it = Calibra gli stick
+
+[tour.sticks.done]
+note = The sticks step's note once the calibration is saved: every stick now reaches its full value each way. A note beside Zyper's corner: keep it about as long as English's.
+en = Saved. Every push now reaches the end.
+zh-Hans = 已保存。现在每个方向都能推到底。
+es = Guardado. Ahora llega hasta el final.
+pt-BR = Salvo. Agora cada direção chega ao fim.
+fr = Enregistré. Tout va jusqu'au bout.
+de = Gespeichert. Jetzt bis ganz ans Ende.
+ja = 保存しました。どの方向も端まで届きます。
+it = Salvato. Ora arriva fino in fondo.
+
 # The choices: each a MENU setting, its choices side by side
 
 [tour.theme.title]
@@ -750,6 +776,28 @@ fr = C'est %s. Essayez %s.
 de = Das war %s. Probier %s.
 ja = それは %s です。%s を押しましょう。
 it = Hai premuto %s. Prova %s.
+
+[tour.wrong.sticks]
+note = Zyper's answer to a button pressed in the sticks step, where the sticks are spun and no button is the answer: %s is the button pressed, as tour.wrong says it. In his bubble.
+en = That's %s. Use the sticks.
+zh-Hans = 这是 %s。请用摇杆。
+es = Eso es %s. Usa los sticks.
+pt-BR = Você apertou %s. Use os analógicos.
+fr = C'est %s. Utilisez les sticks.
+de = Das war %s. Nimm die Sticks.
+ja = それは %s です。スティックを使いましょう。
+it = Hai premuto %s. Usa gli stick.
+
+[tour.wrong.sticks_rest]
+note = As tour.wrong.sticks, while the step waits for both sticks to rest before it measures them.
+en = That's %s. Let go of the sticks.
+zh-Hans = 这是 %s。请松开摇杆。
+es = Eso es %s. Suelta los sticks.
+pt-BR = Você apertou %s. Solte os analógicos.
+fr = C'est %s. Relâchez les sticks.
+de = Das war %s. Lass die Sticks los.
+ja = それは %s です。スティックから指を離しましょう。
+it = Hai premuto %s. Rilascia gli stick.
 
 [tour.wrong.hold_menu]
 note = On the Pixel 2, a volume key alone in the brightness step: brightness is MENU held with it. %s is the MENU key as it is printed: MENU, or FN on the R36S. Keep it as it is, in Latin letters.

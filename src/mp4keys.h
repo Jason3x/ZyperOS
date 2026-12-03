@@ -23,4 +23,22 @@
 
 int mp4keys_migrate(db *dev);
 
+/* MP4's shelf tag. Until 1.1.1 it kept the old name, MUSE, and so did what
+ * is keyed by the tag: a setting whose second part is the tag (sort.MUSE,
+ * view.MUSE, favfirst.MUSE, a pak.MUSE.<file>, a fav.MUSE<tab><file>), in
+ * the handheld's database and the card's library, and a card's .last, whose
+ * first line is the shelf it was on. mp4keys_tag_migrate moves each such
+ * setting to the same name with MP4 in the tag's place, at the first start,
+ * before anything reads them; where both are there the MP4 one stays and
+ * the old one goes, as mp4keys_migrate does. Nothing is left under MUSE, so
+ * a second start finds nothing. Returns how many moved. */
+#define MP4_TAG     "MP4"
+#define MP4_TAG_OLD "MUSE"
+
+int mp4keys_tag_migrate(db *d);
+
+/* `path`, a card's .last, its first line MP4's old tag: written again with
+ * MP4_TAG, the rest as it was. True when it wrote it. */
+bool mp4keys_last_migrate(const char *path);
+
 #endif

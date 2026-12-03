@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "launch_screen.h"
+#include "loadstate.h"
 #include "link_screen.h"
 
 #include "aout_route.h"
@@ -626,6 +627,23 @@ static bool pm_network(void)
 	return net_internet(NULL);
 }
 
+/* PortMaster's own release file in the Ports folder's PM_OFFLINE_DIR (ZyperOS
+ * Installer's "PortMaster for use without Wi-Fi", or File Transfer): Install
+ * takes it, with no network (pm-install.py looks for the same names) */
+static bool pm_offline_file(const char *folder)
+{
+	static const char *const NAMES[] = { PM_OFFLINE_FILES };
+	char p[LIB_PATH * 2];
+	struct stat st;
+	size_t i;
+
+	for (i = 0; i < sizeof NAMES / sizeof *NAMES; i++) {
+		snprintf(p, sizeof p, "%s/%s/%s/%s", P_ROMS, folder, PM_OFFLINE_DIR, NAMES[i]);
+		if (stat(p, &st) == 0 && S_ISREG(st.st_mode)) return true;
+	}
+	return false;
+}
+
 static pm_view g_pm;
 static unsigned g_pm_read_at, g_pm_started;
 /* The page's errand, kept beside the view it reads again: a reinstall
@@ -688,6 +706,7 @@ const pm_view *pm_view_read(const system_cfg *s, bool now)
 		g_pm.network = !(g_pm_shot & PM_SHOT_NONET);
 		g_pm.python = !(g_pm_shot & PM_SHOT_NOPYTHON);
 		g_pm.installed = g_pm_shot & PM_SHOT_INSTALLED;
+		g_pm.offline = g_pm_shot & PM_SHOT_CARD;
 		g_pm.repair = g_pm_shot & (PM_SHOT_REPAIR | PM_SHOT_FAILED);
 		g_pm.asked = g_pm.repair && (g_pm.running || g_pm.st.reinstall);
 		g_pm.crashed = g_pm_shot & PM_SHOT_FAILED;
@@ -704,6 +723,7 @@ const pm_view *pm_view_read(const system_cfg *s, bool now)
 	               (g_pm_started && t - g_pm_started < 5000 &&
 	                g_pm.st.state != PM_DONE && g_pm.st.state != PM_ERROR);
 	g_pm.network = pm_network();
+	g_pm.offline = pm_offline_file(s->folder);
 	g_pm.python = access(PM_PYTHON, X_OK) == 0;
 	g_pm.installed = pm_on_card(s->folder);
 	return &g_pm;
@@ -1123,6 +1143,9 @@ static void launch_on(app *a)
 		/* The cheats that are on for this game, handed over as it loads
 		 * (src/cheats_screen.h): cheats= on RUN, none for most games */
 		cheats_game_begin(s, romfile, cheats_without, keys, sizeof keys);
+		/* Its loading picture's file and times (src/loadstate.h): drawn
+		 * only if Diatom is still loading after hold-load and asks */
+		loadstate_start(a, keys, sizeof keys);
 		if (keys[0]) plat_resident_run_keys(keys);
 		rm_format(&sent, map, sizeof map);
 		plat_resident_map(strcmp(map, "identity") ? map : "");
@@ -1442,7 +1465,11 @@ static void launch_on(app *a)
 			 * harmless GL-on-GL is the exact case that wedges the display
 			 * engine when one side is fbdev. A warm launch is 26 to 44 ms from
 			 * RUN to RUNNING, so there is nothing to animate over anyway; the
-			 * shelf simply holds until the game's first frame replaces it. */
+			 * shelf simply holds until the game's first frame replaces it.
+			 * A load still going after hold-load gets its loading picture
+			 * from Diatom, which asks for it (LOADING) in the wait below:
+			 * this process draws it off the panel and Diatom shows it
+			 * (src/loadstate.h). */
 			/* The downloads behind the screens wait while the game runs
 			 * (src/dlq.h): no frame of it is spent on them */
 			dlq_game(true);

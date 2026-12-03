@@ -132,6 +132,8 @@ static unsigned lit_of(const tour *t, tour_step s)
 	case TOUR_BRIGHT: return t->bright == DEV_BRIGHT_MENU_VOL ? 1u << TD_MENU | 1u << TD_VOLUP | 1u << TD_VOLDN
 	                                                          : 1u << TD_F1 | 1u << TD_F2;
 	case TOUR_POWER:  return 1u << TD_POWER;
+	/* The stick the measure asks for (tour_sticks_at) */
+	case TOUR_STICKS: return t->sticks_stick ? 1u << TD_R3 : 1u << TD_L3;
 	default:          return 0;
 	}
 }
@@ -260,8 +262,9 @@ static td_view lesson_view(const td_model *m, unsigned lit, int ms, td_look look
 
 bool tourdev_shown(const tour *t)
 {
+	/* Beside every lesson, and the sticks step, its stick lit */
 	return t && t->model && t->step >= TOUR_FIRST_LESSON &&
-	       t->step < TOUR_FIRST_LESSON + TOUR_LESSONS;
+	       (t->step < TOUR_FIRST_LESSON + TOUR_LESSONS || t->step == TOUR_STICKS);
 }
 
 /* ---- the frame's colors and view ------------------------------------------------ */
@@ -1916,11 +1919,12 @@ static const float SP_GRILLE_X[2] = { -56.2f, 56.4f };
 #define SP_DOT_R    0.35f
 /* The keys on the top edge, as bands across its depth: L and R toward the
  * front, L2 and R2 behind them, POWER, the port and the volume keys in the
- * middle; a press takes a top this far down */
+ * middle; a press takes a top this far down. L2 and R2 are triggers: they
+ * reach 2.8 past the back, as TrimUI's six-view product image shows them */
 #define SP_ROW_Y0   -5.4f
 #define SP_ROW_Y1   0.1f
 #define SP_REAR_Y0  2.7f
-#define SP_REAR_Y1  SP_BACK
+#define SP_REAR_Y1  (SP_BACK + 2.8f)
 #define SP_MID_Y0   -3.8f
 #define SP_MID_Y1   1.0f
 #define SP_KEY_PRESS 0.6f

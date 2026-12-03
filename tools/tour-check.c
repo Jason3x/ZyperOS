@@ -49,27 +49,39 @@ static const tour_key RIGHT[TOUR_STEPS] = {
 	[TOUR_FINISH] = TK_A,
 };
 
+/* The step after `s` in a walk: the sticks step only with `sticks`, the
+ * menu music's only with `music` */
+static tour_step walk_next(tour_step s, bool sticks, bool music)
+{
+	s = (tour_step)(s + 1);
+	if (s == TOUR_STICKS && !sticks) s = TOUR_THEME;
+	if (s == TOUR_MUSIC && !music) s = TOUR_FINISH;
+	return s;
+}
+
 /* The whole tour, pressed through: the welcome's A, two moves, a press per
- * lesson, a look and an A per choice, the finish's A; each rewarded and the
- * next on by itself. With menu music on the card (`music`), four choices,
- * else three. */
-static void walk(bool fn, bool music)
+ * lesson, the sticks' measure kept where the handheld has the step
+ * (`sticks`), a look and an A per choice, the finish's A; each rewarded
+ * and the next on by itself. With menu music on the card (`music`), four
+ * choices, else three. */
+static void walk(bool fn, bool music, bool sticks)
 {
 	tour t;
 	uint32_t now = T0;
 	int s, rewards = 0;
 	const tour_step last = music ? TOUR_MUSIC : TOUR_SOUNDS;
 
-	printf("the whole tour, %s, %s:\n", fn ? "MENU+VOL brightness" : "F1/F2 brightness",
-	       music ? "menu music" : "no menu music");
+	printf("the whole tour, %s, %s, %s:\n", fn ? "MENU+VOL brightness" : "F1/F2 brightness",
+	       music ? "menu music" : "no menu music", sticks ? "the sticks step" : "no sticks");
 	/* From the welcome: the language step before it has a check of its own */
 	tour_pose(&t, TOUR_WELCOME, now, 0, -1, DEV(fn));
 	tour_set_music(&t, music);
+	tour_set_sticks(&t, sticks);
 	ck(t.step == TOUR_WELCOME && !t.over, "it starts on the welcome");
 	now += 300;
 	ck(tour_press(&t, TK_A, now) == DS_SOUND_ACCEPT, "A on the welcome is accept");
 	ck(t.step == TOUR_MOVE, "and the move step comes on");
-	for (s = TOUR_MOVE; s <= (int)last; s++) {
+	for (s = TOUR_MOVE; s <= (int)last; s = walk_next((tour_step)s, sticks, music)) {
 		int snd;
 
 		ck(t.step == (tour_step)s, "the steps come in 11.10's order");
@@ -98,6 +110,11 @@ static void walk(bool fn, bool music)
 			   "Unlock the Screen: SELECT and START held start its bar");
 			snd = tour_hold(&t, true, true, now + 2000);
 			now += 2000;
+		} else if (s == TOUR_STICKS) {
+			/* The measure kept: the caller says so */
+			ck(tour_press(&t, TK_A, now) == DS_SOUND_DENY && !t.done, "the sticks step: A is a wrong press");
+			snd = tour_sticks_done(&t, now + 100);
+			now += 100;
 		} else {
 			snd = tour_press(&t, RIGHT[s], now);
 		}
@@ -113,11 +130,10 @@ static void walk(bool fn, bool music)
 			ck(t.kept[tour_choice_of((tour_step)s)] == 1, "A keeps the choice looked at");
 		now += DS_MS_TOUR_REWARD;
 		tour_tick(&t, now);
-		ck(t.step == (s == (int)last ? TOUR_FINISH : (tour_step)(s + 1)),
-		   "and then the next step comes on by itself");
+		ck(t.step == walk_next((tour_step)s, sticks, music), "and then the next step comes on by itself");
 		ck(t.had_reward && t.last_step == (tour_step)s, "with the last reward still going");
 	}
-	ck(rewards == TOUR_LESSONS + TOUR_CHOICES - !music, "a reward a lesson and a choice");
+	ck(rewards == TOUR_LESSONS + sticks + TOUR_CHOICES - !music, "a reward a lesson, the sticks and a choice");
 	ck(t.step == TOUR_FINISH, "the finish follows the last choice");
 	ck(tour_press(&t, TK_A, now + 599) == TOUR_QUIET && !t.over,
 	   "the finish is deaf for 600 ms, so the A of the last reward does not end it");
@@ -186,10 +202,16 @@ static void choices(void)
 	ck(tour_segments(&t) == TOUR_LESSONS + TOUR_CHOICES && TOUR_LESSONS + TOUR_CHOICES == 17,
 	   "with it, 17");
 	for (c = TOUR_MOVE; c <= TOUR_MUSIC; c++) {
+		if (c == TOUR_STICKS) continue;
 		tour_pose(&t, (tour_step)c, T0, 2000, -1, DEV(false));
 		tour_set_music(&t, true);
-		ck(tour_segment(&t) == c - TOUR_MOVE, "a step's segment is its place after the welcome");
+		ck(tour_segment(&t) == c - TOUR_MOVE - (c > TOUR_STICKS),
+		   "a step's segment is its place after the welcome");
+		tour_set_sticks(&t, true);
+		ck(tour_segment(&t) == c - TOUR_MOVE, "...counting the sticks step where it comes");
 	}
+	tour_set_sticks(&t, true);
+	ck(tour_segments(&t) == 18, "with the sticks step, 18");
 	tour_pose(&t, TOUR_SOUNDS, T0, 2000, 0, DEV(false));
 	tour_set_music(&t, true);
 	tour_tick(&t, T0 + DS_MS_TOUR_REWARD);
@@ -1218,11 +1240,54 @@ static void saved(void)
 	}
 }
 
+/* The sticks step (DESIGN.md 11.10, 11.74): after Power where the handheld
+ * has it, else Theme; its words the measure's, where it is; every button a
+ * wrong press with the sticks' answer; the measure's end its reward, once;
+ * START skips it */
+static void sticks(void)
+{
+	tour t;
+
+	printf("the sticks step:\n");
+	tour_pose(&t, TOUR_POWER, T0, 2000, 0, DEV(false));
+	tour_tick(&t, T0 + DS_MS_TOUR_REWARD);
+	ck(t.step == TOUR_THEME, "no sticks: Theme follows Power");
+	tour_pose(&t, TOUR_POWER, T0, 2000, 0, DEV(false));
+	tour_set_sticks(&t, true);
+	tour_tick(&t, T0 + DS_MS_TOUR_REWARD);
+	ck(t.step == TOUR_STICKS, "with them, the sticks step follows Power");
+	tour_sticks_at(&t, 0, 0);
+	ck(!strcmp(tour_step_info(TOUR_STICKS)->title, "Calibrate the Sticks") &&
+	   !strcmp(tour_step_info(TOUR_STICKS)->line, "Let go of both sticks.") &&
+	   !strcmp(tour_step_info(TOUR_STICKS)->note, "Hold still a moment."), "the rest's words");
+	ck(tour_press(&t, TK_A, T0 + DS_MS_TOUR_REWARD + 400) == DS_SOUND_DENY &&
+	   !strcmp(t.hint, "That's A. Let go of the sticks."), "a button while it rests: let go of them");
+	tour_sticks_at(&t, 1, 1);
+	ck(!strcmp(tour_step_info(TOUR_STICKS)->line, "Spin the right stick all the way round.") &&
+	   !strcmp(tour_step_info(TOUR_STICKS)->label, "R3"), "the right stick's words and glyph");
+	ck(tour_press(&t, TK_B, T0 + DS_MS_TOUR_REWARD + 800) == DS_SOUND_DENY &&
+	   !strcmp(t.hint, "That's B. Use the sticks."), "a button while one spins: use the sticks");
+	ck(tour_press(&t, TK_RIGHT, T0 + DS_MS_TOUR_REWARD + 900) == DS_SOUND_DENY && !t.done,
+	   "the d-pad too");
+	tour_sticks_at(&t, 2, 1);
+	ck(!strcmp(tour_step_info(TOUR_STICKS)->note, "Saving in a moment."), "the right stick's hold");
+	ck(tour_sticks_done(&t, T0 + DS_MS_TOUR_REWARD + 1000) == DS_SOUND_REWARD && t.done, "kept: rewarded");
+	ck(tour_sticks_done(&t, T0 + DS_MS_TOUR_REWARD + 1100) == TOUR_QUIET, "once");
+	tour_tick(&t, T0 + 2 * DS_MS_TOUR_REWARD + 1000);
+	ck(t.step == TOUR_THEME, "and Theme comes on");
+	tour_pose(&t, TOUR_STICKS, T0, 2000, -1, DEV(false));
+	ck(tour_press(&t, TK_START, T0) == DS_SOUND_BACK && t.over && t.skipped, "START skips it");
+	tour_pose(&t, TOUR_THEME, T0, 2000, -1, DEV(false));
+	ck(tour_sticks_done(&t, T0) == TOUR_QUIET && !t.done, "the measure's end lands no other step");
+}
+
 int main(void)
 {
 	language();
-	walk(false, false);
-	walk(true, true);
+	walk(false, false, false);
+	walk(true, true, false);
+	walk(false, true, true);
+	sticks();
 	choices();
 	deaf();
 	start_skips();

@@ -9,7 +9,7 @@ the reasons behind them.
 
 - [Installing](#installing), [the first start](#the-first-start) and [the TrimUI Brick](#the-trimui-brick)
 - [Supported systems](#supported-systems), [BIOS files](#bios-files) and a note for [each system](#nintendo-ds)
-- [Controls and menus](#controls-and-menus), [Scraper](#scraper), [Achievements](#achievements), [Screensaver](#screensaver), [Date & Time](#date--time), [Shaders](#shaders) and [in a game](#in-a-game)
+- [Controls and menus](#controls-and-menus), [Scraper](#where-covers-names-and-videos-come-from), [Achievements](#achievements), [Screensaver](#screensaver), [Date & Time](#date--time), [Shaders](#shaders) and [in a game](#in-a-game)
 - [Languages](#languages), [Light and dark](#light-and-dark), [Screen Colors and Night Mode](#screen-colors-and-night-mode), [Battery and power](#battery-and-power) and [Rumble](#rumble)
 - [File transfer](#file-transfer), [System Update](#system-update) and [PortMaster](#portmaster)
 - [Changing discs](#changing-discs), [Player 2](#player-2), [Link Cable](#link-cable), [Core Settings](#core-settings), [Audio](#audio), [Equalizer](#equalizer) and [MP4](#mp4)
@@ -24,7 +24,7 @@ ZyperOS 1.1.0 is out for the GKD Pixel 2 and the TrimUI Brick, released in Novem
 2. **Put the card in the handheld and turn it on.** The first start sets the card up in about a minute, turning the rest of it into space for games, music and saves. Every boot after that comes straight up, and the first one ends with [the tutorial](#the-first-start). If it ever stops partway, the card's PX2BOOT drive has `zyperos-setup.txt`, a record of what it did: send it to me in [an issue](https://github.com/tarikbc/ZyperOS/issues).
 3. **The time zone sets itself.** **MENU > Date & Time** starts on **Auto**, which asks ipwho.is where you are each time the handheld gets internet ([how](#date--time)). To use your own zone, pick it there, which turns Auto off. Wi-Fi sets the time whenever it connects; without it, set the time there too, and it keeps it.
 4. **Add games** to the folders in `Roms/`. Put the card back in the computer, where it shows up as ZYPEROS, or send them over, with Wi-Fi or the USB cable: [a card with no games](#file-transfer) shows both ways. Windows may also ask to format two drives it can't read: those are ZyperOS's system, so choose **Cancel** ([the card in a computer](#the-card-in-a-computer)).
-5. **Add the extras you want.** [PortMaster](#portmaster) installs from the Ports shelf over Wi-Fi. Copy Flycast to `Emulators/Flycast`. A shelf with nothing in it stays hidden, except Ports, which holds PortMaster's entry until you install it.
+5. **Add the extras you want.** [PortMaster](#portmaster) installs from the Ports shelf over Wi-Fi, or [with no Wi-Fi](#portmaster-without-wi-fi) from a file ZyperOS Installer puts on the card. Copy Flycast to `Emulators/Flycast`. A shelf with nothing in it stays hidden, except Ports, which holds PortMaster's entry until you install it.
 
 New versions come to the handheld with [System Update](#system-update) over Wi-Fi, or over the USB cable from [the File Transfer page](#the-file-transfer-page). On a computer, the installer's **Update** puts a new version on a card that has ZyperOS and keeps its games, music and saves. To build the card image yourself instead, see [building.md](building.md).
 
@@ -150,12 +150,12 @@ folders](#supported-systems)).
 
 From 1.0.6, ZyperOS runs on a second handheld, the TrimUI Brick (TG3040), drawn for its own 1024x768 screen and its keys. It runs from its own microSD card and never writes to the Brick's storage: take the card out, and the Brick starts its own system, as before.
 
-- **Install it with ZyperOS Installer.** Pick **TrimUI Brick**. The Brick's graphics and Wi-Fi need closed files made for its chips (Imagination's GPU driver and XRadio's Wi-Fi firmware), which ZyperOS does not pass on, so the installer downloads them from where they are published on GitHub (Creality's Sonic Pad SDK, and TrimUI's own Wi-Fi firmware as Knulli has it), checks each one, and puts them only on your card. An image writer gives the card none of them, so use the installer.
+- **Install it with ZyperOS Installer.** Pick **TrimUI Brick**. The Brick's graphics and Wi-Fi need closed files made for its chips (Imagination's GPU driver and XRadio's Wi-Fi firmware), which ZyperOS does not pass on, so the installer downloads them from where they are published on GitHub (Creality's Sonic Pad SDK, and TrimUI's own Wi-Fi firmware as Knulli has it), checks each one, and puts them only on your card. An image writer gives the card none of them, so use the installer. If the Brick says the card is missing them, its ZYPEROS drive has `zyperos-no-start.txt`, what the Brick found at that start: send it on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm), then choose **Update card** in the installer, which puts them back.
 - **Wi-Fi is built in,** so File Transfer, box art, achievements and System Update need no adapter.
 - **There since 1.1.0:** the Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP and Saturn, whose cores draw with the Brick's graphics chip; the old-screen [shaders](#shaders), in games and on ZyperOS's own screens; Border's Blur; [Screen Colors and Night Mode](#screen-colors-and-night-mode); and [Flash Drive](#plugging-into-a-computer), with the question a computer's cable asks.
 - **New in 1.1.1:** Wi-Fi File Transfer makes the Brick [its own network](#wi-fi-file-transfer-with-no-network) for a phone when there is no Wi-Fi around, [NES Player 2](#player-2) works over that network or the USB cable, and the [Link Cable](#link-cable) links a Game Boy game with another Brick or a Pixel 2 over Wi-Fi.
-- **Also new in 1.1.1:** PortMaster's ports, OpenBOR, your own PICO-8 and Splore, and a standalone Flycast you add, as on the Pixel 2. Over a port, the volume keys, F1 and F2 and POWER work, but MENU's in-game menu and the volume bar do not show yet: leave a port from its own menu, with **SELECT + START** in PortMaster's ports, or with **MENU + START** held. Ports that need Weston (PortMaster's Westonpack) may not start.
-- **Not there yet:** the charge limit and the Brick's lights. Nobody has tried Bluetooth headphones with ZyperOS on a Brick yet.
+- **Also new in 1.1.1:** PortMaster's ports, OpenBOR, your own PICO-8 and Splore, and a standalone Flycast you add, as on the Pixel 2. Over a port, the volume keys, F1 and F2 and POWER work, and **MENU** opens the [in-game menu over it](#portmaster), over your PICO-8 too. The volume bar, a screenshot and On-Screen Stats do not show over a port on the Brick yet. Ports that need Weston (PortMaster's Westonpack) may not start.
+- **Also new in 1.1.1:** rumble in games ([Rumble](#rumble)), the [Charge Limit](#battery-care) and the charging screen while the Brick is off, the battery and the [side lights](#controls-and-menus) on its LEDs, the boot screen in your [theme](#light-and-dark), **MENU + START** held to go home, and a **Last Restart** code with a crash report after a start that never finished ([a restart](#a-start-that-takes-too-long-or-a-restart)). A tester has used Bluetooth headphones with it.
 - **The Brick Hammer** runs the same card, but nobody has tried one yet. The Brick Pro isn't supported yet.
 
 I don't have a Brick myself: players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it for me. If you have one, your logs help a lot (**Download logs** on File Transfer's page, or the card's `.userdata/brick/logs`).
@@ -182,7 +182,7 @@ Every system has a folder under `Roms/`, and a system with nothing in its folder
 | Atari Lynx | `Roms/Atari Lynx` | `.lnx` `.o` `.zip` | Handy |
 | Game Gear | `Roms/Game Gear` | `.gg` `.zip` | Genesis Plus GX |
 | Neo Geo | `Roms/Neo Geo` | `.zip` `.7z` | FinalBurn Neo |
-| SNES | `Roms/SNES` | `.sfc` `.smc` `.zip` | Snes9x 2010 |
+| SNES | `Roms/SNES` | `.sfc` `.smc` `.zip` | Snes9x 2010, or Snes9x |
 | Sega CD | `Roms/Sega CD` | `.chd` `.cue` `.iso` `.m3u` | PicoDrive |
 | 3DO | `Roms/3DO` | `.iso` `.chd` `.cue` | Opera |
 | Doom | `Roms/Doom` | `.wad` `.iwad` `.pwad` `.m3u` | PrBoom |
@@ -277,7 +277,7 @@ Once your PICO-8 is on the card:
 - **Its buttons:** the d-pad is PICO-8's arrows, **B** its O button, **A** its X button, and **START** its own pause menu (its **shutdown** ends it). **MENU** opens ZyperOS's menu over it, and **X** there quits at once, from any tab. **MENU+START** held for a second goes back home, even when PICO-8 stops answering. The volume keys and **MENU+VOL** work as in any game, and **POWER** ends PICO-8 before the handheld turns off.
 - **Your own buttons:** the **Controls** tab over it gives each button what you choose, for this cart or every PICO-8 cart, as in any game. PICO-8 takes new buttons only as it starts, so when you go back to the cart with new buttons, ZyperOS asks to start it again: **Start Again** does it now (play since the cart last saved is lost), **Cancel** keeps them for the next start.
 - **Reset:** **MENU**, **Game** tab, **Reset** starts the cart again, after a question.
-- **Hotkeys:** the ones you set (SELECT and a button, in **MENU** > **System** > **Hotkeys** or **Controls** > **Hotkeys**) work over it too: **Screenshot** saves PICO-8's own 128 x 128 picture in `Screenshots/PICO-8`, and **Reset Game**, **Quit**, **Next Shader** and **Next Display** do what they do in a game. Quick Save, Quick Load, Faster and Slower do nothing, as PICO-8 has no save states. As in a game, the cart never sees a hotkey's buttons; SELECT alone still reaches it.
+- **Hotkeys:** the ones you set (SELECT and a button, in **MENU** > **System** > **Hotkeys** or **Controls** > **Hotkeys**) work over it too: **Reset Game**, **Quit**, **Next Shader** and **Next Display** do what they do in a game. Quick Save, Quick Load, Faster, Slower and Fast Forward do nothing, as PICO-8 has no save states. MENU+L1 takes no screenshot over it yet. As in a game, the cart never sees a hotkey's buttons; SELECT alone still reaches it.
 - **Auto Off** turns the handheld off after its time with no button pressed, as in a game (not on the charger). Play since the cart last saved is lost.
 
 Before your PICO-8 is on the card, Splore shows **Not installed**, and **A** opens a page that says how to add it. The TrimUI Brick has your own PICO-8 from 1.1.1, together with its ports ([the Brick](#the-trimui-brick)).
@@ -317,7 +317,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 |---|---|
 | **Left/Right** | move left or right along the shelf |
 | **Up/Down** | jump to the previous or next initial on the games shelf. On a shelf shown as a list (MENU > View), Up and Down step along it and Left and Right jump an initial; in the grid, Up and Down move a row and stop at the top and bottom |
-| **L1/R1** | jump three systems on the systems row, a screenful on a games shelf, coming round at the ends. In the grid, a screenful or to the last game, then round to the first |
+| **L1/R1** | jump three systems on the systems row, a screenful on a games shelf, coming round at the ends. In the grid and the list, a screenful or to the last game, then round to the first |
 | **L2/R2** | the previous / next song on the systems row and a games shelf: MP4's while it plays (a book's chapter, as L1/R1 in MP4), else the menu music's. Zyper pops up with its name |
 | **A** | open a system, a folder of games, or start a game |
 | **B** | up one folder of games, or back to the systems row from a shelf's top |
@@ -332,11 +332,11 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **X** (in the in-game menu) | Quit, from any row of any tab: the game ends and the shelf comes back, as A on Quit does. The Quit row shows the X button to remind you |
 | **SELECT+R1** (in game) | quick save: a state into the Quick Slot |
 | **SELECT+L1** (in game) | quick load: the state in the Quick Slot |
-| **SELECT+R2** (in game) | faster: 1.5x, 2x, 3x |
+| **SELECT+R2** (in game) | faster: 1.5x, 2x, 3x, Max |
 | **SELECT+L2** (in game) | slower, a step a press, back to normal speed |
-| **SELECT + a button you choose** (in game) | your own hotkeys: Screenshot, Next Shader, Next Display, Reset Game and Quit, none until you set them in **Hotkeys** (below) |
+| **SELECT + a button you choose** (in game) | your own hotkeys: Fast Forward, Next Shader, Next Display, Reset Game and Quit, none until you set them in **Hotkeys** (below) |
 | **MENU** (inside any menu) | closes the whole menu, however deep in it you are. B goes back one screen |
-| **MENU+L1** | a screenshot of the screen, on any screen: the home, a shelf, a menu. It goes to Screenshots/ZyperOS on the card and shows on the home's Screenshots group, named ZyperOS, beside your games' screenshots. In a game it is the game's own picture, as your SELECT Screenshot hotkey takes it. MENU opens the menu when it is let go, so a button pressed while it is held does not open it |
+| **MENU+L1** | a screenshot of the screen, on any screen: the home, a shelf, a menu. It goes to Screenshots/ZyperOS on the card and shows on the home's Screenshots group, named ZyperOS, beside your games' screenshots. In a game it is the game's own picture, in Screenshots/ under the game's system. MENU opens the menu when it is let go, so a button pressed while it is held does not open it |
 | **MENU+L2** | locks the handheld, on any screen and in a game, as MP4's Lock Screen does: the screen goes dark and every button but the volume does nothing. Hold **SELECT+START** to unlock; a game goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
 | **MENU+START**, held a second | the way out of anything: whatever runs ends (a game, saved as POWER saves it; a port; a screen that stopped answering) and the home comes back. Use it when a game or a port will not let you out |
 | **SELECT** | MP4, the music, audiobook and video player, from anywhere but a running game - the in-game menu included. Again to close it |
@@ -472,7 +472,7 @@ which: **MENU > System > Hotkeys** for every game, or the Controls tab's
 Every Game, as Changing a button does. Each row is an action and its buttons:
 **Quick Save** (SELECT+R1 to start with), **Quick Load** (SELECT+L1),
 **Faster** (SELECT+R2), **Slower** (SELECT+L2), and five that do nothing
-until you give them buttons: **Screenshot**, **Next Shader**, **Next
+until you give them buttons: **Fast Forward**, **Next Shader**, **Next
 Display**, **Reset Game** and **Quit**. Press A on a row, hold SELECT, press
 the button you want, and let go. If those buttons already do something else,
 ZyperOS asks whether to swap the two. Reset Game pauses and asks first, since
@@ -480,7 +480,16 @@ a reset loses what you played since your last save. Quit leaves at once, and
 the game resumes where you left it next time. **Reset Hotkeys** puts them
 back. MENU+START, the way home, and POWER never change.
 
-A **screenshot** is the game's own picture, saved as a PNG in
+**Fast Forward** turns the game from normal speed to a fast one in one press,
+and back to normal speed in the next, from any fast step (one SELECT+R2
+reached too). Its speed is the row under it, **Fast Forward Speed**: Left and
+Right go round 1.5x, 2x, 3x and Max, 2x to start with. The Speed pop-up says
+each press.
+
+The screenshot is MENU's, not SELECT's: **Screenshot** (MENU+L1) and **Lock
+Screen** (MENU+L2), at the end of **MENU > System > Hotkeys** with **Hold to
+Unlock**, work on every screen and in a game. A game's Hotkeys list does not
+show them. A **screenshot** in a game is the game's own picture, saved as a PNG in
 `Screenshots/<system>/` on the card, named after the game and the time; a
 pop-up shows it small, and the home's **Screenshots** group has it (see
 [Screenshots](#screenshots)). **Next Shader** and **Next Display** turn on the
@@ -493,6 +502,29 @@ and the stylus), then your hotkeys, and under them "SELECT alone stays the
 game's", then the last page, In a game: MENU, MENU then X (Quit), volume,
 brightness and POWER. Left and right change the page, B goes back, and MENU
 goes back to the game.
+
+**Sticks** (on a handheld whose sticks can be calibrated: the R36S). A
+stick often reaches further one way than the other, so a game reads a full
+push on the short side as a part push: in Super Mario 64, Mario walks one way
+and runs the other. **Sticks**, under Hotkeys in **MENU > System** and in a
+game's **Controls** tab, measures how far each stick goes each way and makes
+every way reach the end, for every game, port and emulator. It says
+**Default** until you calibrate, then **Calibrated**. The tutorial does it
+once too, after the power step; START skips it there.
+
+1. Let go of both sticks while a ring fills round the circle.
+2. Spin the left stick slowly round its edge, two or three turns. The outline
+   grows as it reaches further; once every way has been reached twice and the
+   outline holds still for a second, the stick is done by itself.
+3. Do the same with the right stick. It saves by itself.
+
+Then **Try It** opens: a little dog walks under 90% of a push and runs past
+it, and the push shows as a way and a share ("Left 100%"). **Y** switches to
+how the sticks were before, to feel the difference, and Y again back. **A**
+or **B** leaves; the calibration is what stays. **B** during the measure
+cancels it and keeps what was there. With a calibration kept, **X** on the
+measure is **Reset**: it asks first, then puts the sticks back as the
+handheld came.
 
 **OpenBOR has the in-game menu too**, though it runs as a program of its
 own rather than a libretro core. MENU stops the game where it is and opens
@@ -541,6 +573,7 @@ than any one console:
 | **Side Lights** | the Pixel 2 and the Brick: a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
 | **System Order** | the home's systems `A to Z` by name, on a new device and after an upgrade, or by `Release Date`. Favorites stays first, then Recents, and Ports and MP4 stay last |
 | **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Screenshots (once you have one) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on |
+| **Game Names** | `Short`, as it ships, or `File Name`: how every game is named, on the shelves in every view, Favorites, Recents, Collections, Screenshots, Search, Play Time, a game's details and the in-game menu - see [the shelf](#the-shelf) |
 | **Appearance** | `Light`, `Dark` or `Auto`, which is dark in Night Mode's hours (**Night From** to **Until**, 9:00 PM to 7:00 AM to start) and light the rest of the day. `Light` on a new device. A handheld that had `Auto` in 1.0.5 keeps it, on the hours it had; one that 1.0.6 turned to `Light` or `Dark` keeps that - see [Light and dark](#light-and-dark) |
 | **Theme** | your look, in Display: **Accent** (ten colors, the same in both themes), **Light Background** and **Dark Background** (three tones each), **Folder Color**, **Corners** (`Rounded` or `Square`), **Highlight**, **Zyper** (`On` or `Off`) and **Reset to Default**. Left and right change a row at once; A opens its list, where the whole screen shows the choice under the cursor and B puts back what you had. **Folder Color** is the color of the folders of games on the shelves and of the consoles' folders on the File Transfer page: `System Colors`, each folder in its own system's color, or one of the ten accents for every folder. Its list shows three folders in the color under the cursor. **Highlight** is how the game or system in focus is marked on the home and the shelves: `Bar` (it grows a little, a short bar under it), `Border` (a ring in the accent round it), `Lift` (it rises on a soft shadow) or `None` (it grows, nothing else); in each, the others step back a little. Its list shows three of your systems marked that way. Menus keep their highlight bar whatever it says. `Lime`, `Warm`, `Black`, `System Colors`, `Rounded`, `Bar` and Zyper `On` on a new device and after an upgrade |
 | **Scraper** | box art, its sources and video snaps - see below. Its value is how many games have no cover, or `Complete` |
@@ -549,7 +582,7 @@ than any one console:
 | **Strength** | right under Shader while it is an old screen: `10%` to `100%`, how dark its lines and grid are on ZyperOS's screens. Left and right step it 10% at a time and stop at the ends. `100%` on a new device and after an upgrade |
 | **Controls** | every button and what it does, a page per place |
 | **Show Tutorial** | the tutorial a new handheld starts with, again - see [The first start](#the-first-start) |
-| **Developer Mode** | development images only: `On` keeps the USB link to a computer always up, `Off` asks when one is plugged in - see **Plugging into a computer** |
+| **Developer Mode** | there once you unlock it (hold **L2** and **R2** together for five seconds on About's first page): SSH over the USB cable or Wi-Fi, and its switch turns it off again; on a development image, `On` keeps the USB link to a computer always up, `Off` asks when one is plugged in - see **Plugging into a computer** |
 | **About ZyperOS** | two pages: version, address, charge and uptime; then storage and estimated battery health |
 
 The Pixel 2 has no radio, so the rows that need Wi-Fi show only while a
@@ -561,6 +594,22 @@ there. With an adapter in, any Wi-Fi network will do, a hotspot too: a
 phone's, an Android handheld's or a laptop's. USB tethering from an Android
 phone or handheld is internet too, with no adapter (see **File transfer**):
 while it is on, Album Art is back, and Downloads' download works.
+
+### A game that takes a moment to start
+
+Most games start at once: the shelf stays on the screen until the game's
+first picture. A game that takes longer than half a second (a zipped Nintendo
+64 game, about 4 s on a Pixel 2, or a Dreamcast game's first start) shows its
+cover in the middle of the screen with its name, a bar and a line that says
+what is happening: **Unpacking the game.** while a zip is unpacked (the bar
+fills), **Loading the game.**, and **Restoring where you were.** while it goes
+back to where you left it. The game's first picture replaces it.
+
+**Continue**, **Load** and **Reset** in the in-game menu go back to the game
+from its own paused picture, never a black screen. If that takes longer than
+half a second (a large save state), the paused picture dims, Zyper appears,
+and a line says **Resuming.**, **Loading the save state.** or **Starting
+again.** until the game plays.
 
 ### See a choice before you take it
 
@@ -869,12 +918,13 @@ The system menu opens on a shelf of games and applies to that system alone:
 | | |
 |---|---|
 | **Games** | how many the shelf found |
-| **Core** | which core runs them; left/right/A choose on a shelf that has two (the Game Boy's and the Game Boy Color's, mGBA or Gambatte; the Nintendo 64's; the Dreamcast's). The next game started runs on it. A game left on the other core starts fresh and says so: a resume point is one core's own. Its battery save is the same file for both; a cartridge with a clock (Pokémon Gold, Silver and Crystal) keeps the clock apart on Gambatte, in a `.rtc` file beside the save, so after a change of core its clock may need setting again. A game's details (X) say which core it starts on while its shelf has two |
+| **Core** | which core runs them; left/right/A choose on a shelf that has two (the Game Boy's and the Game Boy Color's, mGBA or Gambatte; the SNES's, snes9x2010 or snes9x; the Nintendo 64's; the Dreamcast's). The next game started runs on it. A game left on the other core starts fresh and says so: a resume point is one core's own. Its battery save is the same file for both; a cartridge with a clock (Pokémon Gold, Silver and Crystal) keeps the clock apart on Gambatte, in a `.rtc` file beside the save, so after a change of core its clock may need setting again. A game's details (X) say which core it starts on while its shelf has two |
 | **Game Language** | the Nintendo DS shelf's: left/right/A go round `Auto`, English, Español, Français, Deutsch, Italiano, 日本語 and 简体中文, saved the moment it changes. `Auto` is the language of MENU > Language where the DS has it and English where it does not, and the row says which. The next game started speaks it, whatever the language of the `firmware.bin` in `Bios/`. A game whose resume point was left in another language starts fresh in this one, with a note that says so, its battery save kept; a save state you load keeps its own language until Reset |
 | **Super Game Boy** | the Game Boy and Game Boy Color shelves', under Core, on mGBA: `Off` to start with, as before, or `Its Games`, where a game made for the Super Game Boy starts as one, in its own colors and border (no BIOS needed; other games start as before). For this system alone, saved the moment it changes, for the next game started. With its border the picture is 256x224: 2x on the Pixel 2, 3x on the Brick at Sharp Pixels |
 | **Timing** | the Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and Genesis shelves', under Core (and under Game Language on the DS's): `Smooth` to start with, or `Exact`, for this system alone; left/right/A flip it, saved the moment it changes, for the next game started. The screen refreshes 60.08 times a second and these consoles make 59.7 to 59.9 frames. `Smooth` shows one game frame each refresh, so motion is even, and the game runs up to 0.6% faster than the console: a GBA game 3.5 seconds fast in 10 minutes. `Exact` keeps the console's own speed, for timers and rhythm games, and about every 3 seconds one frame stays on the screen for two refreshes |
 | **Sort By** | left/right; `Name`, `Play Time`, `Last Played` or `Recently Added` |
-| **View** | left/right, or A for the list; `Covers`, the row of covers, `Grid`, two rows of covers in cells shaped like the shelf's own art, `List`, the games as a list of names with the focused one's cover beside it, or `Video`, the focused game's video snap on the whole screen with the covers in a band at the foot; after 2 seconds with no press while a snap plays, the band and the game's name go away so the video has the whole screen, and any button brings them back. START on the shelf steps it too, without the menu |
+| **Favorites First** | right under Sort By: `Off` to start with, or `On`, where the shelf's favorites come first and its other games after them, each part in the Sort By order. Left, right or A turn it over. For this shelf alone; folders of games stay first |
+| **View** | left/right, or A for the list; `Covers`, the row of covers, `Grid`, two rows of covers in cells shaped like the shelf's own art, `List`, the games as a list of names with the focused one's cover, or its video snap, beside it at full height, or `Video`, the focused game's video snap on the whole screen with the covers in a band at the foot; after 2 seconds with no press while a snap plays, the band and the game's name go away so the video has the whole screen, and any button brings them back. START on the shelf steps it too, without the menu |
 | **Display** | how the picture fills the screen: Full Screen, Original Shape, Square Pixels, Sharp Pixels, Sharp Pixels, Tall, Sharp Pixels, Zoomed, Fill, Edges Cut or Actual Size; left/right cycles it, and A opens the list, with a small picture of your game in the mode under the cursor and a line that says what it does; saved the moment it changes. `Square Pixels` (1.1.0) draws every pixel of the game square, whatever shape its core asks for, as tall as the screen (as wide, for a wide game such as the GBA's): an NES or SNES game at 8:7, a Game Gear game at 10:9, a PC Engine game at 16:15, as RetroArch's 1:1 PAR does with integer scaling off. `Sharp Pixels` draws them square too, at a whole number of times their size, so it can leave a border all round |
 | **Border** | under Display, while the display mode leaves room around the system's games, and always on the Game Boys (the Game Boys and other handhelds, a Sharp Pixels picture smaller than the screen): `Off` to start with, black as before; `Blur`, the game's own picture blurred and darker around it; on the Game Boy, Game Boy Color and Game Boy Advance, in any display mode, `Handheld`, a drawing of the handheld's own face around the game at its full size, cut at the screen's edge, and `Handheld, Whole`, the game smaller so the whole screen glass and some of the body show (not for the Advance on the Pixel 2, where the game would be tiny); choosing either turns the system's Display to Sharp Pixels, the size the frames are drawn for; or `Your Own`, the first PNG in `Borders/<the system's folder>/` on the card (or in NextUI's `Overlays/<tag>/`), shown only when there is one. For this system alone; the same row is in a game's Display tab, where it changes the game's at once |
 | **Handheld Color** | under Border while it is a Game Boy Color frame: the handheld's color, `Yellow`, `Red`, `Purple`, `Green`, `Teal` or `Clear Purple` |
@@ -924,7 +974,7 @@ starting with `#` are notes. ZyperOS reads up to 36 collections.
 
 ### Screenshots
 
-Once you have taken a screenshot (a Screenshot hotkey, under Hotkeys above),
+Once you have taken a screenshot (MENU+L1, under Hotkeys above),
 the home has a **Screenshots** group after Favorites, Recents and
 Collections. Its shelf holds every shot, the newest first, each with its
 game's cover small in its corner, and under its name the system and when you
@@ -1086,8 +1136,11 @@ emulator's own turbo rather than ZyperOS's, so it is only there on Game Boy
 Advance; on Game Boy and Game Boy Color, which have no L and R, they do nothing.
 
 **Faster and slower** are SELECT+R2 and SELECT+L2 in a game. Each press of R2
-steps the speed to 1.5x, 2x and 3x, each press of L2 back down to normal, and
-the step shows at the bottom of the screen. The game is silent while it's
+steps the speed to 1.5x, 2x, 3x and Max, each press of L2 back down to normal, and
+the step shows at the bottom of the screen. Max has no top: the game runs as
+fast as the handheld can, and On-Screen Stats says the speed it reached. The
+**Fast Forward** hotkey (under Hotkeys above) goes to its speed and back in
+one press each way. The game is silent while it's
 fast, and the picture moves in steps rather than smoothly, because the
 handheld draws every other frame to give the game more time. Each game starts
 at normal speed, and the speed stays where you left it through the in-game
@@ -1230,7 +1283,7 @@ ZyperOS speaks English, 简体中文, Español, Português (Brasil), Français, 
 
 ## Light and dark
 
-ZyperOS has two themes, Beard in light and Salt & Pepper in dark. **MENU > Display > Appearance** chooses `Light`, `Dark` or `Auto`, and the first start asks Light or Dark too. Auto is dark in Night Mode's hours and light the rest of the day: set the hours with **Night From** and **Until** on the **Night Mode** page (9:00 PM to 7:00 AM to start), whether Night Mode itself is on or not. Auto only follows those hours: Night Mode still decides the warmth on its own, and nothing in Night Mode changes when you pick or leave Auto. At Night From and Until the theme turns together with Night Mode's warmth, in the menus and under a game, and on the Pixel 2 the boot screen follows it. Every screen follows it. The File Transfer page follows the phone or computer it is open on instead. For the night, **Night Mode** is on the same tab: it warms the whole screen, always or by the same hours, and never changes the theme.
+ZyperOS has two themes, Beard in light and Salt & Pepper in dark. **MENU > Display > Appearance** chooses `Light`, `Dark` or `Auto`, and the first start asks Light or Dark too. Auto is dark in Night Mode's hours and light the rest of the day: set the hours with **Night From** and **Until** on the **Night Mode** page (9:00 PM to 7:00 AM to start), whether Night Mode itself is on or not. Auto only follows those hours: Night Mode still decides the warmth on its own, and nothing in Night Mode changes when you pick or leave Auto. At Night From and Until the theme turns together with Night Mode's warmth, in the menus and under a game, and on the Pixel 2 and the Brick the boot screen follows it. Every screen follows it. The File Transfer page follows the phone or computer it is open on instead. For the night, **Night Mode** is on the same tab: it warms the whole screen, always or by the same hours, and never changes the theme.
 
 **MENU > Display > Theme** makes them yours: an accent from ten (lime, green, teal, blue, purple, pink, red, orange, yellow and silver), a background for each theme (warm, neutral or cool grey in light; black, deep blue or dark grey in dark), the folders' color (System Colors, each folder in its system's own, or one of the ten accents for every folder), rounded or square corners, and Zyper on or off. Both themes are drawn small at the top as you change them, and **Reset to Default** puts them back. ZyperOS works out every other color from the two you pick and keeps every word at the contrast it has as it ships.
 
@@ -1354,18 +1407,19 @@ The address and the PIN stay at the top for the next browser.
 On the Pixel 2, an Android phone or handheld with USB tethering opens it too on the USB
 cable, with no adapter: answer **Phone** when the handheld asks what you
 plugged in, and turn on the phone's **USB tethering**. The phone shares its
-network over the cable and gives the handheld an address there, and **USB
-File Transfer** opens by itself with that address first (`192.168.x.y`) and
-"in the phone's browser" under it: type it in the phone's browser, then the
-PIN. No name is shown there, since a phone's browser does not look `.local`
-names up. Close the screen and the phone stays connected and charging;
-**MENU > USB File Transfer** opens it again. Unplug the phone or turn USB
+network over the cable and gives the handheld an address there, and the
+handheld is online through the phone: two links of a chain show in the top
+corner, by the battery. File Transfer does not open by itself, as most
+people plug a phone in for its internet: **MENU > USB File Transfer** opens
+it with that address first (`192.168.x.y`) and "in the phone's browser"
+under it: type it in the phone's browser, then the PIN. No name is shown
+there, since a phone's browser does not look `.local` names up. Close the
+screen and the phone stays connected and charging. Unplug the phone or turn USB
 tethering off, and the screen says the cable is unplugged (behind the shelf,
-it closes 10 seconds later). While USB tethering is on, the handheld also
+it closes 10 seconds later). While USB tethering is on, the handheld
 has the phone's internet: its clock sets itself from it, and **MENU >
 Downloads**, Cover and Video, System Update
-and PortMaster's install work over it as over Wi-Fi. Close File Transfer
-with **B** and the phone stays connected for them. Box art and video snaps
+and PortMaster's install work over it as over Wi-Fi. Box art and video snaps
 download over it as over Wi-Fi. The one thing held back, since the phone may
 be on mobile data, is System Update's download: one cut short waits for **A**
 rather than starting again by itself. A phone's or a handheld's Wi-Fi
@@ -1377,6 +1431,15 @@ Thor, an Android gaming handheld, offers it neither in Settings nor in its
 USB notification): with one of those, use Wi-Fi File Transfer too, or
 **Flash Drive** with a USB-C to USB-A adapter on the phone and a USB-A to
 USB-C cable.
+
+The phone charges from the handheld while it is on the cable. On a USB-C to
+USB-C cable a phone always takes the side that waits for power, so the
+handheld is its USB host, and a USB host powers the cable: without that the
+phone drops the connection. The handheld cannot ask the phone to give power
+instead (that needs USB Power Delivery, which the Pixel 2 does not have).
+A charge limit on the phone, if it has one (Pixel's Charging optimization
+or Samsung's Battery protection, for example), keeps its battery from
+filling up from the handheld's.
 
 The name is answered by the handheld itself (multicast DNS, which macOS,
 Windows 10 and later, iOS, Android and most Linux desktops ask by
@@ -1505,7 +1568,9 @@ cable's address, never on Wi-Fi, and only while the screen is open: closing
 it ends every session. Five wrong PINs, on the page and in SSH together,
 turn SSH off (`Locked`) until the screen opens again, and end any session
 that is open. It does not start while a Wi-Fi adapter is in (`not with
-Wi-Fi`), which on the Pixel 2 cannot happen with the cable in its one port. Copying files with `scp` needs its `-O` flag, since the
+Wi-Fi`), which on the Pixel 2 cannot happen with the cable in its one port.
+On the Brick, whose Wi-Fi is built in, it does not start while Wi-Fi is on:
+turn Wi-Fi off first. Copying files with `scp` needs its `-O` flag, since the
 handheld has no SFTP server: `scp -O game.zip root@10.42.0.1:/roms/SNES/`.
 
 A release image starts no SSH at boot and has no keys in it; this screen is
@@ -1548,7 +1613,7 @@ for (Up and Down move, **A** chooses):
 |---|---|
 | **USB Accessory** (headphones, Wi-Fi, keyboard) | the port powers it, and it works as before (the adapter brings Wi-Fi, the headphones the sound) |
 | **Computer** | where it starts, and what B and MENU mean: no power, and a message says your computer didn't connect: unplug the cable and plug it back in. It can take a few tries: at each plug, the computer's USB-C port and the handheld's settle which side gives power, and only one way round makes the link. Some computers' USB-C ports take the waiting side every time, as a phone's does, and then plugging in again never helps. Under the message, a smaller line names the way that always works: a USB-A to USB-C cable, with USB-A at the computer, whose port always gives power. A computer with only USB-C ports can use a USB-C to USB-A adapter, or a USB-C hub, with that cable |
-| **Phone** (files in the phone's browser) | the port powers the phone, and a message asks you to turn on **USB tethering** on it (on Android: **Settings > Network & internet > Hotspot & tethering > USB tethering**; Samsung: **Connections > Mobile Hotspot and Tethering**). A phone's USB-C port takes the side that waits for power every time, so the handheld is its USB host, and USB tethering shares the phone's network over the cable. A few seconds later **USB File Transfer** opens by itself with the address the phone gave the handheld (192.168.x.y): open it in the phone's browser and type the PIN, as below. The line under the message is for a phone with no USB tethering (some Android devices have none, the AYN Thor among them): use Wi-Fi File Transfer, or a USB-C to USB-A adapter on the phone for **Flash Drive**. An iPhone shares its network over USB only with a computer it trusts, so when the handheld sees an iPhone the message says so instead: use Wi-Fi File Transfer, or a USB-C to USB-A adapter on the iPhone and a USB-A to USB-C cable. **Flash Drive** on a phone needs that adapter too: with it, the phone gives power and **Computer Connected** asks, as for a computer. The phone charges from the handheld while it is connected |
+| **Phone** (its internet, or files in its browser) | the port powers the phone, and a message asks you to turn on **USB tethering** on it (on Android: **Settings > Network & internet > Hotspot & tethering > USB tethering**; Samsung: **Connections > Mobile Hotspot and Tethering**). A phone's USB-C port takes the side that waits for power every time, so the handheld is its USB host, and USB tethering shares the phone's network over the cable. A few seconds later the handheld is online through the phone (two links of a chain in the top corner), and **MENU > USB File Transfer** opens on the address the phone gave the handheld (192.168.x.y): open it in the phone's browser and type the PIN, as below. The line under the message is for a phone with no USB tethering (some Android devices have none, the AYN Thor among them): use Wi-Fi File Transfer, or a USB-C to USB-A adapter on the phone for **Flash Drive**. An iPhone shares its network over USB only with a computer it trusts, so when the handheld sees an iPhone the message says so instead: use Wi-Fi File Transfer, or a USB-C to USB-A adapter on the iPhone and a USB-A to USB-C cable. **Flash Drive** on a phone needs that adapter too: with it, the phone gives power and **Computer Connected** asks, as for a computer. The phone charges from the handheld while it is connected (see **File transfer** for why, and what a phone's charge limit does) |
 
 The question goes by itself when the thing is unplugged or the computer
 connects. Every plug is asked about on its own, however soon after the last
@@ -1585,12 +1650,29 @@ shelf asks once, **Power without asking?**: **Automatic** turns this
 setting to Automatic, **Keep Asking** leaves it on Ask, and either answer
 is kept, so the offer never comes back.
 
-**Developer Mode** (MENU, under Show Tutorial, development images only) keeps
-the link on whenever a computer is plugged in, with no question, so
+**Developer Mode** is a shell on your own handheld, on the Pixel 2 and the
+Brick alike. It stays hidden until you unlock it: on the first page of
+**MENU > About ZyperOS**, hold **L2** and **R2** together for five seconds.
+**MENU > Developer Mode** then opens its page, whose switch turns it off
+again. While it is on and a computer is on the USB cable, the link stays up
+with no question, and SSH listens on the cable's address (`10.42.0.1` on the
+Pixel 2, `10.55.0.2` on the Brick) for as long as the cable is in, through a
+game too. There are two ways in: a key you put in the card's `Developer`
+folder (a `.pub` file or `authorized_keys`), or the password the page
+shows, made new for each plug and kept nowhere. Five wrong passwords lock it
+until the next plug. The password never meets a network: while Wi-Fi is on
+(an adapter in the Pixel 2, or the Brick's own Wi-Fi), SSH stays off, unless
+the page's **SSH over Wi-Fi** is on, which lets a key alone sign in, on every
+address, the cable's too. On the Brick, turn Wi-Fi off to sign in with the
+password over the cable.
+
+On a development image (one built with the developer's key, whose SSH
+starts at boot), **Developer Mode** (MENU, under Show Tutorial) keeps the
+link on whenever a computer is plugged in, with no question, so
 `ssh root@10.42.0.1` with the developer's key always works. It is on by
 default, and kept on the card as `.userdata/pixel2/developer` (`brick` on the Brick), which the
-system reads at boot. A release image has no Developer Mode: it never turns
-the link on at boot, whatever that file says.
+system reads at boot. A release image never turns the link on at boot,
+whatever that file says.
 
 ## System Update
 
@@ -1610,19 +1692,28 @@ Without Wi-Fi, **Update ZyperOS** on [the File Transfer page](#the-file-transfer
 
 [PortMaster](https://portmaster.games) is the port store Linux handhelds share: PC games made to run on them, such as Stardew Valley and Celeste, each with what it needs. ZyperOS installs the official PortMaster app, as muOS, Knulli and ROCKNIX use it.
 
-On the Ports shelf, PortMaster's entry has a cover of its own, drawn for ZyperOS in its pixel style for the light and dark themes: a dock crane lowering a game cartridge onto a stack of shipping containers. It is the same cover before and after the install, on Favorites too. The entry says **Install** until PortMaster is on the card. **A** opens its page, and **Install** downloads PortMaster's latest stable release from its GitHub over Wi-Fi (a USB Wi-Fi adapter on the Pixel 2), about 24 MB. ZyperOS checks it against the size and checksums PortMaster and GitHub publish, then unpacks it into `Roms/Ports`. Nothing goes in place until all of it checks out, so a cut-off download leaves no half-installed PortMaster. Then **A** opens it, from the page or the shelf, like any port, and PortMaster updates itself from then on.
+On the Ports shelf, PortMaster's entry has a cover of its own, drawn for ZyperOS in its pixel style for the light and dark themes: a dock crane lowering a game cartridge onto a stack of shipping containers. It is the same cover before and after the install, on Favorites too. The entry says **Install** until PortMaster is on the card. **A** opens its page, and **Install** downloads PortMaster's latest stable release from its GitHub over Wi-Fi (a USB Wi-Fi adapter on the Pixel 2), about 24 MB. ZyperOS checks it against the size and checksums PortMaster and GitHub publish, then unpacks it into `Roms/Ports`. Nothing goes in place until all of it checks out, so a cut-off download leaves no half-installed PortMaster. Then **A** opens it, from the page or the shelf, like any port, and PortMaster updates itself from then on. No Wi-Fi on the handheld: see [PortMaster without Wi-Fi](#portmaster-without-wi-fi).
 
 Its first start unpacks its own files and downloads its catalog of ports, which takes a few minutes. Pick the ports you want in PortMaster; they are on the Ports shelf when you leave it. Many ports of commercial games need the game's own files from a copy you own, and PortMaster says which and where they go: [the File Transfer page](#the-file-transfer-page) sends them from a computer to the port's folder, under **ROMs > Ports**, over Wi-Fi or the USB cable. Ports copied from another system's ports folder run too.
 
-When a port runs, ZyperOS steps aside to give it the memory, puts its own PortMaster settings for the Pixel 2 in place, and keeps the volume keys and **POWER** working. PortMaster is not part of ZyperOS: it comes from the PortMaster team, under the MIT license.
+When a port runs, ZyperOS steps aside to give it the memory, puts its own PortMaster settings for the handheld in place, and keeps the volume keys and **POWER** working. PortMaster is not part of ZyperOS: it comes from the PortMaster team, under the MIT license.
 
 If PortMaster closes with an error, ZyperOS says so when it comes back, with the line of PortMaster's log that tells what went wrong, and offers **Reinstall**. **Reinstall PortMaster** is also on PortMaster's details (**X** on its entry). It puts a fresh copy of PortMaster's latest stable release on the card: your ports, their saves, the runtimes and the themes you downloaded stay, and PortMaster's own settings start over. Before each start, ZyperOS also removes a PortMaster list or settings file that a cut-off write left half-written, so PortMaster makes it again instead of closing as it starts.
 
 <img align="right" width="320" src="../res/readme/ports-controls.png" alt="Controls over a port: the d-pad, A, B, X, L1/R1 and START+SELECT as its README says them">
 
-**MENU** over a port, or over PortMaster, pauses it under the same in-game menu as in any game, with its **Game**, **Display** and **Controls** tabs: **Game** has **Continue** and **Quit**, back to the Ports shelf; **Display** has **Screen Colors**; **Controls** has **All Controls**. **X** quits from any tab, as in every in-game menu. The game stops where it is and nothing you press in the menu reaches it. **All Controls** reads the port's own files: what its README says each button does, the keyboard key each button types for it (its gptokeyb keymap), the buttons that work in every port (**MENU**, **MENU** then **X** to quit, the volume keys, **MENU + VOL** for brightness, **SELECT + START**, PortMaster's own way to end a port, and **POWER**), and, last, what its PortMaster entry says to copy where. Over PortMaster it lists PortMaster's own buttons: **Up/Down** move, **L1/R1** a page, **A** chooses, **B** goes back, **X** filters the list, **Y** uninstalls a port. **Quit** ends the port, its helpers and the runtime it mounted, then the shelf comes back.
+**MENU** over a port, or over PortMaster, pauses it under the same in-game menu as in any game, with its **Game**, **Display** and **Controls** tabs: **Game** has **Continue** and **Quit**, back to the Ports shelf; **Display** has **Screen Colors**; **Controls** has **All Controls**. **X** quits from any tab, as in every in-game menu. The game stops where it is and nothing you press in the menu reaches it. **All Controls** reads the port's own files: what its README says each button does, the keyboard key each button types for it (its gptokeyb keymap), the buttons that work in every port (**MENU**, **MENU** then **X** to quit, the volume keys, **MENU + VOL** for brightness, **SELECT + START**, PortMaster's own way to end a port, and **POWER**), and, last, what its PortMaster entry says to copy where. Over PortMaster it lists PortMaster's own buttons: **Up/Down** move, **L1/R1** a page, **A** chooses, **B** goes back, **X** filters the list, **Y** uninstalls a port. **Quit** ends the port, its helpers and the runtime it mounted, then the shelf comes back. On the Pixel 2 and, from 1.1.1, the Brick.
 
 <br clear="right">
+
+### PortMaster without Wi-Fi
+
+A handheld with no Wi-Fi (or no adapter for it) installs PortMaster from a file on the card instead: PortMaster's own **full installer**, `Install.Full.PortMaster.sh` from [PortMaster's releases](https://github.com/PortsMaster/PortMaster-GUI/releases/latest), about 660 MB. It carries PortMaster and the runtimes most ports need (Mono, Godot, the JRE and others), so many ports start without a download too. Put it on the card in one of two ways:
+
+- **ZyperOS Installer:** turn on **PortMaster for use without Wi-Fi**, then **Update card** (or **Add PortMaster**, which writes no system). The installer downloads the file from PortMaster's latest release, checks it against GitHub's checksum, keeps it on your computer for the next card, and copies it to `Roms/Ports/PortMaster-offline` on the card, read back and compared. A new card has no place for it until its first start: after **Erase and install**, start the card in the handheld once, then put it back in the computer and choose **Add PortMaster**.
+- **By hand:** download `Install.Full.PortMaster.sh` (not the `x86_64` one, which is for PCs) on a computer, and copy it, under that name, into a folder `PortMaster-offline` in `Roms/Ports`: with [File Transfer](#the-file-transfer-page) (**ROMs > Ports**, make the folder, upload the file) over the USB cable, or with the card in the computer. `Install.PortMaster.sh` (PortMaster alone, 24 MB) and `PortMaster.zip` (with its `PortMaster.zip.md5` beside it) work too.
+
+Then **Install** on PortMaster's page works with no network, and says it installs from the PortMaster file on the card. ZyperOS reads the file as data and never runs it: it checks the file is whole (its size and the MD5 its own header gives), takes PortMaster and the runtimes out of it, checks PortMaster again, unpacks it into `Roms/Ports` with ZyperOS's own settings for the handheld, and puts the runtimes in `PortMaster/libs`. A file that is cut short or damaged is refused with nothing installed: copy it again. While the file is in that folder, **Install** and **Reinstall** use it even with Wi-Fi on. It stays on the card after the install, so a **Reinstall** works with no network too; delete the `PortMaster-offline` folder (File Transfer can) to get the room back, about 660 MB, and **Install** downloads again. PortMaster itself needs a network for its catalog of ports and its own updates; ports you copy to the card yourself run without one.
 
 ## Changing discs
 
@@ -1757,10 +1848,14 @@ handhelds joining could find the code. So while the link is up, nothing else
 of the handheld's (Developer Mode's SSH over Wi-Fi among it) answers on its
 network.
 
-**With a USB-C cable instead** (two Pixel 2s only: the Brick's port cannot
-power another handheld): take the Wi-Fi adapters out and join the two
-Pixel 2s with one USB-C to USB-C cable. The cable itself picks which one
-gives the power, each time it goes in, and that one joins first:
+**With a USB-C cable instead** (two Pixel 2s, or a Pixel 2 and an R36S: ZyperOS
+does not make the Brick's port a USB host yet, so a Brick cannot power
+another handheld): take the Wi-Fi adapters out and
+join the two with one USB-C to USB-C cable. The cable itself picks which one
+gives the power, each time it goes in, and that one joins first. An R36S
+always gives the power, from the moment the cable goes in, so it always joins
+first and the Pixel 2's row shows `Off` at once; two R36Ses cannot link on a
+cable:
 
 1. Open MENU on both. On one, **Link Cable** shows `Off` and its page says
    **Join here first**; on the other it says `Needs Wi-Fi`, since it sees
@@ -1794,8 +1889,8 @@ Sound can come out of four places, and ZyperOS picks in a fixed order:
 speaker.**
 
 The adapter is the Pixel 2's, whose USB-C port powers one once you choose
-**USB Accessory** (see **Plugging something in** below); the Brick's port does
-not. Bluetooth is the Brick's; the Pixel 2
+**USB Accessory** (see **Plugging something in** below); ZyperOS does not
+power anything from the Brick's port yet. Bluetooth is the Brick's; the Pixel 2
 has none.
 
 A cable wins outright, in every setting. Someone who physically plugged
@@ -1895,6 +1990,13 @@ headphones, and is none of them.
 **A headset paired now carries sound straight away**, a running game's
 included.
 
+**The menu music and the button sounds play on the headset too**, on the
+shelf and in the menus, at the headset's volume like everything else, and the
+Brick's mute switch silences them there as well. A headset plays for one
+program at a time, so it goes to a game from its start until you are back on
+the shelf, and to MP4 while it plays: the button sounds are quiet on the
+headset then, the in-game menu's included.
+
 **The volume keys set the headset's own volume**, through its absolute volume
 control, so there is still one volume and not two in series. The headset's
 volume buttons move the Brick's level the other way. On a few headsets, the
@@ -1908,8 +2010,9 @@ a game included.
 One thing behaves differently on a Bluetooth sink and is not a bug:
 
 - **there is roughly 100-150 ms of latency**, from SBC, the radio and the
-  headset's own buffer. That is what Bluetooth audio costs on any device and
-  nothing here can tune it away.
+  headset's own buffer, so a button's sound comes that long after the press.
+  That is what Bluetooth audio costs on any device and nothing here can tune
+  it away.
 
 If a headset is switched off or walks out of range mid-game, sound falls back
 to the speaker within a second or two and the game keeps running. It never ends
@@ -1945,9 +2048,9 @@ playing.
 **Shuffle All** plays every song on the card in a random order.
 
 **Player Look** changes how Now Playing shows a song: **Cover**, the album's
-cover large, as it always was; **Cassette**, a tape whose reels turn with the
-song through its window, the next song rewinding it, the label in the
-cover's color; **Vinyl**, a record in the cover's color turning at 33⅓ with
+cover large, as it always was; **Cassette**, a pixel-art tape that fills the screen, whose reels turn with the
+song through its window, the next song rewinding it, the song and the album
+on its label; **Vinyl**, a record in the cover's color turning at 33⅓ with
 the cover as its label, its rings the album's songs and the tonearm's needle
 on the one playing; **Classic**, a big clock over bars that move with the music,
 and the album's tracks beside it; **Spectrum**, the music as 32 bars across
@@ -1956,6 +2059,11 @@ look under the cursor playing in a small screen beside it; Left and Right
 change it straight away. START on a song's Now Playing changes it too, one
 look at a time. Paused, the bars come to rest. Books and videos keep their
 own screen.
+
+**Tape Style**, under Player Look while it is Cassette, picks the tape:
+**Pinstripe** (to start with), **Cover Band**, **Ferric**, **Metal**,
+**Clear**, **Red** or **Worn**. A opens the list with the tape playing in its
+picture, and Up and Down on Now Playing step round them.
 
 **View** shows the shelf as **Covers**, the covers in a row as it always
 was, as a **Grid** of covers, or as a **List** of names with the cover beside
@@ -2182,6 +2290,16 @@ by ("FF7/Final Fantasy VII (USA) (Disc 1)"), and a ScummVM game its folder. A
 game on more than one disc, a set in its own folder or an `.m3u`, has
 **Discs** under it: how many. A name too long for the row slides along it.
 
+**Game Names**, in **MENU > Display** under Home Systems, is **Short** as it
+ships: the downloaded name, or else the file's name without its brackets.
+**File Name** names each game by its file's whole name, every bracket in it,
+without the extension: "Final Fantasy VII (USA) (Disc 1)". A game in a
+folder of its own goes by the folder's name. It is for the whole handheld:
+the shelves in every view, Favorites, Recents, Collections, Screenshots,
+Search, Play Time, a game's details and the in-game menu. Every shelf takes
+it at once, with no rescan, and an order by name sorts again. A name you gave
+an arcade set or a port with Rename (below) shows under both.
+
 **Rename**, above Delete Game, gives the game a new name. A opens the
 keyboard with the game's name as its file has it. START renames. The game's
 file takes the new name, with its extension. A disc set or ScummVM game in a
@@ -2193,9 +2311,16 @@ scrape can find the game by it. A file another game uses too, such as the
 save a `.gb` and a `.gbc` of one name share, is copied, so the other game
 keeps it. A name cannot be empty, start or end with a dot, or have
 `/ \ : * ? " < > |`, and it cannot be another game's name on the shelf: the
-message says why, and the keyboard opens again. Arcade sets, BIOS sets and
-ports have no Rename, because the core or PortMaster finds them by their
-names.
+message says why, and the keyboard opens again.
+
+Arcade sets (on FinalBurn Neo, MAME, and NAOMI and Atomiswave zips), BIOS
+sets and ports keep their file's name, because the core or PortMaster finds
+them by it. On them, **Rename** changes only the name ZyperOS shows, and no
+file moves: the keyboard is titled **Rename Shown Name** and opens on the
+name shown, and any character is fine, `:` and `/` too. The new name shows
+everywhere the game is named, and a download of names does not replace it.
+To go back, press START on an empty field, or on the name the game would show
+without yours (the keyboard shows that name dimmed once the field is empty).
 
 ### Delete Game
 
@@ -2254,7 +2379,7 @@ over the loading screen. After a minute, the screen says that a first start
 can install for hours, and how to leave: hold **MENU** and **START**. **MENU**
 opens the port's menu over the loading screen, with **Keep Waiting** and
 **Quit** on its Game tab. Everything a port prints is also in File Transfer's
-**Download logs**. On the Pixel 2.
+**Download logs**. On the Pixel 2 and, from 1.1.1, the Brick.
 
 ## Coming from EmulationStation
 
@@ -2405,7 +2530,7 @@ Open **MENU > Wi-Fi File Transfer** (**USB File Transfer** over the USB cable), 
 
 ### A start that takes too long, or a restart
 
-A start normally reaches the home in about 2 seconds. If it takes longer, the boot screen says what it is doing after 5 seconds ("Checking the card · C3"), and after 20 seconds "Taking longer than usual" and what to do: if it stays like that, hold **POWER** for 10 seconds and turn the handheld on again. Testers can hold **SELECT** for 2 seconds on the boot screen to see the system's latest lines.
+A start normally reaches the home in about 2 seconds. If it takes longer, the boot screen says what it is doing after 5 seconds ("Checking the card · C3"), and after 20 seconds "Taking longer than usual" and what to do: if it stays like that, hold **POWER** for 10 seconds and turn the handheld on again. When the card's check is the slow part, which can take minutes on a full card after the handheld was not turned off cleanly, the screen shows how long it has taken ("1 min 20 s"), under it the time left ("About 3 min left", then "Almost done") and a bar that fills. The time left is from the card's last check, so a card's first check shows "This can take a few minutes on a full card" and a bar that sweeps instead. The help to hold POWER shows only when the check has not moved for a minute. Testers can hold **SELECT** for 2 seconds on the boot screen to see the system's latest lines.
 
 If a start never finished, or the handheld froze while you played, and it was restarted, Zyper says so once on the home, with a short code such as **K1W · 0.6 s**: where it stopped (K1 is the kernel before the card was found, C3 the card's check, L1 ZyperOS starting, H while playing) and why (W a watchdog, P a crash). **MENU > About ZyperOS** keeps that code as **Last Restart** for 30 days. The full report is in your logs ([above](#sending-the-logs)) and in `zyperos-crash.txt` on the card's boot drive (PX2BOOT on the Pixel 2, BRICKBOOT on the Brick); sending it with the code on the Discord helps find the cause.
 

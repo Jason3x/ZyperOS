@@ -34,6 +34,7 @@
 #include "portmenu.h"
 #include "screenfx_draw.h"
 #include "spawn.h"
+#include "stickcal.h"
 #include "thermal.h"
 #include "wdog.h"
 
@@ -48,22 +49,26 @@
 #endif
 /* Whether the headphone jack's switch is read (the codec's
  * SW_HEADPHONE_INSERT): for the volume's window, the status bar's headphones
- * and Audio Output. The R36S's is not (RK_JACK 0): its line read "plugged"
- * whatever was in the jack, so it plays on the speaker's window with no
- * headphones shown, and the system holds its output where both play
- * (plastron's board/r36s/rootfs-overlay/etc/default/jackswitch). */
+ * and Audio Output. The Pixel 2's and the R36S's are (the R36S's line active
+ * low, as its own device tree has it); 0 is for one whose line cannot be
+ * trusted, which then plays on the speaker's window with no headphones
+ * shown. */
 #ifndef RK_JACK
 #define RK_JACK          1
 #endif
-/* Whether the battery's own "Charging" also says the handheld is on its
- * charger when the RK817's input says it is not (RK_DC_CHARGING 1): the
- * R36S charges from a DC port its stock device tree watches on a GPIO of
- * its own (the BSP charger's dc_det_gpio, gpio0 PB3), which mainline's
- * rk817_charger does not read, and its charging showed nowhere (Sylver,
- * 2026-11-27). "Charging" is the charger at work with the current into the
- * battery, so it never says so off the cable. */
-#ifndef RK_DC_CHARGING
-#define RK_DC_CHARGING   0
+/* A charger input of the board's own beside the RK817's, its power supply's
+ * online file (RK_DC_ONLINE), or none: the cable is in when either says so.
+ * The R36S charges from a DC port its device tree watches on a GPIO of its
+ * own, a gpio-charger (plastron's rk3326-gameconsole-r36s-zyperos.dts), which
+ * the RK817's plug-in bit does not follow. */
+#ifndef RK_DC_ONLINE
+#define RK_DC_ONLINE     NULL
+#endif
+/* Its levels' numbers: the windows of the codec's volume on the speaker and
+ * the jack, and the backlight's rungs (the R36S's src/device/r36s_levels.h).
+ * The Pixel 2's here. */
+#ifndef RK_LEVELS_H
+#define RK_LEVELS_H      "pixel2_levels.h"
 #endif
 
 #include <dirent.h>
@@ -494,6 +499,9 @@ void plat_present(void)
 
 void plat_draw_to_screen(void) { SDL_SetRenderTarget(ren, screen_tex); }
 
+/* Every frame is drawn in screen_tex and then shown from it */
+SDL_Texture *plat_shown(void) { return screen_tex; }
+
 /* The picture as plat_save_screen writes it, drawn in a texture of the
  * panel's size and read back from there: the panel itself is not touched,
  * so pages made only to be saved (Flash Drive's, which usbdrive shows
@@ -865,6 +873,10 @@ void plat_input_settle(in_state *st)
 /* The descriptors stay open: they are display-independent. */
 void plat_input_quit(void) { }
 
+/* No hold: portkeys empties the stopped port's input queues after the menu
+ * over it, this kernel having pidfds (tools/portkeys.c, port_input_flush) */
+void plat_input_alone(void) { }
+
 /* ---------- the motor: a step's buzz -------------------------------------- */
 
 /* The joypad again, opened to write: the motor is its force feedback (PWM0,
@@ -1082,10 +1094,11 @@ struct px_ctl_tlv {
 
 /* The levels' numbers - the codec's windows, the DAC's, the backlight's
  * rungs - and why each is what it is: src/device/pixel2_levels.h, shared with
- * tools/portkeys.c, which keeps these keys while a port runs. */
-#include "pixel2_levels.h"
+ * tools/portkeys.c, which keeps these keys while a port runs, or the one
+ * RK_LEVELS_H names (above) */
+#include RK_LEVELS_H
 #include "pixel2_backlight.h"
-_Static_assert(VOL_MAX == PLAT_VOL_MAX, "pixel2_levels.h vs PLAT_VOL_MAX");
+_Static_assert(VOL_MAX == PLAT_VOL_MAX, "the levels header vs PLAT_VOL_MAX");
 _Static_assert(BRIGHT_MAX == PLAT_BRIGHT_MAX, "bright_ladder vs PLAT_BRIGHT_MAX");
 
 /* The backlight's files, its level kept while off, and the lock the
@@ -1306,6 +1319,14 @@ static void night_plan(time_t now, bool force)
 #define SCREEN_SATURATION_LIT  "/sys/devices/platform/ff470000.vop/saturation"
 static int screen_saturation_on = 0;   /* the step on the knob now */
 
+/* The sticks' gains in the joypad driver's sysfs (plastron's kernel patch
+ * 8-px2-joypad-stick-tuning): the R36S's sticks; the Pixel 2 has none, and
+ * its driver makes no files */
+bool plat_stick_tuning_here(void)
+{
+	return stickcal_dir()[0] != '\0';
+}
+
 bool plat_screen_saturation_here(void)
 {
 	return access(SCREEN_SATURATION_FILE, W_OK) == 0;
@@ -1448,7 +1469,10 @@ void plat_settings_init(void)
 	/* A position kept before 1.0.6 is on the old ladder, 17 at the bottom:
 	 * moved once to the new rung nearest its light, or every player would
 	 * start 1.0.6 two rungs darker, under the floor. "brightness_ladder" says
-	 * the kept position is on this one, so it moves only the once. */
+	 * the kept position is on this one, so it moves only the once. Only
+	 * where the levels header has 1.0.5's ladder (LADDER_105): a handheld
+	 * that never ran 1.0.5 has none. */
+#ifdef LADDER_105
 	if (db_get_int(db_dev(), "brightness_ladder", 0) < 2) {
 		if (b >= 0) {
 			int to = px2_bright_from_105(b);
@@ -1461,6 +1485,7 @@ void plat_settings_init(void)
 		}
 		db_set_int(db_dev(), "brightness_ladder", 2);
 	}
+#endif
 	/* 0 is a launcher stopped with the light off (plat_backlight), no rung */
 	if (b < 0 && (raw = read_int(BACKLIGHT)) > 0) {
 		int i;
@@ -1489,6 +1514,10 @@ void plat_settings_init(void)
 	 * nothing of the last one's (screen_saturation_on starts at 0) */
 	screen_saturation_on = SCREEN_COLORS_RANGE + 1;
 	screen_saturation_apply(db_get_int(db_dev(), "screen_saturation", 0));
+	/* The sticks' gains from their calibration, before any game or port
+	 * reads them (src/stickcal.h); nothing where none was kept, or on a
+	 * pad without sticks */
+	stickcal_apply(db_dev(), NULL);
 	usb_volume_create();
 	if (cur_vol >= 0) apply_volume(cur_vol);
 	apply_brightness(cur_bright);
@@ -1540,6 +1569,10 @@ static void show_black(void)
  * the write, but not when, so they could not tell a light that never went
  * off from one a press lit again. The watchdog calls this from its own
  * thread, hence the lock (backlight_mx, above). */
+static long ram_switches(void);
+static void clocks_line(bool dark);
+static bool ram_for_sound;   /* the DDR held for the launcher's sound (plat_sound_clocks) */
+
 void plat_backlight(bool on, const char *why)
 {
 	bool lit;
@@ -1553,6 +1586,29 @@ void plat_backlight(bool on, const char *why)
 	pthread_mutex_lock(&backlight_mx);
 	px2bl_set(&backlight, on, why, backlight_ms(), stderr);
 	pthread_mutex_unlock(&backlight_mx);
+	if (on != lit) clocks_line(!on);
+}
+
+/* The clocks as the light goes off and comes on again, for a crackle on a
+ * USB DAC that comes back more often while MP4's lock is dark (r00zxx,
+ * 1.1.1-rc.7, after plat_sound_clocks held the DDR for the launcher's sound).
+ * Both locks follow that rule in the dark (aout_apply, mp4_screen_poll, each
+ * pass), so the DDR should not switch there; the one thing the dark changes
+ * is that nothing is drawn and MP4's bars stop, so the CPU, under plastron's
+ * ondemand (S01governor), falls to its lowest step. A dark spell's two lines
+ * say which moved: the DDR's switches, the CPU's clock and its switches. */
+#define CPUFREQ "/sys/devices/system/cpu/cpu0/cpufreq/"
+
+static void clocks_line(bool dark)
+{
+	char buf[32];
+	long cpu_switches = file_head(CPUFREQ "stats/total_trans", buf, sizeof buf) > 0
+	                    ? strtol(buf, NULL, 10) : -1;
+	int cpu = read_int(CPUFREQ "scaling_cur_freq");
+
+	fprintf(stderr, "clocks: %s, %ld DDR switches so far, the CPU at %d MHz, %ld CPU switches "
+	        "so far, the DDR %s for sound on a USB DAC\n", dark ? "dark" : "lit", ram_switches(),
+	        cpu > 0 ? cpu / 1000 : -1, cpu_switches, ram_for_sound ? "held" : "not held");
 }
 
 void plat_backlight_dim(bool dim)
@@ -1579,10 +1635,21 @@ void plat_display_plain(void)
 }
 
 /* The windows differ by jack, so the level is re-applied when a plug goes in
- * or out, as on the Brick. */
+ * or out, as on the Brick. Each change of the kernel's switch is said in the
+ * log, the first reading too: the headphones mark, the volume's window and
+ * Audio Output all follow this one switch, and nothing else said what it
+ * read (the R36S's test.8 showed no mark with headphones in, and its log
+ * could not tell whether the switch ever moved). */
 void plat_audio_jack_poll(void)
 {
-	if (!aout_should_reapply(jack_was, jack_present() != 0, cur_vol >= 0)) return;
+	static int said = -1;
+	int hp = jack_present();
+
+	if (jack_fd >= 0 && hp != said) {
+		fprintf(stderr, "audio: headphone jack %s (the kernel's switch)\n", hp ? "in" : "out");
+		said = hp;
+	}
+	if (!aout_should_reapply(jack_was, hp != 0, cur_vol >= 0)) return;
 	/* A plug in or out closes the volume boost: the new output starts at
 	 * the top without it (src/levels.c), the first poll aside */
 	if (jack_was >= 0) levels_output_changed();
@@ -2044,12 +2111,12 @@ bool plat_usb_power_mode(bool automatic)
  * its driver, renamed PHONELINK_IF while still down (the kernel gave it
  * "usb0" when that was free, and USB File Transfer's gadget needs that
  * name), brought up, and a lease asked of the phone's DHCP server once, as
- * Wi-Fi's is (wifi.c): udhcpc stays and renews, its script sets the address
- * and a default route through the phone (whose internet the handheld then
- * has: the clock syncs, as on Wi-Fi). When the interface goes (the cable
- * out, tethering off), the client goes too. All that only with `act` (the
- * plug answered Phone); otherwise it is only looked at. A few small reads;
- * asked twice a second at most. */
+ * Wi-Fi's is (plastron's wifi-dhcp): udhcpc stays and renews, its script
+ * sets the address and a default route through the phone (whose internet the
+ * handheld then has: the clock syncs, as on Wi-Fi). When the interface goes
+ * (the cable out, tethering off), the client goes too. All that only with
+ * `act` (the plug answered Phone); otherwise it is only looked at. A few
+ * small reads; asked twice a second at most. */
 #define PHONE_DHCP_PID "/var/run/udhcpc." PHONELINK_IF ".pid"
 
 static pid_t phone_dhcp_running(void)
@@ -2362,7 +2429,7 @@ static const char RAM_SLOW[] = "328000000", RAM_FULL[] = "0";
 
 /* What the ceiling is made of: the screen still (plat_ram_idle) and the
  * launcher's sound on a USB DAC (plat_sound_clocks, below) */
-static bool ram_still, ram_for_sound;
+static bool ram_still;
 
 static void ram_apply(void)
 {
@@ -2432,8 +2499,8 @@ static long ram_switches(void)
  * switches so far, so a log tells whether a crackle came with a switch. */
 void plat_sound_clocks(bool playing)
 {
-	/* Not on a DDR with no devfreq: the R36S's device tree leaves its DMC
-	 * off, and this file is its too */
+	/* Not on a DDR with no devfreq. This file is the R36S's too, whose DMC
+	 * has one step: the hold there changes nothing */
 	bool hold = playing && plat_usb_audio_present() && access(DMC_MAX, F_OK) == 0;
 
 	if (hold == ram_for_sound) return;
@@ -2469,6 +2536,22 @@ bool plat_chip_temp(int *mc)
 }
 
 /* ---- charging ---- */
+
+#define RK817_ONLINE "/sys/class/power_supply/rk817-charger/online"
+
+/* The cable: 1 in, 0 out, -1 unreadable. The RK817's input, or the board's
+ * own charger input where it has one (RK_DC_ONLINE): in when either says so. */
+static int charger_online(void)
+{
+	int v = read_int(RK817_ONLINE);
+	const char *dc = RK_DC_ONLINE;
+	int d;
+
+	if (!dc) return v;
+	d = read_int(dc);
+	if (d == 1 || v == 1) return 1;
+	return v == 0 || d == 0 ? 0 : -1;
+}
 
 /* What a charger is, from the USB PHY's BC1.2 answer, which plastron's DT
  * hands the charger as an extcon (leds-charging, 2026-11-05): DCP a wall
@@ -2517,15 +2600,16 @@ bool plat_charge_read(ch_reading *r)
 	r->now_mah = v >= 0 ? v / 1000 : -1;
 	v = read_int("/sys/class/power_supply/battery/charge_full");
 	r->full_mah = v > 0 ? v / 1000 : -1;
-	r->online = read_int("/sys/class/power_supply/rk817-charger/online") == 1;
+	r->online = charger_online() == 1;
 	if ((fd = open("/sys/class/power_supply/battery/status", O_RDONLY | O_CLOEXEC)) >= 0) {
 		n = read(fd, st, sizeof st - 1);
 		close(fd);
 		st[n > 0 ? n : 0] = '\0';
 		r->full = !strncmp(st, "Full", 4);
-		/* plastron's rk817 says so while the charge limit holds it */
-		r->held = r->online && !strncmp(st, "Not charging", 12);
-		if (RK_DC_CHARGING && !r->online && !strncmp(st, "Charging", 8)) r->online = true;
+		/* plastron's rk817 says so while the charge limit holds it, and
+		 * only with its own input in: a board's own charger input alone
+		 * (RK_DC_ONLINE) is no limit's hold */
+		r->held = read_int(RK817_ONLINE) == 1 && !strncmp(st, "Not charging", 12);
 	}
 	r->kind = r->online ? charge_kind() : CH_UNKNOWN;
 	return true;
@@ -2589,15 +2673,6 @@ const char *plat_battery_info_path(void)
 	return dir && *dir ? dir : "/sys/class/power_supply/battery";
 }
 
-/* The battery's status reads "Charging" (RK_DC_CHARGING) */
-static bool battery_charging(void)
-{
-	char st[16] = "";
-
-	return file_head("/sys/class/power_supply/battery/status", st, sizeof st) > 0 &&
-	       !strncmp(st, "Charging", 8);
-}
-
 bool plat_battery(int *pct, bool *charging)
 {
 	int fake = read_int("/tmp/zyperos_fake_batt");
@@ -2619,8 +2694,7 @@ bool plat_battery(int *pct, bool *charging)
 		 * rk817_charger says Discharging on the cable with a full battery,
 		 * and Auto Off powered a plugged-in device down, twice on
 		 * 2026-11-04. */
-		v = read_int("/sys/class/power_supply/rk817-charger/online");
-		if (RK_DC_CHARGING && v == 0 && battery_charging()) v = 1;
+		v = charger_online();
 		if (v == 0 || v == 1) {
 			*charging = charging_from(v, NULL);
 			return true;

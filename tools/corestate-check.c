@@ -55,6 +55,15 @@ int main(void)
 	      "mGBA and Gambatte by their own names");
 	CHECK(cst_other_core("mGBA", "gambatte", "mgba,gambatte") && !cst_other_core("Gambatte", "gambatte", "mgba,gambatte"),
 	      "a Game Boy game left on mGBA, started on Gambatte: fresh; left on Gambatte: a resume");
+	/* The SNES shelf's two: "Snes9x" is not "Snes9x 2010", whole names only */
+	CHECK(!strcmp(cst_library("snes9x2010"), "Snes9x 2010") && !strcmp(cst_library("snes9x"), "Snes9x"),
+	      "Snes9x 2010 and Snes9x by their own names");
+	CHECK(cst_other_core("Snes9x 2010", "snes9x", "snes9x2010,snes9x") &&
+	      cst_other_core("Snes9x", "snes9x2010", "snes9x2010,snes9x"),
+	      "a SNES game left on one Snes9x, started on the other: fresh, both ways");
+	CHECK(!cst_other_core("Snes9x", "snes9x", "snes9x2010,snes9x") &&
+	      !cst_other_core("Snes9x 2010", "snes9x2010", "snes9x2010,snes9x"),
+	      "left on a Snes9x, started on the same: a resume");
 
 	snprintf(p, sizeof p, "%s/mupen.state", D);
 	state(p, "DIATOMST", 1, "Mupen64Plus-Next");

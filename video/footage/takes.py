@@ -139,7 +139,7 @@ shots('cheevos', [(PS1, ['--cheevos-screen', str(r), '--cheevos-waiting', '2',
       [(PS1, ['--notice-kind', 'unlock', '--notice', 'Violated Heavens', 'Unlocked · 10 points',
               '--notice-badge', '{card}/Roms/PlayStation/.cheevos/badges/b3.png'], 4700)])
 # MP4: albums, the film and the book on one shelf; Now Playing; a video's controls
-shots('mp4', [(('MUSE', 'Videos'), ['--screen', 'games'], 2500),
+shots('mp4', [(('MP4', 'Videos'), ['--screen', 'games'], 2500),
               (PS1, ['--nowplaying', '0', '0', '{t}'], [f'{83 + t / 1000:.3f}' for t in motion(0, 3500)])])
 # Ports: PortMaster offered, installing, and a port paused under the in-game menu
 shots('ports', [(('PRT', 'PortMaster.sh'), ['--screen', 'games'], 2000),
@@ -504,7 +504,7 @@ live('v11-shots', ('SHOT', ''), ['a', 1200, 'a', 1400, 'right', 1000, 'right', 1
 # cells, one each press, up to six
 NP_SPEC = ['--nowplaying', '0', '0', '{t}', '--np-look', 'spectrum']
 BOOST = [(17, 0, 450), (18, 0, 350), (19, 0, 350), (20, 0, 600)] + [(20, b, 450) for b in range(1, 6)] + [(20, 6, 1400)]
-shots('v11-boost', [(('MUSE', ''), NP_SPEC + ['--osd', 'volume', str(v)] + (['+%d' % b] if b else []),
+shots('v11-boost', [(('MP4', ''), NP_SPEC + ['--osd', 'volume', str(v)] + (['+%d' % b] if b else []),
                      [f'{90 + t / 1000:.3f}' for t in motion(a, a + ms)])
                     for (v, b, ms), a in zip(BOOST, [sum(x[2] for x in BOOST[:k]) for k in range(len(BOOST))])],
       card=V11)
@@ -534,7 +534,7 @@ shots('v11-eq', [(PS1, ['--look-page', 'eq-presets', '0', '--pick-at', str(k)], 
       [(PS1, ['--look-page', 'eq', '1'], 1500, {'settings': {'eq.speaker': 'custom', 'eq.speaker.bands': '4,1,-2,3,5'}})],
       card=V11)
 # MP4's Player Looks, each playing: Cassette's reels, Vinyl's record and arm, Classic, Spectrum
-shots('v11-looks', [(('MUSE', ''), ['--nowplaying', '0', '0', '{t}', '--np-look', look], [f'{83 + t / 1000:.3f}' for t in motion(a, a + ms)])
+shots('v11-looks', [(('MP4', ''), ['--nowplaying', '0', '0', '{t}', '--np-look', look], [f'{83 + t / 1000:.3f}' for t in motion(a, a + ms)])
                     for look, a, ms in (('cassette', 0, 1500), ('vinyl', 1500, 1500), ('classic', 3000, 1000),
                                         ('spectrum', 4000, 1300))], card=V11)
 # Border on a Game Boy game: its Display tab, the row, its list with each

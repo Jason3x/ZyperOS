@@ -191,6 +191,11 @@ fetch_core neocd             684caf31de3f1efe3c7fa583d0d5db61ce00097c6e8311fa34d
 # flycast2021, the Dreamcast's, is not on the buildbot for aarch64 either, and
 # needs one patch to link: mk/build-flycast2021.sh builds and pins it.
 
+# snes9x, the SNES shelf's second core (libretro's current Snes9x, beside
+# snes9x2010 above, which stays the default), IS NOT FETCHED either:
+# mk/build-small-cores.sh builds it from a pinned commit and pins its sha256,
+# as it does gambatte. Its license row is in THIRD-PARTY-LICENSES.md.
+
 # ROGUE OS's other systems, pinned 2026-11-04 from the buildbot's latest that
 # day, each on the core ROGUE ran it with (the default in its es_systems.cfg):
 #

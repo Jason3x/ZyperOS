@@ -154,9 +154,10 @@ void diatom_port_present(const void *src, int w, int h, size_t pitch,
  * planes change with a layout, not with a frame. `src` rects lie inside the
  * frame; `dst` rects may reach past the surface and are clipped like `dst`.
  *
- * Copied, not borrowed. A port that draws only one rect (the Brick, which
- * has no DS here) draws the largest plane and is correct enough to be
- * honest about: one screen, never a garbled two. */
+ * Copied, not borrowed. A port's GPU path draws every plane. A path that
+ * draws only one rect (the Brick's CPU blit, used for planes only when its
+ * GPU path cannot start) draws the largest plane: one screen, never a
+ * garbled two. */
 typedef struct { diatom_rect src, dst; } diatom_plane;
 #define DIATOM_PLANES_MAX 2
 void diatom_port_planes(const diatom_plane *planes, int n);
@@ -197,6 +198,26 @@ void diatom_port_strength(int percent);
  * scaled, is refused rather than clipped: something drawn half off the
  * screen is a bug that looks like a design choice. */
 void diatom_port_overlay(const uint8_t *bgra, int w, int h, unsigned ms);
+
+/* A game's loading picture (the host's src/loading.h): a whole frame the
+ * host made at the surface's size, XRGB8888, `w * 4` bytes a row, drawn as it
+ * is over the whole surface - none of a game's frame under it, no Border, no
+ * planes, nothing composited over it (no overlay, level bar, On-Screen Stats
+ * or low battery's disc: none is the game's yet).
+ *
+ * Called from the host's loading thread, not the frame loop's, and only
+ * while the frame loop presents nothing (it is in a game's load, or in a
+ * pause the launcher has handed the display back for). The host stops
+ * calling it before its next diatom_port_present. Copied. A frame shown
+ * this way counts as presented for diatom_port_present_stop. */
+void diatom_port_loading(const void *xrgb, int w, int h);
+/* What the panel shows now, whoever drew it, into `xrgb` (the surface's
+ * size, XRGB8888, `w * 4` bytes a row), for a loading picture to come in
+ * over when the host had none to give: true where the port can read its
+ * panel back (the Brick's framebuffer, which the launcher draws into too),
+ * false where it cannot (a panel behind KMS, a desk's window). From the
+ * host's loading thread, as diatom_port_loading. */
+bool diatom_port_shown(void *xrgb, int w, int h);
 
 /* The Border: a picture drawn under the game, filling the surface where the
  * game's picture does not (src/border.h). Stretched to the whole surface,
@@ -491,6 +512,12 @@ void diatom_port_level_look(const osdbar_look *look);
  * the display taken back). The top rung is the backlight's own maximum, so
  * this is all there is past it. A port with no table ignores it. */
 void diatom_port_level_lift(int lift);
+
+/* The volume boost's cells past the top on this handheld, each BOOST_DB_CELL
+ * dB: 0 for every handheld's own (BOOST_VOL_CELLS), fewer where the host's
+ * profile says so (ZyperOS's boost_vol_cells, the R36S's four), so a game
+ * opens as many as the launcher does. */
+int diatom_port_level_boost_cells(void);
 
 /* True once after the headphone jack's plug went in or out under a game: a
  * change the port saw on its own poll, not its first look after a handover.

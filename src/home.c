@@ -101,7 +101,7 @@ const char *home_label(const char *key, const char *canonical)
         {"PKMINI","PokéMini"}, {"NDS","NDS"}, {"PSP","PSP"}, {"PICO8","PICO-8"},
         {"TIC80","TIC-80"}, {"COLECO","Coleco"}, {"DOOM","Doom"},
         {"ARCADE","Arcade"}, {"MAME","MAME"}, {"NAOMI","NAOMI"},
-        {"AW","Atomiswave"}, {"PRT","Ports"}, {"MUSE","MP4"}
+        {"AW","Atomiswave"}, {"PRT","Ports"}, {"MP4","MP4"}
     };
     /* Favorites is the launcher's own shelf and named in the language that is on */
     if (key && !strcmp(key, "FAV")) return T(S_HOME_FAVORITES);

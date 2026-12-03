@@ -28,10 +28,12 @@ files and `latest.json`) are for the installer's own updates.
 
 The first time it opens:
 
-- **macOS:** unzip it and open the app. It isn't signed by Apple, so macOS
-  stops it the first time: open *System Settings > Privacy & Security*,
-  scroll down, and choose *Open Anyway*. Writing a card asks for your
-  password, and macOS may ask to let the installer use removable volumes.
+- **macOS:** unzip it and open the app. From 1.1.1 it is signed with a
+  Developer ID and notarized by Apple, so macOS opens it after one question.
+  Writing a card asks for your password, and macOS asks once to let the
+  installer use removable volumes. (An older one, ad-hoc signed, is stopped
+  the first time: open *System Settings > Privacy & Security*, scroll down,
+  and choose *Open Anyway*.)
 - **Windows:** the exe needs nothing installed. If Windows says it protected
   your PC, choose *More info* and *Run anyway*. It asks to run as
   administrator, which writing a card needs.
@@ -80,11 +82,32 @@ The first time it opens:
    handheld; the row says which, and nothing is written until the zip is
    removed or another is chosen. Each file is written to a temporary name,
    read back and compared with the zip's, then renamed into place.
-5. **What to do:**
+5. **PortMaster for use without Wi-Fi**, if you want it (only for a device
+   that runs ports: the GKD Pixel 2 and the TrimUI Brick; off until you
+   click it): PortMaster's own full installer, `Install.Full.PortMaster.sh`
+   from the latest release of
+   [PortMaster-GUI](https://github.com/PortsMaster/PortMaster-GUI/releases/latest),
+   about 664 MB: PortMaster and the runtimes most ports need. The row says
+   its version and size. It goes in `Roms/Ports/PortMaster-offline` on the
+   card's ZYPEROS partition, where the handheld's **Install** on
+   PortMaster's page takes it with no network (docs/guide.md, "PortMaster
+   without Wi-Fi"). The installer downloads it once into its own cache
+   folder (a download cut off goes on from where it stopped the next time),
+   checks it against the size and the SHA-256 GitHub keeps for it and
+   against the size its own header gives, keeps it there for the next card
+   (the next PortMaster release replaces it), then copies it to the card
+   under a temporary name, reads it back and compares, and renames it into
+   place. It is never run, here or on the handheld. A card that never
+   started has no ZYPEROS partition yet, and the file is far too big for
+   the boot partition PICO-8 rides in: after **Fresh install**, start the
+   card in the handheld once, then put it back and choose **Add
+   PortMaster**. `src-tauri/src/portmaster.rs` has the rest.
+6. **What to do:**
    - **Update** a card that already has ZyperOS (or TortOS) for that
      device: the system part is written, and the games, music, saves and
-     settings stay. Your PICO-8, if chosen, is copied first, while the
-     ZYPEROS partition is still mounted.
+     settings stay. Your PICO-8 and PortMaster's file, if chosen, are
+     copied first, while the ZYPEROS partition is still mounted
+     (PortMaster's file is downloaded before anything is written).
    - **Fresh install** on any card: it is erased, and ZyperOS goes on. A
      card has no ZYPEROS partition until its first start makes it, so your
      PICO-8, if chosen, goes in `pico8/` on the image's boot partition, on
@@ -92,9 +115,10 @@ The first time it opens:
      update of a card that never started does the same. When the boot
      partition has no room for it, the installer says so and writes
      nothing.
-   - **Add PICO-8** on a card that has started in the handheld: your
-     PICO-8 only, copied to its ZYPEROS partition. No system is written,
-     and no password is asked.
+   - **Add PICO-8**, **Add PortMaster** or **Add to card** (both) on a
+     card that has started in the handheld: your PICO-8 and PortMaster's
+     file only, copied to its ZYPEROS partition. No system is written, and
+     no password is asked.
 
 **The Brick's graphics and Wi-Fi files.** The Brick needs closed files for
 its graphics and its Wi-Fi and Bluetooth: Imagination's PowerVR driver and
@@ -211,7 +235,8 @@ made-up write, to look at the design: serve `ui/` and open it (add
 Brick's too, `?nocard` for no card, and
 `?update=available` for a newer installer to update to; `downloading`,
 `ready`, `installing`, `failed` and `page` show the chip's other states;
-`?zip=windows` makes the PICO-8 row's Choose take a zip it refuses).
+`?zip=windows` makes the PICO-8 row's Choose take a zip it refuses;
+`?pm=offline` makes PortMaster's row find no GitHub).
 
 ### The installer's own updates
 
@@ -265,6 +290,47 @@ ever lost or leaked, make a new one
 installers already out there refuse the next release's files, so for that one
 update their chip opens the releases page, and from then on they use the new
 key.
+
+### Signing on macOS
+
+A release tag's macOS app is signed with the Developer ID of PARLUNO LTDA
+(team `59CR35D456`) and notarized by Apple (`.github/workflows/release.yml`).
+A pull request's or a branch's build, and one made here with
+`tools/release.sh`, is ad-hoc signed as before.
+
+Why it matters beyond Gatekeeper: macOS keeps the "access files on a
+removable volume" answer against the app's signature. An ad-hoc signature
+changes with every build, so each new installer asked again, and an answer
+kept for an older build made macOS ask over and over while a card was
+written. A Developer ID signature stays the same across versions, so the
+answer is kept.
+
+The files are on the Mac that makes releases, in
+`~/Documents/ZyperOS/signing/` (never in the repository): `devid.p12` (the
+certificate and its key), `p12-password.txt`, and `AuthKey_<id>.p8`, an App
+Store Connect API key with the Developer role, for the notary service. Keep a
+copy of them somewhere safe. They go into five secrets, which only a release
+tag's build reads:
+
+```bash
+S=~/Documents/ZyperOS/signing
+base64 -i $S/devid.p12 | tr -d '\n' | gh secret set APPLE_CERTIFICATE --repo tarikbc/ZyperOS
+gh secret set APPLE_CERTIFICATE_PASSWORD --repo tarikbc/ZyperOS < $S/p12-password.txt
+gh secret set APPLE_API_KEY_P8 --repo tarikbc/ZyperOS < $S/AuthKey_<id>.p8
+gh secret set APPLE_API_KEY_ID --repo tarikbc/ZyperOS --body <id>
+gh secret set APPLE_API_ISSUER --repo tarikbc/ZyperOS --body <issuer id>
+```
+
+The issuer id is on App Store Connect's *Users and Access > Integrations >
+App Store Connect API* page. A tag's build with any of them missing stops
+before it builds, and a tag's app that is not signed by that team, not
+accepted by Gatekeeper or not stapled stops before anything is uploaded.
+
+If the certificate or the API key ever leaks, revoke it (the certificate in
+*Certificates, Identifiers & Profiles*, the key on the API page), make a new
+one, and set the secrets again. The certificate expires on 2027-12-30: make
+a new one before then (a certificate signing request from a new key with
+`openssl req`, then *Developer ID Application* on the portal).
 
 ## Thanks
 

@@ -11,7 +11,7 @@
 #   vecx         Vectrex. HAS_GPU=0 is its software renderer, the vectors drawn
 #                into the frame on the CPU.
 #
-# And three small cores the buildbot has, built here the same way so they are
+# And four small cores the buildbot has, built here the same way so they are
 # pinned to a source and not to whatever the buildbot last built:
 #
 #   gearcoleco   ColecoVision (Gearcoleco 1.7.6), from platforms/libretro. It
@@ -31,6 +31,11 @@
 #                (src/d_main.c at the pin), so no file of it goes in Bios/.
 #                Patched: prboom-turn-speed.patch, the d-pad's turn at the
 #                original game's keyboard speed rather than half of it.
+#   snes9x       SNES (libretro's Snes9x 1.63, its libretro/ folder), the
+#                second core of the SNES shelf beside snes9x2010, which
+#                stays the default (config/systems.cfg). C++, as gambatte,
+#                so plastron's libstdc++ is what it needs and has
+#                (diatom/CORES.md). Not patched, so no stamp.
 #
 # A core's patches are mk/patches/<core>-*.patch, applied in name order to the
 # unpacked source; a core built with any gets its stamp (mk/core-stamp.sh), so
@@ -68,6 +73,7 @@ vecx|libretro/libretro-vecx|dccff5402a16d1ea7c112095a8e42632bf149506|684808db7e9
 gearcoleco|drhelius/Gearcoleco|063fa52151581b356f466905c74a79f9df8d19d7|00c6e98f504141961aec63bb26c3e8f21533b65f5c91eb489e8565d5856a8baa|4028827a2c9160fbbc5589badc3e4a1acd95dbe60b61a9802a410072b23b5699|platforms/libretro|GIT_VERSION=063fa52
 gambatte|libretro/gambatte-libretro|77f2567d718b8973d02caa2daa8dce4953faf811|45e63bc79390093b78de025172ea289ded139f4ecf1e8072242f34d7dd540338|2235b57535a3fcf6ebdc64b8eaaf31f29d2e3e477edb98a1f2465182720b8566|.|GIT_VERSION=77f2567
 prboom|libretro/libretro-prboom|4849268e7342494193f2bbf2d0128a751cf58da7|36a069cf09053388d719e2694a509cb8d2d152137b66adbef8fccba8373f8879|5acac01568c15e18ce4d590838c20bb86acf5f5bf03f28a394a324b87fe09e74|.|GIT_VERSION=4849268
+snes9x|libretro/snes9x|204ea1c0b851f960cbf223075eb1c25641cb483c|506b07a775401f9357258fdae0fb0638a6e0f82093657d294aa51c046dcee67c|a7a6434d1de91d01725b320f992dac49a1501169ff7dbe6cae56177bb9efeaa4|libretro|GIT_VERSION=204ea1c
 '
 
 if [ -n "$MISSING" ]; then

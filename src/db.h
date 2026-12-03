@@ -80,6 +80,10 @@ long db_changes(db *d);
  * another row, so there is nothing to preserve. */
 typedef bool (*db_each_fn)(const char *key, const char *value, void *ctx);
 void db_each_prefix(db *d, const char *prefix, db_each_fn fn, void *ctx);
+/* Every key matching SQLite's GLOB `glob` (case kept; *, ? and [...] its
+ * wildcards), in key order, as db_each_prefix: for a walk no prefix names,
+ * a setting keyed by a shelf's tag whatever came before it */
+void db_each_glob(db *d, const char *glob, db_each_fn fn, void *ctx);
 
 /* --- what a scrape knows about one game -----------------------------------
  * A TABLE, not more settings rows. The settings namespace above is key/value
@@ -135,6 +139,15 @@ typedef struct { db_title_row *rows; int n; } db_titles;
 bool db_titles_load(db *d, const char *folder, db_titles *out);
 /* The stored title of `file`, or NULL */
 const char *db_titles_find(const db_titles *t, const char *file);
+/* A folder's rows whose title is still the one gamelist.xml gave them
+ * (es_import, src/esmedia.h): nothing since wrote over it, a scrape, Rename
+ * or a download of names. Those follow gamelist.xml when it changes. As
+ * db_titles_load. */
+bool db_es_titles_load(db *d, const char *folder, db_titles *out);
+/* The row's title marked as gamelist.xml's, where the row's title is
+ * `title` (title_text'd as stored): after es_import's db_game_set or
+ * db_game_title_fill. False when the row has another title or none. */
+bool db_game_es_set(db *d, const char *folder, const char *file, const char *title);
 void db_titles_free(db_titles *t);
 
 /* The player's own name for a game whose file keeps its name (Rename on an
@@ -172,6 +185,15 @@ bool db_game_del(db *d, const char *folder, const char *file);
  * with it, and a scrape names it again. A player's name under either file
  * goes too. True when there was a games row. */
 bool db_game_move(db *d, const char *folder, const char *from, const char *to);
+/* `title` into a row that has none, where no Rename emptied it: a row
+ * db_game_set wrote and db_game_move never moved. A row from before the
+ * library kept that mark is an import's or a Rename's, and nothing on the
+ * card tells which; it takes the title only where `keeps_name` says the
+ * game's file cannot have been renamed (an arcade set, a BIOS set, a port:
+ * src/gamern.h's gr_shown_only). Every other column stays. True when the
+ * title went in. Library scope. */
+bool db_game_title_fill(db *d, const char *folder, const char *file, const char *title,
+                        bool keeps_name);
 /* A setting's key changed, its value kept, over any setting `to` was. True
  * when there was one. */
 bool db_key_move(db *d, const char *from, const char *to);

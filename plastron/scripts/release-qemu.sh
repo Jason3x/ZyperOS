@@ -3,7 +3,7 @@
 # release: QEMU's image, built as the devices' release images are, from an
 # empty output folder of its own, so a developer without plastron's build
 # runs that release in QEMU and in ZyperOS's Simulator (ZyperOS's
-# docs/qemu.md). Into /work/release, beside the devices' files:
+# docs/qemu.md). Into /work/release/v<version>, beside the devices' files:
 #
 #   ZyperOS-v<version>-qemu.tar.xz           sdcard.img, Image and u-boot.bin,
 #                                            what ZyperOS's tools/qemu-run.sh
@@ -30,7 +30,7 @@ VERSION=${1:?usage: release-qemu.sh VERSION}
 NAME=ZyperOS-v$VERSION-qemu.tar.xz
 SOURCES_NAME=ZyperOS-v$VERSION-qemu-sources.tar
 OUTPUT=/work/release-output-qemu
-RELEASE=/work/release
+RELEASE=/work/release/v$VERSION
 SOURCES=$OUTPUT/legal-info/sources
 STAGE=/tmp/release-qemu
 

@@ -94,7 +94,10 @@ def launch_sh(tmp):
             p.mkdir(parents=True, exist_ok=True)
         put(zy / 'launch.sh', edit(ROOT / 'sd/zyperos/launch.sh'))
         put(zy / 'device.sh', edit(ROOT / 'sd/pixel2/device.sh') + '\ndevice_radios() { :; }\n')
-        for c in ('poweroff', 'reboot'):
+        # sync too: launch.sh syncs before poweroff, and this computer's own
+        # sync flushes its every disk, network shares included (14.7 s once,
+        # 2026-12-03: launch.sh ran past its limit in a merge train's gate)
+        for c in ('poweroff', 'reboot', 'sync'):
             put(bin_ / c, f'#!/bin/sh\necho {c} >> "{calls}"\n', True)
         put(bin_ / 'pidof', '#!/bin/sh\nexit 1\n', True)
         put(bin_ / 'dmesg', '#!/bin/sh\n:\n', True)

@@ -87,6 +87,10 @@ extern int shot_controls;
  * the capture screen waiting, 2 with SELECT and --hk-key K down; --hk-ask
  * 1 the swap question for K, 2 Reset Hotkeys', 3 Reset Game's */
 extern int shot_hotkeys, shot_hk_scope, shot_hk_capture, shot_hk_key;
+/* --stickcal STAGE: the sticks' calibration (src/stickcal_screen.h, SCS_*),
+ * over MENU, or over a game with --gamemenu and --gm-tab 2; --sticks-kept
+ * 0|1 a calibration kept or not, for the Sticks row and X Reset */
+extern int shot_stickcal;
 extern bool shot_glyph_warm;
 extern float shot_menu_lock;
 extern bool shot_menu_notice;
@@ -216,6 +220,11 @@ extern const char *shot_menu_label;
 bool shot_status_parse(const char *spec);
 void shot_motion(app *a);
 void shot_portload_take(app *a);
+/* --loadstate KIND, --loadstate-stage, --loadstate-fill: a game's loading
+ * picture (src/loadstate.h) */
+extern const char *shot_loadstate, *shot_loadstate_stage;
+extern float shot_loadstate_fill;
+void shot_loadstate_take(app *a);
 void take_shot(app *a);
 
 #endif

@@ -1,0 +1,15 @@
+# FLAVOR=r36s (make r36s): ZyperOS on the R36S (ZyperOS's
+# docs/devices/r36s.md): the Pixel 2's system with the R36S's kernel,
+# device tree and launcher (r36s/r36s.config). Released from 1.1.1
+# (make release-r36s).
+# scripts/flavor.sh says what each line is.
+DEVICE=r36s
+NAME=R36S
+SOC=rk3326
+DEFCONFIG=r36s_defconfig
+FRAGMENTS=zyperos/zyperos.config zyperos/ports.config r36s/r36s.config
+OUTPUT=/work/output-r36s
+RELEASE=1
+# USB File Transfer starts dropbear for SSH over the cable, as on the Pixel 2
+# (ZyperOS's src/sshlink.h)
+IMAGE_NEEDS=usr/sbin/dropbear usr/bin/dropbearkey

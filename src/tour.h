@@ -25,6 +25,13 @@
  * LEFT and RIGHT alone; L2/R2 change the song in Music, a wrong press there
  * as anywhere.
  *
+ * On a handheld whose sticks can be calibrated (the R36S), the sticks step
+ * comes after them, before the choices (my picks in the stick calibration
+ * lab, 2026-12-01): the calibration's measure on the stage (src/stickcal.h,
+ * the caller's to run), both sticks let go and then each spun round its
+ * edge, ending by itself; a press of any button is a wrong one, START
+ * skips, and a skip leaves the sticks as they were.
+ *
  * Then four choices make the handheld the player's (2026-11-06, and
  * his picks in the onboarding lab): the theme, the home screen's layout, the
  * UI sounds and the menu music, each the choices of a MENU row side by side.
@@ -67,6 +74,7 @@ typedef enum {
 	TOUR_MOVE, TOUR_A, TOUR_B, TOUR_X, TOUR_Y,
 	TOUR_MENU, TOUR_QUIT, TOUR_LOCK, TOUR_UNLOCK,
 	TOUR_SELECT, TOUR_VOL, TOUR_BRIGHT, TOUR_POWER,
+	TOUR_STICKS,
 	TOUR_THEME, TOUR_HOME, TOUR_SOUNDS, TOUR_MUSIC,
 	TOUR_FINISH,
 	TOUR_STEPS
@@ -91,8 +99,9 @@ typedef enum {
 #define TOUR_FIRST_LESSON TOUR_MOVE
 #define TOUR_LESSONS      (TOUR_POWER - TOUR_MOVE + 1)
 
-/* The four that ask, after them. The progress strip counts both: 17, or 16
- * on a card with no menu music. */
+/* The four that ask, after them, and the sticks step between where the
+ * handheld has it. The progress strip counts them all: 17, or 16 on a card
+ * with no menu music, and one more with the sticks step. */
 #define TOUR_FIRST_CHOICE TOUR_THEME
 #define TOUR_CHOICES      (TOUR_MUSIC - TOUR_THEME + 1)
 #define TOUR_CHOICE_MAX   4    /* the most any of them offers: the sounds' */
@@ -170,7 +179,9 @@ typedef enum {
  * the Brick; or two keys by name, "MENU, X" one after the other and
  * "MENU+L2" together, each the handheld's own glyph with the sign between
  * (TG_KEYS, the label). */
-typedef enum { TG_FACE, TG_PILL, TG_DPAD, TG_ROCKER, TG_CHORD, TG_POWER, TG_KEYS } tour_glyph;
+/* TG_STICK: the sticks step's, the stick measured as the handheld prints
+ * its click (L3, R3). */
+typedef enum { TG_FACE, TG_PILL, TG_DPAD, TG_ROCKER, TG_CHORD, TG_POWER, TG_KEYS, TG_STICK } tour_glyph;
 
 typedef enum { TC_OUT, TC_IN, TC_TURN, TC_FADE } tour_curve;
 
@@ -336,6 +347,11 @@ typedef struct {
 	/* The unlock lesson: since when SELECT and START have been held
 	 * together, 0 while they are not (tour_hold) */
 	uint32_t  unlock_from;
+	/* The sticks step: whether it comes (tour_set_sticks), and where its
+	 * measure is (tour_sticks_at): 0 the rest, 1 a stick spun, 2 its hold;
+	 * the stick measured, 0 the left */
+	bool      sticks;
+	int       sticks_stage, sticks_stick;
 } tour;
 
 /* The language that was on when the tutorial started, which the cursor
@@ -395,6 +411,17 @@ void tour_choices_from(tour *t, const int at[TOUR_CHOICES]);
 /* Whether the card has menu music, so whether the Menu Music step comes:
  * said every pass, as the folder is read on a thread of its own. */
 void tour_set_music(tour *t, bool has);
+/* Whether the sticks step comes: the handheld's sticks can be calibrated
+ * (plat_stick_tuning_here), said once as the tutorial starts */
+void tour_set_sticks(tour *t, bool has);
+/* The sticks step's measure as the caller runs it (src/stickcal.h): its
+ * stage (0 the rest, 1 a stick spun, 2 its hold) and the stick measured (0
+ * the left, 1 the right), for its words, its glyph and the handheld's lit
+ * stick; said every frame of the step */
+void tour_sticks_at(tour *t, int stage, int stick);
+/* The measure done and kept: the step's reward. The sound it plays, or
+ * TOUR_QUIET outside the step or once it has landed. */
+int tour_sticks_done(tour *t, uint32_t now);
 /* The progress strip: how many segments, and which this step is (the
  * finish: all of them, done). The welcome has none. */
 int tour_segments(const tour *t);

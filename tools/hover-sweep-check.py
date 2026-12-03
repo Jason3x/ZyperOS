@@ -46,7 +46,7 @@ CASES = [
      THEME),
     ("brick", "demo", "PS1", True, "brick", {}, [],
      {("menu", "Home Screen"), ("menu", "Battery Icon"), ("menu", "Language")} | THEME),
-    ("mp4", "media", "MUSE", False, "pixel2", {}, [],
+    ("mp4", "media", "MP4", False, "pixel2", {}, [],
      {("system", "Show")}),
 ]
 
@@ -73,7 +73,7 @@ def shoot(card_kind, shelf, focus, device, settings, extra, sweep, tmp):
     (card / "ZyperOS/.last").write_text(shelf + "\n" + (R.FOCUS + ".chd" if focus else "") + "\n")
     R.set_settings(card, settings, True)
     cmd = [str(ROOT / "build-native/zyperos"), "--shot", str(Path(tmp) / "s.png"), "--lang", "en",
-           "--screen", "games" if shelf == "MUSE" else "systems", "--status", "10:08 24h wifi=off batt=82",
+           "--screen", "games" if shelf == "MP4" else "systems", "--status", "10:08 24h wifi=off batt=82",
            "--device", device, *extra]
     if sweep:
         cmd.append("--hover-sweep")

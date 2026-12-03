@@ -14,8 +14,9 @@
                                                 languages and handhelds (CI's
                                                 macOS job, one part a runner)
 
-Every screen is shot as each handheld ZyperOS runs on (DEVICES: the Pixel 2,
-the README's, first, then the Brick and the Smart Pro), with its own keys,
+Every screen is shot as each handheld ZyperOS runs on (DEVICES, from
+config/handhelds: the Pixel 2, the README's, first, then the Brick, the
+Smart Pro and the R36S), with its own keys,
 rows and words: the Brick's MENU is the word on its key, wider than the
 Pixel 2's three dots, and it has rows the Pixel 2 has not (Bluetooth) and
 the other way round (Side Lights); the Smart Pro's canvas is 1368 units wide
@@ -65,11 +66,12 @@ _spec = importlib.util.spec_from_file_location("readme_shots", ROOT / "tools" / 
 R = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(R)
 
-# The handhelds every screen is shot as: the README's first, whose every row
-# a shot finds (a missing one is a renamed row), then the rest, which may lack
-# one (the Brick's Strength row, with no GPU shaders); the Smart Pro for its
-# wide canvas
-DEVICES = ["pixel2", "brick", "smartpro"]
+# The handhelds every screen is shot as, config/handhelds' (tools/handhelds.py):
+# the README's first, whose every row a shot finds (a missing one is a renamed
+# row), then the rest, which may lack one (the Brick's Strength row, with no
+# GPU shaders); the Smart Pro for its wide canvas
+from handhelds import ids  # noqa: E402
+DEVICES = ids()
 
 # The string IDs of a text the launcher drew: src/ui.c says the text, not the
 # ID (a label is copied into a row's buffer, or formatted around a name, and
@@ -360,60 +362,65 @@ EXTRA = {
     # field (src/gamern_screen.c)
     "keyboard-rename-shown": ("demo", "PS1", ["--screen", "games", "--kb-rename-shown"]),
     "keyboard-rename-shown-empty": ("demo", "PS1", ["--screen", "games", "--kb-rename-shown", "empty"]),
-    "video-controls": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--video", "controls"]),
-    "video-full": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--video", "hidden"]),
+    "video-controls": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "controls"]),
+    "video-full": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "hidden"]),
     # A video this CPU cannot carry, its notice: too big (AV1 at 60 fps), with
     # the controls it brings up; no picture at all, alone in the black
-    "video-too-big": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--video", "controls",
+    "video-too-big": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "controls",
                                        "--video-size", "1920x1080", "--video-trouble", "too-big"]),
-    "video-no-picture": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--video", "hidden",
+    "video-no-picture": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "hidden",
                                           "--video-size", "1920x1080", "--video-trouble", "no-picture"]),
     # MP4's lock screen, its panel with the bar a hold fills: over music, and
     # over a video, where the panel is the same and the picture is under it
+    # The home on MP4 with the card's one film: its line counts "1 video"
+    # (shelf.videos' one form). Until 2026-12-01 no shot drew it: a question's
+    # line that happened to end in " video" read as it ("%d video"), and the
+    # confirm panel's wider lines took that line away
+    "home-mp4": ("media", "MP4", ["--home", "spotlight"]),
     # MP4's menu on its shelf, which shows All (albums and videos mixed)
-    "mp4-menu": ("media", "MUSE", ["--screen", "games", "--menu"]),
+    "mp4-menu": ("media", "MP4", ["--screen", "games", "--menu"]),
     # MP4's shelf in its other two Views, START's turns (DESIGN.md 11.67);
     # the README's mp4 is Covers
-    "mp4-grid": ("media", "MUSE", ["--screen", "games"]),
-    "mp4-list": ("media", "MUSE", ["--screen", "games"]),
+    "mp4-grid": ("media", "MP4", ["--screen", "games"]),
+    "mp4-list": ("media", "MP4", ["--screen", "games"]),
     # MP4's Player Looks (DESIGN.md 11.64): each on Now Playing, Classic
     # paused too (its panel says so where the time's words would), and
     # MENU's Player Look list with its picture, the look under the cursor
-    "np-cassette": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "cassette"]),
-    "np-vinyl": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "vinyl"]),
-    "np-classic": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "classic"]),
-    "np-classic-paused": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "classic", "--paused"]),
-    "np-spectrum": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "spectrum"]),
+    "np-cassette": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cassette"]),
+    "np-vinyl": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "vinyl"]),
+    "np-classic": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "classic"]),
+    "np-classic-paused": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "classic", "--paused"]),
+    "np-spectrum": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "spectrum"]),
     # ...its list with the cursor on each look, so every look's note is
     # drawn in its picture's narrow column
-    **{"mp4-look-list-%s" % _l: ("media", "MUSE", ["--screen", "games", "--menu", "Player Look", "--press",
+    **{"mp4-look-list-%s" % _l: ("media", "MP4", ["--screen", "games", "--menu", "Player Look", "--press",
                                                    "a", "--pick-at", str(_k)])
        for _k, _l in enumerate(("cover", "cassette", "vinyl", "classic", "spectrum"))},
     # MP4's Tape Styles (DESIGN.md 11.64): the Clear card, Worn paused (its
     # pause's word where the time left was), a style's name in its pill as
     # Up or Down leaves it, and MENU's Tape Style list on each style, its
     # note in the picture's narrow column
-    "np-tape-clear": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "cassette", "--np-tape", "clear"]),
-    "np-tape-worn-paused": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "cassette",
+    "np-tape-clear": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cassette", "--np-tape", "clear"]),
+    "np-tape-worn-paused": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cassette",
                                              "--np-tape", "worn", "--paused"]),
-    "np-tape-said": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--np-look", "cassette",
+    "np-tape-said": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cassette",
                                       "--np-tape", "band", "--np-tape-said"]),
-    **{"mp4-tape-list-%s" % _l: ("media", "MUSE", ["--screen", "games", "--np-look", "cassette", "--menu",
+    **{"mp4-tape-list-%s" % _l: ("media", "MP4", ["--screen", "games", "--np-look", "cassette", "--menu",
                                                    "Tape Style", "--press", "a", "--pick-at", str(_k)])
        for _k, _l in enumerate(("pinstripe", "band", "ferric", "metal", "clear", "red", "worn"))},
     # its Repeat row on One, the value no other shot has
-    "mp4-menu-repeat-one": ("media", "MUSE", ["--screen", "games", "--menu", "Repeat", "--mode", "repeat one"]),
+    "mp4-menu-repeat-one": ("media", "MP4", ["--screen", "games", "--menu", "Repeat", "--mode", "repeat one"]),
     # MP4's menu with its cursor on the Equalizer row, the same as MENU's
-    "mp4-menu-eq": ("media", "MUSE", ["--screen", "games", "--menu", "Equalizer"]),
+    "mp4-menu-eq": ("media", "MP4", ["--screen", "games", "--menu", "Equalizer"]),
     # its Album Art row, under the fold since Repeat and Equalizer (opened, it
     # asks MusicBrainz, which no shot can hold still)
-    "mp4-menu-art": ("media", "MUSE", ["--screen", "games", "--menu", "Album Art"]),
-    "mp4-locked": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--locked"]),
+    "mp4-menu-art": ("media", "MP4", ["--screen", "games", "--menu", "Album Art"]),
+    "mp4-locked": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--locked"]),
     # MENU+L2's lock on any screen (src/menukeys_screen.h), its unlock held
     # half way; and MENU+L1's notice over the shelf
     "menu-locked": ("demo", "PS1", ["--menu-lock", ".5"]),
     "menu-shot-notice": ("demo", "PS1", ["--screen", "games", "--menu-shot-notice"]),
-    "mp4-locked-video": ("demo", "MUSE", ["--nowplaying", "0", "0", "83", "--video", "hidden", "--locked"]),
+    "mp4-locked-video": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "hidden", "--locked"]),
     "tour-lang": ("demo", "PS1", ["--tour", "lang", "3500"]),
     "tour-lang-ja": ("demo", "PS1", ["--tour", "lang", "3000", "--tour-pick", "6"]),
     "tour-welcome": ("demo", "PS1", ["--tour", "welcome", "3000"]),
@@ -438,6 +445,17 @@ EXTRA = {
     "tour-unlock-wrong": ("demo", "PS1", ["--tour", "unlock", "3000", "--tour-wrong", "a", "420"]),
     "tour-bright": ("demo", "PS1", ["--tour", "bright", "2000"]),
     "tour-power": ("demo", "PS1", ["--tour", "power", "1800"]),
+    # The sticks step (the R36S's; DESIGN.md 11.10, 11.74): both sticks let
+    # go, the left stick spun, the right one's hold, saved, and a button
+    # pressed while it waits for the rest and while a stick spins
+    "tour-sticks-rest": ("demo", "PS1", ["--tour", "sticks", "2000", "--stickcal", "0"]),
+    "tour-sticks": ("demo", "PS1", ["--tour", "sticks", "2000", "--stickcal", "1"]),
+    "tour-sticks-hold": ("demo", "PS1", ["--tour", "sticks", "2000", "--stickcal", "4"]),
+    "tour-sticks-done": ("demo", "PS1", ["--tour", "sticks", "4000", "300", "--stickcal", "4"]),
+    "tour-sticks-wrong-rest": ("demo", "PS1", ["--tour", "sticks", "3000", "--stickcal", "0",
+                                               "--tour-wrong", "a", "420"]),
+    "tour-sticks-wrong": ("demo", "PS1", ["--tour", "sticks", "3000", "--stickcal", "1",
+                                          "--tour-wrong", "a", "420"]),
     "tour-finish": ("demo", "PS1", ["--tour", "finish", "500"]),
     # Every step's wrong press, Zyper's answer in his bubble beside him: clear
     # of the step's title, line and note in every language (the note yields
@@ -726,7 +744,7 @@ CONFIRM_QUESTIONS = (
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
-    "link-gambatte")
+    "link-gambatte", "update-test")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
 # System Update (DESIGN.md 11.17, 2026-11-11): What's New scrolled to its
@@ -767,8 +785,8 @@ SHOT_SETTINGS = {**R.SHOT_SETTINGS,
                  "screens-scanlines-shelf": {"launcher_shader": "scanlines"},
                  "screens-lcd-menu": {"launcher_shader": "lcd", "launcher_strength": "50"},
                  "menu-saver-off": {"saver": "0"},
-                 "mp4-grid": {"view.MUSE": "grid"},
-                 "mp4-list": {"view.MUSE": "list"}}
+                 "mp4-grid": {"view.MP4": "grid"},
+                 "mp4-list": {"view.MP4": "list"}}
 
 # MENU > Menu Music with the card's own tracks in its Menu Music folder, at
 # the top of the card (src/bgm.h): ZyperOS Tracks and the note in each of its counts,
@@ -945,6 +963,22 @@ _COREOPTS_CACHE = (
 EXTRA.setdefault("coreopts-page", ("demo", "NES", ["--screen", "games", "--coreopts-page", "0"]))
 SHOT_FILES["coreopts-page"] = [_COREOPTS_CACHE]
 EXTRA.setdefault("coreopts-page-empty", ("demo", "PS1", ["--screen", "games", "--coreopts-page", "0"]))
+# mGBA's Game Boy palettes (mgba 0.11.0's own OPTION lines under Diatom):
+# its Game Boy Color ones are named for the d-pad and the button held at a
+# Game Boy Color's boot ("GBC Gray \u2190B"), arrows no face here has, drawn
+# as shapes (src/padglyph.h); the row on one, from the library as the page
+# keeps it, the left arrow's and the up arrow's
+_MGBA_PALETTES = (
+    "userdata/coreopt-defs/mgba.txt",
+    "OPTION\tkey=mgba_gb_colors\tvalue=Grayscale\tdefault=Grayscale\t"
+    "values=Grayscale|DMG Green|GB Pocket|GB Light|GBC Brown \u2191|GBC Red \u2191A|GBC Dark Brown \u2191B|GBC Pale Yellow \u2193|GBC Orange \u2193A|GBC Yellow \u2193B|GBC Blue \u2190|GBC Dark Blue \u2190A|GBC Gray \u2190B|GBC Green \u2192|GBC Dark Green \u2192A|GBC Reverse \u2192B|SGB 1-A|SGB 1-B|SGB 1-C|SGB 1-D|SGB 1-E|SGB 1-F|SGB 1-G|SGB 1-H|SGB 2-A|SGB 2-B|SGB 2-C|SGB 2-D|SGB 2-E|SGB 2-F|SGB 2-G|SGB 2-H|SGB 3-A|SGB 3-B|SGB 3-C|SGB 3-D|SGB 3-E|SGB 3-F|SGB 3-G|SGB 3-H|SGB 4-A|SGB 4-B|SGB 4-C|SGB 4-D|SGB 4-E|SGB 4-F|SGB 4-G|SGB 4-H\tdesc=Default Game Boy Palette\n"
+    "OPTION\tkey=mgba_gb_model\tvalue=Autodetect\tdefault=Autodetect\t"
+    "values=Autodetect|Game Boy|Super Game Boy|Game Boy Color|Super Game Boy Color|Game Boy Advance\t"
+    "desc=Game Boy Model (Restart)\n"
+)
+for _name in ("coreopts-page-arrows", "coreopts-page-arrows-up"):
+    EXTRA.setdefault(_name, ("demo", "GB", ["--screen", "games", "--coreopts-page", "0"]))
+    SHOT_FILES[_name] = [_MGBA_PALETTES]
 
 # The in-game menu's Controls tab (src/ctltab.c), beside the handheld: its
 # end (Reset Buttons, Hotkeys), a button's choices, the system over a game
@@ -973,6 +1007,26 @@ for _name, _tag, _flags in (
         ("shared", "PS1", ["--gamemenu", "5"])):
     EXTRA.setdefault("gamemenu-controls-" + _name,
                      ("demo", _tag, ["--screen", "games", "--gm-tab", "2"] + _flags))
+# The sticks' calibration (src/stickcal_screen.h, DESIGN.md 11.74), on a
+# handheld whose sticks can be calibrated (the R36S; the others draw the
+# screen too, never reached there): the Controls tab's Sticks row, its last,
+# Calibrated; MENU > System's under Hotkeys; the measure at each stage over
+# MENU (X Reset with a calibration kept), Try It calibrated and before,
+# Reset's question; and the measure over a paused game, nothing kept
+EXTRA.setdefault("gamemenu-sticks", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",
+                                                     "--sticks-kept", "1"]))
+EXTRA.setdefault("menu-system-sticks", ("demo", "PS1", ["--menu-tab", "4", "--menu", "4", "--sticks-kept", "0"]))
+for _i, _name in enumerate(("rest", "left", "left-hold", "right", "right-hold", "try", "try-before", "reset")):
+    EXTRA.setdefault("stickcal-" + _name, ("demo", "PS1", ["--stickcal", str(_i), "--sticks-kept", "1"]))
+# Try It's other pushes, so each of its words is drawn: both sticks let go
+# (Still), the right stick fully right (R3, Right, Run), the left 60% up and
+# the right 50% down (Walk)
+for _name, _push in (("still", ["0", "0", "0"]), ("right", ["1", "100", "0"]),
+                     ("up", ["0", "0", "-60"]), ("down", ["1", "0", "50"])):
+    EXTRA.setdefault("stickcal-try-" + _name, ("demo", "PS1", ["--stickcal", "5", "--sticks-kept", "1",
+                                                              "--stickcal-push"] + _push))
+EXTRA.setdefault("stickcal-game", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",
+                                                   "--stickcal", "1", "--sticks-kept", "0"]))
 # A Nintendo 64 game's Pak row, back in the Controls tab
 EXTRA.setdefault("gamemenu-pak", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "2"]))
 # Rumble, an N64 game's whose core asked for the motor: the row under the
@@ -1022,6 +1076,9 @@ SHOT_LIB = {"gamemenu-rumble-own-list": {"rumble.N64.Mario Kart 64 (USA).z64": "
             # Both, and what each does; and Y given cross as well, the two
             # rows each with the other's glyph (issue #305)
             "gamemenu-controls-shared": {_MGS: "1;y:b"}}
+# mGBA's palette row on a Game Boy Color palette, as the page keeps a pick
+for _name, _pick in (("coreopts-page-arrows", "GBC Gray \u2190B"), ("coreopts-page-arrows-up", "GBC Red \u2191A")):
+    SHOT_LIB[_name] = {"coreopt.GB.mgba_gb_colors": _pick}
 
 
 # MENU > Display > Home Systems (src/homesys.h, DESIGN.md 11.48): its row with
@@ -1775,8 +1832,58 @@ UPDATE_STATES = {
     "update-space-old": ("state space\nversion 0.2.0\ndownload 14200000\ntime {now}\n", True),
     "update-available-offline": ("state available\nversion 0.1.1\ndownload 83000000\nkind system\ntime {now}\n", False),
     "update-ready": ("state ready\nversion 0.1.1\nkind system\ntime {now}\n", True),
+    # The update channel (docs/updates.md, "Channels"): a test build on
+    # Stable waits for a newer stable release, said where the bar goes
+    # (UPDATE_VERSION's installed version); and the Test channel, said there
+    "update-stable-waits": ("state uptodate\nversion 1.1.0\ntime {now}\n", True),
+    "update-test-channel": ("state available\nversion 1.1.1-rc.8\ndownload 14200000\nchannel test\n"
+                            "time {now}\n", True),
 }
 EXTRA.update({name: ("demo", "PS1", ["--update"]) for name in UPDATE_STATES})
+# The installed version a state's shot stands on (the card's ZyperOS/VERSION),
+# 0.1.0 for every other shot
+UPDATE_VERSION = {"update-stable-waits": "1.1.1-rc.7", "menu-update-row-installed": "1.1.1-smartpro.dram.1"}
+SHOT_SETTINGS["update-test-channel"] = {"update_channel": "test"}
+# MENU > Update Channel on Test (the System tab, on its row) and About
+# ZyperOS's row that says it
+EXTRA.setdefault("menu-update-channel-test", ("demo", "PS1", ["--menu-tab", "4", "--menu", "Update Channel"]))
+# ...and on Stable, the default, so its value is drawn too
+EXTRA.setdefault("menu-update-channel", ("demo", "PS1", ["--menu-tab", "4", "--menu", "Update Channel"]))
+SHOT_SETTINGS["menu-update-channel-test"] = {"update_channel": "test"}
+EXTRA.setdefault("about-0-test-channel", ("demo", "PS1", ["--about", "0"]))
+SHOT_SETTINGS["about-0-test-channel"] = {"update_channel": "test"}
+# The shots whose card has the update program (a stand-in that does
+# nothing), which MENU's System Update and Update Channel rows and About's
+# need (src/main.c, up_have)
+UPDATE_PROGRAM = {"menu-update-channel-test", "menu-update-channel", "about-0-test-channel"}
+# ...and up to date there, so System Update's row says the installed version
+# (with an update found, its value "0.1.1 disponible" cuts the row's label
+# on the Brick and the Smart Pro in Spanish, Portuguese, French, Japanese and
+# Italian: that row's own fit, not the channel's)
+UPDATE_STATUS_FOR = {"menu-update-channel-test": "state uptodate\nversion 0.1.0\ntime {now}\n",
+                     "menu-update-channel": "state uptodate\nversion 0.1.0\ntime {now}\n"}
+
+# MENU > System's System Update row with its value the news, the cursor on it:
+# an update found ("0.1.1 available", the demonstration card's status), in and
+# waiting for a restart, and going back waiting for one. Its label and value
+# share the panel (DESIGN.md 12): until the short forms, the label slid on
+# focus and was cut off it in Spanish, Portuguese, French, Japanese and
+# Italian on every handheld, and no shot drew the row (its card had no
+# update program)
+UPDATE_ROW = {"menu-update-row": None,
+              "menu-update-row-ready": "state ready\nversion 0.1.1\nkind system\ntime {now}\n",
+              "menu-update-row-back": "state rollback\nversion 0.0.9\nkind system\ntime {now}\n",
+              # a release candidate found on the Test channel: the longest version
+              # the row says ("1.1.1-rc.10 disponibile")
+              "menu-update-row-test": "state available\nversion 1.1.1-rc.10\ndownload 14200000\n"
+                                      "kind system\nchannel test\ntime {now}\n",
+              # up to date on a test card: the row says the installed version,
+              # a test card's the longest there is ("1.1.1-smartpro.dram.1")
+              "menu-update-row-installed": "state uptodate\nversion 1.1.1-smartpro.dram.1\ntime {now}\n"}
+for _name in UPDATE_ROW:
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--menu-tab", "4", "--menu", "System Update"]))
+# ...and these: MENU's System Update row needs it too (src/main.c, up_have)
+UPDATE_PROGRAM |= set(UPDATE_ROW)
 
 # About's Details with a battery (src/about.c): the full charge never measured
 # (charge_full_learned 0, as the Pixel 2's kernel says until its first
@@ -1811,6 +1918,12 @@ PM_STATES = {
     "portmaster-space": ("state error\nversion 2026.06.23-0015\nerror space\nneed 108000000\n", "none"),
     "portmaster-unpack": ("state error\nversion 2026.06.23-0015\nerror unpack\n", "nonet"),
     "portmaster-release": ("state error\nerror release\n", "none"),
+    # From PortMaster's own file on the card (Roms/Ports/PortMaster-offline),
+    # with no network: the offer, the file read, checked, and one cut short
+    "portmaster-from-card": ("", "nonet,card"),
+    "portmaster-reading": ("state reading\nsource card\ntotal 663950225\ndone 120000000\n", "running,nonet,card"),
+    "portmaster-checking-file": ("state verifying\nsource card\nversion 2026.06.23-0015\n", "running,nonet,card"),
+    "portmaster-archive": ("state error\nsource card\nerror archive\n", "nonet,card"),
     # Reinstall PortMaster: the offer from its details page, the page that
     # says it closed with an error, at work, done, failed
     "portmaster-reinstall": ("", "installed,repair"),
@@ -1834,6 +1947,20 @@ EXTRA["portmaster-details"] = ("pmcard", "PRT", ["--screen", "games", "--info"])
 # contrast and Zyper's frame, in English)
 EXTRA["portload"] = ("portdocs", "PRT", ["--portload", "Star Farm"])
 EXTRA["portload-later"] = ("portdocs", "PRT", ["--portload-later", "--portload", "Star Farm"])
+
+# A game's loading picture (src/loadstate.c, DESIGN.md 11.73): a start's, the
+# cover zoomed in, at each of its three lines (a zip unpacking, its bar part
+# filled; the game loading and its state put back, the bar sweeping), and a
+# resume's over the paused game after Continue, Load and Reset, Zyper at a
+# frame of his loop. Each fails as its shot when a line is short of contrast.
+EXTRA["loadstate-start-unpack"] = ("demo", "PS1", ["--screen", "games", "--loadstate", "start",
+                                             "--loadstate-stage", "unpack", "--loadstate-fill", "0.4"])
+EXTRA["loadstate-start-load"] = ("demo", "PS1", ["--screen", "games", "--loadstate", "start",
+                                           "--loadstate-stage", "load", "--shot-at", "300"])
+EXTRA["loadstate-start-restore"] = ("demo", "PS1", ["--screen", "games", "--loadstate", "start",
+                                              "--loadstate-stage", "restore", "--shot-at", "900"])
+EXTRA.update({f"loadstate-resume-{k}": ("demo", "PS1", ["--screen", "games", "--loadstate", k, "--shot-at", "250"])
+              for k in ("continue", "load", "reset")})
 
 # Every Controls page of the made-up ports (tools/fixtures/ports) and of
 # PortMaster's own app, on the card that has them (readme-shots.py's
@@ -2097,6 +2224,15 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             # A state of the update page: its status, with or without a network
             up = card / "userdata/update"
             source = up / "source"
+            version = card / "ZyperOS/VERSION"
+            if version.exists():
+                version.write_text(UPDATE_VERSION.get(name, "0.1.0") + "\n")
+            program = card / "ZyperOS/zyperos-update"
+            if name in UPDATE_PROGRAM:
+                program.write_text("#!/bin/sh\nexit 0\n")
+                program.chmod(0o755)
+            elif program.exists():
+                program.unlink()
             if name in UPDATE_STATES:
                 text, net = UPDATE_STATES[name]
                 (up / "status").write_text(text.format(now=int(time.time())))
@@ -2106,7 +2242,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                     source.unlink()
             elif up.is_dir():
                 # Back to the demonstration card's own, for the shots after
-                (up / "status").write_text(R.UPDATE_STATUS)
+                (up / "status").write_text((UPDATE_ROW.get(name) or UPDATE_STATUS_FOR.get(name, R.UPDATE_STATUS)).format(now=int(time.time())))
                 source.write_text("file:///nonexistent\n")
             target = out / (name + ".png")
             # The tutorial and the battery's screens draw no status corner

@@ -119,10 +119,12 @@ int ur_request_held(const char *text);
  * failed reading (uv < 0). */
 const char *ur_vbus_words(long uv);
 
-/* The DWC2's debugfs regdump (lines "GOTGCTL = 0x000980dc") as one line in
- * words, only what a fact is made of, so it changes only when one does: the
- * mode it is in (GINTSTS's current mode bit alone: reading a host register
- * in device mode raises its mode mismatch, and the frame numbers move), the
+/* The DWC2's registers as "NAME = 0x..." lines ("GOTGCTL = 0x000980dc",
+ * usbrole's dwc2_line, which reads only the mode's own: a register of the
+ * other mode raises the controller's mode mismatch) as one line in words,
+ * only what a fact is made of, so it changes only when one does: the
+ * mode it is in (GINTSTS's current mode bit alone: the frame numbers and the
+ * other bits move), the
  * sessions and the ID it sees and whether the B session is the driver's
  * override (GOTGCTL), whether a device role is forced (GUSBCFG), its pull-up
  * (DCTL), the device side's suspend, speed and D+ D- lines (DSTS), and the

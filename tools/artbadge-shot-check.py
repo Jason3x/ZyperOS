@@ -209,11 +209,11 @@ for theme in ('light', 'dark'):
     for name, folder, want in (('album', 'Music/The Stand-ins/Brass Lanterns', 'album'),
                                ('video', '', 'video'),
                                ('book', 'Audiobooks/Distant Shores', 'book')):
-        im = shot(base, env, f'mp4-all-{name}', 'MUSE', theme, str(folder), show='all')
+        im = shot(base, env, f'mp4-all-{name}', 'MP4', theme, str(folder), show='all')
         got = mp4_kind(im, ink)
         assert got == want, f'{theme}: the {name} on All reads as {got}'
     # On Music alone the shelf says the kind, and no card carries one
-    im = shot(base, env, 'mp4-music', 'MUSE', theme, show='music')
+    im = shot(base, env, 'mp4-music', 'MP4', theme, show='music')
     got = mp4_kind(im, ink)
     assert got is None, f'{theme}: a badge on Music alone ({got})'
 run(env, '--set', 'mp4.show=all')

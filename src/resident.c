@@ -450,6 +450,70 @@ void plat_resident_on_progress(void (*fn)(int id, const char *text, int value,
 	d_on_progress = fn;
 }
 
+static void d_field(const char *line, const char *key, char *out, size_t n);
+static void (*d_on_loading)(const char *path, int w, int h, unsigned seq, const char *stage);
+
+void plat_resident_on_loading(void (*fn)(const char *path, int w, int h, unsigned seq,
+                                         const char *stage))
+{
+	d_on_loading = fn;
+}
+
+/* LOADING's fields (src/loadstate.h): Diatom still loading at the hold,
+ * asking for its picture. Unless RUNNING is already behind it on the
+ * socket: the load ended as it asked, and nothing will be shown. */
+static void d_note_loading(const char *l)
+{
+	char path[1024], w[16], h[16], seq[16], stage[16];
+
+	if (!d_on_loading) return;
+	d_field(l, "path", path, sizeof path);
+	d_field(l, "w", w, sizeof w);
+	d_field(l, "h", h, sizeof h);
+	d_field(l, "seq", seq, sizeof seq);
+	d_field(l, "stage", stage, sizeof stage);
+	if (!path[0] || atoi(w) <= 0 || atoi(h) <= 0) return;
+	if (plat_resident_load_over()) {
+		fprintf(stderr, "loading: the load ended as it asked for its picture; none made\n");
+		return;
+	}
+	d_on_loading(path, atoi(w), atoi(h), (unsigned)strtoul(seq, NULL, 10), stage);
+}
+
+/* Whether the load a LOADING was for has ended: a RUNNING, an ERROR (a start
+ * refused before its RUNNING, the wait loop's RES_DEAD; a resume's LOAD
+ * rejected, its RUNNING next) or an EXIT (a game gone) among the lines that
+ * have come and not been read, all of them read in now without waiting. The
+ * lines stay where they are for the wait loop. Lines before the LOADING were
+ * read before it, so an ERROR here came after it. */
+bool plat_resident_load_over(void)
+{
+	size_t at = 0;
+
+	for (;;) {
+		struct pollfd p = { dsock, POLLIN, 0 };
+		ssize_t n;
+
+		if (dsock < 0) return true;
+		if (dused >= sizeof dbuf || poll(&p, 1, 0) <= 0) break;
+		n = read(dsock, dbuf + dused, sizeof dbuf - dused);
+		if (n <= 0) {
+			dclose();
+			return true;
+		}
+		dused += (size_t)n;
+	}
+	while (at < dused) {
+		const char *l = dbuf + at, *nl = memchr(l, '\n', dused - at);
+
+		if (!nl) break;
+		if (!strncmp(l, "RUNNING", 7) || !strncmp(l, "ERROR", 5) || !strncmp(l, "EXIT", 4))
+			return true;
+		at = (size_t)(nl - dbuf) + 1;
+	}
+	return false;
+}
+
 static void (*d_on_tick)(void);
 static bool (*d_battery_empty)(void);
 
@@ -780,6 +844,18 @@ int plat_resident_volume(int *count)
 
 void plat_resident_audio_asked(void) { d_audio_known = false; }
 
+bool plat_resident_audio_poll(void)
+{
+	const char *next;
+	char *l;
+
+	while (dsock >= 0 && (next = dpeek(0)) && strncmp(next, "EXIT", 4)) {
+		if (!(l = dline(0))) break;
+		if (strncmp(l, "AUDIO\t", 6) == 0) d_note_audio(l);
+	}
+	return dsock >= 0;
+}
+
 bool plat_resident_audio(char *out, size_t cap)
 {
 	if (!d_audio_known) return false;
@@ -1051,10 +1127,13 @@ bool plat_resident_options(void (*fn)(const char *line, void *ctx), void *ctx,
 {
 	unsigned t0 = SDL_GetTicks();
 	char *l;
-	int want = -1, got = 0;
+	int want = -1, got = 0, more = 0;
 
 	if (!fn || dsock < 0) return false;
 	if (!plat_resident_line("OPTIONS")) return false;
+	/* A list longer than a line comes on in OPTMORE lines right after its
+	 * OPTION line, as many as its more= says (diatom/src/options.c): the
+	 * last option's are waited for too */
 	while ((int)(SDL_GetTicks() - t0) < timeout_ms) {
 		int left = timeout_ms - (int)(SDL_GetTicks() - t0);
 		const char *next = dpeek(left > 0 ? left : 0);
@@ -1071,9 +1150,18 @@ bool plat_resident_options(void (*fn)(const char *line, void *ctx), void *ctx,
 			continue;
 		}
 		if (strncmp(l, "OPTION\t", 7) == 0) {
+			const char *m = strstr(l, "\tmore=");
+
+			more = m ? atoi(m + 6) : 0;
 			fn(l, ctx);
 			got++;
-			if (want >= 0 && got >= want) return got > 0;
+			if (want >= 0 && got >= want && more <= 0) return got > 0;
+			continue;
+		}
+		if (strncmp(l, "OPTMORE\t", 8) == 0) {
+			fn(l, ctx);
+			more--;
+			if (want >= 0 && got >= want && more <= 0) return got > 0;
 			continue;
 		}
 		if (strncmp(l, "DISPLAY\t", 8) == 0) d_note_display(l);
@@ -1221,6 +1309,7 @@ static int diatom_wait(void)
 			}
 			else if (strncmp(l, "PREVIEW\tpath=", 13) == 0)
 				snprintf(d_preview, sizeof d_preview, "%s", l + 13);
+			else if (strncmp(l, "LOADING\t", 8) == 0) d_note_loading(l);
 			else if (strncmp(l, "LEVEL\t", 6) == 0) d_note_level(l);
 			else if (strncmp(l, "AUDIO\t", 6) == 0) d_note_audio(l);
 			else if (strncmp(l, "DISPLAY\t", 8) == 0) d_note_display(l);

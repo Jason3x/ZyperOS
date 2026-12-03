@@ -195,6 +195,39 @@ static void deskfb_frame(void)
 	__atomic_store_n(&g_fb->seq, (seq | 1u) + 1u, __ATOMIC_RELEASE);
 }
 
+/* A loading picture (diatom_port.h): straight into the desk's frame file,
+ * whole, without SDL, which wants its renderer on the thread that made it
+ * and this is the host's loading thread. A window of its own (no desk) does
+ * not show it: said once. */
+void diatom_port_loading(const void *xrgb, int w, int h)
+{
+	static bool said;
+	uint32_t seq, *px;
+	const uint32_t *in = xrgb;
+	size_t i, n;
+
+	if (!g_fb || (uint32_t)w != g_fb->w || (uint32_t)h != g_fb->h) {
+		if (!said) fprintf(stderr, "desktop: a loading picture, %dx%d, not shown here\n", w, h);
+		said = true;
+		return;
+	}
+	n = (size_t)w * (size_t)h;
+	px = (uint32_t *)(g_fb + 1);
+	seq = __atomic_load_n(&g_fb->seq, __ATOMIC_RELAXED);
+	__atomic_store_n(&g_fb->seq, seq | 1u, __ATOMIC_RELEASE);
+	__atomic_thread_fence(__ATOMIC_SEQ_CST);
+	for (i = 0; i < n; i++) px[i] = in[i] | 0xFF000000u;
+	g_fb->frames++;
+	__atomic_store_n(&g_fb->seq, (seq | 1u) + 1u, __ATOMIC_RELEASE);
+}
+
+/* The desk's launcher keeps its own last frame and hands it over itself */
+bool diatom_port_shown(void *xrgb, int w, int h)
+{
+	(void)xrgb; (void)w; (void)h;
+	return false;
+}
+
 /* ---------- the audio sink ------------------------------------------------ */
 
 /* Empty means the default device. */
@@ -942,6 +975,7 @@ void diatom_port_level_shown(diatom_level_kind kind, int pos, int positions)
 void diatom_port_level_look(const osdbar_look *look) { (void)look; }
 void diatom_port_level_lift(int lift) { (void)lift; }
 bool diatom_port_level_plugged(void) { return false; }
+int  diatom_port_level_boost_cells(void) { return 0; }
 void diatom_port_level_invalidate(void) { }
 
 /* No device UI drawn over the game on a desktop: the window is for iteration,
