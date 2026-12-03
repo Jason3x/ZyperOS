@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Copies the site's 3D handhelds into the installer's page, or checks the
 copy: site/pixel2.js (the renderer), site/devices.json (each handheld's
-model, poster, thumbnail, frame and light), each model's .glb, poster and
-thumbnail from site/models, and the ZyperOS screen the site puts on each
+model, poster, frame and light), each model's .glb and poster from
+site/models (the cards show the posters; the site's thumbnails are for its
+own row), and the ZyperOS screen the site puts on each
 model first (res/readme/<captures>/systems.png, as mk/site.sh copies it to
 the site's img/), into ui/3d/ with the site's own layout. Only the handhelds
 the installer knows (app.js's DEVICES) are copied.
@@ -63,7 +64,7 @@ def files():
     for d in json.loads((SITE / 'devices.json').read_text())['devices']:
         if d['id'] not in known:
             continue
-        for key in ('glb', 'poster', 'thumb'):
+        for key in ('glb', 'poster'):
             want[d['model'][key]] = SITE / d['model'][key]
         # The site's first screen on it (site/landing.js, shot()): its own
         # capture, or its swap for that screen, or the page's own

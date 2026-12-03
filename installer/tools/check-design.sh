@@ -33,7 +33,7 @@ for pair in "fonts/menu.ttf ui/fonts/menu.ttf" "fonts/title.ttf ui/fonts/title.t
 	fi
 done
 [ $fail = 0 ] && echo "check-design: the installer has ZyperOS's colors, fonts and marks"
-# The site's 3D handhelds in ui/3d (the renderer, the models, their posters,
-# thumbnails and screens, and the list): the site's own files, as they are
+# The site's 3D handhelds in ui/3d (the renderer, the models, their posters
+# and screens, and the list): the site's own files, as they are
 python3 tools/site-3d.py --check || fail=1
 exit $fail

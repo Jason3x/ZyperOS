@@ -33,10 +33,6 @@ pub struct Spec {
     pub name: &'static str,
     /// Its name in a sentence: "This card is for the R36S."
     pub the: &'static str,
-    /// The page's line under its name: shown from app.js's copy, held to
-    /// this one by the_page_has_the_same_devices
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub note: &'static str,
     /// Its boot partition's FAT label, which says a card or an image is its
     pub boot_label: &'static str,
     /// The variable that names a card image to use instead of downloading
@@ -64,7 +60,6 @@ pub static DEVICES: [Spec; 4] = [
         id: "pixel2",
         name: "GKD Pixel 2",
         the: "the GKD Pixel 2",
-        note: "The system ZyperOS is made for",
         boot_label: "PX2BOOT",
         // The first device, before there were others to tell apart
         image_var: "ZYPEROS_IMAGE",
@@ -76,7 +71,6 @@ pub static DEVICES: [Spec; 4] = [
         id: "brick",
         name: "TrimUI Brick",
         the: "the TrimUI Brick",
-        note: "Brick and Brick Hammer",
         boot_label: "BRICKBOOT",
         image_var: "ZYPEROS_BRICK_IMAGE",
         brick_system: true,
@@ -89,7 +83,6 @@ pub static DEVICES: [Spec; 4] = [
         id: "smartpro",
         name: "TrimUI Smart Pro",
         the: "the TrimUI Smart Pro",
-        note: "TG5040, not the Smart Pro S",
         boot_label: "SMARTBOOT",
         image_var: "ZYPEROS_SMARTPRO_IMAGE",
         brick_system: true,
@@ -103,7 +96,6 @@ pub static DEVICES: [Spec; 4] = [
         id: "r36s",
         name: "R36S",
         the: "the R36S",
-        note: "Pick its board next",
         boot_label: "R36SBOOT",
         image_var: "ZYPEROS_R36S_IMAGE",
         brick_system: false,
@@ -1188,7 +1180,7 @@ mod tests {
         let want: Vec<serde_json::Value> = Device::all()
             .map(|d| {
                 let s = d.spec();
-                serde_json::json!({ "id": s.id, "name": s.name, "the": s.the, "note": s.note, "boards": !s.boards.is_empty(),
+                serde_json::json!({ "id": s.id, "name": s.name, "the": s.the, "boards": !s.boards.is_empty(),
                                     "ports": s.ports })
             })
             .collect();

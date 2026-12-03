@@ -57,15 +57,14 @@ Add, the extras when nothing can go on that card).
    for it (the TrimUI Smart Pro is a test device: it is offered only that
    way). None is chosen at first, unless a card in the computer already
    has ZyperOS: it names its device. An image file dropped on the window on
-   this step chooses its device. Each handheld is a pick with its picture
-   (to scale with the others, as on zyperos.com), its name, the line under
-   it, and *In testing* for one the site marks as a test handheld. Beside
-   the question stands the one chosen, large, as zyperos.com's first screen
-   shows it: its 3D model, with ZyperOS's home on its screen, turns slowly;
-   a drag turns it, the pointer over it stops it, and nothing moves when
-   the computer asks for reduced motion. Until one is chosen, every handheld
-   offered stands there side by side, to scale and still, and a click on
-   one chooses it.
+   this step chooses its device. Each handheld is a card, side by side
+   with the others: its picture, to scale with the others as on
+   zyperos.com, and its name under it, with *In testing* for one no release
+   carries (offered only for an image file, as the Smart Pro is). The arrow
+   keys go from card to card, and Enter or Space chooses. The chosen card's
+   picture becomes its 3D model, with ZyperOS's home on its screen, turning
+   slowly: a drag turns it, the pointer over it stops it, and nothing moves
+   when the computer asks for reduced motion.
 2. **Card:** put the card in. It shows up by itself, with what is on it.
    The only card is chosen by itself; with several, click one. A card with
    its lock switch down is shown, but can't be chosen. Past this step, a
@@ -150,13 +149,13 @@ Add, the extras when nothing can go on that card).
    ticked. The button starts the write.
 
 **The handheld in the side.** On every step after Handheld, and while the
-card is written, the handheld chosen stays at the right, small and at rest,
-with its name, so it is always clear which handheld the card is for. A drag
-still turns it. It is drawn only when something changes, so nothing is drawn
-while a card is written. Its picture shows until its model is ready, and
-stays in its place when the computer's web view can't draw 3D (WebKitGTK on
-some Linux systems has no WebGL) or a model can't be read: the window never
-waits for it.
+card is written, the handheld chosen stays at the right, small, with its
+name, so it is always clear which handheld the card is for. It turns slowly
+there too, at 30 frames a second, as smooth at its size for a quarter of the
+work; the pointer over it, a drag, reduced motion or a hidden window stop
+it. Its picture shows until its model is ready, and stays in its place when
+the computer's web view can't draw 3D (WebKitGTK on some Linux systems has
+no WebGL) or a model can't be read: the window never waits for it.
 
 **The Brick's graphics and Wi-Fi files.** The Brick needs closed files for
 its graphics and its Wi-Fi and Bluetooth: Imagination's PowerVR driver and
@@ -260,8 +259,8 @@ cd src-tauri && npx --yes @tauri-apps/cli@2 dev
 
 The handhelds' 3D models are the site's own files, so the page and
 zyperos.com show the same handhelds: the renderer `site/pixel2.js`, the list
-that frames and lights each one (`site/devices.json`), each one's model,
-poster and thumbnail in `site/models`, and the ZyperOS screen the site puts
+that frames and lights each one (`site/devices.json`), each one's model and
+poster (WebP) in `site/models`, and the ZyperOS screen the site puts
 on it (`res/readme/<captures>/systems.png`). `tools/site-3d.py` copies them
 into `ui/3d`, with the site's layout, for the handhelds `ui/app.js` knows:
 run it after any of them changes, and commit the copy (git keeps one copy of

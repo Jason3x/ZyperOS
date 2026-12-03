@@ -357,18 +357,13 @@ picture { display: contents; }
 .track .done button { color: var(--text-soft); }
 .track button:not(:disabled) { cursor: pointer; }
 .track button:not(:disabled):hover { background: var(--raised); color: var(--text); }
-.track .done .n { border-color: var(--accent-ink); font-size: 0; }
-.track .done .n::after {
-	content: "";
-	width: 4px;
-	height: 8px;
-	border: solid var(--accent-ink);
-	border-width: 0 2px 2px 0;
-	transform: translateY(-1px) rotate(45deg);
-}
+.track .done .n { border-color: var(--accent-ink); font-size: 0; color: var(--accent-ink); }
+/* Out of the circle's grid: its number, hidden, is a grid item still, and
+ * the tick in the grid sat in a second row, a pixel and a half low */
+.track .n { position: relative; }
+.track .done .n::after { position: absolute; inset: 0; margin: auto; width: 13px; height: 13px; }
 /* A step done that is no longer complete (its card taken out) */
-.track .bad .n { border-color: var(--warning); }
-.track .bad .n::after { border-color: var(--warning); }
+.track .bad .n { border-color: var(--warning); color: var(--warning); }
 .track .bad button { color: var(--warning); }
 .track.tight li:not(.now) .label { display: none; }
 .track.tight li:not(.now) button { padding-right: 2px; }
@@ -446,32 +441,64 @@ picture { display: contents; }
 .row.on .mark-glyph { background: rgba(var(--on-accent-rgb), 0.12); }
 .mark-glyph svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* The handheld picks: each one's thumbnail to scale with the others, as the
- * site's row has them (--px-mm a millimetre; the poster's clear room around
- * the body taken back, so the bodies stand on one line), its name and line,
- * and In testing at the right end for a test handheld */
-.list.picks .row { gap: 14px; padding: 8px 14px 8px 8px; }
-.pick .thumb {
-	--px-mm: 0.46px;
-	flex: none;
-	width: 88px;
-	height: 56px;
+/* The handheld cards, side by side, as many in a line as fit: each one's
+ * picture to scale with the others, as the site's row has them (--px-mm a
+ * millimetre, app.js's renderScale(); the poster's clear room around the
+ * body taken back, so the bodies stand on one line), and its name under it.
+ * A wide handheld's card is two columns wide. The chosen card's name is on,
+ * in the accent, as a row is; its picture is its model, turning (app.js,
+ * renderSide()) */
+.picks {
+	--px-mm: 1px;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+	gap: 12px;
+}
+.pick.wide { grid-column: span 2; }
+.pick {
 	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	padding: 12px 0 0;
+	overflow: hidden;
+	background: var(--surface);
+	border: var(--frame) solid var(--edge);
+	border-radius: var(--radius-panel);
+	color: var(--text);
+}
+.pick:hover:not(.on) { background: var(--raised); }
+.pick .pic {
+	display: none;
+	height: clamp(110px, 28vh, 230px);
 	align-items: flex-end;
 	justify-content: center;
 }
-.pick .thumb img, .lineup img {
+.pick.pictured .pic { display: flex; }
+.pick .shot {
+	position: relative;
 	flex: none;
 	width: calc(var(--frame-w) * var(--px-mm));
-	max-width: none;
-	height: auto;
+	height: calc(var(--frame-h) * var(--px-mm));
 	margin: calc((var(--body-h) - var(--frame-h)) / 2 * var(--px-mm)) calc((var(--body-w) - var(--frame-w)) / 2 * var(--px-mm));
-	pointer-events: none;
 }
-/* No thumbnail when the site's list can't be read: no empty room either */
-.pick .thumb:empty { display: none; }
-.pick .test { font-size: var(--meta); }
-.pick .text > span { text-wrap: pretty; }
+.pick-poster { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pick-name {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	margin-top: 10px;
+	padding: 9px 10px 11px;
+	text-align: center;
+	text-wrap: balance;
+}
+.pick-name b { font-weight: 600; font-size: var(--menu); }
+.pick .test { font-size: var(--meta); color: var(--text-dim); }
+.pick.on { border-color: var(--accent); }
+.pick.on .pick-name { background: var(--accent); color: var(--on-accent); }
+.pick.on .test { color: var(--on-accent); opacity: 0.8; }
 
 /* A row's line in warning's color: as specific as the line's own rule
  * above, which it follows */
@@ -564,9 +591,10 @@ picture { display: contents; }
 /* ---- the handheld in the side ------------------------------------------ */
 
 /* The step (or the write) on the left, the handheld the card is for on the
- * right (app.js, renderSide()): wide on the Handheld step, where it stands
- * large beside the question as on zyperos.com's first screen; narrow on
- * every step after it, with its name under it */
+ * right, small, with its name under it (app.js, renderSide()): on every step
+ * after the Handheld step, where the chosen card shows it. None on the
+ * Handheld step and until a handheld is chosen: the step has the whole
+ * width */
 .body { flex: 1; min-height: 0; display: flex; }
 .body > .screen { flex: 1; min-width: 0; }
 .side {
@@ -577,24 +605,23 @@ picture { display: contents; }
 	padding: 8px var(--pad) 12px 0;
 	transition: width var(--t-turn) var(--out);
 }
-.choosing .side { width: min(44%, 420px); padding-top: 0; }
 @media (max-width: 700px) { .side { width: 136px; } }
+.side.vacant { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
 .stage { position: relative; flex: none; display: flex; justify-content: center; }
-.choosing .stage { flex: 1; min-height: 0; align-items: center; container-type: size; }
 /* The model's box has its poster's shape, so the model stands in it as on
- * its poster (frame_mm): as wide as the side, and at most 220 px tall; on
- * the Handheld step as tall as the stage, a wide handheld (the Smart Pro)
- * as wide as it, not as tall */
+ * its poster (frame_mm): as wide as the side, and at most 220 px tall */
 .device {
 	position: relative;
 	display: block;
 	width: min(100%, calc(220px * var(--ratio)));
 	aspect-ratio: var(--ratio);
 }
-.choosing .device { width: auto; height: min(100%, calc(100cqw / var(--ratio))); }
 .device-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.device canvas {
-	position: relative;
+/* The one canvas, in the side's box or in the chosen card's picture,
+ * shown once its handheld's model has drawn */
+.device canvas, .shot canvas {
+	position: absolute;
+	inset: 0;
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -603,9 +630,9 @@ picture { display: contents; }
 	opacity: 0;
 	transition: opacity var(--t-turn) var(--out);
 }
-.device canvas:active { cursor: grabbing; }
-.device.ready canvas { opacity: 1; }
-.device.ready .device-poster { visibility: hidden; }
+.device canvas:active, .shot canvas:active { cursor: grabbing; }
+.device.ready canvas, .pick.ready .shot canvas { opacity: 1; }
+.device.ready .device-poster, .pick.ready .pick-poster { visibility: hidden; }
 /* Its shadow on the floor, in Beard, where everything is lifted (DESIGN.md
  * 7); none in Salt & Pepper, as its lifts */
 .device::after {
@@ -622,18 +649,6 @@ picture { display: contents; }
 	filter: blur(12px);
 }
 @media (prefers-color-scheme: dark) { .device::after { display: none; } }
-/* Every handheld offered, to scale, standing on one line, while none is
- * chosen: as wide as the stage lets them, or as tall */
-.lineup {
-	--px-mm: min(calc((100cqw - 24px - (var(--n) - 1) * 20px) / var(--sum-w)), calc(58cqh / var(--max-h)));
-	position: absolute;
-	inset: 0;
-	display: grid;
-	place-items: center;
-}
-.lineup-row { display: flex; align-items: flex-end; gap: 20px; }
-.lineup img { pointer-events: auto; cursor: pointer; transition: transform var(--move) var(--out); }
-.lineup img:hover { transform: translateY(-3px); }
 .side-name {
 	margin: 10px 0 0;
 	display: flex;
@@ -644,7 +659,6 @@ picture { display: contents; }
 	color: var(--text-soft);
 }
 .side-test { color: var(--text-dim); }
-.choosing .side-name { display: none; }
 
 /* ---- the bar under the choices ----------------------------------------- */
 
@@ -696,15 +710,22 @@ h1 { margin: 0 0 4px; font-size: var(--title); font-weight: 600; }
 .steps li.now { color: var(--text); }
 .steps li.now i { border-color: var(--accent-ink); border-width: 2px; }
 .steps li.done { color: var(--text-soft); }
-.steps li.done i { background: var(--accent); border-color: transparent; }
-.steps li.done i::after {
+.steps li.done i { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.steps li.done i::after { width: 11px; height: 11px; }
+/* A step done, in the track and in the write's steps: res/web/app.css's own
+ * tick (File Transfer's chosen row), in the circle's color, its weight on
+ * the circle's middle. Its ink sits lower than its box's middle (the short
+ * arm's corner): the track's 13 px tick is drawn a quarter pixel up for it,
+ * which puts its ink within 0.1 px of the middle; the write's 11 px one is
+ * there as it is (measured at 4x, both themes) */
+.track .done .n::after, .steps li.done i::after {
 	content: "";
-	width: 4px;
-	height: 8px;
-	border: solid var(--on-accent);
-	border-width: 0 2px 2px 0;
-	transform: translateY(-1px) rotate(45deg);
+	background: currentColor;
+	-webkit-mask: var(--tick) center / contain no-repeat;
+	mask: var(--tick) center / contain no-repeat;
 }
+.track .done .n::after { transform: translateY(-0.25px); }
+:root { --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E"); }
 
 /* DESIGN.md 11.2's bar: track, and the accent as a mark */
 .bar {

@@ -4,7 +4,8 @@
  * texture, studio lighting and rotation change here. A slow turntable shows
  * the whole product, and pauses whenever the visitor takes control.
  * ZyperOS Installer runs this same file (installer/tools/site-3d.py copies
- * it): one view there shows each handheld in turn (show()).
+ * it): one view there shows each handheld in turn (show()), and turns the
+ * small one in its side at fewer frames (setFrameRate()).
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -187,6 +188,10 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 	}
 
 	let drag = null, frame = 0, lastTime = null;
+	// The least time between two frames of the turn, in milliseconds: none
+	// (every frame the display draws) unless setFrameRate() asks for fewer.
+	// Between two such frames a timer waits, so the page draws nothing
+	let interval = 0, timer = 0;
 	let hovered = matchMedia("(hover: hover)").matches && canvas.matches(":hover");
 	let ramp = 0, tilt = 0, screenTime = 0;
 	const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -196,7 +201,12 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 	}
 	function stopMotion() {
 		cancelAnimationFrame(frame); frame = 0;
+		clearTimeout(timer); timer = 0;
 		lastTime = null; ramp = 0;
+	}
+	function next() {
+		if (!interval) { frame = requestAnimationFrame(animate); return; }
+		timer = setTimeout(() => { timer = 0; frame = requestAnimationFrame(animate); }, interval - 4);
 	}
 	function animate(now) {
 		frame = 0;
@@ -218,12 +228,12 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 		if (screenTime >= 4) {
 			screenTime %= 4; shot++; showShot();
 		} else draw();
-		frame = requestAnimationFrame(animate);
+		next();
 	}
 	function schedule() {
 		if (screenSource && renderDirty) draw();
 		if (!canAnimate()) { stopMotion(); return; }
-		if (!frame) frame = requestAnimationFrame(animate);
+		if (!frame && !timer) frame = requestAnimationFrame(animate);
 	}
 	if (interactive) {
 		canvas.addEventListener("pointerenter", event => {
@@ -310,6 +320,11 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 		};
 		restFrame = requestAnimationFrame(step);
 	}
+	// At most this many frames a second of the turn, or 0 for every frame the
+	// display draws: a small model the page doesn't look at needs fewer
+	function setFrameRate(fps) {
+		interval = fps > 0 ? 1000 / fps : 0;
+	}
 	function setTurntable(on) {
 		if (on === turntable) return;
 		turntable = on;
@@ -336,5 +351,5 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 		fit(); showShot(); warm(current); schedule();
 		return true;
 	}
-	return Object.freeze({ updateScreen: showShot, setTurntable, show });
+	return Object.freeze({ updateScreen: showShot, setTurntable, setFrameRate, show });
 }

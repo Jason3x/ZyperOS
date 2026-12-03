@@ -30,14 +30,14 @@ const listen = TAURI ? TAURI.event.listen : demo().listen;
 
 // Every device the page knows, in its order: cards.rs's DEVICES, whose test
 // the_page_has_the_same_devices holds this copy to it. Its name, its name in
-// a sentence, the line under its button, whether its board is picked
-// (boards), and whether its system runs ports (ports: PortMaster's row).
+// a sentence, whether its board is picked (boards), and whether its system
+// runs ports (ports: PortMaster's row).
 // Which of them it offers is offered()'s
 const DEVICES = /* devices */[
-	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "note": "The system ZyperOS is made for", "boards": false, "ports": true},
-	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "note": "Brick and Brick Hammer", "boards": false, "ports": true},
-	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "note": "TG5040, not the Smart Pro S", "boards": false, "ports": false},
-	{"id": "r36s", "name": "R36S", "the": "the R36S", "note": "Pick its board next", "boards": true, "ports": false}
+	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true},
+	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true},
+	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": false},
+	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": false}
 ]/* /devices */;
 const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));
 const PORTS = Object.fromEntries(DEVICES.map((d) => [d.id, d.ports]));
@@ -63,32 +63,34 @@ const FLOW = ["device", "card", "action", "board", "source", "extras", "review"]
 const TRACK = { device: "Handheld", card: "Card", action: "What to do", board: "Board", source: "ZyperOS",
 	extras: "Extras", review: "Review", write: "Write" };
 
-// The device picks, one a device, from DEVICES: its thumbnail (to scale,
-// once the site's list is in: fillPicks()), its name and its line, and In
-// testing for a handheld the site marks as a test one. Those this
-// installer's release carries are shown from the first frame; render()
-// shows the rest as each is offered
+// The device picks, a card a device, from DEVICES: its picture, to scale
+// with the others (its poster, once the site's list is in: readSite()), and
+// its name under it, with In testing for one no release carries
+// (released()). Those this installer's release carries are shown from the
+// first frame; render() shows the rest as each is offered. The chosen one's
+// picture turns into its model (renderSide())
 for (const d of DEVICES) {
 	const b = document.createElement("button");
-	b.className = "row pick";
+	b.className = "pick";
 	b.dataset.value = d.id;
 	b.setAttribute("role", "radio");
 	b.hidden = !CARRIED.includes(d.id);
-	const thumb = document.createElement("span");
-	thumb.className = "thumb";
-	thumb.setAttribute("aria-hidden", "true");
-	const text = document.createElement("span");
-	text.className = "text";
-	const name = document.createElement("b");
-	name.textContent = d.name;
-	const note = document.createElement("span");
-	note.textContent = d.note;
-	text.append(name, note);
+	const pic = document.createElement("span");
+	pic.className = "pic";
+	pic.setAttribute("aria-hidden", "true");
+	const shot = document.createElement("span");
+	shot.className = "shot";
+	pic.append(shot);
+	const name = document.createElement("span");
+	name.className = "pick-name";
+	const b2 = document.createElement("b");
+	b2.textContent = d.name;
 	const test = document.createElement("span");
-	test.className = "value test";
+	test.className = "test";
 	test.textContent = "In testing";
 	test.hidden = true;
-	b.append(thumb, text, test);
+	name.append(b2, test);
+	b.append(pic, name);
 	document.querySelector("[data-group=device]").append(b);
 }
 
@@ -243,8 +245,14 @@ function boardLine(b) {
 // for once it answers, and a chosen image file's own device. A device with
 // none of these is not offered
 function offered() {
-	const have = CARRIED.concat(state.devices || []);
-	return Object.keys(DEVICE).filter((d) => have.includes(d) || (state.image && state.image.device === d));
+	return Object.keys(DEVICE).filter((d) => released(d) || (state.image && state.image.device === d));
+}
+
+// A device a release has a card image for: this installer's own release, or
+// the newest one once GitHub answers. One offered for an image file alone (a
+// test card's, as the Smart Pro's is) is in testing, and its pick says so
+function released(d) {
+	return CARRIED.includes(d) || !!(state.devices && state.devices.includes(d));
 }
 
 // Why an update can't be done on this card, or null if it can (or there is
@@ -490,7 +498,14 @@ function render() {
 		state.deviceByHand = false;
 		state.action = null;
 	}
-	for (const b of document.querySelectorAll("[data-group=device] [data-value]")) b.hidden = !devices.includes(b.dataset.value);
+	// Tab comes to the chosen card, or the first; the arrows go to the others
+	const tabTo = devices.includes(state.device) ? state.device : devices[0];
+	for (const b of document.querySelectorAll("[data-group=device] [data-value]")) {
+		b.hidden = !devices.includes(b.dataset.value);
+		b.querySelector(".test").hidden = released(b.dataset.value);
+		b.tabIndex = b.dataset.value === tabTo ? 0 : -1;
+	}
+	renderScale();
 	// An action this card can no longer take is chosen again
 	if (state.action === "update" && updateBlocked(card)) state.action = null;
 	if (state.action === "add" && card && (!addable(card) || addBlocked(card))) state.action = null;
@@ -1443,38 +1458,37 @@ async function findUpdate() {
 
 // ---- the handheld's model ------------------------------------------------
 //
-// The handheld the card is for, as zyperos.com's first screen shows it, from
-// the site's own files: its renderer (3d/pixel2.js), each handheld's model,
-// poster and thumbnail, the ZyperOS screen the site puts on it, and the list
-// that frames and lights each one (3d/devices.json), all copied from site/
-// by tools/site-3d.py. On the Handheld step it stands large beside the
-// question and turns slowly, as on the site: a drag turns it, a hover pauses
-// it, reduced motion stops it. Until one is chosen, every handheld offered
-// stands there instead, still and to scale, and a click on one chooses it.
-// On every step after that, and through the write, it is small in the side
-// and at rest, so the card's handheld stays in sight and nothing is drawn
-// while the card is written. One canvas and one WebGL context: three.js and
-// each model are loaded the first time they are needed, then kept
-// (pixel2.js's show()). Its poster shows until the model draws, and stays
-// when the web view has no WebGL or a model can't load: the window never
-// waits for it.
+// The handheld the card is for, as zyperos.com shows it, from the site's own
+// files: its renderer (3d/pixel2.js), each handheld's model and poster, the
+// ZyperOS screen the site puts on it, and the list that frames and lights
+// each one (3d/devices.json), all copied from site/ by tools/site-3d.py. On
+// the Handheld step each card has its poster, all to scale, and the chosen
+// card's picture is its model; on every step after it and through the write,
+// the model stands small in the side, so the card's handheld stays in sight.
+// In a card or in the side it turns slowly, as on the site: a drag turns it,
+// a hover pauses it, and reduced motion, a hidden window or a model out of
+// sight stop it. One canvas and one WebGL context, moved to where the model
+// is: three.js and each model are loaded the first time they are needed,
+// then kept (pixel2.js's show()). The poster shows until the model draws,
+// and stays when the web view has no WebGL or a model can't load: the window
+// never waits for it.
 
 const side = {
 	// The site's list by id, once it is read; null until then, and when it
-	// can't be: the picks have no thumbnails then, and the side only a name
+	// can't be: the cards have only their names then, and the side too
 	info: null,
 	// The view (pixel2.js's mount()) once it is up, and its promise meanwhile
 	view: null,
 	mounting: null,
 	// Handhelds whose model can't be drawn here: their poster stays
 	broken: new Set(),
-	// The handheld on show, and the lineup's handhelds
+	// The handheld asked for, and the one the view shows
 	shown: null,
-	lineup: null,
+	drawn: null,
 };
 
 // A handheld's poster frame and the body in it, in millimetres, as
-// mk/site_devices.py's frame() has them, for the thumbnails to scale
+// mk/site_devices.py's frame() has them, for the pictures to scale
 function frameOf(d) {
 	const [pw, ph] = d.model.poster_px;
 	const fh = d.model.frame_mm;
@@ -1487,14 +1501,6 @@ function toScale(el, d) {
 	el.style.setProperty("--body-w", f.bw);
 	el.style.setProperty("--body-h", f.bh);
 }
-function thumbOf(d) {
-	const img = document.createElement("img");
-	img.src = "3d/" + d.model.thumb;
-	img.alt = "";
-	img.draggable = false;
-	toScale(img, d);
-	return img;
-}
 
 // The screen the site's model shows first (site/landing.js, shot()): the
 // handheld's own home capture, or the page's own. From pixel2.js's folder
@@ -1503,7 +1509,9 @@ function homeShot(d) {
 	return "img/" + (d.captures ? d.captures + "/" : "") + name + ".png";
 }
 
-// The site's list: each pick's thumbnail and In testing, then the side
+const pickOf = (id) => document.querySelector(`[data-group=device] [data-value="${id}"]`);
+
+// The site's list: each card's poster, then the side
 async function readSite() {
 	try {
 		const r = await fetch("3d/devices.json");
@@ -1513,74 +1521,86 @@ async function readSite() {
 	for (const b of document.querySelectorAll("[data-group=device] [data-value]")) {
 		const d = side.info[b.dataset.value];
 		if (!d) continue;
-		b.querySelector(".thumb").replaceChildren(thumbOf(d));
-		b.querySelector(".test").hidden = !d.test;
+		const shot = b.querySelector(".shot");
+		const img = document.createElement("img");
+		img.className = "pick-poster";
+		img.src = "3d/" + d.model.poster;
+		img.alt = "";
+		img.draggable = false;
+		toScale(shot, d);
+		shot.replaceChildren(img);
+		b.classList.add("pictured");
 	}
 	render();
 }
 
-// Every handheld offered, standing side by side to scale, while none is
-// chosen
-function renderLineup(devices) {
-	const ids = devices.filter((id) => side.info[id]);
-	const key = ids.join();
-	if (side.lineup === key) return;
-	side.lineup = key;
-	const row = document.createElement("span");
-	row.className = "lineup-row";
-	let wide = 0, tall = 0;
-	for (const id of ids) {
-		const d = side.info[id];
-		wide += d.size_mm[0];
-		tall = Math.max(tall, d.size_mm[1]);
-		const img = thumbOf(d);
-		img.dataset.value = id;
-		img.title = DEVICE[id];
-		row.append(img);
+// The cards' scale, one for all of them, so they stand to scale with each
+// other: as large as lets every body offered fit its card's picture, a
+// handheld wider than tall (the Smart Pro) on a card two columns wide. Again
+// when the window's size changes
+function renderScale() {
+	if (!side.info) return;
+	const box = document.querySelector("[data-group=device]");
+	const shown = [...box.querySelectorAll(".pictured")].filter((b) => !b.hidden);
+	for (const b of shown) {
+		const [w, h] = side.info[b.dataset.value].size_mm;
+		b.classList.toggle("wide", w > h);
 	}
-	const box = $("lineup");
-	box.style.setProperty("--sum-w", wide);
-	box.style.setProperty("--max-h", tall);
-	box.style.setProperty("--n", ids.length);
-	box.replaceChildren(row);
+	const tall = Math.max(...shown.map((b) => side.info[b.dataset.value].size_mm[1]));
+	let k = Infinity;
+	for (const b of shown) {
+		const pic = b.querySelector(".pic");
+		if (!pic.clientWidth) return;
+		k = Math.min(k, (pic.clientWidth - 28) / side.info[b.dataset.value].size_mm[0], (pic.clientHeight - 10) / tall);
+	}
+	if (k < Infinity) box.style.setProperty("--px-mm", Math.max(0.2, k).toFixed(3) + "px");
 }
+new ResizeObserver(() => renderScale()).observe(document.querySelector("[data-group=device]"));
 
-// The side for the screen and step on show: wide on the Handheld step, with
-// the lineup until a handheld is chosen; small after it, with the name
+// Where the model is for the screen and step on show: in the chosen card on
+// the Handheld step, in the side after it, with its name; nowhere until a
+// handheld is chosen
 function renderSide() {
 	const choosing = state.screen === "main" && state.step === "device";
-	document.body.classList.toggle("choosing", choosing);
 	const id = state.device;
 	const d = id && side.info ? side.info[id] || null : null;
-	$("side").hidden = !choosing && !id;
-	if (choosing && side.info) renderLineup(offered());
-	$("lineup").hidden = !choosing || !!id || !side.info;
+	const inSide = !!id && !choosing;
+	$("side").classList.toggle("vacant", !inSide);
+	$("side").setAttribute("aria-hidden", inSide ? "false" : "true");
 	$("model").hidden = !d;
 	$("side-name").textContent = id ? DEVICE[id] : "";
-	$("side-test").hidden = !d || !d.test;
-	if (d) showModel(id, d);
-	if (side.view) side.view.setTurntable(choosing);
-}
-
-// A handheld chosen: its poster at once, framed as the site frames it, and
-// its model in its place once it draws
-function showModel(id, d) {
-	if (side.shown === id) return;
-	side.shown = id;
-	const f = frameOf(d);
-	const box = $("model");
-	box.classList.remove("ready");
-	box.style.setProperty("--ratio", f.ratio);
-	box.style.setProperty("--floor", ((f.fh - f.bh) / 2 / f.fh * 100).toFixed(2) + "%");
-	box.style.setProperty("--body", (f.bw / f.fw * 100).toFixed(1) + "%");
-	const poster = $("model-poster");
-	poster.src = "3d/" + d.model.poster;
-	poster.alt = d.model.label + " running ZyperOS.";
-	poster.removeAttribute("aria-hidden");
+	$("side-test").hidden = !id || released(id);
+	if (!d) {
+		for (const b of document.querySelectorAll("[data-group=device] .ready")) b.classList.remove("ready");
+		return;
+	}
+	if (side.shown !== id) {
+		side.shown = id;
+		const f = frameOf(d);
+		const box = $("model");
+		box.style.setProperty("--ratio", f.ratio);
+		box.style.setProperty("--floor", ((f.fh - f.bh) / 2 / f.fh * 100).toFixed(2) + "%");
+		box.style.setProperty("--body", (f.bw / f.fw * 100).toFixed(1) + "%");
+		$("model-poster").src = "3d/" + d.model.poster;
+		$("model-poster").alt = d.model.label + " running ZyperOS.";
+		$("model-canvas").setAttribute("aria-label", d.model.label + " running ZyperOS. Drag it to turn it.");
+		drawModel(id, d);
+	}
+	// The canvas goes where the model is shown: the chosen card's picture,
+	// or the side's box. It shows once that handheld's model has drawn
 	const canvas = $("model-canvas");
-	canvas.setAttribute("aria-label", d.model.label + " running ZyperOS. Drag it to turn it.");
-	canvas.setAttribute("aria-hidden", "true");
-	drawModel(id, d);
+	const host = choosing ? pickOf(id).querySelector(".shot") : $("model");
+	if (canvas.parentNode !== host) host.append(canvas);
+	const ready = side.drawn === id;
+	for (const b of document.querySelectorAll("[data-group=device] [data-value]")) b.classList.toggle("ready", choosing && ready && b.dataset.value === id);
+	$("model").classList.toggle("ready", !choosing && ready);
+	// In a card, the card's name says it all; in the side, the model is a
+	// picture with its own name once it shows
+	canvas.setAttribute("aria-hidden", choosing || !ready ? "true" : "false");
+	$("model-poster").setAttribute("aria-hidden", !choosing && !ready ? "false" : "true");
+	// Small, beside a step or the write, it turns at 30 frames a second: as
+	// smooth at its size and speed, for a quarter of the work at 120 Hz
+	if (side.view) side.view.setFrameRate(choosing ? 0 : 30);
 }
 
 async function drawModel(id, d) {
@@ -1589,7 +1609,7 @@ async function drawModel(id, d) {
 	try {
 		if (!side.view) {
 			side.mounting = side.mounting || import("./3d/pixel2.js")
-				.then((m) => m.mount($("model-canvas"), { ...options, turntable: false }));
+				.then((m) => m.mount($("model-canvas"), options));
 			side.view = await side.mounting;
 		}
 		if (!(await side.view.show(options))) return;
@@ -1600,18 +1620,21 @@ async function drawModel(id, d) {
 		return;
 	}
 	if (side.shown !== id) return;
-	$("model").classList.add("ready");
-	$("model-poster").setAttribute("aria-hidden", "true");
-	$("model-canvas").removeAttribute("aria-hidden");
+	side.drawn = id;
 	renderSide();
 }
 
-$("lineup").addEventListener("click", (e) => {
-	const img = e.target.closest("[data-value]");
-	if (!img || state.step !== "device") return;
-	setDevice(img.dataset.value, true);
-	render();
+// Arrow keys go from card to card; Enter or Space chooses the one in focus
+document.querySelector("[data-group=device]").addEventListener("keydown", (e) => {
+	const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+	if (!step) return;
+	const picks = [...document.querySelectorAll("[data-group=device] [data-value]")].filter((b) => !b.hidden);
+	const i = picks.indexOf(document.activeElement);
+	if (i < 0) return;
+	e.preventDefault();
+	picks[(i + step + picks.length) % picks.length].focus();
 });
+
 
 // ---- start ---------------------------------------------------------------
 
