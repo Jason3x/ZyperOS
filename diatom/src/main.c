@@ -1218,7 +1218,7 @@ static void usage(void)
 		"              [--border <file.dtov>|blur] [--border-rect WxH+X+Y]\n"
 		"              [--card-frame <file.bmp>]\n"
 		"              [--socket <path>]   launcher protocol\n"
-		"              [--cores <dir>]     map every core there before listening\n"
+		"              [--cores <dir>]     where the cores PREMAP names are\n"
 		"              [--core-option key=value] ...   repeatable\n"
 		"              [--list-options]    what this core offers, then exit\n"
 		"              [--screens 2]       the frame is two screens, top over bottom (DS)\n"
@@ -2319,33 +2319,85 @@ static void player2_set(bool on, uint32_t buttons, long players)
  * six cold boots, and three with the mapping moved after the first frame: all
  * fast). A RUN meanwhile maps its own core, as a RUN always could.
  *
- * Five seconds of idle at most, for a launcher that never says: then the
- * cores are mapped anyway. Idle only, because a game resumed at power-on
- * comes before the launcher draws anything, and mapping beside it would read
- * the card under a running game; the launcher's first frame after it sends
- * PREMAP. Counted in 20 ms naps rather than against a clock: the wall clock
- * can jump (a Brick boots into 2076 and NTP puts it back fifty years), and a
- * condition on the monotonic clock is not on every system this builds for. A
- * nap's lateness after PREMAP is nothing beside the mapping. */
-#define PREMAP_WAIT_MS 5000
+ * PREMAP names the cores (cores=, the systems on the launcher's home: core.c's
+ * diatom_core_premap says why), and the launcher says it again when its home
+ * gains a system, after a rescan or Home Systems, and to a Diatom that is new
+ * since it last said it. So the thread waits for each, maps what it names
+ * that is not open yet, and waits again; a list that comes while it maps
+ * takes the place of the one it was mapping, from its next core on. Nothing
+ * is mapped without a PREMAP: until 2026-12-03 the folder's every core was,
+ * five seconds into a launcher that never said, and a launcher that does not
+ * say has named nothing. A condition, not naps: it waits on no clock at all,
+ * so the wall clock's jumps (a Brick boots into 2076 and NTP puts it back
+ * fifty years) cannot reach it. */
+static const char     *g_cores_dir;
+static pthread_mutex_t g_premap_mx = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  g_premap_cv = PTHREAD_COND_INITIALIZER;
+static char            g_premap_want[sizeof ((diatom_msg *)0)->cores];
+static unsigned        g_premap_ver;      /* each PREMAP's, from 1 */
+static bool            g_premap_thread;   /* else PREMAP maps in line */
 
-static volatile sig_atomic_t g_premap_go;
-
-static void premap_go(void) { g_premap_go = 1; }
-
-static void *premap_cores(void *dir)
+static bool premap_superseded(void *seen)
 {
-	struct timespec nap = { 0, 20 * 1000000L };
-	int n, waited;
+	bool newer;
 
-	for (waited = 0; !g_premap_go && waited < PREMAP_WAIT_MS; ) {
-		nanosleep(&nap, NULL);
-		if (g_phase == PHASE_IDLE) waited += 20;
+	pthread_mutex_lock(&g_premap_mx);
+	newer = g_premap_ver != *(unsigned *)seen;
+	pthread_mutex_unlock(&g_premap_mx);
+	return newer;
+}
+
+/* One list mapped, and said in the log; `seen` the list's version on the
+ * thread (a newer one stops it), NULL in line */
+static void premap_run(const char *list, unsigned *seen)
+{
+	int had, absent, n, named = 0;
+	const char *p;
+
+	for (p = list; *p; ) {
+		size_t len = strcspn(p, ",");
+
+		named += len > 0;
+		p += len;
+		if (*p) p++;
 	}
+	n = diatom_core_premap(g_cores_dir, list, &had, &absent, seen ? premap_superseded : NULL, seen);
+	fprintf(stderr, "diatom: premapped %d of %d core(s) named from %s (%d open already, %d not there)%s\n",
+	        n, named, g_cores_dir, had, absent, seen && premap_superseded(seen) ? ", a newer list came" : "");
+}
 
-	n = diatom_core_premap(dir);
-	fprintf(stderr, "diatom: premapped %d core(s) from %s\n", n, (const char *)dir);
+static void *premap_cores(void *unused)
+{
+	unsigned seen = 0;
+
+	(void)unused;
+	for (;;) {
+		char list[sizeof g_premap_want];
+
+		pthread_mutex_lock(&g_premap_mx);
+		while (g_premap_ver == seen)
+			pthread_cond_wait(&g_premap_cv, &g_premap_mx);
+		seen = g_premap_ver;
+		memcpy(list, g_premap_want, sizeof list);
+		pthread_mutex_unlock(&g_premap_mx);
+		premap_run(list, &seen);
+	}
 	return NULL;
+}
+
+/* The launcher's list, for the thread; with no thread, mapped here */
+static void premap_ask(const char *list)
+{
+	if (!g_cores_dir) return;
+	if (!g_premap_thread) {
+		premap_run(list, NULL);
+		return;
+	}
+	pthread_mutex_lock(&g_premap_mx);
+	snprintf(g_premap_want, sizeof g_premap_want, "%s", list);
+	g_premap_ver++;
+	pthread_cond_signal(&g_premap_cv);
+	pthread_mutex_unlock(&g_premap_mx);
 }
 
 /* Shared by all three message loops. A launcher may read or write any of this
@@ -2393,9 +2445,10 @@ static bool state_plane_msg(const diatom_msg *m)
 	case DIATOM_MSG_PLAYER2:    player2_emit();      return true;
 	case DIATOM_MSG_SETPLAYER2: player2_set(m->on, m->buttons, m->players); return true;
 	case DIATOM_MSG_PREMAP:
-		/* The launcher has drawn: the cores and the sound device, which both
-		 * waited so as not to compete with its start. */
-		premap_go();
+		/* The launcher has drawn: the cores it names and the sound device,
+		 * which both waited so as not to compete with its start. Said again
+		 * when its home gains a system: the audio start is a no-op then. */
+		premap_ask(m->cores);
 		diatom_port_audio_start();
 		return true;
 	case DIATOM_MSG_SPEED:    speed_emit();      return true;
@@ -4424,16 +4477,17 @@ int main(int argc, char **argv)
 		 * hidden until then behind a 350 ms input grace of its own.
 		 *
 		 * And the thread waits for the launcher's PREMAP: see premap_cores.
-		 * Inline, with no thread, it maps at once, as waiting there would
-		 * hold READY back for five seconds. */
+		 * With no thread, each PREMAP maps its cores in line, as it comes. */
+		g_cores_dir = cores_dir;
 		if (cores_dir) {
 			pthread_t premap;
+			int err = pthread_create(&premap, NULL, premap_cores, NULL);
 
-			if (pthread_create(&premap, NULL, premap_cores, (void *)cores_dir) == 0) {
+			if (err == 0) {
 				pthread_detach(premap);
+				g_premap_thread = true;
 			} else {
-				premap_go();
-				premap_cores((void *)cores_dir);
+				fprintf(stderr, "diatom: no premap thread (%s): PREMAP maps in line\n", strerror(err));
 			}
 		}
 
