@@ -57,11 +57,64 @@ const DEFAULT_PANEL = "4";
 // A card this big is likely a drive, not a card: said on its row
 const LARGE = 256e9;
 
+// The home's systems, in the home's order (config/systems.cfg's sys lines:
+// each one's tag and name), for the Systems step. The engines and apps, the
+// ones with no console of their own, are the step's second group. Ports is
+// there only for a device that runs ports
+const SYSTEMS = /* systems */[
+	{"tag": "A2600", "name": "Atari 2600"},
+	{"tag": "GW", "name": "Game & Watch"},
+	{"tag": "COLECO", "name": "ColecoVision"},
+	{"tag": "A5200", "name": "Atari 5200"},
+	{"tag": "VECTREX", "name": "Vectrex"},
+	{"tag": "SG1000", "name": "SG-1000"},
+	{"tag": "NES", "name": "NES"},
+	{"tag": "MSX2", "name": "MSX2"},
+	{"tag": "A7800", "name": "Atari 7800"},
+	{"tag": "SMS", "name": "Master System"},
+	{"tag": "GB", "name": "Game Boy"},
+	{"tag": "MD", "name": "Genesis"},
+	{"tag": "PCE", "name": "TurboGrafx-16"},
+	{"tag": "LYNX", "name": "Atari Lynx"},
+	{"tag": "GG", "name": "Game Gear"},
+	{"tag": "NEOGEO", "name": "Neo Geo"},
+	{"tag": "SFC", "name": "SNES"},
+	{"tag": "SEGACD", "name": "Sega CD"},
+	{"tag": "3DO", "name": "3DO"},
+	{"tag": "DOOM", "name": "Doom", "app": true},
+	{"tag": "32X", "name": "32X"},
+	{"tag": "SATURN", "name": "Saturn"},
+	{"tag": "VB", "name": "Virtual Boy"},
+	{"tag": "PS1", "name": "PlayStation"},
+	{"tag": "NEOCD", "name": "Neo Geo CD"},
+	{"tag": "N64", "name": "Nintendo 64"},
+	{"tag": "NGP", "name": "Neo Geo Pocket"},
+	{"tag": "GBC", "name": "Game Boy Color"},
+	{"tag": "WS", "name": "WonderSwan"},
+	{"tag": "NGPC", "name": "Neo Geo Pocket Color"},
+	{"tag": "DC", "name": "Dreamcast"},
+	{"tag": "WSC", "name": "WonderSwan Color"},
+	{"tag": "J2ME", "name": "J2ME", "app": true},
+	{"tag": "GBA", "name": "Game Boy Advance"},
+	{"tag": "SCUMMVM", "name": "ScummVM", "app": true},
+	{"tag": "PKMINI", "name": "Pokémon Mini"},
+	{"tag": "OPENBOR", "name": "OpenBOR", "app": true},
+	{"tag": "NDS", "name": "Nintendo DS"},
+	{"tag": "PSP", "name": "PSP"},
+	{"tag": "PICO8", "name": "PICO-8", "app": true},
+	{"tag": "TIC80", "name": "TIC-80", "app": true},
+	{"tag": "ARCADE", "name": "Arcade"},
+	{"tag": "MAME", "name": "MAME"},
+	{"tag": "NAOMI", "name": "NAOMI"},
+	{"tag": "AW", "name": "Atomiswave"},
+	{"tag": "PRT", "name": "Ports", "app": true}
+]/* /systems */;
+
 // The steps, in their order, and their names on the track. Past the review,
 // the track has one more, the write (working and finished)
-const FLOW = ["device", "card", "action", "board", "source", "extras", "review"];
+const FLOW = ["device", "card", "action", "board", "source", "extras", "systems", "review"];
 const TRACK = { device: "Handheld", card: "Card", action: "What to do", board: "Board", source: "ZyperOS",
-	extras: "Extras", review: "Review", write: "Write" };
+	extras: "Extras", systems: "Systems", review: "Review", write: "Write" };
 
 // The device picks, a card a device, from DEVICES: its picture, to scale
 // with the others (its poster, once the site's list is in: readSite()), and
@@ -129,6 +182,9 @@ const state = {
 	portmaster: false,
 	pmRelease: null,
 	pmError: null,
+	// The systems turned off on the Systems step, by tag: none, so every
+	// system is on the home, until one is turned off
+	systemsOff: new Set(),
 	// update, fresh or add; none until chosen, or update when the card can
 	// take it. Never fresh by itself: erasing is always the player's choice
 	action: null,
@@ -361,8 +417,21 @@ function applies(step, card) {
 	case "board": return a !== "add" && !!BOARDS[state.device] && !!(state.boards[state.device] || []).length;
 	case "source": return a !== "add";
 	case "extras": return !card || !a || p8Possible(card, a) || pmPossible(card, a);
+	// An erase only: the card's first start sets the home up from it. A
+	// card that has started keeps the handheld's own setting
+	case "systems": return a === "fresh";
 	default: return true;
 	}
+}
+
+// The systems on the Systems step for this device: Ports only where ports run
+function systemsFor(device) {
+	return SYSTEMS.filter((s) => s.tag !== "PRT" || !!PORTS[device]);
+}
+
+// The tags turned off that this device has
+function systemsOff(device) {
+	return systemsFor(device).filter((s) => state.systemsOff.has(s.tag)).map((s) => s.tag);
 }
 
 function flow(card) {
@@ -410,6 +479,11 @@ function problem(step, card) {
 		if (state.action === "add" && !pico8Ok() && !pmGoes(card, "add"))
 			return { text: PORTS[state.device] ? "Choose your PICO-8 zip, or turn on PortMaster." : "Choose your PICO-8 zip." };
 		if (pmGoes(card, state.action) && !state.pmRelease) return pmWait();
+		return null;
+	case "systems":
+		// A home with no system on it has nothing to play
+		if (systemsOff(state.device).length === systemsFor(state.device).length)
+			return { text: "Turn on at least one system." };
 		return null;
 	case "review":
 		// Nothing starts while the installer is replacing itself, just
@@ -486,6 +560,7 @@ const HEADS = {
 	extras: () => state.action === "add"
 		? ["What do you want to add?", "Nothing else on the card changes."]
 		: ["Anything else for this card?", "Optional. Choose Next to skip."],
+	systems: () => ["Which systems go on the home?", "All of them are on. Turn off the ones you won't play, or choose Next to keep them all."],
 	review: (card) => [state.action === "add" ? addTitle(card) + "?" : state.action === "fresh" ? "Erase this card?" : "Update this card?",
 		"Check the card and your choices, then start."],
 };
@@ -528,6 +603,7 @@ function render() {
 	renderSource();
 	renderPico8(card);
 	renderPortMaster(card);
+	renderSystems(card);
 	renderReview(card);
 	renderTrack(card);
 
@@ -828,6 +904,56 @@ function renderPortMaster(card) {
 	row.setAttribute("aria-checked", on);
 }
 
+// The Systems step: a box a system, in the home's order, the systems first
+// and the engines and apps after them, each group with its count and All
+// and None. Made once; then each box follows state.systemsOff. With the
+// player's PICO-8 going on the card, PICO-8 says so: on for it, and the zip
+// still goes on the card when it is turned off
+function renderSystems(card) {
+	const groups = { systems: $("sys-systems"), apps: $("sys-apps") };
+	if (!groups.systems.childElementCount) {
+		for (const s of SYSTEMS) {
+			const label = document.createElement("label");
+			label.className = "sys";
+			label.dataset.tag = s.tag;
+			const box = document.createElement("input");
+			box.type = "checkbox";
+			box.value = s.tag;
+			const name = document.createElement("span");
+			name.textContent = s.name;
+			if (s.tag === "PICO8") {
+				const note = document.createElement("small");
+				note.className = "sys-note";
+				note.id = "sys-pico8-note";
+				note.hidden = true;
+				name.append(note);
+			}
+			label.append(box, name);
+			(s.app ? groups.apps : groups.systems).append(label);
+		}
+	}
+	if (state.step !== "systems") return;
+	const shown = new Set(systemsFor(state.device).map((s) => s.tag));
+	for (const label of document.querySelectorAll(".sys")) {
+		const tag = label.dataset.tag;
+		label.hidden = !shown.has(tag);
+		const on = !state.systemsOff.has(tag);
+		label.querySelector("input").checked = on;
+		label.classList.toggle("off", !on);
+	}
+	const note = $("sys-pico8-note");
+	note.hidden = !carries(card, "fresh");
+	note.textContent = state.systemsOff.has("PICO8") ? "Your PICO-8 still goes on the card" : "On, for the PICO-8 you added";
+	for (const [group, list] of Object.entries(groups)) {
+		const tags = SYSTEMS.filter((s) => !!s.app === (group === "apps") && shown.has(s.tag)).map((s) => s.tag);
+		const on = tags.filter((t) => !state.systemsOff.has(t)).length;
+		$("sys-" + group + "-count").textContent = on + " of " + tags.length;
+		const box = list.closest(".group");
+		box.querySelector("[data-sys=all]").disabled = on === tags.length;
+		box.querySelector("[data-sys=none]").disabled = on === 0;
+	}
+}
+
 // The review: the card by name, reader, disk and size; each choice with a
 // way back to its step; what happens to the card; for an erase, a box to
 // tick that names the card and its size
@@ -860,6 +986,10 @@ function renderReview(card) {
 		if (plan.pico8) ex.push("Your " + p8(plan.pico8.version));
 		if (plan.portmaster) ex.push("PortMaster " + state.pmRelease.version + ", " + pmSize());
 		rows.push(["extras", "Extras", ex.join(" · ") || "None"]);
+	}
+	if (applies("systems", card)) {
+		const all = systemsFor(state.device).length, off = plan.systemsOff.length;
+		rows.push(["systems", "Systems", off ? (all - off) + " of " + all + " on the home" : "All " + all]);
 	}
 	const sum = $("summary");
 	const key = JSON.stringify(rows);
@@ -920,7 +1050,8 @@ function planFor(card) {
 	const withPM = pmGoes(card, action);
 	return { card, device: state.device, action, pico8: withP8 ? state.pico8 : null,
 		rides: withP8 && !add && rides(card, action), board: boardFor(state.device, action),
-		portmaster: withPM, pmLater: !!PORTS[state.device] && !add && !withPM && (action === "fresh" || !card.started) };
+		portmaster: withPM, pmLater: !!PORTS[state.device] && !add && !withPM && (action === "fresh" || !card.started),
+		systemsOff: applies("systems", card) ? systemsOff(state.device) : [] };
 }
 
 // ---- choices ---------------------------------------------------------------
@@ -980,6 +1111,8 @@ async function usePico8(path) {
 	if (ask !== pico8Asked) return;
 	state.pico8Checking = null;
 	state.pico8 = z;
+	// A PICO-8 added is one to play: on the home, until turned off there
+	if (pico8Ok()) state.systemsOff.delete("PICO8");
 	render();
 }
 
@@ -1058,6 +1191,26 @@ $("pm-row").addEventListener("click", () => {
 	if (state.portmaster && !state.pmRelease) findPortMaster();
 	render();
 });
+// A system's box turned over, or a group's All or None
+document.querySelector("[data-step=systems]").addEventListener("change", (e) => {
+	const box = e.target.closest(".sys input");
+	if (!box) return;
+	if (box.checked) state.systemsOff.delete(box.value);
+	else state.systemsOff.add(box.value);
+	render();
+});
+document.querySelector("[data-step=systems]").addEventListener("click", (e) => {
+	const b = e.target.closest("[data-sys]");
+	if (!b) return;
+	const apps = b.closest(".group").querySelector("#sys-apps") !== null;
+	for (const s of SYSTEMS) {
+		if (!!s.app !== apps) continue;
+		if (b.dataset.sys === "all") state.systemsOff.delete(s.tag);
+		else state.systemsOff.add(s.tag);
+	}
+	render();
+});
+
 $("erase-check").addEventListener("change", (e) => {
 	state.eraseFor = e.target.checked ? eraseKey(selected()) : null;
 	render();

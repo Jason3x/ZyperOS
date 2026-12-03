@@ -29,8 +29,9 @@
 
 <!-- The steps, one on screen at a time, each one choice (app.js's FLOW): the
      handheld, the card, what to do, the R36S's board, which ZyperOS, the
-     extras (the player's PICO-8, PortMaster for use without Wi-Fi), and the
-     review that names the card and its size before anything is written -->
+     extras (the player's PICO-8, PortMaster for use without Wi-Fi), for an
+     erase the systems on the home, and the review that names the card and
+     its size before anything is written -->
 <!-- The step or the write on the left, and the handheld the card is for on
      the right (the side) -->
 <div class="body">
@@ -132,6 +133,32 @@
 		<!-- A device that runs ports, on a card whose first start is still to
 		     come: what to do for PortMaster then -->
 		<p class="hint" id="pm-later" hidden></p>
+	</section>
+
+	<!-- An erase only: which systems the home shows, all on as they ship,
+	     a box each in the home's order (app.js's SYSTEMS, renderSystems()).
+	     The card's first start sets MENU > Display > Home Systems from it;
+	     nothing is left off the card -->
+	<section class="step" data-step="systems" hidden>
+		<div class="group">
+			<div class="sys-head">
+				<h2 id="sys-systems-title">Systems</h2>
+				<span class="sys-count" id="sys-systems-count"></span>
+				<button class="link" type="button" data-sys="all" aria-label="Turn on every system">All</button>
+				<button class="link" type="button" data-sys="none" aria-label="Turn off every system">None</button>
+			</div>
+			<div class="list sys-list" id="sys-systems" role="group" aria-labelledby="sys-systems-title"></div>
+		</div>
+		<div class="group">
+			<div class="sys-head">
+				<h2 id="sys-apps-title">Engines and apps</h2>
+				<span class="sys-count" id="sys-apps-count"></span>
+				<button class="link" type="button" data-sys="all" aria-label="Turn on every engine and app">All</button>
+				<button class="link" type="button" data-sys="none" aria-label="Turn off every engine and app">None</button>
+			</div>
+			<div class="list sys-list" id="sys-apps" role="group" aria-labelledby="sys-apps-title"></div>
+		</div>
+		<p class="hint">Nothing is left off the card. A system that is off leaves the home, but its games still start from Favorites and Recents. Turn it on again in MENU &gt; Display &gt; Home Systems.</p>
 	</section>
 
 	<!-- Before anything is written: the card by name and size, each choice

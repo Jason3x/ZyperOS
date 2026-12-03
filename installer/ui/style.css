@@ -543,6 +543,60 @@ picture { display: contents; }
 	color: var(--text-dim);
 }
 
+/* The Systems step: a group's name, how many are on, All and None on one
+ * line, and its boxes as many in a line as fit. A box on is the accent with
+ * the track's tick; a system off is in text-dim, as is PICO-8's note under
+ * its name */
+.sys-head { display: flex; align-items: center; gap: 2px; margin: 0 0 6px 2px; }
+.sys-head h2 { margin: 0 6px 0 0; }
+.sys-count { flex: 1; font-size: var(--meta); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.sys-head .link:disabled { color: var(--text-dim); opacity: 0.5; background: transparent; }
+.list.sys-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 0 4px;
+}
+.sys {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	padding: 6px 8px;
+	border-radius: var(--radius-row);
+	color: var(--text);
+	font-size: var(--meta);
+	cursor: pointer;
+}
+.sys[hidden] { display: none; }
+.sys:hover { background: var(--raised); }
+.sys span { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.sys.off { color: var(--text-dim); }
+.sys-note { display: block; margin-top: 1px; color: var(--text-dim); }
+.sys input {
+	appearance: none;
+	flex: none;
+	position: relative;
+	margin: 0;
+	width: 18px;
+	height: 18px;
+	border: var(--frame) solid var(--edge);
+	border-radius: 5px;
+	background: var(--surface);
+	cursor: pointer;
+}
+.sys input:checked { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.sys input:checked::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	width: 12px;
+	height: 12px;
+	background: currentColor;
+	-webkit-mask: var(--tick) center/contain no-repeat;
+	mask: var(--tick) center/contain no-repeat;
+}
+
 /* The R36S's boards: a short row each, its panel at its right end */
 .list.boards .row { padding: 6px 12px; }
 
