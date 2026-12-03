@@ -10,7 +10,8 @@
 # pick of the input limit taken out of its patch and run:
 #  1. board/px2's S40usbgadget offers configuration 2, "Fed by a handheld",
 #     with the same NCM function at 450 mA, after configuration 1, which a
-#     computer takes, and Windows' OS descriptors stay on configuration 1;
+#     computer takes when both are NCM, and Windows' OS descriptors stay on
+#     configuration 1;
 #     usbrole's UR_FED_CONFIG is that number, and the Pixel 2's cap
 #     (FED_INPUT_UA) is that configuration's MaxPower;
 #  2. the kernel says which configuration the host set (the gadget's
@@ -42,7 +43,12 @@
 #     same words the launcher reads) at each change of the UDC's state, and
 #     the launcher's look waits for it and takes "handheld" as answered
 #     (the plugs themselves are replayed by check-usblink, the lines by
-#     check-usbpower, the words by check-usbrole).
+#     check-usbpower, the words by check-usbrole);
+#  6. USB Drive offers the drive alone: usbdrive's export sets every
+#     configuration but c.1 aside before the drive goes in c.1 and makes
+#     them again after (src/cfgaside.c, replayed by check-usbdrive). With c.2
+#     left beside it, a Mac set configuration 2 (2026-12-03, Tarik's Pixel
+#     2): no drive on the Mac, and the input held to 450 mA as for a handheld.
 # No Docker, no kernel, no device.
 set -u
 cd "$(dirname "$0")/.."
@@ -446,6 +452,17 @@ grep -q 'g_want = !g_asked && fed_lets_ask();' src/usblink.c &&
 	grep -q 'bool plat_usb_power(usb_power \*out) { return usbpower_read(USBROLE_RUN, out); }' src/device/pixel2.c &&
 	ok "the launcher asks only once usbrole says, and takes a handheld's configuration as answered (the Pixel 2 reads usbrole's state)" ||
 	bad "src/usblink.c does not wait for fed= before Computer Connected, or does not take \"handheld\" as answered"
+
+# 6. USB Drive: the drive is the gadget's one configuration
+D=plastron/buildroot/package/usbdrive
+dfn() { awk -v f="$1" 'index($0, f) == 1 { on = 1 } on { print } on && /^}/ { exit }' $D/src/usbdrive.c; }
+dfn 'static bool export_on(void)' | awk '/if \(cfg_aside\(GADGET, &aside\)\) \{/ { a = NR } a && !r && /return false;/ { r = NR }
+	/configs\/c\.1\/mass_storage\.0/ { m = NR } /gadget_bind\(true\);/ { b = NR }
+	END { exit !(a && r && m && b && a < r && r < m && m < b) }' &&
+	dfn 'static void export_off(void)' | grep -q 'if (cfg_back(GADGET, &aside))' &&
+	grep -q '$(@D)/cfgaside.c' $D/usbdrive.mk &&
+	ok "USB Drive offers the drive alone: the other configurations (the Pixel 2's c.2) set aside before it goes in c.1, made again after" ||
+	bad "usbdrive's export leaves other configurations beside the drive (a Mac set c.2: no drive, and 450 mA as for a handheld), or does not make them again, or usbdrive.mk does not build cfgaside.c"
 
 if [ "$fails" -gt 0 ]; then
 	echo "usbfed-check: $fails failed"

@@ -14,7 +14,9 @@ CHECKS += check-usbfed
 #| the Link Cable's join with it or Developer Mode's boot bind (S40usbgadget's mark) behind it, and
 #| when the link is let go takes usb0 down, its 10.42.0.1 off and the cable's udhcpd stopped; and
 #| Computer Connected not for a handheld: usbrole's `fed=` written at each change of the UDC's
-#| state, in the launcher's words, and the launcher waiting for it and taking "handheld" as answered
+#| state, in the launcher's words, and the launcher waiting for it and taking "handheld" as answered;
+#| and USB Drive offering the drive alone: usbdrive sets the other configurations (the Pixel 2's
+#| c.2) aside before the drive goes in c.1 and makes them again after (a Mac set c.2 beside it)
 
 check-usbfed:
 	@sh tools/usbfed-check.sh

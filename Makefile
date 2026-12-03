@@ -1616,12 +1616,20 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 	      -o $@ tools/linksteps-check.c src/linksteps.c
 
 # plastron's usbdrive (the card as a USB drive): never exported while
-# mounted or held, and how an export ends. Host compiler only, no device.
+# mounted or held, and how an export ends; and the drive the gadget's one
+# configuration (src/cfgaside.c, on a gadget made in a folder with configfs's
+# mkdir and rmdir). Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
 		plastron/buildroot/package/usbdrive/src/drive.c plastron/buildroot/package/usbdrive/src/drivestat.c \
 		plastron/buildroot/package/usbdrive/src/atlas.c && build-native/usbdrive-check
+	@rm -rf build-native/cfgaside-check && mkdir -p build-native/cfgaside-check/gadgets && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -Dmkdir=fake_mkdir -Drmdir=fake_rmdir -c \
+		-o build-native/cfgaside-check/cfgaside.o plastron/buildroot/package/usbdrive/src/cfgaside.c && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -o build-native/cfgaside-check/check \
+		plastron/buildroot/package/usbdrive/tests/cfgaside-check.c build-native/cfgaside-check/cfgaside.o && \
+		build-native/cfgaside-check/check "$(CURDIR)/build-native/cfgaside-check/gadgets"
 
 # plastron's gauge (the Pixel 2's side lights): every rule of what they
 # show, the battery's parts, the launcher's patterns and the wave while files

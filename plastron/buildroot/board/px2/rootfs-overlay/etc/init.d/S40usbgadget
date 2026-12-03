@@ -75,8 +75,11 @@ start)
 	[ -e os_desc/c.1 ] || ln -s "$GADGET/configs/c.1" os_desc/
 	# A second configuration, for being fed by another ZyperOS handheld: the
 	# same NCM function (usb0, the Link Cable's network as ever), at the
-	# stock 450 mA of a computer's port. A computer takes the first one, as
-	# Windows, macOS and Linux all do; a ZyperOS handheld whose port feeds
+	# stock 450 mA of a computer's port. A computer takes the first one when
+	# both are NCM (Windows always; a Mac seen 2026-12-03). Not so with
+	# another function first: with USB Drive's drive in c.1 a Mac set this
+	# one, so usbdrive sets it aside while the card is the computer's (its
+	# cfgaside.h). A ZyperOS handheld whose port feeds
 	# this one sets this one at once, in its kernel (zyperos-fed,
 	# 9-px2-usbfed-3; plastron's usbrole, UR_FED_CONFIG). usbrole here then
 	# holds the charger's input to 450 mA until the cable comes out, where
