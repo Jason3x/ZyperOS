@@ -1759,8 +1759,17 @@ usb_peer plat_usb_peer(void)
 #define GADGET_UDC "/sys/kernel/config/usb_gadget/px2/UDC"
 /* The computer's address on the link, the one udhcpd gives (udhcpd.conf) */
 #define CABLE_PEER "10.42.0.2"
+/* The cable's udhcpd is the one started on this file (S40usbgadget's, or
+ * cable_netdev_up's); the hotspot's runs on its own (src/hotspot.c) */
+#define CABLE_DHCPD_CONF "/etc/udhcpd.conf"
+/* S40usbgadget's mark that it bound the gadget and set usb0 up itself, in
+ * Developer Mode, at boot: that standing answer, the launcher's own request
+ * aside, is the only one that lets the Link Cable's joiner put usb0's
+ * address back (plat_cable_join). Let go with the link (plat_usb_link(0)). */
+#define DEV_BIND_MARK "/run/usbgadget-developer"
 
 static bool dhcpd_running(void);
+static pid_t cable_dhcpd_pid(void);
 
 /* usb0 up, with 10.42.0.1/30 and udhcpd, as S40usbgadget does at boot. The
  * kernel registers NCM's usb0 only when the gadget is first bound, so on a
@@ -1835,8 +1844,8 @@ static void cable_netdev_up(void)
 			        spawn_capture(argv, NULL, 0, 3));
 		}
 	}
-	if (!dhcpd_running() && access("/etc/udhcpd.conf", R_OK) == 0) {
-		char *argv[] = { "/usr/sbin/udhcpd", "/etc/udhcpd.conf", NULL };
+	if (!dhcpd_running() && access(CABLE_DHCPD_CONF, R_OK) == 0) {
+		char *argv[] = { "/usr/sbin/udhcpd", CABLE_DHCPD_CONF, NULL };
 
 		fprintf(stderr, "usb: udhcpd started for the cable (%d)\n", spawn_capture(argv, NULL, 0, 3));
 	}
@@ -1864,6 +1873,21 @@ static bool cable_joining(void)
 	j = net_joining;
 	pthread_mutex_unlock(&net_mx);
 	return j;
+}
+
+/* usb0 is there and up (IFF_UP) */
+static bool usb0_up(void)
+{
+	char buf[32];
+	int fd = open("/sys/class/net/usb0/flags", O_RDONLY | O_CLOEXEC);
+	ssize_t got;
+
+	if (fd < 0) return false;
+	got = read(fd, buf, sizeof buf - 1);
+	close(fd);
+	if (got <= 0) return false;
+	buf[got] = '\0';
+	return strtoul(buf, NULL, 16) & 1;
 }
 
 /* usb0's 10.42.0.1 taken off, for the Link Cable's joiner (plat_cable_join):
@@ -1896,47 +1920,64 @@ static void cable_addr_drop(void)
 	}
 	{
 		char *argv[] = { "/sbin/ip", "addr", "del", CABLE_ADDR "/30", "dev", "usb0", NULL };
+		bool live = usb0_up();
 
 		r = spawn_capture(argv, NULL, 0, 3);
 		fprintf(stderr, "usb: usb0's %s off while the Link Cable joins over the cable (%d)\n", CABLE_ADDR, r);
-		/* put back after (plat_cable_join): only an address that was there */
+		/* put back after (plat_cable_join): only a live link's (usb0 up
+		 * with it), never an address left on a usb0 that was down */
 		pthread_mutex_lock(&net_mx);
-		net_dropped = true;
+		net_dropped = live;
 		pthread_mutex_unlock(&net_mx);
 	}
 }
 
-/* usb0 down, its address and udhcpd left for the next bring-up: the link
- * let go (plat_usb_link(0): the screen closed, Charge Only, the cable out).
- * usb0 stays registered after its first bind, address and all, so without
- * this the next computer's power, at which usbrole binds the gadget (FED_GADGET),
- * would find it up and udhcpd answering, the handheld reachable with no
- * answer. Down, the gadget's network queues no receive at all (u_ether's
- * gether_connect starts it only for a running netdev): nothing the computer
- * sends reaches the handheld, and the IPv6 link-local address is gone. */
+/* The cable's network undone: usb0 down, its 10.42.0.1 off and the cable's
+ * udhcpd stopped, when the link is let go (plat_usb_link(0): the screen
+ * closed, Charge Only, the cable out). usb0 stays registered after its
+ * first bind, so without this the next computer's power, at which usbrole
+ * binds the gadget (FED_GADGET), found it up with udhcpd answering: the
+ * handheld reachable with no answer. Down, the gadget's network queues no
+ * receive at all (u_ether's gether_connect starts it only for a running
+ * netdev), so nothing the computer sends reaches the handheld, and the IPv6
+ * link-local address goes; with no address left on it, nothing can bring a
+ * past answer's network back (cable_addr_drop marks only a live one). The
+ * next answer's bring-up (cable_netdev_up) makes all three again. */
 static void cable_netdev_down(void)
 {
-	char buf[32];
-	unsigned long flags = 0;
+	struct ifreq ifr;
+	char have[INET_ADDRSTRLEN] = "";
+	pid_t pid;
 	int fd;
-	ssize_t got;
 
-	if ((fd = open("/sys/class/net/usb0/flags", O_RDONLY | O_CLOEXEC)) < 0) return;
-	got = read(fd, buf, sizeof buf - 1);
-	close(fd);
-	if (got > 0) { buf[got] = '\0'; flags = strtoul(buf, NULL, 16); }
-	if (flags & 1) {                           /* IFF_UP */
+	if (access("/sys/class/net/usb0", F_OK) != 0) return;
+	if (usb0_up()) {
 		char *argv[] = { "/sbin/ip", "link", "set", "usb0", "down", NULL };
 
 		fprintf(stderr, "usb: usb0 down, the link let go: nothing on the handheld reachable over the cable (%d)\n",
 		        spawn_capture(argv, NULL, 0, 3));
 	}
+	if ((fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0)) >= 0) {
+		memset(&ifr, 0, sizeof ifr);
+		snprintf(ifr.ifr_name, sizeof ifr.ifr_name, "usb0");
+		ifr.ifr_addr.sa_family = AF_INET;
+		if (ioctl(fd, SIOCGIFADDR, &ifr) == 0)
+			inet_ntop(AF_INET, &((struct sockaddr_in *)&ifr.ifr_addr)->sin_addr, have, sizeof have);
+		close(fd);
+	}
+	if (!strcmp(have, CABLE_ADDR)) {
+		char *argv[] = { "/sbin/ip", "addr", "del", CABLE_ADDR "/30", "dev", "usb0", NULL };
+
+		fprintf(stderr, "usb: usb0's %s off with the link (%d)\n", CABLE_ADDR, spawn_capture(argv, NULL, 0, 3));
+	}
+	if ((pid = cable_dhcpd_pid()) > 0 && kill(pid, SIGTERM) == 0)
+		fprintf(stderr, "usb: the cable's udhcpd stopped with the link (%d)\n", (int)pid);
 }
 
 static void dhcpd_again(void)
 {
-	if (!dhcpd_running() && access("/etc/udhcpd.conf", R_OK) == 0) {
-		char *argv[] = { "/usr/sbin/udhcpd", "/etc/udhcpd.conf", NULL };
+	if (!dhcpd_running() && access(CABLE_DHCPD_CONF, R_OK) == 0) {
+		char *argv[] = { "/usr/sbin/udhcpd", CABLE_DHCPD_CONF, NULL };
 
 		fprintf(stderr, "usb: udhcpd was not running, started again (%d)\n",
 		        spawn_capture(argv, NULL, 0, 3));
@@ -2021,9 +2062,14 @@ bool plat_usb_link(int op)
 	link_setup();
 	on = gadget_link(op);
 	if (op == 1 && on && gadget_idle() && netdev_missing()) net_ask(NET_UP);
-	/* let go: usb0 down (cable_netdev_down), so a gadget usbrole binds at
-	 * the next computer's power finds no network of a past answer */
-	if (op == 0) net_ask(NET_DOWN);
+	/* let go: usb0 down, its address off and udhcpd stopped
+	 * (cable_netdev_down), so a gadget usbrole binds at the next computer's
+	 * power finds no network of a past answer; Developer Mode's boot bind,
+	 * if it was that, is let go with it (DEV_BIND_MARK) */
+	if (op == 0) {
+		net_ask(NET_DOWN);
+		unlink(DEV_BIND_MARK);
+	}
 	return on;
 }
 
@@ -2046,15 +2092,18 @@ int plat_usb_configured(void)
 /* udhcpd, which S40usbgadget starts at boot, is the computer's only way to
  * an address: one that died leaves every computer on the cable without one
  * until a restart. Looked for by name in /proc. */
-static bool dhcpd_running(void)
+/* The cable's udhcpd: a udhcpd whose last argument is CABLE_DHCPD_CONF (the
+ * hotspot's has its own file). Its process id, 0 for none, -1 when /proc
+ * cannot be read. */
+static pid_t cable_dhcpd_pid(void)
 {
 	DIR *d = opendir("/proc");
 	struct dirent *e;
-	bool found = false;
+	pid_t found = 0;
 
-	if (!d) return true;                 /* cannot tell: leave it */
+	if (!d) return -1;
 	while (!found && (e = readdir(d))) {
-		char path[300], comm[32] = "";
+		char path[300], comm[32] = "", cmd[256];
 		int fd;
 		ssize_t got;
 
@@ -2064,10 +2113,25 @@ static bool dhcpd_running(void)
 		got = read(fd, comm, sizeof comm - 1);
 		close(fd);
 		if (got > 0) comm[got] = '\0';
-		found = !strncmp(comm, "udhcpd\n", 7);
+		if (strncmp(comm, "udhcpd\n", 7)) continue;
+		/* its arguments, each ended by a 0: the last one names the file */
+		snprintf(path, sizeof path, "/proc/%s/cmdline", e->d_name);
+		if ((fd = open(path, O_RDONLY | O_CLOEXEC)) < 0) continue;
+		got = read(fd, cmd, sizeof cmd - 1);
+		close(fd);
+		if (got <= 0) continue;
+		cmd[got] = '\0';
+		while (got > 0 && cmd[got - 1] == '\0') got--;
+		while (got > 0 && cmd[got - 1] != '\0') got--;
+		if (!strcmp(cmd + got, CABLE_DHCPD_CONF)) found = (pid_t)atoi(e->d_name);
 	}
 	closedir(d);
 	return found;
+}
+
+static bool dhcpd_running(void)
+{
+	return cable_dhcpd_pid() != 0;       /* -1, cannot tell: leave it */
 }
 
 static bool read_small(const char *path, char *buf, size_t n)
@@ -2288,9 +2352,10 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 }
 
 /* The Link Cable's joiner (usbpeer.h): usb0's 10.42.0.1 off, and kept off,
- * while it joins; back after, only where the drop took it off (Developer
- * Mode's link, or one the launcher asked for): a gadget bound by anything
- * else had no address, and gets none */
+ * while it joins; back after only where the drop took it off a live link
+ * (net_dropped) that has an answer behind it: the launcher's own request
+ * (gadget_ours) or Developer Mode's boot bind (DEV_BIND_MARK). A gadget
+ * bound by anything else had no address, and gets none. */
 void plat_cable_join(bool on)
 {
 	bool back;
@@ -2302,7 +2367,7 @@ void plat_cable_join(bool on)
 	pthread_mutex_unlock(&net_mx);
 	if (on) {
 		net_ask(NET_DROP);
-	} else if (back) {
+	} else if (back && (gadget_ours() || access(DEV_BIND_MARK, F_OK) == 0)) {
 		fprintf(stderr, "usb: the Link Cable joins no more: usb0's address back\n");
 		net_ask(NET_UP);
 	}

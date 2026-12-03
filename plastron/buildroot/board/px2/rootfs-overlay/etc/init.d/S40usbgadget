@@ -108,16 +108,20 @@ start)
 	# The network (usb0's address, udhcpd) with the bind only: a gadget
 	# bound by usbrole at a computer's power keeps usb0 down, nothing on
 	# the handheld reachable over it, until ZyperOS's question is answered
-	# (the launcher brings it up then, src/device/pixel2.c)
+	# (the launcher brings it up then, src/device/pixel2.c). The mark says
+	# this bind is Developer Mode's standing answer (the launcher's
+	# DEV_BIND_MARK), and goes when the launcher lets the link go.
 	if [ "$dev" = 1 ]; then
 		ls /sys/class/udc | head -n1 > UDC
 		ip link set usb0 up
 		ip addr add 10.42.0.1/30 brd + dev usb0
 		udhcpd /etc/udhcpd.conf
+		: > /run/usbgadget-developer
 	fi
 	;;
 stop)
 	killall udhcpd 2>/dev/null
+	rm -f /run/usbgadget-developer
 	echo "" > "$GADGET/UDC"
 	;;
 esac

@@ -26,7 +26,10 @@
 #     Mode bind, and the launcher (src/gadget.c's gadget_ours, replayed here
 #     on fake controller files, and src/device/pixel2.c) brings usb0 up only
 #     on its own request (File Transfer, Developer (SSH), the Link Cable's
-#     host end) and takes it down when it lets the link go. Down, the
+#     host end), puts usb0's address back after the Link Cable's join only
+#     with that or Developer Mode's boot bind behind it, and when it lets
+#     the link go takes usb0 down, its address off and the cable's udhcpd
+#     stopped, so no past answer's network can come back. Down, the
 #     kernel's NCM queues no receive (u_ether's gether_connect starts it
 #     only for a running netdev), so nothing a computer sends reaches the
 #     handheld: no SSH, no File Transfer, no IPv6 link-local.
@@ -210,12 +213,31 @@ pfn() { awk -v f="$1" 'index($0, f) == 1 { on = 1 } on { print } on && /^}/ { ex
 	pfn 'bool plat_cable_sense(link_sense \*o)' | grep -q 'if (o->configured && gadget_ours() &&' &&
 	pfn 'bool plat_cable_sense(link_sense \*o)' | grep -q 'if (!o->address && gadget_ours() &&' &&
 	pfn 'void plat_cable_join(bool on)' | grep -q 'back = !on && net_dropped;' &&
-	ok "pixel2.c brings usb0 up only on the launcher's request (after_bind, plat_usb_link(1), File Transfer's look) or to put back what the Link Cable's join took off" ||
-	bad "pixel2.c has a usb0 bring-up (net_ask(NET_UP)) not on the launcher's own request"
-pfn 'bool plat_usb_link(int op)' | grep -q 'if (op == 0) net_ask(NET_DOWN);' &&
+	pfn 'void plat_cable_join(bool on)' | grep -q '} else if (back && (gadget_ours() || access(DEV_BIND_MARK, F_OK) == 0)) {' &&
+	ok "pixel2.c brings usb0 up only on an answer: the launcher's request (after_bind, plat_usb_link(1), File Transfer's look) or, after the Link Cable's join, that or Developer Mode's boot bind" ||
+	bad "pixel2.c has a usb0 bring-up (net_ask(NET_UP)) with no answer behind it"
+pfn 'static void cable_addr_drop(void)' | grep -q 'bool live = usb0_up();' &&
+	pfn 'static void cable_addr_drop(void)' | grep -q 'net_dropped = live;' &&
+	ok "the Link Cable's join marks for putting back only a live link's address (usb0 up), never one left on a usb0 that was down" ||
+	bad "cable_addr_drop marks an address for putting back whether usb0 was up or not"
+pfn 'bool plat_usb_link(int op)' | grep -q 'net_ask(NET_DOWN);' &&
+	pfn 'bool plat_usb_link(int op)' | grep -q 'unlink(DEV_BIND_MARK);' &&
 	pfn 'static void cable_netdev_down(void)' | grep -q '"/sbin/ip", "link", "set", "usb0", "down"' &&
-	ok "the link let go takes usb0 down, so the next computer's bind finds no network of a past answer" ||
-	bad "pixel2.c's plat_usb_link(0) does not take usb0 down"
+	pfn 'static void cable_netdev_down(void)' | grep -q '"/sbin/ip", "addr", "del", CABLE_ADDR "/30", "dev", "usb0"' &&
+	pfn 'static void cable_netdev_down(void)' | grep -q 'if ((pid = cable_dhcpd_pid()) > 0 && kill(pid, SIGTERM) == 0)' &&
+	ok "the link let go takes usb0 down, its 10.42.0.1 off and the cable's udhcpd stopped, and Developer Mode's mark with it" ||
+	bad "pixel2.c's plat_usb_link(0) does not undo the cable's network (usb0 down, address off, udhcpd stopped, the mark gone)"
+MARK=$(sed -n 's/^#define DEV_BIND_MARK "\(.*\)"$/\1/p' $P)
+CONF=$(sed -n 's/^#define CABLE_DHCPD_CONF "\(.*\)"$/\1/p' $P)
+[ -n "$MARK" ] &&
+	awk -v m=": > $MARK" '/^[[:space:]]*if \[ "\$dev" = 1 \]; then/ { d = 1; next } d && /^[[:space:]]*fi/ { d = 0 }
+	     index($0, m) && !/^[[:space:]]*#/ { n++; if (!d) out++ } END { exit !(n == 1 && out == 0) }' "$G" &&
+	sh_code "$G" | grep -q "rm -f $MARK" &&
+	ok "S40usbgadget marks its Developer Mode bind ($MARK) only there, and its stop takes the mark off" ||
+	bad "S40usbgadget does not write pixel2.c's DEV_BIND_MARK '$MARK' only with its Developer Mode bind"
+[ -n "$CONF" ] && sh_code "$G" | grep -q "udhcpd $CONF\$" &&
+	ok "the cable's udhcpd, as the launcher stops it, is S40usbgadget's ($CONF)" ||
+	bad "pixel2.c's CABLE_DHCPD_CONF '$CONF' is not the file S40usbgadget starts udhcpd on"
 # gadget.c's consent, run on fake controller files: a gadget bound by
 # another process (usbrole at a computer's power) is bound but not ours;
 # the player's answer (the launcher's 1) makes it ours with no second bind;

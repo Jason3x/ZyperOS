@@ -9,8 +9,9 @@ CHECKS += check-usbfed
 #| patch run for every port and cap; and bound is not answered: usbrole only binds (no usb0, no
 #| address, no DHCP), S40usbgadget configures usb0 only with its Developer Mode bind, `src/gadget.c`'s
 #| `gadget_ours` (run on fake controller files) is the launcher's own request alone, and pixel2.c
-#| brings usb0 up only on it (File Transfer, Developer (SSH), the Link Cable's host end) and takes it
-#| down when the link is let go
+#| brings usb0 up only on it (File Transfer, Developer (SSH), the Link Cable's host end) or after
+#| the Link Cable's join with it or Developer Mode's boot bind (S40usbgadget's mark) behind it, and
+#| when the link is let go takes usb0 down, its 10.42.0.1 off and the cable's udhcpd stopped
 
 check-usbfed:
 	@sh tools/usbfed-check.sh
