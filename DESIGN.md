@@ -9507,7 +9507,9 @@ every push word, Reset's question, and the tutorial step.
 *(moroboshi69 on the Discord, 2026-12-03: Diatom maps every core when it
 starts, so turning systems off could free memory. My pick the same day: "B,
 and also, if we don't have roms, no need to map it as well. make this very
-optimized". B: only the cores of the systems on the home.)*
+optimized". B: only the cores of the systems on the home. And on #621: the
+cores of the games on Recents and Favorites too, even when their system is
+turned off.)*
 
 **Why.** Diatom keeps a core open after its first game (dlopen once, never
 dlclose), and until now it mapped every core in the card's folder ahead, so
@@ -9519,7 +9521,9 @@ have games for a few systems, and a handheld with 1 GB gave the rest about
 it is, in this order, each core once:
 
 1. The cores of the games on Recents, then on Favorites, in their order:
-   the ones a player starts next, mapped first.
+   the ones a player starts next, mapped first. Each game's own core, else
+   its system's, whether its system is on the home or turned off it: a
+   system turned off keeps its games there (11.48), one press from a start.
 2. Each system on the home, in the home's order: its core now (MENU > Core's
    pick, else systems.cfg's first that is on the card), then the games'
    own cores on that system (`core.<TAG>.<file>`, the Link Cable's
@@ -9527,9 +9531,10 @@ it is, in this order, each core once:
 
 A system is on the home when the card has games for it and MENU > Display >
 Home Systems has not turned it off (`home.hidden`, 11.48, read as it is: an
-installer that picks the systems writes the same word). No games, or turned off: its core is
-not named, and neither is a Recents or Favorites game of it. A port, a
-program run through a script (`run:`) and a shelf with no core are never
+installer that picks the systems writes the same word). No games, or turned
+off: its core is not named, unless a game of it is on Recents or Favorites.
+A Recents or Favorites shelf turned off itself has no games to give. A port,
+a program run through a script (`run:`) and a shelf with no core are never
 named.
 
 **How it gets there.** One line on Diatom's socket, `PREMAP\tcores=a,b,c`
@@ -9574,16 +9579,18 @@ process). Diatom's own SDL, EGL and sound are not in these numbers and do
 not change.
 
 **Checks.** `check-premap-list` (the list: NES alone is fceumm; no games,
-none; a system turned off leaves; the chosen core, not the default; games
-of a new system add theirs; Recents and Favorites first; a game's own core;
-a shared core once; no port, `run:` or bad name; a list past its room cut
-between names), Diatom's `check-premap` (only the named cores open; a game
-of an unnamed core starts; a later list maps what it adds, in the same
-Diatom; bad names refused; no core opened twice), and `check-premap-home`
-(the real launcher in desk mode with Diatom's desktop build: a NES-only
-card maps fceumm alone; Game Boy and Genesis games copied on, a Game Boy
-game starts on its core opened at the RUN, and back on the home the
-Genesis core is mapped in the same Diatom; a new Diatom is told the list
-again; the Game Boy turned off maps no Game Boy core; the Game Boy on
-Gambatte maps gambatte, not mgba). `check-core-room` still holds the whole
-card to DIATOM_MAX_RESIDENT: a player can open every core in one session.
+none; a system turned off leaves; the chosen core, not the default; games of
+a new system add theirs; Recents and Favorites first, their systems on the
+home or not; a game's own core; a shared core once; no port, `run:` or bad
+name; a list past its room cut between names), Diatom's `check-premap` (only
+the named cores open; a game of an unnamed core starts; a later list maps
+what it adds, in the same Diatom; bad names refused; no core opened twice),
+and `check-premap-home` (the real launcher in desk mode with Diatom's
+desktop build: a NES-only card maps fceumm alone; Game Boy and Genesis games
+copied on, a Game Boy game starts on its core opened at the RUN, and back on
+the home the Genesis core is mapped in the same Diatom; a new Diatom is told
+the list again; the Game Boy turned off maps no Game Boy core, but with its
+Tetris a favorite it maps the Tetris's core, mgba, or gambatte when the game
+has Gambatte of its own; the Game Boy on Gambatte maps gambatte, not mgba).
+`check-core-room` still holds the whole card to DIATOM_MAX_RESIDENT: a
+player can open every core in one session.

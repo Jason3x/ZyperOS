@@ -91,7 +91,7 @@ def wait_for(fn, timeout=30):
 class Run:
     """A card, its Diatom and its launcher, started; stop() ends both"""
 
-    def __init__(self, desk, tmp, name, games, settings=()):
+    def __init__(self, desk, tmp, name, games, settings=(), library=()):
         self.dir = tmp / name
         card = self.card = self.dir / 'card'
         for d in ('ZyperOS', 'Roms', 'userdata', 'shared', 'Saves', 'Bios'):
@@ -112,6 +112,11 @@ class Run:
         with sqlite3.connect(card / 'userdata/zyperos.db') as db:
             for kv in settings:
                 db.execute('INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)', tuple(kv.split('=', 1)))
+        # The card's own library, as db_lib keeps it: Favorites ("fav.<TAG>\t<file>")
+        if library:
+            with sqlite3.connect(card / 'shared/.zyperos/library.db') as db:
+                for k, v in library:
+                    db.execute('INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)', (k, v))
         pid = os.getpid()
         self.dsock = Path(tempfile.gettempdir()) / f'zpm-{pid}-{name}.sock'
         self.sock = Path(tempfile.gettempdir()) / f'zpm-desk-{pid}-{name}.sock'
@@ -276,6 +281,33 @@ def main():
                   r.llog_text()[-600:])
             check(sorted(r.opened()) == ['fceumm', 'genesis_plus_gx'],
                   'the Game Boy turned off the home: no Game Boy core mapped', r.opened())
+        finally:
+            r.stop()
+
+        # Tarik, #621: a system turned off keeps its games on Favorites and
+        # Recents, and their cores stay mapped
+        r = Run(desk, tmp, 'gb-off-fav', three, ['home.hidden=GB'],
+                [('fav.GB\tTetris (World).gb', '1')])
+        try:
+            check(r.wait_premaps(1), 'the Game Boy off, its Tetris a favorite: PREMAP sent',
+                  r.llog_text()[-600:])
+            said = [l for l in r.llog_text().splitlines() if l.startswith('premap: ')]
+            check(sorted(r.opened()) == ['fceumm', 'genesis_plus_gx', 'mgba'] and
+                  said and said[-1].startswith('premap: mgba,'),
+                  'the favorite\'s core is mapped, first, though its system is off the home',
+                  (r.opened(), said[-1:]))
+        finally:
+            r.stop()
+
+        # ...on the core of its own (MENU > Core on the game), not its system's
+        r = Run(desk, tmp, 'gb-off-fav-own', three,
+                ['home.hidden=GB', 'core.GB.Tetris (World).gb=gambatte'],
+                [('fav.GB\tTetris (World).gb', '1')])
+        try:
+            check(r.wait_premaps(1), 'the Game Boy off, its favorite on Gambatte: PREMAP sent',
+                  r.llog_text()[-600:])
+            check(sorted(r.opened()) == ['fceumm', 'gambatte', 'genesis_plus_gx'],
+                  'the favorite\'s own core is mapped, gambatte, not mgba', r.opened())
         finally:
             r.stop()
 

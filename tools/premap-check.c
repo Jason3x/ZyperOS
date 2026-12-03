@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The cores Diatom maps ahead, the home's (src/premap.h): which, in what
- * order, and what is never one. The home's systems are given as the
+ * order, and what is never one. Recents' and Favorites' games count whatever
+ * home.hidden says of their systems (#621). The home's systems are given as the
  * launcher's scan leaves them (only systems with games), each on the home
  * unless MENU > Display > Home Systems' word turns it off (src/homesys.h,
  * the same parser the launcher reads home.hidden with). */
@@ -100,9 +101,27 @@ int main(void)
 		got = list_for(card, 4, NULL, first, 4, NULL, 0);
 		ck(!strcmp(got, "genesis_plus_gx,mgba,snes9x2010,fceumm"),
 		   "Recents' and Favorites' games first, in their order", got);
+		/* Tarik, #621: a system turned off keeps its games on Recents and
+		 * Favorites, and their cores stay mapped */
 		got = list_for(card, 4, "MD", first, 4, NULL, 0);
-		ck(!strcmp(got, "mgba,snes9x2010,fceumm"),
-		   "a game on Recents of a system off the home: its core not on the list", got);
+		ck(!strcmp(got, "genesis_plus_gx,mgba,snes9x2010,fceumm"),
+		   "a game on Recents of a system off the home: its core still on the list", got);
+		got = list_for(card, 4, "MD,GB,SFC,FC", first, 4, NULL, 0);
+		ck(!strcmp(got, "genesis_plus_gx,mgba,snes9x2010,fceumm"),
+		   "...every system off: Recents' and Favorites' cores alone", got);
+		got = list_for(card, 4, "MD,GB,SFC,FC", first, 2, NULL, 0);
+		ck(!strcmp(got, "genesis_plus_gx,mgba"),
+		   "...and only theirs, no other system's", got);
+		{
+			/* Favorites: a Game Boy game, then a Game Boy Advance one,
+			 * both on mgba, and the Game Boy one again on Recents */
+			const card_sys share[] = { { "FC", "fceumm" }, { "GB", "mgba" }, { "GBA", "mgba" } };
+			const premap_game twice[] = { { 1, NULL }, { 1, NULL }, { 2, NULL } };
+
+			got = list_for(share, 3, "GB,GBA", twice, 3, NULL, 0);
+			ck(!strcmp(got, "mgba,fceumm"),
+			   "Recents' and Favorites' games on one core, their systems off: the core once", got);
+		}
 		{
 			const premap_game bad[] = { { -1, NULL }, { 9, NULL }, { 4, NULL } };
 
@@ -122,7 +141,11 @@ int main(void)
 		got = list_for(card, 2, NULL, first, 1, own, 1);
 		ck(!strcmp(got, "gambatte,fceumm,mgba"), "...first when the game is on Recents", got);
 		got = list_for(card, 2, "GB", first, 1, own, 1);
-		ck(!strcmp(got, "fceumm"), "...and neither when its system is off the home", got);
+		ck(!strcmp(got, "gambatte,fceumm"),
+		   "...its own core still, and not its system's, when its system is off the home", got);
+		got = list_for(card, 2, "GB", NULL, 0, own, 1);
+		ck(!strcmp(got, "fceumm"),
+		   "...and neither when its system is off the home and it is on neither shelf", got);
 	}
 	{
 		/* One core for two systems, ports and programs, a shelf with no core */

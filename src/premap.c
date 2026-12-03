@@ -53,11 +53,11 @@ bool premap_add(premap_list *l, const char *core)
 	return true;
 }
 
-/* A game's core when its system is on the home: its own, else its system's;
- * NULL off the home */
+/* A game's core: its own, else its system's; NULL for a game of no system
+ * here */
 static const char *game_core(const premap_sys *sys, int nsys, const premap_game *g)
 {
-	if (g->sys < 0 || g->sys >= nsys || !sys[g->sys].home) return NULL;
+	if (g->sys < 0 || g->sys >= nsys) return NULL;
 	return g->core && *g->core ? g->core : sys[g->sys].core;
 }
 
@@ -68,6 +68,8 @@ void premap_build(premap_list *out, const premap_sys *sys, int nsys,
 	int i, k;
 
 	premap_clear(out);
+	/* Recents' and Favorites' games, a system turned off the home or not:
+	 * it keeps its games there, one press from a start (Tarik, #621) */
 	for (i = 0; i < nfirst; i++) {
 		const char *c = game_core(sys, nsys, &first[i]);
 

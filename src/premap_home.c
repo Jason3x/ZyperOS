@@ -24,10 +24,12 @@ void premap_home_changed(void)
 	g_dirty = true;
 }
 
-/* A game's core of its own (core.<TAG>.<file>) on a system of the home with
- * more than one: what core_game_get answers, for a game still on its shelf.
- * Read by each such system's keys, one walk of the database apiece, rather
- * than by every game asked one at a time. */
+/* A game's core of its own (core.<TAG>.<file>) on a system with more than
+ * one: what core_game_get answers, for a game still on its shelf. Read by
+ * each such system's keys, one walk of the database apiece, rather than by
+ * every game asked one at a time. The systems on the home first, then the
+ * ones turned off it, whose games on Recents and Favorites are mapped too
+ * (src/premap.h). */
 #define OWN_MAX 64
 typedef struct {
 	int  sys;
@@ -110,7 +112,7 @@ static void gather(app *a, premap_list *out)
 		 * it, app.parked), and a system's shelf, not a group's or MP4's */
 		sys[i] = (premap_sys){ s->tag, s->core, i < a->sys.count && !a->view[i].owner && !is_mp4(s) };
 		homes += sys[i].home;
-		if (sys[i].home && cfg_core_count(s) > 1) {
+		if (!a->view[i].owner && !is_mp4(s) && cfg_core_count(s) > 1) {
 			char prefix[CFG_STR + 8];
 			own_walk w = { a, i, 0 };
 

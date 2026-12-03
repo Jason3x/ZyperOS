@@ -10,16 +10,20 @@
  * that day: "B, and also, if we don't have roms, no need to map it as well.
  * make this very optimized": the cores of the systems on the home, which have
  * games on the card and are not turned off in MENU > Display > Home Systems
- * (src/homesys.h), and nothing else. A game of any other system starts as
- * before; its core opens at its RUN, cold, and stays open after.
+ * (src/homesys.h). And his second the same day (#621): the cores of the
+ * games on Recents and Favorites too, whatever home.hidden says of their
+ * systems, as a system turned off keeps its games there. A game of any other
+ * system starts as before; its core opens at its RUN, cold, and stays open
+ * after.
  *
  * The list, in the order Diatom maps it, so the likeliest are first: the cores
  * of Recents' games, as the shelf has them (the game played last first), then
- * Favorites', then each system on the home in the home's order, its chosen
- * core (MENU > Core, core.<TAG>) and then the cores its games have of their
- * own (core.<TAG>.<file>, the Link Cable's Gambatte). Each core once; never a
- * port or a program ("port", "run:..."), which Diatom does not run; never a
- * game of a system off the home, though it is on Recents or Favorites.
+ * Favorites', each its own core or its system's, on the home or not; then each
+ * system on the home in the home's order, its chosen core (MENU > Core,
+ * core.<TAG>) and then the cores its games have of their own
+ * (core.<TAG>.<file>, the Link Cable's Gambatte). Each core once; never a port
+ * or a program ("port", "run:..."), which Diatom does not run. A Recents or
+ * Favorites shelf turned off itself has no games to give.
  *
  * Plain C, no SDL and no database: src/premap_home.c gathers the home and
  * sends the list, and tools/premap-check.c holds this. */
@@ -62,7 +66,9 @@ bool premap_add(premap_list *l, const char *core);
 bool premap_has(const premap_list *l, const char *core);
 
 /* The list for a home: `first` the games of Recents then Favorites, in their
- * shelves' order; `own` the games that have a core of their own, any order */
+ * shelves' order, each taken whether its system is on the home or not; `own`
+ * the games that have a core of their own, any order, taken only for a
+ * system on the home */
 void premap_build(premap_list *out, const premap_sys *sys, int nsys,
                   const premap_game *first, int nfirst,
                   const premap_game *own, int nown);
