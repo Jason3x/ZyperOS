@@ -55,8 +55,8 @@
  * before it the backlight goes to the player's brightness (zybright on the
  * kernel's line, bright.h), through the display engine, as the Pixel 2's
  * splash.c sets its backlight before its first light; on a card that keeps
- * none yet (zybright "-", its first start), the middle rung of ZyperOS's
- * ladder for these handhelds (FIRST_BRIGHT).
+ * none yet (zybright "-", its first start), the level ZyperOS's launcher
+ * gives a new card (FIRST_BRIGHT).
  *
  * A line under the animation, when the start has one to say: which panel
  * the kernel found (init.d/brick puts it in /tmp/splash-say), looked for
@@ -105,15 +105,15 @@
 #include "fbpage.h"
 
 /* The backlight for a card that keeps no level yet, its first start: the
- * middle rung of ZyperOS's brightness ladder for the Brick and the Smart Pro
- * (BRIGHT_MAX / 2, the launcher's own fallback when its database gives no
- * level, src/device/brick.c plat_settings_init), read from ZyperOS's own
- * src/device/brick_levels.h (splash.mk), so there is one ladder. Tarik's
- * choice, 2026-12-03, over the kernel's 4 of 255. The launcher, once it
- * starts, sets the level its database holds: on a new card the rung that
- * src/db.c seeds. */
-#include "brick_levels.h"
-#define FIRST_BRIGHT ((int)bright_ladder[BRIGHT_MAX / 2])
+ * level ZyperOS's launcher gives a new card, the rung its device database
+ * seeds (src/brightseed.h, src/db.c) on its ladder for the Brick and the
+ * Smart Pro (src/device/brick_levels.h), both read from ZyperOS's own
+ * headers (splash.mk), so the light does not step when the launcher takes
+ * over. Tarik's choice, 2026-12-03, over the kernel's 4 of 255. */
+#include "brightseed.h"
+#include "device/brick_levels.h"
+_Static_assert(BRIGHT_SEED_RUNG >= 0 && BRIGHT_SEED_RUNG <= BRIGHT_MAX, "brightseed.h's rung is off the ladder");
+#define FIRST_BRIGHT ((int)bright_ladder[BRIGHT_SEED_RUNG])
 
 #define FRAMES     "/usr/share/splash/frames.bin"
 #define FRAMES_LIGHT "/usr/share/splash/frames-light.bin"
