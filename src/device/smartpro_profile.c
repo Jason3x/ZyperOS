@@ -118,8 +118,8 @@ const device_profile device_profile_smartpro = {
 	.thermal_zones = smartpro_zones,
 	/* 3.40 V, the Brick's: the same AXP717 and a 4.2 V cell. The chip's own
 	 * power-off voltage is its reset value, 2.6 V (REG 24 bits 6:4 at 0, the
-	 * AXP717's datasheet), which neither kernel changes, and TrimUI's tree
-	 * names a safe voltage of 3.5 V (charger0's pmu_safe_vol, firmware
-	 * 1.1.1). Nothing measured on a Smart Pro */
+	 * AXP717's datasheet), which plastron's kernel never writes, and
+	 * TrimUI's tree names a safe voltage of 3.5 V (charger0's pmu_safe_vol,
+	 * firmware 1.1.1). Nothing measured on a Smart Pro */
 	.batt_empty_mv = 3400,
 };
