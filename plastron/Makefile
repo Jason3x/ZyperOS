@@ -286,8 +286,9 @@ release-brick: brick-inputs cores
 	$(BRICK_RUN) sh /src/scripts/release.sh $(VERSION) brick > out/release-brick.log 2>&1 || \
 		{ tail -30 out/release-brick.log; exit 1; }
 
-# The TrimUI Smart Pro's, for its test kits (ZyperOS's tools/release.sh --kit
-# smartpro): make smartpro-kernel first, as release-brick needs brick-kernel
+# The TrimUI Smart Pro's, for its releases from 1.1.1 and its test kits
+# (ZyperOS's tools/release.sh): make smartpro-kernel first, as release-brick
+# needs brick-kernel
 release-smartpro: brick-inputs cores
 	@mkdir -p out
 	$(BRICK_RUN) sh /src/scripts/release.sh $(VERSION) smartpro > out/release-smartpro.log 2>&1 || \
