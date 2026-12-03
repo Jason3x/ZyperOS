@@ -4,7 +4,8 @@ TrimUI's only the values where the two boards differ: the battery, the USB
 input's Type-C detection, the headphone detect case, the panel's mode, fb0
 and its turn, and the CPU's trip points. One line of the Brick's it leaves
 out, as TrimUI's has none: the LEDs' 5 V pin (led_power_gpio, PD11), which
-on the Smart Pro is also its pads' 5 V, held by the start script. TrimUI's
+on the Smart Pro is also its pads' 5 V, held by the start script. The
+LEDs' level limit (led_max_level) it keeps. TrimUI's
 tree is the builder's own copy, never in this repository: its sunxi.fex
 from the firmware image, decompiled and sorted (dtc -s -I dtb -O dts).
 
@@ -54,6 +55,19 @@ set_in("bat-power-supply", ch, drop=dropped)
 print("battery:", len(ch), "values; dropped", dropped)
 set_in("usb_power_supply", {"pmu_usb_typec_used": "<0x00>"})
 set_in("sound@0", {"hp_detect_case": "<0x00>"})
+# The Brick's comment says why its own is 1; the Smart Pro's is TrimUI's 0,
+# which reads each plug right on one: moroboshi69's checklist (ZyperOS's
+# Discord, 2026-11-30), the speakers with the jack empty, headphones alone
+# with them in, the speakers again when they came out
+a,b=node(out,"sound@0")
+pat=re.compile(r"^(\t+)/\* 1, the codec's high detect mode.*?\*/\n", re.M | re.S)
+seg,n=pat.subn(lambda m: (
+    "%s/* 0, TrimUI's: on a Smart Pro each plug reads right at 0 (the Brick's\n"
+    "%s * is 1), heard by a tester: the speakers with the jack empty,\n"
+    "%s * headphones alone with them in, the speakers again when they came\n"
+    "%s * out (moroboshi69, 2026-11-30) */\n") % ((m.group(1),) * 4), out[a:b])
+assert n==1, ("sound@0 comment", n)
+out=out[:a]+seg+out[b:]
 spl=props(sp,"lcd0@01c0c000"); brl=props(brick,"lcd0@01c0c000")
 lch={k:v for k,v in spl.items() if k.startswith("lcd_") and k in brl and brl[k]!=v}
 print("panel:", lch)
@@ -70,16 +84,23 @@ for name in ("trip-point@0","trip-point@1","cpu_crit@0"):
 # /usr/trimui/bin/runtrimui.sh), as ours does before sppad
 # (rootfs-overlay/etc/init.d/brick). With the Brick's line the driver would
 # take the pin first, sppad's export would fail, and the pads would have no
-# power whenever the LEDs are dark. So the Smart Pro's ledc is TrimUI's:
-# without the pin, and without the level limit the same comment carries
+# power whenever the LEDs are dark. So the Smart Pro's ledc is TrimUI's,
+# without the pin, and keeps the Brick's level limit (led_max_level, 60):
+# TrimUI's kernel holds its LEDs to 60 in code ("tg5040 limit brightness
+# 60", its led_anim help), not in its tree
 a,b=node(sp,"ledc@0x05018000")
 assert "led_power_gpio" not in sp[a:b] and "led_max_level" not in sp[a:b], "TrimUI's ledc names PD11"
 a,b=node(out,"ledc@0x05018000")
-pat=re.compile(r"^\t+/\*\n(?:\t+ \*[^\n]*\n)*?\t+ \*/\n\t+led_power_gpio = <0x6b>;\n\t+led_max_level = <0x3c>;\n", re.M)
-seg,n=pat.subn("", out[a:b]); assert n==1, ("ledc", n)
+pat=re.compile(r"^(\t+)/\*\n(?:\t+ \*[^\n]*\n)*?\t+ \*/\n\t+led_power_gpio = <0x6b>;\n(\t+led_max_level = <0x3c>;\n)", re.M)
+seg,n=pat.subn(lambda m: (
+    "%s/*\n"
+    "%s * The brightest a channel is sent, TrimUI's own limit (kernel\n"
+    "%s * patch 0046). No led_power_gpio: the LEDs' 5 V, PD11, is also\n"
+    "%s * the pads', which the start script holds high\n"
+    "%s */\n") % ((m.group(1),) * 5) + m.group(2), out[a:b]); assert n==1, ("ledc", n)
 out=out[:a]+seg+out[b:]
-assert "led_power_gpio" not in out
-print("ledc: no led_power_gpio (PD11 is the start script's)")
+assert "led_power_gpio = " not in out
+print("ledc: no led_power_gpio (PD11 is the start script's), led_max_level 60")
 head='''/*
  * The TrimUI Smart Pro (Allwinner A133P): its device tree, as source.
  *

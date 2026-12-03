@@ -18,8 +18,8 @@ trap 'rm -rf "$T"' EXIT
 # Lines that are not comments or blank
 lines() { grep -v '^[[:space:]]*#' "$1" | grep -v '^[[:space:]]*$'; }
 
-# 1. Buildroot: the Brick's, with its own device, name, post-script argument
-# and boot pictures (its panel's 1280x720)
+# 1. Buildroot: the Brick's, with its own device, name, post-script argument,
+# boot pictures (its panel's 1280x720) and overlay after the Brick's
 lines $B/configs/brick_defconfig |
 	sed -e 's/^BR2_TARGET_GENERIC_HOSTNAME="brick"$/BR2_TARGET_GENERIC_HOSTNAME="smartpro"/' \
 	    -e 's/^BR2_TARGET_GENERIC_ISSUE="brick"$/BR2_TARGET_GENERIC_ISSUE="smartpro"/' \
@@ -28,10 +28,11 @@ lines $B/configs/brick_defconfig |
 	    -e 's/^BR2_PACKAGE_SPLASH_FRAMES_LIGHT="frames-brick-light.bin"$/BR2_PACKAGE_SPLASH_FRAMES_LIGHT=""/' \
 	    -e 's/^BR2_PACKAGE_SPLASH_SLOW="brick"$/BR2_PACKAGE_SPLASH_PICTURES="smartpro"\nBR2_PACKAGE_SPLASH_SLOW="smartpro"/' \
 	    -e 's#^\(BR2_ROOTFS_POST_BUILD_SCRIPT=.*/board/brick/post-build.sh"\)$#\1\nBR2_ROOTFS_POST_SCRIPT_ARGS="smartpro"#' \
+	    -e 's#^\(BR2_ROOTFS_OVERLAY=".*/board/brick/rootfs-overlay\)"$#\1 $(BR2_EXTERNAL_PX2_PATH)/board/smartpro/rootfs-overlay"#' \
 	> "$T/want"
 lines $B/configs/smartpro_defconfig > "$T/have"
 if cmp -s "$T/want" "$T/have"; then
-	ok "smartpro_defconfig is brick_defconfig with its own device, name, post-script argument and boot pictures"
+	ok "smartpro_defconfig is brick_defconfig with its own device, name, post-script argument, boot pictures and overlay"
 else
 	bad "smartpro_defconfig is not brick_defconfig with its own lines:"; diff "$T/want" "$T/have" | sed 's/^/       /'
 fi
@@ -91,6 +92,20 @@ ledc $B/board/brick/dts/sun50iw10p1-trimui-brick.dts | grep -q 'led_power_gpio =
 	ledc "$DT" | grep -q 'led_count = <0x17>;' && ! grep -q '^[[:space:]]*led_power_gpio = ' "$DT" &&
 	ok "the device tree: no led_power_gpio, PD11 left to the start script as in TrimUI's" ||
 	bad "the Smart Pro's device tree gives PD11 (GPIO 107, the pads' 5 V) to the LED driver, or the Brick's ledc moved"
+
+# 5b. Its LEDs for the gauge (MENU > Side Lights, L2+R2): its own board file
+# over the Brick's, its own card folder, its 23 LEDs as four lights, the
+# centre light at the bottom (moroboshi69's Hardware Check walk), and the
+# kernel's level limit kept, TrimUI's 60
+G=$B/board/smartpro/rootfs-overlay/etc/default/gauge
+grep -qx 'MODE=/mnt/SDCARD/.userdata/smartpro/side-lights' "$G" && grep -qx 'FRAME=/sys/class/led/frame' "$G" &&
+	grep -qx 'FRAME_LEDS=23' "$G" && grep -qx 'FRAME_LIGHTS="0 1-4,12-15 5-8,16-19 9-11,20-22"' "$G" &&
+	grep -qx 'BATTERY=/sys/class/power_supply/axp2202-battery/capacity' "$G" &&
+	ok "the gauge's board file: its own folder, its 23 LEDs as four lights, the centre one at the bottom" ||
+	bad "board/smartpro's etc/default/gauge does not name its folder, the frame and its four lights"
+ledc "$DT" | grep -q 'led_max_level = <0x3c>;' &&
+	ok "the device tree: the LEDs held to 60, TrimUI's limit" ||
+	bad "the Smart Pro's device tree does not hold its LEDs to 60 (led_max_level)"
 
 # 6. Its part of the card script: the Brick's, which takes its folder from the
 # system's device line (tools/launch-start-check.sh runs it as the Smart Pro)
