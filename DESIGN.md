@@ -7129,10 +7129,11 @@ the player brings the PICO-8 for Raspberry Pi zip they bought
 ARM program) and `pico8.dat` beside it, in `Bios/PICO-8` (src/pico8.h). Its
 words never call it ZyperOS's: **Your PICO-8**.
 
-**Adding it.** ZyperOS Installer's **PICO-8** group, under Card: optional, the
-zip chosen or dropped on the window. **Update** and **Fresh install** carry it,
-and **What to do** gets **Add PICO-8**, for a card that has started: the two
-files onto its ZYPEROS volume, no system written, no password asked. On a card
+**Adding it.** ZyperOS Installer's **Extras** step, after What to do: optional,
+the zip chosen or dropped on the window. **Update card** and **Erase and
+install** carry it, and **Add PICO-8** (**Add PICO-8 or PortMaster** for a
+device that runs ports), on What to do for a card that has started, puts the
+two files onto its ZYPEROS volume, no system written, no password asked. On a card
 that never started, the files ride in the image's boot partition and its first
 start moves them (installer/README.md). By hand, the zip as it comes or its two
 files into `Bios/PICO-8`: the launcher takes the files out of a zip at its next

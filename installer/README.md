@@ -43,82 +43,103 @@ The first time it opens:
 
 ## Using it
 
-1. **Device:** each device the newest release has a card image for
-   (`ZyperOS-v<version>-<id>.img.xz`): the GKD Pixel 2 today, the TrimUI
-   Brick once a release has its image. A device with no image there is not
-   offered, unless an image file you choose is for it. A card that already
-   has ZyperOS picks its device by itself, when that device is offered.
-   The R36S is a test device: it is offered only for an image file that is
-   for it (boot partition `R36SBOOT`), as the TrimUI Smart Pro is.
-   - **Board** (the R36S only): the name printed on the board, under the
-     back cover, for the panel its card drives: the most common boards
-     first (R36S-V12, V21, V22, V30), then the others, then each panel by
-     its own name. Each board's panel is the one its stock device tree has
-     (dArkOSen-R36S's trees, `src-tauri/src/r36s.rs` says how each was
-     read). The installer puts `zy_panel=<panel>` in `r36s-boot.txt` on the
-     image's boot partition on its way to the card, reads it back there, and
-     the card is read back whole after the write, as always. *Not sure*
-     writes nothing: the card drives panel 4, its own default. If the
-     screen stays black, pick another board and install again (or edit
-     `r36s-boot.txt` on a computer, as the file says). The choice is a menu
-     of the installer's own, over the page, not the system's drop-down.
-2. **ZyperOS:** the latest release, downloaded from GitHub and checked
-   against the release's `SHA256SUMS`; or an image file on your computer
-   (`ZyperOS-v<version>-<device>.img.xz`, or a plain `.img`). Choose one, or
-   drop it on the window. A file with a `SHA256SUMS` beside it that names it,
-   as `make release` in plastron leaves them, is checked against it first. An
-   image that isn't ZyperOS's, or is for the other device, is refused.
-3. **Card:** put the card in. It shows up by itself, with what is on it.
-4. **PICO-8**, if you want it: your own PICO-8, the "PICO-8 for Raspberry
-   Pi" zip you bought from Lexaloffle (`pico-8_<version>_raspi.zip`).
-   Choose it, or drop it on the window. The installer never downloads
-   PICO-8, and keeps no copy of it: it reads the zip on this computer,
-   checks that it is the Raspberry Pi build (it has `pico8_64`, the 64-bit
-   ARM build the handheld runs), and copies `pico8_64`, `pico8.dat`, the
-   zip's `license.txt` and a `version.txt` to this card only, in
-   `Bios/PICO-8` on its ZYPEROS partition. The zips for Windows, Mac and
-   Linux on a PC are refused, as are those too old to have `pico8_64`, and
-   versions 0.2.5d and 0.2.5e, whose `pico8_64` shows a black screen on the
-   handheld; the row says which, and nothing is written until the zip is
-   removed or another is chosen. Each file is written to a temporary name,
-   read back and compared with the zip's, then renamed into place.
-5. **PortMaster for use without Wi-Fi**, if you want it (only for a device
-   that runs ports: the GKD Pixel 2 and the TrimUI Brick; off until you
-   click it): PortMaster's own full installer, `Install.Full.PortMaster.sh`
-   from the latest release of
-   [PortMaster-GUI](https://github.com/PortsMaster/PortMaster-GUI/releases/latest),
-   about 664 MB: PortMaster and the runtimes most ports need. The row says
-   its version and size. It goes in `Roms/Ports/PortMaster-offline` on the
-   card's ZYPEROS partition, where the handheld's **Install** on
-   PortMaster's page takes it with no network (docs/guide.md, "PortMaster
-   without Wi-Fi"). The installer downloads it once into its own cache
-   folder (a download cut off goes on from where it stopped the next time),
-   checks it against the size and the SHA-256 GitHub keeps for it and
-   against the size its own header gives, keeps it there for the next card
-   (the next PortMaster release replaces it), then copies it to the card
-   under a temporary name, reads it back and compares, and renames it into
-   place. It is never run, here or on the handheld. A card that never
-   started has no ZYPEROS partition yet, and the file is far too big for
-   the boot partition PICO-8 rides in: after **Fresh install**, start the
-   card in the handheld once, then put it back and choose **Add
-   PortMaster**. `src-tauri/src/portmaster.rs` has the rest.
-6. **What to do:**
-   - **Update** a card that already has ZyperOS (or TortOS) for that
-     device: the system part is written, and the games, music, saves and
-     settings stay. Your PICO-8 and PortMaster's file, if chosen, are
-     copied first, while the ZYPEROS partition is still mounted
-     (PortMaster's file is downloaded before anything is written).
-   - **Fresh install** on any card: it is erased, and ZyperOS goes on. A
-     card has no ZYPEROS partition until its first start makes it, so your
-     PICO-8, if chosen, goes in `pico8/` on the image's boot partition, on
-     its way to the card, and the first start moves it to `Bios/PICO-8`. An
-     update of a card that never started does the same. When the boot
-     partition has no room for it, the installer says so and writes
-     nothing.
-   - **Add PICO-8**, **Add PortMaster** or **Add to card** (both) on a
-     card that has started in the handheld: your PICO-8 and PortMaster's
-     file only, copied to its ZYPEROS partition. No system is written, and
-     no password is asked.
+The window asks one thing at a time, with **Back** and **Next** under it
+and the steps at the top: a step done has a tick, and a click on it goes
+back there. **Next** stays off until the step has its answer, and the line
+beside it says what is missing. A step with nothing to ask for your choices
+is left out (the board for every handheld but the R36S, which ZyperOS for
+Add, the extras when nothing can go on that card).
+
+1. **Handheld:** each device the newest release has a card image for
+   (`ZyperOS-v<version>-<id>.img.xz`), and those this installer's own
+   release carries (the GKD Pixel 2, the TrimUI Brick, the R36S). A device
+   with no image there is not offered, unless an image file you choose is
+   for it (the TrimUI Smart Pro is a test device: it is offered only that
+   way). None is chosen at first, unless a card in the computer already
+   has ZyperOS: it names its device. An image file dropped on the window on
+   this step chooses its device.
+2. **Card:** put the card in. It shows up by itself, with what is on it.
+   The only card is chosen by itself; with several, click one. A card with
+   its lock switch down is shown, but can't be chosen. Past this step, a
+   card taken out stays chosen: put it back, or go back and choose another.
+3. **What to do:**
+   - **Update card**, a card that already has ZyperOS (or TortOS) for that
+     handheld, the default when the card can take it: the system part is
+     written, and the games, music, saves and settings stay. Your PICO-8
+     and PortMaster's file, if chosen, are copied first, while the ZYPEROS
+     partition is still mounted (PortMaster's file is downloaded before
+     anything is written). Any other card says why it can't be updated.
+   - **Erase and install**, any card, never chosen by itself and in
+     warning's color: the card is erased, and ZyperOS goes on. A card has
+     no ZYPEROS partition until its first start makes it, so your PICO-8,
+     if chosen, goes in `pico8/` on the image's boot partition, on its way
+     to the card, and the first start moves it to `Bios/PICO-8`. An update
+     of a card that never started does the same. When the boot partition
+     has no room for it, the installer says so and writes nothing.
+   - **Add PICO-8 or PortMaster** (**Add PICO-8** for a handheld that runs
+     no ports), on a card that has started in the handheld: your PICO-8
+     and PortMaster's file only, copied to its ZYPEROS partition. No system
+     is written, and no password is asked.
+4. **Board** (the R36S only, when a system is written): the name printed
+   on the board, under the back cover, for the panel its card drives: the
+   most common boards first (R36S-V12, V21, V22, V30), then the others,
+   then each panel by its own name. Each board's panel is the one its stock
+   device tree has (dArkOSen-R36S's trees, `src-tauri/src/r36s.rs` says how
+   each was read). The installer puts `zy_panel=<panel>` in `r36s-boot.txt`
+   on the image's boot partition on its way to the card, reads it back
+   there, and the card is read back whole after the write, as always. *Not
+   sure*, chosen at first, writes nothing: the card drives panel 4, its own
+   default. If the screen stays black, pick another board and install again
+   (or edit `r36s-boot.txt` on a computer, as the file says).
+5. **ZyperOS** (when a system is written): the latest release, downloaded
+   from GitHub and checked against the release's `SHA256SUMS`; or an image
+   file on your computer (`ZyperOS-v<version>-<device>.img.xz`, or a plain
+   `.img`). Choose one, or drop it on the window. A file with a `SHA256SUMS`
+   beside it that names it, as `make release` in plastron leaves them, is
+   checked against it first. An image that isn't ZyperOS's is refused; one
+   for another handheld says which, and **Next** waits for the right file
+   or another handheld.
+6. **Extras**, both optional (**Next** skips them; for Add, choose at least
+   one):
+   - **Your PICO-8**: the "PICO-8 for Raspberry Pi" zip you bought from
+     Lexaloffle (`pico-8_<version>_raspi.zip`). Choose it, or drop it on the
+     window. The installer never downloads PICO-8, and keeps no copy of it:
+     it reads the zip on this computer, checks that it is the Raspberry Pi
+     build (it has `pico8_64`, the 64-bit ARM build the handheld runs), and
+     copies `pico8_64`, `pico8.dat`, the zip's `license.txt` and a
+     `version.txt` to this card only, in `Bios/PICO-8` on its ZYPEROS
+     partition. The zips for Windows, Mac and Linux on a PC are refused, as
+     are those too old to have `pico8_64`, and versions 0.2.5d and 0.2.5e,
+     whose `pico8_64` shows a black screen on the handheld; the row says
+     which, and **Next** waits until the zip is removed or another is
+     chosen. Each file is written to a temporary name, read back and
+     compared with the zip's, then renamed into place.
+   - **PortMaster for use without Wi-Fi** (only for a handheld that runs
+     ports, the GKD Pixel 2 and the TrimUI Brick, on an update or Add of a
+     card that has started; off until you click it): PortMaster's own full
+     installer, `Install.Full.PortMaster.sh` from the latest release of
+     [PortMaster-GUI](https://github.com/PortsMaster/PortMaster-GUI/releases/latest),
+     about 664 MB: PortMaster and the runtimes most ports need. The row
+     says its version and size. It goes in `Roms/Ports/PortMaster-offline`
+     on the card's ZYPEROS partition, where the handheld's **Install** on
+     PortMaster's page takes it with no network (docs/guide.md, "PortMaster
+     without Wi-Fi"). The installer downloads it once into its own cache
+     folder (a download cut off goes on from where it stopped the next
+     time), checks it against the size and the SHA-256 GitHub keeps for it
+     and against the size its own header gives, keeps it there for the next
+     card (the next PortMaster release replaces it), then copies it to the
+     card under a temporary name, reads it back and compares, and renames
+     it into place. It is never run, here or on the handheld. A card that
+     never started has no ZYPEROS partition yet, and the file is far too big
+     for the boot partition PICO-8 rides in, so on **Erase and install** the
+     step says instead: start the card in the handheld once, then put it
+     back and choose **Add PICO-8 or PortMaster**. The finished page says it
+     again. `src-tauri/src/portmaster.rs` has the rest.
+7. **Review:** the card by name, what is on it, its disk and its size;
+   each choice with **Change**, back to its step; and what happens to the
+   card. **Erase and install** has the card's name and size in a box to
+   tick, and its button is in warning's color, off until the box is
+   ticked. The button starts the write.
 
 **The Brick's graphics and Wi-Fi files.** The Brick needs closed files for
 its graphics and its Wi-Fi and Bluetooth: Imagination's PowerVR driver and
@@ -131,10 +152,10 @@ Update never touches them. They are fetched before anything is written:
 when one can't be had, the installer says which and why, and writes nothing.
 A copy is kept on the computer, so the next Brick card needs no download.
 
-Before anything is written, a sheet names the card, its reader, its disk and
-its size; a fresh install also asks you to tick that you want that card
-erased. Everything written is read back and compared. When it's done, the
-card is ejected, ready to go in the handheld.
+Everything written is read back and compared. When it's done, the card is
+ejected, ready to go in the handheld, and **Done** goes to the Card step for
+the next card. When a write stops or fails, the page says what is on the
+card now, and **Back** goes to the review with every choice as it was.
 
 ### What it never writes
 
@@ -231,7 +252,12 @@ Brick's too, `?nocard` for no card, and
 `?update=available` for a newer installer to update to; `downloading`,
 `ready`, `installing`, `failed` and `page` show the chip's other states;
 `?zip=windows` makes the PICO-8 row's Choose take a zip it refuses;
-`?pm=offline` makes PortMaster's row find no GitHub).
+`?pm=offline` makes PortMaster's row find no GitHub; `?more` adds a started
+Brick card with PICO-8 and PortMaster's file, a new R36S card, a Pixel 2
+card whose games partition isn't mounted and a locked card; `?image=bad`
+makes the image file one it refuses, `?image=smartpro` the TrimUI Smart
+Pro's, with no `SHA256SUMS` beside it; `?fail=get` stops the write with a
+failed download, `?fail=write` partway through the write).
 
 ### The installer's own updates
 
