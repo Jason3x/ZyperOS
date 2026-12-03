@@ -13,8 +13,9 @@ Beard and Salt & Pepper themes, Zyper).
 Every ZyperOS release on the
 [releases page](https://github.com/tarikbc/ZyperOS/releases/latest), from
 1.0.0 on, carries the installer with ZyperOS's card images, at ZyperOS's
-version: one for each device the release is for (`config/devices`). The GKD
-Pixel 2's image is there; the TrimUI Brick's comes later.
+version: one for each device the release is for (`config/devices`): the GKD
+Pixel 2's and the TrimUI Brick's, and from 1.1.1 the R36S's and the TrimUI
+Smart Pro's.
 
 | | |
 |---|---|
@@ -44,12 +45,13 @@ The first time it opens:
 ## Using it
 
 1. **Device:** each device the newest release has a card image for
-   (`ZyperOS-v<version>-<id>.img.xz`): the GKD Pixel 2 today, the TrimUI
-   Brick once a release has its image. A device with no image there is not
+   (`ZyperOS-v<version>-<id>.img.xz`): the GKD Pixel 2 and the TrimUI Brick,
+   and from 1.1.1 the R36S and the TrimUI Smart Pro. A device with no image there is not
    offered, unless an image file you choose is for it. A card that already
    has ZyperOS picks its device by itself, when that device is offered.
-   The R36S is a test device: it is offered only for an image file that is
-   for it (boot partition `R36SBOOT`), as the TrimUI Smart Pro is.
+   Before a release carries the R36S or the TrimUI Smart Pro, each is offered
+   only for an image file that is for it (boot partition `R36SBOOT` or
+   `SMARTBOOT`).
    - **Board** (the R36S only): the name printed on the board, under the
      back cover, for the panel its card drives: the most common boards
      first (R36S-V12, V21, V22, V30), then the others, then each panel by
