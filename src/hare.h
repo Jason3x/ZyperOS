@@ -43,9 +43,12 @@ char *hj_done(hj *o, size_t *len, char *why, size_t wn);
  */
 
 /* Start and stop with the screen. Generates the PIN, clears any session, and
- * sweeps part-files left by a transfer that died - but not a part the page
+ * removes part-files left by a transfer that died - but not a part the page
  * may still go on with (hare_paused): an upload kept that way outlives a
- * File Transfer closed and opened again, never the launcher.
+ * File Transfer closed and opened again, never the launcher. The server
+ * lists every part it makes in <shared_dir>/transfer-parts.txt before the
+ * part's first byte, and the open goes through that list, not the card; a
+ * card with no list yet is walked once (src/hare.c, PARTS_LIST).
  *
  * The three directories are arguments rather than the P_ globals so this whole
  * subsystem - routes, transport, path safety - links into a check without SDL

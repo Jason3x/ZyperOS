@@ -57,6 +57,18 @@ const xfer_root *xfer_root_at(int i);
  * and that is the caller's question, not this one's. */
 bool xfer_resolve(const char *url_path, char *out, size_t outn);
 
+/* AN ABSOLUTE PATH READ BACK FROM THE CARD, not from a URL: is it strictly
+ * inside a root? Every name after the root's is a plain one (no "", ".",
+ * ".."), and its folder, symbolic links followed, is still below the root's
+ * own (realpath, both). False at a root itself, outside every root, and when
+ * its folder is not there.
+ *
+ * For what the server wrote down itself and trusts no more for that: the list
+ * of its part-files (src/hare.c), which is a file on the card like any other.
+ * A path that passes may still be anything there; what it is, is the caller's
+ * question. */
+bool xfer_inside(const char *abs);
+
 /* WHAT A DELETE MAY TAKE, for a folder `abs` that resolved into a root.
  *
  * A file is always the file alone. A folder is one of three, decided here and
