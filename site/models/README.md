@@ -98,6 +98,12 @@ quarter-size thumbnail for the hero's row (`<id>-thumb.png`) and the music
 section's picture (`<id>-music.png`, the poster's pose with its own Now Playing
 on the screen), all written by its `tools/build-<id>-model.py`.
 
+ZyperOS Installer shows the same handhelds, with the same files: its Handheld
+step and its side show each `.glb` through `site/pixel2.js`, with its poster
+and thumbnail. `installer/tools/site-3d.py` copies them, `site/pixel2.js` and
+`site/devices.json` into `installer/ui/3d`: after one changes, run it and
+commit the copy, or `installer/tools/check-design.sh` fails.
+
 Every script lights the product the same way: Blender's own studio light
 (`studio.exr`, Poly Haven's studio_small_01, CC0) for its reflections, the
 area lights for clean highlights, and a broad softbox behind the camera that a

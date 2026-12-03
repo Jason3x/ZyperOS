@@ -63,20 +63,32 @@ const FLOW = ["device", "card", "action", "board", "source", "extras", "review"]
 const TRACK = { device: "Handheld", card: "Card", action: "What to do", board: "Board", source: "ZyperOS",
 	extras: "Extras", review: "Review", write: "Write" };
 
-// The device buttons, one a device, from DEVICES. Those this installer's
-// release carries are shown from the first frame; render() shows the rest
-// as each is offered
+// The device picks, one a device, from DEVICES: its thumbnail (to scale,
+// once the site's list is in: fillPicks()), its name and its line, and In
+// testing for a handheld the site marks as a test one. Those this
+// installer's release carries are shown from the first frame; render()
+// shows the rest as each is offered
 for (const d of DEVICES) {
 	const b = document.createElement("button");
-	b.className = "opt";
+	b.className = "row pick";
 	b.dataset.value = d.id;
 	b.setAttribute("role", "radio");
 	b.hidden = !CARRIED.includes(d.id);
+	const thumb = document.createElement("span");
+	thumb.className = "thumb";
+	thumb.setAttribute("aria-hidden", "true");
+	const text = document.createElement("span");
+	text.className = "text";
 	const name = document.createElement("b");
 	name.textContent = d.name;
 	const note = document.createElement("span");
 	note.textContent = d.note;
-	b.append(name, note);
+	text.append(name, note);
+	const test = document.createElement("span");
+	test.className = "value test";
+	test.textContent = "In testing";
+	test.hidden = true;
+	b.append(thumb, text, test);
 	document.querySelector("[data-group=device]").append(b);
 }
 
@@ -519,6 +531,7 @@ function render() {
 	// Set only when it changes: it is read out when it does
 	const text = stop ? stop.text : "";
 	if (note.textContent !== text) note.textContent = text;
+	renderSide();
 }
 
 // The track: each step that applies, the one on screen, and those seen and
@@ -1053,6 +1066,7 @@ function show(name) {
 	state.screen = name;
 	renderUpdate();
 	renderTrack(selected());
+	renderSide();
 }
 
 // ---- the write -----------------------------------------------------------
@@ -1427,6 +1441,178 @@ async function findUpdate() {
 	renderUpdate();
 }
 
+// ---- the handheld's model ------------------------------------------------
+//
+// The handheld the card is for, as zyperos.com's first screen shows it, from
+// the site's own files: its renderer (3d/pixel2.js), each handheld's model,
+// poster and thumbnail, the ZyperOS screen the site puts on it, and the list
+// that frames and lights each one (3d/devices.json), all copied from site/
+// by tools/site-3d.py. On the Handheld step it stands large beside the
+// question and turns slowly, as on the site: a drag turns it, a hover pauses
+// it, reduced motion stops it. Until one is chosen, every handheld offered
+// stands there instead, still and to scale, and a click on one chooses it.
+// On every step after that, and through the write, it is small in the side
+// and at rest, so the card's handheld stays in sight and nothing is drawn
+// while the card is written. One canvas and one WebGL context: three.js and
+// each model are loaded the first time they are needed, then kept
+// (pixel2.js's show()). Its poster shows until the model draws, and stays
+// when the web view has no WebGL or a model can't load: the window never
+// waits for it.
+
+const side = {
+	// The site's list by id, once it is read; null until then, and when it
+	// can't be: the picks have no thumbnails then, and the side only a name
+	info: null,
+	// The view (pixel2.js's mount()) once it is up, and its promise meanwhile
+	view: null,
+	mounting: null,
+	// Handhelds whose model can't be drawn here: their poster stays
+	broken: new Set(),
+	// The handheld on show, and the lineup's handhelds
+	shown: null,
+	lineup: null,
+};
+
+// A handheld's poster frame and the body in it, in millimetres, as
+// mk/site_devices.py's frame() has them, for the thumbnails to scale
+function frameOf(d) {
+	const [pw, ph] = d.model.poster_px;
+	const fh = d.model.frame_mm;
+	return { fw: fh * pw / ph, fh, bw: d.size_mm[0], bh: d.size_mm[1], ratio: pw / ph };
+}
+function toScale(el, d) {
+	const f = frameOf(d);
+	el.style.setProperty("--frame-w", f.fw.toFixed(2));
+	el.style.setProperty("--frame-h", f.fh.toFixed(2));
+	el.style.setProperty("--body-w", f.bw);
+	el.style.setProperty("--body-h", f.bh);
+}
+function thumbOf(d) {
+	const img = document.createElement("img");
+	img.src = "3d/" + d.model.thumb;
+	img.alt = "";
+	img.draggable = false;
+	toScale(img, d);
+	return img;
+}
+
+// The screen the site's model shows first (site/landing.js, shot()): the
+// handheld's own home capture, or the page's own. From pixel2.js's folder
+function homeShot(d) {
+	const name = (d.swap && d.swap.systems) || "systems";
+	return "img/" + (d.captures ? d.captures + "/" : "") + name + ".png";
+}
+
+// The site's list: each pick's thumbnail and In testing, then the side
+async function readSite() {
+	try {
+		const r = await fetch("3d/devices.json");
+		if (!r.ok) return;
+		side.info = Object.fromEntries((await r.json()).devices.map((d) => [d.id, d]));
+	} catch (_) { return; }
+	for (const b of document.querySelectorAll("[data-group=device] [data-value]")) {
+		const d = side.info[b.dataset.value];
+		if (!d) continue;
+		b.querySelector(".thumb").replaceChildren(thumbOf(d));
+		b.querySelector(".test").hidden = !d.test;
+	}
+	render();
+}
+
+// Every handheld offered, standing side by side to scale, while none is
+// chosen
+function renderLineup(devices) {
+	const ids = devices.filter((id) => side.info[id]);
+	const key = ids.join();
+	if (side.lineup === key) return;
+	side.lineup = key;
+	const row = document.createElement("span");
+	row.className = "lineup-row";
+	let wide = 0, tall = 0;
+	for (const id of ids) {
+		const d = side.info[id];
+		wide += d.size_mm[0];
+		tall = Math.max(tall, d.size_mm[1]);
+		const img = thumbOf(d);
+		img.dataset.value = id;
+		img.title = DEVICE[id];
+		row.append(img);
+	}
+	const box = $("lineup");
+	box.style.setProperty("--sum-w", wide);
+	box.style.setProperty("--max-h", tall);
+	box.style.setProperty("--n", ids.length);
+	box.replaceChildren(row);
+}
+
+// The side for the screen and step on show: wide on the Handheld step, with
+// the lineup until a handheld is chosen; small after it, with the name
+function renderSide() {
+	const choosing = state.screen === "main" && state.step === "device";
+	document.body.classList.toggle("choosing", choosing);
+	const id = state.device;
+	const d = id && side.info ? side.info[id] || null : null;
+	$("side").hidden = !choosing && !id;
+	if (choosing && side.info) renderLineup(offered());
+	$("lineup").hidden = !choosing || !!id || !side.info;
+	$("model").hidden = !d;
+	$("side-name").textContent = id ? DEVICE[id] : "";
+	$("side-test").hidden = !d || !d.test;
+	if (d) showModel(id, d);
+	if (side.view) side.view.setTurntable(choosing);
+}
+
+// A handheld chosen: its poster at once, framed as the site frames it, and
+// its model in its place once it draws
+function showModel(id, d) {
+	if (side.shown === id) return;
+	side.shown = id;
+	const f = frameOf(d);
+	const box = $("model");
+	box.classList.remove("ready");
+	box.style.setProperty("--ratio", f.ratio);
+	box.style.setProperty("--floor", ((f.fh - f.bh) / 2 / f.fh * 100).toFixed(2) + "%");
+	box.style.setProperty("--body", (f.bw / f.fw * 100).toFixed(1) + "%");
+	const poster = $("model-poster");
+	poster.src = "3d/" + d.model.poster;
+	poster.alt = d.model.label + " running ZyperOS.";
+	poster.removeAttribute("aria-hidden");
+	const canvas = $("model-canvas");
+	canvas.setAttribute("aria-label", d.model.label + " running ZyperOS. Drag it to turn it.");
+	canvas.setAttribute("aria-hidden", "true");
+	drawModel(id, d);
+}
+
+async function drawModel(id, d) {
+	if (side.broken.has(id)) return;
+	const options = { glb: d.model.glb, frameMm: d.model.frame_mm, studio: d.model.studio, shots: [homeShot(d)] };
+	try {
+		if (!side.view) {
+			side.mounting = side.mounting || import("./3d/pixel2.js")
+				.then((m) => m.mount($("model-canvas"), { ...options, turntable: false }));
+			side.view = await side.mounting;
+		}
+		if (!(await side.view.show(options))) return;
+	} catch (_) {
+		// No WebGL, no import maps, or a model that can't load: its poster
+		side.mounting = null;
+		side.broken.add(id);
+		return;
+	}
+	if (side.shown !== id) return;
+	$("model").classList.add("ready");
+	$("model-poster").setAttribute("aria-hidden", "true");
+	$("model-canvas").removeAttribute("aria-hidden");
+	renderSide();
+}
+
+$("lineup").addEventListener("click", (e) => {
+	const img = e.target.closest("[data-value]");
+	if (!img || state.step !== "device") return;
+	setDevice(img.dataset.value, true);
+	render();
+});
+
 // ---- start ---------------------------------------------------------------
 
 // Which ZyperOS the release row installs, and for which devices, asked once;
@@ -1469,6 +1655,7 @@ if (TAURI) TAURI.app.getVersion().then((v) => { $("ver").textContent = v; });
 findUpdate();
 findRelease();
 findPortMaster();
+readSite();
 for (const d of DEVICES.filter((d) => d.boards)) {
 	invoke("boards", { device: d.id }).then((boards) => { state.boards[d.id] = boards; render(); }, () => {});
 }
@@ -1483,6 +1670,14 @@ function demo() {
 	const handlers = {};
 	const emit = (name, payload) => (handlers[name] || []).forEach((h) => h({ payload }));
 	const q = new URLSearchParams(location.search);
+	// ?no3d: a web view with no WebGL (as WebKitGTK can be), so the side
+	// shows each handheld's poster
+	if (q.has("no3d")) {
+		const get = HTMLCanvasElement.prototype.getContext;
+		HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+			return /webgl/.test(type) ? null : get.call(this, type, ...rest);
+		};
+	}
 	// ?more: a started Brick card with PICO-8 and PortMaster's file on it, a
 	// new R36S card, a Pixel 2 card whose games partition isn't mounted, and
 	// a locked card, beside the two

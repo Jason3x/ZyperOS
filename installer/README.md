@@ -57,7 +57,15 @@ Add, the extras when nothing can go on that card).
    for it (the TrimUI Smart Pro is a test device: it is offered only that
    way). None is chosen at first, unless a card in the computer already
    has ZyperOS: it names its device. An image file dropped on the window on
-   this step chooses its device.
+   this step chooses its device. Each handheld is a pick with its picture
+   (to scale with the others, as on zyperos.com), its name, the line under
+   it, and *In testing* for one the site marks as a test handheld. Beside
+   the question stands the one chosen, large, as zyperos.com's first screen
+   shows it: its 3D model, with ZyperOS's home on its screen, turns slowly;
+   a drag turns it, the pointer over it stops it, and nothing moves when
+   the computer asks for reduced motion. Until one is chosen, every handheld
+   offered stands there side by side, to scale and still, and a click on
+   one chooses it.
 2. **Card:** put the card in. It shows up by itself, with what is on it.
    The only card is chosen by itself; with several, click one. A card with
    its lock switch down is shown, but can't be chosen. Past this step, a
@@ -141,6 +149,15 @@ Add, the extras when nothing can go on that card).
    tick, and its button is in warning's color, off until the box is
    ticked. The button starts the write.
 
+**The handheld in the side.** On every step after Handheld, and while the
+card is written, the handheld chosen stays at the right, small and at rest,
+with its name, so it is always clear which handheld the card is for. A drag
+still turns it. It is drawn only when something changes, so nothing is drawn
+while a card is written. Its picture shows until its model is ready, and
+stays in its place when the computer's web view can't draw 3D (WebKitGTK on
+some Linux systems has no WebGL) or a model can't be read: the window never
+waits for it.
+
 **The Brick's graphics and Wi-Fi files.** The Brick needs closed files for
 its graphics and its Wi-Fi and Bluetooth: Imagination's PowerVR driver and
 GPU firmware, and XRadio's firmware, which come with its chip and which
@@ -215,7 +232,8 @@ Linux packages in Docker.
    `npx @tauri-apps/cli@2`.
 2. Run `tools/release.sh` in this folder. It checks the page against
    ZyperOS's design (`tools/check-design.sh`: the colors against
-   `res/web/app.css`, the fonts and marks against `res/`), checks that
+   `res/web/app.css`, the fonts and marks against `res/`, the 3D handhelds
+   against `site/`), checks that
    `THIRD-PARTY.md` is the list `tools/third-party-list.py` makes now and is
    committed, runs the tests, then builds all four files into `dist/<version>/` with their
    `SHA256SUMS`. Nothing is published. The first run takes a while: it
@@ -240,6 +258,22 @@ cd src-tauri && cargo test
 cd src-tauri && npx --yes @tauri-apps/cli@2 dev
 ```
 
+The handhelds' 3D models are the site's own files, so the page and
+zyperos.com show the same handhelds: the renderer `site/pixel2.js`, the list
+that frames and lights each one (`site/devices.json`), each one's model,
+poster and thumbnail in `site/models`, and the ZyperOS screen the site puts
+on it (`res/readme/<captures>/systems.png`). `tools/site-3d.py` copies them
+into `ui/3d`, with the site's layout, for the handhelds `ui/app.js` knows:
+run it after any of them changes, and commit the copy (git keeps one copy of
+a file that is the same in two places). They are copies, as the fonts are,
+because the page is built from `ui/` alone, on every system, and
+`tools/release.sh`'s Docker builds see only this folder;
+`tools/check-design.sh` fails when the copy is not the site's. three.js,
+which draws them, is in `ui/vendor/three`: the files `site/pixel2.js`
+imports, put there by `tools/site-3d.py --three <npm's node_modules/three>`,
+and found through the import map in `ui/index.html` (the CSP lets the page
+load nothing from elsewhere; Tauri adds the map's hash to it).
+
 `ZYPEROS_IMAGE` (Pixel 2), `ZYPEROS_BRICK_IMAGE` (Brick),
 `ZYPEROS_SMARTPRO_IMAGE` (Smart Pro) and `ZYPEROS_R36S_IMAGE` (R36S) name a local
 image the release row uses in place of a download, for trying a build before
@@ -257,7 +291,9 @@ Brick card with PICO-8 and PortMaster's file, a new R36S card, a Pixel 2
 card whose games partition isn't mounted and a locked card; `?image=bad`
 makes the image file one it refuses, `?image=smartpro` the TrimUI Smart
 Pro's, with no `SHA256SUMS` beside it; `?fail=get` stops the write with a
-failed download, `?fail=write` partway through the write).
+failed download, `?fail=write` partway through the write; `?no3d` is a web
+view with no WebGL, which shows each handheld's picture in place of its
+model).
 
 ### The installer's own updates
 
@@ -369,11 +405,13 @@ Eric Reinsmidt, in its MIT-licensed versions; that code keeps his MIT notice,
 in the repository's `LICENSES/MIT-TortOS-Installer.txt`.
 
 The fonts in `ui/fonts` are Lexend, under the SIL Open Font License
-(`ui/fonts/OFL.txt`).
+(`ui/fonts/OFL.txt`). three.js, in `ui/vendor/three`, is under the MIT
+license (`ui/vendor/three/LICENSE`).
 
 What the apps are built from is listed in [THIRD-PARTY.md](THIRD-PARTY.md):
 every Rust crate compiled into them, with its license, its repository and
-which apps carry it, and Tauri, the system web views and the fonts.
+which apps carry it, and Tauri, the system web views, the fonts and
+three.js.
 `tools/third-party-list.py` makes it from `src-tauri/Cargo.lock` and the font
 files; never edit it by hand. After changing a dependency, make it again with
 `python3 tools/third-party-list.py` in this folder and commit it:
