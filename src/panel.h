@@ -595,6 +595,7 @@ typedef struct {
 	 * cable's (the link is the phone's network, as Wi-Fi's is) */
 	bool        phone;
 	bool        hot_failed, ssh_shown;
+	bool        hot_up;         /* the hotspot came up: a failure after is its stop, not its start */
 	bool        services;       /* the cable's SSH and name, once usb0 has its address */
 	bool        drawn;          /* the page's first frame is up: the cable's services may start */
 	bool        rescan_due;     /* ended behind the shelf with the shelf changed */
@@ -613,8 +614,9 @@ typedef struct {
 	 * signed in. The screen is the way in until then and its news after,
 	 * and stays the news when they leave (DESIGN.md 11.35) */
 	bool        met;
-	/* The cable's loading bar (xs_load_step): its fill as drawn, 0..1, and
-	 * the moment it last moved */
+	/* The loading bar, the cable's (xs_load_step) or the hotspot's while it
+	 * starts (xs_hot_load_step): its fill as drawn, 0..1, and the moment it
+	 * last moved */
 	float       load_k;
 	unsigned    load_ms;
 	unsigned    sense_at;

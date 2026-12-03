@@ -228,8 +228,17 @@ void xs_way_draw(app *a, const menu_row *rows, int n)
  * the step row under the rule says which. Once the address is in, the bar
  * runs to its end and the way in takes its place. A stalled step's hint
  * still takes the whole panel (xs_step_rows). g_load_k is what the header
- * draws. */
+ * draws.
+ *
+ * The hotspot's start has the same (2026-12-03: "make it the same as the
+ * cable case"): "Starting the hotspot..." over the bar, a third for each of
+ * its steps (hotspot_step: the Wi-Fi going off, the radio coming on, hostapd
+ * coming up), and "Network: Starting" under the rule. Up, the bar runs to
+ * its end and the hotspot's screen takes its place, its code shown only
+ * then, so a phone that scans it at once can join. g_load_say is the line
+ * over the bar, the cable's when NULL. */
 static float g_load_k;
+static const char *g_load_say;
 
 #define XS_LOAD_BAR_W 420
 #define XS_LOAD_CREEP_MS 3000.0f   /* a waited step's creep: 63% of its room in this */
@@ -252,13 +261,21 @@ float xs_load_target(const link_steps *s, unsigned now)
 	return ((float)k + creep) / 3.0f;
 }
 
-/* One pass of the bar (the session's fill `k` and the moment `ms` it last
- * moved): the fill eases up toward where it should be, and drops at once
- * when a step is lost (the cable out). True while it is short of its end,
- * when the loading view is the one up. */
-static bool xs_load_step(const link_steps *s, float *k, unsigned *ms, unsigned now)
+/* The hotspot's: a third for each of its steps (hotspot_step), the one under
+ * way creeping as the cable's do, and the whole once it is up */
+static float xs_hot_load_target(int step, unsigned ms, bool up)
 {
-	float target = xs_load_target(s, now), dt;
+	if (up) return 1.0f;
+	return ((float)step + 0.75f * (1.0f - expf(-(float)ms / XS_LOAD_CREEP_MS))) / 3.0f;
+}
+
+/* One pass of the bar toward `target` (the session's fill `k` and the
+ * moment `ms` it last moved): the fill eases up toward where it should be,
+ * and drops at once when a step is lost (the cable out). True while it is
+ * short of its end, when the loading view is the one up. */
+static bool xs_load_ease(float target, float *k, unsigned *ms, unsigned now)
+{
+	float dt;
 
 	dt = *ms ? (float)(now - *ms) : 0.0f;
 	if (dt > 100.0f) dt = 100.0f;
@@ -269,10 +286,39 @@ static bool xs_load_step(const link_steps *s, float *k, unsigned *ms, unsigned n
 	return *k < 1.0f;
 }
 
+static bool xs_load_step(const link_steps *s, float *k, unsigned *ms, unsigned now)
+{
+	return xs_load_ease(xs_load_target(s, now), k, ms, now);
+}
+
+/* The hotspot's bar, a pass of it: true while it is the view, until the
+ * hotspot is up and the bar at its end */
+static bool xs_hot_load_step(hotspot_state hs, float *k, unsigned *ms, unsigned now)
+{
+	unsigned in;
+	int step = hotspot_step(&in);
+
+	return xs_load_ease(xs_hot_load_target(step, in, hs == HOTSPOT_UP), k, ms, now);
+}
+
+/* Its rows: the network starting, the rule, the legend; and the header's
+ * title, with no cable line under the bar */
+static int xs_hot_load_rows(menu_row *out, const char *title, const char *legend)
+{
+	int n = 0;
+
+	g_way.title = title;
+	g_way.note = NULL;
+	out[n++] = (menu_row){ T(S_HOTPANEL_NETWORK), T(S_HOTPANEL_STARTING), true };
+	out[n++] = MENU_RULE;
+	out[n++] = MENU_NOTE(legend);
+	return n;
+}
+
 static void xs_load_header(app *a, const SDL_Rect *q)
 {
 	const ds_theme *t = theme();
-	const char *say = T(S_XFER_CONNECTING);
+	const char *say = g_load_say ? g_load_say : T(S_XFER_CONNECTING);
 	TTF_Font *fm = ui_font(UI_F_META), *fl = ui_font(UI_F_LABEL);
 	const int cx = q->x + q->w / 2, y = q->y;
 	SDL_Rect bar = { cx - XS_LOAD_BAR_W / 2, y + 232, XS_LOAD_BAR_W, UI_BAR_H };
@@ -906,7 +952,11 @@ void xs_view_draw(app *a, int view, const char *head, const menu_row *rows, int 
                   float load_k)
 {
 	if (view == XS_VIEW_IN) xs_way_draw(a, rows, n);
-	else if (view == XS_VIEW_LOAD) xs_load_draw(a, rows, n, load_k);
+	else if (view == XS_VIEW_LOAD || view == XS_VIEW_HOT_LOAD) {
+		/* kept after the frame: the copy that leaves draws with it */
+		g_load_say = view == XS_VIEW_HOT_LOAD ? T(S_XFER_STARTING_HOTSPOT) : NULL;
+		xs_load_draw(a, rows, n, load_k);
+	}
 	else if (view == XS_VIEW_STEPS) menu_draw(a, head, rows, n, -1, menu_std_width(a), MENU_ZYPEROS);
 	else xs_page_show(a, head, rows, n);
 }
@@ -1510,19 +1560,20 @@ static bool xs_open(app *a, int way)
 	snprintf(path, sizeof path, "%s/system-icons", P_ROOT);
 	hare_set_icons(path);
 	t_sys = plat_now_ms();
+	/* The hotspot begun and never waited on (hotspot.h): the screen's
+	 * loading bar moves while the Wi-Fi goes off, the radio comes on and
+	 * hostapd comes up (xs_tick polls it), and its code is shown once it is
+	 * up. Here it waited, on a still panel, for all of that, up to
+	 * hotspot_poll's fifteen seconds for hostapd (2026-12-03). */
 	if (hot) {
-		wait_panel(a, name, T(S_XFER_STARTING_HOTSPOT));
-		/* Up before the code is shown, so a phone that scans it at once can
-		 * join: a second or two, and hotspot_poll gives up at fifteen */
-		if (hotspot_start())
-			while ((g_xs.hs = hotspot_poll()) == HOTSPOT_STARTING) SDL_Delay(50);
-		if (g_xs.hs != HOTSPOT_UP) {
+		if (!hotspot_start()) {
 			menu_row row = { T(S_XFER_HOTSPOT_FAILED), NULL, false };
 
 			hotspot_stop();
 			timed_message(a, name, &row, 1, 0, MENU_ZYPEROS);
 			return false;
 		}
+		g_xs.hs = HOTSPOT_STARTING;
 	}
 	if (!hare_start(P_ROMS, P_CARD, P_SHARED, P_WEB)) {
 		menu_row row = { T(S_XFER_COULD_NOT_START), NULL, false };
@@ -1542,9 +1593,7 @@ static bool xs_open(app *a, int way)
 		if (hare_port() == 80) snprintf(self, sizeof self, "%s", hotspot_addr());
 		else snprintf(self, sizeof self, "%s:%d", hotspot_addr(), hare_port());
 		hare_set_captive(self);
-		/* zyperos.local there too, for a phone that asks by mDNS rather
-		 * than the hotspot's DNS (which answers every name with itself) */
-		mdns_start("wlan0", hotspot_addr(), true);
+		/* zyperos.local there too once it is up (xs_tick) */
 	}
 	snprintf(g_xs.pin, sizeof g_xs.pin, "%s", hare_pin());
 	/* SSH over the same cable, behind the same PIN (sshlink.h), and its
@@ -1636,7 +1685,17 @@ void xs_tick(app *a)
 	}
 	if (g_xs.st.in || g_xs.st.out || hare_inflight() > 0) g_xs.moved_at = now ? now : 1;
 	/* The hotspot's DNS answers and its start, every frame (bounded) */
-	if (g_xs.hot && (g_xs.hs = hotspot_poll()) == HOTSPOT_FAILED) g_xs.hot_failed = true;
+	if (g_xs.hot) {
+		g_xs.hs = hotspot_poll();
+		if (g_xs.hs == HOTSPOT_FAILED) g_xs.hot_failed = true;
+		/* Up: zyperos.local there too, for a phone that asks by mDNS
+		 * rather than the hotspot's DNS (which answers every name with
+		 * itself), once its address is on wlan0 */
+		if (g_xs.hs == HOTSPOT_UP && !g_xs.hot_up) {
+			g_xs.hot_up = true;
+			mdns_start("wlan0", hotspot_addr(), true);
+		}
+	}
 
 	/* Two seconds, because wifi_status forks wpa_cli and this runs every
 	 * frame. Same cache the About screen uses. Over a cable the address
@@ -1789,8 +1848,10 @@ static void xs_stop(app *a, bool panels)
 	 * it, there is nobody left to ask. */
 	changed = hare_shelf_changed();
 	if (panels && g_xs.hot) {
+		/* One that never came up did not start; one that did, stopped */
 		if (g_xs.hot_failed) {
-			menu_row row = { T(S_XFER_HOTSPOT_STOPPED), NULL, false };
+			menu_row row = { T(g_xs.hot_up ? S_XFER_HOTSPOT_STOPPED : S_XFER_HOTSPOT_FAILED),
+			                 NULL, false };
 
 			timed_message(a, g_xs.name, &row, 1, 0, MENU_ZYPEROS);
 		}
@@ -2055,7 +2116,7 @@ void xfer_screen_way(app *a, int way)
 	/* which view is up: the way in, the cable's loading bar, the steps, the
 	 * news, the hotspot's */
 	enum { WAY_IN = XS_VIEW_IN, WAY_LOAD = XS_VIEW_LOAD, WAY_STEPS = XS_VIEW_STEPS,
-	       WAY_NEWS = XS_VIEW_NEWS, WAY_HOT = XS_VIEW_HOT } view;
+	       WAY_NEWS = XS_VIEW_NEWS, WAY_HOT = XS_VIEW_HOT, WAY_HOT_LOAD = XS_VIEW_HOT_LOAD } view;
 	unsigned   cover_at = 0, cover_next = 0;   /* the embedded covers, below */
 	int        cover_left = -1, cover_albums = -1;
 	unsigned long long cover_moved = 0;
@@ -2082,6 +2143,8 @@ void xfer_screen_way(app *a, int way)
 		 * in a frame - see httpd.h. */
 		xs_tick(a);
 		if (!a->running || !g_xs.on) break;
+		/* The hotspot did not come up: closed, and xs_stop says so */
+		if (g_xs.hot_failed && !g_xs.hot_up) { stop = true; break; }
 
 		/* Every album's embedded cover copied out to .media, where the page
 		 * can show it and Album Art can judge it: an album the shelf never
@@ -2164,6 +2227,12 @@ void xfer_screen_way(app *a, int way)
 		} else if (!g_xs.met) {
 			view = WAY_HOT;
 			nrows = 0;
+			/* Starting: its loading bar, until it is up and the bar at
+			 * its end */
+			if (!g_xs.hot_failed && xs_hot_load_step(g_xs.hs, &g_xs.load_k, &g_xs.load_ms, now)) {
+				view = WAY_HOT_LOAD;
+				nrows = xs_hot_load_rows(rows, g_xs.name, XS_LEGEND);
+			}
 		}
 		if (view == WAY_NEWS) {
 			if (g_xs.hot)
@@ -2267,13 +2336,15 @@ void xfer_screen_way(app *a, int way)
 			    : view == WAY_IN
 			    ? pace_str(pace_str(pace_rows(NULL, rows, nrows, -1, k, a->tint), g_way.first),
 			               g_way.second)
-			    : view == WAY_LOAD
-			    ? pace_int(pace_rows(NULL, rows, nrows, -1, k, a->tint), (int)(g_xs.load_k * 1000.0f))
+			    : view == WAY_LOAD || view == WAY_HOT_LOAD
+			    ? pace_int(pace_int(pace_rows(NULL, rows, nrows, -1, k, a->tint),
+			                        (int)(g_xs.load_k * 1000.0f)), view)
 			    : xs_move_key(pace_rows(head, rows, nrows, -1, k, a->tint));
 			/* the bar catching up draws every pass; its creep, slow, by its key */
 			bool moving = xs_moving() || (g_xs.hot && g_xs.hs == HOTSPOT_STARTING)
 			              || (view == WAY_LOAD
-			                  && xs_load_target(&g_xs.steps, nowp) - g_xs.load_k > 0.002f);
+			                  && xs_load_target(&g_xs.steps, nowp) - g_xs.load_k > 0.002f)
+			              || view == WAY_HOT_LOAD;
 			bool busy = moving || pace_busy(a);
 
 			if (!pace_due(&pc, key, nowp, g_redraw_at, busy)) {
@@ -2309,7 +2380,9 @@ void xfer_screen_way(app *a, int way)
 				fprintf(stderr, "xfer: the page's first frame %u ms after it was asked for (%s; "
 				        "drawn by %u ms, its present %u ms; the open %u ms, the pass to the draw %u ms)\n",
 				        plat_now_ms() - asked_at,
-				        view == WAY_LOAD ? "the loading bar" : view == WAY_STEPS ? "the steps"
+				        view == WAY_LOAD ? "the loading bar"
+				        : view == WAY_HOT_LOAD ? "the hotspot's loading bar"
+				        : view == WAY_STEPS ? "the steps"
 				        : view == WAY_IN ? "the way in" : view == WAY_HOT ? "the hotspot" : "the page",
 				        drawn_at - asked_at, plat_now_ms() - drawn_at, opened_at - asked_at,
 				        pass_at - opened_at);
