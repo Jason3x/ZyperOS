@@ -7,8 +7,16 @@
  * Brick's and Smart Pro's /dev/disp, splash_bright_disp): its ioctl's
  * arguments, within 255. And each splash sets it before its first light,
  * read from their sources as they ship: splash.c before its mode-set,
- * splash-fb.c before its first pan. */
+ * splash-fb.c before its first pan.
+ *
+ * A card that keeps no level yet ("-", its first start after it is written)
+ * gets a new card's on splash-fb.c's handhelds (splash_bright_disp_first):
+ * the middle rung of ZyperOS's ladder for them, src/device/brick_levels.h,
+ * which splash-fb.c reads from that header itself (splash.mk) and which is
+ * the launcher's fallback when its database gives no level (src/device/brick.c);
+ * brighter than the kernel's own, each device tree's lcd_backlight. */
 #include "../plastron/buildroot/package/splash/src/bright.h"
+#include "../src/device/brick_levels.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -70,7 +78,55 @@ static int before_in_main(const char *path, const char *first, const char *then)
 	return ok;
 }
 
+/* `text`'s function that starts with `head`, to its closing brace at the
+ * start of a line, as a string of its own (to free), or NULL */
+static char *function(const char *text, const char *head)
+{
+	const char *a = text ? strstr(text, head) : NULL, *b = a ? strstr(a, "\n}\n") : NULL;
+	char *f;
+
+	if (!b || !(f = malloc((size_t)(b - a) + 3))) return NULL;
+	memcpy(f, a, (size_t)(b - a) + 2);
+	f[b - a + 2] = 0;
+	return f;
+}
+
+/* The number in `path` after `key` (a device tree's `lcd_backlight = <0x04>`), or -1 */
+static long number_after(const char *path, const char *key)
+{
+	char *text = slurp(path), *at = text ? strstr(text, key) : NULL;
+	long v = -1;
+
+	if (at) {
+		at += strlen(key);
+		while (*at == ' ' || *at == '=' || *at == '<') at++;
+		v = strtol(at, NULL, 0);
+	}
+	free(text);
+	return v;
+}
+
 #define SPLASH "plastron/buildroot/package/splash/src/"
+#define FIRST_RUNG (BRIGHT_MAX / 2)
+#define FIRST_LEVEL ((int)bright_ladder[FIRST_RUNG])
+
+/* `word` and a new card's level give the display engine {0, value, 0, 0} */
+static int first_is(const char *word, int first, int value)
+{
+	unsigned long a[4] = { 9, 9, 9, 9 };
+
+	return splash_bright_disp_first(word, first, a) == value && a[0] == 0 &&
+	       a[1] == (unsigned long)value && a[2] == 0 && a[3] == 0;
+}
+
+/* `word` and a new card's level give none, and leave the arguments alone */
+static int first_none(const char *word, int first)
+{
+	unsigned long a[4] = { 9, 9, 9, 9 };
+
+	return splash_bright_disp_first(word, first, a) == -1 && a[0] == 9 && a[1] == 9 &&
+	       a[2] == 9 && a[3] == 9;
+}
 
 int main(void)
 {
@@ -95,6 +151,44 @@ int main(void)
 	CHECK(disp_none("-") && disp_none("") && disp_none(NULL), "none kept, an older boot.scr: none");
 	CHECK(disp_none("0"), "0, no light at all: none");
 	CHECK(disp_none("017") && disp_none("7x") && disp_none(" 7"), "a leading zero, a word, a space: none");
+
+	printf("  a card that keeps no level yet (\"-\", its first start), on splash-fb.c's display engine:\n");
+	char what[160];
+	snprintf(what, sizeof what, "\"-\": a new card's level, here rung %d of the Brick's and Smart Pro's ladder, %d",
+	         FIRST_RUNG, FIRST_LEVEL);
+	CHECK(first_is("-", FIRST_LEVEL, FIRST_LEVEL), what);
+	CHECK(first_is("72", FIRST_LEVEL, 72) && first_is("255", FIRST_LEVEL, 255),
+	      "a level kept: the player's, never the new card's");
+	CHECK(first_none(NULL, FIRST_LEVEL), "no zybright at all (a boot.scr from before it): none, the kernel's own");
+	CHECK(first_none("0", FIRST_LEVEL) && first_none("", FIRST_LEVEL) && first_none("--", FIRST_LEVEL) &&
+	      first_none("-1", FIRST_LEVEL) && first_none("256", FIRST_LEVEL),
+	      "0, nothing, a word that is not \"-\", above 255: none");
+	CHECK(first_none("-", 0) && first_none("-", 256) && first_none("-", -4),
+	      "a new card's level outside 1 to 255: none");
+	long brick_dt = number_after("plastron/buildroot/board/brick/dts/sun50iw10p1-trimui-brick.dts", "lcd_backlight");
+	long sp_dt = number_after("plastron/buildroot/board/smartpro/dts/sun50iw10p1-trimui-smartpro.dts", "lcd_backlight");
+	snprintf(what, sizeof what, "brighter than each kernel's own (lcd_backlight: the Brick's %ld, the Smart Pro's %ld)",
+	         brick_dt, sp_dt);
+	CHECK(brick_dt > 0 && sp_dt > 0 && FIRST_LEVEL > brick_dt && FIRST_LEVEL > sp_dt &&
+	      FIRST_LEVEL <= SPLASH_DISP_BRIGHT_MAX, what);
+	{
+		char *fb = slurp(SPLASH "splash-fb.c"), *apply = function(fb, "static void bright_apply(void)");
+		char *mk = slurp("plastron/buildroot/package/splash/splash.mk");
+		char *launcher = slurp("src/device/brick.c"), *init = function(launcher, "void plat_settings_init(void)");
+
+		CHECK(fb && strstr(fb, "#include \"brick_levels.h\"") &&
+		      strstr(fb, "#define FIRST_BRIGHT ((int)bright_ladder[BRIGHT_MAX / 2])"),
+		      "splash-fb.c: the level from ZyperOS's src/device/brick_levels.h, the ladder's middle rung, no copy");
+		CHECK(apply && strstr(apply, "splash_bright_disp_first(w, FIRST_BRIGHT, a)") && !strstr(apply, "\"-\")) return"),
+		      "splash-fb.c's bright_apply: \"-\" lights the panel at it, as it ships");
+		CHECK(mk && strstr(mk, "SPLASH_CFLAGS = -I/zyperos/src/device") &&
+		      strstr(mk, "SPLASH_PLASTRON_INPUTS = /zyperos/src/device/brick_levels.h") &&
+		      strstr(mk, "-Wall -Wextra $(SPLASH_CFLAGS)"),
+		      "splash.mk: builds splash-fb.c against that header, and again when it changes");
+		CHECK(init && strstr(init, ": BRIGHT_MAX / 2;"),
+		      "the launcher's fallback when its database gives no level is the same rung (brick.c, plat_settings_init)");
+		free(fb); free(apply); free(mk); free(launcher); free(init);
+	}
 
 	printf("  set before the first light, in the sources as they ship:\n");
 	CHECK(before_in_main(SPLASH "splash-fb.c", "bright_apply();", "FBIOPAN_DISPLAY"),

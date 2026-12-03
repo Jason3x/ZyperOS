@@ -28,6 +28,13 @@ SPLASH_SLOW = $(call qstrip,$(BR2_PACKAGE_SPLASH_SLOW))
 ifeq ($(BR2_PACKAGE_SPLASH_FB),y)
 SPLASH_DEPENDENCIES = zlib
 SPLASH_SOURCE_C = splash-fb.c
+# A new card's backlight (splash-fb.c, FIRST_BRIGHT) is a rung of ZyperOS's
+# own ladder for the Brick and the Smart Pro, src/device/brick_levels.h, read
+# where it is, as zyperos-eq reads src/eqdsp.h. That header is outside this
+# package's folder, so plastron's build.sh is told to watch it too, and
+# builds the splash again when it changes
+SPLASH_CFLAGS = -I/zyperos/src/device
+SPLASH_PLASTRON_INPUTS = /zyperos/src/device/brick_levels.h
 SPLASH_PICTURES = $(if $(SPLASH_PICTURES_DIR),$(SPLASH_PKGDIR)/$(SPLASH_PICTURES_DIR),$(SPLASH_PKGDIR))
 SPLASH_LIBS = -lz
 # The picture for a card without the closed files (splash-fb.c's missing),
@@ -61,7 +68,7 @@ endef
 endif
 
 define SPLASH_BUILD_CMDS
-	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) -Wall -Wextra \
+	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) -Wall -Wextra $(SPLASH_CFLAGS) \
 		-o $(@D)/splash $(@D)/$(SPLASH_SOURCE_C) $(SPLASH_LIBS)
 endef
 

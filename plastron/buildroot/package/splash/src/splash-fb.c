@@ -54,7 +54,9 @@
  * before the panel lights, so the first frame is waiting when it does. Just
  * before it the backlight goes to the player's brightness (zybright on the
  * kernel's line, bright.h), through the display engine, as the Pixel 2's
- * splash.c sets its backlight before its first light.
+ * splash.c sets its backlight before its first light; on a card that keeps
+ * none yet (zybright "-", its first start), the middle rung of ZyperOS's
+ * ladder for these handhelds (FIRST_BRIGHT).
  *
  * A line under the animation, when the start has one to say: which panel
  * the kernel found (init.d/brick puts it in /tmp/splash-say), looked for
@@ -102,6 +104,17 @@
 #include "zytheme.h"
 #include "fbpage.h"
 
+/* The backlight for a card that keeps no level yet, its first start: the
+ * middle rung of ZyperOS's brightness ladder for the Brick and the Smart Pro
+ * (BRIGHT_MAX / 2, the launcher's own fallback when its database gives no
+ * level, src/device/brick.c plat_settings_init), read from ZyperOS's own
+ * src/device/brick_levels.h (splash.mk), so there is one ladder. Tarik's
+ * choice, 2026-12-03, over the kernel's 4 of 255. The launcher, once it
+ * starts, sets the level its database holds: on a new card the rung that
+ * src/db.c seeds. */
+#include "brick_levels.h"
+#define FIRST_BRIGHT ((int)bright_ladder[BRIGHT_MAX / 2])
+
 #define FRAMES     "/usr/share/splash/frames.bin"
 #define FRAMES_LIGHT "/usr/share/splash/frames-light.bin"
 #define MISSING    "/usr/share/splash/closed-missing"
@@ -143,8 +156,10 @@ static void log_to_kernel(const char *text)
  * bright.h), as the Pixel 2's splash.c sets it, here through the display
  * engine (splash_bright_disp): the kernel lights the panel at its device
  * tree's lcd_backlight, 4 of 255, and without this it stayed there until
- * plastron's init (bright_keep) set the player's level. None kept, or a
- * boot.scr from before zybright: the kernel's own level, as before. */
+ * plastron's init (bright_keep) set the player's level. None kept yet ("-",
+ * a card's first start, with no level for bright_keep either): FIRST_BRIGHT
+ * (splash_bright_disp_first). A boot.scr from before zybright: the kernel's
+ * own level, as before. */
 static void bright_apply(void)
 {
 	const char *w = getenv("zybright");
@@ -152,11 +167,12 @@ static void bright_apply(void)
 	char line[96];
 	int fd = -1, v;
 
-	if (!w || !strcmp(w, "-")) return;
-	v = splash_bright_disp(w, a);
+	if (!w) return;
+	v = splash_bright_disp_first(w, FIRST_BRIGHT, a);
 	if (v > 0) fd = open("/dev/disp", O_RDWR | O_CLOEXEC);
 	if (fd >= 0 && ioctl(fd, SPLASH_DISP_LCD_SET_BRIGHTNESS, a) >= 0)
-		snprintf(line, sizeof line, "splash: the backlight at %d, the player's\n", v);
+		snprintf(line, sizeof line, "splash: the backlight at %d, %s\n", v,
+		         strcmp(w, "-") ? "the player's" : "a new card's (none kept yet)");
 	else
 		snprintf(line, sizeof line, "splash: no backlight takes zybright=%.16s\n", w);
 	if (fd >= 0) close(fd);
@@ -628,7 +644,7 @@ int main(int argc, char **argv)
 		say_draw(pixels, fix.line_length / 4, var.yres, &say_top, &say_rows);
 	}
 	memcpy(page, pixels, size);
-	/* The player's brightness before the first frame */
+	/* The player's brightness, or a new card's, before the first frame */
 	bright_apply();
 	var.xoffset = 0;
 	var.yoffset = yoffset;
