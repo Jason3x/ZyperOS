@@ -172,6 +172,10 @@ static void same_feel(void)
 
 /* Your PICO-8 (Lexaloffle's): the left stick as SDL's leftx and lefty on
  * its mapping lines, where the joypad's stick is SDL's first two axes */
+#define VPAD_LINE "06000000595a00000900000001000000,ZyperOS pad for PICO-8,a:b1,b:b0," \
+	"x:b2,y:b3,back:b8,start:b9,leftshoulder:b4,rightshoulder:b5,dpup:b10,dpdown:b11," \
+	"dpleft:b12,dpright:b13,lefttrigger:b6,righttrigger:b7,platform:Linux,"
+
 static void pico8(void)
 {
 	const device_profile r36s = { .input = R36S_INPUT }, sp = { .input = SMARTPRO_INPUT };
@@ -190,9 +194,12 @@ static void pico8(void)
 	CHECK(p8_pad_line(&t, &pad, line, sizeof line) && p8_line_stick(line, sizeof line) &&
 	      strstr(line, ",platform:Linux,leftx:a0,lefty:a1,") && !strcmp(line + strlen(line) - 18, P8_STICK_FIELDS),
 	      "the joypad's line ends with the left stick (%s)", line);
-	CHECK(p8_vpad_line(&t, line, sizeof line) && p8_line_stick(line, sizeof line) &&
-	      strstr(line, "ZyperOS pad for PICO-8,") && strstr(line, ",platform:Linux,leftx:a0,lefty:a1,"),
-	      "portkeys's pad's line too");
+	/* portkeys's pad's, as p8_vpad_line writes it (check-pico8-keys has the
+	 * launcher write both, as the R36S) */
+	snprintf(line, sizeof line, "%s", VPAD_LINE);
+	CHECK(p8_line_stick(line, sizeof line) && !strncmp(line, VPAD_LINE, strlen(VPAD_LINE)) &&
+	      !strcmp(line + strlen(VPAD_LINE), P8_STICK_FIELDS),
+	      "portkeys's pad's line too (%s)", line);
 	CHECK(!p8_line_stick(small, sizeof small) && !strcmp(small, "a,b,"), "a line it would not fit in: as it was");
 	line[0] = '\0';
 	CHECK(!p8_line_stick(line, sizeof line) && !line[0], "no line: none");

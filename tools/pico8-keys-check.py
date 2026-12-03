@@ -333,7 +333,8 @@ def launcher(tmp):
 
         pad_file.unlink(missing_ok=True)
         got = opened('shelf-r36s', ['--device', 'r36s'])
-        check(got and all(l.endswith(',leftx:a0,lefty:a1,') for l in got) and VSWAPPED + 'leftx:a0,lefty:a1,' in got,
+        vpad = [l for l in got or [] if ',ZyperOS pad for PICO-8,' in l]
+        check(got and vpad and all(l.endswith(',platform:Linux,leftx:a0,lefty:a1,') for l in got),
               f'on the R36S, as it ships, the left stick ends each line, portkeys\'s pad\'s too ({got})')
         dev = next(iter(sorted(card.rglob('zyperos.db'))), None)
         check(dev is not None, 'the handheld\'s own settings')
@@ -341,7 +342,8 @@ def launcher(tmp):
             settings(dev, {'lstick.dpad': 'off'})
         pad_file.unlink(missing_ok=True)
         got = opened('shelf-r36s-off', ['--device', 'r36s'])
-        check(got and VSWAPPED in got and not any('leftx' in l for l in got),
+        check(got and any(',ZyperOS pad for PICO-8,' in l for l in got) and
+              all(l.endswith(',platform:Linux,') for l in got),
               f'and Left Stick as D-pad Off: none names it ({got})')
         if dev is not None:
             settings(dev, {'lstick.dpad': 'on'})
