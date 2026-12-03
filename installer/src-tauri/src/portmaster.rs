@@ -251,24 +251,34 @@ pub fn fetch(
         }
         let _ = std::fs::remove_file(&path);
     }
+    // Opened to write, not to append: Windows refuses to cut short a file
+    // opened only to append, and a start over cuts it to nothing
     let mut file = std::fs::OpenOptions::new()
         .read(true)
-        .append(true)
+        .write(true)
         .create(true)
+        .truncate(false)
         .open(&part)
         .map_err(|e| format!("Saving PortMaster's file: {e}"))?;
-    let mut have = file.metadata().map_err(|e| format!("Saving PortMaster's file: {e}"))?.len();
+    let saving = |e: io::Error| format!("Saving PortMaster's file: {e}");
+    // Nothing kept: the file emptied, and written from its start
+    let restart = |file: &mut std::fs::File| -> Result<(), String> {
+        file.set_len(0).map_err(saving)?;
+        file.seek(SeekFrom::Start(0)).map(|_| ()).map_err(saving)
+    };
+    let mut have = file.metadata().map_err(saving)?.len();
     if have > total {
-        file.set_len(0).map_err(|e| format!("Saving PortMaster's file: {e}"))?;
+        restart(&mut file)?;
         have = 0;
     }
     // What a cut-off download left, hashed again: the rest goes on after it
     let mut hash = Sha256::new();
     if have > 0 && sum_of(&mut file, have, &mut hash).is_err() {
-        file.set_len(0).map_err(|e| format!("Saving PortMaster's file: {e}"))?;
+        restart(&mut file)?;
         hash = Sha256::new();
         have = 0;
     }
+    file.seek(SeekFrom::Start(have)).map_err(saving)?;
     progress(Progress::PortMaster { done: have, total });
     if have < total {
         let mut request = agent().get(&release.url);
@@ -279,7 +289,7 @@ pub fn fetch(
         // A server that sends it whole, not from where it stopped: from the
         // start again
         if have > 0 && response.status().as_u16() != 206 {
-            file.set_len(0).map_err(|e| format!("Saving PortMaster's file: {e}"))?;
+            restart(&mut file)?;
             hash = Sha256::new();
             have = 0;
         }
