@@ -3260,7 +3260,8 @@ build-native/mp4lib-check: tools/mp4lib-check.c src/mp4lib.c src/mp4lib.h $(I18N
 	      -o $@ tools/mp4lib-check.c src/mp4lib.c $(I18N_SRC)
 
 # The logs pack: names and Bluetooth addresses masked, and a whole pack
-# unpacked with the same tar and read back.
+# unpacked with the same tar and read back; the ports' own logs, the newest
+# only, each its end, masked, none through a link.
 check-logpack: build-native/logpack-check
 	@./build-native/logpack-check
 
