@@ -38,7 +38,8 @@ READMES = REPO / 'res' / 'readme'
 OUT = INSTALLER / 'ui' / '3d'
 THREE = INSTALLER / 'ui' / 'vendor' / 'three'
 # The files site/pixel2.js needs from three.js, by their place in its package
-THREE_FILES = ['LICENSE', 'package.json', 'build/three.module.min.js', 'build/three.core.min.js',
+# (r186 on ships no .min.js: the module and its core as they are)
+THREE_FILES = ['LICENSE', 'package.json', 'build/three.module.js', 'build/three.core.js',
                'examples/jsm/loaders/GLTFLoader.js', 'examples/jsm/utils/BufferGeometryUtils.js',
                'examples/jsm/utils/SkeletonUtils.js', 'examples/jsm/environments/RoomEnvironment.js']
 
@@ -111,14 +112,14 @@ def three(src):
     pkg = json.loads((src / 'package.json').read_text())
     if pkg.get('name') != 'three':
         fail(f'{src} is not three.js')
+    # Every file there before the old copy goes, so a version that lacks
+    # one leaves ui/vendor/three as it was
+    for f in THREE_FILES:
+        if not (src / f).is_file():
+            fail(f'{src / f} is missing')
     if THREE.is_dir():
         shutil.rmtree(THREE)
     for f in THREE_FILES:
-        if not (src / f).is_file():
-            # three.js before r171 has no three.core: its module is one file
-            if f == 'build/three.core.min.js':
-                continue
-            fail(f'{src / f} is missing')
         (THREE / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src / f, THREE / f)
     print(f"site-3d: three.js {pkg['version']} copied to ui/vendor/three")

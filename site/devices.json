@@ -16,7 +16,7 @@
         "frame_mm": 109,
         "video_tall": 1.2,
         "label": "Green GKD Pixel 2",
-        "studio": { "env": 0.5, "tone": 0.47, "softbox": 0.3 }
+        "studio": { "env": 0.9, "tone": 0.47, "softbox": 0.3 }
       },
       "captures": "",
       "facts": [
@@ -46,7 +46,7 @@
         "frame_mm": 124.9,
         "video_tall": 1.45,
         "label": "Purple TrimUI Brick",
-        "studio": { "env": 0.4, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
+        "studio": { "env": 0.94, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
       },
       "captures": "brick",
       "swap": { "shelf-n64": "shelf-snes" },
@@ -104,7 +104,7 @@
         "poster_px": [1720, 880],
         "frame_mm": 99.92,
         "label": "Black TrimUI Smart Pro",
-        "studio": { "env": 0.4, "tone": 0.48, "softbox": 0.35, "coat": 0.2 }
+        "studio": { "env": 0.98, "tone": 0.48, "softbox": 0.35, "coat": 0.2 }
       },
       "captures": "smartpro",
       "alts": {
@@ -171,7 +171,7 @@
         "frame_mm": 136.25,
         "video_tall": 1.4,
         "label": "White R36S",
-        "studio": { "env": 0.4, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
+        "studio": { "env": 0.97, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
       },
       "captures": "r36s",
       "alts": {

@@ -116,6 +116,11 @@ sellers show it), the Brick's purple `#564f78` (TrimUI's photo on trimui.com).
 On the page, three.js lights the `.glb` with its own studio, and each
 handheld's `model.studio` in `site/devices.json` (reflections, a tone on the
 colours, the softbox, the clear coat) holds its face near that colour.
+Those values are set for three.js 0.187.0, the version in `site/index.html`'s
+import map and in `installer/ui/vendor/three`. A new three.js can light the
+same values differently (r181's reflections are lighter, r183 moved the room):
+after an update, set them again until each face, light and dark, matches the
+old version's.
 
 ## TrimUI Brick
 

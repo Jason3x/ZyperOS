@@ -43,7 +43,7 @@ The page is set in the fonts in `ui/fonts`. Their names, versions and copyrights
 
 ### three.js
 
-The page draws the handheld's 3D model with three.js 0.185.1 (MIT, <https://github.com/mrdoob/three.js>), from the files it needs in `ui/vendor/three`: its module and its glTF loader and studio light. Copyright © 2010-2026 three.js authors. Its license is in [`ui/vendor/three/LICENSE`](ui/vendor/three/LICENSE).
+The page draws the handheld's 3D model with three.js 0.187.0 (MIT, <https://github.com/mrdoob/three.js>), from the files it needs in `ui/vendor/three`: its module and its glTF loader and studio light. Copyright © 2010-2026 three.js authors. Its license is in [`ui/vendor/three/LICENSE`](ui/vendor/three/LICENSE).
 
 ## Crates
 

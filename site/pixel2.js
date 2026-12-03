@@ -20,9 +20,9 @@ const REST = { pitch: 0, yaw: -0.28, roll: 0 };
 // glb and shots: the handheld's model and the screens it cycles through, as
 // addresses from the page. frameMm: its poster's frame height in
 // millimetres, so the model stands as tall in its canvas as on its poster.
-// studio: how much the studio's reflections give its materials (env), and a
-// tone on their colours, so the model sits near its poster and its maker's
-// colour (site/devices.json).
+// studio: how much the studio's reflections give its materials (env, the
+// scene's environment strength), and a tone on their colours, so the model
+// sits near its poster and its maker's colour (site/devices.json).
 export async function mount(canvas, { motionAllowed = () => true, screenSource = null, turntable = true, interactive = true, pose = REST, glb = PIXEL2.glb, shots = PIXEL2.shots, frameMm = null, studio = {} } = {}) {
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 	renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -30,6 +30,11 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 	renderer.toneMappingExposure = 1.15;
 	const scene = new THREE.Scene();
 	const room = new RoomEnvironment();
+	// three.js r183 lowered the room by 3.5 (RoomEnvironment's position.y),
+	// and with it the softbox and strips below, which are in the room: each
+	// handheld's studio (site/devices.json) is set for the room where it was
+	// before, with the light above at its old height
+	room.position.y = 0;
 	// A broad softbox behind the viewer: what a metal face mirrors back, so
 	// the face shows its colour with a clean gradient, not the room's grey.
 	// Each handheld sets its brightness (studio.softbox), so it is kept to set
@@ -91,7 +96,7 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 			if (obj.isMesh && obj.material) {
 				const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
 				materials.forEach(m => {
-					m.envMapIntensity = look.env ?? 1.1; m.color?.multiplyScalar(look.tone ?? 1);
+					m.color?.multiplyScalar(look.tone ?? 1);
 					// A clear coat mirrors the white studio over its colour: how much
 					if (m.clearcoat !== undefined) m.clearcoat *= look.coat ?? 1;
 				});
@@ -148,6 +153,7 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 		disposeStudio(); throw error;
 	}
 	scene.environment = current.environment.texture;
+	scene.environmentIntensity = current.look.env ?? 1;
 	const device = new THREE.Group();
 	device.rotation.order = "YXZ";
 	device.add(current.model); scene.add(device);
@@ -346,6 +352,7 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 		current = next;
 		device.add(current.model);
 		scene.environment = current.environment.texture;
+		scene.environmentIntensity = current.look.env ?? 1;
 		device.rotation.set(pose.pitch ?? REST.pitch, pose.yaw ?? REST.yaw, pose.roll ?? REST.roll, "YXZ");
 		tilt = 0; ramp = 0; lastTime = null; screenTime = 0; shot = 0;
 		fit(); showShot(); warm(current); schedule();
