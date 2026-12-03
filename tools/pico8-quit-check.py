@@ -113,7 +113,8 @@ def run(tmp, script, signal_name):
         p.mkdir(parents=True, exist_ok=True)
     put(zy / 'launch.sh', edit(ROOT / 'sd/zyperos/launch.sh'), False)
     put(zy / 'device.sh', edit(ROOT / 'sd/pixel2/device.sh') + '\ndevice_radios() { :; }\n', False)
-    for c in ('poweroff', 'reboot'):
+    # sync too: this computer's own flushes its every disk (recents-played-check.py)
+    for c in ('poweroff', 'reboot', 'sync'):
         put(bin_ / c, f'#!/bin/sh\necho {c} >> "{calls}"\n')
     put(bin_ / 'pidof', '#!/bin/sh\nexit 1\n')
     put(bin_ / 'dmesg', '#!/bin/sh\n:\n')

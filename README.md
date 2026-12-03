@@ -38,10 +38,12 @@
 - **Made to be picked up.** A first start that teaches every button, eight languages, light and dark, and a menu that never makes you wait.
 - **Free and open source,** under GPL-3.0, with nothing locked behind a payment.
 
-## Two handhelds
+## Two handhelds, and two in testing
 
 - **GKD Pixel 2:** the handheld ZyperOS began on. It has no Wi-Fi of its own: a USB Wi-Fi adapter gives it Wi-Fi, and the USB cable moves files without one.
-- **TrimUI Brick (TG3040), from 1.0.6:** drawn for its own 1024x768 screen and its keys, with Wi-Fi built in. It runs from its own microSD card and never writes to the Brick's storage: take the card out, and the Brick starts its own system again. From 1.1.1 it has PortMaster's ports, rumble, NES Player 2, the Link Cable, its own hotspot, the charge limit, the side lights on its LEDs and the rest of the Pixel 2's extras; the in-game menu over a port is not there yet ([the list](docs/guide.md#the-trimui-brick)).
+- **TrimUI Brick (TG3040), from 1.0.6:** drawn for its own 1024x768 screen and its keys, with Wi-Fi built in. It runs from its own microSD card and never writes to the Brick's storage: take the card out, and the Brick starts its own system again. From 1.1.1 it has PortMaster's ports with the in-game menu over them, rumble, NES Player 2, the Link Cable over Wi-Fi, its own hotspot, the charge limit, the side lights on its LEDs and the rest of the Pixel 2's extras ([the list](docs/guide.md#the-trimui-brick)).
+- **TrimUI Smart Pro (TG5040), in testing:** no release carries it yet. Testers on the ZyperOS Discord run test cards, which ZyperOS Installer writes only from an image file you choose, with the Brick's closed files for its graphics and Wi-Fi. The launcher fills its 1280x720 screen in 16:9, both sticks reach your games, and the GPU systems and the old-screen shaders are on it. Ports, NES Player 2, the Link Cable, rumble and its lights are not there yet, and one tester's unit still stops a few seconds after the start.
+- **R36S (RK3326), in testing:** no release carries it yet. Testers run test images; ZyperOS Installer writes one from an image file you choose and asks which board the R36S has (V12, V21, V22, V30 and their kin), for its screen. It needs no closed files; clone boards are not supported. Ports, NES Player 2, the Link Cable, Bluetooth, rumble and the headphone jack are not there yet, and USB Wi-Fi adapters do not work on it yet.
 
 ## Install in three steps
 
@@ -85,6 +87,7 @@ Each line has its details in [the guide](docs/guide.md).
 - **Nintendo 64 and Dreamcast:** ParallelN64 with Glide64 holds Super Mario 64 and Mario Kart 64 at 30 frames a second on my Pixel 2, and flycast2021 runs the Dreamcast ([Dreamcast](docs/guide.md#dreamcast)).
 - **Zipped games** read stored, Deflate or LZMA, and a zip it cannot read says so on the shelf.
 - **Two Game Boy cores:** mGBA, or Gambatte from the Game Boy and Game Boy Color shelves' Core row.
+- **Two SNES cores:** Snes9x 2010, or the current Snes9x from the SNES shelf's Core row.
 - **Smooth or exact timing** in the Game Boy, Game Boy Advance, DS and Genesis shelves: one game frame for each screen refresh, or the console's own speed for timers and rhythm games.
 - **Favorites First** (1.1.1): a shelf's favorites ahead of its other games, in its Sort By order, set for each shelf ([the system menu](docs/guide.md#the-system-menu)).
 - **Game Names** (1.1.1): each game by a short name, or by its file's whole name with every bracket, region, revision and disc, everywhere a game is named ([the shelf](docs/guide.md#the-shelf)).

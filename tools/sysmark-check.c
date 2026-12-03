@@ -162,7 +162,7 @@ static int band_table(const char *path)
 	printf("band|FAVORITES.png|%06X|%06X\n",
 	       hex(sysmark(hex(DS_THEME[DS_DARK].accent), DS_DARK)),
 	       hex(sysmark(hex(DS_THEME[DS_LIGHT].accent), DS_LIGHT)));
-	printf("band|MUSE.png|%06X|%06X\n",
+	printf("band|MP4.png|%06X|%06X\n",
 	       hex(sysmark(hex(DS_THEME[DS_DARK].accent), DS_DARK)),
 	       hex(sysmark(hex(DS_THEME[DS_LIGHT].accent), DS_LIGHT)));
 	free(c);

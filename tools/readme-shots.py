@@ -54,8 +54,10 @@ import zlib
 
 ROOT=Path(__file__).resolve().parents[1]
 # The handheld the README shows, as its own profile draws it (src/device/
-# pixel2_profile.c): its keys, rows and words, the Pixel 2's and no other's
-DEVICE='pixel2'
+# pixel2_profile.c): its keys, rows and words, the Pixel 2's and no other's.
+# DEVICE in the environment names another (brick, smartpro, r36s), for its
+# own shots in res/readme/<id>/ by the same names
+DEVICE=os.environ.get('DEVICE','pixel2')
 # The demonstration library: well-known games on the systems the home shows,
 # as empty files, each with the libretro-thumbnails name its art is filed
 # under (--art). folder: [(the file on the card, libretro's name)]
@@ -175,8 +177,8 @@ SHOTS={
     # themes small (DESIGN.md 11.3, 11.42)
     'display':('demo','PS1',['--menu-tab','1','--menu','Theme']),
     'theme':('demo','PS1',['--look-page','theme','0']),
-    'mp4':('media','MUSE',['--screen','games']),
-    'nowplaying':('demo','MUSE',['--nowplaying','0','0','83']),
+    'mp4':('media','MP4',['--screen','games']),
+    'nowplaying':('demo','MP4',['--nowplaying','0','0','83']),
     'hare':('demo','PS1',['--hare','http://192.168.1.42','1 connected','Tobu Tobu Girl.gb']),
     # Wi-Fi File Transfer's way in (DESIGN.md 11.35): the address, the name
     # and the PIN at full size until someone signs in
@@ -259,8 +261,8 @@ SHOTS={
     # The same short name with its clock at the start: the song's name that fits does not move
     'topbar-still':('demo','PS1',['--home','spotlight','--song','Night Drive','--phase','0']),
     # The video with its controls, the foot's hints (Now Playing's own is above)
-    'video-controls':('demo','MUSE',['--nowplaying','0','0','83','--video','controls']),
-    'video-full':('demo','MUSE',['--nowplaying','0','0','83','--video','hidden']),
+    'video-controls':('demo','MP4',['--nowplaying','0','0','83','--video','controls']),
+    'video-full':('demo','MP4',['--nowplaying','0','0','83','--video','hidden']),
     # The quick slot and the hotkeys (2026-11-07): the in-game menu on its
     # Quick Slot row, a PlayStation game's buttons drawn as their shapes, and
     # its Hotkeys page, SELECT with a shoulder

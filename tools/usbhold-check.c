@@ -15,7 +15,8 @@
  * the device mode; to host, the host mode and then its vbus-supply on
  * (_dwc2_hcd_start). What makes that order the R36S's is checked from the
  * repository: the R36S's tree gives the controller its 5 V as vbus-supply
- * (otg_switch), that regulator is not always on, and no kernel patch touches
+ * (vcc_host, the OTG port's own switch on GPIO0_B7), that regulator is not
+ * always on, no PWM takes its pin back, and no kernel patch touches
  * dwc2 but the one that keeps its vbus-supply's enable and disable paired
  * (2-rk3326-010-dwc2-track-vbus-supply-state.patch).
  *
@@ -117,6 +118,21 @@ static int at(const char *what, int from)
 	return found;
 }
 
+/* Until `what` is in the log after line `from`, up to within_ms: the last
+ * step of a switch the stand-in kernel makes in usbrole's process, so the
+ * order is read once that switch is done. Its role file comes before its
+ * 5 V (kernel_role, as dwc2's host start), so a wait for the role alone
+ * read the log between the two: "not unbind, host, 5 V on in that order
+ * (3 4 5)", alone and in a merge train's gate, 2026-12-01 */
+static bool logged(const char *what, int from, unsigned within_ms)
+{
+	for (unsigned t = 0;; t += 5) {
+		if (at(what, from) >= 0) return true;
+		if (t >= within_ms) return false;
+		usleep(5000);
+	}
+}
+
 static int log_end(void)
 {
 	char line[96];
@@ -132,18 +148,23 @@ static void ms(unsigned n) { usleep(n * 1000u); }
 
 /* ---- the kernel's role switch, in dwc2's order -------------------------- */
 
+/* Each step said before it shows: the launcher, in its own process, acts on
+ * what it sees, so a step put before it was said could be seen, and acted
+ * on, before the log had it ("not 5 V off, device, bind in that order
+ * (0 -1 1)", a merge train's gate, 2026-12-03: the bind logged before
+ * "role device") */
 static void kernel_role(const char *want)
 {
 	if (!strcmp(want, "device")) {
-		put(g_vbus, "off\n");        /* dwc2_vbus_supply_exit */
 		say("5V off");
-		put(g_role, "device\n");     /* then the device mode */
+		put(g_vbus, "off\n");        /* dwc2_vbus_supply_exit */
 		say("role device");
+		put(g_role, "device\n");     /* then the device mode */
 	} else {
-		put(g_role, "host\n");       /* the host mode */
 		say("role host");
-		put(g_vbus, "on\n");         /* _dwc2_hcd_start: dwc2_vbus_supply_init */
+		put(g_role, "host\n");       /* the host mode */
 		say("5V on");
+		put(g_vbus, "on\n");         /* _dwc2_hcd_start: dwc2_vbus_supply_init */
 	}
 }
 
@@ -274,24 +295,34 @@ static char *slurp(const char *path)
 
 static void board_facts(void)
 {
-	const char *dtsi = "plastron/buildroot/board/r36s/dts/rk3326-gameconsole-r3xs.dtsi";
-	char *t = slurp(dtsi), *otg, *sw, *end;
+	const char *dts = "plastron/buildroot/board/r36s/dts/rk3326-gameconsole-r36s-zyperos.dts";
+	char *t = slurp(dts), *otg, *reg, *pwm, *end;
 
-	CHECK(t != NULL, "%s is there (run from the repository's top)", dtsi);
+	CHECK(t != NULL, "%s is there (run from the repository's top)", dts);
 	if (t) {
+		/* ZyperOS's tree over ROCKNIX's: the controller's 5 V is the OTG
+		 * port's own switch, not the RK817's otg_switch, which on the R36S
+		 * drives its charger input on the DC side */
 		otg = strstr(t, "&usb20_otg {");
 		end = otg ? strstr(otg, "};") : NULL;
-		CHECK(otg && end && strstr(otg, "vbus-supply = <&otg_switch>") &&
-		      strstr(otg, "vbus-supply = <&otg_switch>") < end,
-		      "the R36S's controller does not get its 5 V as vbus-supply (otg_switch): "
+		CHECK(otg && end && strstr(otg, "vbus-supply = <&vcc_host>") &&
+		      strstr(otg, "vbus-supply = <&vcc_host>") < end,
+		      "the R36S's controller does not get the OTG port's 5 V as vbus-supply (vcc_host): "
 		      "the role switch would not turn it off");
-		sw = strstr(t, "otg_switch: OTG_SWITCH {");
-		end = sw ? strstr(sw, "};") : NULL;
-		CHECK(sw && end, "the R36S's otg_switch regulator not found");
-		if (sw && end) {
+		pwm = strstr(t, "&pwm0 {");
+		end = pwm ? strstr(pwm, "};") : NULL;
+		CHECK(pwm && end && strstr(pwm, "status = \"disabled\"") &&
+		      strstr(pwm, "status = \"disabled\"") < end,
+		      "PWM0 is on: its probe would take GPIO0_B7 from vcc_host and the port's 5 V with it");
+		reg = strstr(t, "vcc_host: regulator-vcc-host {");
+		end = reg ? strstr(reg, "};") : NULL;
+		CHECK(reg && end, "the R36S's vcc_host regulator not found");
+		if (reg && end) {
 			*end = '\0';
-			CHECK(!strstr(sw, "regulator-always-on"),
-			      "otg_switch is always on: the port's 5 V would stay on as a device");
+			CHECK(strstr(reg, "gpio = <&gpio0 RK_PB7 GPIO_ACTIVE_HIGH>") && strstr(reg, "enable-active-high"),
+			      "vcc_host is not GPIO0_B7, active high");
+			CHECK(!strstr(reg, "regulator-always-on") && !strstr(reg, "regulator-boot-on"),
+			      "vcc_host is always on: the port's 5 V would stay on as a device");
 		}
 		free(t);
 	}
@@ -300,9 +331,12 @@ static void board_facts(void)
 	free(t);
 	/* no kernel patch moves dwc2's order (its role switch, its vbus-supply)
 	 * but the one that makes its vbus-supply's enable and disable pair up
-	 * across role switches, so the disable is never skipped */
+	 * across role switches, so the disable is never skipped. 040 sets only
+	 * the Rockchip params' otg_caps.otg_rev (the gadget's OTG descriptor,
+	 * read at bind): no role switch, no vbus-supply (read again 2026-12-02) */
 	CHECK(system("! grep -rl 'drivers/usb/dwc2/' plastron/buildroot/board/px2/patches/linux | "
-	             "grep -v '/2-rk3326-010-dwc2-track-vbus-supply-state.patch$' | grep -q .") == 0,
+	             "grep -v -e '/2-rk3326-010-dwc2-track-vbus-supply-state.patch$' "
+	             "-e '/2-rk3326-040-dwc2-rk-otg-descriptor-no-hnp.patch$' | grep -q .") == 0,
 	      "another kernel patch touches drivers/usb/dwc2: read again that the 5 V goes off before the device role");
 }
 
@@ -372,6 +406,7 @@ int main(void)
 	CHECK(role_is("device", 0), "a host again while the computer's session was on the cable");
 	plat_usb_peer();                      /* the unbind done */
 	CHECK(role_is("host", 500), "not a host again after the link went");
+	CHECK(logged("5V on", from, 500), "the 5 V not on again after the link went");
 	a = at("unbind asked", from);
 	b = at("unbind", from);
 	c = at("role host", from);
@@ -411,6 +446,7 @@ int main(void)
 		usblink_port_start();             /* the next launcher's start */
 		plat_usb_peer();
 		CHECK(role_is("host", 500), "the next launcher's start did not bring the port back to host");
+		CHECK(logged("5V on", from, 500), "the 5 V not on again after the restart");
 		CHECK(at("unbind", from) >= 0 && at("role host", from) > at("unbind", from) &&
 		      at("5V on", from) > at("role host", from), "not unbind, host, 5 V on after the restart");
 	}

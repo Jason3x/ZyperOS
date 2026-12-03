@@ -3,8 +3,10 @@
 #include "coreopts_page.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "coreopts.h"
 #include "db.h"
 #include "i18n.h"
 #include "ingame_screen.h"
@@ -12,12 +14,15 @@
 #include "panel.h"
 #include "platform.h"
 #include "ui.h"
+#include "uisound.h"
 
 static void on_option_line(const char *line, void *ctx)
 {
 	codefs *out = ctx;
 	codef o;
 
+	/* An OPTMORE line carries on the option before it */
+	if (out->n > 0 && codef_parse_more(line, &out->opt[out->n - 1])) return;
 	if (!codef_parse_line(line, &o)) return;
 	if (out->n >= CODEFS_MAX) {
 		codef_clear(&o);
@@ -81,11 +86,13 @@ static void keep(coreopts_ui *ui, int i)
 	if (i < 0 || i >= ui->defs.n) return;
 	o = &ui->defs.opt[i];
 	codef_db_key(ui->tag, o->key, key, sizeof key);
-	/* Same default load_current uses: the option's default, else the
-	 * first value. At the default, drop the library key so a later
-	 * device default can still apply. */
+	/* The core's default (its OPTION line's, else its first value) counts
+	 * only where ZyperOS gives none: a pick of the value the game gets with
+	 * no row drops the key, so a later device default can still apply;
+	 * any other pick is kept, the core's own default too, or ZyperOS's
+	 * (DMG Green for mGBA's Game Boy) would come back at the next start */
 	deflt = o->deflt[0] ? o->deflt : (o->nvals > 0 ? o->vals[0] : "");
-	if (!strcmp(ui->cur[i], deflt))
+	if (coreopt_at_default(plat_coreopt_default(ui->tag, o->key), deflt, ui->cur[i]))
 		db_del(db_lib(), key);
 	else
 		db_set_str(db_lib(), key, ui->cur[i]);
@@ -177,6 +184,7 @@ bool coreopts_ui_key(coreopts_ui *ui, in_button key, int sel)
 typedef struct {
 	coreopts_ui  ui;
 	SDL_Texture *bg;
+	bool         quit;
 } cop_page;
 
 static int cop_build(void *ctx, menu_row *rows, int max, const char **heading)
@@ -192,6 +200,14 @@ static menu_result cop_key(app *a, void *ctx, in_button key, int sel)
 	cop_page *pg = ctx;
 
 	(void)a;
+	/* X is Quit here too, as from any row of the in-game menu this page
+	 * opened from (DESIGN.md 11.28, gm_x_row): heard as A is, and done by
+	 * the menu's own Quit once the page has closed */
+	if (key == IN_X) {
+		uisound_play(DS_SOUND_ACCEPT);
+		pg->quit = true;
+		return MENU_DONE;
+	}
 	coreopts_ui_key(&pg->ui, key, sel);
 	return MENU_STAY;
 }
@@ -211,25 +227,32 @@ static menu_result cop_power(app *a, void *ctx)
 	return MENU_DONE;
 }
 
-void coreopts_page(app *a, const char *tag, const char *core, SDL_Texture *bg)
+bool coreopts_page(app *a, const char *tag, const char *core, SDL_Texture *bg)
 {
-	cop_page pg;
+	/* On the heap: with libretro's 128 values an option (CODEFS_VALUES_MAX)
+	 * the page's state is some 370 KB */
+	cop_page *pg = calloc(1, sizeof *pg);
 	menu_style st;
+	bool quit;
 
-	memset(&pg, 0, sizeof pg);
-	coreopts_ui_init(&pg.ui, tag, core);
-	pg.bg = bg;
+	if (!pg) return false;
+	coreopts_ui_init(&pg->ui, tag, core);
+	pg->bg = bg;
 
 	memset(&st, 0, sizeof st);
 	st.fixed_w = gm_width(a);
 	st.follow_tint = true;
-	st.sound = pg.ui.sound;
-	st.choices = pg.ui.choice;
-	st.sel_out = &pg.ui.sel;
+	st.sound = pg->ui.sound;
+	st.choices = pg->ui.choice;
+	st.sel_out = &pg->ui.sel;
 	st.backdrop = cop_backdrop;
 	st.on_power = cop_power;
-	menu_run(a, &st, cop_build, cop_key, &pg);
-	coreopts_ui_finish(&pg.ui);
+	menu_run(a, &st, cop_build, cop_key, pg);
+	coreopts_ui_finish(&pg->ui);
+	quit = pg->quit;
+	free(pg);
+	if (quit) fprintf(stderr, "coreopts: X on the page, Quit\n");
+	return quit;
 }
 
 /* Host shots only: load the fixture cache so the page can be drawn without
@@ -254,7 +277,7 @@ static void gather_shot(coreopts_ui *ui)
 
 void coreopts_shot_draw(app *a, int row)
 {
-	coreopts_ui ui;
+	static coreopts_ui ui;   /* some 370 KB, so not on the stack */
 	menu_row rows[CODEFS_MAX + 4];
 	const system_cfg *s;
 	int n, sel;

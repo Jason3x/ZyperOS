@@ -271,12 +271,29 @@ bright_keep() {
 	done
 }
 
+# A device's start that stopped ZyperOS may say why in a report (the Brick's
+# init.d/brick, closed_report): copied to the top of the card's games
+# partition as zyperos-no-start.txt, which a computer shows, while /tmp is
+# gone at the next start. Written whole under another name and renamed over,
+# as crashlog writes its own. Kept until the player deletes it: the start
+# after the installer's Update works, and would lose it otherwise
+no_start_note() {
+	local note=${ZYPEROS_NO_START_NOTE:-/tmp/zyperos-no-start.txt}
+	local mounts=${ZYPEROS_MOUNTS:-/proc/mounts}
+	[ -s "$note" ] || return 0
+	grep -q " $CARD " "$mounts" 2> /dev/null || return 0
+	cp "$note" "$CARD/zyperos-no-start.new" && sync &&
+		mv "$CARD/zyperos-no-start.new" "$CARD/zyperos-no-start.txt" && sync &&
+		echo "zyperos: why it did not start is on the card, zyperos-no-start.txt" 2> /dev/null > /dev/kmsg
+}
+
 start() {
 	# A device's own start said ZyperOS can't run on this card (the Brick's
 	# init.d/brick, when its closed files are missing, the player's own copy
 	# the ZyperOS Installer adds): its splash says so, and nothing starts
 	if [ -f /tmp/zyperos-no-start ]; then
 		echo "zyperos: not started, $(cat /tmp/zyperos-no-start) is missing" > /dev/kmsg
+		no_start_note
 		return 0
 	fi
 	bright_keep
@@ -393,7 +410,7 @@ steady_memory() {
 # starts ZyperOS again the moment ZyperOS goes, then ZyperOS, MP4 and Diatom,
 # waiting up to 2 s for Diatom, which saves a running game on its TERM
 stop() {
-	local p kids
+	local p kids said
 	if [ -f $PID ] && read p < $PID; then
 		# Its children too, read before it goes and they pass to init:
 		# launch.sh's Wi-Fi loop ran on after it, one more for every stop
@@ -409,6 +426,21 @@ stop() {
 	# that ended some other way: the session's marker, on a board whose
 	# crashlog makes one (its /etc/default/crashlog's SESSION), goes too
 	rm -f "$ZYSTART" "$ZYSESSION"
+	# What this stop did, on the card beside the marker, for a computer to
+	# read: an R36S powered off cleanly at the tutorial kept its marker, and
+	# its next start reported a start that never reached the home
+	# (2026-12-01, test.10; the kernel's log, where the lines above go, is
+	# lost with the power). Absent after a power-off: this never ran, or
+	# nothing it wrote reached the card. The last stop's alone.
+	if [ -d "${ZYSTART%/*}" ]; then
+		if [ -e "$ZYSTART" ]; then said="still there"; else said="gone"; fi
+		echo "stop at $(date '+%Y-%m-%d %H:%M:%S'), uptime $(cut -d' ' -f1 /proc/uptime) s: the start's marker $said" \
+			2> /dev/null > "${ZYSTART%/*}/shutdown.txt"
+	fi
+	# And the launcher's heartbeat, which launch.sh, stopped first above, no
+	# longer takes away: the shutdown's wait is not the launcher's (plastron's
+	# hwdog stops the chip's watchdog at its TERM, just after)
+	rm -f /run/zyperos-heartbeat
 }
 
 case "$1" in

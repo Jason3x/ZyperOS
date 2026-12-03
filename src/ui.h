@@ -100,7 +100,8 @@ typedef enum {
  * Caveat's baseline: never boxes. Opened once a size, kept until ui_quit. */
 TTF_Font *ui_hand_face(int pt, bool bold);
 /* A line's runs in a hand face, for a check: 0 Caveat, 1 Lexend, 2 Noto
- * Sans SC, 3 Noto Sans JP, up to `max`; how many runs */
+ * Sans SC, 3 Noto Sans JP, 4 a shape no face has (padglyph.h: an arrow or a
+ * PlayStation face), up to `max`; how many runs */
 int ui_hand_runs(TTF_Font *f, const char *s, int *faces, int max);
 
 /* The font for a role. One size: the Text Size setting is gone, and src/ui.c

@@ -85,7 +85,8 @@ run() {
 	LOG=$D/card/.userdata/$dev/logs/zyperos.log
 }
 
-for dev in pixel2 brick smartpro; do
+# every handheld in config/handhelds, each with its sd/<id>/device.sh
+for dev in $(python3 tools/handhelds.py list); do
 	prepare || continue
 	U=$D/card/.userdata/$dev
 	printf "WIFI='1\nBLU\001\377'\"\`)(" > "$U/boot.env"
@@ -150,7 +151,9 @@ for dev in pixel2 brick smartpro; do
 	printf 'program' > "$D/bootfs/pico8/pico8_64"
 	printf 'data' > "$D/bootfs/pico8/pico8.dat"
 	echo 0.2.7 > "$D/bootfs/pico8/version.txt"
-	printf '#!/bin/sh\nfor a; do m=$a; done\necho mount >> "%s/calls"\ncp -R "%s/bootfs/." "$m/"\n' "$D" "$D" > "$D/bin/mount"
+	# debugfs (the R36S's jack log, sd/r36s/device.sh) is no read of the
+	# boot partition: said apart, and nothing copied into it
+	printf '#!/bin/sh\ncase " $* " in *" -t debugfs "*) echo "mount debugfs" >> "%s/calls"; exit 0 ;; esac\nfor a; do m=$a; done\necho mount >> "%s/calls"\ncp -R "%s/bootfs/." "$m/"\n' "$D" "$D" "$D" > "$D/bin/mount"
 	printf '#!/bin/sh\nfor a; do m=$a; done\necho umount >> "%s/calls"\nrm -rf "$m/"*\n' "$D" > "$D/bin/umount"
 	chmod +x "$D/bin/mount" "$D/bin/umount"
 	if [ "$dev" = brick ] || [ "$dev" = smartpro ]; then
@@ -175,7 +178,7 @@ for dev in pixel2 brick smartpro; do
 	printf 'newer' > "$D/bootfs/pico8/pico8_64"
 	rm -f "$D/card/Bios/PICO-8/pico8_64"
 	run
-	[ ! -f "$D/card/Bios/PICO-8/pico8_64" ] && ! grep -q mount "$D/calls" 2> /dev/null ||
+	[ ! -f "$D/card/Bios/PICO-8/pico8_64" ] && ! grep -q -x mount "$D/calls" 2> /dev/null ||
 		fail "a start after the first read the boot partition"
 	# A first start with no PICO-8 in the boot partition: nothing made
 	rm -rf "$U" "$D/bootfs/pico8" "$D/card/Bios/PICO-8"

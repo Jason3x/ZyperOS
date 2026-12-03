@@ -14,7 +14,11 @@
  * them; these are read only for a game with none of its own. A game's
  * details and title are its row in the card's library database, and
  * gamelist.xml's go in only for a game with no row (es_import): a scrape
- * after that writes over them, an import never writes over a scrape.
+ * after that writes over them, an import never writes over a scrape. A row
+ * the import wrote keeps following the list while nothing else wrote over
+ * its title (db.h, db_es_titles_load): a <name> or details edited in the
+ * file later come in at the next start, as the file is what the player
+ * changed.
  *
  * The order for one game, where the folder has the file:
  *   cover  gamelist.xml's <thumbnail> (the box, on Batocera), <image>, then
@@ -142,8 +146,12 @@ bool game_media_listed(const char *folder, const char *file, const char *name, e
  * written for it (db_game_set, one transaction), and the game named in
  * `out` with the title and favorite it came with, for the shelf to show at
  * once. Games with a row are left: a scrape, a rename or an earlier import
- * wrote it. An entry with nothing to say beyond the file's name writes no
- * row. For the thread after a start's first frame. How many rows. */
+ * wrote it. One thing goes into such a row: a <name> that is the file's stem
+ * in other capitals, which imports before 2026-11-30 read as no name, into a
+ * row with no title that no Rename emptied (db_game_title_fill, which asks
+ * `keeps_name` of a row from before the library marked Renames; NULL is no
+ * game). An entry with nothing to say beyond the file's name writes no row.
+ * For the thread after a start's first frame. How many rows. */
 typedef struct {
 	char file[LIB_PATH];
 	char title[LIB_NAME];
@@ -156,7 +164,8 @@ typedef struct {
 } es_import_list;
 
 int  es_import(const char *roms, const char *folder, const game_list *list,
-               es_import_list *out);
+               es_import_list *out, bool (*keeps_name)(const game_entry *g, void *ctx),
+               void *ctx);
 void es_import_free(es_import_list *l);
 
 /* ---- for Rename (src/gamern.h) ------------------------------------------

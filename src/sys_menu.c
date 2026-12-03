@@ -54,7 +54,7 @@ int sys_menu_zyperos_rows(const sys_ui *u, pm_row *out)
 		if (u->no_wifi && !u->cable_xfer && r == PM_XFER) continue;
 		if (u->no_bt && r == PM_BT) continue;
 		if (u->no_developer && r == PM_DEVELOPER) continue;
-		if (!u->update && r == PM_UPDATE) continue;
+		if (!u->update && (r == PM_UPDATE || r == PM_CHANNEL)) continue;
 		if (u->no_lights && r == PM_LIGHTS) continue;
 		if (u->no_charge_limit && r == PM_CHARGE) continue;
 		if (u->no_usb_power && r == PM_USB) continue;
@@ -68,6 +68,8 @@ int sys_menu_zyperos_rows(const sys_ui *u, pm_row *out)
 		if (u->no_night && r == PM_NIGHT) continue;
 		/* Rumble where there is a motor ZyperOS runs */
 		if (u->no_rumble && r == PM_RUMBLE) continue;
+		/* Sticks where the driver can scale them */
+		if (u->no_sticks && r == PM_STICKS) continue;
 		out[n++] = (pm_row)r;
 	}
 	return n;
@@ -88,8 +90,8 @@ pm_tab sys_menu_tab_of(pm_row r)
 	case PM_USB_WAIT: case PM_WIFI: case PM_BT: case PM_XFER: case PM_USB:
 	case PM_DEVELOPER:
 		return PT_CONNECTIONS;
-	case PM_CLOCK: case PM_HOURS: case PM_LANGUAGE: case PM_HOTKEYS: case PM_POWER: case PM_SLEEP:
-	case PM_CHARGE: case PM_LIGHTS: case PM_STORAGE: case PM_UPDATE:
+	case PM_CLOCK: case PM_HOURS: case PM_LANGUAGE: case PM_HOTKEYS: case PM_STICKS: case PM_POWER: case PM_SLEEP:
+	case PM_CHARGE: case PM_LIGHTS: case PM_STORAGE: case PM_UPDATE: case PM_CHANNEL:
 		return PT_SYSTEM;
 	case PM_ABOUT: case PM_CONTROLS: case PM_TOUR:
 		return PT_ABOUT;
@@ -208,18 +210,21 @@ int sys_menu_snaps_rows(const snaps_ui *u, snaps_bufs *b, menu_row *out,
 	return n;
 }
 
-int sys_menu_lights_rows(side_lights on, menu_row *out, side_light_part *ids)
+int sys_menu_lights_rows(side_lights on, side_lights parts, menu_row *out, side_light_part *ids)
 {
 	/* The battery's three together: the cable, off it, and low */
 	static const side_light_part ORDER[LP_COUNT] = { LP_BAR, LP_LOW, LP_BATTERY, LP_LEVEL, LP_DONE, LP_CHEER };
-	int i;
+	int i, n = 0;
 
 	for (i = 0; i < LP_COUNT; i++) {
-		ids[i] = ORDER[i];
-		out[i] = (menu_row){ side_lights_part_name(ORDER[i]),
-		                     side_lights_has(on, ORDER[i]) ? T(S_MENU_ON_TITLE) : T(S_MENU_OFF_TITLE), true };
+		/* A part the lights cannot show has no row (the R36S's one light:
+		 * no Battery Level, no Volume and Brightness) */
+		if (!side_lights_has(parts, ORDER[i])) continue;
+		ids[n] = ORDER[i];
+		out[n++] = (menu_row){ side_lights_part_name(ORDER[i]),
+		                       side_lights_has(on, ORDER[i]) ? T(S_MENU_ON_TITLE) : T(S_MENU_OFF_TITLE), true };
 	}
-	return LP_COUNT;
+	return n;
 }
 
 int sys_menu_homesys_rows(const homesys_ui *u, menu_row *out, const char **ids)
@@ -331,6 +336,7 @@ static const unsigned char PM_SOUND[PM_ROWS] = {
 	[PM_HOURS]      = MENU_SND_RING,
 	[PM_DEVELOPER]  = MENU_SND_RING,
 	[PM_USB]        = MENU_SND_RING,
+	[PM_CHANNEL]    = MENU_SND_RING,
 	/* A pick is heard as reward, or deny with nothing to pick */
 	[PM_RANDOM]     = MENU_SND_OWN,
 };
@@ -705,6 +711,9 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* SELECT held and a button, for every game here (src/hotkeys.h): A
 	 * opens the list, its keys drawn as the buttons */
 	full[PM_HOTKEYS]      = (menu_row){ ctl_page_name(CTL_HOTKEYS), NULL, true };
+	/* The sticks' calibration, the Controls tab's row (src/stickcal_screen.h):
+	 * A opens it */
+	full[PM_STICKS]       = (menu_row){ T(S_STICKS_ROW), u->sticks ? u->sticks : T(S_CONTROLS_DEFAULT), true };
 	/* Press or Hold: what turns the handheld off (src/powerhold.h) */
 	full[PM_POWER]        = (menu_row){ T(S_SYSMENU_POWER_BUTTON),
 	                                   u->power_hold ? T(S_SYSMENU_POWER_HOLD)
@@ -771,6 +780,9 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* How the card is used (src/storage.h): its value the room left */
 	full[PM_STORAGE]      = (menu_row){ T(S_STORAGE_TITLE), u->storage, true };
 	full[PM_UPDATE]       = (menu_row){ T(S_SYSMENU_UPDATE), u->update, true };
+	/* Stable or Test, turned over by left, right and A; Test asks first */
+	full[PM_CHANNEL]      = (menu_row){ T(S_UPDATE_CHANNEL),
+	                                   u->update_test ? T(S_UPDATE_CHANNEL_TEST) : T(S_UPDATE_CHANNEL_STABLE), true };
 	full[PM_ABOUT]        = (menu_row){ T(S_SYSMENU_ABOUT), NULL, true  };
 	/* Any game by its name, typed (src/search.h) */
 	full[PM_SEARCH]       = (menu_row){ T(S_SYSMENU_SEARCH), NULL, true  };

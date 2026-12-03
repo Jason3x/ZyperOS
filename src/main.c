@@ -193,6 +193,7 @@
 #include "gamern.h"
 #include "stats_screen.h"
 #include "ingame_screen.h"
+#include "stickcal_screen.h"
 #include "sysmenu_screen.h"
 #include "launch_screen.h"
 #include "saver_screen.h"
@@ -1147,7 +1148,7 @@ void pak_put(const char *tag, const char *file, const char *value)
  * at startup, and the shelf is put in order by sort_all once both are done.
  *
  * MP4's shelf has orders of its own, by artist and by album, stored by their
- * own names under the same key - sort.MUSE. */
+ * own names under the same key - sort.MP4. */
 void sort_load(app *a)
 {
 	char key[CFG_STR + 16], name[CFG_STR];
@@ -1567,7 +1568,7 @@ unsigned g_mp4_gen;
 
 bool is_mp4(const system_cfg *s)
 {
-	return s && !strcmp(s->tag, "MUSE");
+	return s && !strcmp(s->tag, MP4_TAG);
 }
 
 /* What is known about each album's cover: one per album in g_mp4, rebuilt
@@ -3045,9 +3046,20 @@ static int charge_limit_load(void)
 {
 	int v = db_get_int(db_dev(), "chargelimit", 0), k;
 
+	/* A limit kept where none can hold is none: no "Kept at" and no time
+	 * to it on the charging screen, no plug in the corner */
+	if (!charge_limit_offered()) return 0;
 	for (k = 0; k < CHARGE_LIMITS_COUNT; k++)
 		if (CHARGE_LIMITS[k] == v) return v;
 	return 0;
+}
+
+/* Whether this handheld offers Charge Limit: its charger's driver can stop
+ * short (plat_charge_limit_supported) and nothing else charges the battery
+ * (the profile's no_charge_limit, the R36S's DC charger) */
+bool charge_limit_offered(void)
+{
+	return !plat_profile()->no_charge_limit && plat_charge_limit_supported();
 }
 
 /* The limit in force: 0 for none, Off or a full charge asked for */
@@ -3061,7 +3073,7 @@ void charge_limit_apply(void)
 {
 	int l = charge_limit_now();
 
-	if (plat_charge_limit_supported()) plat_charge_limit_set(l ? l : 100);
+	if (charge_limit_offered()) plat_charge_limit_set(l ? l : 100);
 }
 
 /* A full charge, this time: the limit off until the cable comes out */
@@ -4848,6 +4860,75 @@ static bool up_network(void)
 static su_view g_up;
 unsigned g_up_read_at;
 
+/* MENU > Update Channel (docs/updates.md, "Channels"): Stable as it ships,
+ * or Test, release candidates too. Kept in the device's settings as
+ * update_channel, which an update leaves where it is (.userdata), and said
+ * to the update program on every look and download the launcher starts
+ * (up_spawn). */
+bool g_up_test;
+/* The channel changed while the program was at work: a look on the new one
+ * once it is free (tick_update_daily) */
+static bool g_up_channel_due;
+
+/* The setting's copy in the update folder (update_channel: stable or test),
+ * for the update program and the image's switch at the next start
+ * (update/apply.sh), which cannot read the settings database: a download
+ * started on Test may end after the player went back to Stable, and what
+ * makes a test build installable asks this copy, so Stable never installs
+ * one. Written whole, synced and renamed, and only when it changes: every
+ * start asks, and a rewrite at every start is a rename on the card that a
+ * power cut soon after can leave half done (db_write_boot_env). */
+static void up_channel_copy(void)
+{
+	char p[512], tmp[520], was[16] = "";
+	const char *now = g_up_test ? "test" : "stable";
+	FILE *f;
+	bool ok;
+
+	up_path(p, sizeof p, "update_channel");
+	if ((f = fopen(p, "r"))) {
+		if (!fgets(was, sizeof was, f)) was[0] = 0;
+		fclose(f);
+		was[strcspn(was, "\r\n")] = 0;
+		if (!strcmp(was, now)) return;
+	}
+	up_path(tmp, sizeof tmp, "");
+	mkdir(tmp, 0755);
+	snprintf(tmp, sizeof tmp, "%s.tmp", p);
+	if (!(f = fopen(tmp, "w"))) return;
+	fprintf(f, "%s\n", now);
+	ok = fflush(f) == 0 && fsync(fileno(f)) == 0;
+	ok = fclose(f) == 0 && ok;
+	if (ok && !rename(tmp, p)) sync();   /* the rename too, before a power cut */
+	else remove(tmp);
+}
+
+static void up_channel_load(bool shot)
+{
+	char v[8];
+
+	db_get_str(db_dev(), "update_channel", v, sizeof v, "stable");
+	g_up_test = !strcmp(v, "test");
+	if (g_up_test) fprintf(stderr, "update: channel test\n");
+	if (!shot && up_have()) up_channel_copy();
+}
+
+/* A change looks again at once on the new channel: what the last look
+ * found was the other channel's (back on Stable, the program also drops a
+ * test build staged and not yet in) */
+void up_channel_save(bool test)
+{
+	if (test == g_up_test) return;
+	g_up_test = test;
+	db_set_str(db_dev(), "update_channel", test ? "test" : "stable");
+	if (up_have()) up_channel_copy();
+	fprintf(stderr, "update: channel %s, chosen in MENU\n", test ? "test" : "stable");
+	g_up_read_at = 0;
+	if (!up_have()) return;
+	if (up_running()) g_up_channel_due = true;
+	else up_spawn("check");
+}
+
 /* Everything the screen shows, read again at most four times a second: the
  * build asks every frame, and these files are on the card */
 const su_view *up_view(bool now)
@@ -4893,6 +4974,7 @@ const su_view *up_view(bool now)
 		if (f) fclose(f);
 	}
 	if (!plat_battery(&g_up.battery, &g_up.charging)) { g_up.battery = 100; g_up.charging = true; }
+	g_up.test = g_up_test;
 	/* The card's free room beside what the update needs, while it says
 	 * so: the page shows it as it changes */
 	if (g_up.st.state == SU_SPACE) {
@@ -4930,11 +5012,12 @@ void up_spawn(const char *cmd)
 {
 	char prog[512], dev[64];
 	const char *slash = strrchr(P_USERDATA, '/');
-	char *argv[] = { prog, (char *)cmd, "--card", (char *)P_CARD, "--device", dev, NULL };
+	char *argv[] = { prog, (char *)cmd, "--card", (char *)P_CARD, "--device", dev,
+	                 "--channel", g_up_test ? "test" : "stable", NULL };
 
 	snprintf(prog, sizeof prog, "%s/zyperos-update", P_ROOT);
 	snprintf(dev, sizeof dev, "%s", slash ? slash + 1 : P_USERDATA);
-	fprintf(stderr, "update: %s\n", cmd);
+	fprintf(stderr, "update: %s%s\n", cmd, g_up_test ? " (test channel)" : "");
 	plat_spawn_detached(argv, NULL, P_ROOT);
 	g_up_read_at = 0;
 }
@@ -5083,6 +5166,11 @@ void tick_update_daily(bool in_game)
 		up_news("update.told", T(S_UPDATE_NEWS_AVAILABLE), v->st.version, in_game);
 	if (!v->running && v->st.state == SU_READY)
 		up_news("update.ready_told", T(S_UPDATE_NEWS_READY), v->st.version, in_game);
+	if (g_up_channel_due && !v->running) {
+		g_up_channel_due = false;
+		up_spawn("check");
+		return;
+	}
 	switch (su_auto_step(&au, v, t, (long long)time(NULL))) {
 	case SU_AUTO_RESUME:
 		fprintf(stderr, "update: the download was cut short: going on\n");
@@ -6409,7 +6497,7 @@ const char *const TOUR_STEP_NAMES[TOUR_STEPS] = {
 	[TOUR_B] = "b", [TOUR_X] = "x", [TOUR_Y] = "y", [TOUR_MENU] = "menu",
 	[TOUR_QUIT] = "quit", [TOUR_LOCK] = "lock", [TOUR_UNLOCK] = "unlock",
 	[TOUR_SELECT] = "select", [TOUR_VOL] = "vol", [TOUR_BRIGHT] = "bright",
-	[TOUR_POWER] = "power", [TOUR_THEME] = "theme", [TOUR_HOME] = "home",
+	[TOUR_POWER] = "power", [TOUR_STICKS] = "sticks", [TOUR_THEME] = "theme", [TOUR_HOME] = "home",
 	[TOUR_SOUNDS] = "sounds", [TOUR_MUSIC] = "music", [TOUR_FINISH] = "finish" };
 
 /* The start's scan off the main thread (main says why): from the saved
@@ -6734,6 +6822,9 @@ static int port_menu_main(int argc, char **argv)
 	a.r = plat_renderer();
 	tour_hint_draw_set(keyhints_width, tour_hint);
 	plat_input_init();
+	/* The buttons this menu's alone where portkeys cannot empty the
+	 * stopped program's queues of its presses afterwards (platform.h) */
+	plat_input_alone();
 	plat_settings_init();
 	levels_init();   /* the boosts past the top kept from before (src/levels.c) */
 	if (!ui_init(a.r, P_FONT)) fprintf(stderr, "port menu: font init failed\n");
@@ -7285,7 +7376,8 @@ int main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "--pico8-said") && i + 1 < argc) g_p8_said_shot = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--portmaster")) {
 			/* The Install PortMaster page, as ZYPEROS_PM_STATUS's file
-			 * says, with any of running, nonet, nopython, installed; and
+			 * says, with any of running, nonet, nopython, installed, card
+			 * (PortMaster's file in Roms/Ports/PortMaster-offline); and
 			 * Reinstall PortMaster's with repair, or failed (the error
 			 * ZYPEROS_PM_WHY says, a missing module when it says none) */
 			g_pm_shot = 0;
@@ -7297,6 +7389,7 @@ int main(int argc, char *argv[])
 				if (strstr(w, "installed")) g_pm_shot |= PM_SHOT_INSTALLED;
 				if (strstr(w, "repair"))    g_pm_shot |= PM_SHOT_REPAIR;
 				if (strstr(w, "failed"))    g_pm_shot |= PM_SHOT_FAILED;
+				if (strstr(w, "card"))      g_pm_shot |= PM_SHOT_CARD;
 			}
 		}
 		else if (!strcmp(argv[i], "--storage-sort") && i + 1 < argc) {
@@ -7462,6 +7555,15 @@ int main(int argc, char *argv[])
 				shot_sgdb = atoi(argv[++i]);
 		}
 		else if (!strcmp(argv[i], "--hotkeys") && i + 1 < argc) shot_hotkeys = atoi(argv[++i]);
+		/* The sticks' calibration at a stage (SCS_*), and the card's
+		 * calibration kept or not (src/stickcal_screen.h) */
+		else if (!strcmp(argv[i], "--stickcal") && i + 1 < argc) shot_stickcal = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--sticks-kept") && i + 1 < argc) shot_sticks_kept = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--stickcal-push") && i + 3 < argc) {
+			shot_stickcal_push[0] = atoi(argv[++i]);
+			shot_stickcal_push[1] = atoi(argv[++i]);
+			shot_stickcal_push[2] = atoi(argv[++i]);
+		}
 		/* MENU's chords: the lock over the screen, the unlock held K of
 		 * the way (0 to 1); the screenshot's notice */
 		else if (!strcmp(argv[i], "--menu-lock") && i + 1 < argc) shot_menu_lock = (float)atof(argv[++i]);
@@ -8171,6 +8273,17 @@ int main(int argc, char *argv[])
 		 * reads them, and in a shot too, whose card may be an old one */
 		if (mp4keys_migrate(db_dev()))
 			fprintf(stderr, "mp4: settings moved under mp4., once\n");
+		/* ...and what is keyed by its shelf's tag, MUSE until 1.1.1
+		 * (sort.MUSE and the rest, a card's .last): before the shelf reads
+		 * them, in a shot too */
+		{
+			char last[512];
+			int moved = mp4keys_tag_migrate(db_dev()) + mp4keys_tag_migrate(db_lib());
+
+			snprintf(last, sizeof last, "%s/.last", P_ROOT);
+			if (mp4keys_last_migrate(last)) moved++;
+			if (moved) fprintf(stderr, "mp4: %d setting(s) moved from the tag MUSE to MP4, once\n", moved);
+		}
 		/* Rewritten at every boot, not only on change: it is derived, so a
 		 * card that lost it or never had one gets a correct one for free. */
 		db_write_boot_env();
@@ -8501,6 +8614,7 @@ int main(int argc, char *argv[])
 	clock24_load();
 	batt_icon_load();
 	if (!shot_path) usb_auto_load();
+	up_channel_load(shot_path != NULL);
 	if (shot_path && shot_st.h24 >= 0) g_clock24 = shot_st.h24;
 	if (shot_path && shot_st.icon >= 0) g_batt_mode = shot_st.icon;
 	a.sys_cursor = 0;
@@ -8992,6 +9106,9 @@ int main(int argc, char *argv[])
 		/* On the shelf: menu music may play, back from a game or for the
 		 * first time since the launcher started */
 		bgm_hold(BGM_HOLD_START | BGM_HOLD_GAME, false);
+		/* ...and a Bluetooth headset is the launcher's again, for it and
+		 * the interface sounds, once the game's has let it go (aout_apply) */
+		aout_on_shelf();
 		/* ...and Zyper says each new song while it is up here */
 		song_watch();
 		/* ...and "Getting hot", when the chip has passed the trip */

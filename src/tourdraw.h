@@ -29,6 +29,10 @@ typedef struct {
 	Uint8   alpha;
 } tour_zyper;
 
+/* How far a step's glyph (a 96-unit face, on the stage's foot) reaches up
+ * into the stage */
+#define TOUR_GLYPH_IN 48.0f
+
 typedef struct {
 	/* Zyper `h` tall about (cx, cy), the middle of his box where he
 	 * stands. */
@@ -42,6 +46,11 @@ typedef struct {
 	/* Where ZyperOS is (P_ROOT): the choices' home screen previews are its
 	 * res/tour/home-LAYOUT-THEME.png. NULL draws them as empty frames. */
 	const char *root;
+	/* The sticks step's stage: the measure's gauge (src/stickcal_screen.h),
+	 * the caller's, which runs it, in the stage's box (x, y, w, h on the
+	 * screen) at `op`, clear of the TOUR_GLYPH_IN at its foot the step's
+	 * glyph stands in. NULL draws the stage empty. */
+	void (*sticks)(void *ctx, SDL_Renderer *r, float x, float y, float w, float h, float op, uint32_t now);
 } tour_hooks;
 
 /* The whole screen for `t` at `now`: the welcome, a step, or the finish.

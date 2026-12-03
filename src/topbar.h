@@ -58,6 +58,12 @@ typedef struct {
 
 void topbar_draw(SDL_Renderer *r, topbar *t, topbar_drawn *out);
 
+/* The clock alone, where and as the bar draws it (at the left end, from
+ * x 64, in **action** **text**), faded to `k`: for a screen with no marks in
+ * its row, the charging screen's (11.25), whose clock is in the same corner
+ * as every other screen's. Its width, 0 for none. */
+int topbar_clock(SDL_Renderer *r, const char *clock, int theme, float k);
+
 /* How far either side of the screen's middle a line in the bar's row can
  * reach, clear of the clock and the marks by DS_GRID * 3 as they were drawn:
  * MP4's album title on its shelf and a video's title over its frame. The

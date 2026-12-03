@@ -9,14 +9,18 @@
  *
  * FN is the launcher's MENU, a round key with the word printed over it:
  * the Pixel 2's FUNCTION, seen when it is let go, and brightness is FN with
- * a volume key, as the R36S has no keys of its own for it. It has one light
- * and no side lights, so L2 and R2 are plain keys. Its left stick moves as
+ * a volume key, as the R36S has no keys of its own for it. It has one light,
+ * red or green, which MENU > Side Lights sets for the parts a colour can
+ * say (side_lights below); one light cannot flash the battery's four
+ * levels, so L2 and R2 are plain keys. Its left stick moves as
  * the d-pad does on the launcher's screens (src/device/pixel2.c, its
  * stickpad), its right stick does nothing there, and its clicks are L3 and
  * R3, which the launcher names and draws; in a game Diatom gives the core
  * both sticks and both clicks. */
 #include "profile.h"
 #include "r36s_input.h"
+#include "r36s_levels.h"     /* R36S_BOOST_VOL_CELLS */
+#include "../sidelights.h"   /* LP_BAR ... */
 
 /* Its core options (src/device/r36s_coreopts.c), linked in its build alone */
 extern const dev_default dev_coreopts_r36s[];
@@ -88,16 +92,44 @@ const device_profile device_profile_r36s = {
 	.gpu_frames = true,
 	.coreopts = dev_coreopts_r36s,
 	.speaker_mono = true,   /* one speaker, between the d-pad and A B X Y */
+	/* Four of the boost's 3 dB cells: 12 dB over its top is test.7's first
+	 * cell, as far as Tarik asked for (r36s_levels.h) */
+	.boost_vol_cells = R36S_BOOST_VOL_CELLS,
 	/* None: ROCKNIX's R36S joypad sets no rumble and its tree has no
 	 * pwm-vibrator */
 	.rumble = false,
+	/* rocknix-singleadc-joypad, the Pixel 2's driver, with its sticks'
+	 * gains in sysfs (src/stickcal.h) */
+	.stick_gains = true,
 	.player2 = false,       /* not built or tried on it */
+	/* The Game Boy's Link Cable: the in-game row (link_wifi, which also
+	 * lets a USB Wi-Fi adapter carry it, as the Pixel 2's) and one USB-C
+	 * cable with a Pixel 2 (link_cable). Its OTG port is a host from the
+	 * boot on (ROLE=host), so on the cable it always gives the power and
+	 * joins, and the Pixel 2 is the gadget that hosts at 10.42.0.1
+	 * (link.h). Tried with a Pixel 2 on the cable (T-82, 2026-12-02: two
+	 * games of 5 and 15 minutes); over an adapter's Wi-Fi not yet. Two
+	 * R36Ses have no cable link: neither port is ever the gadget. */
+	.link_wifi = true,
+	.link_cable = true,
 	/* Its OTG port is for the computer and accessories alike; its DC port
 	 * charges */
 	.usb_shared_port = true,
+	/* No Charge Limit: its DC port feeds a charger of its own, beside the
+	 * RK817's, and no line in its stock tree turns it off. With a charger
+	 * in, the RK817's charger says CHRG_OFF and its input reads 0 V while
+	 * the battery's current stops being negative (test.8, 2026-11-30), so the
+	 * RK817's limit holds nothing (docs/devices/r36s.md, "Charging") */
+	.no_charge_limit = true,
 	/* The PX30 VOP's gamma table, as the Pixel 2's (the same display
 	 * block), not yet tried on an R36S */
 	.screen_colors = true,
+	/* Its one light, red or green on one line (gpio2 PB5) and never dark,
+	 * shows what a colour can say: the charging (red, green when full), the
+	 * low battery's red flash, files moving and Done, the sparkle. Not
+	 * Battery Level's four steps or the volume's eight (docs/devices/
+	 * r36s.md, "The light") */
+	.side_lights = (1u << LP_BAR) | (1u << LP_LOW) | (1u << LP_DONE) | (1u << LP_CHEER),
 	/* No radio of its own; a USB adapter on the OTG port, as the Pixel 2
 	 * takes one, not yet tried on an R36S */
 	.wifi = DEV_WIFI_ADAPTER,

@@ -93,6 +93,15 @@ static const cq_def CQ[CQ_COUNT] = {
 	 * game starts again on it; play since its last save is lost */
 	[CQ_LINK_GAMBATTE] = { "link-gambatte", S_LINK_GAMBATTE_HEADING, S_LINK_GAMBATTE_ASK,
 	                       S_LINK_GAMBATTE_LOST, CANCEL, S_LINK_GAMBATTE_YES, CQ_LOSES },
+	/* Tarik's, 2026-11-30, from the Discord: the Test channel says what it
+	 * means before it is on; Stable comes back with no question, so nothing
+	 * is lost */
+	[CQ_UPDATE_TEST] = { "update-test", S_UPDATE_TEST_HEADING, S_UPDATE_TEST_ASK, NONE,
+	                     CANCEL, S_UPDATE_TEST_HEADING, 0 },
+	/* My pick in the stick calibration lab, 2026-12-01: X on the screen,
+	 * asked first; a calibration once gone takes a new one */
+	[CQ_STICKS_RESET] = { "sticks-reset", S_STICKS_RESET_HEADING, S_STICKS_RESET_ASK, S_STICKS_RESET_LOST,
+	                      CANCEL, S_STICKS_RESET, CQ_LOSES },
 };
 
 const cq_def *cq_of(cq_id q)

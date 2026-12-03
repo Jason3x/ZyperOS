@@ -173,7 +173,7 @@ The card folders use one static pose each. Their generic objects contain no bran
 `review/card-folders/` contains the 56- and 40-pixel browser exports and their hashes.
 The review checks subject recognition, perspective, transparent margins, and visible glow on both backgrounds.
 `all-light.png` and `all-dark.png` show all eight designs together at the three review sizes.
-The Music folder uses `MUSIC`. MP4's shelf and player keep `MUSE`. Any other folder keeps the small folder (`FOLDER_SMALL`).
+The Music folder uses `MUSIC`. MP4's shelf and player use `MP4`. Any other folder keeps the small folder (`FOLDER_SMALL`).
 The File Transfer page and the Storage page show each card folder's still under its key.
 
 ## Runtime

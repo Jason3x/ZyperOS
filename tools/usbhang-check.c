@@ -61,6 +61,19 @@ static unsigned ms_now(void)
 	return (unsigned)(ts.tv_sec * 1000u + (unsigned)(ts.tv_nsec / 1000000));
 }
 
+/* This thread's own CPU time in microseconds: the work a caller pays for,
+ * whatever else the machine runs. The wall clock counted the time a loop
+ * waited for a CPU, so beside 15 other checks the filter's loop measured
+ * 6270 ns a line to the plain stream's 1960 and failed, where alone the two
+ * were 980 and 895 (the merge train of 2026-12-01) */
+static unsigned long long cpu_us(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+	return (unsigned long long)ts.tv_sec * 1000000u + (unsigned long long)(ts.tv_nsec / 1000);
+}
+
 static void nap(unsigned ms)
 {
 	struct timespec t = { (time_t)(ms / 1000), (long)(ms % 1000) * 1000000L };
@@ -232,23 +245,26 @@ static void check_klog_rate(void)
 	{
 		int keep = dup(2), null = open("/dev/null", O_WRONLY);
 		FILE *plain;
-		unsigned t0, t_filter, t_plain, t_kept;
+		unsigned long long t0;
+		unsigned t_filter, t_plain, t_kept;
 		const int N = 200000;
 
 		dup2(null, 2);
 		plain = fdopen(dup(2), "w");
 		setvbuf(plain, NULL, _IOLBF, 4096);
-		t0 = ms_now();
+		/* The two loops in this thread's CPU time (cpu_us), in ms */
+		t0 = cpu_us();
 		for (int i = 0; i < N; i++) fprintf(stderr, "art: cover %d of a shelf, nothing kept\n", i);
-		t_filter = ms_now() - t0;
-		t0 = ms_now();
+		t_filter = (unsigned)((cpu_us() - t0) / 1000);
+		t0 = cpu_us();
 		for (int i = 0; i < N; i++) fprintf(plain, "art: cover %d of a shelf, nothing kept\n", i);
-		t_plain = ms_now() - t0;
+		t_plain = (unsigned)((cpu_us() - t0) / 1000);
 		fclose(plain);
-		/* A kept line costs its caller no sync: the thread does it */
+		/* A kept line costs its caller no sync: the thread does it. On the
+		 * wall clock, as a sync waits without using the CPU */
 		t0 = ms_now();
 		for (int i = 0; i < 20; i++) fprintf(stderr, "usb: kept %d\n", i);
-		t_kept = ms_now() - t0;
+		t_kept = ms_now() - (unsigned)t0;
 		dup2(keep, 2);
 		close(keep);
 		close(null);
@@ -460,10 +476,10 @@ static void fake_backlight(bool on, const char *why)
 
 static void check_wdog(void)
 {
-	wdog_cfg c = { 300, 900, 20, 50, NULL, NULL, 600 };
-	char sysrq[160];
+	wdog_cfg c = { 300, 900, 20, 50, NULL, NULL, 600, NULL };
+	char sysrq[160], beat[160], want[16];
 	wdog_seen s;
-	unsigned t0;
+	unsigned t0, b0, b1;
 
 	printf("  wdog: the screen out for a stuck loop, a restart for one that stays stuck\n");
 	/* The rule */
@@ -478,6 +494,9 @@ static void check_wdog(void)
 	snprintf(sysrq, sizeof sysrq, "%s/sysrq-trigger", g_dir);
 	put_file(sysrq, "");
 	c.sysrq = sysrq;
+	snprintf(beat, sizeof beat, "%s/heartbeat", g_dir);
+	c.beat = beat;
+	CHECK(!strcmp(WDOG_BEAT, "/run/zyperos-heartbeat"), "the heartbeat is not where plastron's hwdog reads it");
 	CHECK(wdog_start(&c, fake_backlight), "the watchdog did not start");
 	/* A loop that comes round */
 	for (t0 = ms_now(); ms_now() - t0 < 700;) {
@@ -486,19 +505,34 @@ static void check_wdog(void)
 	}
 	s = wdog_done();
 	CHECK(s.darks == 0 && g_lights_seen == 0, "a loop that feeds put out (%u)", s.darks);
+	/* The file is the count, ten digits and a line end, written whole each
+	 * time: the thread may have gone on since */
+	snprintf(want, sizeof want, "%s", slurp(beat));
+	b1 = (unsigned)strtoul(want, NULL, 10);
+	CHECK(s.beats >= 10 && strlen(want) == 11 && want[10] == '\n' && b1 >= s.beats &&
+	      b1 <= wdog_done().beats, "a loop that feeds: the heartbeat %u, its file \"%s\"", s.beats, want);
 	/* A long task held */
+	b0 = s.beats;
 	wdog_hold("Bluetooth");
 	nap(1100);
 	wdog_release();
 	s = wdog_done();
 	CHECK(s.darks == 0 && s.reboots == 0, "a held task put out or restarted");
+	CHECK(s.beats >= b0 + 20, "a held task: the heartbeat stopped (%u to %u)", b0, s.beats);
 	/* The test hook: SIGUSR2 stops the loop for 600 ms, past the dark time */
 	fprintf(stderr, "xfer: the last line before the stop\n");
 	raise(SIGUSR2);
 	t0 = ms_now();
 	wdog_feed();                        /* stops here */
 	CHECK(ms_now() - t0 >= 590, "the test hook did not stop the loop (%u ms)", ms_now() - t0);
-	for (t0 = ms_now(); ms_now() - t0 < 300 && wdog_done().lights == 0;) {
+	/* Until the screen is on again: the backlight's own call, not the
+	 * watchdog's count of it. The watchdog thread hands the light to its
+	 * hands thread (src/wdog.c, hand) and counts it at once; that thread
+	 * writes the line first and calls the backlight after, so under load
+	 * the count came before the call (a merge train's gate, 2026-12-01:
+	 * "the screen not on again (1, 0)"). The 5 s only end a watchdog that
+	 * never lights it */
+	for (t0 = ms_now(); ms_now() - t0 < 5000 && (wdog_done().lights == 0 || g_light != 1);) {
 		wdog_feed();
 		nap(10);
 	}
@@ -514,14 +548,34 @@ static void check_wdog(void)
 	CHECK(kmsg_has("the last kept one \"xfer: the last line before the stop\""),
 	      "the stuck loop's report has not the last kept line");
 	CHECK(log_has("watchdog: the loop came round again after"), "the loop's return not said");
-	/* A loop that never comes round: put out, synced, restarted */
-	nap(1300);
+	/* A loop that never comes round: put out, synced, restarted, and its
+	 * heartbeat still from the dark time on, for hwdog */
+	nap(400);
+	b1 = wdog_done().beats;
+	nap(900);
 	s = wdog_done();
+	CHECK(s.beats == b1, "a stuck loop's heartbeat went on (%u to %u)", b1, s.beats);
 	CHECK(s.darks == 2 && g_light == 0, "a loop that stays stuck not put out (%u)", s.darks);
 	CHECK(s.reboots == 1, "a loop stuck past the restart time not restarted");
 	CHECK(!strcmp(slurp(sysrq), "sb"), "the restart's sysrq: \"%s\", not \"sb\"", slurp(sysrq));
 	CHECK(kmsg_has("watchdog: the loop has not come round for 0 s: an emergency sync, and a restart") ||
 	      kmsg_has(": an emergency sync, and a restart"), "the restart not in the kernel's log");
+	CHECK(!kmsg_has("watchdog: no restart"), "a restart the kernel took said as none");
+	wdog_stop();
+
+	/* A kernel with no SysRq (no CONFIG_MAGIC_SYSRQ: no trigger file, the
+	 * Brick's and the Smart Pro's before 2026-11-30): no restart, and the
+	 * log says so, never a restart said and nothing done */
+	printf("  wdog: a kernel with no sysrq-trigger, its missing restart said\n");
+	snprintf(sysrq, sizeof sysrq, "%s/no-sysrq/sysrq-trigger", g_dir);
+	c.sysrq = sysrq;
+	CHECK(wdog_start(&c, fake_backlight), "the watchdog did not start again");
+	nap(1300);
+	s = wdog_done();
+	CHECK(s.reboots == 2, "a loop stuck past the restart time not restarted (%u)", s.reboots);
+	CHECK(kmsg_has("watchdog: no restart: sysrq s to ") && kmsg_has("watchdog: no restart: sysrq b to "),
+	      "a restart with no sysrq-trigger not said");
+	CHECK(kmsg_has("no-sysrq/sysrq-trigger: No such file or directory"), "the missing file not named");
 	wdog_stop();
 }
 

@@ -1662,6 +1662,8 @@ void gm_ctl_game(app *a, gm_ctx *c, ctlscr_game *g)
 	/* Rumble where the handheld has a motor and the game's core asked for
 	 * it (a shot's --gm-rumble stands in for the asking) */
 	g->rumble = plat_has_rumble() && e && (shot_path ? g_shot_rumble : plat_resident_rumble_asked());
+	/* The handheld's sticks, calibrated from here as from MENU > System */
+	g->sticks = plat_stick_tuning_here();
 	g->scope_all = &g_gm_mem.scope_all;
 	/* A shot sends nothing: there is no game; nor a program's menu */
 	g->running = !shot_path && !g_port_menu;
@@ -2691,12 +2693,20 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 		sysview *sv = &a->view[a->sys_cursor];
 		const system_cfg *q = &a->sys.systems[shelf_owner(a, a->sys_cursor, sv->cursor)];
 
-		/* Live OPTIONS from the resident, over the paused game */
-		coreopts_page(a, q->tag, q->core, c->bg);
+		/* Live OPTIONS from the resident, over the paused game; X on the
+		 * page is Quit, as on this menu's rows (gm_x_row) */
+		if (coreopts_page(a, q->tag, q->core, c->bg)) {
+			gm_quit();
+			return MENU_DONE;
+		}
 		break;
 	}
+	/* X on the page is Quit, as on this menu's rows (gm_x_row) */
 	case GM_PLAYER2:
-		player2_page(a, c->bg);
+		if (player2_page(a, c->bg)) {
+			gm_quit();
+			return MENU_DONE;
+		}
 		break;
 	/* Linked from the page: the game goes on at once, as the mock has it */
 	case GM_LINK: {
@@ -2716,9 +2726,16 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 			uisound_play(DS_SOUND_DENY);
 			return MENU_STAY;
 		}
-		if (link_page(a, c->bg)) {
+		/* X on the page is Quit, as on this menu's rows (gm_x_row) */
+		switch (link_page(a, c->bg)) {
+		case LINK_PAGE_LINKED:
 			c->resume = true;
 			return MENU_DONE;
+		case LINK_PAGE_QUIT:
+			gm_quit();
+			return MENU_DONE;
+		case LINK_PAGE_BACK:
+			break;
 		}
 		break;
 	}
@@ -3037,6 +3054,7 @@ void game_link_open(app *a)
 {
 	gm_ctx c = { 0 };
 	const char *pv = plat_resident_last_preview();
+	link_page_end end;
 
 	c.a = a;
 	if (pv && *pv) {
@@ -3048,8 +3066,14 @@ void game_link_open(app *a)
 		}
 	}
 	gm_preview_frame(c.bg);
-	link_page(a, c.bg);
+	end = link_page(a, c.bg);
 	gm_preview_frame(NULL);
+	/* X on the page is Quit here too, as on the in-game menu's rows */
+	if (end == LINK_PAGE_QUIT) {
+		gm_quit();
+		if (c.bg) SDL_DestroyTexture(c.bg);
+		return;
+	}
 	if (plat_run_power_pressed() || want_quit || !a->running) {
 		if (!plat_run_power_pressed()) plat_resident_line("STOP");
 		if (c.bg) SDL_DestroyTexture(c.bg);

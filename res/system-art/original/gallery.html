@@ -68,8 +68,8 @@
    const label=document.createElement('span');label.textContent=asset.name;button.append(image,label);button.addEventListener('click',()=>choose(asset.key));grid.append(button);
   }
   const rawKey=new URLSearchParams(location.search).get('key');
-  const requested=rawKey==='MP4'?'MUSE':rawKey;
-  await choose(assets.some(a=>a.key===requested)?requested:(assets.some(a=>a.key==='MUSE')?'MUSE':assets[0].key));requestAnimationFrame(tick);
+  const requested=rawKey;
+  await choose(assets.some(a=>a.key===requested)?requested:assets[0].key);requestAnimationFrame(tick);
  }).catch(()=>{document.getElementById('summary').textContent='The catalogue could not load.';});
 })();
 </script>

@@ -466,6 +466,8 @@ MOTION = [
     ("sharpen",     200,  "fade",  "a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it"),
     ("hold-load",   500,  "-",     "a game's start or resume still loading this long after it was asked for, before its loading picture comes (DESIGN.md 11.73): a start or a resume that is done by then never shows it"),
     ("load-in",     200,  "fade",  "...and the loading picture coming in over what the panel showed"),
+    ("rest-read",   600,  "-",     "both sticks let go and still this long before the stick calibration reads their middle (DESIGN.md 11.74), a ring filling round its circle"),
+    ("hold-steady", 1000, "-",     "...and a stick's outline steady this long, every way reached, before that stick is done by itself"),
     ("hold-low-battery", 6000, "-", "the low-battery start screen before the handheld powers off"),
     ("hold-heat",   4000, "-",     "\"Getting hot\", on the home and over a game"),
     ("hold-charge-lit", 10000, "-", "the charging screen lit after the last button, before it goes dark"),

@@ -226,6 +226,15 @@ static void stick_apply(inengine *e, const ie_sink *s, int i)
 	bool was[STICK_DIRS];
 
 	if (!d->present || !e->axis[i][0].known || !e->axis[i][1].known) return;
+	/* Read as they are: what the stick held is let go, nothing more */
+	if (e->raw) {
+		for (k = 0; k < STICK_DIRS; k++)
+			if (e->stick[i].held[k]) {
+				e->stick[i].held[k] = false;
+				source(e, s, (in_button)(d->first + k), IE_SRC_STICK_L + i, false);
+			}
+		return;
+	}
 	for (k = 0; k < 2; k++)
 		dead[k] = e->axis[i][k].flat > d->dead ? e->axis[i][k].flat : d->dead;
 	memcpy(was, e->stick[i].held, sizeof was);
@@ -298,4 +307,21 @@ void ie_forget(inengine *e)
 		for (k = 0; k < STICK_DIRS; k++) e->stick[i].held[k] = false;
 	}
 	e->moved = true;
+}
+
+void ie_sticks_raw(inengine *e, bool on)
+{
+	if (e->raw == on) return;
+	e->raw = on;
+	e->moved = true;
+}
+
+bool ie_stick_at(const inengine *e, int stick, int *x, int *y)
+{
+	if (!e->p || stick < 0 || stick >= DEV_STICKS || !e->p->input.stick[stick].present ||
+	    !e->axis[stick][0].known || !e->axis[stick][1].known)
+		return false;
+	*x = e->axis[stick][0].value;
+	*y = e->axis[stick][1].value;
+	return true;
 }

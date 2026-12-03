@@ -34,10 +34,10 @@ cp -R "$ROOT/site/download" "$OUT/download"
 for f in "$ROOT"/site/*; do
 	if [ -f "$f" ] && [ "${f##*/}" != devices.json ]; then cp "$f" "$OUT/"; fi
 done
-# The music section's Pixel 2; every handheld's model, poster and thumbnail
-# come with the list (mk/site_devices.py, below)
-cp "$ROOT/site/models/pixel2.glb" "$ROOT/site/models/pixel2-poster.png" \
-   "$ROOT/site/models/pixel2-music.png" "$OUT/models/"
+# The Pixel 2 for pixel2.js's own default and the download and tip pages;
+# every handheld's model, poster, thumbnail and music picture come with the
+# list (mk/site_devices.py, below)
+cp "$ROOT/site/models/pixel2.glb" "$ROOT/site/models/pixel2-poster.png" "$OUT/models/"
 cp "$ROOT/res/web/icon.svg" "$ROOT/res/web/zyper.svg" "$OUT/img/"
 # Every screenshot in the light theme; dark/ only for the light-and-dark section
 for f in lockup lockup-light systems gallery shelf shelf-n64 shelf-snes favorites info cheevos cheevo-notice menu scraper \
@@ -70,7 +70,7 @@ assert {a['key'] for a in assets} == keys
 for asset in assets:
     for name in (asset['atlas'], asset['still']):
         shutil.copyfile(source / name, out / 'art' / name)
-for name in ('MUSE-still.png', 'FAVORITES-still.png'):
+for name in ('MP4-still.png', 'FAVORITES-still.png'):
     shutil.copyfile(source / name, out / 'art' / name)
 (out / 'art/catalogue.json').write_text(json.dumps([{k: a[k] for k in fields} for a in assets], separators=(',', ':')) + '\n')
 # Returning visitors must receive the device code with the motion control,
@@ -84,7 +84,7 @@ for filename in ('landing.js', 'player-two.js'):
     script = out / filename
     script.write_text(script.read_text().replace("import('./pixel2.js')", "import('./pixel2.js?v=" + version('pixel2.js') + "')"))
 page = out / 'index.html'
-page.write_text(re.sub(r'(?:landing\.(?:css|js)|features\.(?:css|js)|music\.js|player-two\.(?:css|js)|models/pixel2-(?:poster|music)\.png|img/[\w/-]+\.png)(?=")',
+page.write_text(re.sub(r'(?:landing\.(?:css|js)|features\.(?:css|js)|music\.js|player-two\.(?:css|js)|models/pixel2-poster\.png|img/[\w/-]+\.png)(?=")',
                        lambda match: match[0] + '?v=' + version(match[0]), page.read_text()))
 tip = out / 'tip/index.html'
 tip_text = tip.read_text().replace('href="/blog.css"',
@@ -98,8 +98,9 @@ PY
 # Zyper's photo, in The name
 cp "$ROOT/res/readme/zyper-photo.jpg" "$OUT/img/"
 # The blog (mk/blog.py, python3's standard library): the posts in site/blog/
-# as pages under /blog/, its index and RSS feed, the sitemap, and a Blog
-# section at the end of llms.txt. The landing page's sitemap line is dated by
+# as pages under /blog/, its index and RSS feed, the sitemap, a Blog
+# section at the end of llms.txt, and llms-full.txt, llms.txt's own top with
+# every post's article as text after it. The landing page's sitemap line is dated by
 # its last commit (a shallow clone may only know the newest commit; today's
 # date if git knows none); each post by its own updated date.
 day=$(git -C "$ROOT" log -1 --format=%cs -- site/index.html 2>/dev/null || true)

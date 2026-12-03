@@ -80,6 +80,26 @@ dw = module('deskwalk', ROOT / 'tools/deskwalk.py')
 
 # ---- 1. launch.sh ---------------------------------------------------------
 
+def waiting_on(pid):
+    """The processes under `pid`, each `pid ppid age state command`, from ps:
+    which one a run that does not end waits on, and since when"""
+    out = subprocess.run(['ps', '-A', '-o', 'pid=,ppid=,etime=,stat=,command='],
+                         capture_output=True, text=True).stdout.splitlines()
+    rows = {}
+    for row in out:
+        f = row.split(None, 4)
+        if len(f) == 5 and f[0].isdigit() and f[1].isdigit():
+            rows[int(f[0])] = (int(f[1]), row.strip())
+    under, grew = {pid}, True
+    while grew:
+        grew = False
+        for p, (pp, _) in rows.items():
+            if pp in under and p not in under:
+                under.add(p)
+                grew = True
+    return [rows[p][1][:200] for p in sorted(under) if p in rows and p != pid]
+
+
 def launch_sh(tmp):
     d = tmp / 'sh'
     card, bin_ = d / 'card', d / 'bin'
@@ -111,7 +131,10 @@ def launch_sh(tmp):
             p.mkdir(parents=True, exist_ok=True)
         put(zy / 'launch.sh', edit(ROOT / 'sd/zyperos/launch.sh'), False)
         put(zy / 'device.sh', edit(ROOT / 'sd/pixel2/device.sh') + '\ndevice_radios() { :; }\n', False)
-        for c in ('poweroff', 'reboot'):
+        # sync too: this computer's own flushes its every disk, network
+        # shares included (14.7 s once, 2026-12-03); the cause of launch.sh
+        # passing its limit here once (#592's note)
+        for c in ('poweroff', 'reboot', 'sync'):
             put(bin_ / c, f'#!/bin/sh\necho {c} >> "{calls}"\n')
         put(bin_ / 'pidof', '#!/bin/sh\nexit 1\n')
         put(bin_ / 'dmesg', '#!/bin/sh\n:\n')
@@ -157,15 +180,31 @@ exit 0
         if stale:
             (d / 'tmp/zyperos_port_restart').write_text(stale + '\n')
         env = dict(os.environ, PATH=f'{bin_}:{os.environ["PATH"]}')
+        sh = subprocess.Popen(['sh', str(zy / 'launch.sh')], env=env, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            subprocess.run(['sh', str(zy / 'launch.sh')], env=env, stdin=subprocess.DEVNULL,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40)
+            sh.wait(timeout=40)
+            stuck = None
         except subprocess.TimeoutExpired:
             check(False, 'launch.sh ended (it ran 40 s)')
+            stuck = waiting_on(sh.pid)
+            sh.kill()
+            sh.wait()
         lines = calls.read_text().splitlines() if calls.exists() else []
         log = ''
         for f in (card / '.userdata/pixel2').glob('*.txt'):
             log += f.read_text(errors='replace')
+        if stuck is not None:
+            # What it was doing at the limit, for the cause: alone it runs
+            # in about 1.5 s, and once in a merge train's gate it passed 40 s
+            # with every step right (2026-12-01; the T-07 list)
+            print('    what launch.sh was running at 40 s (pid ppid age state command):')
+            for row in stuck or ['(nothing: launch.sh itself)']:
+                print(f'      {row}')
+            print('    what the stand-ins said:', ', '.join(lines[-8:]))
+            print('    the end of launch.sh\'s log:')
+            for row in log.splitlines()[-8:]:
+                print(f'      {row}')
         return lines, log, (d / 'tmp/zyperos_port_restart').exists()
 
     request = tab.join((f'{zy}/pico8/PICO-8.sh', f'{card}/Roms/PICO-8/celeste.p8', 'PICO8', 'stretch', 'mp4'))

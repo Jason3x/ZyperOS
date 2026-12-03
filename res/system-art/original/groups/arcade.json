@@ -270,7 +270,7 @@
       "width": 1254,
       "height": 1254,
       "duration": 800,
-      "key": "MUSE",
+      "key": "MP4",
       "name": "MP4",
       "description": "Video and audio playback",
       "motionBounds": [
@@ -296,12 +296,6 @@
       "animationReview": "Passed local 256-pixel canvas review and the shared animation.js renderer: expected pose count, exact loop return, declared bounds and no edge clipping. Shared browser review remains pending.",
       "limitations": [],
       "generatedOutput": "/Users/tarikbc/.codex/generated_images/01a1d33f-64cd-7261-ae8a-43cfc8490e04/exec-a9d65df3-1323-48c7-a850-43655d6c8fea.png",
-      "priorSource": {
-        "source": "source/MUSE.png",
-        "sha256": "b8c7cf06d2447cb1b16f8ceb50ec7a2627cd4274e7fdeb074df9238fe9c1aee7",
-        "prompt": "Use case: stylized-concept. Asset type: original ZyperOS Muse music-player shelf icon. Create an original pixel-art music symbol: a pair of dark charcoal over-ear headphones surrounding two connected turquoise eighth notes. Headphones form a simple upright arch with soft grey ear pads. Music notes face directly forward. This represents music-player software, not a particular physical player. Do not draw a cassette player, console or screen. No text, no surrounding effects. Use chunky square pixels, near-black outlines, lavender-grey shadows and warm cream highlights. Match the approved Game Boy style only. One centered fixed symbol, generous margins, transparent background, square canvas. No scenery, outside shadow, copied icon-pack pixels, or invented hardware.",
-        "generatedOutput": "/Users/tarikbc/.codex/generated_images/01a1d30c-f991-7ad2-82e5-73933a18d70a/exec-10efc4cf-b54c-40c2-9ada-f2f9c979922c.png"
-      },
       "poseCount": 2,
       "frameDurations": [
         400,

@@ -86,11 +86,11 @@ def main():
         demo, media = Path(tmp) / "demo", Path(tmp) / "media"
         R.demo_card(demo, None, {"artwork": {}})
         R.media_card(media)
-        reports = report(binary, demo, "PS1", R.FOCUS + ".chd", tmp) + report(binary, media, "MUSE", "", tmp)
+        reports = report(binary, demo, "PS1", R.FOCUS + ".chd", tmp) + report(binary, media, "MP4", "", tmp)
         capitals("en", reports, fails)
         for lang in LANGS:
             capitals(lang, report(binary, demo, "PS1", R.FOCUS + ".chd", tmp, lang)
-                     + report(binary, media, "MUSE", "", tmp, lang), fails)
+                     + report(binary, media, "MP4", "", tmp, lang), fails)
     for page, label, value, live, snd, n, cur, none, own, word, _choices in reports:
         snd, n, cur, none, own = int(snd), int(n), int(cur), int(none), int(own)
         where = "%s: %s" % (page, label)

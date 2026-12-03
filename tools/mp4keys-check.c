@@ -192,6 +192,58 @@ static void defaults(void)
 	ck(clean, "none under muse. or mp4.");
 }
 
+/* MP4's shelf tag, MUSE until 1.1.1 (src/mp4keys.h, mp4keys_tag_migrate):
+ * the settings keyed by it and a card's .last */
+static void tag(void)
+{
+	char last[sizeof dir + 16], buf[128];
+	db *d;
+	FILE *f;
+	size_t n;
+
+	printf("the shelf's tag, MUSE to MP4:\n");
+	d = restart(NULL);
+	db_set_str(d, "sort.MUSE", "artist");
+	db_set_str(d, "view.MUSE", "grid");
+	db_set_str(d, "favfirst.MUSE", "1");
+	db_set_str(d, "pak.MUSE.Song.mp3", "x");
+	db_set_str(d, "fav.MUSE\tAlbum/Song.mp3", "1");
+	db_set_str(d, "view.MP4", "list");          /* the new one there already */
+	db_set_str(d, "screens.MUSE", "old");
+	db_set_str(d, "sort.MUSEUM", "name");        /* another shelf's, like it */
+	db_set_str(d, "core.PS1.MUSE", "pcsx");      /* MUSE not the second part */
+	db_set_str(d, "museum.x", "1");
+	ck(mp4keys_tag_migrate(d) == 5, "five moved (sort, favfirst, pak, fav, screens)");
+	ck(is(d, "sort.MP4", "artist") && is(d, "favfirst.MP4", "1") && is(d, "pak.MP4.Song.mp3", "x") &&
+	   is(d, "fav.MP4\tAlbum/Song.mp3", "1") && is(d, "screens.MP4", "old"), "each with its value");
+	ck(is(d, "view.MP4", "list") && !db_has(d, "view.MUSE"), "an MP4 one there stays, the old one goes");
+	ck(is(d, "sort.MUSEUM", "name") && is(d, "core.PS1.MUSE", "pcsx") && is(d, "museum.x", "1"),
+	   "keys only like it left alone");
+	ck(!db_has(d, "sort.MUSE") && !db_has(d, "fav.MUSE\tAlbum/Song.mp3"), "none left under MUSE");
+	ck(mp4keys_tag_migrate(d) == 0, "a second start: nothing");
+	ck(mp4keys_tag_migrate(NULL) == 0, "no database: nothing, and no crash");
+	db_close(d);
+	wipe();
+
+	snprintf(last, sizeof last, "%s/.last", dir);
+	f = fopen(last, "w");
+	fputs("MUSE\nAlbum/Song.mp3\n\n", f);
+	fclose(f);
+	ck(mp4keys_last_migrate(last), "a .last on MUSE written again");
+	f = fopen(last, "r");
+	n = fread(buf, 1, sizeof buf - 1, f);
+	fclose(f);
+	buf[n] = '\0';
+	ck(!strcmp(buf, "MP4\nAlbum/Song.mp3\n\n"), "MP4, the rest as it was");
+	ck(!mp4keys_last_migrate(last), "a second start: not again");
+	f = fopen(last, "w");
+	fputs("MUSEUM\nx\n", f);
+	fclose(f);
+	ck(!mp4keys_last_migrate(last), "another shelf's .last left alone");
+	unlink(last);
+	ck(!mp4keys_last_migrate(last), "no .last: nothing");
+}
+
 int main(void)
 {
 	if (!mkdtemp(dir)) { perror("mkdtemp"); return 1; }
@@ -201,6 +253,7 @@ int main(void)
 	fresh();
 	many();
 	defaults();
+	tag();
 	rmdir(dir);
 	printf("mp4keys: %d of %d checks pass\n", checks - fails, checks);
 	return fails ? 1 : 0;

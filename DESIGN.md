@@ -325,6 +325,17 @@ marks. Measured on an M3 against Lexend (2026-11-07): 1 ms to open the eight
 sizes, 0.5 MB more memory, and a new line of Chinese about six times
 Lexend's time the first time it is drawn, then cached like any line.
 
+Four characters no face here has are drawn as shapes, wherever they come
+from: the arrows **←**, **↑**, **→** and **↓** (U+2190 to U+2193), in the
+text's color at a capital's height, as the PlayStation's faces are
+(`src/padglyph.h`, ui.c's shape marks). Lexend, the Noto cuts and Caveat
+have none, and a core's own words carry them: mGBA names its Game Boy Color
+palettes for the d-pad and the button held at the boot, **GBC Gray ←B**,
+which Core Settings (11.65) drew as an empty box. *(1.1.1;
+`make check-textarrows`, i18n shots `coreopts-page-arrows` and
+`coreopts-page-arrows-up`.)* The words stay the core's: no core's labels
+are rewritten.
+
 One place is handwritten: MP4's tape labels (11.64), the song and the line
 under the window, in **Caveat** SemiBold, `hand.ttf` beside `menu.ttf`
 (tools/handfont.py's static cut of Google Fonts' variable Caveat, SIL Open
@@ -744,6 +755,8 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **sharpen** | 200 | fade | a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it |
 | **hold-load** | 500 | - | a game's start or resume still loading this long after it was asked for, before its loading picture comes (DESIGN.md 11.73): a start or a resume that is done by then never shows it |
 | **load-in** | 200 | fade | ...and the loading picture coming in over what the panel showed |
+| **rest-read** | 600 | - | both sticks let go and still this long before the stick calibration reads their middle (DESIGN.md 11.74), a ring filling round its circle |
+| **hold-steady** | 1000 | - | ...and a stick's outline steady this long, every way reached, before that stick is done by itself |
 | **hold-low-battery** | 6000 | - | the low-battery start screen before the handheld powers off |
 | **hold-heat** | 4000 | - | "Getting hot", on the home and over a game |
 | **hold-charge-lit** | 10000 | - | the charging screen lit after the last button, before it goes dark |
@@ -818,11 +831,28 @@ the volume keys and the mute switch set them too.
 
 They play on the speaker, the headphone jack and a USB-C DAC, through the
 same shared output MP4 and Diatom use, in every screen the launcher draws,
-the in-game menu over a paused game included. With a Bluetooth headset as
-the output they are off: its A2DP stream is held by one player at a time,
-and its fifth of a second of delay would put every tick after the press it
-answers. *(This document's call.)* They follow Audio Channels: mono on one
-side plays them on that side only.
+the in-game menu over a paused game included. **On a Bluetooth headset they
+play too, and the menu music with them**, on the launcher's own screens. A
+headset's A2DP stream is one program's at a time (bluealsa 3.1), so it is
+handed between them (`aout_headset_holder`, src/audioout.h): MP4 while it
+is heard, a game from its launch until the shelf, its in-game menu
+included, and the launcher on its own screens, which opens it once and
+mixes the two into it (src/pcm_share.h). Whoever has it lets go before the
+next one opens it. Before a game or MP4, the launcher lets the press that
+starts it finish (60 ms; A's accept is 55), fades to silence over 10 ms,
+writes a buffer of that silence so the fade is heard whole, and closes, all
+before Diatom or MP4 is told. Back on the shelf, Diatom's answer that it
+closed the headset, and MP4's, come before the launcher opens it. So over a
+game, its menu included, and while MP4 plays, they are not heard on a
+headset, and on one every tick comes after the headset's own delay. The
+volume keys set them there as the rest, through the headset's own volume,
+and the Brick's mute switch cuts them there too, the launcher's mix ramping
+to silence and back over 10 ms. *(Tarik, 2026-11-30: "let's have sounds on
+bluetooth. delay is negligible", after a tester heard games but no menu
+music and no menu sounds on a headset, on a Smart Pro and a Brick. Until
+then they were off on a headset, this document's call, for its delay and
+its one player at a time.)* They follow Audio Channels: mono on one side
+plays them on that side only.
 
 There are three **voices** of the same seven sounds, each sound a WAV that
 `tools/gensounds.py` synthesizes from the tones below (`make sounds`): Wood,
@@ -1396,9 +1426,9 @@ always more.
 **A question with two answers** *(my picks in the confirm panels lab,
 2026-11-22, `~/Documents/ZyperOS/labs/confirm-panels-lab.html`: "Our UI has
 to be flawless and consistent")*. Every question the launcher asks with two
-answers is one panel, 40 of them in one table (`src/confirmq.h`): Delete
+answers is one panel, 42 of them in one table (`src/confirmq.h`): Delete
 Game, Wi-Fi's and Bluetooth's Forget, Storage's, Downloads', Reset, the USB
-offer. A
+offer, Update Channel's Switch to Test. A
 question with three answers or more stays as it is (11.18, 11.36).
 
 - **The heading is the action** ("Delete Game", "Forget Network", "Reset
@@ -1407,9 +1437,14 @@ question with three answers or more stays as it is (11.18, 11.36).
   states, cover and video go too. This cannot be undone."), however long:
   it is never moved to the heading. A heading too wide for the panel is
   broken onto two lines, never slid.
-- **The question wraps** to the panel's width (`menu_std_width`, at most
-  `menu_most_w`'s 864, the 4:3 room on the Smart Pro's wide canvas too),
-  balanced and centered in **menu** **text-dim**, lines 67 apart. When its
+- **The question wraps** to the answers' row: the panel's width
+  (`menu_std_width`, at most `menu_most_w`'s 864, the 4:3 room on the Smart
+  Pro's wide canvas too) and its pads, less confirm-inset (26) on each side,
+  so its lines stand as wide as the two slabs under them (my pick on
+  1.1.1-rc.8, 2026-12-01: wrapped to the content's width and balanced, Switch
+  to Test read as a narrow column over a full-width row). Filled, each line
+  as full as it goes and the last one shorter, not balanced, and centered in
+  **menu** **text-dim**, lines 67 apart. When its
   lines do not fit over the answers it is set in **meta** (lines 55 apart),
   never under it; only past that does it scroll itself in its room, as a
   card's body does, which no question in the launcher needs
@@ -1499,7 +1534,7 @@ where it was.)*
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
 | **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode |
-| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, Side Lights, Storage, System Update |
+| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, Side Lights, Storage, System Update, Update Channel (11.17) |
 | **About** | About ZyperOS, Controls, Show Tutorial |
 
 **Wi-Fi and Bluetooth forget after asking.** X on a saved network (Wi-Fi)
@@ -1635,6 +1670,21 @@ to the new rung nearest its light. The player's Screen Colors (11.42) go in
 the same table, on every rung. *(Discord, 1.0.6: "one or two dimmer
 steps"; Tarik, 2026-11-15, after a 20 kHz backlight went black under 17.)*
 
+On the R36S (src/device/r36s_levels.h) the twenty volume steps are the
+Pixel 2's 1.8 dB a press, but under a lower top: its speaker plays on the
+codec's headphone output through an amplifier of its own, louder for the
+same value than the Pixel 2's. Step 20 is attenuation 24 (-9 dB), the step
+15 of the Pixel 2's window where distortion began on Tarik's R36S, and step
+1 is 34 dB under it. Its volume boost has four cells, not six, so the top
+and every cell reach exactly the old window's first cell past 20 (+3 dB)
+and no further. On the jack the steps are the Pixel 2's EarPods window with
+its top at -6.75 dB, the stock firmware's own ceiling on that register,
+which no R36S step passes. Its brightness is the Pixel 2's rungs. *(Tarik,
+2026-11-30, on his R36S V21: "i started seeing distortions on level 15. so i
+would have regular volume go up to the 15 db level, and boost go up to what
+we have in 21"; "brightness looks good". moroboshi69 on his V21 put the
+safe top lower, at step 10.)*
+
 **The boost past the top** (src/boost.h, src/levels.c). Some films and
 games are quiet even at volume 20, and the top rung of brightness is already
 the backlight's own maximum. At the top, the up key held **hold-boost** (1 s)
@@ -1669,13 +1719,14 @@ beside the level (`volume_boost`, `brightness_boost`), so it is there at the
 next start. A plug going in or out closes the volume boost: the new output
 starts at the top without it.
 
-- **Volume:** six cells of 3 dB, up to +18 dB (2 dB and +12 dB until 2026-11-20: "make each step a little higher db boost"), a bit more than a step under
-  the top (1.8 dB on the Pixel 2's speaker, 2.3 on the Brick). The gain is software,
+- **Volume:** six cells of 3 dB, up to +18 dB (2 dB and +12 dB until 2026-11-20: "make each step a little higher db boost"; four cells, +12 dB, on the R36S, its profile's `boost_vol_cells`), a bit more than a step under
+  the top (1.8 dB on the Pixel 2's and the R36S's speaker, 2.3 on the Brick). The gain is software,
   in src/eqdsp.h after the equalizer's bands, moving over 20 ms, with a
   limiter that keeps every peak under -1 dB of full scale (down at once, back
   over 100 ms, both channels together): a quiet film gets louder, a loud one
   only flatter, and the speaker never gets more than a loud game gives it at
-  20. That is cells 1 to 3, to the sample. Cells 4 to 6 compress harder: a
+  20 (on the R36S, under the old window's step 15, where its distortion
+  began; `check-r36s-levels`). That is cells 1 to 3, to the sample. Cells 4 to 6 compress harder: a
   compressor (stereo-linked, a soft knee, a 5 ms attack and a 300 ms
   release) and a soft clip into the same ceiling come between the gain and
   the limiter, each harder a cell (src/eqdsp.h's EQ_COMP_TAB), so a loud game
@@ -2005,6 +2056,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 | Volume | the VOL rocker | a stand-in bar slides onto the stage and steps up | VOL+ or VOL-, which change the real volume and show the real bar |
 | Brightness | MENU+VOL: the MENU pill, a plus and the rocker (F1 and F2 on the Brick) | the stand-in bar's sun steps up | the chord, which changes the real brightness |
 | Power | POWER | the shelf fades to the ground and the power-off's own frames play small, "Saved. See you soon." | POWER, which in this step only does not turn the handheld off; the line under it says so, and after the press it says to hold POWER for 10 s only if the screen stops answering |
+| Calibrate the Sticks (11.74), only where the sticks can be calibrated | the stick measured as the handheld prints its click, L3 then R3, lit on the handheld | the calibration's own measure on the stage: "Let go of both sticks." while a ring fills, then "Spin the left stick all the way round." with the circle and the outline growing, then the right stick; "Saved. Every push now reaches the end." | the measure ends by itself, both sticks done and kept; every button press is a wrong one, and START skips it, leaving the sticks as they were |
 | Theme | none: the choices side by side | the home screen in Light and in Dark | A, on the one focused |
 | Home Screen | none | the home screen in Spotlight, in Gallery and in Grid | A |
 | Sounds | none | four tiles, Wood, Glass, Bubble and Off, heard as they are focused | A |
@@ -2637,10 +2689,12 @@ The media player, Muse until it played video (2026-11-05): "MP4" on
 its card, its Controls page, the tutorial and every line that names it, and
 in the code from 1.1.0: `mp4` in its names, the daemon `mp4d` on
 /tmp/mp4d.sock, its settings under `mp4.*`. A handheld's `muse.*` settings move
-there once, at its first start (src/mp4keys.h). A book's and a video's places
-(`book.*`, `video.*`) and the shelf's tag, `MUSE` (a card's `.last`, its sort
-and view settings, the system art), keep their names, so a card's saved places
-and modes still read.
+there once, at its first start (src/mp4keys.h). The shelf's tag is `MP4` too
+from 1.1.1 (it kept the old name, `MUSE`, until then): what is keyed by it -
+its sort, view and other settings in the handheld's database and the card's
+library, a card's `.last` - moves to `MP4` once, at the first start, and the
+system art is `MP4` (my call, 2026-12-01: one name, inside and out). A book's and a video's places (`book.*`, `video.*`) are
+keyed by the file, not the tag, and keep their names.
 
 - **Shelf.** One card, three kinds: MENU > Show steps All, Music,
   Audiobooks and Videos, only the kinds the card has, and is there with two
@@ -3017,7 +3071,12 @@ the transfer is doing, and the lab's whole screen had room for it.)*
 ### 11.17 System Update
 MENU > System Update, just above About ZyperOS, on a card that has the
 update program (docs/updates.md). Its value is the installed version, or the
-news: "0.2.0 available", "downloading", "restart to update". The screen is a
+news: "0.2.0 available", "downloading", "restart to update". The label and the
+news share the row (12, Copy), so MENU names it by the glossary's short form
+where the whole name leaves no room (*Actualización*, *Mise à jour*), and the
+news is short as a value is ("Reiniciar e instalar"); the page keeps the
+whole name *(2026-11-30: "0.1.1 disponible" cut the label in five languages;
+`menu-update-row` and its `-ready` and `-back` shots hold it)*. The screen is a
 full page on **ground** with the wash, as the tutorial's: "System Update" in
 **label** **text-soft** centered at y 66; Zyper at rest, 150 tall, centered
 on (158, 232); the versions in **title** **text** from x 270 on y 200,
@@ -3065,6 +3124,34 @@ Wi-Fi is back, and the page says so: "It goes on from where it stopped
 when Wi-Fi is back." Every state's words are
 in tools/sysupdate-check.c. *(My picks in the update lab, 2026-11-05:
 its own row, the full page, once a day on Wi-Fi.)*
+
+**Update Channel** *(Tarik's, 2026-11-30, asked for on the
+Discord: "like if I want the latest stable or this nightly version")*. A
+MENU row in System right under System Update, and only with it (a card with
+the update program): **Update Channel**, its value **Stable**, as it ships,
+or **Test**. It is a switch as USB Accessories is: Left, Right and A turn it
+over, with the ring's sound. Going to Test asks first, a question with two
+answers (11.3, `CQ_UPDATE_TEST`): the heading **Switch to Test**, "System
+Update will also offer test builds, the release candidates for testers. They
+may have bugs, and your logs help fix them. You can go back to Stable at any
+time.", **Cancel** on the left with the cursor on it and B's glyph, and
+**Switch to Test**, not in **warning** (nothing is lost: Stable comes back
+with one press). Only Switch to Test changes the setting; Cancel, B, MENU
+and POWER keep Stable. Back to Stable asks nothing. The setting is the
+device's `update_channel` (`stable` or `test`), which an update keeps, and a
+change looks again at once on the new channel. On Test, System Update offers
+the newer of the newest release candidate and the newest stable release
+(docs/updates.md, "Channels"); the page draws as on Stable, the candidate's
+version in **title** as any version, and while nothing else stands where
+the bar goes it says "Test channel: test builds are offered too." there.
+On Stable with a test build installed, nothing steps back: the page is up
+to date and says where the bar goes "1.1.1-rc.7 is a test build. Stable
+updates come again with the first stable release newer than it." About
+ZyperOS's first page has an **Update Channel** row, **Test**, while it is
+Test (as Developer Mode has its own), and none on Stable. A row on the
+page itself was not used: the page is a full page with no rows and no
+cursor, and its foot has A, B and Y already; the switch is MENU's, where
+every setting is.
 
 ### 11.18 Computer Connected
 The question the shelf asks when a computer is plugged into the Pixel 2,
@@ -3758,8 +3845,13 @@ lithium battery ages slower when it is not kept full.
 ring, as Side Lights is. Only where the charger can stop short: plastron's
 rk817 driver on the GKD Pixel 2 (`charge_control_end_threshold`), and its
 AXP2202 driver on the TrimUI Brick (kernel patch 0047, 1.1.1: the USB input
-held to 100 mA the same way, the same band), which at
-the limit lets the cable give only 80 mA, less than the handheld draws, so
+held to 100 mA the same way, the same band). Not on the R36S: its DC port
+feeds a charger of its own, beside the RK817's, that nothing in the system
+can stop (docs/devices/r36s.md, "Charging"), so its profile says
+`no_charge_limit` and the row is not there, and a limit kept on its card is
+read as Off. The default offers it, so every other handheld is as before.
+The drivers that have one at
+the limit let the cable give only 80 mA, less than the handheld draws, so
 the battery takes no charge and slowly gives the rest, and 2 points under it
 (`charge_control_start_threshold`) charges again: the battery holds between
 the limit minus 2 and the limit, 78 to 80% at 80%, it does not sit full all
@@ -3816,6 +3908,28 @@ low brightness (TrimUI's own limit). The same gauge and the same rules draw
 them; L2+R2 and MENU > Side Lights are the Brick's too (its profile's
 battery_chord). Which LED is where on the Brick is a first guess until a
 tester has seen them lit.
+
+The R36S has one light, a red and a green LED on one GPIO (gpio2 PB5), red
+while the line is high and green while it is low, so it is always one or the
+other, never dark: its own firmware drives it so ("Change LED to Red.sh",
+"Change LED to Green.sh", and its battery warning, which keeps it green and
+turns it red when the battery is low). The same gauge, the same setting and
+the same lines show on it each part a colour can say, green the rest
+(package/gauge/src/lights.h, lights_one), my ask "Implement led modes like
+we do on the pixel" (2026-11-30):
+
+- **Charging Bar**: red while it charges, green when full or while Charge
+  Limit holds it.
+- **Low Battery**: the four's red flash, the same times, over everything.
+- **Files and Covers**: files moving, red for the filling half of each run of
+  the wave and green for the emptying half, at the wave's pace; Done, red as
+  the climb reaches the top, twice.
+- **Achievements**: the sparkle's two pairs as red and green in turn.
+
+Battery Level and Volume and Brightness are not on its page: one light cannot
+say four levels or eight steps, and the one it could say, under 10%, is Low
+Battery's. Nor is L2+R2: there L2 and R2 are game keys. Its page has four
+rows, and "All on" counts those four (its profile's side_lights).
 
 - **Charging Bar**, on the cable: the lights held for each full quarter, then
   one more every 400 ms up to all four, and again, in games as on the shelf
@@ -3885,7 +3999,7 @@ battery level over all of it, four times in 2 s, in every setting.
 **Side Lights** in MENU, under Charge Limit, says how many parts are on ("All
 on", "3 on", "Off"); A opens its page ("A page of switches"): Charging Bar,
 Low Battery, Battery Level, Volume and Brightness, Files and Covers,
-Achievements, each On or Off, stepped by Left, Right or A and heard as a
+Achievements (on the R36S the four its light shows), each On or Off, stepped by Left, Right or A and heard as a
 ring. All on means every part, Battery Level too, so a card that kept the
 default (Battery Level off) reads "5 on" *(my ask, 2026-11-21: "on the led
 settings Battery level was off and it said all on")*. Every change is
@@ -4467,6 +4581,20 @@ Update's page (11.17) with its own words, and its own art.
   that makes no sense, a stop), with Try Again. A system with no Python
   (from before PortMaster could run) says to update it in MENU > System
   Update, and has only Back.
+- **From the card, with no Wi-Fi:** when one of PortMaster's own release
+  files is in `Roms/Ports/PortMaster-offline` (`Install.Full.PortMaster.sh`,
+  `Install.PortMaster.sh` or `PortMaster.zip`; ZyperOS Installer's
+  "PortMaster for use without Wi-Fi" puts the first there, File Transfer
+  can too), Install takes it instead of the download, network or not, and
+  needs none: where the bar goes, "It installs from the PortMaster file on
+  the card." and **Install** with no network. Its bar: "Reading the file"
+  by bytes (the file read once, its MD5 checked on the way), "Checking the
+  file" full, then "Unpacking" by bytes, PortMaster and the runtimes the
+  full file carries. A file cut short, damaged or not PortMaster's says so
+  in full ("Copy it again"), and nothing was installed. The file stays on
+  the card after the install, for a Reinstall with no network.
+  *(2026-12-03: players with no Wi-Fi on the handheld asked for it on the
+  Discord.)*
 
 - **Reinstall PortMaster** is the same page with its own heading, for a
   PortMaster that is on the card (`pm-install.py --reinstall`): a fresh copy
@@ -4502,9 +4630,9 @@ Update's page (11.17) with its own words, and its own art.
   over the shelf's each start, as PortMaster's update replaces only the
   folder's copy on a system it has no layout for.
 
-Host shots: `--portmaster [running,nonet,nopython,installed,repair,failed]`,
+Host shots: `--portmaster [running,nonet,nopython,installed,repair,failed,card]`,
 the page as the file ZYPEROS_PM_STATUS names says (`failed` with the log
-line ZYPEROS_PM_WHY gives).
+line ZYPEROS_PM_WHY gives, `card` with PortMaster's file on the card).
 
 ### 11.34 Cover and Video
 
@@ -5323,13 +5451,21 @@ library's rows, so the card still works in the other system.
 - **Names and details.** After a start's first frame, with the check of the
   saved library, each folder's `gamelist.xml` is written into the card's
   library for its games with no row there yet: `<name>` as the title (not
-  when it is only the file's name, which ZyperOS tidies better),
+  when it is only the file's name letter for letter, which ZyperOS tidies
+  better; in other capitals it is a name, an arcade set's "Airwolf" of
+  `airwolf.zip`),
   `<desc>`, `<releasedate>`'s year, `<genre>`, `<players>`, `<developer>`,
   `<publisher>` and `<rating>` out of 20; `<favorite>` makes it a favorite.
   The shelf takes the names at once, in place. A game with a row - a scrape,
   a rename, an earlier import - keeps it, and a scrape later writes over
-  what came from ES. Until the import has run, the details page reads the
-  game's entry itself.
+  what came from ES. One exception: imports before 2026-11-30 took a name
+  in other capitals than the file for no name and left the row without a
+  title, so such a `<name>` goes into a row with no title that no Rename
+  emptied. The library marks a row Rename moves (`games.renamed`, 1; 0 for
+  rows written since). A row from before the mark (NULL) could be either,
+  so it takes the name only where Rename never moves the file: an arcade
+  set, a BIOS set, a port. Until the import has run, the details page reads
+  the game's entry itself.
 
 Host shots: an ES card is a fixture of `Roms/nds` with `gamelist.xml`,
 `images/` and `videos/`; `--screen games` and `--info` draw from it.
@@ -5547,7 +5683,10 @@ game, a panel as the in-game menu's (11.3): **Player 2** in **label**
 **text-soft** over a rule in **edge**, a line that says what to do,
 a line for each player a friend can be ("Player 2" in **text-soft**, its
 state at the right in **text-dim**), a second rule and the key legend
-(11.4): A to turn it on or stop it, B to close the page. Continue goes back
+(11.4): A to turn it on or stop it, B to close the page. X is Quit, as
+from any row of the in-game menu the page opened from (11.28's **X is
+Quit**, as on Core Settings, 11.65): the page closes and the game ends as
+Quit ends it, which stops Player 2. Continue goes back
 to the game with Player 2 on. On the hotspot, once it is up, the page is
 laid out as 11.16 lays out its code, 944 wide: "Scan with your phone's
 camera; the game opens." in **meta** **text-dim** under the rule, the
@@ -7941,7 +8080,8 @@ with no folder) is neither felt nor heard.
   a handheld with a motor ZyperOS runs: the Pixel 2 and the Brick.
 - **The shutter**: the **shutter** sound (9), at its own level, under the
   volume and the mute switch as every sound is; none under UI Sounds Off. In
-  a game with a Bluetooth headset as its output none, as every UI sound (9);
+  a game with a Bluetooth headset as its output none: the headset is the
+  game's there, and no UI sound is heard on it over a game (9);
   your PICO-8 never plays on one, so over it the shutter is heard where
   PICO-8 is. Both follow Audio Channels as every UI sound does. It is a
   player of its own on the mix the game plays into (the system's `default`, a
@@ -8074,6 +8214,14 @@ and plastron's card builds run `mk/build-small-cores.sh --missing` first,
 which builds a small core systems.cfg names and the vendor folder lacks and
 only looks when none is missing; mk/payload.sh, which refuses a card without
 it, names that command.
+
+The SNES shelf has two cores the same way (Tarik's OK, after 1.1.1-rc.8):
+**snes9x2010**, the default it always was, or **snes9x**, libretro's
+current Snes9x (libretro/snes9x at 204ea1c, Snes9x 1.63), built in the same
+image by the same script, not patched. A resume point is one core's own
+here too: the header says "Snes9x 2010" or "Snes9x" (src/corestate.c). The
+current Snes9x has no frameskip option of its own, so fast forward draws
+every frame it runs on it (src/coreopts.c).
 
 ### 11.63 Zipped games
 *(NextUI's top ten; Tarik: "ok".)*
@@ -8274,13 +8422,22 @@ there is nothing to ask.
 **Where the list comes from.** Diatom's `OPTIONS` lines fill it live over
 the paused game. With none, the page says **No options.** Values the
 player picks are kept as `coreopt.<TAG>.<key>` in the library, sent to the
-resident with `SETOPT`, and dropped again when they match the option's
-default so a later device default can still apply.
+resident with `SETOPT`, and dropped again when they match the value the game
+gets with no row: ZyperOS's default for that tag and option where it gives
+one (the device's, else every device's, `src/coreopts.c`), else the core's
+own; so a later device default can still apply. A pick that is the core's
+default but not ZyperOS's is kept: mGBA's **Grayscale** on the Game Boy
+shelf, whose ZyperOS default is DMG Green. *(1.1.1: the page dropped it, as
+it did Autodetect and Gambatte's disabled and Auto, and ZyperOS's default
+came back at the next start; check-coreopts.)*
 
 **The page.** Heading **Core Settings**, one option a row (its description
 at the left, the current value at the right). Left and Right step the value;
 A opens the list when there are more than two, as every option row does
-(11.3). B closes. Each option's allowed values live as one heap string
+(11.3). B closes. X is Quit, as from any row of the in-game menu the page
+opened from (11.28's **X is Quit**): the page closes and the game ends as
+Quit ends it. *(1.1.1-rc.7, a tester on the Brick: X inside Core Settings
+did nothing.)* Each option's allowed values live as one heap string
 (`codef.blob`), not a fixed `vals[64][128]` table, so opening the page no
 longer stacks nearly a megabyte. Host shots: `--coreopts-page ROW`
 (tools/i18n-shots.py: `coreopts-page`, `coreopts-page-empty`).
@@ -8291,14 +8448,26 @@ A value shows as the label the core gives it, and the list shows the
 labels too; what is kept and sent is still the value. Diatom's `OPTION`
 line carries them as `labels=`, last on the line, pipe-joined in the
 values' order, and only when some value has a label that is not itself;
-a value with none, or past where a long line ran out, shows as itself.
+a value with none, or with one too long to keep, shows as itself.
+
+**A long list comes whole.** A line is at most 1022 characters, and a list
+longer than that carries on: the `OPTION` line says `more=N` and N lines
+`OPTMORE key=<key> values=… labels=…` follow it at once, each with whole
+values and their own labels. The page waits for the last option's too. A
+value is never cut: one Diatom could not take back in `SETOPT` (128 bytes
+or more, or with a pipe in it) is not offered at all. *(1.1.1: the values
+stopped at 512 bytes, so Gambatte's Internal Palette ended in "Sp" and
+picking it was `ERROR code=bad_option`; its TWB64 packs, 100 values each,
+ended a third of the way through. `make -C diatom check-options`,
+check-coreopts-page.)*
 Without them FBNeo's **Neo-Geo mode** read `DIPSWITCH`, `MVS_EUR` and
 `AES_JAP`; with them it reads **Use bios set in BIOS dipswitch**, **MVS
 Europe/Asia (English)**, **MVS USA (English - Censored)**, **MVS Japan
 (Japanese)**, **AES Europe/Asia (English)**, **AES Japan (Japanese)** and
 **UNIBIOS**. The words are the core's, in English: ZyperOS has no
 translation of every core's options, and a word of its own for one core
-would leave the rest as they are.
+would leave the rest as they are. An arrow in them (mGBA's **GBC Gray
+←B**) is drawn as a shape, as section 4 says.
 
 FBNeo (v1.0.0.03 da14132, `src/burner/libretro/retro_common.cpp`) offers
 `fbneo-neogeo-mode` only for a Neo Geo cartridge set whose BIOS dipswitch
@@ -8418,7 +8587,7 @@ and only what is said of each differs. *(Mine, 2026-11-19, on seeing MP4's
 first Grid and List beside its own covers: "Can we reutilize the same view
 components we do for systems in mp4? As those are more polished?")* Before,
 its covers were a shelf of their own, square cards turning in a coverflow
-with the album's title in the header. Kept as `view.MUSE`, the key every shelf's
+with the album's title in the header. Kept as `view.MP4`, the key every shelf's
 View is kept under by its tag. Right and Left step it; A steps it on, as a
 system's View row does.
 
@@ -8899,7 +9068,7 @@ and the other has not joined), Linked, or Lost (the other one went). With no
 adapter in, the row is quiet and says Needs Wi-Fi (12's one name for no
 network). The Pixel 2 and the Brick (`plat_link_wifi`, the hotspot it is
 built on); the USB cable below the Pixel 2 alone (`plat_link_cable`: the
-Brick's port has no USB host, so it is never read for a link).
+Brick's kernel has no USB host, so its port is never read for a link).
 
 **The page**, over the paused game:
 
@@ -8937,6 +9106,11 @@ Brick's port has no USB host, so it is never read for a link).
   A to stop, B to close.
 - A stop that brings the Wi-Fi back says "Bringing the Wi-Fi back" while it
   does, a second or two, as File Transfer's hotspot says its own.
+- X is Quit in every state of the page, as from any row of the in-game menu
+  it opened from (11.28's **X is Quit**, as on Core Settings, 11.65): the
+  page closes and the game ends as Quit ends it, which stops the link. So
+  does X on the page that opens by itself over a game started again on
+  Gambatte for it.
 
 The page's own lines say "handheld", never a model, since the other one
 can be either (1.1.1; "the other Pixel 2" until then). "Pixel 2" is never
@@ -9143,12 +9317,20 @@ the game's first frame replaces it.
 
 **Who draws it.** Diatom presents through its port and the launcher through
 GL, and the two never present at the same time: after RUN the display is
-Diatom's. So at the hold Diatom asks for the picture (`LOADING path= w= h=
-seq= stage=`), the launcher draws it off the panel at the panel's size and
-writes it (`diatom/src/loadpic.h`'s file: the picture, what the panel showed,
-the bar's line and color, a sprite's frames, a line for each stage), and
-Diatom shows it from a thread of its own while its frame loop is in the
-load, at 30 frames a second: the picture coming in, then its moving parts.
+Diatom's. So as the load starts Diatom asks for the picture (`LOADING path=
+w= h= seq= stage=`), and the launcher draws it off the panel at the panel's
+size and writes it while the hold runs (`diatom/src/loadpic.h`'s file: the
+picture, what the panel showed, the bar's line and color, a sprite's frames,
+a line for each stage). It takes the launcher 170 to 340 ms on a Pixel 2:
+asked at the hold, as in rc.7, the picture came 0.7 to 0.85 s after the
+start. A load that ends first stops the drawing at its RUNNING, or at the
+ERROR of one that failed (`plat_resident_load_over`, asked between the
+drawing's steps and before the file is written): nothing is written for it,
+and nothing shown. One that
+ends before Diatom's thread has woken is not asked for at all. Past the
+hold Diatom shows the file from a thread of its own while its frame loop is
+in the load, at 30 frames a second: the picture coming in, then its moving
+parts.
 The launcher has its last frame in a texture on the Pixel 2 and the host
 (`plat_shown`); on the Brick, which draws straight into its framebuffer,
 Diatom reads the panel back instead (`diatom_port_shown`). Each port draws
@@ -9190,15 +9372,18 @@ top at 470, in Salt & Pepper's **text** as everything over a paused game:
 "Resuming.", "Loading the save state." or "Starting again.".
 
 **Cost.** Measured on the host (an M-series Mac, Diatom's desktop port, its
-stub core): RUN to RUNNING for a load inside the hold, 20 runs each, the
-median 0.61 ms with the picture named and 0.74 ms without (no cost: the
-thread sleeps through the hold and is not waited for at the end); the
-picture drawn and written by the launcher 12 to 19 ms after it was asked
-for, so it comes 34 to 42 ms after the hold; Diatom's thread 0.10 to 0.16
-ms of CPU a frame at 640 x 480 and 0.24 to 0.26 ms at 1024 x 768. On a
-handheld these are to be measured. A start whose load ends as it asks is
-not drawn (the launcher sees RUNNING behind LOADING); one that ends while
-the launcher draws shows nothing (Diatom stops at its end).
+stub core). Diatom alone: RUN to RUNNING for a load inside the hold, 20 runs
+each, a median of 0.90 ms with the picture named (and a stand-in launcher
+writing it) and 0.83 ms without. The launcher and Diatom in desk mode, A to
+the game's first frame, 30 runs each against the build that asked at the
+hold: a 100 ms load 107.0 ms (min 103.1, max 140.3) against 108.4 ms (104.0,
+112.8), its picture drawn and written in 5 to 15 ms and not shown; a load of
+no time 4.0 ms (2.3, 14.7) against 5.0 ms (2.3, 7.6), the launcher stopping
+at its RUNNING with nothing drawn in 29 of 30. A slow load's picture is
+shown at the hold (504 and 505 ms in). Diatom's thread 0.10 to 0.16 ms of
+CPU a frame at 640 x 480 and 0.24 to 0.29 ms at 1024 x 768. On the Pixel 2
+(rc.7) the launcher took 170 to 340 ms to draw it and Diatom's thread about
+6 ms of CPU a frame.
 
 Host shots: `loadstate-start-unpack`, `loadstate-start-load` and
 `loadstate-start-restore` (`--loadstate start --loadstate-stage STAGE`, the
@@ -9206,7 +9391,113 @@ bar at `--loadstate-fill` or sweeping at `--shot-at`), and
 `loadstate-resume-continue`, `-load` and `-reset` (`--loadstate KIND`),
 each failing where a line is short of its contrast. Diatom's
 `check-loadpic` holds the file and its frames, and `check-loading` the
-request, the frames, a resume's, and that a fast start is no slower;
-`check-loadstate` the launcher and Diatom together in desk mode, as the
-Pixel 2 and the Brick: a 2 s start, a 1.5 s Reset, and a fast start that
-asks for nothing.
+request, the frames, a resume's, and that a fast start does no picture
+work past its request (counted from Diatom's log, not timed);
+`check-resident` that an ERROR after a LOADING stops the drawing as a
+RUNNING does; `check-loadstate` the launcher and Diatom together in desk
+mode, as the Pixel 2 and the Brick: a 2 s start, a 1.5 s Reset, and a fast
+start whose drawing stops at its RUNNING or never begins, nothing
+written or shown.
+
+### 11.74 Stick calibration
+
+*(My idea, 2026-12-01, after the R36S's sticks came short on one side: a
+calibration in the Controls page. My picks in the stick calibration lab the
+same day: a Sticks row in a game's Controls tab and in MENU > System; a
+tutorial step too; one stick at a time; a circle with the outline it
+records; it ends by itself after a steady second; X resets, asking first; a
+Try It after saving. In 1.1.1, since the R36S ships in it.)*
+
+**Why.** Each stick's two halves reach different lengths, and differently on
+each unit. My R36S-V21 on test.10 (#558's range line, of -1800..1800): X
+-1304..1800, Y -1662..1414, RX -1800..1230, RY -1634..1575. The joypad driver
+centres a stick at rest and scales both halves alike, so a game reads the
+short side as a part push: Mario walks left and runs right.
+
+**Where it is fixed.** In the driver, so every program that reads the pad gets
+it: Diatom, PortMaster's ports (SDL, gptokeyb), standalone emulators and
+PICO-8. plastron's kernel patch 8-px2-joypad-stick-tuning gives the joypad
+driver eight files, `abs_{x,y,rx,ry}_{neg,pos}_tuning`, one gain (percent,
+1 to 1000) for each way the input device reports, before the driver's invert.
+The launcher keeps each way's reach in the handheld's database
+(`stick.x.neg` ... `stick.ry.pos`) and writes the gains at each start, before
+any game or port reads the pad. Nothing kept, nothing written: the device
+tree's gains, as before. SDL scales an axis min..max as one line, so the
+input layer above the driver could not give two halves two scales.
+
+**Who has it.** A handheld whose joypad driver has the files
+(`plat_stick_tuning_here`): today the R36S. The Pixel 2's driver makes no
+files (no sticks), the Brick has no sticks, and the Smart Pro's sticks come
+from its pad program, not this driver. Elsewhere there is no Sticks row and no
+tutorial step. The host follows the profile worn (`stick_gains`), so shots and
+desk mode show what the handheld does.
+
+**The row.** **Sticks** in a game's Controls tab and in MENU > System, after
+Hotkeys, valued **Default** or **Calibrated**. A opens the calibration over
+the panel it came from, as wide as it.
+
+**The measure** (`src/stickcal.h`). The heading **Calibrate Sticks**, two
+lines, and under them the handheld at its Controls tab pose beside the
+gauge: a circle with the stick's dot and the outline it has reached.
+
+1. **Let go of both sticks. / Hold still a moment.** Both sticks must rest:
+   every read within 160 units of the others and within 600 of the middle
+   for **rest-read** (600 ms), a ring filling round the circle. A stick held
+   pushed is no rest.
+2. **Spin the left stick all the way round. / Two or three slow turns.** Each
+   of eight ways (45 degrees each) counts once the stick has been out that
+   way twice past half the range, the second time adding under 2% to the
+   first, and its furthest past 60% (the shortest side measured, 68%,
+   passes; a gentle spin does not). The outline is one furthest point in each
+   of 64 angles, from a fifth of the range out. A way that begins to count
+   plays **move**, soft.
+3. **Every way reached. / The right stick is next.** A ring fills for
+   **hold-steady** (1 s); a reach 2% further starts it again, a way that
+   stops counting stops it. Full, the left stick is done (**accept**), and
+   the right one goes the same way, ending on **Saving in a moment.**
+4. Both done: the reaches are kept, the gains written, **reward**, and Try It
+   opens in the measure's place.
+
+The reads are taken at gain 100 on every way (the driver's clamp at full
+scale hid the true end at the board's 200). The rules and the outline are on
+the scale a game had before, so the shape is what a game reads today. The
+gain kept for a way is the one that meets full scale (1800) at 98% of its
+reach: a push to the edge seldom comes back to the very furthest point, so 2%
+of travel stays spare, as muOS's joycal keeps.
+
+While the screen is up the sticks are read as they are (`plat_sticks_raw`):
+the R36S's left stick moves no cursor. B cancels and writes back the eight
+gains read before the measure, exactly. Any other button plays **deny**.
+
+**Reset.** With a calibration kept, X is **Reset** in the keys. It asks first
+(11.3's question, the cursor on Cancel): **Reset Sticks**, "Put back the
+sticks as they came? Your calibration goes.", Reset in the warning color.
+Reset deletes the kept reaches and writes the device tree's gains back, read
+from the joypad's own node (`of_node`, its `abs_*-tuning` values, 180 where
+one is missing, as the driver's default; an inverted axis takes the other
+side's gain, as the driver does).
+
+**Try It.** **Try It**, a stand-in game's strip with a dog that stands under
+12% of a push, walks under 90% and runs past it, and the stick's dot in a
+circle with the run line at 90%. Beside it: "Calibrated: run past 90%.", the
+stick's click glyph (L3 or R3) and the push in the **title** size ("Left
+100%"), and the gait (Still, Walk, Run, Run in **accent-ink**). The stick
+pushed further is the one shown. Y puts the gains of before on the driver
+(**Before**, "Before: run past 90%.") and Y again the calibration's; A or B
+leaves, and the calibration is what stays.
+
+**The tutorial.** The sticks step (11.10) after Power, before the choices:
+the same measure on the stage, the step's glyph the stick measured. Every
+button press is a wrong one, and Zyper says to use the sticks, or, while it
+waits for the rest, to let go of them. START skips, and a skip leaves the
+sticks as they were.
+
+**Performance.** Nothing runs in a game: the gains are written once at the
+launcher's start, and the driver applies them in the poll it already runs.
+
+**Checks.** `check-stickcal` (the gain from a reach, the eight files written
+only where a reach is kept, 100 for the measure, the device tree's gains with
+its inverts from a stand-in folder, the measure's rules from scripted spins),
+`check-tour` (the step only where the sticks can be calibrated), and the
+i18n shots: the row in both places, each stage of the measure, Try It in
+every push word, Reset's question, and the tutorial step.

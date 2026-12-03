@@ -12,15 +12,6 @@
 
 #include "udcpeer.h"
 
-/* The default: a device first, as every port was before host_default. Weak,
- * so a platform file that gives its own wins and the others need nothing. */
-__attribute__((weak)) const usb_port *plat_usb_port(void)
-{
-	static const usb_port def = { false, NULL, 0 };
-
-	return &def;
-}
-
 static const char *g_run = "/run/usbrole";
 static const char *g_bus = "/sys/bus/usb/devices";
 static const char *g_role = "/sys/class/usb_role";

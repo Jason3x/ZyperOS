@@ -6,35 +6,24 @@ set -eu
 
 BUILDROOT_VERSION=2026.02.3
 BUILDROOT=/work/buildroot-$BUILDROOT_VERSION
-# FLAVOR=zyperos (the default) is the base system with ZyperOS on top;
-# FLAVOR=base is the base system alone. Separate outputs, so switching
-# never leaves one's files in the other. FLAVOR=brick is the TrimUI Brick's
-# system, its own defconfig with its own toolchain. FLAVOR=qemu is ZyperOS on
-# QEMU's virt machine, standing in for the Pixel 2 (docs/qemu.md).
-# FLAVOR=r36s is ZyperOS on the R36S, a test card (ZyperOS's
-# docs/devices/r36s.md): the Pixel 2's system with the R36S's kernel,
-# device tree and launcher.
+# FLAVOR: which system to build, each a file in its board's folder,
+# buildroot/board/<board>/<flavor>.flavor (scripts/flavor.sh), which says
+# its defconfig, the config fragments merged over it (FRAGMENTS, in order,
+# each a file under buildroot/board/) and its output. FLAVOR=zyperos (the
+# default, board/px2) is the GKD Pixel 2's base system with ZyperOS on top;
+# FLAVOR=base the base system alone; brick, smartpro and r36s each that
+# handheld's; qemu ZyperOS on QEMU's virt machine (docs/qemu.md). Separate
+# outputs, so switching never leaves one's files in the other.
+. /src/scripts/flavor.sh
 FLAVOR=${FLAVOR:-zyperos}
-DEFCONFIG=px2_defconfig
-# FRAGMENTS: the config fragments merged over the defconfig, in order, each
-# a file under buildroot/board/. ZyperOS's on the Pixel 2's system
-# (zyperos/zyperos.config), and the system's part of ports
-# (zyperos/ports.config) for every system whose ZyperOS runs them: the
-# Pixel 2's and the Brick's. Not yet the Smart Pro's, the Brick's system on
-# another handheld, whose ZyperOS carries none of the ports' files so far
-# (its src/device/smartpro_build.c): they come to it together.
-PORTS=zyperos/ports.config
-case $FLAVOR in
-zyperos) OUTPUT=/work/output FRAGMENTS="zyperos/zyperos.config $PORTS" ;;
-base) OUTPUT=/work/output-base FRAGMENTS= ;;
-brick) OUTPUT=/work/output-brick DEFCONFIG=brick_defconfig FRAGMENTS=$PORTS ;;
-smartpro) OUTPUT=/work/output-smartpro DEFCONFIG=smartpro_defconfig FRAGMENTS= ;;
-qemu) OUTPUT=/work/output-qemu DEFCONFIG=qemu_defconfig
-	FRAGMENTS="zyperos/zyperos.config $PORTS qemu/zyperos-qemu.config" ;;
-r36s) OUTPUT=/work/output-r36s DEFCONFIG=r36s_defconfig
-	FRAGMENTS="zyperos/zyperos.config $PORTS r36s/r36s.config" ;;
-*) echo "unknown FLAVOR $FLAVOR" >&2; exit 1 ;;
-esac
+flavor=$(flavor_file "$FLAVOR")
+if [ -z "$flavor" ]; then
+	echo "unknown FLAVOR $FLAVOR" >&2
+	exit 1
+fi
+DEFCONFIG=$(flavor_get "$flavor" DEFCONFIG)
+FRAGMENTS=$(flavor_get "$flavor" FRAGMENTS)
+OUTPUT=$(flavor_get "$flavor" OUTPUT)
 # A release builds in an empty output folder of its own (scripts/release.sh)
 OUTPUT=${PLASTRON_OUTPUT:-$OUTPUT}
 

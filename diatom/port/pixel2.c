@@ -37,20 +37,32 @@
 #ifndef RK_STICKS
 #define RK_STICKS 0
 #endif
-/* Whether the headphone jack's switch is read, for the volume's window: not
- * on the R36S (RK_JACK 0), whose line read "plugged" whatever was in the
- * jack (ZyperOS's src/device/r36s.c says more). Its volume then keeps the
+/* Whether the headphone jack's switch is read (SW_HEADPHONE_INSERT on the
+ * codec's input), for the volume's window: the Pixel 2's and the R36S's are,
+ * as the launcher reads them (ZyperOS's src/device/pixel2.c, RK_JACK). 0 is
+ * for a handheld whose line cannot be trusted, which then keeps the
  * speaker's window, as the launcher's does. */
 #ifndef RK_JACK
 #define RK_JACK 1
 #endif
 /* Whether the DDR has a ceiling to set: its rate through the kernel's DMC
- * driver, /sys/class/devfreq/dmc. Not on the R36S (RK_DMC 0), whose device
- * tree leaves the DMC off and its DDR at the loader's rate: with the ceiling
- * in its steps, every level's write failed there, and its log said "could
- * not set every clock ceiling" at each one (Tarik's R36S, 2026-11-28). */
+ * driver, /sys/class/devfreq/dmc. Not on the R36S (RK_DMC 0), whose DMC has
+ * one step (528 MHz, its own firmware's), so there is nothing to lower it
+ * to. Before its tree turned the DMC on, every level's write failed there,
+ * and its log said "could not set every clock ceiling" at each one (Tarik's
+ * R36S, 2026-11-28). */
 #ifndef RK_DMC
 #define RK_DMC 1
+#endif
+/* Whether the handheld brings its own volume windows (RK_LEVELS 1:
+ * SPK_ATT_TOP, SPK_ATT_BOTTOM, HP_ATT_TOP, HP_ATT_BOTTOM) and boost cells
+ * (RK_BOOST_VOL_CELLS), the launcher's for it (the R36S's in port/r36s.c,
+ * ZyperOS's src/device/r36s_levels.h). The Pixel 2's below. */
+#ifndef RK_LEVELS
+#define RK_LEVELS 0
+#endif
+#ifndef RK_BOOST_VOL_CELLS
+#define RK_BOOST_VOL_CELLS 0   /* every handheld's own */
 #endif
 
 #include <SDL.h>
@@ -247,10 +259,12 @@ struct dm_ctl_elem_value {
  * gives: a level that crosses the socket has to mean the same thing on both.
  * Change one, change the other. */
 #define GAIN_RAW_MAX    255
+#if !RK_LEVELS
 #define SPK_ATT_TOP     0
 #define SPK_ATT_BOTTOM  97   /* 87 until 1.0.6: two old steps under the old floor */
 #define HP_ATT_TOP      11
 #define HP_ATT_BOTTOM   188
+#endif
 
 /* A USB-C DAC's volume: "USB Playback Volume" on the codec's card, a software
  * volume that plastron's ALSA config puts in front of the DAC (its pcm.usb),
@@ -1250,8 +1264,45 @@ size_t diatom_port_audio_queued(void)
  * and its flat, the dead zone the device tree gives. Read from the pad's
  * own events in the poll. */
 static const int stick_codes[4] = { ABS_X, ABS_Y, ABS_RX, ABS_RY };
-static struct { int value, min, max, flat; } g_stick[4];
+static struct { int value, min, max, flat, lo, hi; } g_stick[4];
 static int g_sticks = -1;        /* -1 not looked yet, 0 none, 1 both */
+
+/* How far each axis has gone each way, as the kernel reported it, logged
+ * when it has grown and at most every STICK_LOG_US, as ZyperOS's Smart Pro
+ * reader logs its sticks' (tools/sppad.c). stick_axis takes the kernel's
+ * min and max as each half's end; a half whose furthest stays short of it
+ * never gives the core its end. */
+#define STICK_LOG_US 5000000ull
+static int      g_stick_logged[4][2];
+static uint64_t g_stick_log_at;
+
+static void sticks_log_reach(void)
+{
+	uint64_t now = diatom_port_now_us();
+	int i;
+
+	if (g_sticks <= 0 || now - g_stick_log_at < STICK_LOG_US) return;
+	for (i = 0; i < 4; i++)
+		if (g_stick[i].lo != g_stick_logged[i][0] || g_stick[i].hi != g_stick_logged[i][1]) break;
+	if (i == 4) return;
+	for (i = 0; i < 4; i++) {
+		g_stick_logged[i][0] = g_stick[i].lo;
+		g_stick_logged[i][1] = g_stick[i].hi;
+	}
+	g_stick_log_at = now;
+	port_logf(DIATOM_LOG_INFO, RK_PORT ": sticks, furthest each way: X %d..%d, Y %d..%d, "
+	          "RX %d..%d, RY %d..%d (of %d..%d)",
+	          g_stick[0].lo, g_stick[0].hi, g_stick[1].lo, g_stick[1].hi,
+	          g_stick[2].lo, g_stick[2].hi, g_stick[3].lo, g_stick[3].hi,
+	          g_stick[0].min, g_stick[0].max);
+}
+
+static void stick_seen(int i, int value)
+{
+	g_stick[i].value = value;
+	if (value < g_stick[i].lo) g_stick[i].lo = value;
+	if (value > g_stick[i].hi) g_stick[i].hi = value;
+}
 
 static void sticks_read(void)
 {
@@ -1271,6 +1322,7 @@ static void sticks_read(void)
 		g_stick[i].min = ai.minimum;
 		g_stick[i].max = ai.maximum;
 		g_stick[i].flat = ai.flat;
+		g_stick[i].lo = g_stick[i].hi = ai.value;
 	}
 	g_sticks = 1;
 	port_logf(DIATOM_LOG_INFO, RK_PORT ": sticks, X %d..%d flat %d, RX %d..%d flat %d",
@@ -1313,7 +1365,7 @@ static void pad_resync(void)
 
 	if (g_pad_fd < 0) return;
 	for (i = 0; g_sticks > 0 && i < 4; i++)
-		if (ioctl(g_pad_fd, EVIOCGABS(stick_codes[i]), &ai) == 0) g_stick[i].value = ai.value;
+		if (ioctl(g_pad_fd, EVIOCGABS(stick_codes[i]), &ai) == 0) stick_seen((int)i, ai.value);
 	memset(keys, 0, sizeof keys);
 	if (ioctl(g_pad_fd, EVIOCGKEY(sizeof keys), keys) < 0) return;
 	g_buttons = 0;
@@ -1368,7 +1420,7 @@ void diatom_port_input_poll(void)
 			}
 			if (ev[i].type == EV_ABS) {
 				for (k = 0; g_sticks > 0 && k < 4; k++)
-					if (ev[i].code == stick_codes[k]) g_stick[k].value = ev[i].value;
+					if (ev[i].code == stick_codes[k]) stick_seen((int)k, ev[i].value);
 				continue;
 			}
 			if (ev[i].type != EV_KEY || ev[i].value == 2) continue;
@@ -1388,6 +1440,7 @@ void diatom_port_input_poll(void)
 	}
 	/* And a key a resync found down whose press was in the events dropped */
 	g_pressed |= g_buttons & ~before;
+	sticks_log_reach();
 
 	/* The volume keys are level keys, never reported as buttons and never
 	 * sent to a core. With MENU held they are brightness instead, the
@@ -1563,6 +1616,8 @@ bool diatom_port_level_plugged(void)
 {
 	return __atomic_exchange_n(&g_jack_moved, false, __ATOMIC_RELAXED);
 }
+
+int diatom_port_level_boost_cells(void) { return RK_BOOST_VOL_CELLS; }
 
 /* On-Screen Stats' host side (port/hud_host.h), on the Pixel 2's sensors */
 #define HUD_ZONE_A       "soc-thermal"
