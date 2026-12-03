@@ -77,14 +77,29 @@ carries:
 dram: 792 MHz, dram_tpr11 0x211b151e, dram_tpr12 0x14141312
 ```
 
-## Not known yet
+## What two units showed
 
-Nothing here has run on a Smart Pro. What is proven from the sources: the
-registers SPL changes are the ones mainline already writes with these fields,
-in the same order, and the build. What only a unit can show: that the delays
-read back in U-Boot, how wide the windows are, how long the scan takes, and
-whether a lane's window is where boot0 puts it. A boot0 serial log with its
-`[AUTO DEBUG]` lines from the same unit answers the last one.
+The dram.1 and dram.2 test cards (2026-11-30 to 2026-12-01), each start from
+fully off, with a memory test after it (memtester, 7 to 8 passes of 128 MiB):
+
+| Unit | Starts | `dram_tpr11` | `dram_tpr12` | Memory test |
+|---|---|---|---|---|
+| Ben-Igel's | 4 | `0x1b141117`, then `0x1b141118` three times | `0x13141313` | all passed |
+| moroboshi69's | 4 | `0x1a141118` | `0x15141312` | all passed |
+
+So the delays read back in U-Boot, the clock stays 792 MHz, and each unit's
+values stay within a step from start to start. The two units differ from each
+other, and both are several steps from the fixed values one unit's boot0 left
+(`0x211b151e`, `0x14141312`, lane 0 in the lowest byte): lane 0's write delay
+`0x17` or `0x18` against `0x1e`, lane 3's `0x1a` or `0x1b` against `0x21`.
+
+Still not known: how wide each window is and how long the scan takes. SPL
+prints both on the serial log only (the `DX scan` lines and `scanned (... ms)`),
+and no tester had a serial cable. From the code, about 200 full setups of the
+controller (3 sweeps of 64 steps), each about 1.2 ms of fixed waits plus its
+calibration and a 2 KiB test with the data cache off: an estimate of 0.5 to 1 s
+more before the kernel, not a measurement. A filmed start of a card without
+the scan and one with it, on the same unit, measures it.
 
 ## Testing a build
 
