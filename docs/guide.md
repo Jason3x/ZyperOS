@@ -7,7 +7,7 @@ the reasons behind them.
 
 **On this page**
 
-- [Installing](#installing), [the first start](#the-first-start) and [the TrimUI Brick](#the-trimui-brick)
+- [Installing](#installing), [the first start](#the-first-start), [the TrimUI Brick](#the-trimui-brick) and [the TrimUI Smart Pro](#the-trimui-smart-pro)
 - [Supported systems](#supported-systems), [BIOS files](#bios-files) and a note for [each system](#nintendo-ds)
 - [Controls and menus](#controls-and-menus), [Scraper](#where-covers-names-and-videos-come-from), [Achievements](#achievements), [Screensaver](#screensaver), [Date & Time](#date--time), [Shaders](#shaders) and [in a game](#in-a-game)
 - [Languages](#languages), [Light and dark](#light-and-dark), [Screen Colors and Night Mode](#screen-colors-and-night-mode), [Battery and power](#battery-and-power) and [Rumble](#rumble)
@@ -160,6 +160,25 @@ From 1.0.6, ZyperOS runs on a second handheld, the TrimUI Brick (TG3040), drawn 
 
 I don't have a Brick myself: players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it for me. If you have one, your logs help a lot (**Download logs** on File Transfer's page, or the card's `.userdata/brick/logs`).
 
+## The TrimUI Smart Pro
+
+<p align="center">
+  <img src="../res/readme/smartpro/systems.png" width="512" alt="The ZyperOS home on the TrimUI Smart Pro's 1280x720 screen, in 16:9">
+  <img src="../res/readme/smartpro/controls-tab.png" width="512" alt="The in-game Controls tab on the TrimUI Smart Pro, beside a drawing of the Smart Pro that lights the keys you set">
+</p>
+
+From 1.1.1, ZyperOS runs on the TrimUI Smart Pro (TG5040), TrimUI's wide handheld with two sticks: the Brick's system, drawn for the Smart Pro's own 1280x720 screen in 16:9 and its keys. It runs from its own microSD card, as on the Brick: take the card out, and the Smart Pro starts its own system again.
+
+- **Install it with ZyperOS Installer.** Pick **TrimUI Smart Pro**. Its graphics and Wi-Fi are the Brick's chips and need the Brick's closed files, which the installer downloads, checks and puts only on your card ([the TrimUI Brick](#the-trimui-brick)). An image writer gives the card none of them, so use the installer.
+- **Its screen and sticks.** The launcher fills the 1280x720 screen in 16:9, and both sticks reach the games that read them. **Left Stick as D-pad** (**MENU > System**, under Hotkeys, `On` to start with) also moves the d-pad with the left stick in games of systems whose controllers had no stick, such as the NES, the Game Boy, the Genesis and the arcade, and in your PICO-8. The Nintendo 64, PlayStation, PSP, Dreamcast and Saturn keep the stick as a stick. `Off` leaves the left stick to the games that read it.
+- **As on the Brick:** Wi-Fi built in; the Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP and Saturn, drawn by its graphics chip, with some stutter in heavy Nintendo 64 games; the old-screen [shaders](#shaders); [Screen Colors and Night Mode](#screen-colors-and-night-mode); Bluetooth headphones for game sound; and wired headphones in its jack.
+- **Ports:** [PortMaster's ports](#portmaster), OpenBOR, your own [PICO-8](#pico-8) and Splore. Over a port, VOL+ and VOL- change the sound, **MENU+VOL** the brightness, and POWER works as on the Brick; **MENU** opens the [in-game menu over it](#portmaster), over your PICO-8 too, with its Shader and Border. The volume bar and a screenshot do not show over a port, as on the Brick. Ports that need Weston (PortMaster's Westonpack) may not start. With no Wi-Fi, ZyperOS Installer can put PortMaster on the card ([PortMaster without Wi-Fi](#portmaster-without-wi-fi)).
+- **Also:** [rumble](#rumble); the battery and the [side lights](#controls-and-menus) on its LEDs, with **L2+R2** for the battery level; [NES Player 2](#player-2) over Wi-Fi or the USB cable; the [Link Cable](#link-cable) over Wi-Fi with another Smart Pro, a Brick or a Pixel 2; and **MENU + START** held to go home. A computer lists it as TrimUI Smart Pro.
+- **There, but not tried on a Smart Pro yet:** its own network for File Transfer and Player 2 when there is no Wi-Fi around, the [Charge Limit](#battery-care), the charging screen when a charger goes in while it is off, and the question a computer's cable asks. A phone's USB tethering and the Link Cable over one cable need a USB host, which its port is not, as on the Brick.
+- **The rest is the Brick's,** with three differences: its folder on the card is `.userdata/smartpro` (`.userdata/brick` on the Brick), brightness is **MENU+VOL** (it has no F1 and F2), and it has no mute switch. USB File Transfer is at `10.55.0.2`, as on the Brick.
+
+I don't have a Smart Pro myself: players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it for me. If you have one, your logs help a lot (**Download logs** on File Transfer's page, or the card's `.userdata/smartpro/logs`).
+
 ## Supported systems
 
 Every system has a folder under `Roms/`, and a system with nothing in its folder is hidden. The consoles come from `config/systems.cfg`.
@@ -247,7 +266,7 @@ J2ME games are the `.jar` files of the Java phones. They run on FreeJ2ME-Plus, w
 
 <img align="right" width="320" src="../res/readme/openbor.png" alt="The in-game menu over a paused OpenBOR game: the Game tab, with Continue and Quit">
 
-OpenBOR games are modules, one `.pak` file each, run by OpenBOR itself rather than a libretro core. A module that came as a folder has to be packed into a `.pak` first. On the Pixel 2 and the TrimUI Brick. Its buttons, and the in-game menu over it, are under [Controls and menus](#controls-and-menus).
+OpenBOR games are modules, one `.pak` file each, run by OpenBOR itself rather than a libretro core. A module that came as a folder has to be packed into a `.pak` first. On the Pixel 2, the TrimUI Brick and the TrimUI Smart Pro. Its buttons, and the in-game menu over it, are under [Controls and menus](#controls-and-menus).
 
 <br clear="right">
 
@@ -280,7 +299,7 @@ Once your PICO-8 is on the card:
 - **Hotkeys:** the ones you set (SELECT and a button, in **MENU** > **System** > **Hotkeys** or **Controls** > **Hotkeys**) work over it too: **Reset Game**, **Quit**, **Next Shader** and **Next Display** do what they do in a game. Quick Save, Quick Load, Faster, Slower and Fast Forward do nothing, as PICO-8 has no save states. MENU+L1 takes no screenshot over it yet. As in a game, the cart never sees a hotkey's buttons; SELECT alone still reaches it.
 - **Auto Off** turns the handheld off after its time with no button pressed, as in a game (not on the charger). Play since the cart last saved is lost.
 
-Before your PICO-8 is on the card, Splore shows **Not installed**, and **A** opens a page that says how to add it. The TrimUI Brick has your own PICO-8 from 1.1.1, together with its ports ([the Brick](#the-trimui-brick)).
+Before your PICO-8 is on the card, Splore shows **Not installed**, and **A** opens a page that says how to add it. The TrimUI Brick and the TrimUI Smart Pro have your own PICO-8 from 1.1.1, together with their ports ([the Brick](#the-trimui-brick), [the Smart Pro](#the-trimui-smart-pro)).
 
 ### PSP
 
@@ -350,14 +369,18 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **MENU+VOL** | brighter / dimmer (VOL+ / VOL-), everywhere, including in game: the Pixel 2 has no brightness keys of its own |
 | **L2+R2** (outside a game) | flash the battery level on the side lights, below. L2 or R2 alone is the menu music's song, and acts as it is let go, so the pair never changes the song |
 
-**On the Brick**, **L2+R2** (outside a game) flashes the battery level on its
-LEDs the same way, and L2 or R2 alone acts as it is let go, as on the Pixel 2.
+**On the Brick and the Smart Pro**, **L2+R2** (outside a game) flashes the
+battery level on their LEDs the same way, and L2 or R2 alone acts as it is let
+go, as on the Pixel 2.
 
 **The Pixel 2's four side lights** show the battery, and a few things worth a
 glance. The Brick shows the same on its LEDs, as four groups of them, in
 colour: green for the level, red for a low battery, amber where the Pixel 2's
-bottom light is red and green at once. Which of the Brick's LEDs make each
-group is a first guess until a tester has seen them:
+bottom light is red and green at once. The Smart Pro shows it on its LEDs
+too: its bottom centre light is the bottom group, and the rings round its two
+sticks make the other three, each group a part of both rings. Which of the
+Brick's LEDs make each group, and where each group sits in the Smart Pro's
+rings, is a first guess until a tester has seen them:
 
 | | |
 |---|---|
@@ -376,8 +399,8 @@ Files and Covers, for files moving and files or covers done; and Battery
 Level, which is off until you turn it on. The red flash shows through
 everything else; L2+R2 flashes the level whatever is chosen. The lights are
 on or off, with nothing between, so there is no brightness to set. On the
-Brick the LEDs are lit at one low brightness, and are powered only while one
-is lit.
+Brick and the Smart Pro the LEDs are lit at one low brightness, and are
+powered only while one is lit.
 
 MENU means three different menus depending on where you are, and each one is
 about the thing you are looking at: the firmware on the systems row, one
@@ -570,7 +593,7 @@ than any one console:
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
 | **Auto Off** | how long without a button before the device powers itself down. It waits while a long job runs (a scraper run, a System Update download, PortMaster's install, Storage measuring the card, files moving over File Transfer) and counts again from the start when the job ends. On the charger it does not power down; on the shelf the screen goes off instead, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
 | **Screensaver** | `Off`, `30s`, `1m`, `2m`, `5m` or `10m` with nothing pressed on the shelf before the video snaps of random games play over the whole screen, each with its game's name and system. START boots the game on screen; any other button goes back. `1m` on a new device. It never starts in a game, a menu, MP4 or File Transfer, while music plays or a long job runs, or under 20% on battery; on battery it ends by itself after 10 minutes, and Auto Off still powers the device off at its own time. With no video snaps on the card it shows covers instead, and with neither, nothing - see **Screensaver** below |
-| **Side Lights** | the Pixel 2 and the Brick: a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
+| **Side Lights** | the Pixel 2, the Brick and the Smart Pro: a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
 | **System Order** | the home's systems `A to Z` by name, on a new device and after an upgrade, or by `Release Date`. Favorites stays first, then Recents, and Ports and MP4 stay last |
 | **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Screenshots (once you have one) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on |
 | **Game Names** | `Short`, as it ships, or `File Name`: how every game is named, on the shelves in every view, Favorites, Recents, Collections, Screenshots, Search, Play Time, a game's details and the in-game menu - see [the shelf](#the-shelf) |
@@ -1357,7 +1380,7 @@ A battery too low to start says so and charges first; a charger plugged in while
 
 Dreamcast games, PlayStation games (as a DualShock) and Game Boy Color rumble cartridges shake the handheld, and Nintendo 64 games get a Rumble Pak. (The Controller Pak is under [In a game](#in-a-game).) The motor stops while the in-game menu is open.
 
-**How strong.** **MENU > Sound > Rumble** is `Off`, `Low`, `Medium` or `Full` for every game: none, 35%, 65% or all of what a game asks the motor for. `Full` on a new card, as ZyperOS always ran it. Each step buzzes the motor once at its level, so you feel it before you leave the row; in its list, the level under the cursor buzzes as you reach it. In a game whose core uses the motor, the in-game menu's Controls tab has a **Rumble** row too, for **This Game** or the whole system, as **Applies To** says: a game without its own level follows its system's, and a system without its own follows MENU's, which its list marks `Default`. A change reaches the paused game at once. A system that shakes harder than the handheld wants keeps its own share under every level: Doom's rumble is 35%, so `Low` there is 12%. On the TrimUI Brick the motor is either on or off, so a level is how much of the time it runs: `Full` all the time, `Medium` 65% and `Low` 35% of it, in steps too quick to feel apart, so the shake is softer. A soft shake is never under a quarter of the time, or the motor would not start.
+**How strong.** **MENU > Sound > Rumble** is `Off`, `Low`, `Medium` or `Full` for every game: none, 35%, 65% or all of what a game asks the motor for. `Full` on a new card, as ZyperOS always ran it. Each step buzzes the motor once at its level, so you feel it before you leave the row; in its list, the level under the cursor buzzes as you reach it. In a game whose core uses the motor, the in-game menu's Controls tab has a **Rumble** row too, for **This Game** or the whole system, as **Applies To** says: a game without its own level follows its system's, and a system without its own follows MENU's, which its list marks `Default`. A change reaches the paused game at once. A system that shakes harder than the handheld wants keeps its own share under every level: Doom's rumble is 35%, so `Low` there is 12%. On the TrimUI Brick and the Smart Pro the motor is either on or off, so a level is how much of the time it runs: `Full` all the time, `Medium` 65% and `Low` 35% of it, in steps too quick to feel apart, so the shake is softer. A soft shake is never under a quarter of the time, or the motor would not start.
 
 ## Cheats
 
@@ -1730,7 +1753,7 @@ and neither has a system whose emulator has no disc tray.
 
 ## Player 2
 
-On the Pixel 2 and the Brick, a friend can play an NES game with you as
+On the Pixel 2, the Brick and the Smart Pro, a friend can play an NES game with you as
 player 2, on their phone or on a computer, with nothing to install. The handheld's own
 buttons stay player 1, and the sound stays on the handheld.
 
@@ -1752,7 +1775,7 @@ opens its page over the paused game:
 
 | | |
 |---|---|
-| **With Wi-Fi** (an adapter in, on the Pixel 2; always, on the Brick) | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
+| **With Wi-Fi** (an adapter in, on the Pixel 2; always, on the Brick and the Smart Pro) | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
 | **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (`10.42.0.1/play` on the Pixel 2 and `10.55.0.2/play` on the Brick work too). Windows 10 has no driver for the link, as for USB File Transfer |
 | **With neither** (a Pixel 2 with no adapter in) | the page says to plug in a Wi-Fi adapter or a computer, and A does nothing until you do. The page sees one plugged in while it is open |
 
@@ -1827,14 +1850,16 @@ It needs the page over HTTPS, which comes with a later update.
 
 On two handhelds, a Game Boy or Game Boy Color game can be linked as by the
 Game Boy's link cable: trade and battle in Pokémon, or play Tetris against
-each other. Two Pixel 2s, two Bricks, or a Pixel 2 and a Brick: each Pixel 2
-needs a Wi-Fi adapter in, and a Brick's Wi-Fi is built in. The game runs on
+each other. Two Pixel 2s, two Bricks, two Smart Pros, or any two of them:
+each Pixel 2 needs a Wi-Fi adapter in, and a Brick's and a Smart Pro's Wi-Fi is
+built in. The game runs on
 **Gambatte**: in the Game Boy's (or the Game Boy Color's) system menu, set
 **Core** to gambatte. mGBA has no link.
 
 1. Start the same game on both, or two that link (Pokémon Red and Blue).
 2. On one: MENU, then **Link Cable** on the Game tab, then **Host**. It makes
-   its own Wi-Fi network, says its name, `Pixel 2 7F2A` or `Brick 7F2A`, and
+   its own Wi-Fi network, says its name, `Pixel 2 7F2A`, `Brick 7F2A` or
+   `Smart Pro 7F2A`, and
    shows a code of four digits, `4821`. The code is new each time it hosts.
 3. On the other: MENU, **Link Cable**, **Join**. It looks for a handheld that
    hosts and lists it; choose it with **A**, type the four digits the first
@@ -2379,7 +2404,7 @@ over the loading screen. After a minute, the screen says that a first start
 can install for hours, and how to leave: hold **MENU** and **START**. **MENU**
 opens the port's menu over the loading screen, with **Keep Waiting** and
 **Quit** on its Game tab. Everything a port prints is also in File Transfer's
-**Download logs**. On the Pixel 2 and, from 1.1.1, the Brick.
+**Download logs**. On the Pixel 2 and, from 1.1.1, the Brick and the Smart Pro.
 
 ## Coming from EmulationStation
 
