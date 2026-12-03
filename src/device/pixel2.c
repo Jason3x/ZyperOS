@@ -1961,10 +1961,20 @@ static void link_setup(void)
 	                           after_bind, plat_now_ms });
 }
 
+/* A gadget usbrole bound at the computer's power (plastron's
+ * /etc/default/usbrole, FED_GADGET) has no bind of ours to finish, so
+ * after_bind never ran for it: asked to be on and found on, the link's usb0
+ * address and udhcpd come up here, only what is missing (cable_netdev_up).
+ * Without it File Transfer and the Link Cable's host end waited on a usb0
+ * that stayed down. */
 bool plat_usb_link(int op)
 {
+	bool on;
+
 	link_setup();
-	return gadget_link(op);
+	on = gadget_link(op);
+	if (op == 1 && on && gadget_idle() && netdev_missing()) net_ask(NET_UP);
+	return on;
 }
 
 int plat_usb_configured(void)

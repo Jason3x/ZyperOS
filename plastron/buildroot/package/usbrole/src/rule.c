@@ -315,3 +315,45 @@ void ur_usb2phy_line(long status, long control, char *out, unsigned long n)
 	else
 		snprintf(out + used, n - used, "; control 0x%04lx", (unsigned long)control & 0xffff);
 }
+
+int ur_fed_power(ur_fed *f, int vbus, int data)
+{
+	int now;
+
+	if (vbus < 0)
+		return 0;
+	now = vbus == 1 && data;
+	if (vbus == 0)
+		f->capped = 0;
+	if (now == f->data_was)
+		return 0;
+	f->data_was = now;
+	return now;
+}
+
+int ur_fed_cap(ur_fed *f, int vbus, int configuration)
+{
+	if (vbus != 1 || configuration != UR_FED_CONFIG || f->capped)
+		return 0;
+	f->capped = 1;
+	return 1;
+}
+
+int ur_fed_pick(const char *name, const char *manufacturer, int configs, int current)
+{
+	const char *p = name;
+	int dash = 0;
+
+	if (!name || !manufacturer || strcmp(manufacturer, "ZyperOS") ||
+	    configs < UR_FED_CONFIG || current == UR_FED_CONFIG)
+		return 0;
+	/* "N-M": the bus, a dash, the root port; anything else is behind a hub
+	 * ("1-1.2"), an interface ("1-1:1.0") or the bus itself ("usb1") */
+	if (*p < '0' || *p > '9')
+		return 0;
+	for (; *p; p++) {
+		if (*p == '-' && !dash && p[1] >= '0' && p[1] <= '9') dash = 1;
+		else if (*p < '0' || *p > '9') return 0;
+	}
+	return dash ? UR_FED_CONFIG : 0;
+}

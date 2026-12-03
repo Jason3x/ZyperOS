@@ -16,8 +16,11 @@
 # two ends, and a computer whose other network also uses 10.42.0.0/24 still
 # routes 10.42.0.1 down the cable, by the longest prefix.
 #
-# Bound only in Developer Mode (below): otherwise USB charges only until
-# ZyperOS's question says otherwise.
+# Bound here only in Developer Mode (below). Otherwise usbrole binds it when
+# a computer's port (or another handheld's) powers the cable, where the
+# board's /etc/default/usbrole names this gadget (FED_GADGET): the computer
+# sees the network, with no address until ZyperOS's question says File
+# Transfer or Developer (SSH).
 GADGET=/sys/kernel/config/usb_gadget/px2
 # The device's own name for the computer and its folder on the card, where
 # another board shares this script (its /etc/default/usbgadget): the Pixel
@@ -69,10 +72,26 @@ start)
 	echo MSFT100 > os_desc/qw_sign
 	echo WINNCM > functions/ncm.usb0/os_desc/interface.ncm/compatible_id
 	[ -e os_desc/c.1 ] || ln -s "$GADGET/configs/c.1" os_desc/
-	# Charging only until asked: the gadget is made but bound to the
-	# controller only in Developer Mode, so otherwise a computer sees no
-	# device. ZyperOS asks when a computer is plugged in and binds it for
-	# File Transfer or Developer (SSH) (its src/usblink.h). Developer Mode is
+	# A second configuration, for being fed by another ZyperOS handheld: the
+	# same NCM function (usb0, the Link Cable's network as ever), at the
+	# stock 450 mA of a computer's port. A computer takes the first one, as
+	# Windows, macOS and Linux all do; a ZyperOS handheld whose port feeds
+	# this one picks this one (plastron's usbrole, UR_FED_CONFIG). usbrole
+	# here then holds the charger's input to 450 mA until the cable comes
+	# out, where the board's usbrole defaults say so (FED_INPUT_UA, the Pixel
+	# 2's; the R36S charges from its DC port, so it offers this and holds
+	# nothing): the other one's battery is not asked for 1.5 A on top of its
+	# own game (T-82, 2026-12-03: the host restarted on its RK817's
+	# undervoltage reset, ON_SOURCE 0x14). c.1 is made first, so it is first.
+	mkdir -p configs/c.2/strings/0x409
+	echo "Fed by a handheld" > configs/c.2/strings/0x409/configuration
+	echo 450 > configs/c.2/MaxPower
+	[ -e configs/c.2/ncm.usb0 ] || ln -s "$GADGET/functions/ncm.usb0" configs/c.2/
+	# The gadget is made here but bound to the controller here only in
+	# Developer Mode. Otherwise usbrole binds it at a computer's power (the
+	# board's FED_GADGET), and ZyperOS asks when a computer is plugged in and
+	# brings its network up for File Transfer or Developer (SSH) (its
+	# src/usblink.h), or lets it go for Charge Only. Developer Mode is
 	# a development image's only (one that starts dropbear), on unless the
 	# card's .userdata/<device>/developer, which ZyperOS keeps, says "0". A
 	# release image binds nothing here, whatever a development image left on

@@ -46,6 +46,17 @@
  * src/usbport.h), and stays a device after while a computer's session is
  * on the cable (rule.c, ur_fixed_want).
  *
+ * And a ZyperOS handheld fed by another one's port (rule.h, ur_fed_*): where
+ * the board's DEFAULTS name its gadget (FED_GADGET) and the cap (FED_INPUT_UA),
+ * it binds the gadget each time power comes in from a data port, and caps
+ * its charger's input once the handheld that feeds it has picked the
+ * gadget's configuration for that (UR_FED_CONFIG), read from the gadget's
+ * "configuration" whenever the UDC's state changes. And on any board, a
+ * ZyperOS handheld that appears directly on this port while it feeds it is
+ * set to that configuration. The writes that can wait on the USB stack (the
+ * gadget's bind, the device's configuration) are a child's, never waited
+ * for, so the role is never held up behind them.
+ *
  * And it loads the driver for anything plugged in that has one as a module,
  * by the alias the kernel gives the device, as udev would: a USB Wi-Fi
  * adapter's, whose driver and wireless stack are modules so a boot without
@@ -85,7 +96,11 @@ static int run_ok;             /* RUN_DIR is root's own directory */
 static const char *fixed_role; /* "host" or "device" for good, or NULL */
 #define DEFAULTS   "/etc/default/usbrole"
 /* Power coming in from the other end: a computer or a charger */
-#define VBUS_IN "/sys/class/power_supply/rk817-charger/online"
+#define SUPPLY  "/sys/class/power_supply/rk817-charger"
+#define VBUS_IN SUPPLY "/online"
+/* Its input current limit, which a write caps for the cable in (the
+ * kernel's 9-px2-usbfed-2-rk817-input-cap.patch) */
+#define INPUT_LIMIT SUPPLY "/input_current_limit"
 
 static void log_to_kernel(const char *text)
 {
@@ -705,6 +720,171 @@ static void udc_state(char *out, size_t n)
 	if (d) closedir(d);
 }
 
+/* ---- a handheld fed by another one's port (rule.h, ur_fed_*) ------------ */
+
+static ur_fed fed;
+static char fed_gadget[200];     /* FED_GADGET: bound at a data port's power */
+static char fed_input[16];       /* FED_INPUT_UA: the cap once fed by a handheld */
+static int  fed_state_fd = -1;   /* the UDC's state, polled for its changes */
+
+/* The first gadget controller's name ("ff300000.usb"), "" for none */
+static void udc_name(char *out, size_t n)
+{
+	DIR *d = opendir("/sys/class/udc");
+	struct dirent *e;
+
+	out[0] = '\0';
+	while (d && !out[0] && (e = readdir(d)))
+		if (e->d_name[0] != '.')
+			snprintf(out, n, "%s", e->d_name);
+	if (d) closedir(d);
+}
+
+/* The board's FED_ keys (DEFAULTS), and the UDC's state opened and read once,
+ * so poll() reports its next change (POLLPRI): the kernel's sysfs_notify on
+ * "state" at every configuration the host sets */
+static void fed_setup(void)
+{
+	char udc[256], path[320], v[64];
+
+	if (!ur_default(defaults, "FED_GADGET", fed_gadget, sizeof fed_gadget))
+		fed_gadget[0] = '\0';
+	if (!ur_default(defaults, "FED_INPUT_UA", fed_input, sizeof fed_input) ||
+	    strtol(fed_input, NULL, 10) <= 0)
+		fed_input[0] = '\0';
+	if (!fed_input[0])
+		return;
+	udc_name(udc, sizeof udc);
+	snprintf(path, sizeof path, "/sys/class/udc/%s/state", udc);
+	if (!udc[0] || (fed_state_fd = open(path, O_RDONLY | O_CLOEXEC)) < 0) {
+		log_to_kernel("usbrole: no gadget controller's state: a handheld that feeds this one is never seen\n");
+		return;
+	}
+	if (read(fed_state_fd, v, sizeof v) < 0) { /* armed all the same */ }
+}
+
+/* The gadget bound to the first controller, in a child: power has just come
+ * in from a data port. Its UDC file read and written there, where a write
+ * held up on the USB stack (gadget.h says why) holds up no one; a gadget
+ * bound already (Developer Mode, File Transfer) is left as it is. */
+static void fed_bind(void)
+{
+	char path[260], cur[64], udc[256], line[512];
+	int fd, ok;
+
+	if (!fed_gadget[0] || fork() != 0)
+		return;
+	snprintf(path, sizeof path, "%s/UDC", fed_gadget);
+	if (read_line(path, cur, sizeof cur) < 0) {
+		log_to_kernel("usbrole: power from a data port, and no gadget to bind\n");
+		_exit(1);
+	}
+	if (cur[0])
+		_exit(0);
+	udc_name(udc, sizeof udc);
+	fd = udc[0] ? open(path, O_WRONLY | O_CLOEXEC) : -1;
+	ok = fd >= 0 && write(fd, udc, strlen(udc)) == (ssize_t)strlen(udc);
+	snprintf(line, sizeof line, ok ? "usbrole: power from a data port: the gadget bound (%s), so a handheld "
+	         "that feeds this one can tell it is one\n" : "usbrole: power from a data port: the gadget not "
+	         "bound (%s)\n", ok ? udc : strerror(errno));
+	if (fd >= 0) close(fd);
+	log_to_kernel(line);
+	_exit(ok ? 0 : 1);
+}
+
+/* The configuration the host set, from the gadget's own "configuration"
+ * beside the controller (the kernel's 9-px2-usbfed-1-gadget-configuration.patch):
+ * 0 none, -1 unreadable (no gadget bound, or a kernel without it) */
+static int gadget_configuration(void)
+{
+	char udc[256], dir[320], path[600], v[16];
+	DIR *d;
+	struct dirent *e;
+	int got = -1;
+
+	udc_name(udc, sizeof udc);
+	snprintf(dir, sizeof dir, "/sys/class/udc/%s/device", udc);
+	if (!udc[0] || !(d = opendir(dir)))
+		return -1;
+	while (got < 0 && (e = readdir(d))) {
+		if (strncmp(e->d_name, "gadget", 6)) continue;
+		snprintf(path, sizeof path, "%s/%s/configuration", dir, e->d_name);
+		if (read_line(path, v, sizeof v) == 0) got = atoi(v);
+	}
+	closedir(d);
+	return got;
+}
+
+/* Fed by a ZyperOS handheld, its gadget now in UR_FED_CONFIG: the charger's
+ * input capped for this cable (FED_INPUT_UA), once; the kernel lets the cap
+ * go when the cable comes out. Looked at on each power event and each change
+ * of the UDC's state. */
+static void fed_look(void)
+{
+	char vbus[8], line[200];
+	int v, conf, fd, ok;
+
+	if (!fed_input[0])
+		return;
+	v = read_line(VBUS_IN, vbus, sizeof vbus) < 0 ? -1 : !strcmp(vbus, "1");
+	conf = gadget_configuration();
+	if (!ur_fed_cap(&fed, v, conf))
+		return;
+	fd = open(INPUT_LIMIT, O_WRONLY | O_CLOEXEC);
+	ok = fd >= 0 && write(fd, fed_input, strlen(fed_input)) == (ssize_t)strlen(fed_input);
+	snprintf(line, sizeof line, ok ? "usbrole: fed by a ZyperOS handheld (configuration %d): the input held to "
+	         "%s uA until the cable comes out\n" : "usbrole: fed by a ZyperOS handheld (configuration %d), "
+	         "the input not held: %s\n", conf, ok ? fed_input : strerror(errno));
+	if (fd >= 0) close(fd);
+	log_to_kernel(line);
+}
+
+/* A reading of the port (power in, the PHY's cables): the gadget bound when
+ * power has just come in from a data port (SDP or CDP), and the cap looked at */
+static void fed_follow(int vbus, const char *ext)
+{
+	int data = strstr(ext, "SDP=1") || strstr(ext, "CDP=1");
+
+	if (ur_fed_power(&fed, vbus, data) && fed_gadget[0])
+		fed_bind();
+	fed_look();
+}
+
+/* A USB device on this port's bus (its sysfs name), the kernel's generic
+ * driver just bound to it: set to UR_FED_CONFIG when it is another ZyperOS
+ * handheld this port feeds (ur_fed_pick), in a child. Bound means the
+ * kernel's own choice of configuration is made (usb_generic_driver_probe
+ * sets the first one before its bind uevent), so nothing sets it back after
+ * this write; at its add uevent that choice is still to come and would. */
+static void fed_pick(const char *name)
+{
+	char path[320], maker[64], configs[8], cur[8], product[64], line[400];
+	int pick, fd, ok;
+
+	if (strchr(name, '/') || fork() != 0)
+		return;
+	snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/manufacturer", name);
+	if (read_line(path, maker, sizeof maker) < 0) maker[0] = '\0';
+	snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/bNumConfigurations", name);
+	if (read_line(path, configs, sizeof configs) < 0) configs[0] = '\0';
+	snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/bConfigurationValue", name);
+	if (read_line(path, cur, sizeof cur) < 0) cur[0] = '\0';
+	pick = ur_fed_pick(name, maker, atoi(configs), atoi(cur));
+	if (!pick)
+		_exit(0);
+	snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/product", name);
+	if (read_line(path, product, sizeof product) < 0) snprintf(product, sizeof product, "-");
+	snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/bConfigurationValue", name);
+	fd = open(path, O_WRONLY | O_CLOEXEC);
+	ok = fd >= 0 && dprintf(fd, "%d", pick) > 0;
+	if (fd >= 0 && close(fd) < 0) ok = 0;
+	snprintf(line, sizeof line, ok ? "usbrole: %s (%s) is a ZyperOS handheld this port feeds: its configuration %d, "
+	         "fed by a handheld\n" : "usbrole: %s (%s) is a ZyperOS handheld this port feeds, but its "
+	         "configuration %d was not set\n", product, name, pick);
+	log_to_kernel(line);
+	_exit(ok ? 0 : 1);
+}
+
 /* The launcher's hold (DEVICE_FILE): a regular file of root's, a few bytes,
  * its process id, which must still live: a launcher that stopped (a crash, a
  * restart) holds nothing, and its file goes */
@@ -799,16 +979,14 @@ static unsigned follow_pin(void)
 	}
 	if (in.computer)
 		log_to_kernel("usbrole: a computer on the bus: device until it is unplugged\n");
-	if (!strcmp(role, want))
-		return again;
-	fd = open(role_file, O_WRONLY | O_CLOEXEC);
-	if (fd < 0)
-		return again;
-	if (write(fd, want, strlen(want)) > 0)
-		log_to_kernel(strcmp(want, "host") ?
-		              "usbrole: device, nothing plugged in wants power\n" :
-		              "usbrole: host, something plugged in wants power\n");
-	close(fd);
+	if (strcmp(role, want) && (fd = open(role_file, O_WRONLY | O_CLOEXEC)) >= 0) {
+		if (write(fd, want, strlen(want)) > 0)
+			log_to_kernel(strcmp(want, "host") ?
+			              "usbrole: device, nothing plugged in wants power\n" :
+			              "usbrole: host, something plugged in wants power\n");
+		close(fd);
+	}
+	fed_follow(in.vbus, ext);
 	return again;
 }
 
@@ -909,6 +1087,7 @@ int main(void)
 
 	signal(SIGCHLD, SIG_IGN);
 	run_dir();
+	fed_setup();
 	int watch = run_ok ? inotify_init1(IN_NONBLOCK | IN_CLOEXEC) : -1;
 
 	if (watch >= 0 && inotify_add_watch(watch, RUN_DIR, IN_CLOSE_WRITE | IN_MOVED_TO | IN_DELETE) < 0) {
@@ -924,16 +1103,29 @@ int main(void)
 	 * "change@/devices/.../extcon/extcon0". A sound card's controls arrive
 	 * as "add@/devices/.../sound/card1/controlC1", the node already made. */
 	for (;;) {
-		struct pollfd p[2] = { { .fd = sock, .events = POLLIN }, { .fd = watch, .events = POLLIN } };
+		/* poll() leaves out an entry whose fd is -1 */
+		struct pollfd p[3] = { { .fd = sock, .events = POLLIN }, { .fd = watch, .events = POLLIN },
+		                       { .fd = fed_state_fd, .events = POLLPRI } };
 		ssize_t got;
 		const char *last;
 		int r;
 
 		/* The grace running out: looked at again on time, events or not */
-		r = poll(p, watch >= 0 ? 2 : 1, again ? (int)again : -1);
+		r = poll(p, 3, again ? (int)again : -1);
 		if (r == 0) {
 			again = follow_pin();
 			continue;
+		}
+		/* The UDC's state changed (a host set a configuration, a reset, the
+		 * cable out): read again to wait for the next, and the cap looked at */
+		if (fed_state_fd >= 0 && (p[2].revents & (POLLPRI | POLLERR))) {
+			char st[64];
+
+			if (lseek(fed_state_fd, 0, SEEK_SET) < 0 || read(fed_state_fd, st, sizeof st) < 0) {
+				close(fed_state_fd);
+				fed_state_fd = -1;
+			}
+			fed_look();
 		}
 		/* The launcher's request, the moment it is written */
 		if (watch >= 0 && (p[1].revents & POLLIN)) {
@@ -964,9 +1156,24 @@ int main(void)
 		         atoi(last + 9) > 0)
 			dac_full(atoi(last + 9));
 		/* The message's fields follow its header, each ended by a 0 */
-		if (!strncmp(msg, "add@", 4))
+		if (!strncmp(msg, "add@", 4)) {
 			for (const char *f = msg + strlen(msg) + 1; f < msg + got; f += strlen(f) + 1)
 				if (!strncmp(f, "MODALIAS=", 9))
 					load_driver(f + 9);
+		}
+		/* another ZyperOS handheld this port feeds (fed_pick): the USB
+		 * device's own bind to the kernel's generic driver, "usb" */
+		else if (!strncmp(msg, "bind@", 5)) {
+			int usb_device = 0, generic = 0;
+
+			for (const char *f = msg + strlen(msg) + 1; f < msg + got; f += strlen(f) + 1) {
+				if (!strcmp(f, "DEVTYPE=usb_device"))
+					usb_device = 1;
+				else if (!strcmp(f, "DRIVER=usb"))
+					generic = 1;
+			}
+			if (usb_device && generic && last && last[1])
+				fed_pick(last + 1);
+		}
 	}
 }

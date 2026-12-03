@@ -144,6 +144,57 @@ int ur_default(const char *text, const char *key, char *out, unsigned long n);
 void ur_regulator_line(const char *state, const char *microvolts, const char *users,
                        char *out, unsigned long n);
 
+/*
+ * A ZyperOS handheld fed by another one's port (T-82, 2026-12-03). The fed
+ * one's PHY sees a computer's port there (BC1.2: SDP) and its charger takes
+ * 1.5 A, which the other one's boost draws from its battery on top of its own
+ * game: the host restarted on its RK817's undervoltage reset. A computer's
+ * port must keep giving 1.5 A, and only a bound gadget lets the two ends
+ * tell each other apart, so:
+ *
+ *  - the fed one binds its gadget each time power comes in from a data port
+ *    (SDP or CDP; not a charger, DCP), where its board names the gadget
+ *    (FED_GADGET in /etc/default/usbrole): ur_fed_power;
+ *  - its gadget offers two configurations, the same network in both: a
+ *    computer takes the first, and the handheld that feeds it picks
+ *    UR_FED_CONFIG, "Fed by a handheld" (board/px2's S40usbgadget), when it
+ *    sees another ZyperOS handheld appear directly on its port: ur_fed_pick;
+ *  - the fed one, its gadget now in that configuration, caps its charger's
+ *    input (FED_INPUT_UA, the stock 450 mA) until the cable comes out, when
+ *    the kernel lets the cap go (9-px2-usbfed-2-rk817-input-cap.patch):
+ *    ur_fed_cap. It learns the configuration from the gadget's own
+ *    "configuration" (9-px2-usbfed-1-gadget-configuration.patch), read when
+ *    the UDC's state changes.
+ */
+#define UR_FED_CONFIG 2
+
+typedef struct {
+	int data_was;   /* the last reading: power in from a data port */
+	int capped;     /* this cable's input capped already */
+} ur_fed;
+
+/* A reading of the port: power in (vbus: 1, 0, -1 unreadable) and whether
+ * the PHY saw a data port (SDP or CDP). 1 when the gadget should be bound
+ * now: power has just come in from a data port, the first reading included
+ * (a start with the cable in). An unreadable power changes nothing; power
+ * gone ends the cable (its cap is the kernel's to let go). */
+int ur_fed_power(ur_fed *f, int vbus, int data);
+
+/* The gadget's configuration as the host set it (0 none, -1 unreadable),
+ * with power in (vbus): 1 when the cable's input should be capped now, the
+ * host having picked UR_FED_CONFIG; once a cable, whatever the write does
+ * (a kernel that refuses it says so once, not at every look). */
+int ur_fed_cap(ur_fed *f, int vbus, int configuration);
+
+/* A USB device on this port's bus, the kernel's generic driver just bound to
+ * it: its sysfs name ("1-1"), its manufacturer string, its number of
+ * configurations and the one the kernel set. UR_FED_CONFIG when it is
+ * another ZyperOS handheld this port feeds: "ZyperOS", directly on a root
+ * port (no hub between, whose own supply would feed it: "N-M", no "." and
+ * no ":"), with that configuration, not set yet; 0 to leave it as the kernel
+ * chose (the first). */
+int ur_fed_pick(const char *name, const char *manufacturer, int configs, int current);
+
 /* The RK3326's (PX30's) USB2 PHY's OTG port from its two GRF registers, as
  * the kernel's phy-rockchip-inno-usb2 reads them (rk3328_phy_cfgs, the
  * PX30's): status at +0x120 (line state bits 5:4, D+ the low one; the ID pin

@@ -1581,8 +1581,12 @@ used.
 ### Plugging into a computer
 
 On the Pixel 2 and the TrimUI Brick the USB port only charges until you say
-otherwise: a computer sees no device at first (on the Brick, for up to 3
-seconds as the cable goes in, while it tells a computer from a charger). When a computer is plugged in, the shelf asks once
+otherwise. On the Brick, a computer sees no device at first (for up to 3
+seconds as the cable goes in, while it tells a computer from a charger). On
+the Pixel 2, it sees a network adapter, GKD Pixel 2, as soon as the cable
+goes in, with nothing on it until you choose File Transfer: that adapter is
+how another ZyperOS handheld that powers the Pixel 2 knows it
+([Link Cable](#link-cable)). When a computer is plugged in, the shelf asks once
 (with MENU open, MENU closes and the question comes at once; during a game,
 it comes when you are back on the shelf),
 with three tiles (left and right to move, A to choose; it starts on Charge
@@ -1861,7 +1865,10 @@ cable:
    **Join here first**; on the other it says `Needs Wi-Fi`, since it sees
    nothing on its port until it gets power.
 2. On the first one, choose **Join**. It gives the other one power for as
-   long as they are linked, so its battery goes down faster.
+   long as they are linked, so its battery goes down faster. A Pixel 2 takes
+   450 mA from it, as from a computer's port in the Pixel 2's own firmware,
+   not the 1.5 A it takes from a computer: that much, on top of its own
+   game, made the one that gives the power restart.
 3. On the other one, the row changes to `Off`: open **Link Cable** and choose
    **Host**. The two link with no code.
 
