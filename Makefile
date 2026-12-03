@@ -6,7 +6,7 @@
 # docs/building.md says how to work on a device.
 
 .PHONY: all clean native desk desk-brick desk-r36s handhelds px2-payload vendor boot system-art check yuvtarget \
-        landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices check-linux building-doc
+        landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc
 
 all: check
 
@@ -38,15 +38,15 @@ src/i18n_tables.c: $(wildcard res/strings/*.txt) tools/i18n.py
 # of good intentions is a plan. A check nobody runs is a check that does not
 # exist, and check-menus was about to join eight others in that state.
 # Each check registers itself in a file of its own, mk/checks/NAME.mk: its
-# name added to CHECKS, and to CHECKS_LINUX_SKIP while it does not pass on
-# Linux yet, and its row of docs/building.md's table as #| lines, which make
-# building-doc writes the table from (tools/building-doc.py). Its rule is
+# name added to CHECKS, and its row of docs/building.md's table as #| lines,
+# which make building-doc writes the table from (tools/building-doc.py).
+# Every check runs on Linux and on a Mac (CI runs the suite on Ubuntu); one
+# that needs what a computer lacks says it skipped there. Its rule is
 # here beside the ones like it, or in the file. Two pull requests that each
 # add a check add a file each, and meet nowhere; the two lists here and the
 # table, which each such PR added a line to the end of, conflicted every
 # time (2026-11-20: #421 twice, #422 and #428 once).
 CHECKS :=
-CHECKS_LINUX_SKIP :=
 # The handhelds in the tree, in their order (config/handhelds): every list
 # here that names each handheld is made from it (DEVICE_PROFILES,
 # DEVICE_BUILDS, check-device-compile's loops), and check-devicegen holds the
@@ -61,21 +61,14 @@ include $(sort $(wildcard mk/checks/*.mk))
 # The heaviest (its HEAVY) wait for one of two slots this computer's runs
 # share (CHECK_HEAVY_SLOTS).
 .PHONY: $(CHECKS)
-# CHECKS_SKIP="check-a check-b" leaves those out: CI's Linux job names the
-# checks that do not pass on Linux yet, which its macOS job still runs.
-# CHECK_SHARD=I/N runs the I-th of N parts of the rest, as CI's macOS job
-# does, one part a runner (tools/check-run.py --shard).
+# CHECKS_SKIP="check-a check-b" leaves those out. CHECK_SHARD=I/N runs the
+# I-th of N parts of the rest, as CI's Linux job does, one part a runner
+# (tools/check-run.py --shard).
 CHECKS_SKIP ?=
 CHECK_SHARD ?=
 check: check-prep
 	@$(if $(strip $(CHECKS_SKIP)),echo "check: left out (CHECKS_SKIP): $(strip $(CHECKS_SKIP))")
 	@python3 tools/check-run.py $(if $(CHECK_SHARD),--shard $(CHECK_SHARD)) $(filter-out $(CHECKS_SKIP),$(CHECKS))
-
-# CI's Linux job (.github/workflows/check.yml, check-linux): make check but
-# for the checks that do not pass on Linux yet, which macOS still runs; each
-# says so in its mk/checks file (CHECKS_LINUX_SKIP)
-check-linux:
-	@$(MAKE) --no-print-directory check CHECKS_SKIP="$(strip $(CHECKS_LINUX_SKIP) $(CHECKS_SKIP))"
 
 # make check's runner itself: the parts CI deals, and the heavy checks' slots
 check-checkrun:
@@ -2440,7 +2433,8 @@ build-native/devices-check: tools/devices-check.c src/profile.c src/canvas.c src
 # reader, Diatom's two ports, and portkeys whole (check-portkeys-flow
 # compiles its reader and loop alone). Syntax
 # only, so it needs the headers and no device. Elsewhere it says it skipped,
-# so it is not in CHECKS (the macOS job would only ever skip it).
+# so it is not in CHECKS (a Mac's make check would only ever skip it), and CI
+# gives it a job of its own.
 .PHONY: check-device-compile
 check-device-compile:
 	@if [ "$$(uname -s)" != Linux ]; then echo "skipped: device files compile on Linux (CI job devices)"; exit 0; fi; \
