@@ -31,7 +31,10 @@ jobs:
   check-linux:
     name: check ${{ matrix.shard }}/4
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # A part's make check took 21 to 25 minutes on its first runs
+    # (2026-12-03), its quarter of check-i18n-shots most of it, and apt-get
+    # from 23 s to almost 6 minutes (over ten on some runners, 2026-11-19)
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
