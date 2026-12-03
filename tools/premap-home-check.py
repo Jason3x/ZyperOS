@@ -118,7 +118,13 @@ class Run:
         ctl = Path(tempfile.gettempdir()) / f'zpm-ctl-{pid}-{name}'
         self.ctl = ctl / 'ctl.sock'
         ctl.mkdir(parents=True, exist_ok=True)
-        env.update(ZYPEROS_DIATOM_SOCKET=str(self.dsock), SDL_AUDIODRIVER='dummy')
+        # Diatom's frames into desk mode's file, as tools/loadstate-check.py
+        # starts it: drawn by SDL's software renderer, which a runner with no
+        # GPU (CI's Ubuntu) has where an accelerated one fails to open
+        w, h = desk.PANEL['pixel2']
+        fb = self.dir / 'fb'
+        env.update(ZYPEROS_DIATOM_SOCKET=str(self.dsock), SDL_AUDIODRIVER='dummy',
+                   ZYPEROS_DESK_FB=str(fb), DIATOM_DESKFB=str(fb), DIATOM_SURFACE=f'{w}x{h}')
         self.env = env
         self.llog_path = self.dir / 'launcher.log'
         self.dlog = None
