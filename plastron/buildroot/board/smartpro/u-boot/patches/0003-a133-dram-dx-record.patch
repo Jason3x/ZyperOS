@@ -14,13 +14,13 @@ Subject: [PATCH] The Smart Pro's DX delays found once per unit, as TrimUI's
  the scan's own check; anything else scans as before and saves. A sector
  that is not empty and not a record is never written over; FEL, eMMC and
  a zero chip ID read and write nothing. Saved values that fail the check
- fall back to the configured ones, the scan's own fallback, and the sector
- stays: what follows waits on a decision (docs/devices/smartpro.md).
- DRAM_SUNXI_A133_DX_RECORD, the Smart Pro's defconfig only
+ scan at once, as a first start does, and the result is saved over the
+ record when it passes. DRAM_SUNXI_A133_DX_RECORD, the Smart Pro's
+ defconfig only
 ---
 --- a/arch/arm/mach-sunxi/Kconfig
 +++ b/arch/arm/mach-sunxi/Kconfig
-@@ -198,6 +198,29 @@ config DRAM_SUNXI_A133_DX_SCAN
+@@ -198,6 +198,30 @@ config DRAM_SUNXI_A133_DX_SCAN
  	  Takes TPR10's DX_BIT_DELAY0 and DX_BIT_DELAY1 bits. U-Boot proper
  	  puts the values used in the kernel's device tree, /dram.
  
@@ -34,8 +34,9 @@ Subject: [PATCH] The Smart Pro's DX delays found once per unit, as TrimUI's
 +	  a scan that found every lane's window and passed the check is
 +	  saved in one sector of the SD card, with the SoC's chip ID, the
 +	  SPL's eGON checksum and a CRC. Later starts set those values up and
-+	  check them with no scan. A card in another unit, another SPL, or a
-+	  sector that is empty or damaged scans again. A sector that is not
++	  check them with no scan. Values that fail the check, a card in
++	  another unit, another SPL, or a sector that is empty or damaged
++	  scan again. A sector that is not
 +	  empty and not a record is never written over. Only when SPL came
 +	  from the SD card at 128 KiB.
 +
@@ -205,7 +206,7 @@ Subject: [PATCH] The Smart Pro's DX delays found once per unit, as TrimUI's
  
 --- a/arch/arm/mach-sunxi/dram_sun50i_a133_dxrec.h
 +++ b/arch/arm/mach-sunxi/dram_sun50i_a133_dxrec.h
-@@ -0,0 +1,285 @@
+@@ -0,0 +1,296 @@
 +/* SPDX-License-Identifier: GPL-2.0+ */
 +/*
 + * The A133's DX delays found once per unit and kept on the card
@@ -223,9 +224,10 @@ Subject: [PATCH] The Smart Pro's DX delays found once per unit, as TrimUI's
 + * partition holds the result instead, with the unit's chip ID, the SPL
 + * that made it and a CRC. A start whose sector holds this unit's values
 + * from this SPL sets them up and checks them as the scan's own result is
-+ * checked (mctl_dx_init_checked()); any other start scans, as the first
-+ * one does, and saves what passed. The installer writes the gap with the
-+ * image's zeros, so a card written again scans again.
++ * checked (mctl_dx_init_checked()); when they fail, and on any other
++ * start, SPL scans as the first start does and saves what passed. The
++ * installer writes the gap with the image's zeros, so a card written
++ * again scans again.
 + *
 + * dram_sun50i_a133.c includes this after its DRAM helpers and defines the
 + * card's side after it (dxrec_unit(), dxrec_bss_ok(), dxrec_card(),
@@ -266,6 +268,7 @@ Subject: [PATCH] The Smart Pro's DX delays found once per unit, as TrimUI's
 +/* The states a sector may be written over come first, up to DXREC_SPL */
 +enum dxrec_state {
 +	DXREC_OK,		/* this unit's, from this SPL: used */
++	DXREC_FAILED,		/* that, but its values failed the check */
 +	DXREC_EMPTY,		/* zeros: a new card or one written again */
 +	DXREC_TORN,		/* ours, but its CRC or values are wrong */
 +	DXREC_OLD,		/* ours, another format */
@@ -280,6 +283,7 @@ Subject: [PATCH] The Smart Pro's DX delays found once per unit, as TrimUI's
 +
 +static const char *const dxrec_why[] = {
 +	[DXREC_OK]	= "saved",
++	[DXREC_FAILED]	= "the saved values failed the check",
 +	[DXREC_EMPTY]	= "none on the card",
 +	[DXREC_TORN]	= "damaged",
 +	[DXREC_OLD]	= "an older format",
@@ -439,11 +443,15 @@ Subject: [PATCH] The Smart Pro's DX delays found once per unit, as TrimUI's
 +/*
 + * The start: this unit's saved values when they pass the check; else the
 + * scan (mctl_dx_init()'s), whose result is saved when every lane found its
-+ * window and the check passed. The clock stays CONFIG_DRAM_CLK.
++ * window and the check passed. Saved values that fail the check go the same
++ * way, as a first start: one scan from the configured values, saved when it
++ * passes, and the configured values when it does not. The clock stays
++ * CONFIG_DRAM_CLK.
 + */
 +static unsigned long mctl_dx_init_saved(struct dram_config *config)
 +{
 +	struct dram_para p = para;
++	struct dram_config ranks;
 +	enum dxrec_state state;
 +	struct dxrec_id id;
 +	struct dxrec rec;
@@ -453,6 +461,7 @@ Subject: [PATCH] The Smart Pro's DX delays found once per unit, as TrimUI's
 +
 +	start = timer_get_us();
 +	auto_detect_ranks(&p, config);
++	ranks = *config;
 +	state = dxrec_unit(&id);
 +	if (state == DXREC_OK)
 +		state = dxrec_load(&p, config, &id, &rec);
@@ -468,16 +477,19 @@ Subject: [PATCH] The Smart Pro's DX delays found once per unit, as TrimUI's
 +		}
 +
 +		/*
-+		 * The saved values failed the check. What follows waits on
-+		 * Tarik (docs/devices/smartpro.md, "When the saved values
-+		 * fail"): until then mctl_dx_init()'s own fallback, the
-+		 * configured values, and the sector stays as it is.
++		 * The saved values failed the check (or found another size):
++		 * the scan, from where a first start scans, and its result
++		 * saved over this record when it passes (Tarik, 2026-12-03,
++		 * docs/devices/smartpro.md, "When the saved values fail").
 +		 */
-+		return mctl_dx_init_configured(config,
-+					       "the saved values failed the check");
++		dxrec_log(&p, "saved, failed the check", start);
++		state = DXREC_FAILED;
++		p = para;
++		*config = ranks;
++	} else {
++		printf("\nDRAM: no saved DX delays, %s", dxrec_why[state]);
 +	}
 +
-+	printf("\nDRAM: no saved DX delays, %s", dxrec_why[state]);
 +	failed = mctl_dx_scan(&p, config);
 +	size = mctl_dx_init_checked(&p, config);
 +	if (size) {

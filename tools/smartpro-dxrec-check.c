@@ -15,8 +15,10 @@
  *   - a sector that is not ours, a partial scan, scanned values that fail
  *     the check, a card that does not read or keep the write: a scan and no
  *     write;
- *   - saved values that fail the check: the configured values (the interim
- *     until Tarik decides, docs/devices/smartpro.md), no scan, no write;
+ *   - saved values that fail the check, or find another size: a scan at once
+ *     from where a first start scans, saved over the record when it passes
+ *     (Tarik's choice, docs/devices/smartpro.md), never when it is partial,
+ *     the configured values when it fails too; one scan, never more;
  *   - FEL or another boot place, no chip ID: no card I/O at all.
  *
  *   smartpro-dxrec-check DIR   DIR holds dram_sun50i_a133_dxrec.h */
@@ -98,6 +100,8 @@ static struct {
 static struct {
 	int scans, checked, configured, cards, reads, writes, core_inits;
 	u32 used11, used12;	/* the values the start ends with */
+	u32 from11, from12;	/* the values the scan starts from */
+	u8 from_cols, from_rows;	/* and the layout it sets up */
 	const char *why;	/* what mctl_dx_init_configured() was told */
 	ulong us;
 } seen;
@@ -130,8 +134,11 @@ static bool mctl_core_init(const struct dram_para *p, struct dram_config *c)
 
 static u32 mctl_dx_scan(struct dram_para *p, const struct dram_config *c)
 {
-	(void)c;
 	seen.scans++;
+	seen.from11 = p->tpr11;
+	seen.from12 = p->tpr12;
+	seen.from_cols = c->cols;
+	seen.from_rows = c->rows;
 	p->tpr11 = hw.scan11;
 	p->tpr12 = hw.scan12;
 	return hw.scan_failed;
@@ -141,6 +148,7 @@ static unsigned long mctl_dx_init_checked(const struct dram_para *p,
 					  struct dram_config *c)
 {
 	seen.checked++;
+	mctl_auto_detect_dram_size(p, c);
 	mctl_core_init(p, c);
 	if (c->ranks != 1 || !c->bus_full_width)
 		return 0;	/* the ranks auto_detect_ranks() found, kept */
@@ -351,6 +359,9 @@ static void first_and_next(void)
 	      "the first start says: %s", serial);
 	CHECK(said("\nDRAM: saved to sector 8191"), "the first start says: %s", serial);
 	CHECK(ends_dram(), "the first start does not end in \"DRAM:\": %s", serial);
+	CHECK(seen.from11 == para.tpr11 && seen.from12 == para.tpr12 && seen.from_cols == 9 &&
+	      seen.from_rows == 14, "the first scan starts from 0x%08x 0x%08x, %u columns, %u rows",
+	      seen.from11, seen.from12, seen.from_cols, seen.from_rows);
 	sector_rec(&r);
 	CHECK(r.magic == DXREC_MAGIC && r.tpr11 == SCAN11 && r.tpr12 == SCAN12 &&
 	      r.size_mb == 1024 && !memcmp(r.sid, hw.sid, sizeof(r.sid)) &&
@@ -499,27 +510,71 @@ static void no_write(void)
 static void saved_fail(void)
 {
 	u8 before[512];
+	struct dxrec r;
 
-	/* The saved values fail the check: the configured ones until Tarik
-	 * decides; no scan, the sector as it is */
+	/* The saved values fail the check (the unit's window moved): a scan at
+	 * once, from where a first start scans, saved over the record (Tarik,
+	 * 2026-12-03); the start after uses the new values */
+	unit();
+	start();
+	hw.scan11 = hw.good11 = 0x1b141118;
+	CHECK(start() == SIZE && seen.scans == 1 && seen.writes == 1 && !seen.configured,
+	      "saved values that fail: %d scans, %d writes, %d configured", seen.scans,
+	      seen.writes, seen.configured);
+	CHECK(seen.from11 == para.tpr11 && seen.from12 == para.tpr12 && seen.from_cols == 9 &&
+	      seen.from_rows == 14, "the scan after saved values failed starts from 0x%08x 0x%08x, "
+	      "%u columns, %u rows", seen.from11, seen.from12, seen.from_cols, seen.from_rows);
+	CHECK(said("\nDRAM: 792 MHz, dram_tpr11 = 0x1a141118, dram_tpr12 = 0x15141312, saved, failed the check (") &&
+	      said("\nDRAM: 792 MHz, dram_tpr11 = 0x1b141118, dram_tpr12 = 0x15141312, scanned (") &&
+	      said("\nDRAM: saved to sector 8191") && !said("no saved DX delays") && ends_dram(),
+	      "saved values that fail say: %s", serial);
+	sector_rec(&r);
+	CHECK(r.magic == DXREC_MAGIC && r.tpr11 == 0x1b141118 && r.tpr12 == SCAN12 && r.size_mb == 1024,
+	      "after saved values failed, the sector has 0x%08x 0x%08x", r.tpr11, r.tpr12);
+	start();
+	CHECK(!seen.scans && !seen.writes && seen.used11 == 0x1b141118 && said(", saved (") &&
+	      !said("failed"), "the start after the new scan: %d scans, %d writes: %s", seen.scans,
+	      seen.writes, serial);
+
+	/* The new scan misses a lane's window: its values used, never saved;
+	 * the record stays, so the next start scans again */
+	unit();
+	start();
+	memcpy(before, hw.sector, sizeof(before));
+	hw.scan11 = hw.good11 = 0x1b141118;
+	hw.scan_failed = 0x1;
+	CHECK(start() == SIZE && seen.scans == 1 && !seen.writes && seen.used11 == 0x1b141118,
+	      "saved values that fail, a partial scan: %d scans, %d writes", seen.scans, seen.writes);
+	CHECK(said("partly scanned (") && !said("saved to"), "saved values that fail, a partial scan, say: %s",
+	      serial);
+	CHECK(!memcmp(before, hw.sector, sizeof(before)),
+	      "saved values that fail, a partial scan: the sector changed");
+
+	/* The new scan's values fail the check too: the configured values,
+	 * after one scan; nothing written */
 	unit();
 	start();
 	memcpy(before, hw.sector, sizeof(before));
 	hw.good11 = 0;
-	CHECK(start() == SIZE && !seen.scans && !seen.writes && seen.configured == 1 &&
-	      seen.why && !strcmp(seen.why, "the saved values failed the check"),
-	      "saved values that fail: %d scans, %d writes, %d configured: %s", seen.scans,
+	CHECK(start() == SIZE && seen.scans == 1 && !seen.writes && seen.configured == 1 &&
+	      seen.why && !strcmp(seen.why, "the scanned values failed the check"),
+	      "saved and scanned values that fail: %d scans, %d writes, %d configured: %s", seen.scans,
 	      seen.writes, seen.configured, seen.why ? seen.why : "-");
-	CHECK(seen.used11 == para.tpr11, "saved values that fail end on 0x%08x", seen.used11);
-	CHECK(!memcmp(before, hw.sector, sizeof(before)), "saved values that fail changed the sector");
+	CHECK(seen.used11 == para.tpr11, "saved and scanned values that fail end on 0x%08x", seen.used11);
+	CHECK(!memcmp(before, hw.sector, sizeof(before)), "saved and scanned values that fail changed the sector");
 
-	/* They pass, but DRAM is another size than when saved */
+	/* They pass, but DRAM is another size than when saved: scanned, and
+	 * saved with the size found now */
 	unit();
 	start();
 	hw.size_saved = 512ul << 20;
-	start();
-	CHECK(!seen.scans && !seen.writes && seen.configured == 1,
+	CHECK(start() == hw.size_saved && seen.scans == 1 && seen.writes == 1 && !seen.configured,
 	      "another size: %d scans, %d writes, %d configured", seen.scans, seen.writes, seen.configured);
+	sector_rec(&r);
+	CHECK(r.size_mb == 512, "another size: the sector says %u MiB", r.size_mb);
+	start();
+	CHECK(!seen.scans && !seen.writes, "another size, the start after: %d scans, %d writes",
+	      seen.scans, seen.writes);
 }
 
 static void no_card(void)

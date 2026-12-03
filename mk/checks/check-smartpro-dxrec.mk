@@ -4,7 +4,8 @@ CHECKS += check-smartpro-dxrec
 #| CRC; a scan and a save on the first start, the saved values with no scan and no write after;
 #| another unit, SPL or DRAM values, or a damaged record, scanned and saved again; a sector not
 #| ours, a partial scan, a card that does not read or keep it, never written; saved values that
-#| fail the check, the configured ones and the sector kept; FEL or no chip ID, no card I/O), and
-#| failing when changed to scan at every start or take another unit's record; the record on in
-#| the defconfig, in sector 8191 between the boot loader and the boot partition, none of it in
-#| the Brick's boot loader
+#| fail the check, a scan at once from the configured values, saved when it passes, never when
+#| partial; FEL or no chip ID, no card I/O), and failing when changed to scan at every start,
+#| take another unit's record, not scan again when the saved values fail, or scan again from
+#| them; the record on in the defconfig, in sector 8191 between the boot loader and the boot
+#| partition, none of it in the Brick's boot loader

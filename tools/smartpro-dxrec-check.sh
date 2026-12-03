@@ -4,8 +4,8 @@
 # 0003, docs/devices/smartpro.md, "The scan, once per unit"). Its record
 # code, dram_sun50i_a133_dxrec.h as the patch adds it, runs on the host with
 # a made-up unit and card (tools/smartpro-dxrec-check.c), and again changed
-# so it scans at every start or takes another unit's record, which has to
-# fail. The patch, the defconfig and the card's layout: the record on, only
+# so it scans at every start, takes another unit's record, or does not scan
+# again when the saved values fail the check, which has to fail. The patch, the defconfig and the card's layout: the record on, only
 # from the card, in a sector of the gap between the boot loader and the boot
 # partition that the installer's update writes with the image's zeros, and
 # none of it in the Brick's boot loader.
@@ -39,7 +39,7 @@ if [ ! -f "$P" ]; then
 fi
 
 # 1. The record's code on a made-up unit and card
-mkdir -p "$T/rec" "$T/scan" "$T/unit"
+mkdir -p "$T/rec"
 newfile "$P" "$H" > "$T/rec/dram_sun50i_a133_dxrec.h"
 if ! grep -q '^static unsigned long mctl_dx_init_saved' "$T/rec/dram_sun50i_a133_dxrec.h"; then
 	bad "patch 0003 adds no $H with mctl_dx_init_saved()"
@@ -50,8 +50,10 @@ else
 	bad "the record's code on the host:"; cat "$T/cc" "$T/out" 2> /dev/null | sed 's/^/       /'
 fi
 
-# 2. The check fails on a start that scans every time (patch 0002 alone) and
-# on a record that is not the unit's
+# 2. The check fails on a start that scans every time (patch 0002 alone), on
+# a record that is not the unit's, on saved values that fail the check with
+# no new scan (the configured values instead, as before Tarik's choice), and
+# on a new scan that starts from the saved values, not the configured ones
 mutate() {
 	python3 - "$T/rec/dram_sun50i_a133_dxrec.h" "$1/dram_sun50i_a133_dxrec.h" "$2" "$3" <<'EOF'
 import sys
@@ -62,16 +64,25 @@ if s.count(a) != 1:
 open(dst, "w").write(s.replace(a, b))
 EOF
 }
-for m in scan unit; do
+for m in scan unit rescan from; do
+	mkdir -p "$T/$m"
 	case $m in
-	scan) mutate "$T/scan" 'if (state == DXREC_OK) {' 'if (0) {' ;;
-	unit) mutate "$T/unit" 'return DXREC_UNIT;' ';' ;;
+	scan) what='scans every time'
+		mutate "$T/$m" 'if (state == DXREC_OK) {' 'if (0) {' ;;
+	unit) what="takes another unit's record"
+		mutate "$T/$m" 'return DXREC_UNIT;' ';' ;;
+	rescan) what='does not scan again when the saved values fail the check'
+		mutate "$T/$m" 'state = DXREC_FAILED;' \
+			'return mctl_dx_init_configured(config, "the saved values failed the check");' ;;
+	from) what='scans again from the saved values'
+		mutate "$T/$m" '		p = para;
+		*config = ranks;' '' ;;
 	esac || { bad "the $m change does not apply to the record's code"; continue; }
 	if $CC -std=gnu11 -w -O1 -I"$T/$m" -o "$T/check-$m" tools/smartpro-dxrec-check.c 2> /dev/null &&
 		! "$T/check-$m" > /dev/null; then
-		ok "the check fails on a start that $( [ $m = scan ] && echo 'scans every time' || echo "takes another unit's record")"
+		ok "the check fails on a start that $what"
 	else
-		bad "the check passes a start that $( [ $m = scan ] && echo 'scans every time' || echo "takes another unit's record")"
+		bad "the check passes a start that $what"
 	fi
 done
 

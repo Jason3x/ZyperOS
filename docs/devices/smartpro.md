@@ -114,7 +114,7 @@ it (`arch/arm/mach-sunxi/dram_sun50i_a133_dxrec.h` in the patch, which
    driver keeps its state there), and reads the sector.
 2. A record of this unit (the chip ID) from this SPL and these DRAM values:
    SPL sets the saved values up and runs the scan's own check (step 5 above).
-   No scan, no write.
+   No scan, no write. When they fail the check, see below.
 3. Anything else (an empty sector, another unit's record, another SPL's, a
    damaged one): the scan, as above. When every lane found its window and the
    check passed, SPL reads the sector again and writes the record, then reads
@@ -127,21 +127,19 @@ another Smart Pro scans once, on its first start.
 ## When the saved values fail
 
 If the saved values fail the check (the unit changed, or the memory is warmer
-or colder than at the scan), SPL now does what patch 0002 does when the
-scanned values fail: the configured values, through the same check, and the
-sector stays as it is. The log says `configured: the saved values failed the
-check`. This is the part that waits on a decision; a fall back to the scan is
-a retry, and our rules need Tarik's OK for one. The options:
+or colder than at the scan), or the check finds another size than the record
+says, SPL scans at once, as a first start does: from the configured values,
+with the ranks it found, and saves the new result over the record when every
+lane found its window and the check passed. About 1.4 s more on that start
+only. A partial scan is used but not saved, so the next start tries the saved
+values again; scanned values that fail the check too fall back to the
+configured values. One scan a start, never more.
 
-1. Scan at once and save the new result (recommended). It is what a first
-   start does, so it adds no new path: about 1.4 s on that start only. The
-   check that failed is the same one a scan's result has to pass.
-2. The configured values now, and clear the sector, so the next start scans.
-   The start that failed runs on values known to be on the edge on some units
-   (moroboshi69's, the memtest.1 card).
-3. As boot0: one more setup with the saved values and the check; if that
-   fails too, the configured values. It never learns new values on its own;
-   only a card written again does.
+Tarik chose this (2026-12-03) of three ways: the other two were the
+configured values now with the sector cleared, so the next start scans; or,
+as boot0, one more setup with the saved values and then the configured ones.
+A scan is the only one of them that learns the unit's new window on that
+start, and it is the path every first start already takes.
 
 ## Where the values show
 
@@ -166,9 +164,21 @@ DRAM: 792 MHz, dram_tpr11 = 0x........, dram_tpr12 = 0x........, saved (... ms)
 DRAM: 1024 MiB
 ```
 
+A start whose saved values failed the check:
+
+```
+DRAM:
+DRAM: 792 MHz, dram_tpr11 = 0x........, dram_tpr12 = 0x........, saved, failed the check (... ms)
+DX scan read (dram_tpr12): lane0 ...
+...
+DRAM: 792 MHz, dram_tpr11 = 0x........, dram_tpr12 = 0x........, scanned (... ms)
+DRAM: saved to sector 8191
+DRAM: 1024 MiB
+```
+
 The `xx-yy` pairs are each lane's passing window. `partly scanned` means a lane
-kept its configured value (not saved); `configured` means the values found or
-saved failed the check and the configured ones passed; `no values passed the
+kept its configured value (not saved); `configured` means the scanned values
+failed the check and the configured ones passed; `no values passed the
 check` means neither did and the configured values are used anyway. Why a
 start scans: `none on the card`, `damaged`, `an older format`, `another
 unit's`, `another boot loader's`, `the sector is not ours` (never written),
@@ -222,7 +232,9 @@ a card just written:
 2. The log pack: the `dram:` line, the same on every start after the first;
    `about.txt`'s time before the kernel, about 1.2 s shorter from the second
    start on than on the first.
-3. Five cold starts. The values should not change after the first.
+3. Five cold starts. The values should not change after the first. A start
+   with `saved, failed the check` on the serial log scanned again: say so,
+   with the values before and after.
 4. A memory test at the end (the memtest card), long enough to warm the unit.
 
 Several units, not one: the point of the scan is that units differ.
