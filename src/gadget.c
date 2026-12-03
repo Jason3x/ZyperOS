@@ -83,7 +83,11 @@ const char *gadget_udc_dir(void)
 	if (!g.udc_class || !(d = opendir(g.udc_class))) return NULL;
 	while ((e = readdir(d)))
 		if (e->d_name[0] != '.') {
-			snprintf(g_udc_name, sizeof g_udc_name, "%s", e->d_name);
+			/* a name cut short is no UDC to bind by: the next one */
+			if (snprintf(g_udc_name, sizeof g_udc_name, "%s", e->d_name) >= (int)sizeof g_udc_name) {
+				g_udc_name[0] = '\0';
+				continue;
+			}
 			snprintf(g_udc_dir, sizeof g_udc_dir, "%s/%s", g.udc_class, e->d_name);
 			break;
 		}

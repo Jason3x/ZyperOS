@@ -279,8 +279,8 @@ pfn() { awk -v f="$1" 'index($0, f) == 1 { on = 1 } on { print } on && /^}/ { ex
 [ "$(grep -c 'net_ask(NET_UP)' $P)" = 4 ] &&
 	pfn 'static void after_bind(void)' | grep -q 'if (gadget_ours()) net_ask(NET_UP);' &&
 	pfn 'bool plat_usb_link(int op)' | grep -q 'if (op == 1 && on && gadget_idle() && netdev_missing()) net_ask(NET_UP);' &&
-	pfn 'bool plat_cable_sense(link_sense \*o)' | grep -q 'if (o->configured && gadget_ours() &&' &&
-	pfn 'bool plat_cable_sense(link_sense \*o)' | grep -q 'if (!o->address && gadget_ours() &&' &&
+	pfn 'bool plat_cable_sense(link_sense *o)' | grep -q 'if (o->configured && gadget_ours() &&' &&
+	pfn 'bool plat_cable_sense(link_sense *o)' | grep -q 'if (!o->address && gadget_ours() &&' &&
 	pfn 'void plat_cable_join(bool on)' | grep -q 'back = !on && net_dropped;' &&
 	pfn 'void plat_cable_join(bool on)' | grep -q '} else if (back && (gadget_ours() || access(DEV_BIND_MARK, F_OK) == 0)) {' &&
 	ok "pixel2.c brings usb0 up only on an answer: the launcher's request (after_bind, plat_usb_link(1), File Transfer's look) or, after the Link Cable's join, that or Developer Mode's boot bind" ||
