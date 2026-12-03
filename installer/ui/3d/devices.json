@@ -9,7 +9,7 @@
       "color": { "hex": "#9bba4d", "of": "green", "source": "GKD's six-view of the green Pixel 2, as its sellers show it" },
       "model": {
         "glb": "models/pixel2.glb",
-        "poster": "models/pixel2-poster.png",
+        "poster": "models/pixel2-poster.webp",
         "thumb": "models/pixel2-thumb.png",
         "music": "models/pixel2-music.png",
         "poster_px": [800, 960],
@@ -39,7 +39,7 @@
       "color": { "hex": "#564f78", "of": "purple", "source": "TrimUI's own photo of the purple Brick, trimui.com" },
       "model": {
         "glb": "models/brick.glb",
-        "poster": "models/brick-poster.png",
+        "poster": "models/brick-poster.webp",
         "thumb": "models/brick-thumb.png",
         "music": "models/brick-music.png",
         "poster_px": [800, 1100],
@@ -99,7 +99,7 @@
       "color": { "hex": "#333333", "of": "black", "source": "a seller's product photo of the black Smart Pro (Data Frog's listing, white, black and grey), its flat face" },
       "model": {
         "glb": "models/smartpro.glb",
-        "poster": "models/smartpro-poster.png",
+        "poster": "models/smartpro-poster.webp",
         "thumb": "models/smartpro-thumb.png",
         "music": "models/smartpro-music.png",
         "poster_px": [1720, 880],
@@ -162,12 +162,11 @@
       "id": "r36s",
       "name": "R36S",
       "short": "R36S",
-      "test": true,
       "size_mm": [80, 119],
       "color": { "hex": "#ecece8", "of": "white", "source": "the white R36S of the maker's product photos (tools/build-r36s-model.py)" },
       "model": {
         "glb": "models/r36s.glb",
-        "poster": "models/r36s-poster.png",
+        "poster": "models/r36s-poster.webp",
         "thumb": "models/r36s-thumb.png",
         "music": "models/r36s-music.png",
         "poster_px": [880, 1200],
@@ -199,7 +198,6 @@
         "charging-off": "a charger going in does not turn it on"
       },
       "lines": {
-        "release-note": "Free and open source. On the R36S, in testing: it comes with 1.1.1.",
         "summary-systems": "45 systems and the Nintendo DS. Ports come later.",
         "summary-gameplay": "Save slots, hotkeys and shaders.",
         "summary-care": "Battery care and sensible power use.",
@@ -211,16 +209,16 @@
         "headphones": "The R36S takes wired headphones, but it cannot tell when they are in, so no headphone mark shows and the volume stays on the speaker's steps.",
         "bluetooth": "The R36S has no Bluetooth.",
         "wifi-faq": "Yes: the R36S has no Wi-Fi built in, and takes a USB Wi-Fi adapter in its OTG port. On my V21 board's last test card, the port saw no adapter yet.",
-        "guide": "The guide shows the GKD Pixel 2. R36S test images come from the ZyperOS Discord."
+        "guide": "The guide shows the GKD Pixel 2; the R36S installs the same way, with its board on the installer's Board step."
       },
-      "install": "No release carries the R36S yet. Testers on the ZyperOS Discord run test images: ZyperOS Installer writes one only from an image file you choose, and asks which board your R36S has, for its screen. Clone boards are not supported. It needs no closed files.",
+      "install": "Pick it in ZyperOS Installer, which asks which board your R36S has, for its screen. Clone boards are not supported. It needs no closed files.",
       "after_install": "The R36S has no storage of its own: it starts from this card.",
       "faq": [
         {
           "id": "r36s-faq",
           "q": "Does it run on the R36S?",
           "a": [
-            "Not in a release yet: it comes with 1.1.1, and its release candidates have it from rc.9 on. The R36S (RK3326) runs ZyperOS from its first card slot. Its boards and screens differ, so ZyperOS Installer asks which board you have: the V12, V21, V22, V30 and their kin. Clone boards are not supported. It runs on a tester's V12 board, and I test it on my own V21. Headphones play, charging from the DC port shows, and its red and green light are in MENU > Side Lights. Ports, NES Player 2 and the Link Cable are not there yet, USB Wi-Fi adapters do not work on it yet, and it has no Bluetooth or rumble.",
+            "Yes, from 1.1.1: the R36S (RK3326), from its first card slot. Its boards and screens differ, so ZyperOS Installer asks which board you have: the V12, V21, V22, V30 and their kin. Clone boards are not supported. It runs on a tester's V12 board, and I test it on my own V21. Headphones play, charging from the DC port shows, and its red and green light are in MENU > Side Lights. Ports, NES Player 2 and the Link Cable are not there yet, USB Wi-Fi adapters do not work on it yet, and it has no Bluetooth or rumble.",
             "Players on the ZyperOS Discord test it with me, and their logs show me what to fix."
           ],
           "link": "See the page for the R36S"
