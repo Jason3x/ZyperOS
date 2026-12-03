@@ -468,8 +468,8 @@ build-native/powerhold-check: tools/powerhold-check.c src/powerhold.c src/powerh
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/powerhold-check.c src/powerhold.c
 
 # MENU > Display > Home Systems' setting (src/homesys.h): the word of the tags
-# that are off, read and written back, a hand edit's spaces and repeats, and
-# whole tags only when the word is cut.
+# that are off, read and written back, a hand edit's spaces and repeats,
+# whole tags only when the word is cut, and ZyperOS Installer's file read.
 check-homesys: build-native/homesys-check
 	@./build-native/homesys-check
 
@@ -3778,6 +3778,13 @@ check-favfirst: native
 .PHONY: check-homesys-groups
 check-homesys-groups: native
 	@'$(PYIMG)' tools/homesys-groups-check.py
+
+# ZyperOS Installer's Systems step on the host launcher: the tags its erase
+# left in the boot partition, copied by launch.sh at the first start, set
+# home.hidden once, and never over a card's own setting (src/homesys.h)
+.PHONY: check-homesys-setup
+check-homesys-setup: native
+	@python3 tools/homesys-setup-check.py
 
 # A program of its own (your PICO-8 and Splore, OpenBOR, a port) reaches
 # Recents and Played (src/stats.h): the session the launcher hands over with
