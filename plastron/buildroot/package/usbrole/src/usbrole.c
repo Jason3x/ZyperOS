@@ -840,7 +840,10 @@ static void fed_look(void)
 }
 
 /* A reading of the port (power in, the PHY's cables): the gadget bound when
- * power has just come in from a data port (SDP or CDP), and the cap looked at */
+ * power has just come in from a data port (SDP or CDP), and the cap looked
+ * at. Bound only: usb0 stays down, no address and no DHCP from here (the
+ * launcher brings it up on the player's answer), so the computer sees the
+ * network adapter and nothing on the handheld answers over it. */
 static void fed_follow(int vbus, const char *ext)
 {
 	int data = strstr(ext, "SDP=1") || strstr(ext, "CDP=1");
@@ -986,7 +989,9 @@ static unsigned follow_pin(void)
 			              "usbrole: host, something plugged in wants power\n");
 		close(fd);
 	}
-	fed_follow(in.vbus, ext);
+	/* power in from a data port only on a device port: a host's power
+	 * reading is its own 5 V */
+	fed_follow(strcmp(want, "device") ? 0 : in.vbus, ext);
 	return again;
 }
 

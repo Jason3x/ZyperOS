@@ -19,8 +19,9 @@
 # Bound here only in Developer Mode (below). Otherwise usbrole binds it when
 # a computer's port (or another handheld's) powers the cable, where the
 # board's /etc/default/usbrole names this gadget (FED_GADGET): the computer
-# sees the network, with no address until ZyperOS's question says File
-# Transfer or Developer (SSH).
+# sees the network adapter, but usb0 stays down (no address, no DHCP, no
+# packet received) until ZyperOS's question says File Transfer or Developer
+# (SSH), or the Link Cable hosts.
 GADGET=/sys/kernel/config/usb_gadget/px2
 # The device's own name for the computer and its folder on the card, where
 # another board shares this script (its /etc/default/usbgadget): the Pixel
@@ -104,10 +105,16 @@ start)
 			read -r v < "/mnt/SDCARD/.userdata/$USERDATA/developer"
 		[ "$v" = 0 ] && dev=0
 	fi
-	[ "$dev" = 1 ] && ls /sys/class/udc | head -n1 > UDC
-	ip link set usb0 up
-	ip addr add 10.42.0.1/30 brd + dev usb0
-	udhcpd /etc/udhcpd.conf
+	# The network (usb0's address, udhcpd) with the bind only: a gadget
+	# bound by usbrole at a computer's power keeps usb0 down, nothing on
+	# the handheld reachable over it, until ZyperOS's question is answered
+	# (the launcher brings it up then, src/device/pixel2.c)
+	if [ "$dev" = 1 ]; then
+		ls /sys/class/udc | head -n1 > UDC
+		ip link set usb0 up
+		ip addr add 10.42.0.1/30 brd + dev usb0
+		udhcpd /etc/udhcpd.conf
+	fi
 	;;
 stop)
 	killall udhcpd 2>/dev/null

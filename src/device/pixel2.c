@@ -1845,14 +1845,16 @@ static void cable_netdev_up(void)
 /* The cable's network, brought up off the main thread: cable_netdev_up's ip
  * and udhcpd (spawn_capture, up to 3 s each) after a new bind and whenever
  * plat_cable_sense finds something missing, and udhcpd started again when it
- * died. A thread that takes each ask once; asks while it works are one more
- * turn, not one each. */
-enum { NET_UP = 1, NET_DHCPD = 2, NET_DROP = 4 };
+ * died; and taken down when the launcher lets the link go (NET_DOWN). A
+ * thread that takes each ask once; asks while it works are one more turn,
+ * not one each, and of up and down the last asked wins. */
+enum { NET_UP = 1, NET_DHCPD = 2, NET_DROP = 4, NET_DOWN = 8 };
 static pthread_mutex_t net_mx = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  net_cv = PTHREAD_COND_INITIALIZER;
 static unsigned        net_asked;
 static bool            net_thread;
 static bool            net_joining;   /* plat_cable_join's, under net_mx */
+static bool            net_dropped;   /* cable_addr_drop took 10.42.0.1 off, under net_mx */
 
 static bool cable_joining(void)
 {
@@ -1873,8 +1875,9 @@ static void cable_addr_drop(void)
 {
 	struct ifreq ifr;
 	char have[INET_ADDRSTRLEN] = "";
-	int fd;
+	int fd, r;
 
+	if (!cable_joining()) return;            /* the join ended before its turn */
 	if (access("/sys/class/net/usb0", F_OK) != 0) {
 		fprintf(stderr, "usb: no usb0 here: no cable address in the Link Cable's way\n");
 		return;
@@ -1894,7 +1897,38 @@ static void cable_addr_drop(void)
 	{
 		char *argv[] = { "/sbin/ip", "addr", "del", CABLE_ADDR "/30", "dev", "usb0", NULL };
 
-		fprintf(stderr, "usb: usb0's %s off while the Link Cable joins over the cable (%d)\n", CABLE_ADDR,
+		r = spawn_capture(argv, NULL, 0, 3);
+		fprintf(stderr, "usb: usb0's %s off while the Link Cable joins over the cable (%d)\n", CABLE_ADDR, r);
+		/* put back after (plat_cable_join): only an address that was there */
+		pthread_mutex_lock(&net_mx);
+		net_dropped = true;
+		pthread_mutex_unlock(&net_mx);
+	}
+}
+
+/* usb0 down, its address and udhcpd left for the next bring-up: the link
+ * let go (plat_usb_link(0): the screen closed, Charge Only, the cable out).
+ * usb0 stays registered after its first bind, address and all, so without
+ * this the next computer's power, at which usbrole binds the gadget (FED_GADGET),
+ * would find it up and udhcpd answering, the handheld reachable with no
+ * answer. Down, the gadget's network queues no receive at all (u_ether's
+ * gether_connect starts it only for a running netdev): nothing the computer
+ * sends reaches the handheld, and the IPv6 link-local address is gone. */
+static void cable_netdev_down(void)
+{
+	char buf[32];
+	unsigned long flags = 0;
+	int fd;
+	ssize_t got;
+
+	if ((fd = open("/sys/class/net/usb0/flags", O_RDONLY | O_CLOEXEC)) < 0) return;
+	got = read(fd, buf, sizeof buf - 1);
+	close(fd);
+	if (got > 0) { buf[got] = '\0'; flags = strtoul(buf, NULL, 16); }
+	if (flags & 1) {                           /* IFF_UP */
+		char *argv[] = { "/sbin/ip", "link", "set", "usb0", "down", NULL };
+
+		fprintf(stderr, "usb: usb0 down, the link let go: nothing on the handheld reachable over the cable (%d)\n",
 		        spawn_capture(argv, NULL, 0, 3));
 	}
 }
@@ -1921,6 +1955,7 @@ static void *net_run(void *arg)
 		net_asked = 0;
 		pthread_mutex_unlock(&net_mx);
 		if (what & NET_DROP) cable_addr_drop();
+		if (what & NET_DOWN) cable_netdev_down();
 		if (what & NET_UP) cable_netdev_up();
 		if (what & NET_DHCPD) dhcpd_again();
 		pthread_mutex_lock(&net_mx);
@@ -1937,17 +1972,26 @@ static void net_ask(unsigned what)
 		net_thread = pthread_create(&t, NULL, net_run, NULL) == 0;
 		if (net_thread) pthread_detach(t);
 	}
+	/* up or down, the last asked: the other one not done after it */
+	if (what & NET_DOWN) net_asked &= ~(unsigned)(NET_UP | NET_DHCPD);
+	if (what & (NET_UP | NET_DHCPD)) net_asked &= ~(unsigned)NET_DOWN;
 	net_asked |= what;
 	pthread_cond_signal(&net_cv);
 	pthread_mutex_unlock(&net_mx);
 	if (!net_thread) {                       /* no thread: here, as before */
 		if (what & NET_DROP) cable_addr_drop();
+		if (what & NET_DOWN) cable_netdev_down();
 		if (what & NET_UP) cable_netdev_up();
 		if (what & NET_DHCPD) dhcpd_again();
 	}
 }
 
-static void after_bind(void) { net_ask(NET_UP); }
+/* A bind of the launcher's own: its network, while the launcher still wants
+ * the link (gadget_ours: asked off before the bind ended, nothing) */
+static void after_bind(void)
+{
+	if (gadget_ours()) net_ask(NET_UP);
+}
 
 /* The gadget's link (gadget.h): asked for and never waited on; its writes
  * in hwput's child */
@@ -1962,11 +2006,14 @@ static void link_setup(void)
 }
 
 /* A gadget usbrole bound at the computer's power (plastron's
- * /etc/default/usbrole, FED_GADGET) has no bind of ours to finish, so
- * after_bind never ran for it: asked to be on and found on, the link's usb0
- * address and udhcpd come up here, only what is missing (cable_netdev_up).
- * Without it File Transfer and the Link Cable's host end waited on a usb0
- * that stayed down. */
+ * /etc/default/usbrole, FED_GADGET, so that another handheld that powers
+ * this one can tell it is one) is bound with usb0 down: no address, no
+ * udhcpd, nothing on the handheld reachable over it, until the player's
+ * answer. That answer is the launcher's own request (1: File Transfer,
+ * Developer (SSH), the Link Cable's host end; gadget_ours): asked to be on
+ * and found on, with no bind of ours for after_bind to finish, the link's
+ * usb0 address and udhcpd come up here, only what is missing
+ * (cable_netdev_up). Bound by anything else, nothing comes up. */
 bool plat_usb_link(int op)
 {
 	bool on;
@@ -1974,6 +2021,9 @@ bool plat_usb_link(int op)
 	link_setup();
 	on = gadget_link(op);
 	if (op == 1 && on && gadget_idle() && netdev_missing()) net_ask(NET_UP);
+	/* let go: usb0 down (cable_netdev_down), so a gadget usbrole binds at
+	 * the next computer's power finds no network of a past answer */
+	if (op == 0) net_ask(NET_DOWN);
 	return on;
 }
 
@@ -2060,9 +2110,11 @@ bool plat_cable_sense(link_sense *o)
 		}
 		closedir(d);
 	}
-	/* A gadget bound before this launcher (or by an older one) with usb0
-	 * left down: brought up here too, every 2 s at most */
-	if (o->configured && (!netdev_at || now - netdev_at >= 2000u)) {
+	/* The link this launcher asked for (gadget_ours) with usb0 down, its
+	 * bring-up failed or not done yet: brought up here too, every 2 s at
+	 * most. A gadget bound by anything else (usbrole at a computer's power)
+	 * is not the player's answer: its usb0 stays down. */
+	if (o->configured && gadget_ours() && (!netdev_at || now - netdev_at >= 2000u)) {
 		netdev_at = now ? now : 1;
 		if (netdev_missing()) net_ask(NET_UP);
 	}
@@ -2071,8 +2123,9 @@ bool plat_cable_sense(link_sense *o)
 	if (!o->carrier) return true;
 	o->address = read_small("/proc/net/arp", buf, sizeof buf) &&
 	             link_arp_complete(buf, "usb0", NULL, 0);
-	/* No address yet: udhcpd started again if it is gone, every 5 s at most */
-	if (!o->address && (!dhcpd_at || now - dhcpd_at >= 5000u)) {
+	/* No address yet: udhcpd started again if it is gone, every 5 s at
+	 * most, on the launcher's own link only */
+	if (!o->address && gadget_ours() && (!dhcpd_at || now - dhcpd_at >= 5000u)) {
 		dhcpd_at = now ? now : 1;
 		net_ask(NET_DHCPD);
 	}
@@ -2235,15 +2288,21 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 }
 
 /* The Link Cable's joiner (usbpeer.h): usb0's 10.42.0.1 off, and kept off,
- * while it joins; back after, where the gadget is bound (Developer Mode) */
+ * while it joins; back after, only where the drop took it off (Developer
+ * Mode's link, or one the launcher asked for): a gadget bound by anything
+ * else had no address, and gets none */
 void plat_cable_join(bool on)
 {
+	bool back;
+
 	pthread_mutex_lock(&net_mx);
 	net_joining = on;
+	back = !on && net_dropped;
+	if (!on) net_dropped = false;
 	pthread_mutex_unlock(&net_mx);
 	if (on) {
 		net_ask(NET_DROP);
-	} else if (plat_usb_link(-1)) {
+	} else if (back) {
 		fprintf(stderr, "usb: the Link Cable joins no more: usb0's address back\n");
 		net_ask(NET_UP);
 	}

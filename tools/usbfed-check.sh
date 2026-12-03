@@ -20,7 +20,16 @@
 #  3. the RK817's input_current_limit can be written, a cap for the cable
 #     that is in, let go at its plug-in and plug-out, and its pick of the
 #     table's step (rk817_ilim_pick), replayed for each port and cap;
-#  4. the launcher brings usb0 up for a gadget usbrole bound.
+#  4. a gadget bound with no answer is not the player's consent: usbrole
+#     binds it at a computer's power and nothing more (no usb0, no address,
+#     no DHCP), S40usbgadget configures usb0 only with its own Developer
+#     Mode bind, and the launcher (src/gadget.c's gadget_ours, replayed here
+#     on fake controller files, and src/device/pixel2.c) brings usb0 up only
+#     on its own request (File Transfer, Developer (SSH), the Link Cable's
+#     host end) and takes it down when it lets the link go. Down, the
+#     kernel's NCM queues no receive (u_ether's gether_connect starts it
+#     only for a running netdev), so nothing a computer sends reaches the
+#     handheld: no SSH, no File Transfer, no IPv6 link-local.
 # No Docker, no kernel, no device.
 set -u
 cd "$(dirname "$0")/.."
@@ -176,14 +185,149 @@ else
 	bad "rk817_ilim_pick out of $(basename "$CAP") did not build ($T/cc.log)"
 fi
 
-# 4. The launcher: a gadget usbrole bound has no bind of the launcher's to
-# finish (after_bind), so usb0 comes up when the Link Cable or File Transfer
-# asks for it and finds it bound
+# 4. Consent: bound is not answered
+# usbrole binds and nothing more: no network of its own
+if grep -n 'usb0\|udhcpd\|/sbin/ip\|class/net\|SIOCSIF' $R/usbrole.c | grep -v '^[0-9]*: \*' | grep -q .; then
+	bad "usbrole.c touches the network (usb0, udhcpd, ip, /sys/class/net): it must only bind"
+else
+	ok "usbrole only binds the gadget: no usb0, no address, no DHCP of its own"
+fi
+awk '/fed_follow\(strcmp\(want, "device"\) \? 0 : in\.vbus, ext\);/ { f = 1 } END { exit !f }' $R/usbrole.c &&
+	ok "usbrole binds only on a device port (a host's power reading is its own 5 V)" ||
+	bad "usbrole's fed_follow is not limited to a device port"
+# S40usbgadget: usb0's address and udhcpd only with its own Developer Mode bind
+awk '/^[[:space:]]*if \[ "\$dev" = 1 \]; then/ { d = 1; next } d && /^[[:space:]]*fi/ { d = 0 }
+     /ip link set usb0 up|ip addr add 10\.42\.0\.1|udhcpd \/etc\/udhcpd\.conf/ && !/^[[:space:]]*#/ { n++; if (!d) out++ }
+     END { exit !(n == 3 && out == 0) }' "$G" &&
+	ok "S40usbgadget configures usb0 (up, 10.42.0.1, udhcpd) only with its Developer Mode bind" ||
+	bad "S40usbgadget brings usb0 up, addresses it or starts udhcpd outside its Developer Mode bind"
+# pixel2.c: each bring-up of usb0 on the launcher's own request, and down when it lets go
 P=src/device/pixel2.c
-awk 'index($0, "bool plat_usb_link(int op)") == 1 { on = 1 } on && /^}/ { exit } on' $P |
-	grep -q 'if (op == 1 && on && gadget_idle() && netdev_missing()) net_ask(NET_UP);' &&
-	ok "plat_usb_link brings usb0 up for a gadget found bound" ||
-	bad "pixel2.c's plat_usb_link does not bring usb0 up for a gadget usbrole bound"
+pfn() { awk -v f="$1" 'index($0, f) == 1 { on = 1 } on { print } on && /^}/ { exit }' $P; }
+[ "$(grep -c 'net_ask(NET_UP)' $P)" = 4 ] &&
+	pfn 'static void after_bind(void)' | grep -q 'if (gadget_ours()) net_ask(NET_UP);' &&
+	pfn 'bool plat_usb_link(int op)' | grep -q 'if (op == 1 && on && gadget_idle() && netdev_missing()) net_ask(NET_UP);' &&
+	pfn 'bool plat_cable_sense(link_sense \*o)' | grep -q 'if (o->configured && gadget_ours() &&' &&
+	pfn 'bool plat_cable_sense(link_sense \*o)' | grep -q 'if (!o->address && gadget_ours() &&' &&
+	pfn 'void plat_cable_join(bool on)' | grep -q 'back = !on && net_dropped;' &&
+	ok "pixel2.c brings usb0 up only on the launcher's request (after_bind, plat_usb_link(1), File Transfer's look) or to put back what the Link Cable's join took off" ||
+	bad "pixel2.c has a usb0 bring-up (net_ask(NET_UP)) not on the launcher's own request"
+pfn 'bool plat_usb_link(int op)' | grep -q 'if (op == 0) net_ask(NET_DOWN);' &&
+	pfn 'static void cable_netdev_down(void)' | grep -q '"/sbin/ip", "link", "set", "usb0", "down"' &&
+	ok "the link let go takes usb0 down, so the next computer's bind finds no network of a past answer" ||
+	bad "pixel2.c's plat_usb_link(0) does not take usb0 down"
+# gadget.c's consent, run on fake controller files: a gadget bound by
+# another process (usbrole at a computer's power) is bound but not ours;
+# the player's answer (the launcher's 1) makes it ours with no second bind;
+# letting go (0) unbinds it and it is not ours; a bind of the launcher's
+# own runs after_bind once, while it is still wanted
+T2=build-native/usbfed-check/consent
+rm -rf $T2 && mkdir -p $T2/udc-class/fake.usb $T2/net/usb0
+cat > $T2/consent.c <<'EOF'
+#include "../../../src/gadget.h"
+#include "../../../src/hwput.h"
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+static int fails, binds_done;
+#define CHECK(c, ...) do { if (!(c)) { printf("  FAIL "); printf(__VA_ARGS__); printf("\n"); fails++; } } while (0)
+static unsigned ms(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (unsigned)(t.tv_sec * 1000u + t.tv_nsec / 1000000u);
+}
+static void after_bind(void) { binds_done++; }
+static void put(const char *path, const char *text)
+{
+	FILE *f = fopen(path, "w");
+
+	if (f) { fputs(text, f); fclose(f); }
+}
+static void udc(char *out, size_t n, const char *dir)
+{
+	char path[300];
+	FILE *f;
+
+	snprintf(path, sizeof path, "%s/UDC", dir);
+	out[0] = '\0';
+	if ((f = fopen(path, "r"))) { if (!fgets(out, (int)n, f)) out[0] = '\0'; fclose(f); }
+	out[strcspn(out, "\n")] = '\0';
+}
+static void settle(void)
+{
+	for (int i = 0; i < 200 && !gadget_idle(); i++) { gadget_pump(); usleep(5000); }
+	gadget_pump();
+}
+int main(int argc, char **argv)
+{
+	char dir[200], uclass[260], gudc[260], net[260], path[300], now[64];
+
+	(void)argc;
+	snprintf(dir, sizeof dir, "%s", argv[1]);
+	snprintf(uclass, sizeof uclass, "%s/udc-class", dir); /* not "udc": UDC beside it on a Mac disk */
+	snprintf(gudc, sizeof gudc, "%s/UDC", dir);
+	snprintf(net, sizeof net, "%s/net", dir);
+	snprintf(path, sizeof path, "%s/udc-class/fake.usb/state", dir);
+	put(path, "configured\n");
+	put(gudc, "\n");
+	gadget_init(&(gadget_cfg){ NULL, uclass, gudc, net, "usb0", "10.42.0.2", true, after_bind, ms });
+
+	/* 1. a computer's power: usbrole binds the gadget, nobody answered */
+	put(gudc, "fake.usb\n");
+	CHECK(gadget_link(-1), "a gadget bound by usbrole does not read as bound");
+	CHECK(!gadget_ours(), "a gadget bound by usbrole counts as the player's answer");
+	settle();
+	CHECK(binds_done == 0, "a gadget bound by usbrole ran the launcher's after_bind (its network)");
+
+	/* 2. the player picks File Transfer: the launcher's own request */
+	CHECK(gadget_link(1), "File Transfer's request over a bound gadget: not on");
+	CHECK(gadget_ours(), "File Transfer's request is not the launcher's own link");
+	CHECK(gadget_idle(), "File Transfer over a bound gadget started a job (a second bind)");
+	settle();
+	udc(now, sizeof now, dir);
+	CHECK(!strcmp(now, "fake.usb"), "File Transfer over a bound gadget changed its UDC: '%s'", now);
+
+	/* 3. the screen closes, Charge Only, or the cable out: let go */
+	gadget_link(0);
+	CHECK(!gadget_ours(), "the link let go is still the launcher's");
+	settle();
+	udc(now, sizeof now, dir);
+	CHECK(now[0] == '\0', "the link let go left the gadget bound: '%s'", now);
+
+	/* 4. the next computer, usbrole's bind again, Charge Only meanwhile */
+	put(gudc, "fake.usb\n");
+	CHECK(gadget_link(-1) && !gadget_ours(), "the next computer's bind by usbrole counts as an answer");
+
+	/* 5. the launcher's own bind (Developer (SSH) after a let-go): after_bind once */
+	put(gudc, "\n");
+	CHECK(gadget_link(1) && gadget_ours(), "the launcher's own bind is not its link");
+	settle();
+	udc(now, sizeof now, dir);
+	CHECK(!strcmp(now, "fake.usb") && binds_done == 1, "the launcher's own bind: UDC '%s', after_bind %d times (want once)",
+	      now, binds_done);
+
+	/* 6. no gadget at all: asked for, nothing to bind, not ours */
+	snprintf(path, sizeof path, "%s/UDC", dir);
+	unlink(path);
+	gadget_link(0);
+	settle();
+	CHECK(!gadget_link(1) && !gadget_ours(), "no gadget, and the request counts as a link");
+	if (!fails)
+		printf("  ok   src/gadget.c: a gadget bound by usbrole is bound, not the player's answer (no after_bind); "
+		       "File Transfer over it is the launcher's own link with no second bind; let go, it is unbound and not "
+		       "the launcher's; the launcher's own bind runs after_bind once\n");
+	return fails != 0;
+}
+EOF
+if cc -std=gnu11 -Wall -Wextra -Werror -O1 -o $T2/consent $T2/consent.c src/gadget.c src/hwput.c src/klog.c \
+	src/cablefresh.c src/linksteps.c 2>$T2/cc.log; then
+	$T2/consent "$PWD/$T2" 2>$T2/run.log || { fails=$((fails + 1)); echo "  (its log: $T2/run.log)"; }
+else
+	bad "src/gadget.c's consent did not build ($T2/cc.log): no gadget_ours?"
+fi
 
 if [ "$fails" -gt 0 ]; then
 	echo "usbfed-check: $fails failed"
