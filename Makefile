@@ -3529,9 +3529,18 @@ clean:
 # they were made from (tools/shaderdemo-check.py --write). check-shaderdemo
 # fails where they are not what the tool makes, where an offered filter has
 # none, and where Diatom's filters changed since they were made.
-build-native/shaderdemo: tools/shaderdemo.c
+#
+# -ffp-contract=off: each multiply and add rounded on its own, so the
+# pictures are the same on every computer. A fused multiply-add rounds once
+# where the two round twice, and compilers fuse on their own where the CPU
+# has one: clang on an arm64 Mac, GCC on arm64 Linux, never GCC on x86_64
+# (no FMA without -march). Fused on the Mac, ten pictures came out one level
+# apart in a few pixels on Ubuntu's x86_64 (2026-11-18); made again unfused,
+# eleven moved one level in at most 184 pixels, and arm64 Linux makes them
+# the same (2026-12-03).
+build-native/shaderdemo: tools/shaderdemo.c FORCE
 	@mkdir -p build-native
-	$(CC) -std=gnu11 -O2 -Wall -Wextra $$(pkg-config --cflags sdl2 SDL2_image) \
+	$(CC) -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra $$(pkg-config --cflags sdl2 SDL2_image) \
 	  -o $@ tools/shaderdemo.c $$(pkg-config --libs sdl2 SDL2_image) -lm
 
 .PHONY: shaderdemo check-shaderdemo
