@@ -2410,11 +2410,11 @@ void plat_charge_limit_set(int pct)
  * battery's current and voltage, its charge in mAh where the driver says,
  * the cable, and Full. The screen comes with POWER or Auto Off on the cable
  * (charge_instead, src/powerscreens.c), and at a start a charger made: the
- * cable plugged into a Brick that was off (plastron's U-Boot patch 0012 and
+ * cable plugged into a Brick or a Smart Pro that was off (plastron's U-Boot
+ * patch 0012, TRIMUI_CHARGER_STARTS in both boards' defconfigs, and
  * boot-prelude.cmd, zycharge=1), or plugged in during a power-off
  * (plastron's lastoff and launch.sh's off-pending), as on the Pixel 2. The
- * Smart Pro's boot loader still turns it off again for a charger, so there
- * only the second. The test file comes first, as on the Pixel 2, so a host
+ * test file comes first, as on the Pixel 2, so a host
  * shot or a check can draw the screen; the host has no gauge. */
 bool plat_charge_read(ch_reading *r)
 {

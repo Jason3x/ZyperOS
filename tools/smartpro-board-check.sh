@@ -74,6 +74,17 @@ grep -q 'a/smartpro.dtb' "$P" && ! grep -q 'a/brick.dtb' "$P" &&
 	ok "the boot loader: the memory values boot0 leaves, DCDC3 at 1.1 V, smartpro.dtb in its fallback" ||
 	bad "the boot loader's fallback does not load smartpro.dtb"
 
+# 4a. A charger plugged into a Smart Pro that is off starts it on the
+# charging screen, as on the Brick (board/brick's u-boot patch 0012): its
+# defconfig asks for it, and the committed SPL has it, the instruction that
+# makes the mark's top half (movz #0x5a43, lsl 16, which the Brick's SPL has
+# too) in its first 64 KiB, as little-endian words
+spl_mark() { od -An -tx4 -v -N 65536 "$1" | tr -s ' ' '\n' | grep -c '^[5d]2ab48[67][0-9a-f]$'; }
+grep -qx '+CONFIG_TRIMUI_CHARGER_STARTS=y' "$P" && [ "$(spl_mark $B/board/brick/bootloader/u-boot-sunxi-with-spl.bin)" -ge 1 ] &&
+	[ "$(spl_mark $B/board/smartpro/bootloader/u-boot-sunxi-with-spl.bin)" -ge 1 ] &&
+	ok "the boot loader: a charger starts it, as the Brick's (TRIMUI_CHARGER_STARTS, in the committed SPL)" ||
+	bad "the Smart Pro's boot loader does not let a charger start it (TRIMUI_CHARGER_STARTS), or its SPL is built without it"
+
 # 5. Its start: sppad, never brick-pad, on a Smart Pro
 I=$B/board/brick/rootfs-overlay/etc/init.d/brick
 awk '/device smartpro/,/^\telse$/' "$I" > "$T/sp"
