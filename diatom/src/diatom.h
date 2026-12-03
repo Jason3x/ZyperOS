@@ -414,6 +414,11 @@ typedef struct {
 	 * as the stick (the PSP's, whose games play with one or the other);
 	 * empty or anything else, the joypad's d-pad as ever. */
 	char stick[16];
+	/* RUN: "dpad" makes the handheld's left stick the d-pad too (stick.h's
+	 * stick_dpad_of), for a system whose controllers had no stick
+	 * (config/systems.cfg's pad| lines) while the player's Left Stick as
+	 * D-pad is on; empty or anything else, the stick as ever. */
+	char lstick[8];
 	/* RUN hotkeys= and SETHOTKEYS keys=: which button SELECT is held with for
 	 * each hotkey, "save:r1,load:l1,shot:y" or "none" (chord.h); absent on
 	 * RUN, the shoulders' four as ever */
@@ -499,6 +504,15 @@ void diatom_input_stick_hold(bool held);
 /* The buttons the map gives Stick On/Off, and in *hold those it gives Stick
  * While Held (DIATOM_BIT); none while the stick is off */
 uint32_t diatom_input_stick_keys(uint32_t *hold);
+/* RUN lstick=dpad: the handheld's left stick is the d-pad too (stick.h's
+ * stick_dpad_of), for a system whose controllers had no stick; off at every
+ * RUN that does not say so */
+void diatom_input_set_lstick(bool on);
+/* The pad read now, and the pad as it is, with the left stick's d-pad in
+ * both where RUN lstick=dpad says so: what Diatom reads the pad with, for
+ * itself and for the core, in place of the port's own two */
+void     diatom_env_input_poll(void);
+uint32_t diatom_env_input_state(void);
 /* Before each retro_run: the pad is read once a frame, at the core's poll or
  * its first question, whichever comes first (env.c, cb_input_poll) */
 void diatom_env_frame_begin(void);

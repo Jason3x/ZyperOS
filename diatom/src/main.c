@@ -91,6 +91,8 @@ typedef struct diatom_session {
 	/* RUN stick=dpad-pad or plain-pad: dpad or plain, starting on the
 	 * d-pad's side, for a button the map gives the stick to turn */
 	bool          stick_pad;
+	/* RUN lstick=dpad: the left stick is the d-pad too (stick.h) */
+	bool          lstick_dpad;
 	/* RUN pace=smooth: the display's rate where it is close to the core's
 	 * (src/pace.h, DISPLAY LOCK), the launcher's Timing: Smooth. Without
 	 * it, the core's own rate (Exact) */
@@ -1233,6 +1235,7 @@ static void usage(void)
 		"              [--stick toggle-stick]  the same, starting as the stick\n"
 		"              [--stick plain]     the d-pad is the left stick and the d-pad; no SELECT rule (PlayStation)\n"
 		"              [--stick dpad-pad|plain-pad]  dpad or plain, starting as the d-pad until a stick button turns it\n"
+		"              [--lstick dpad]     the left stick is the d-pad too (a system with no stick: NES, Game Boy, PICO-8)\n"
 		"\n--firmware names a file the content needs, e.g. syscard3.pce for a PC\n"
 		"Engine CD. Diatom does not know which content needs what and will not\n"
 		"learn - it has no core list - so whoever launches it says.\n"
@@ -2825,6 +2828,8 @@ static int run_session_inner(const diatom_session *sn)
 		       sn->stick_pad ? "d-pad until a stick button turns it" : "left stick and the d-pad");
 	}
 	if (sn->stick_pad && (sn->dpad_stick || sn->stick_plain)) diatom_input_stick_side(true);
+	diatom_input_set_lstick(sn->lstick_dpad);
+	if (sn->lstick_dpad) printf("diatom: the left stick is the d-pad too\n");
 	levels_forget();
 	audio_forget();
 	diatom_levels_invalidate();
@@ -3147,8 +3152,8 @@ static int run_session_inner(const diatom_session *sn)
 	 * previous game. `g_suppress` is static and the resident process never
 	 * resets it, so quitting with SELECT held used to carry that suppression
 	 * into the next game's warmup frames. */
-	diatom_port_input_poll();
-	prev_buttons  = diatom_port_input_state();
+	diatom_env_input_poll();
+	prev_buttons  = diatom_env_input_state();
 	held_at_entry = prev_buttons;
 	/* And a press the last game's polls gathered after its last turn is
 	 * not this one's */
@@ -3582,7 +3587,7 @@ static int run_session_inner(const diatom_session *sn)
 		 * (MENU is never its button; the others are suppressed below), so
 		 * the game's buttons are still as libretro polls them. Not Stick
 		 * While Held's: a hold over in a moment holds nothing. */
-		buttons = diatom_port_input_state();
+		buttons = diatom_env_input_state();
 		{
 			uint32_t own = DIATOM_BIT(DIATOM_BTN_MENU) | diatom_input_stick_keys(NULL);
 
@@ -3860,8 +3865,8 @@ static int run_session_inner(const diatom_session *sn)
 					 * press - one press produced two menus. On release now, a
 					 * MENU held across the resume would otherwise arm, and open
 					 * the menu again when let go. */
-					diatom_port_input_poll();
-					prev_buttons = diatom_port_input_state();
+					diatom_env_input_poll();
+					prev_buttons = diatom_env_input_state();
 					(void)diatom_env_pressed();
 					menu_armed = false;
 
@@ -4234,6 +4239,7 @@ int main(int argc, char **argv)
 	int  stick_toggle = 0;
 	bool stick_plain = false;
 	bool stick_pad = false;
+	bool lstick_dpad = false;
 	int screens = 1;
 	diatom_filter start_filter;
 	int  start_strength = 100;
@@ -4301,6 +4307,8 @@ int main(int argc, char **argv)
 			stick_pad = !strcmp(v, "dpad-pad") || !strcmp(v, "plain-pad");
 			stick_toggle = !strcmp(v, "toggle") ? 1 : !strcmp(v, "toggle-stick") ? 2 : 0;
 		}
+		else if (!strcmp(argv[i], "--lstick") && i + 1 < argc)
+			lstick_dpad = !strcmp(argv[++i], "dpad");
 		else if (!strcmp(argv[i], "--layout") && i + 1 < argc) {
 			int l = scr_layout_index(argv[++i]);
 			if (l < 0) { usage(); return 1; }
@@ -4496,6 +4504,7 @@ int main(int argc, char **argv)
 			                : !strcmp(m.stick, "toggle-stick") ? 2 : 0;
 			sn.stick_plain = !strcmp(m.stick, "plain") || !strcmp(m.stick, "plain-pad");
 			sn.stick_pad = !strcmp(m.stick, "dpad-pad") || !strcmp(m.stick, "plain-pad");
+			sn.lstick_dpad = !strcmp(m.lstick, "dpad");
 			sn.pace_smooth = !strcmp(m.pace, "smooth");
 			/* The Super Game Boy, if the game's header says it can be one */
 			diatom_sgb_set(diatom_sgb_parse(m.sgb));
@@ -4539,6 +4548,7 @@ int main(int argc, char **argv)
 			.stick_toggle = stick_toggle,
 			.stick_plain = stick_plain,
 			.stick_pad = stick_pad,
+			.lstick_dpad = lstick_dpad,
 			.pace_smooth = !strcmp(pace, "smooth"),
 		};
 		int rc = run_session(&sn);
