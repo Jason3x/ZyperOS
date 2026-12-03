@@ -2065,10 +2065,11 @@ void xfer_screen_way(app *a, int way)
 	/* Left alone on the cable, Auto Off's time turns the screen off, or
 	 * only dims it while files move (src/pace.h, pace_screen_step) */
 	pace_screen scr;
-	unsigned   asked_at = plat_now_ms(), drawn_at;
+	unsigned   asked_at = plat_now_ms(), opened_at, pass_at = 0, drawn_at;
 	bool       first = true;
 
 	if (!g_xs.on && !xs_open(a, way)) return;
+	opened_at = plat_now_ms();
 	g_xs.shown = true;
 	lv = panel_open();
 	pace_init(&pc, plat_now_ms());
@@ -2087,10 +2088,15 @@ void xfer_screen_way(app *a, int way)
 		 * drew had none there, so the page showed nothing and asked
 		 * MusicBrainz over a cover the files already carried (Eric,
 		 * 2026-10-05). cover_file asks MP4 as the shelf does, one album
-		 * each tenth of a second, again for any MP4 has not answered. */
-		mp4_poll();
-		cover_answers();
-		mp4_file_albums();             /* read again on the way out, if moved */
+		 * each tenth of a second, again for any MP4 has not answered.
+		 * After the first frame, as the cable's SSH is (xs_cable_services):
+		 * MP4 started (two forks of the launcher) and the covers looked
+		 * for on the card are nothing the press waits for. */
+		if (!first) {
+			mp4_poll();
+			cover_answers();
+			mp4_file_albums();         /* read again on the way out, if moved */
+		}
 		/* One round of the albums as the screen opens, and another after
 		 * files have moved or the library changed, then still: going round
 		 * for as long as the screen was open asked MP4 about every album
@@ -2101,7 +2107,7 @@ void xfer_screen_way(app *a, int way)
 			cover_moved = (unsigned long long)g_xs.in + (unsigned long long)g_xs.out;
 			cover_left = g_mp4.nalbums;
 		}
-		if (g_cov && g_mp4.nalbums > 0 && cover_left > 0 && now - cover_at >= 100u) {
+		if (!first && g_cov && g_mp4.nalbums > 0 && cover_left > 0 && now - cover_at >= 100u) {
 			char pic[LIB_PATH * 2 + 8];
 
 			int al = (int)(cover_next++ % (unsigned)g_mp4.nalbums);
@@ -2281,6 +2287,7 @@ void xfer_screen_way(app *a, int way)
 			}
 			ram_idle_set(false);
 			g_redraw_at = REDRAW_NEVER;
+			if (first) pass_at = plat_now_ms();
 			draw_shelf(a);
 			ui_scrim_k(a->r, 0, k);
 			if (view == WAY_HOT) hot_show(a, g_xs.name, g_xs.pin, g_xs.hs == HOTSPOT_STARTING, now_line, legend);
@@ -2292,16 +2299,20 @@ void xfer_screen_way(app *a, int way)
 			/* The press to the page's first frame, for the log: the link is
 			 * never waited on (gadget.h), so this is a frame or two. Its
 			 * present apart: on the handheld a flip, in desk mode the
-			 * window's face drawn around it */
+			 * window's face drawn around it. And where the time before the
+			 * draw went: the open (xs_open), then the loop's pass up to the
+			 * draw (2026-12-03: 417 ms there on a card USB Drive had just
+			 * given back, 44 and 65 ms on 12-02, the log unable to say which) */
 			if (first) {
 				first = false;
 				g_xs.drawn = true;
 				fprintf(stderr, "xfer: the page's first frame %u ms after it was asked for (%s; "
-				        "drawn by %u ms, its present %u ms)\n",
+				        "drawn by %u ms, its present %u ms; the open %u ms, the pass to the draw %u ms)\n",
 				        plat_now_ms() - asked_at,
 				        view == WAY_LOAD ? "the loading bar" : view == WAY_STEPS ? "the steps"
 				        : view == WAY_IN ? "the way in" : view == WAY_HOT ? "the hotspot" : "the page",
-				        drawn_at - asked_at, plat_now_ms() - drawn_at);
+				        drawn_at - asked_at, plat_now_ms() - drawn_at, opened_at - asked_at,
+				        pass_at - opened_at);
 			}
 		}
 		/* Shorter than the usual 8ms: this loop is also the server's, and a
