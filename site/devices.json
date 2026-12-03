@@ -94,7 +94,6 @@
       "id": "smartpro",
       "name": "TrimUI Smart Pro",
       "short": "Smart Pro",
-      "test": true,
       "size_mm": [188, 80],
       "color": { "hex": "#333333", "of": "black", "source": "a seller's product photo of the black Smart Pro (Data Frog's listing, white, black and grey), its flat face" },
       "model": {
@@ -116,7 +115,7 @@
         { "value": "16:9", "label": "The launcher across its wide screen" },
         { "value": "2", "label": "Sticks, both in your games" }
       ],
-      "fact_note": "*On its test cards. Testers are still trying the Dreamcast, Nintendo 64, PSP and Saturn on it.",
+      "fact_note": "*On its 1.1.1 test cards. Testers are still trying the Dreamcast, Nintendo 64, PSP and Saturn on it.",
       "hidden_systems": [],
       "missing": {
         "ports": null,
@@ -131,7 +130,6 @@
         "usb-ask": "not tried on one yet"
       },
       "lines": {
-        "release-note": "Free and open source. On the Smart Pro, in testing: no release yet.",
         "summary-systems": "45 systems and the Nintendo DS. Ports come later.",
         "summary-gameplay": "Save slots, hotkeys and shaders.",
         "summary-care": "Battery care and sensible power use.",
@@ -143,15 +141,15 @@
         "headphones": "Nobody has tried headphones in the Smart Pro's jack yet.",
         "bluetooth": "Bluetooth headphones work on the Smart Pro, for game sound.",
         "wifi-faq": "No: the TrimUI Smart Pro has Wi-Fi built in.",
-        "guide": "The guide shows the GKD Pixel 2. Smart Pro test cards come from the ZyperOS Discord."
+        "guide": "The guide shows the GKD Pixel 2; the Smart Pro installs the same way."
       },
-      "install": "No release carries the Smart Pro yet. Testers on the ZyperOS Discord run test cards: ZyperOS Installer writes one only from an image file you choose. Like the Brick, it needs closed files for its graphics and Wi-Fi, which the installer downloads and puts only on your card.",
+      "install": "Pick it in ZyperOS Installer. Like the Brick, it needs closed files for its graphics and Wi-Fi, which the installer downloads and puts only on your card.",
       "faq": [
         {
           "id": "smartpro-faq",
           "q": "Does it run on the TrimUI Smart Pro?",
           "a": [
-            "Not in a release yet. The TrimUI Smart Pro (TG5040) runs ZyperOS from test cards, from its own microSD card. The launcher fills its 1280x720 screen in 16:9, both sticks reach your games, and the Dreamcast, Nintendo 64, PSP and Saturn and the old-screen shaders are on it, with some stutter in heavy Nintendo 64 games. Ports, NES Player 2, the Link Cable, rumble and its lights are not there yet. On one tester's unit it still stops a few seconds after the start, and I am finding out why.",
+            "Yes, from 1.1.1: the TrimUI Smart Pro (TG5040), from its own microSD card. The launcher fills its 1280x720 screen in 16:9, both sticks reach your games, and the Dreamcast, Nintendo 64, PSP and Saturn and the old-screen shaders are on it, with some stutter in heavy Nintendo 64 games. Ports, NES Player 2, the Link Cable, rumble and its lights are not there yet.",
             "I don't have a Smart Pro myself: players on the ZyperOS Discord test it for me, and their logs show me what to fix."
           ],
           "link": "See the page for the Smart Pro"

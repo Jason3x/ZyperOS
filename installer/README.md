@@ -52,15 +52,15 @@ Add, the extras when nothing can go on that card).
 
 1. **Handheld:** each device the newest release has a card image for
    (`ZyperOS-v<version>-<id>.img.xz`), and those this installer's own
-   release carries (the GKD Pixel 2, the TrimUI Brick, the R36S). A device
-   with no image there is not offered, unless an image file you choose is
-   for it (the TrimUI Smart Pro is a test device: it is offered only that
-   way). None is chosen at first, unless a card in the computer already
+   release carries (the GKD Pixel 2, the TrimUI Brick, the R36S, the TrimUI
+   Smart Pro). A device with no image there is not offered, unless an image
+   file you choose is for it (a test device: it is offered only that way).
+   None is chosen at first, unless a card in the computer already
    has ZyperOS: it names its device. An image file dropped on the window on
    this step chooses its device. Each handheld is a card, side by side
    with the others: its picture, to scale with the others as on
    zyperos.com, and its name under it, with *In testing* for one no release
-   carries (offered only for an image file, as the Smart Pro is). The arrow
+   carries (offered only for an image file). The arrow
    keys go from card to card, and Enter or Space chooses. The chosen card's
    picture becomes its 3D model, with ZyperOS's home on its screen, turning
    slowly: a drag turns it, the pointer over it stops it, and nothing moves

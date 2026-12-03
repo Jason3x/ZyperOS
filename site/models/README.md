@@ -187,7 +187,6 @@ the sticks' shape are measured on TrimUI's six-view product image (the white
 Smart Pro, 5.54 px a millimetre): L and R 1 mm proud down the corner, L2
 and R2 no taller but triggers reaching behind the back, and Switch-style
 sticks, a cap 11.6 across with a raised rim and a dished top on a collar.
-The site shows it as a test handheld.
 
 ```sh
 blender --background --python-exit-code 1 --python tools/build-smartpro-model.py -- --render
