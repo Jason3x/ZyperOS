@@ -8,8 +8,9 @@ CTRL-R, Auto Off) is check-pkkeys's and check-portkeys-flow's.
 1. sd/zyperos/PICO-8.sh, its card in a scratch folder and a stand-in
    pico8_64 that writes what it was started with: with no line in /tmp the
    pad's mapping is the one that ships (O on the B cap, X on the A cap); the
-   launcher's line for this pad is taken as it is; a line of another pad, or
-   with characters no mapping has, is not.
+   launcher's line for this pad is taken as it is, the left stick in it
+   too (Left Stick as D-pad); a line of another pad, or with characters no
+   mapping has, is not.
 2. The real launcher (build-native/zyperos, make native) in desk mode's
    dummy window, a card with your PICO-8 on it, hotkeys.PICO8 and map.PICO8
    in its library:
@@ -41,7 +42,10 @@ CTRL-R, Auto Off) is check-pkkeys's and check-portkeys-flow's.
    - the menu opens where the last one over the cart was left (its tab and
      row, src/portmenu.h's PORT_MENU_MEM), and on Game, on Continue, with
      no memory;
-   - over OpenBOR there is no Reset row.
+   - over OpenBOR there is no Reset row;
+   - as the R36S, a handheld with a left stick, each of the pad's lines
+     ends with the left stick (MENU's Left Stick as D-pad, src/lstick.h),
+     and with the setting Off none has it; the Pixel 2's have none.
 Every wait in the walks is for an event, never a time or a count of frames
 (tools/deskwalk.py): the panel a key lands on, as desk's `state` says it, a
 setting, a file, the launcher's end. On a runner busy with other checks the
@@ -143,6 +147,12 @@ def script(tmp):
           'the launcher\'s two lines: both taken')
     got, log = run(SWAPPED)
     check(got == SWAPPED + '\n' + VSHIPS, 'the joypad\'s line alone: taken, portkeys\'s pad\'s as it ships')
+    # MENU's Left Stick as D-pad (src/lstick.h, src/p8pad.h): the left stick
+    # named in both lines, as the launcher writes them on a handheld with one
+    STICK = 'leftx:a0,lefty:a1,'
+    got, log = run(SWAPPED + STICK + '\n' + VSWAPPED + STICK)
+    check(got == SWAPPED + STICK + '\n' + VSWAPPED + STICK,
+          'the launcher\'s two lines with the left stick in them: both taken as they are')
     got, log = run('030000005e0400008e02000014010000,xbox,a:b0,')
     check(got == SHIPS + '\n' + VSHIPS and 'another pad' in log, 'another pad\'s line: the ones that ship')
     got, log = run(GUID + 'a:b1;reboot,b:b0,')
@@ -305,6 +315,36 @@ def launcher(tmp):
         pops = [flags / f'zyperos-port-shader-{n}-{t}.dtov' for n in names for t in ('light', 'dark')]
         check(all(dtov_slot(f) is not None for f in pops),
               'Next Shader has a key: "Shader / <name>" for each of PICO-8\'s shaders, in both themes')
+
+        # MENU's Left Stick as D-pad (src/lstick.h): on a handheld with a
+        # left stick, each of the launcher's lines names it, as it ships and
+        # Off not; on the Pixel 2, above, none does (it has no stick)
+        def opened(name, args):
+            w = start(name, args)
+            dw.until(lambda: w.sock.exists() and w.state().get('ok'))
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.settimeout(dw.CEILING)
+            s.connect(str(cdir / 'ctl.sock'))
+            s.sendall(f'open\tpath={cart}\n'.encode())
+            said = s.makefile().readline().strip()
+            s.close()
+            ok = said.startswith('ok') and w.ends() == 0
+            return [l for l in pad_file.read_text().splitlines() if l] if ok and pad_file.exists() else None
+
+        pad_file.unlink(missing_ok=True)
+        got = opened('shelf-r36s', ['--device', 'r36s'])
+        check(got and all(l.endswith(',leftx:a0,lefty:a1,') for l in got) and VSWAPPED + 'leftx:a0,lefty:a1,' in got,
+              f'on the R36S, as it ships, the left stick ends each line, portkeys\'s pad\'s too ({got})')
+        dev = next(iter(sorted(card.rglob('zyperos.db'))), None)
+        check(dev is not None, 'the handheld\'s own settings')
+        if dev is not None:
+            settings(dev, {'lstick.dpad': 'off'})
+        pad_file.unlink(missing_ok=True)
+        got = opened('shelf-r36s-off', ['--device', 'r36s'])
+        check(got and VSWAPPED in got and not any('leftx' in l for l in got),
+              f'and Left Stick as D-pad Off: none names it ({got})')
+        if dev is not None:
+            settings(dev, {'lstick.dpad': 'on'})
 
         print('the in-game menu over it, Reset:')
         w = start('menu', ['--port-menu', 'PICO8', cart])

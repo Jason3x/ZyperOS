@@ -526,6 +526,18 @@ cancels it and keeps what was there. With a calibration kept, **X** on the
 measure is **Reset**: it asks first, then puts the sticks back as the
 handheld came.
 
+**Left Stick as D-pad** (on a handheld with a left stick: the R36S, the
+Smart Pro). In a game of a system whose own controllers had a d-pad and no
+stick, the left stick moves as the d-pad too: the NES, the SNES, the Game
+Boy, the Genesis, PICO-8 and the like. It is **On** from the start; turn it
+**Off** in **MENU > System**. It moves as the stick moves the launcher's
+lists: a direction from half the way out, let go under a third, and in eight
+ways, so diagonals work. The d-pad still works beside it. A system whose
+games read a stick keeps it as a stick: the Nintendo 64, the PlayStation,
+the PSP, the Dreamcast, the Saturn, Doom, J2ME, ScummVM and the arcade
+shelves. On your own PICO-8 the stick is PICO-8's left stick, which it reads
+as its directions, from its next start.
+
 **OpenBOR has the in-game menu too**, though it runs as a program of its
 own rather than a libretro core. MENU stops the game where it is and opens
 the same menu as in any game, with its **Game**, **Display** and **Controls**

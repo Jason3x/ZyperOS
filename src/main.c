@@ -8323,6 +8323,7 @@ int main(int argc, char *argv[])
 	/* Before the scan, which titles each game by it */
 	game_names_load();
 	power_button_load();
+	lstick_load();
 	homesys_load();
 
 	/* Before the scan, because the scan builds the Favorites shelf out of
