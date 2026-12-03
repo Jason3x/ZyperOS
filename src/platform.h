@@ -208,6 +208,14 @@ bool plat_stick_at(int stick, int *x, int *y);   /* shared: platform.c */
 bool plat_stick_tuning_here(void);   /* optional: false */
 
 bool plat_input_init(void);   /* required */
+/* The in-game menu over a stopped program (zyperos.elf --port-menu,
+ * src/portmenu.h), after plat_input_init: its buttons read by this process
+ * alone for as long as it runs, on a handheld whose kernel cannot let
+ * portkeys empty the program's input queues of the menu's presses
+ * afterwards (tools/portkeys.c's port_input_flush needs pidfds, Linux 5.3
+ * and 5.6), or the A that chose Continue would reach the game. Ends with the
+ * process. Nothing where the queues are emptied after. */
+void plat_input_alone(void);   /* optional: nothing, the queues emptied after */
 /* The motor once, at `scale` (0 to 1, rumble_run_pct's share over 100) for
  * `ms` milliseconds, then still by itself: Rumble's step, felt as it is
  * chosen (src/rumble.h). True when it buzzed, or `scale` is 0 (Off); false

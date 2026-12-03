@@ -873,6 +873,10 @@ void plat_input_settle(in_state *st)
 /* The descriptors stay open: they are display-independent. */
 void plat_input_quit(void) { }
 
+/* No hold: portkeys empties the stopped port's input queues after the menu
+ * over it, this kernel having pidfds (tools/portkeys.c, port_input_flush) */
+void plat_input_alone(void) { }
+
 /* ---------- the motor: a step's buzz -------------------------------------- */
 
 /* The joypad again, opened to write: the motor is its force feedback (PWM0,

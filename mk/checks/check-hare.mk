@@ -9,4 +9,7 @@ CHECKS_LINUX_SKIP += check-hare
 #| another file under the same name, a broken writer taken over, the trailer on a resumed tail, the
 #| 30-minute keep on a fake clock, DELETE, File Transfer closed and opened again); a game in a
 #| folder of games listed with its console's cover, and a listing of `.media` with no covers named
-#| for its pictures
+#| for its pictures; every part-file the server makes is on its list before its first byte and off
+#| it once gone (a batch leaves none, a renamed or moved folder's parts followed), and the open
+#| removes the dead ones the list names, never a line outside the roots, with "..", through a link,
+#| of a link, of no `.part` or with no end, and walks the roots only for a card with no list

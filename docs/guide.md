@@ -154,7 +154,7 @@ From 1.0.6, ZyperOS runs on a second handheld, the TrimUI Brick (TG3040), drawn 
 - **Wi-Fi is built in,** so File Transfer, box art, achievements and System Update need no adapter.
 - **There since 1.1.0:** the Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP and Saturn, whose cores draw with the Brick's graphics chip; the old-screen [shaders](#shaders), in games and on ZyperOS's own screens; Border's Blur; [Screen Colors and Night Mode](#screen-colors-and-night-mode); and [Flash Drive](#plugging-into-a-computer), with the question a computer's cable asks.
 - **New in 1.1.1:** Wi-Fi File Transfer makes the Brick [its own network](#wi-fi-file-transfer-with-no-network) for a phone when there is no Wi-Fi around, [NES Player 2](#player-2) works over that network or the USB cable, and the [Link Cable](#link-cable) links a Game Boy game with another Brick or a Pixel 2 over Wi-Fi.
-- **Also new in 1.1.1:** PortMaster's ports, OpenBOR, your own PICO-8 and Splore, and a standalone Flycast you add, as on the Pixel 2. Over a port, the volume keys, F1 and F2 and POWER work, but MENU's in-game menu and the volume bar do not show yet: leave a port from its own menu, with **SELECT + START** in PortMaster's ports, or with **MENU + START** held. Ports that need Weston (PortMaster's Westonpack) may not start.
+- **Also new in 1.1.1:** PortMaster's ports, OpenBOR, your own PICO-8 and Splore, and a standalone Flycast you add, as on the Pixel 2. Over a port, the volume keys, F1 and F2 and POWER work, and **MENU** opens the [in-game menu over it](#portmaster), over your PICO-8 too. The volume bar, a screenshot and On-Screen Stats do not show over a port on the Brick yet. Ports that need Weston (PortMaster's Westonpack) may not start.
 - **Also new in 1.1.1:** rumble in games ([Rumble](#rumble)), the [Charge Limit](#battery-care) and the charging screen while the Brick is off, the battery and the [side lights](#controls-and-menus) on its LEDs, the boot screen in your [theme](#light-and-dark), **MENU + START** held to go home, and a **Last Restart** code with a crash report after a start that never finished ([a restart](#a-start-that-takes-too-long-or-a-restart)). A tester has used Bluetooth headphones with it.
 - **The Brick Hammer** runs the same card, but nobody has tried one yet. The Brick Pro isn't supported yet.
 
@@ -582,7 +582,7 @@ than any one console:
 | **Strength** | right under Shader while it is an old screen: `10%` to `100%`, how dark its lines and grid are on ZyperOS's screens. Left and right step it 10% at a time and stop at the ends. `100%` on a new device and after an upgrade |
 | **Controls** | every button and what it does, a page per place |
 | **Show Tutorial** | the tutorial a new handheld starts with, again - see [The first start](#the-first-start) |
-| **Developer Mode** | development images only: `On` keeps the USB link to a computer always up, `Off` asks when one is plugged in - see **Plugging into a computer** |
+| **Developer Mode** | there once you unlock it (hold **L2** and **R2** together for five seconds on About's first page): SSH over the USB cable or Wi-Fi, and its switch turns it off again; on a development image, `On` keeps the USB link to a computer always up, `Off` asks when one is plugged in - see **Plugging into a computer** |
 | **About ZyperOS** | two pages: version, address, charge and uptime; then storage and estimated battery health |
 
 The Pixel 2 has no radio, so the rows that need Wi-Fi show only while a
@@ -1571,7 +1571,9 @@ cable's address, never on Wi-Fi, and only while the screen is open: closing
 it ends every session. Five wrong PINs, on the page and in SSH together,
 turn SSH off (`Locked`) until the screen opens again, and end any session
 that is open. It does not start while a Wi-Fi adapter is in (`not with
-Wi-Fi`), which on the Pixel 2 cannot happen with the cable in its one port. Copying files with `scp` needs its `-O` flag, since the
+Wi-Fi`), which on the Pixel 2 cannot happen with the cable in its one port.
+On the Brick, whose Wi-Fi is built in, it does not start while Wi-Fi is on:
+turn Wi-Fi off first. Copying files with `scp` needs its `-O` flag, since the
 handheld has no SFTP server: `scp -O game.zip root@10.42.0.1:/roms/SNES/`.
 
 A release image starts no SSH at boot and has no keys in it; this screen is
@@ -1659,12 +1661,29 @@ shelf asks once, **Power without asking?**: **Automatic** turns this
 setting to Automatic, **Keep Asking** leaves it on Ask, and either answer
 is kept, so the offer never comes back.
 
-**Developer Mode** (MENU, under Show Tutorial, development images only) keeps
-the link on whenever a computer is plugged in, with no question, so
+**Developer Mode** is a shell on your own handheld, on the Pixel 2 and the
+Brick alike. It stays hidden until you unlock it: on the first page of
+**MENU > About ZyperOS**, hold **L2** and **R2** together for five seconds.
+**MENU > Developer Mode** then opens its page, whose switch turns it off
+again. While it is on and a computer is on the USB cable, the link stays up
+with no question, and SSH listens on the cable's address (`10.42.0.1` on the
+Pixel 2, `10.55.0.2` on the Brick) for as long as the cable is in, through a
+game too. There are two ways in: a key you put in the card's `Developer`
+folder (a `.pub` file or `authorized_keys`), or the password the page
+shows, made new for each plug and kept nowhere. Five wrong passwords lock it
+until the next plug. The password never meets a network: while Wi-Fi is on
+(an adapter in the Pixel 2, or the Brick's own Wi-Fi), SSH stays off, unless
+the page's **SSH over Wi-Fi** is on, which lets a key alone sign in, on every
+address, the cable's too. On the Brick, turn Wi-Fi off to sign in with the
+password over the cable.
+
+On a development image (one built with the developer's key, whose SSH
+starts at boot), **Developer Mode** (MENU, under Show Tutorial) keeps the
+link on whenever a computer is plugged in, with no question, so
 `ssh root@10.42.0.1` with the developer's key always works. It is on by
 default, and kept on the card as `.userdata/pixel2/developer` (`brick` on the Brick), which the
-system reads at boot. A release image has no Developer Mode: it never turns
-the link on at boot, whatever that file says.
+system reads at boot. A release image never turns the link on at boot,
+whatever that file says.
 
 ## System Update
 
@@ -1694,7 +1713,7 @@ If PortMaster closes with an error, ZyperOS says so when it comes back, with the
 
 <img align="right" width="320" src="../res/readme/ports-controls.png" alt="Controls over a port: the d-pad, A, B, X, L1/R1 and START+SELECT as its README says them">
 
-**MENU** over a port, or over PortMaster, pauses it under the same in-game menu as in any game, with its **Game**, **Display** and **Controls** tabs: **Game** has **Continue** and **Quit**, back to the Ports shelf; **Display** has **Screen Colors**; **Controls** has **All Controls**. **X** quits from any tab, as in every in-game menu. The game stops where it is and nothing you press in the menu reaches it. **All Controls** reads the port's own files: what its README says each button does, the keyboard key each button types for it (its gptokeyb keymap), the buttons that work in every port (**MENU**, **MENU** then **X** to quit, the volume keys, **MENU + VOL** for brightness, **SELECT + START**, PortMaster's own way to end a port, and **POWER**), and, last, what its PortMaster entry says to copy where. Over PortMaster it lists PortMaster's own buttons: **Up/Down** move, **L1/R1** a page, **A** chooses, **B** goes back, **X** filters the list, **Y** uninstalls a port. **Quit** ends the port, its helpers and the runtime it mounted, then the shelf comes back. On the Brick this menu does not show over a port yet: leave a port from its own menu, with **SELECT + START** in PortMaster's ports, or with **MENU + START** held.
+**MENU** over a port, or over PortMaster, pauses it under the same in-game menu as in any game, with its **Game**, **Display** and **Controls** tabs: **Game** has **Continue** and **Quit**, back to the Ports shelf; **Display** has **Screen Colors**; **Controls** has **All Controls**. **X** quits from any tab, as in every in-game menu. The game stops where it is and nothing you press in the menu reaches it. **All Controls** reads the port's own files: what its README says each button does, the keyboard key each button types for it (its gptokeyb keymap), the buttons that work in every port (**MENU**, **MENU** then **X** to quit, the volume keys, **MENU + VOL** for brightness, **SELECT + START**, PortMaster's own way to end a port, and **POWER**), and, last, what its PortMaster entry says to copy where. Over PortMaster it lists PortMaster's own buttons: **Up/Down** move, **L1/R1** a page, **A** chooses, **B** goes back, **X** filters the list, **Y** uninstalls a port. **Quit** ends the port, its helpers and the runtime it mounted, then the shelf comes back. On the Pixel 2 and, from 1.1.1, the Brick.
 
 <br clear="right">
 
@@ -1831,8 +1850,9 @@ handhelds joining could find the code. So while the link is up, nothing else
 of the handheld's (Developer Mode's SSH over Wi-Fi among it) answers on its
 network.
 
-**With a USB-C cable instead** (two Pixel 2s, or a Pixel 2 and an R36S: the
-Brick's port cannot power another handheld): take the Wi-Fi adapters out and
+**With a USB-C cable instead** (two Pixel 2s, or a Pixel 2 and an R36S: ZyperOS
+does not make the Brick's port a USB host yet, so a Brick cannot power
+another handheld): take the Wi-Fi adapters out and
 join the two with one USB-C to USB-C cable. The cable itself picks which one
 gives the power, each time it goes in, and that one joins first. An R36S
 always gives the power, from the moment the cable goes in, so it always joins
@@ -1871,8 +1891,8 @@ Sound can come out of four places, and ZyperOS picks in a fixed order:
 speaker.**
 
 The adapter is the Pixel 2's, whose USB-C port powers one once you choose
-**USB Accessory** (see **Plugging something in** below); the Brick's port does
-not. Bluetooth is the Brick's; the Pixel 2
+**USB Accessory** (see **Plugging something in** below); ZyperOS does not
+power anything from the Brick's port yet. Bluetooth is the Brick's; the Pixel 2
 has none.
 
 A cable wins outright, in every setting. Someone who physically plugged
@@ -2361,7 +2381,7 @@ over the loading screen. After a minute, the screen says that a first start
 can install for hours, and how to leave: hold **MENU** and **START**. **MENU**
 opens the port's menu over the loading screen, with **Keep Waiting** and
 **Quit** on its Game tab. Everything a port prints is also in File Transfer's
-**Download logs**. On the Pixel 2 and, from 1.1.1, the Brick, where MENU over a port does not open its menu yet ([the TrimUI Brick](#the-trimui-brick)).
+**Download logs**. On the Pixel 2 and, from 1.1.1, the Brick.
 
 ## Coming from EmulationStation
 

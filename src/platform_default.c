@@ -34,6 +34,11 @@ PLAT_DEFAULT SDL_Texture *plat_shown(void) { return NULL; }
 /* No pictures of the panel to load */
 PLAT_DEFAULT SDL_Texture *plat_load_screen(const char *path) { (void)path; return NULL; }
 
+/* ---- the buttons ---- */
+
+/* portkeys empties a stopped program's input queues after the menu over it */
+PLAT_DEFAULT void plat_input_alone(void) { }
+
 /* ---- the sticks: none the driver tunes ---- */
 
 PLAT_DEFAULT bool plat_stick_tuning_here(void) { return false; }

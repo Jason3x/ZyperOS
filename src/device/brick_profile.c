@@ -63,8 +63,12 @@ const device_profile device_profile_brick = {
 	 * (usb0, 10.55.0.2). Not yet tried on a Brick (1.1.1's test images). */
 	.player2 = true,
 	/* The Link Cable over its own Wi-Fi, with a Brick or a Pixel 2, the
-	 * same hotspot as Player 2's. Not on the USB cable: its port has no
-	 * USB host to power the other one (plastron's kernel, patch 0019) */
+	 * same hotspot as Player 2's. Not on the USB cable: plastron's kernel
+	 * has no USB host (patch 0019 took TrimUI's out, the device tree has no
+	 * ehci0/ohci0, and its AXP2202 regulator driver has no drivevbus, the
+	 * boost that powers the port), though the board can be one: TrimUI's
+	 * own firmware powers USB-C sound dongles there (NextUI's issues 485,
+	 * 715, 865). Bringing it back needs a Brick to try it on */
 	.link_wifi = true,
 	.link_cable = false,
 	.usb_shared_port = false,
