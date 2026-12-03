@@ -148,18 +148,23 @@ static void ms(unsigned n) { usleep(n * 1000u); }
 
 /* ---- the kernel's role switch, in dwc2's order -------------------------- */
 
+/* Each step said before it shows: the launcher, in its own process, acts on
+ * what it sees, so a step put before it was said could be seen, and acted
+ * on, before the log had it ("not 5 V off, device, bind in that order
+ * (0 -1 1)", a merge train's gate, 2026-12-03: the bind logged before
+ * "role device") */
 static void kernel_role(const char *want)
 {
 	if (!strcmp(want, "device")) {
-		put(g_vbus, "off\n");        /* dwc2_vbus_supply_exit */
 		say("5V off");
-		put(g_role, "device\n");     /* then the device mode */
+		put(g_vbus, "off\n");        /* dwc2_vbus_supply_exit */
 		say("role device");
+		put(g_role, "device\n");     /* then the device mode */
 	} else {
-		put(g_role, "host\n");       /* the host mode */
 		say("role host");
-		put(g_vbus, "on\n");         /* _dwc2_hcd_start: dwc2_vbus_supply_init */
+		put(g_role, "host\n");       /* the host mode */
 		say("5V on");
+		put(g_vbus, "on\n");         /* _dwc2_hcd_start: dwc2_vbus_supply_init */
 	}
 }
 
