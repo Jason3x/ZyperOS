@@ -1820,10 +1820,13 @@ handhelds joining could find the code. So while the link is up, nothing else
 of the handheld's (Developer Mode's SSH over Wi-Fi among it) answers on its
 network.
 
-**With a USB-C cable instead** (two Pixel 2s only: the Brick's port cannot
-power another handheld): take the Wi-Fi adapters out and join the two
-Pixel 2s with one USB-C to USB-C cable. The cable itself picks which one
-gives the power, each time it goes in, and that one joins first:
+**With a USB-C cable instead** (two Pixel 2s, or a Pixel 2 and an R36S: the
+Brick's port cannot power another handheld): take the Wi-Fi adapters out and
+join the two with one USB-C to USB-C cable. The cable itself picks which one
+gives the power, each time it goes in, and that one joins first. An R36S
+always gives the power, from the moment the cable goes in, so it always joins
+first and the Pixel 2's row shows `Off` at once; two R36Ses cannot link on a
+cable:
 
 1. Open MENU on both. On one, **Link Cable** shows `Off` and its page says
    **Join here first**; on the other it says `Needs Wi-Fi`, since it sees
