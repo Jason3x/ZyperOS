@@ -15,6 +15,7 @@
 #include "uisound.h"
 #include "usblink.h"
 #include "usblog.h"
+#include "usbport.h"
 #include "zyperdraw.h"
 #include "zypermark.h"
 
@@ -24,6 +25,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <math.h>
+#include <net/if.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -871,6 +873,48 @@ static void replug_off(void)
  * network). The link mark comes and goes with the route out
  * (net_via_phone), so a frame is asked for when that changes: a shelf at
  * rest draws nothing until something does. */
+/* A port that is a host by default (usbport.h: the R36S's) powers a phone
+ * with no question, so no plug there is ever answered Phone. A phone's
+ * network that comes up on it is asked about instead (CQ_PHONE_NET, on the
+ * shelf, usb_questions), once for each interface the kernel makes: a phone
+ * whose tethering goes off and on again makes a new one, and is asked again.
+ * Only the interface answered yes is named, brought up and given a lease,
+ * as a plug answered Phone is; another ZyperOS handheld's gadget (the Link
+ * Cable's other end) is never asked about. By the interface's index, which
+ * its rename keeps. */
+static unsigned g_net_asked;    /* the interface last asked about */
+static unsigned g_net_yes;      /* the one answered yes, 0 none */
+static unsigned g_net_due;      /* one to ask about on the shelf, 0 none */
+
+static void host_phone_follow(void)
+{
+	static char last[64];
+	static bool acted;                  /* plat_phone_link set it up */
+	char ifname[32], ip[64];
+	unsigned idx;
+
+	if (!plat_phone_link(false, ifname, sizeof ifname, ip, sizeof ip)) {
+		/* none: the client of one that went goes too */
+		if (acted) plat_phone_link(true, NULL, 0, NULL, 0);
+		acted = false;
+		g_net_due = 0;
+		if (last[0]) phonelink_new(last, NULL, NULL);
+		return;
+	}
+	if (plat_usb_handheld() || !(idx = if_nametoindex(ifname))) return;
+	if (idx == g_net_yes) {
+		acted = true;
+		if (!plat_phone_link(true, ifname, sizeof ifname, ip, sizeof ip)) ifname[0] = ip[0] = '\0';
+		if (!phonelink_new(last, ifname, ip)) return;
+		fprintf(stderr, "usb: the phone shared its network: %s on %s\n", ip, ifname);
+		ulog_note("phone network");
+		return;
+	}
+	if (idx == g_net_asked) return;
+	g_net_asked = g_net_due = idx;
+	fprintf(stderr, "usb: a phone's network on the port (%s): asked about on the shelf\n", ifname);
+}
+
 void phone_link_follow(void)
 {
 	static unsigned looked;
@@ -887,6 +931,10 @@ void phone_link_follow(void)
 		via = !via;
 		fprintf(stderr, "usb: %s\n", via ? "online through the phone" : "no longer online through the phone");
 		redraw_now();
+	}
+	if (plat_usb_port()->host_default) {
+		host_phone_follow();
+		return;
 	}
 	if (!g_phone_plug || !plat_usb_power(&p) || !p.host || p.plug != g_phone_plug) {
 		/* not the phone's plug, or the port no host: none is looked for
@@ -929,6 +977,27 @@ bool usb_questions(app *a)
 		g_power_ask = 0;
 		saver_stop(a, "something was plugged in");
 		usb_power_ask(a, plug);
+		asked = true;
+	}
+	/* A phone's tethering on a port that is a host by default (above,
+	 * host_phone_follow): whether to go online through it */
+	if (g_net_due) {
+		const unsigned idx = g_net_due;
+		usbpower_guard guard;
+		char q[512];
+		int r;
+
+		g_net_due = 0;
+		saver_stop(a, "a phone shared its network");
+		cq_text(CQ_PHONE_NET, q, sizeof q);
+		ask_guard_start(a, &guard);
+		r = confirm_ask_ex(a, CQ_PHONE_NET, q, NULL, NULL, &guard);
+		g_tiles_hints = true;
+		plat_input_flush();
+		memset(&a->in, 0, sizeof a->in);
+		if (r == CQ_RIGHT) g_net_yes = idx;
+		fprintf(stderr, "usb: the phone's network: %s\n", r == CQ_RIGHT ? "used" : "not used");
+		ulog_note(r == CQ_RIGHT ? "asked: the phone's internet, used" : "asked: the phone's internet, not used");
 		asked = true;
 	}
 	return asked;
