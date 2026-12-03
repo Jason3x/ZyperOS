@@ -264,11 +264,15 @@ pub fn helper(args: &[String]) -> i32 {
     let mut progress = |p: Progress| {
         let (word, done, total) = match p {
             // The window downloads, and checks a local image, before the
-            // helper starts, and copies PICO-8 to a started card itself
+            // helper starts, and copies PICO-8 and PortMaster's file to a
+            // started card itself
             Progress::Downloading { .. }
             | Progress::Verifying { .. }
             | Progress::Fetching { .. }
-            | Progress::Pico8Check { .. } => return,
+            | Progress::Pico8Check { .. }
+            | Progress::PortMaster { .. }
+            | Progress::PortMasterCopy { .. }
+            | Progress::PortMasterCheck { .. } => return,
             Progress::Pico8 { done, total } => ("pico8", done, total),
             Progress::Writing { done, total } => ("writing", done, total),
             Progress::Checking { done, total } => ("checking", done, total),

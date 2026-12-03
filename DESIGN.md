@@ -4581,6 +4581,20 @@ Update's page (11.17) with its own words, and its own art.
   that makes no sense, a stop), with Try Again. A system with no Python
   (from before PortMaster could run) says to update it in MENU > System
   Update, and has only Back.
+- **From the card, with no Wi-Fi:** when one of PortMaster's own release
+  files is in `Roms/Ports/PortMaster-offline` (`Install.Full.PortMaster.sh`,
+  `Install.PortMaster.sh` or `PortMaster.zip`; ZyperOS Installer's
+  "PortMaster for use without Wi-Fi" puts the first there, File Transfer
+  can too), Install takes it instead of the download, network or not, and
+  needs none: where the bar goes, "It installs from the PortMaster file on
+  the card." and **Install** with no network. Its bar: "Reading the file"
+  by bytes (the file read once, its MD5 checked on the way), "Checking the
+  file" full, then "Unpacking" by bytes, PortMaster and the runtimes the
+  full file carries. A file cut short, damaged or not PortMaster's says so
+  in full ("Copy it again"), and nothing was installed. The file stays on
+  the card after the install, for a Reinstall with no network.
+  *(2026-12-03: players with no Wi-Fi on the handheld asked for it on the
+  Discord.)*
 
 - **Reinstall PortMaster** is the same page with its own heading, for a
   PortMaster that is on the card (`pm-install.py --reinstall`): a fresh copy
@@ -4616,9 +4630,9 @@ Update's page (11.17) with its own words, and its own art.
   over the shelf's each start, as PortMaster's update replaces only the
   folder's copy on a system it has no layout for.
 
-Host shots: `--portmaster [running,nonet,nopython,installed,repair,failed]`,
+Host shots: `--portmaster [running,nonet,nopython,installed,repair,failed,card]`,
 the page as the file ZYPEROS_PM_STATUS names says (`failed` with the log
-line ZYPEROS_PM_WHY gives).
+line ZYPEROS_PM_WHY gives, `card` with PortMaster's file on the card).
 
 ### 11.34 Cover and Video
 

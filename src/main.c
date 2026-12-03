@@ -7376,7 +7376,8 @@ int main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "--pico8-said") && i + 1 < argc) g_p8_said_shot = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--portmaster")) {
 			/* The Install PortMaster page, as ZYPEROS_PM_STATUS's file
-			 * says, with any of running, nonet, nopython, installed; and
+			 * says, with any of running, nonet, nopython, installed, card
+			 * (PortMaster's file in Roms/Ports/PortMaster-offline); and
 			 * Reinstall PortMaster's with repair, or failed (the error
 			 * ZYPEROS_PM_WHY says, a missing module when it says none) */
 			g_pm_shot = 0;
@@ -7388,6 +7389,7 @@ int main(int argc, char *argv[])
 				if (strstr(w, "installed")) g_pm_shot |= PM_SHOT_INSTALLED;
 				if (strstr(w, "repair"))    g_pm_shot |= PM_SHOT_REPAIR;
 				if (strstr(w, "failed"))    g_pm_shot |= PM_SHOT_FAILED;
+				if (strstr(w, "card"))      g_pm_shot |= PM_SHOT_CARD;
 			}
 		}
 		else if (!strcmp(argv[i], "--storage-sort") && i + 1 < argc) {

@@ -627,6 +627,23 @@ static bool pm_network(void)
 	return net_internet(NULL);
 }
 
+/* PortMaster's own release file in the Ports folder's PM_OFFLINE_DIR (ZyperOS
+ * Installer's "PortMaster for use without Wi-Fi", or File Transfer): Install
+ * takes it, with no network (pm-install.py looks for the same names) */
+static bool pm_offline_file(const char *folder)
+{
+	static const char *const NAMES[] = { PM_OFFLINE_FILES };
+	char p[LIB_PATH * 2];
+	struct stat st;
+	size_t i;
+
+	for (i = 0; i < sizeof NAMES / sizeof *NAMES; i++) {
+		snprintf(p, sizeof p, "%s/%s/%s/%s", P_ROMS, folder, PM_OFFLINE_DIR, NAMES[i]);
+		if (stat(p, &st) == 0 && S_ISREG(st.st_mode)) return true;
+	}
+	return false;
+}
+
 static pm_view g_pm;
 static unsigned g_pm_read_at, g_pm_started;
 /* The page's errand, kept beside the view it reads again: a reinstall
@@ -689,6 +706,7 @@ const pm_view *pm_view_read(const system_cfg *s, bool now)
 		g_pm.network = !(g_pm_shot & PM_SHOT_NONET);
 		g_pm.python = !(g_pm_shot & PM_SHOT_NOPYTHON);
 		g_pm.installed = g_pm_shot & PM_SHOT_INSTALLED;
+		g_pm.offline = g_pm_shot & PM_SHOT_CARD;
 		g_pm.repair = g_pm_shot & (PM_SHOT_REPAIR | PM_SHOT_FAILED);
 		g_pm.asked = g_pm.repair && (g_pm.running || g_pm.st.reinstall);
 		g_pm.crashed = g_pm_shot & PM_SHOT_FAILED;
@@ -705,6 +723,7 @@ const pm_view *pm_view_read(const system_cfg *s, bool now)
 	               (g_pm_started && t - g_pm_started < 5000 &&
 	                g_pm.st.state != PM_DONE && g_pm.st.state != PM_ERROR);
 	g_pm.network = pm_network();
+	g_pm.offline = pm_offline_file(s->folder);
 	g_pm.python = access(PM_PYTHON, X_OK) == 0;
 	g_pm.installed = pm_on_card(s->folder);
 	return &g_pm;

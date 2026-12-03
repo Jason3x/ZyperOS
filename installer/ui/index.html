@@ -17,7 +17,8 @@
 	<span class="ver" id="ver" data-tauri-drag-region></span>
 </header>
 
-<!-- The choices: device, which ZyperOS, which card, the player's PICO-8, what to do -->
+<!-- The choices: device, which ZyperOS, which card, the player's PICO-8,
+     PortMaster for use without Wi-Fi, what to do -->
 <main class="screen" id="main">
 	<section class="group">
 		<h2>Device</h2>
@@ -83,13 +84,29 @@
 		</div>
 	</section>
 
+	<!-- A device that runs ports only: PortMaster's own full installer, from
+	     PortMaster's latest release, into Roms/Ports/PortMaster-offline on a
+	     started card, where Install PortMaster on the Ports shelf takes it with
+	     no Wi-Fi (app.js, renderPortMaster(); portmaster.rs). Off until clicked -->
+	<section class="group" id="pm-group" hidden>
+		<h2>PortMaster</h2>
+		<div class="list">
+			<button class="row" id="pm-row" role="switch" aria-checked="false">
+				<span class="mark-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10h16v9.5H4z M4 10l2.5-4.5h11L20 10 M12 5.5V10 M9.5 14h5"/></svg></span>
+				<span class="text"><b id="pm-title">PortMaster for use without Wi-Fi</b><span id="pm-what">Optional. Looking for PortMaster's latest release.</span></span>
+				<span class="value" id="pm-value">Off</span>
+			</button>
+		</div>
+	</section>
+
 	<section class="group">
 		<h2>What to do</h2>
 		<div class="seg" data-group="action" role="radiogroup" aria-label="What to do">
 			<button class="opt" data-value="update" role="radio"><b>Update</b><span id="update-what">Keeps the games, music and saves.</span></button>
 			<button class="opt" data-value="fresh" role="radio"><b>Fresh install</b><span>Erases the whole card.</span></button>
-			<!-- A started card only: PICO-8 into its ZYPEROS volume, no system -->
-			<button class="opt" data-value="pico8" role="radio" hidden><b>Add PICO-8</b><span id="pico8-add-what">Choose your zip above first.</span></button>
+			<!-- A started card only: PICO-8 and PortMaster's file into its ZYPEROS
+			     volume, no system -->
+			<button class="opt" data-value="add" role="radio" hidden><b id="add-title">Add PICO-8</b><span id="add-what">Choose your zip above first.</span></button>
 		</div>
 	</section>
 </main>
@@ -106,6 +123,7 @@
 	<ol class="steps" id="steps">
 		<li data-step="get"><i></i><span id="step-get">Download</span></li>
 		<li data-step="pico8" hidden><i></i><span>PICO-8</span></li>
+		<li data-step="portmaster" hidden><i></i><span>PortMaster</span></li>
 		<li data-step="write"><i></i><span>Write</span></li>
 		<li data-step="check"><i></i><span>Read back</span></li>
 		<li data-step="eject"><i></i><span>Eject</span></li>
