@@ -1015,7 +1015,7 @@ void plat_input_wait(unsigned ms)
 }
 
 /* L2 and R2 together flash the battery's level on the LEDs, where the
- * profile says so (battery_chord: the Brick's, not the Smart Pro's); the
+ * profile says so (battery_chord: the Brick's and the Smart Pro's); the
  * engine says when, outside a game only, as on the Pixel 2. The LEDs are
  * plastron's gauge's: SIGUSR1 asks it. */
 static void ask_gauge(void)
@@ -2243,17 +2243,17 @@ bool plat_wifi_radio(bool on)
 #endif
 }
 /* Bluetooth, the GPU's shaders, two speakers, F1 and F2 for brightness, the
- * battery on its LEDs (the Brick's, not the Smart Pro's), and Player 2: its
- * profile's (src/device/brick_profile.c), or on the host desktop's. */
+ * battery on its LEDs, and Player 2: its profile's (src/device/brick_profile.c
+ * and smartpro_profile.c), or on the host desktop's. */
 
 /* MENU > Side Lights, on the Brick's LEDs: one line on the card, in the file
  * plastron's gauge reads at its start and again on SIGHUP (its board's
  * /etc/default/gauge names it; the line's words, src/sidelights.h), as on
  * the Pixel 2. Replaced whole (src/atomic.h), so the gauge never reads half
- * a line; a missing file is every part but Battery Level. On a Smart Pro no
- * gauge drives anything and the page is not offered (its profile has no
- * battery_chord), so the file is never written there. The host keeps the
- * stubs: it has no gauge, and its shots no card. */
+ * a line; a missing file is every part but Battery Level. The Smart Pro's
+ * gauge reads its own folder's (plastron's board/smartpro gauge file), which
+ * ZYPEROS_DEVICE_ID names here. The host keeps the stubs: it has no gauge,
+ * and its shots no card. */
 #ifndef ZYPEROS_DESK
 #define SIDE_LIGHTS_FILE "/mnt/SDCARD/.userdata/" ZYPEROS_DEVICE_ID "/side-lights"
 
