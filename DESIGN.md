@@ -9524,29 +9524,32 @@ for the handheld, not a game's choice.
 **Which systems.** `config/systems.cfg`'s `lstick|tag|dpad` lines, whose
 comment gives the reasons: every system whose games were made for a pad or
 joystick of four switches (the Atari 2600 to the Game Boy Advance, the
-Nintendo DS, PICO-8, TIC-80). Not the systems with a stick of their own
-(the Atari 5200's and the Vectrex's analog joysticks, the Saturn's 3D pad,
-the DualShock, the N64, the Dreamcast, NAOMI, Atomiswave, the PSP), nor a
-core that reads the stick as something else (PrBoom moves with it,
-freej2me's keypad, ScummVM's pointer), nor the arcade shelves, whose
-wheels, dials and paddles some games read from the stick. `check-lstick`
-fails on a system in neither list.
+Nintendo DS, PICO-8, TIC-80), and Arcade and MAME, Tarik's choice when he
+approved it: nearly every cabinet's joystick was four or eight switches, and
+the few games with a wheel, a dial or a paddle still read the stick as that.
+Not the systems with a stick of their own (the Atari 5200's and the
+Vectrex's analog joysticks, the Saturn's 3D pad, the DualShock, the N64, the
+Dreamcast, NAOMI, Atomiswave, the PSP), nor a core that reads the stick as
+something else (PrBoom moves with it, freej2me's keypad, ScummVM's pointer).
+`check-lstick` fails on a system in neither list.
 
-**How it moves.** As the stick moves the launcher's lists (`src/stickpad.h`):
-the launcher's dead middle out first (the R36S's 384 of its 1800, where the
-kernel's flat is 32: `diatom_port_input_lstick`, `RK_STICK_DEAD`; none more
-on the Smart Pro, whose pad program takes its own out), held from half the
-way out, let go under a third. In eight ways, where the lists take one axis:
-each axis holds while it is at least tan 22.5 degrees of the other, so each
-way is an eighth of the circle, and a way already held keeps down to 80% of
-that line, the launcher's keep, so a push on the line does not flutter. The
-distance from the middle is the measure, so a diagonal is as far out as a
-straight push. Diatom ORs the stick's d-pad into the pad it reads, so the
-map, turbo, SELECT's chords and the held-at-start rule all see it as the
-d-pad (`diatom/src/stick.c`, `stick_dpad_of`; RUN `lstick=dpad`). The core
-still reads the stick as its left analog stick, which these cores read for
-nothing, or for a pointer (fake08's mouse), the 2600's paddles or a DS
-game's analog patch; Off leaves those the stick alone.
+**How it moves.** As the stick moves the launcher's lists
+(`src/stickpad.h`): the launcher's dead middle out first (the R36S's 384 of
+its 1800, where the kernel's flat is 32: `diatom_port_input_lstick`,
+`RK_STICK_DEAD`; none more on the Smart Pro, whose pad program takes its own
+out), held from half the way out, let go under a third. In eight ways, where
+the lists take one axis: each axis holds while it is at least tan 22.5
+degrees of the other, so each way is an eighth of the circle, and a way
+already held keeps down to 80% of that line, the launcher's keep, so a push
+on the line does not flutter. The distance from the middle is the measure,
+so a diagonal is as far out as a straight push. Diatom ORs the stick's d-pad
+into the pad it reads, so the map, turbo, SELECT's chords and the
+held-at-start rule all see it as the d-pad (`diatom/src/stick.c`,
+`stick_dpad_of`; RUN `lstick=dpad`). The core still reads the stick as its
+left analog stick, which these cores read for nothing, or for a pointer
+(fake08's mouse), the 2600's paddles, an arcade game's wheel or dial, or a
+DS game's analog patch, both moving at once, which Tarik found fine; Off
+leaves those the stick alone.
 
 **Your PICO-8.** Lexaloffle's PICO-8 is no Diatom game. It reads a
 controller's left stick as its directions (its changelog: 0.1.4 fixed the

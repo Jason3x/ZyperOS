@@ -29,17 +29,19 @@ static int fails, checks;
 } while (0)
 
 /* The systems whose controllers had no stick, as systems.cfg's comment
- * gives them; and those that keep the stick, with a stick of their own or a
+ * gives them, the arcade shelves with them (Tarik's choice for #620); and
+ * those that keep the stick, with a stick of their own or a
  * core that reads it as something else, or no Diatom game at all. A system
  * added to systems.cfg is in one list or the check fails: someone decides. */
 static const char *const DPAD[] = {
 	"A2600", "GW", "COLECO", "SG1000", "NES", "MSX2", "A7800", "SMS", "GB", "MD",
 	"PCE", "LYNX", "GG", "NEOGEO", "SFC", "SEGACD", "3DO", "32X", "VB", "NEOCD",
 	"NGP", "GBC", "WS", "NGPC", "WSC", "GBA", "PKMINI", "NDS", "PICO8", "TIC80",
+	"ARCADE", "MAME",
 };
 static const char *const STICK[] = {
 	"A5200", "VECTREX", "SATURN", "PS1", "N64", "DC", "NAOMI", "AW", "PSP",
-	"DOOM", "J2ME", "SCUMMVM", "ARCADE", "MAME", "OPENBOR", "PRT",
+	"DOOM", "J2ME", "SCUMMVM", "OPENBOR", "PRT",
 };
 
 static bool listed(const char *const *l, size_t n, const char *tag)
