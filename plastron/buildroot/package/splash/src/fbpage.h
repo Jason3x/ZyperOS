@@ -15,7 +15,7 @@
  * turns it). There every write is followed by a pan to the page, or the
  * panel holds whatever the page had at the last one.
  *
- * Pure, the pan the caller's, so ZyperOS's check-splashpan holds it with
+ * Pure, the pan the caller's, so ZyperOS's check-fbpage holds it with
  * stand-in framebuffers of both kinds.
  */
 #ifndef SPLASH_FBPAGE_H
