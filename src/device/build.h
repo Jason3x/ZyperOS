@@ -47,6 +47,11 @@ typedef struct {
 	 * games partition */
 	int part_boot, part_root_a, part_root_b, part_games;
 	unsigned helpers;        /* dev_helper bits */
+	/* The Shader and Strength lists' pictures its payload carries
+	 * (res/shaderdemo/<this>/, src/shaderdemo.h): the size the launcher
+	 * draws at on its panel, "640x480" on the Pixel 2 and the R36S. NULL for
+	 * the 1024x768 ones, the Brick's (and the Smart Pro's, on its board) */
+	const char *shaderdemo;
 } dev_build;
 
 /* Each handheld's, device_build_<id> in src/device/<id>_build.c, for every
