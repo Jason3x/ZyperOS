@@ -11,6 +11,7 @@ CHECKS += check-usbrole
 #| that held it is gone (a crash or restart); the DWC2's registers and VUSB in words; and a
 #| handheld fed by another one's port (`ur_fed_*`, T-82): its gadget bound at each power-in from a
 #| data port (SDP or CDP) and never at a charger's, its input capped once a cable when the other
-#| end picks `UR_FED_CONFIG` and never for a computer's configuration, the feeding end picking
-#| only a ZyperOS handheld directly on its port, the Pixel 2's `FED_GADGET` S40usbgadget's gadget
-#| and its cap the stock 450 mA, the R36S's defaults naming neither
+#| end's kernel sets `UR_FED_CONFIG` and never for a computer's configuration, `fed=` for the
+#| launcher (`ur_fed_word`) never "computer" over the Link Cable and "computer" for a computer only
+#| once it configured the gadget, the Pixel 2's `FED_GADGET` S40usbgadget's gadget and its cap the
+#| stock 450 mA, the R36S's defaults naming neither

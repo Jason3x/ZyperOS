@@ -339,21 +339,13 @@ int ur_fed_cap(ur_fed *f, int vbus, int configuration)
 	return 1;
 }
 
-int ur_fed_pick(const char *name, const char *manufacturer, int configs, int current)
+const char *ur_fed_word(int told, int data, int configuration)
 {
-	const char *p = name;
-	int dash = 0;
-
-	if (!name || !manufacturer || strcmp(manufacturer, "ZyperOS") ||
-	    configs < UR_FED_CONFIG || current == UR_FED_CONFIG)
-		return 0;
-	/* "N-M": the bus, a dash, the root port; anything else is behind a hub
-	 * ("1-1.2"), an interface ("1-1:1.0") or the bus itself ("usb1") */
-	if (*p < '0' || *p > '9')
-		return 0;
-	for (; *p; p++) {
-		if (*p == '-' && !dash && p[1] >= '0' && p[1] <= '9') dash = 1;
-		else if (*p < '0' || *p > '9') return 0;
-	}
-	return dash ? UR_FED_CONFIG : 0;
+	if (!told)
+		return "-";
+	if (!data)
+		return "no";
+	if (configuration <= 0)
+		return "wait";
+	return configuration == UR_FED_CONFIG ? "handheld" : "computer";
 }

@@ -1586,7 +1586,9 @@ seconds as the cable goes in, while it tells a computer from a charger). On
 the Pixel 2, it sees a network adapter, GKD Pixel 2, as soon as the cable
 goes in, with nothing on it until you choose File Transfer: that adapter is
 how another ZyperOS handheld that powers the Pixel 2 knows it
-([Link Cable](#link-cable)). When a computer is plugged in, the shelf asks once
+([Link Cable](#link-cable)), so the Pixel 2 asks nothing then, and asks a
+computer once the computer has set the adapter up, about a second after the
+cable goes in. When a computer is plugged in, the shelf asks once
 (with MENU open, MENU closes and the question comes at once; during a game,
 it comes when you are back on the shelf),
 with three tiles (left and right to move, A to choose; it starts on Charge
@@ -1869,8 +1871,10 @@ cable:
    450 mA from it, as from a computer's port in the Pixel 2's own firmware,
    not the 1.5 A it takes from a computer: that much, on top of its own
    game, made the one that gives the power restart.
-3. On the other one, the row changes to `Off`: open **Link Cable** and choose
-   **Host**. The two link with no code.
+3. On the other one, the row changes to `Off` (a Pixel 2 asks no
+   **Computer Connected** for this power: it comes from a handheld, not a
+   computer): open **Link Cable** and choose **Host**. The two link with no
+   code.
 
 If both rows say `Needs Wi-Fi`, or the wrong choice only makes a sound, pull
 the cable out and put it back in. The port stays powering the other until

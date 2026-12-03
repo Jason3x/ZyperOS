@@ -15,8 +15,12 @@
 #     (FED_INPUT_UA) is that configuration's MaxPower;
 #  2. the kernel says which configuration the host set (the gadget's
 #     "configuration", set before the state usbrole is woken by), where
-#     usbrole reads it, and usbrole picks it on the other end only once the
-#     kernel's own choice is made (the generic driver's bind);
+#     usbrole reads it; and on the other end the feeding handheld's kernel
+#     sets it at the first SET_CONFIGURATION (9-px2-usbfed-3's zyperos-fed,
+#     a device driver's choose_configuration, its pick taken out of the
+#     patch and run), built into both kernels that feed (the Pixel 2's and
+#     the R36S's), with no switch from userspace after it, which showed the
+#     fed one a computer's configuration for a moment;
 #  3. the RK817's input_current_limit can be written, a cap for the cable
 #     that is in, let go at its plug-in and plug-out, and its pick of the
 #     table's step (rk817_ilim_pick), replayed for each port and cap;
@@ -32,7 +36,13 @@
 #     stopped, so no past answer's network can come back. Down, the
 #     kernel's NCM queues no receive (u_ether's gether_connect starts it
 #     only for a running netdev), so nothing a computer sends reaches the
-#     handheld: no SSH, no File Transfer, no IPv6 link-local.
+#     handheld: no SSH, no File Transfer, no IPv6 link-local;
+#  5. Computer Connected is not asked for a handheld: usbrole says which
+#     host configured the gadget (fed= in its state line, ur_fed_word, the
+#     same words the launcher reads) at each change of the UDC's state, and
+#     the launcher's look waits for it and takes "handheld" as answered
+#     (the plugs themselves are replayed by check-usblink, the lines by
+#     check-usbpower, the words by check-usbrole).
 # No Docker, no kernel, no device.
 set -u
 cd "$(dirname "$0")/.."
@@ -42,6 +52,7 @@ D=$B/board/px2/rootfs-overlay/etc/default/usbrole
 K=$B/board/px2/patches/linux
 COMPOSITE=$K/9-px2-usbfed-1-gadget-configuration.patch
 CAP=$K/9-px2-usbfed-2-rk817-input-cap.patch
+HOST=$K/9-px2-usbfed-3-host-configuration.patch
 R=$B/package/usbrole/src
 fails=0
 ok() { echo "  ok   $1"; }
@@ -100,11 +111,71 @@ grep -q '"%s/%s/configuration", dir, e->d_name' $R/usbrole.c &&
 grep -q '"/sys/class/udc/%s/state"' $R/usbrole.c && grep -q 'POLLPRI' $R/usbrole.c &&
 	ok "usbrole is woken by the controller's state (POLLPRI), no timer" ||
 	bad "usbrole does not poll the UDC's state for POLLPRI"
-awk '/!strncmp\(msg, "bind@", 5\)/ { b = 1 } b && /DRIVER=usb"/ { d = 1 } b && /fed_pick\(last \+ 1\)/ { p = 1 }
-     END { exit !(b && d && p) }' $R/usbrole.c &&
-	! awk '/!strncmp\(msg, "add@", 4\)\) \{/ { a = 1 } a && /^\t\t\}/ { a = 0 } a && /fed_pick/ { f = 1 } END { exit !f }' $R/usbrole.c &&
-	ok "the feeding end picks on the generic driver's bind, after the kernel's own choice" ||
-	bad "usbrole does not pick the configuration on bind@ with DRIVER=usb (at add@ the kernel sets it back)"
+# The feeding end: its kernel's own choice, not a switch after it
+[ -r "$HOST" ] && ok "the kernel has $(basename "$HOST")" || bad "no $HOST"
+grep -q '^+	.match = zyperos_fed_match,' "$HOST" 2>/dev/null &&
+	grep -q '^+	.choose_configuration = zyperos_fed_choose,' "$HOST" &&
+	grep -q '^+	.generic_subclass = 1,' "$HOST" &&
+	grep -q '^+	return usb_register_device_driver(&zyperos_fed_driver, THIS_MODULE);' "$HOST" &&
+	ok "the feeding end's kernel chooses the configuration itself (choose_configuration), the generic driver doing the rest" ||
+	bad "$(basename "$HOST") does not register a device driver with match, choose_configuration and generic_subclass"
+grep -q '^+obj-$(CONFIG_USB_ZYPEROS_FED)[[:space:]]*+= zyperos-fed.o$' "$HOST" 2>/dev/null &&
+	awk '/^\+config USB_ZYPEROS_FED$/ { c = 1; next } c && /^\+\tbool / { b = 1 } c && /^\+\tdepends on USB=y$/ { d = 1 }
+	     c && /^\+$/ { exit } END { exit !(b && d) }' "$HOST" &&
+	grep -qx 'CONFIG_USB_ZYPEROS_FED=y' $B/board/px2/linux-px2.config &&
+	grep -qx 'CONFIG_USB_ZYPEROS_FED=y' $B/board/px2/linux.config &&
+	ok "zyperos-fed is built in (a bool on USB=y: no ID table to load a module by), in linux-px2.config and linux.config" ||
+	bad "CONFIG_USB_ZYPEROS_FED is not a built-in bool, set in linux-px2.config and linux.config"
+grep -qx 'BR2_LINUX_KERNEL_PATCH="$(BR2_EXTERNAL_PX2_PATH)/board/px2/patches/linux"' $B/configs/r36s_defconfig &&
+	grep -qx 'BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="$(BR2_EXTERNAL_PX2_PATH)/board/px2/linux.config"' $B/configs/r36s_defconfig &&
+	! grep -q 'USB_ZYPEROS_FED\|CONFIG_USB=\|CONFIG_USB is not set' $B/board/r36s/linux-r36s.fragment &&
+	ok "the R36S's kernel feeds the same way (board/px2's patches and linux.config, its fragment leaves zyperos-fed on)" ||
+	bad "the R36S's kernel does not take board/px2's patches and linux.config, or its fragment changes zyperos-fed or USB"
+! grep -q 'bConfigurationValue' $R/usbrole.c &&
+	ok "no configuration set from userspace after the kernel's own (the fed one would see configuration 1 first)" ||
+	bad "usbrole.c writes bConfigurationValue: a switch after the kernel's choice shows the fed one a computer first"
+KN=$(sed -n 's/^+#define ZYPEROS_FED_CONFIG[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$HOST" 2>/dev/null)
+[ "$KN" = "$FED_N" ] && ok "zyperos-fed sets configuration $FED_N, S40usbgadget's \"Fed by a handheld\"" ||
+	bad "zyperos-fed's ZYPEROS_FED_CONFIG '$KN' is not S40usbgadget's configuration $FED_N"
+# zyperos_fed_pick as the patch has it, run on its own
+T=build-native/usbfed-check
+mkdir -p $T
+{
+	echo '#include <errno.h>'
+	echo '#include <stdbool.h>'
+	echo '#include <stdio.h>'
+	echo '#include <string.h>'
+	echo 'typedef unsigned char u8;'
+	sed -n 's/^+\(#define ZYPEROS_FED_CONFIG[[:space:]]\)/\1/p' "$HOST" 2>/dev/null
+	sed -n '/^+static int zyperos_fed_pick(/,/^+}/s/^+//p' "$HOST" 2>/dev/null
+	cat <<'PICK'
+static int fails;
+#define CHECK(c, ...) do { if (!(c)) { printf("  FAIL "); printf(__VA_ARGS__); printf("\n"); fails++; } } while (0)
+int main(void)
+{
+	static const u8 two[] = { 1, 2 }, back[] = { 2, 1 }, one[] = { 1 }, other[] = { 1, 3 };
+
+	CHECK(zyperos_fed_pick("ZyperOS", true, two, 2) == 2, "a Pixel 2 on the port: not configuration 2");
+	CHECK(zyperos_fed_pick("ZyperOS", true, back, 2) == 2, "configuration 2 listed first: not picked");
+	CHECK(zyperos_fed_pick("ZyperOS", true, one, 1) == -ENODEV, "a ZyperOS gadget with one configuration (1.1.1-rc.9) set");
+	CHECK(zyperos_fed_pick("ZyperOS", true, other, 2) == -ENODEV, "a ZyperOS gadget with no configuration 2 set");
+	CHECK(zyperos_fed_pick("ZyperOS", true, two, 0) == -ENODEV, "no configurations read, and one set");
+	CHECK(zyperos_fed_pick("ZyperOS", false, two, 2) == -ENODEV, "one behind a hub (its own supply feeds it) set");
+	CHECK(zyperos_fed_pick("Apple Inc.", true, two, 2) == -ENODEV, "a Mac set");
+	CHECK(zyperos_fed_pick("zyperos", true, two, 2) == -ENODEV, "another maker's name set");
+	CHECK(zyperos_fed_pick(NULL, true, two, 2) == -ENODEV, "a device with no manufacturer string set");
+	if (!fails)
+		printf("  ok   zyperos_fed_pick: configuration 2 for a ZyperOS handheld directly on the port that has it; "
+		       "every other device (one configuration, behind a hub, another maker, none named) left to the USB core\n");
+	return fails != 0;
+}
+PICK
+} > $T/host.c
+if cc -std=c11 -Wall -Wextra -Werror -O1 -o $T/host $T/host.c 2>$T/host-cc.log; then
+	$T/host || fails=$((fails + 1))
+else
+	bad "zyperos_fed_pick out of $(basename "$HOST") did not build ($T/host-cc.log)"
+fi
 
 # 3. The RK817's input limit for a cable
 [ -r "$CAP" ] && ok "the kernel has $(basename "$CAP")" || bad "no $CAP"
@@ -126,14 +197,12 @@ grep -q '^#define INPUT_LIMIT SUPPLY "/input_current_limit"' $R/usbrole.c &&
 # cap rewrites rk817_set_input_limit as the DCP and charge limit patches left it
 ORDER="2-rk3326-038-rk817-charger-dcp-input-limit.patch 9-px2-rk817-charge-limit.patch 9-px2-rk817-wear3-charger-start.patch $(basename "$CAP")"
 [ "$(printf '%s\n' $ORDER | LC_ALL=C sort | tr '\n' ' ')" = "$ORDER " ] &&
-	[ "$(ls $K | LC_ALL=C sort | tail -n1)" = "$(basename "$CAP")" ] &&
-	ok "the cap's patch applies last, after the rk817 patches it builds on" ||
-	bad "the cap's patch does not sort after: $ORDER"
+	[ "$(grep -l 'rk817_charger\.c' $K/*.patch | xargs -n1 basename | LC_ALL=C sort | tail -n1)" = "$(basename "$CAP")" ] &&
+	ok "the cap's patch applies last of the rk817 charger's, after the ones it builds on" ||
+	bad "the cap's patch does not sort after: $ORDER, or a later patch changes rk817_charger.c"
 
 # rk817_ilim_pick as the patch has it, with the table and the steps' names
 # out of the patches before it
-T=build-native/usbfed-check
-mkdir -p $T
 {
 	echo '#include <stdbool.h>'
 	echo '#include <stdio.h>'
@@ -350,6 +419,33 @@ if cc -std=gnu11 -Wall -Wextra -Werror -O1 -o $T2/consent $T2/consent.c src/gadg
 else
 	bad "src/gadget.c's consent did not build ($T2/cc.log): no gadget_ours?"
 fi
+
+# 5. Computer Connected: not for a handheld
+grep -q 'computer=%d role=%s auto=%d paused=%d fed=%s\\n",' $R/usbrole.c &&
+	awk '/^static void fed_look\(void\)/ { f = 1 } f && /fed_word = ur_fed_word\(told, fed\.data_was, conf\);/ { w = 1 }
+	     f && /^}/ { exit } END { exit !w }' $R/usbrole.c &&
+	ok "usbrole's state line says fed= (ur_fed_word of the data port's power and the gadget's configuration)" ||
+	bad "usbrole's state line has no fed=, or fed_look does not keep it from ur_fed_word"
+awk '/^static unsigned follow_pin\(void\)/ { f = 1 } f && /fed_follow\(strcmp\(want, "device"\) \? 0 : in\.vbus, ext\);/ { a = NR }
+     f && a && NR > a && /write_state\(&in, want\);/ { w = 1 } f && /^}/ { exit } END { exit !w }' $R/usbrole.c &&
+	awk '/p\[2\]\.revents & \(POLLPRI \| POLLERR\)/ { p = 1 } p && /again = follow_pin\(\);/ { g = 1 }
+	     p && /^\t\t}$/ { exit } END { exit !g }' $R/usbrole.c &&
+	ok "fed= is written after each look at the port and at each change of the UDC's state (the host's configuration)" ||
+	bad "usbrole does not write its state line after fed_follow, or not at the UDC's state change"
+WORDS=$(awk '/^const char \*ur_fed_word\(/ { f = 1 }
+	     f { while (match($0, /"[^"]*"/)) { print substr($0, RSTART + 1, RLENGTH - 2); $0 = substr($0, RSTART + RLENGTH) } }
+	     f && /^}/ { exit }' $R/rule.c | LC_ALL=C sort | tr '\n' ' ')
+LWORDS=$(sed -n 's/.*static const char \*const words\[\] = { \(.*\) };.*/\1/p' src/usbpower.c | tr -d '",' | tr ' ' '\n' |
+	grep . | LC_ALL=C sort | tr '\n' ' ')
+[ -n "$WORDS" ] && [ "$WORDS" = "$LWORDS" ] &&
+	ok "usbrole's fed= words are the launcher's ($WORDS)" ||
+	bad "usbrole's fed= words '$WORDS' are not the launcher's '$LWORDS'"
+grep -q 'g_want = !g_asked && fed_lets_ask();' src/usblink.c &&
+	awk '/^static bool fed_lets_ask\(void\)/ { f = 1 } f && /p\.fed == USBPOWER_FED_HANDHELD/ { h = 1 } h && /g_asked = true;/ { a = 1 }
+	     f && /^}/ { exit } END { exit !a }' src/usblink.c &&
+	grep -q 'bool plat_usb_power(usb_power \*out) { return usbpower_read(USBROLE_RUN, out); }' src/device/pixel2.c &&
+	ok "the launcher asks only once usbrole says, and takes a handheld's configuration as answered (the Pixel 2 reads usbrole's state)" ||
+	bad "src/usblink.c does not wait for fed= before Computer Connected, or does not take \"handheld\" as answered"
 
 if [ "$fails" -gt 0 ]; then
 	echo "usbfed-check: $fails failed"

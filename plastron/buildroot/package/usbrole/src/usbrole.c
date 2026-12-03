@@ -51,11 +51,13 @@
  * it binds the gadget each time power comes in from a data port, and caps
  * its charger's input once the handheld that feeds it has picked the
  * gadget's configuration for that (UR_FED_CONFIG), read from the gadget's
- * "configuration" whenever the UDC's state changes. And on any board, a
- * ZyperOS handheld that appears directly on this port while it feeds it is
- * set to that configuration. The writes that can wait on the USB stack (the
- * gadget's bind, the device's configuration) are a child's, never waited
- * for, so the role is never held up behind them.
+ * "configuration" whenever the UDC's state changes, and says in its state
+ * line which it is (fed=), so the launcher's Computer Connected waits for
+ * the configuration and is not asked for a handheld. (The handheld that
+ * feeds it sets that configuration in its kernel, at the first
+ * SET_CONFIGURATION: 9-px2-usbfed-3-host-configuration.patch.) The bind,
+ * which can wait on the USB stack, is a child's, never waited for, so the
+ * role is never held up behind it.
  *
  * And it loads the driver for anything plugged in that has one as a module,
  * by the alias the kernel gives the device, as udev would: a USB Wi-Fi
@@ -218,6 +220,8 @@ static int computer_on_bus(void)
 
 static ur_state rule;
 static void read_mode(void);
+/* fed= in the state line (rule.h, ur_fed_word): fed_look keeps it */
+static const char *fed_word = "-";
 
 /* RUN_DIR made, or found, and checked to be root's own directory and no
  * link: else nothing is written or read there, and no plug can be powered */
@@ -251,8 +255,9 @@ static void write_state(const ur_sense *in, const char *role)
 
 	if (!run_ok)
 		return;
-	n = snprintf(line, sizeof line, "plug=%u ask=%d pin=%d vbus=%d computer=%d role=%s auto=%d paused=%d\n",
-	             rule.plug, rule.can_ask, in->pin, in->vbus, rule.computer, role, rule.auto_mode, rule.paused);
+	n = snprintf(line, sizeof line, "plug=%u ask=%d pin=%d vbus=%d computer=%d role=%s auto=%d paused=%d fed=%s\n",
+	             rule.plug, rule.can_ask, in->pin, in->vbus, rule.computer, role, rule.auto_mode, rule.paused,
+	             fed_word);
 	if (n <= 0 || !strcmp(line, last))
 		return;
 	fd = open(STATE_FILE ".new", O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
@@ -815,19 +820,23 @@ static int gadget_configuration(void)
 	return got;
 }
 
-/* Fed by a ZyperOS handheld, its gadget now in UR_FED_CONFIG: the charger's
- * input capped for this cable (FED_INPUT_UA), once; the kernel lets the cap
- * go when the cable comes out. Looked at on each power event and each change
- * of the UDC's state. */
+/* The gadget's configuration as the host set it, for the launcher (fed_word);
+ * and fed by a ZyperOS handheld, its gadget now in UR_FED_CONFIG, the
+ * charger's input capped for this cable (FED_INPUT_UA), once; the kernel
+ * lets the cap go when the cable comes out. Looked at on each power event
+ * and each change of the UDC's state (both through follow_pin, which writes
+ * the state line after). Only where the board binds a gadget and its UDC's
+ * state is followed (fed_setup): else "-", and the launcher asks as ever. */
 static void fed_look(void)
 {
 	char vbus[8], line[200];
-	int v, conf, fd, ok;
+	int v, conf, fd, ok, told = fed_gadget[0] && fed_state_fd >= 0;
 
+	conf = told ? gadget_configuration() : -1;
+	fed_word = ur_fed_word(told, fed.data_was, conf);
 	if (!fed_input[0])
 		return;
 	v = read_line(VBUS_IN, vbus, sizeof vbus) < 0 ? -1 : !strcmp(vbus, "1");
-	conf = gadget_configuration();
 	if (!ur_fed_cap(&fed, v, conf))
 		return;
 	fd = open(INPUT_LIMIT, O_WRONLY | O_CLOEXEC);
@@ -851,41 +860,6 @@ static void fed_follow(int vbus, const char *ext)
 	if (ur_fed_power(&fed, vbus, data) && fed_gadget[0])
 		fed_bind();
 	fed_look();
-}
-
-/* A USB device on this port's bus (its sysfs name), the kernel's generic
- * driver just bound to it: set to UR_FED_CONFIG when it is another ZyperOS
- * handheld this port feeds (ur_fed_pick), in a child. Bound means the
- * kernel's own choice of configuration is made (usb_generic_driver_probe
- * sets the first one before its bind uevent), so nothing sets it back after
- * this write; at its add uevent that choice is still to come and would. */
-static void fed_pick(const char *name)
-{
-	char path[320], maker[64], configs[8], cur[8], product[64], line[400];
-	int pick, fd, ok;
-
-	if (strchr(name, '/') || fork() != 0)
-		return;
-	snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/manufacturer", name);
-	if (read_line(path, maker, sizeof maker) < 0) maker[0] = '\0';
-	snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/bNumConfigurations", name);
-	if (read_line(path, configs, sizeof configs) < 0) configs[0] = '\0';
-	snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/bConfigurationValue", name);
-	if (read_line(path, cur, sizeof cur) < 0) cur[0] = '\0';
-	pick = ur_fed_pick(name, maker, atoi(configs), atoi(cur));
-	if (!pick)
-		_exit(0);
-	snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/product", name);
-	if (read_line(path, product, sizeof product) < 0) snprintf(product, sizeof product, "-");
-	snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/bConfigurationValue", name);
-	fd = open(path, O_WRONLY | O_CLOEXEC);
-	ok = fd >= 0 && dprintf(fd, "%d", pick) > 0;
-	if (fd >= 0 && close(fd) < 0) ok = 0;
-	snprintf(line, sizeof line, ok ? "usbrole: %s (%s) is a ZyperOS handheld this port feeds: its configuration %d, "
-	         "fed by a handheld\n" : "usbrole: %s (%s) is a ZyperOS handheld this port feeds, but its "
-	         "configuration %d was not set\n", product, name, pick);
-	log_to_kernel(line);
-	_exit(ok ? 0 : 1);
 }
 
 /* The launcher's hold (DEVICE_FILE): a regular file of root's, a few bytes,
@@ -990,8 +964,9 @@ static unsigned follow_pin(void)
 		close(fd);
 	}
 	/* power in from a data port only on a device port: a host's power
-	 * reading is its own 5 V */
+	 * reading is its own 5 V; and the state line again, its fed= now */
 	fed_follow(strcmp(want, "device") ? 0 : in.vbus, ext);
+	write_state(&in, want);
 	return again;
 }
 
@@ -1122,7 +1097,8 @@ int main(void)
 			continue;
 		}
 		/* The UDC's state changed (a host set a configuration, a reset, the
-		 * cable out): read again to wait for the next, and the cap looked at */
+		 * cable out): read again to wait for the next, and the port looked
+		 * at again, which looks at the cap and says fed= */
 		if (fed_state_fd >= 0 && (p[2].revents & (POLLPRI | POLLERR))) {
 			char st[64];
 
@@ -1130,7 +1106,7 @@ int main(void)
 				close(fed_state_fd);
 				fed_state_fd = -1;
 			}
-			fed_look();
+			again = follow_pin();
 		}
 		/* The launcher's request, the moment it is written */
 		if (watch >= 0 && (p[1].revents & POLLIN)) {
@@ -1161,24 +1137,9 @@ int main(void)
 		         atoi(last + 9) > 0)
 			dac_full(atoi(last + 9));
 		/* The message's fields follow its header, each ended by a 0 */
-		if (!strncmp(msg, "add@", 4)) {
+		if (!strncmp(msg, "add@", 4))
 			for (const char *f = msg + strlen(msg) + 1; f < msg + got; f += strlen(f) + 1)
 				if (!strncmp(f, "MODALIAS=", 9))
 					load_driver(f + 9);
-		}
-		/* another ZyperOS handheld this port feeds (fed_pick): the USB
-		 * device's own bind to the kernel's generic driver, "usb" */
-		else if (!strncmp(msg, "bind@", 5)) {
-			int usb_device = 0, generic = 0;
-
-			for (const char *f = msg + strlen(msg) + 1; f < msg + got; f += strlen(f) + 1) {
-				if (!strcmp(f, "DEVTYPE=usb_device"))
-					usb_device = 1;
-				else if (!strcmp(f, "DRIVER=usb"))
-					generic = 1;
-			}
-			if (usb_device && generic && last && last[1])
-				fed_pick(last + 1);
-		}
 	}
 }

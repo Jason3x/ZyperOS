@@ -156,15 +156,20 @@ void ur_regulator_line(const char *state, const char *microvolts, const char *us
  *    (SDP or CDP; not a charger, DCP), where its board names the gadget
  *    (FED_GADGET in /etc/default/usbrole): ur_fed_power;
  *  - its gadget offers two configurations, the same network in both: a
- *    computer takes the first, and the handheld that feeds it picks
- *    UR_FED_CONFIG, "Fed by a handheld" (board/px2's S40usbgadget), when it
- *    sees another ZyperOS handheld appear directly on its port: ur_fed_pick;
+ *    computer takes the first, and the handheld that feeds it UR_FED_CONFIG,
+ *    "Fed by a handheld" (board/px2's S40usbgadget), which its kernel sets
+ *    at the first SET_CONFIGURATION for a ZyperOS handheld directly on its
+ *    port (9-px2-usbfed-3-host-configuration.patch, built into the Pixel 2's
+ *    and the R36S's kernels), so the fed one never sees the first in between;
  *  - the fed one, its gadget now in that configuration, caps its charger's
  *    input (FED_INPUT_UA, the stock 450 mA) until the cable comes out, when
  *    the kernel lets the cap go (9-px2-usbfed-2-rk817-input-cap.patch):
  *    ur_fed_cap. It learns the configuration from the gadget's own
  *    "configuration" (9-px2-usbfed-1-gadget-configuration.patch), read when
- *    the UDC's state changes.
+ *    the UDC's state changes;
+ *  - and it tells the launcher, whose Computer Connected waits for a
+ *    configuration and is never asked on UR_FED_CONFIG: fed= in its state
+ *    line, ur_fed_word.
  */
 #define UR_FED_CONFIG 2
 
@@ -186,14 +191,12 @@ int ur_fed_power(ur_fed *f, int vbus, int data);
  * (a kernel that refuses it says so once, not at every look). */
 int ur_fed_cap(ur_fed *f, int vbus, int configuration);
 
-/* A USB device on this port's bus, the kernel's generic driver just bound to
- * it: its sysfs name ("1-1"), its manufacturer string, its number of
- * configurations and the one the kernel set. UR_FED_CONFIG when it is
- * another ZyperOS handheld this port feeds: "ZyperOS", directly on a root
- * port (no hub between, whose own supply would feed it: "N-M", no "." and
- * no ":"), with that configuration, not set yet; 0 to leave it as the kernel
- * chose (the first). */
-int ur_fed_pick(const char *name, const char *manufacturer, int configs, int current);
+/* fed= for the launcher (src/usbpower.h): "-" where the board binds no
+ * gadget or its configuration cannot be followed (told 0); "no" without
+ * power in from a data port (data, ur_fed's data_was); "wait" with it, the
+ * gadget not configured yet (0) or unreadable (-1, not bound yet); then
+ * "handheld" on UR_FED_CONFIG and "computer" on any other. */
+const char *ur_fed_word(int told, int data, int configuration);
 
 /* The RK3326's (PX30's) USB2 PHY's OTG port from its two GRF registers, as
  * the kernel's phy-rockchip-inno-usb2 reads them (rk3328_phy_cfgs, the

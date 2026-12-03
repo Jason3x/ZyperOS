@@ -63,6 +63,19 @@ static bool g_request_at_unbind;
 static int g_configured = -1;
 int plat_usb_configured(void) { return g_configured; }
 
+/* usbrole's state (usbpower.h): none by default (no usbrole), as for the
+ * scenarios written before fed=; set by the fed= scenarios */
+static bool g_power_read;
+static int  g_fed = USBPOWER_FED_UNTOLD;
+bool plat_usb_power(usb_power *out)
+{
+	memset(out, 0, sizeof *out);
+	if (!g_power_read) return false;
+	out->known = true;
+	out->fed = g_fed;
+	return true;
+}
+
 bool plat_usb_link(int op)
 {
 	if (op == 2) g_bound = false;            /* a fresh link: off, then on */
@@ -177,6 +190,62 @@ int main(void)
 	g_port = USB_PEER_NONE;
 	step();
 	CHECK(!g_bound, "the link stayed with the cable out");
+
+	printf("  another ZyperOS handheld that feeds this one is no computer (usbrole's fed=):\n");
+	g_power_read = true;
+	/* The Link Cable (T-82): the PHY says SDP, as for a computer, then the
+	 * feeding handheld's kernel configures the gadget, at once in its
+	 * second configuration, "Fed by a handheld" */
+	g_port = USB_PEER_COMPUTER;
+	g_fed = USBPOWER_FED_NO;                 /* usbrole has not seen the power yet */
+	CHECK(!step() && !wants(), "asked before usbrole saw the data port's power");
+	g_fed = USBPOWER_FED_WAIT;
+	CHECK(!step() && !wants(), "asked before the host configured the gadget");
+	g_fed = USBPOWER_FED_HANDHELD;
+	CHECK(!wants() && !step(), "asked about a ZyperOS handheld that feeds this one");
+	CHECK(!g_bound, "a handheld's plug bound the link");
+	g_fed = USBPOWER_FED_COMPUTER;           /* whatever it reads later in the plug */
+	CHECK(!step() && !wants(), "asked later in a handheld's plug");
+	g_port = USB_PEER_NONE;
+	g_fed = USBPOWER_FED_NO;
+	step();
+	/* A computer: asked once it has configured the gadget (the first) */
+	g_port = USB_PEER_COMPUTER;
+	CHECK(!step(), "a computer asked before usbrole saw its power");
+	g_fed = USBPOWER_FED_WAIT;
+	CHECK(!step() && !wants(), "a computer asked before it configured the gadget");
+	g_fed = USBPOWER_FED_COMPUTER;
+	CHECK(wants(), "a menu did not see the computer waiting once it configured the gadget");
+	CHECK(step(), "a computer that configured the gadget was not asked about");
+	CHECK(!step(), "asked twice in one plug");
+	/* Each plug its own: the handheld after the computer, the computer
+	 * after the handheld */
+	g_port = USB_PEER_NONE;
+	g_fed = USBPOWER_FED_NO;
+	step();
+	g_port = USB_PEER_COMPUTER;
+	g_fed = USBPOWER_FED_HANDHELD;
+	CHECK(!step(), "the handheld after a computer was asked about");
+	g_port = USB_PEER_NONE;
+	g_fed = USBPOWER_FED_NO;
+	step();
+	g_port = USB_PEER_COMPUTER;
+	g_fed = USBPOWER_FED_COMPUTER;
+	CHECK(step(), "a computer after the handheld was not asked about");
+	/* Where usbrole says nothing of the gadget (the R36S, an older usbrole)
+	 * or there is no usbrole: asked at once, as ever */
+	g_port = USB_PEER_NONE;
+	step();
+	g_fed = USBPOWER_FED_UNTOLD;
+	g_port = USB_PEER_COMPUTER;
+	CHECK(step(), "a computer not asked about where usbrole says nothing of the gadget");
+	g_port = USB_PEER_NONE;
+	step();
+	g_power_read = false;
+	g_port = USB_PEER_COMPUTER;
+	CHECK(step(), "a computer not asked about with no usbrole");
+	g_port = USB_PEER_NONE;
+	step();
 
 	printf("  Developer Mode on a release image (src/devmode.h): the link, no question, no file:\n");
 	usblink_release_dev(true);
@@ -367,7 +436,8 @@ int main(void)
 		printf("usblink: %d FAILED\n", failures);
 		return 1;
 	}
-	printf("usblink: a computer is asked about once per plug and a charger never; every choice ends "
+	printf("usblink: a computer is asked about once per plug, once it has configured the gadget where usbrole says, "
+	       "and a charger and a ZyperOS handheld that feeds this one never; every choice ends "
 	       "with its screen or its cable; Developer Mode keeps the link, by default only on a "
 	       "development image, and its file says so for the next boot; a port that is a host by "
 	       "default is never asked about, held before File Transfer binds, its link off and then let go at its close, and dropped at the next launcher's start\n");

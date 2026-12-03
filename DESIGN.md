@@ -3171,7 +3171,11 @@ tiles in **meta** **text-dim**. The tiles are **Charge Only**, **File
 Transfer** and, on a development image, **Developer (SSH)**; it starts on
 Charge Only, so a quick A keeps the port charging. B, MENU, or the cable
 coming out mean Charge Only. Asked once per plug, over the shelf when it
-is lit, never over a game; a wall charger is never asked. Developer (SSH)
+is lit, never over a game; a wall charger is never asked. Where usbrole
+says which host configured the gadget (fed=, src/usbpower.h), asked once a
+computer has, and never for another ZyperOS handheld that powers this one
+(the Link Cable's power, its kernel's "Fed by a handheld" configuration,
+2026-12-03, T-82): its menus stay open. Developer (SSH)
 answers with a one-line message (11.8): "Developer link on. Unplug to end
 it." Opens and closes as every panel does (8.2). A host shot:
 `--shot out.png --usb-ask [N]`, tile N focused. *(My picks in the USB

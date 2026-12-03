@@ -663,50 +663,65 @@ static void fed_computer_charger(void)
 	CHECK(binds == 2, "a quick replug did not bind again");
 }
 
-/* The feeding end's pick: another ZyperOS handheld directly on its port */
-static void fed_host(void)
+/* fed= for the launcher's Computer Connected (src/usbpower.h) */
+static void fed_word(void)
 {
-	CHECK(ur_fed_pick("1-1", "ZyperOS", 2, 1) == UR_FED_CONFIG,
-	      "a Pixel 2 on the port, the kernel's first configuration: not set to UR_FED_CONFIG");
-	CHECK(ur_fed_pick("1-1", "ZyperOS", 2, 0) == UR_FED_CONFIG, "one not configured yet: not picked");
-	CHECK(ur_fed_pick("12-3", "ZyperOS", 3, 1) == UR_FED_CONFIG, "another bus and port: not picked");
-	CHECK(!ur_fed_pick("1-1", "ZyperOS", 2, UR_FED_CONFIG), "set again once in it");
-	CHECK(!ur_fed_pick("1-1", "ZyperOS", 1, 1), "a ZyperOS gadget with one configuration (1.1.1-rc.9) set");
-	CHECK(!ur_fed_pick("1-1.2", "ZyperOS", 2, 1), "one behind a hub (its own supply) set");
-	CHECK(!ur_fed_pick("1-1:1.0", "ZyperOS", 2, 1), "an interface set");
-	CHECK(!ur_fed_pick("usb1", "ZyperOS", 2, 1), "the bus itself set");
-	CHECK(!ur_fed_pick("1-1", "Apple Inc.", 2, 1), "a Mac set");
-	CHECK(!ur_fed_pick("1-1", "zyperos", 2, 1), "another maker's name set");
-	CHECK(!ur_fed_pick("1-", "ZyperOS", 2, 1) && !ur_fed_pick("-1", "ZyperOS", 2, 1) &&
-	      !ur_fed_pick("1-1-1", "ZyperOS", 2, 1) && !ur_fed_pick("", "ZyperOS", 2, 1),
-	      "a name not N-M set");
-	CHECK(!ur_fed_pick(NULL, "ZyperOS", 2, 1) && !ur_fed_pick("1-1", NULL, 2, 1), "nothing read set");
+	CHECK(!strcmp(ur_fed_word(0, 1, UR_FED_CONFIG), "-"), "a board with no gadget followed told the launcher");
+	CHECK(!strcmp(ur_fed_word(0, 0, -1), "-"), "a board with no gadget (the R36S) told the launcher");
+	CHECK(!strcmp(ur_fed_word(1, 0, -1), "no") && !strcmp(ur_fed_word(1, 0, 1), "no") &&
+	      !strcmp(ur_fed_word(1, 0, UR_FED_CONFIG), "no"),
+	      "no power from a data port (out, a charger, a host port) not \"no\"");
+	CHECK(!strcmp(ur_fed_word(1, 1, -1), "wait"), "a data port's power, the gadget not bound yet, not \"wait\"");
+	CHECK(!strcmp(ur_fed_word(1, 1, 0), "wait"), "a data port's power, not configured yet, not \"wait\"");
+	CHECK(!strcmp(ur_fed_word(1, 1, UR_FED_CONFIG), "handheld"), "UR_FED_CONFIG not \"handheld\"");
+	CHECK(!strcmp(ur_fed_word(1, 1, 1), "computer"), "a computer's configuration not \"computer\"");
+	CHECK(!strcmp(ur_fed_word(1, 1, 3), "computer"), "another configuration than UR_FED_CONFIG not \"computer\"");
 }
 
 /* The two ends of the Link Cable together, as T-82's R36S log has a Pixel
  * 2 met over its port (2026-12-02: "Product: GKD Pixel 2", 0.185 s after
  * "new high-speed USB device"): the fed one's power, its detection, its
- * bind, the feeding one's add and pick, the fed one's cap. Then the boards'
- * own files: the Pixel 2's names its gadget and the stock 450 mA, the
- * R36S's (its charger on the DC side) names neither. */
+ * bind, the feeding one's kernel setting UR_FED_CONFIG at its first
+ * SET_CONFIGURATION (9-px2-usbfed-3), the fed one's cap, and fed= at each
+ * step: never "computer", so Computer Connected is never asked. Then a
+ * computer's plug, which reads "computer" only once configured. Then the
+ * boards' own files: the Pixel 2's names its gadget and the stock 450 mA,
+ * the R36S's (its charger on the DC side) names neither. */
 static void fed_link_cable(void)
 {
 	ur_fed guest;
-	char out[256], *t, gadget[256] = "";
-	int bound = 0, conf = 0, capped = 0;
+	char out[256], *t, gadget[256] = "", said[128] = "";
+	int bound = 0, conf = -1, capped = 0;
 
+#define SAY() snprintf(said + strlen(said), sizeof said - strlen(said), " %s", \
+	               ur_fed_word(1, guest.data_was, conf))
 	memset(&guest, 0, sizeof guest);
 	/* 0 ms the feeding port's 5 V; ~300 ms the PHY's SDP */
 	ur_fed_power(&guest, 1, 0);
+	SAY();
 	if (ur_fed_power(&guest, 1, 1)) bound = 1;
-	/* the gadget bound: the feeding one enumerates it, the kernel sets the
-	 * first configuration, usbrole there picks the second */
-	if (bound) conf = 1;
+	SAY();                                           /* the child still binding */
+	if (bound) conf = 0;                             /* bound, the host enumerating */
+	SAY();
 	capped += ur_fed_cap(&guest, 1, conf);
-	if (bound) conf = ur_fed_pick("1-1", "ZyperOS", 2, conf) ? UR_FED_CONFIG : conf;
+	if (bound) conf = UR_FED_CONFIG;                 /* the host's first SET_CONFIGURATION */
+	SAY();
 	capped += ur_fed_cap(&guest, 1, conf);
 	CHECK(bound && conf == UR_FED_CONFIG && capped == 1,
 	      "the Link Cable's two ends: bound %d, configuration %d, capped %d", bound, conf, capped);
+	CHECK(!strcmp(said, " no wait wait handheld"), "the Link Cable's fed= went%s (want no wait wait handheld)",
+	      said);
+	ur_fed_power(&guest, 0, 0);                      /* the cable out */
+	conf = -1;
+	said[0] = '\0';
+	SAY();
+	ur_fed_power(&guest, 1, 1);                      /* a Mac's port */
+	conf = 0;
+	SAY();
+	conf = 1;
+	SAY();
+	CHECK(!strcmp(said, " no wait computer"), "a computer's fed= went%s (want no wait computer)", said);
+#undef SAY
 
 	t = slurp("plastron/buildroot/board/px2/rootfs-overlay/etc/init.d/S40usbgadget");
 	CHECK(t != NULL, "board/px2's S40usbgadget is there (run from the repository's top)");
@@ -749,7 +764,7 @@ int main(void)
 	never();
 	fed_guest();
 	fed_computer_charger();
-	fed_host();
+	fed_word();
 	fed_link_cable();
 	if (fails) {
 		fprintf(stderr, "usbrole rule-check: %d failed\n", fails);
@@ -757,6 +772,6 @@ int main(void)
 	}
 	printf("usbrole rule-check: the Mac's plugs of 2026-11-10 never host unanswered; the quick swap and a "
 	       "game's plug asked and powered on the answer; Power Automatically after its settle, fed to the Mac's dropping port at most once; never with "
-	       "power in, a detection, a failed reading or a computer on the bus; a port that is a host for good a device only while the launcher holds it or a computer's session lasts, and a host again when its launcher is gone; the facts one line each, the R36S's regulators and PHY in words; a handheld fed by another one's port bound at each data port's power, capped once a cable on UR_FED_CONFIG and never on a computer's, a charger never bound, the feeding end picking only a ZyperOS handheld on its own port, the boards' FED_ keys\n");
+	       "power in, a detection, a failed reading or a computer on the bus; a port that is a host for good a device only while the launcher holds it or a computer's session lasts, and a host again when its launcher is gone; the facts one line each, the R36S's regulators and PHY in words; a handheld fed by another one's port bound at each data port's power, capped once a cable on UR_FED_CONFIG and never on a computer's, a charger never bound, fed= for the launcher never \"computer\" on the Link Cable and \"computer\" for a computer only once configured, the boards' FED_ keys\n");
 	return 0;
 }
