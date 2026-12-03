@@ -45,7 +45,10 @@ CTRL-R, Auto Off) is check-pkkeys's and check-portkeys-flow's.
    - over OpenBOR there is no Reset row;
    - as the R36S, a handheld with a left stick, each of the pad's lines
      ends with the left stick (MENU's Left Stick as D-pad, src/lstick.h),
-     and with the setting Off none has it; the Pixel 2's have none.
+     and with the setting Off none has it; the Pixel 2's have none;
+   - as the Smart Pro, the same: portkeys's pad's line, and its own pad's
+     (sppad's, where its profile names it), end with the left stick, and
+     with the setting Off none does.
 Every wait in the walks is for an event, never a time or a count of frames
 (tools/deskwalk.py): the panel a key lands on, as desk's `state` says it, a
 setting, a file, the launcher's end. On a runner busy with other checks the
@@ -345,6 +348,34 @@ def launcher(tmp):
         check(got and any(',ZyperOS pad for PICO-8,' in l for l in got) and
               all(l.endswith(',platform:Linux,') for l in got),
               f'and Left Stick as D-pad Off: none names it ({got})')
+        if dev is not None:
+            settings(dev, {'lstick.dpad': 'on'})
+        # The Smart Pro: its left stick is sppad's ABS_X and ABS_Y
+        # (SMARTPRO_INPUT), so SDL's a0 and a1 (p8_pad_stick). The stick
+        # ends portkeys's pad's line, and the Smart Pro's own pad's where its
+        # profile names that pad as SDL does (its sdl_pad, which
+        # check-devices holds: sppad's "Smart Pro Gamepad" once the Smart Pro
+        # plays your PICO-8)
+        names = '.sdl_pad' in (ROOT / 'src/device/smartpro_profile.c').read_text()
+
+        def smartpro(name):
+            pad_file.unlink(missing_ok=True)
+            got = opened(name, ['--device', 'smartpro'])
+            own = [l for l in got or [] if l.startswith('06002fd7536d6172742050726f204700,Smart Pro Gamepad,')]
+            vpad = [l for l in got or [] if ',ZyperOS pad for PICO-8,' in l]
+            ok = bool(got) and len(vpad) == 1 and len(own) == (1 if names else 0) and len(got) == len(own) + 1
+            return got, ok
+
+        whose = 'portkeys\'s pad\'s line and its own pad\'s' if names else 'portkeys\'s pad\'s line'
+        got, ok = smartpro('shelf-smartpro')
+        check(ok and all(l.endswith(',platform:Linux,leftx:a0,lefty:a1,') for l in got),
+              f'on the Smart Pro, as it ships, the left stick ends {whose} ({got})')
+        if dev is not None:
+            settings(dev, {'lstick.dpad': 'off'})
+        got, ok = smartpro('shelf-smartpro-off')
+        check(ok and all(l.endswith(',platform:Linux,') for l in got),
+              f'and Left Stick as D-pad Off: neither names it ({got})' if names else
+              f'and Left Stick as D-pad Off: it does not name it ({got})')
         if dev is not None:
             settings(dev, {'lstick.dpad': 'on'})
 
