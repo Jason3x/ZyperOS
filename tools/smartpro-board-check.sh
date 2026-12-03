@@ -6,7 +6,8 @@
 # Pro's too, and its boot loader's memory values are the ones TrimUI's boot0
 # carries for it (the device-modular spec's appendix, "the Smart Pro's
 # firmware"), where its scan of the DX delays starts (patch 0002), which
-# nothing on this Mac can try.
+# nothing on this Mac can try; the scan runs once per unit and its result is
+# kept on the card (patch 0003, check-smartpro-dxrec).
 set -u
 cd "$(dirname "$0")/.."
 B=plastron/buildroot
@@ -99,22 +100,26 @@ cmp -s sd/brick/device.sh sd/smartpro/device.sh && grep -q '^smartpro) DEVICE_ID
 	ok "the card script's device.sh is the Brick's, with the Smart Pro's own folder" ||
 	bad "sd/smartpro/device.sh is not the Brick's, or the Brick's does not know the Smart Pro"
 
-# 7. Its DX delays found on each unit at every start (patch 0002 after 0001,
-# the Smart Pro's defconfig turning it on, the clock never lowered), the
-# committed boot loader built with it, and the values U-Boot puts in /dram
-# logged by the start script
+# 7. Its DX delays found on each unit (patch 0002 after 0001, the Smart
+# Pro's defconfig turning it on, the clock never lowered), once per unit and
+# kept on the card (patch 0003), the committed boot loader built with both,
+# and the values U-Boot puts in /dram logged by the start script
 S=$B/board/smartpro/u-boot/patches/0002-a133-dram-dx-scan.patch
-if [ -f "$S" ] && [ "$(ls $B/board/smartpro/u-boot/patches/)" = "$(printf '0001-trimui-smartpro-board.patch\n0002-a133-dram-dx-scan.patch')" ] &&
+if [ -f "$S" ] && [ "$(ls $B/board/smartpro/u-boot/patches/)" = "$(printf '0001-trimui-smartpro-board.patch\n0002-a133-dram-dx-scan.patch\n0003-a133-dram-dx-record.patch')" ] &&
 	grep -qx '+CONFIG_DRAM_SUNXI_A133_DX_SCAN=y' "$S" && ! grep -q 'FALLBACK_CLK' "$S" &&
 	grep -q '^+static u32 mctl_dx_sweep' "$S" && grep -q '^+		r = sunxi_dram_a133_ft_fixup(blob);' "$S"; then
 	ok "the boot loader: patch 0002 scans the DX delays per unit and puts them in /dram"
 else
-	bad "the boot loader's patches are not 0001 and 0002, or 0002 does not scan the DX delays on the Smart Pro"
+	bad "the boot loader's patches are not 0001, 0002 and 0003, or 0002 does not scan the DX delays on the Smart Pro"
 fi
 grep -aq 'DX scan %s:' $B/board/smartpro/bootloader/u-boot-sunxi-with-spl.bin &&
 	grep -aq 'the DX delays do not read back' $B/board/smartpro/bootloader/u-boot-sunxi-with-spl.bin &&
 	ok "the committed boot loader is built with the DX scan" ||
 	bad "the committed boot loader has no DX scan: make smartpro-bootloader"
+grep -aq 'no saved DX delays, %s' $B/board/smartpro/bootloader/u-boot-sunxi-with-spl.bin &&
+	grep -aq 'saved to sector %d' $B/board/smartpro/bootloader/u-boot-sunxi-with-spl.bin &&
+	ok "the committed boot loader keeps the DX delays on the card" ||
+	bad "the committed boot loader scans at every start, no DX record: make smartpro-bootloader"
 mkdir -p "$T/dram"
 printf '\000\000\003\030' > "$T/dram/dram_clk"
 printf '\041\033\025\036' > "$T/dram/dram_tpr11"

@@ -9,5 +9,5 @@ CHECKS += check-smartpro-board
 #| sppad, never brick-pad, on a Smart Pro, after it drives PD11 (GPIO 107), the pads' 5 V, high,
 #| a pin its device tree, as TrimUI's, gives to no node: no `led_power_gpio`, which the Brick's
 #| hands to the LED driver; its boot loader's patch 0002 scans the DX delays (TPR11, TPR12) on
-#| each unit, the committed boot loader is built with it, and the start script logs the values
-#| U-Boot puts in `/dram`
+#| each unit and patch 0003 keeps the result on the card (`check-smartpro-dxrec`), the committed
+#| boot loader is built with both, and the start script logs the values U-Boot puts in `/dram`
