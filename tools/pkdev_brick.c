@@ -25,6 +25,11 @@ const unsigned char *const pkdev_ladder = bright_ladder;
  * leaves its rung in the database before a port */
 const char *const pkdev_backlight_file = NULL;
 
+/* Its display is fb0 (the display engine's, disp2), which every program's
+ * PowerVR display context pans (dc_sunxi; tools/pkfb.h). /dev/dri/card0 is
+ * the GPU alone, with no display to set (diatom/port/brick.c) */
+const char *const pkdev_menu_fb = "/dev/fb0";
+
 /* The mute switch, DOWN (1) muted, as the launcher reads it (brick.c's
  * mute_switch_down): read at every step, so a level set under it stays cut */
 #define MUTE_GPIO "/sys/class/gpio/gpio243/value"

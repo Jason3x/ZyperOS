@@ -19,6 +19,7 @@
 #include "levels.h"
 #include "panelgamma.h"
 #include "panelgamma_sunxi.h"
+#include "portmenu.h"   /* plat_load_screen: the still's form */
 #include "platform.h"
 #include "screenfx_draw.h"
 #include "inengine.h"   /* ie_code: the power key by the profile's table */
@@ -448,7 +449,8 @@ void plat_video_under(SDL_Texture *tex, const SDL_Rect *src, const SDL_Rect *dst
 	SDL_SetRenderDrawBlendMode(ren, mode);
 }
 
-/* No ports on the Brick, and no splash --still to hold a picture */
+/* No splash --still to hold a picture while a port loads (the Brick's
+ * splash-fb has none; sd/brick/device.sh's HAS_PORT_STILL) */
 bool plat_save_screen(const char *path) { (void)path; return false; }
 
 #ifdef __linux__
@@ -504,7 +506,49 @@ bool plat_save_screen_hidden(const char *path)
 /* The host has no usbdrive to leave pictures for */
 bool plat_save_screen_hidden(const char *path) { (void)path; return false; }
 #endif
-SDL_Texture *plat_load_screen(const char *path) { (void)path; return NULL; }
+/* The still portkeys keeps under the in-game menu over a port
+ * (src/portmenu.h, tools/pkfb.h): "ZPST", the width and the height, then the
+ * panel's rows as fb0's page held them, XRGB8888. The Brick's panel is the
+ * canvas and is not turned, so it is the picture as it is; its alpha, which
+ * the page's bytes leave as the GPU wrote it, made opaque. A panel of another
+ * size (the Smart Pro's, which has no ports) has none. */
+SDL_Texture *plat_load_screen(const char *path)
+{
+	FILE *f = fopen(path, "rb");
+	unsigned char hdr[8];
+	uint32_t *px = NULL;
+	SDL_Surface *sf = NULL;
+	SDL_Texture *tex = NULL;
+	size_t i, n;
+	int w, h;
+
+	if (!f) return NULL;
+	if (fread(hdr, 1, sizeof hdr, f) != sizeof hdr || memcmp(hdr, PORT_MENU_MAGIC, 4)) goto done;
+	w = hdr[4] | hdr[5] << 8;
+	h = hdr[6] | hdr[7] << 8;
+	if (screen_tex || w != ZYPEROS_SCREEN_W || h != ZYPEROS_SCREEN_H) {
+		fprintf(stderr, "port menu: the still is %dx%d, the canvas %dx%d%s; none\n", w, h,
+		        ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H, screen_tex ? " on a panel of another size" : "");
+		goto done;
+	}
+	n = (size_t)w * (size_t)h;
+	if (!(sf = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888))) goto done;
+	if (sf->pitch != w * 4 && !(px = malloc(n * 4))) goto done;
+	if (fread(px ? px : sf->pixels, 4, n, f) != n) goto done;
+	for (i = 0; i < (size_t)h; i++) {
+		uint32_t *row = (uint32_t *)((uint8_t *)sf->pixels + i * (size_t)sf->pitch);
+		size_t x;
+
+		if (px) memcpy(row, px + i * (size_t)w, (size_t)w * 4);
+		for (x = 0; x < (size_t)w; x++) row[x] |= 0xFF000000u;
+	}
+	tex = SDL_CreateTextureFromSurface(ren, sf);
+done:
+	if (sf) SDL_FreeSurface(sf);
+	free(px);
+	fclose(f);
+	return tex;
+}
 
 bool plat_video_init(void)
 {
@@ -717,6 +761,27 @@ void plat_input_settle(in_state *st)
 
 /* The descriptors stay open: they are display-independent. */
 void plat_input_quit(void) { }
+
+/* The in-game menu over a stopped port: the pad, the volume keys and POWER
+ * held by this process alone (EVIOCGRAB, the kernel's own way to have a
+ * device's events to oneself), as long as it runs. On the Pixel 2 portkeys
+ * empties the port's queues of the menu's presses after it, through copies
+ * of the port's own files (pidfd_getfd), which this 4.9 kernel has not
+ * (pidfds came in 5.3, pidfd_getfd in 5.6): held here, the stopped port's
+ * queues get none of them, the A that chose Continue included. The kernel
+ * lets go as the process ends, crashed or not. Never on a computer: desk
+ * mode reads the computer's own keys there. */
+void plat_input_alone(void)
+{
+#if defined(__linux__) && !defined(ZYPEROS_DESK)
+	const int fds[3] = { fd_pad, fd_keys, fd_power };
+	int i, held = 0;
+
+	for (i = 0; i < 3; i++)
+		if (fds[i] >= 0 && ioctl(fds[i], EVIOCGRAB, 1) == 0) held++;
+	fprintf(stderr, "input: %d of the buttons' devices held for the menu over the port\n", held);
+#endif
+}
 
 /* The rumble motor's buzz, for a Rumble row's step: PH3 (GPIO 227) on the
  * AXP2202's BLDO3 rail, which testers' Bricks buzzed from kit
