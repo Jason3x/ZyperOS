@@ -128,6 +128,11 @@ typedef struct {
 	int          lo[2], hi[2];          /* x and y's furthest each way, at gain 100 */
 	float        bins[STICKCAL_BINS];   /* the outline: of full scale, today's */
 	stickcal_way way[STICKCAL_WAYS];    /* 0 right, then clockwise (y down) */
+	/* The last read past the outline's floor, for the bins a spin passes
+	 * between two reads: its bin and its reach (last_on: there is one) */
+	int          last_bin;
+	float        last_rr;
+	bool         last_on;
 } stickcal_rec;
 
 typedef struct {
