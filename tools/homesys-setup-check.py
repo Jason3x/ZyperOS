@@ -18,6 +18,10 @@ card with games on the SNES and the GBA:
 - the next start, with no file, keeps the setting;
 - a file on a card that has a setting of its own changes nothing, and goes;
 - a file with no hidden= line changes nothing, and goes;
+- every system the card has games for turned off, and no group: the home
+  shows them all the same at each start, not the empty home, and
+  home.hidden stays (src/shelfbuild.c, show_off_systems); with a favorite,
+  or a game played on Recents, that group is the home and they stay off it;
 - a shot (--shot) never reads the file."""
 import os
 import shutil
@@ -92,6 +96,12 @@ def check(ok, what):
         print('FAIL ' + what)
 
 
+def forget_played(base):
+    """No game played: the sessions Recents is built from gone"""
+    with sqlite3.connect(base / 'shared/.zyperos/library.db') as lib:
+        lib.execute("DELETE FROM settings WHERE key LIKE 'sess.%'")
+
+
 OUT.mkdir(parents=True, exist_ok=True)
 
 # A first start's card: the installer's file, no setting
@@ -130,6 +140,43 @@ snes, log = on_home(env, 'SFC')
 check(hidden(base) is None and snes, f'a file with no hidden= line changed the home ({hidden(base)!r})')
 check("home: the installer's file names no system" in log and not setup.exists(), 'a file with no line was not said or not taken away')
 
+# Every system the card has games for turned off, and no group: the home
+# shows them, not the empty home, and the setting stays
+ALL_OFF = FILE.replace('hidden=SFC,N64', 'hidden=SFC,GBA')
+base, env = card('all-off')
+setup = base / 'userdata/home-setup.txt'
+setup.write_text(ALL_OFF)
+snes, log = on_home(env, 'SFC')
+check(hidden(base) == 'SFC,GBA', f'home.hidden is {hidden(base)!r}, not the file\'s SFC,GBA')
+check(snes, 'every system off and no group: the SNES is not on the home (the empty home):\n' + log[-600:])
+check('home: every system with games is off the home and no group shows one: '
+      'the 2 of them on the home, home.hidden kept' in log, 'the log does not say the systems turned off are shown')
+
+# The game just started is on Recents now: with it gone, the next start is
+# the same home again (each build, not once), and the setting stays
+forget_played(base)
+run(env, '--shot', str(OUT / 'all-off.png'), '--screen', 'systems')
+gba, log = on_home(env, 'GBA')
+check(gba and hidden(base) == 'SFC,GBA', 'the next start: the GBA is not on the home, or the setting changed')
+# And with that game on Recents, Recents is the home: a group with a game,
+# so the systems are off it as the setting says
+snes, log = on_home(env, 'SFC')
+check(not snes and 'every system with games is off the home' not in log and hidden(base) == 'SFC,GBA',
+      'with a game on Recents, the systems turned off are still on the home:\n' + log[-600:])
+
+# The same with a favorite: Favorites is the home, the systems stay off it
+base, env = card('all-off-favorite')
+run(env, '--shot', str(OUT / 'all-off-favorite-first.png'), '--screen', 'systems')
+with sqlite3.connect(base / 'shared/.zyperos/library.db') as lib:
+    lib.execute('INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)',
+                ('fav.SFC\t' + GAMES['SFC'][1], '1'))
+setup = base / 'userdata/home-setup.txt'
+setup.write_text(ALL_OFF)
+snes, log = on_home(env, 'SFC')
+check(hidden(base) == 'SFC,GBA', f'with a favorite, home.hidden is {hidden(base)!r}, not SFC,GBA')
+check(not snes and 'every system with games is off the home' not in log,
+      'with Favorites on the home, the SNES turned off is on it too:\n' + log[-600:])
+
 # A shot never reads it
 base, env = card('shot')
 setup = base / 'userdata/home-setup.txt'
@@ -140,4 +187,5 @@ check(setup.exists() and hidden(base) is None, 'a shot read the installer\'s fil
 if fails:
     raise SystemExit(f'homesys-setup: {len(fails)} failed')
 print('homesys-setup: the installer\'s systems set home.hidden once at the first start, '
-      'a card\'s own setting kept, no line or a shot changes nothing')
+      'a card\'s own setting kept, no line or a shot changes nothing, '
+      'every system off and no group shows them rather than the empty home')
