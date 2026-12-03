@@ -277,7 +277,7 @@ chmod +x "$P/launch.sh" "$P/zyperos.elf" "$P/diatom" "$P/mp4d"
 # before each port, and the installer the shelf runs when PortMaster is not on
 # the card (src/pminstall.h), with its entry's covers and its page's icon
 # (the system art's, res/system-art/original/utility). The devices that
-# run ports (the Pixel 2 and the Brick: HAS_PORTS in their device.sh), each
+# run ports (the Pixel 2, the Brick and the Smart Pro: HAS_PORTS in their device.sh), each
 # with its own facts for control.txt (sd/<device>/portmaster.txt), which
 # control.txt sources from here.
 if has_helper ports; then
@@ -292,7 +292,7 @@ if has_helper ports; then
 	# OpenBOR, the OpenBOR shelf's program (mk/build-openbor.sh), beside the
 	# script its "run:" names (mk/card-scripts.sh put it there), on every
 	# device whose device.sh has launch.sh run a shelf's script. One aarch64
-	# build on SDL2 for both: it links only what both systems have.
+	# build on SDL2 for all: it links only what every system has.
 	[ -f "$VENDOR_DIR/openbor/OpenBOR" ] ||
 		{ echo "payload: no OpenBOR in vendor/; run mk/build-openbor.sh" >&2; exit 1; }
 	mkdir -p "$P/openbor"

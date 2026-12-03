@@ -230,10 +230,12 @@ $(BUILD)/p8fx.so: $(P8FX_SRC) src/p8fx.h src/strength.h src/i18n_ids.h diatom/po
 
 # MENU+START held a second, back to the home from anything (tools/zyhome.c),
 # run by launch.sh beside everything. Its MENU and START are the device's,
-# from its input table (src/device/<id>_input.h, its value <ID>_INPUT)
+# from its input table (src/device/<id>_input.h, its value <ID>_INPUT), which
+# may be its backend's (the Smart Pro's includes brick_input.h)
 ZYHOME_INPUT := $(shell echo $(DEVICE) | tr a-z A-Z)_INPUT
 $(BUILD)/zyhome: tools/zyhome.c tools/zychord.h src/ctl.c src/ctl.h \
-                 src/device/$(DEVICE)_input.h src/device/devinput.h src/device/evcode.h
+                 src/device/$(DEVICE)_input.h $(wildcard src/device/$(ZYDEV_BACKEND)_input.h) \
+                 src/device/devinput.h src/device/evcode.h
 	mkdir -p $(BUILD)
 	$(CC) -O2 $(MCPU) -Wall -Wextra -std=gnu11 -Isrc \
 	      -DZYHOME_INPUT_H='"device/$(DEVICE)_input.h"' -DZYHOME_INPUT=$(ZYHOME_INPUT) \

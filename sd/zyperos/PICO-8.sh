@@ -81,8 +81,9 @@ NEG_OK=1
 
 # The window PICO-8 gets: the panel, landscape, as SDL turns a portrait panel
 # (launch.sh). As the handheld's device.sh says it (ZYPEROS_PANEL, the
-# Brick's: its framebuffer is no DRM display), else the first mode of the DRM
-# display, else 640 x 480
+# Brick's and the Smart Pro's: a framebuffer is no DRM display; the Smart
+# Pro's kernel turns its 1280 x 720 onto the panel), else the first mode of
+# the DRM display, else 640 x 480
 W=640 H=480
 case ${ZYPEROS_PANEL:-} in
 [0-9]*x[0-9]*) W=${ZYPEROS_PANEL%%x*} H=${ZYPEROS_PANEL#*x} ;;

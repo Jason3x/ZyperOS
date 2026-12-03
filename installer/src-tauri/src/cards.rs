@@ -84,7 +84,7 @@ pub static DEVICES: [Spec; 4] = [
         ports: true,
     },
     // The TrimUI Smart Pro runs the Brick's system: its card is the Brick's
-    // layout, with the same closed files
+    // layout, with the same closed files, and it runs ports as the Brick does
     Spec {
         id: "smartpro",
         name: "TrimUI Smart Pro",
@@ -94,7 +94,7 @@ pub static DEVICES: [Spec; 4] = [
         image_var: "ZYPEROS_SMARTPRO_IMAGE",
         brick_system: true,
         boards: &[],
-        ports: false,
+        ports: true,
     },
     // The R36S, on the Pixel 2's system and card layout with its own boot
     // partition (plastron's board/r36s). Its board's panel is picked on the

@@ -20,9 +20,10 @@
  * The sticks have no launcher button of their own (src/inbutton.h): the
  * left one is the d-pad's (src/stickpad.h). As printed (TrimUI's manual):
  * SELECT a square, START a play triangle, MENU TrimUI's mark, so its word
- * (no vendor's logo is a glyph), as on the Brick. */
+ * (no vendor's logo is a glyph), as on the Brick. Its table and its pad as
+ * SDL knows it are src/device/smartpro_input.h's. */
 #include "profile.h"
-#include "brick_input.h"
+#include "smartpro_input.h"
 
 /* The Brick's core options (src/device/brick_coreopts.c), which its build
  * links too: the same A133P and PowerVR GE8300, and none measured on either
@@ -69,11 +70,16 @@ const device_profile device_profile_smartpro = {
 		.aspect_w = 16, .aspect_h = 9,
 		.still = false,
 	},
+	/* And Home, MENU+START held a second: zyhome runs in its payload
+	 * (src/device/smartpro_build.c) and reads sppad's MENU and START, as on
+	 * the Pixel 2 and the Brick */
 	.chords = {
 		.bright = DEV_BRIGHT_MENU_VOL,
 		.menu_on_release = true,
+		.home_chord = true,
 	},
 	.input = SMARTPRO_INPUT,
+	.sdl_pad = SMARTPRO_SDL_PAD,
 	.buttons = smartpro_buttons,
 	.n_buttons = (int)(sizeof smartpro_buttons / sizeof smartpro_buttons[0]),
 	.model = &td_model_smartpro,

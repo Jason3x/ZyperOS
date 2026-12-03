@@ -99,6 +99,15 @@ cmp -s sd/brick/device.sh sd/smartpro/device.sh && grep -q '^smartpro) DEVICE_ID
 	ok "the card script's device.sh is the Brick's, with the Smart Pro's own folder" ||
 	bad "sd/smartpro/device.sh is not the Brick's, or the Brick's does not know the Smart Pro"
 
+# 6a. The ports' part of the system, as the Brick's: the same fragments over
+# its defconfig (plastron's scripts/build.sh merges them), for the ports the
+# card script runs on it (HAS_PORTS, the Brick's device.sh)
+frags() { sed -n 's/^FRAGMENTS=//p' "$1"; }
+[ -n "$(frags $B/board/brick/brick.flavor)" ] &&
+	[ "$(frags $B/board/smartpro/smartpro.flavor)" = "$(frags $B/board/brick/brick.flavor)" ] &&
+	ok "its flavor merges the Brick's fragments, the ports' part with them" ||
+	bad "smartpro.flavor's FRAGMENTS are not brick.flavor's ($(frags $B/board/smartpro/smartpro.flavor))"
+
 # 7. Its DX delays found on each unit at every start (patch 0002 after 0001,
 # the Smart Pro's defconfig turning it on, the clock never lowered), the
 # committed boot loader built with it, and the values U-Boot puts in /dram

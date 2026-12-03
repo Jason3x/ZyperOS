@@ -8,6 +8,7 @@ CHECKS += check-smartpro-board
 #| DX delays in TPR11 and TPR12, never the header's untrained ones); and the start script runs
 #| sppad, never brick-pad, on a Smart Pro, after it drives PD11 (GPIO 107), the pads' 5 V, high,
 #| a pin its device tree, as TrimUI's, gives to no node: no `led_power_gpio`, which the Brick's
-#| hands to the LED driver; its boot loader's patch 0002 scans the DX delays (TPR11, TPR12) on
+#| hands to the LED driver; its plastron flavor merges the Brick's fragments, the ports' part
+#| (`board/zyperos/ports.config`) with them; its boot loader's patch 0002 scans the DX delays (TPR11, TPR12) on
 #| each unit, the committed boot loader is built with it, and the start script logs the values
 #| U-Boot puts in `/dram`

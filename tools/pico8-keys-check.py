@@ -73,6 +73,13 @@ BSHIPS = (BGUID + SHIPS[len(GUID):].replace('dpup:b10,dpdown:b11,dpleft:b12,dpri
                                             'dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,')
           .replace('crc:d243,', 'crc:ec1e,'))
 BSWAPPED = BSHIPS.replace('a:b1,b:b0,', 'a:b0,b:b1,')
+# The Smart Pro's, sppad's (src/device/smartpro_input.h's SMARTPRO_SDL_PAD):
+# no front keys, so its d-pad from b11
+SGUID = '06002fd7536d6172742050726f204700,Smart Pro Gamepad,'
+SSHIPS = (SGUID + SHIPS[len(GUID):].replace('dpup:b10,dpdown:b11,dpleft:b12,dpright:b13,',
+                                            'dpup:b11,dpdown:b12,dpleft:b13,dpright:b14,')
+          .replace('crc:d243,', 'crc:d72f,'))
+SSWAPPED = SSHIPS.replace('a:b1,b:b0,', 'a:b0,b:b1,')
 # The pad portkeys gives PICO-8 while it holds the joypad (tools/pkvpad.h):
 # its own GUID and name, the same body, no checksum
 VGUID = '06000000595a00000900000001000000,ZyperOS pad for PICO-8,'
@@ -106,6 +113,7 @@ def script(tmp):
     # The pad as each handheld's device.sh exports it (sd/<device>/device.sh)
     PIXEL2 = {'ZYPEROS_SDL_PAD': GUID, 'ZYPEROS_SDL_PAD_CRC': 'd243', 'ZYPEROS_SDL_PAD_DPAD': '10'}
     BRICK = {'ZYPEROS_SDL_PAD': BGUID, 'ZYPEROS_SDL_PAD_CRC': 'ec1e', 'ZYPEROS_SDL_PAD_DPAD': '13'}
+    SMARTPRO = {'ZYPEROS_SDL_PAD': SGUID, 'ZYPEROS_SDL_PAD_CRC': 'd72f', 'ZYPEROS_SDL_PAD_DPAD': '11'}
 
     def run(line, pad=PIXEL2):
         shutil.rmtree(d, ignore_errors=True)
@@ -156,6 +164,15 @@ def script(tmp):
     got, log = run(SWAPPED, BRICK)
     check(got == BSHIPS + '\n' + VSHIPS and 'another pad' in log,
           'as the Brick, the Pixel 2\'s line: another pad\'s, the ones that ship')
+    # The Smart Pro's (sd/smartpro/device.sh, the Brick's file): sppad's GUID
+    # and checksum, its d-pad from b11
+    got, log = run(None, SMARTPRO)
+    check(got == SSHIPS + '\n' + VSHIPS, f'as the Smart Pro, no lines in /tmp: its pad\'s line that ships ({got})')
+    got, log = run(SSWAPPED + '\n' + VSWAPPED, SMARTPRO)
+    check(got == SSWAPPED + '\n' + VSWAPPED, 'as the Smart Pro, the launcher\'s two lines: both taken')
+    got, log = run(BSWAPPED, SMARTPRO)
+    check(got == SSHIPS + '\n' + VSHIPS and 'another pad' in log,
+          'as the Smart Pro, the Brick\'s line: another pad\'s, the ones that ship')
     # A handheld that names no pad: portkeys's pad's line alone, SDL's own
     # mapping for the joypad, said
     got, log = run(SWAPPED + '\n' + VSWAPPED, {})

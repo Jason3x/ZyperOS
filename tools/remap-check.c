@@ -18,6 +18,7 @@
 #include "../src/p8pad.h"
 #include "../src/device/brick_input.h"
 #include "../src/device/pixel2_input.h"
+#include "../src/device/smartpro_input.h"
 #include "../src/padglyph.h"
 #include "../src/remap.h"
 #include "../src/remapstore.h"
@@ -815,8 +816,9 @@ static int store_checks(void)
 #define P8_SHIPS "190043d2010000000221000000010000,gkd_pixel2_joypad,a:b1,b:b0,x:b2,y:b3,back:b8," \
                  "start:b9,leftshoulder:b4,rightshoulder:b5,dpup:b10,dpdown:b11,dpleft:b12," \
                  "dpright:b13,lefttrigger:b6,righttrigger:b7,crc:d243,platform:Linux,"
-static const dev_sdl_pad PX2_PAD = PIXEL2_SDL_PAD, BRICK_PAD = BRICK_SDL_PAD;
+static const dev_sdl_pad PX2_PAD = PIXEL2_SDL_PAD, BRICK_PAD = BRICK_SDL_PAD, SP_PAD = SMARTPRO_SDL_PAD;
 #define BRICK_HEAD "19001eec427269636b2047616d657000,Brick Gamepad,a:b1,b:b0,x:b2,y:b3,"
+#define SP_HEAD    "06002fd7536d6172742050726f204700,Smart Pro Gamepad,a:b1,b:b0,x:b2,y:b3,"
 
 static void pico8_pad_line(void)
 {
@@ -859,6 +861,12 @@ static void pico8_pad_line(void)
 	t = parsed("l1:up");
 	p8_pad_line(&t, &BRICK_PAD, line, sizeof line);
 	report(strstr(line, "dpup:b13,dpup:b4,") != NULL, "pico8 pad: on the Brick, a button on Up beside its d-pad's own");
+	/* The Smart Pro's, sppad's: no front keys, so its d-pad from b11 */
+	rm_identity(&t);
+	report(p8_pad_line(&t, &SP_PAD, line, sizeof line) && !strncmp(line, SP_HEAD, sizeof SP_HEAD - 1) &&
+	       strstr(line, ",dpup:b11,dpdown:b12,dpleft:b13,dpright:b14,") && strstr(line, ",crc:d72f,platform:Linux,"),
+	       "pico8 pad: the Smart Pro's line, sppad's GUID and checksum, its d-pad from b11");
+	t = parsed("l1:up");
 	report(!p8_pad_line(&t, &none, line, sizeof line) && !line[0] && !p8_pad_line(&t, NULL, line, sizeof line),
 	       "pico8 pad: no line for a pad SDL's name is not known for");
 	rm_identity(&t);
