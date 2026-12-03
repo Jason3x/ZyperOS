@@ -6822,6 +6822,9 @@ static int port_menu_main(int argc, char **argv)
 	a.r = plat_renderer();
 	tour_hint_draw_set(keyhints_width, tour_hint);
 	plat_input_init();
+	/* The buttons this menu's alone where portkeys cannot empty the
+	 * stopped program's queues of its presses afterwards (platform.h) */
+	plat_input_alone();
 	plat_settings_init();
 	levels_init();   /* the boosts past the top kept from before (src/levels.c) */
 	if (!ui_init(a.r, P_FONT)) fprintf(stderr, "port menu: font init failed\n");

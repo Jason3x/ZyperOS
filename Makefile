@@ -1260,6 +1260,18 @@ build-native/pkover-check: tools/pkover-check.c tools/pkover.c tools/pkover.h sr
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
 	      -o $@ tools/pkover-check.c tools/pkover.c src/hud.c src/osdbar.c -lm
 
+# The frame on a framebuffer panel under the in-game menu over a port
+# (tools/pkfb.h, the Brick's fb0): the page the pan shows kept, the
+# launcher's still from it, and put back on every page. A buffer in memory
+# for the framebuffer; no device.
+check-pkfb: build-native/pkfb-check
+	@./build-native/pkfb-check
+
+build-native/pkfb-check: tools/pkfb-check.c tools/pkfb.c tools/pkfb.h src/portmenu.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g -Isrc -Itools \
+	      -o $@ tools/pkfb-check.c tools/pkfb.c
+
 check-portkeys: build-native/portkeys-check
 	@./build-native/portkeys-check
 
@@ -2462,7 +2474,7 @@ check-device-compile:
 		echo "    for $$d (tools/pkdev_$$b.c)"; \
 		$(CC) $$F -Isrc -Idiatom/src -Idiatom/include -DZYPEROS_PROFILE=device_profile_$$d \
 			tools/portkeys.c tools/pkkeys.c tools/pkfeel.c src/menukeys.c src/hotkeys.c \
-			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$b.c; \
+			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$b.c tools/pkfb.c; \
 	done; \
 	echo "  launcher: every src/*.c and src/ds/*.c as a device builds them (mk/cross.mk, no ZYPEROS_DESK),"; \
 	echo "    a call to an undeclared function an error, as plastron's GCC makes it"; \

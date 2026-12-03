@@ -20,6 +20,9 @@ const unsigned char *const pkdev_ladder = bright_ladder;
 
 const char *const pkdev_backlight_file = BACKLIGHT;
 
+/* Its display is DRM's (the VOP's), whose master the port holds */
+const char *const pkdev_menu_fb = NULL;
+
 void pkdev_volume(int mixer, int vol, bool jack)
 {
 	pkdev_ctl_write(mixer, GAIN_CTL, px2_gain_raw(vol, jack));
