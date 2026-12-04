@@ -6,4 +6,4 @@ ZYDEV_MCPU = cortex-a53
 ZYDEV_CPU = cortex-a53
 ZYDEV_BACKEND = brick
 ZYDEV_DIATOM_PORT = brick
-ZYDEV_HELPERS = update btplayer btalsa sppad
+ZYDEV_HELPERS = update p2d btplayer btalsa sppad

@@ -7,7 +7,8 @@
  * board/smartpro/genimage.cfg): GPT, SMARTBOOT at 1, root A at 2, plastron's
  * state at 3, root B at 4, the games partition at 5. Every button and both
  * sticks come from two serial halves, which sppad (tools/sppad.c) turns into
- * one gamepad from the system's start script. */
+ * one gamepad from the system's start script. NES Player 2's helper (p2d) as
+ * the Brick's: the same hotspot and USB cable. */
 #include "build.h"
 
 const dev_build device_build_smartpro = {
@@ -22,5 +23,5 @@ const dev_build device_build_smartpro = {
 	.part_root_a = 2,
 	.part_root_b = 4,
 	.part_games = 5,
-	.helpers = DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA | DEV_HELPER_SPPAD,
+	.helpers = DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA | DEV_HELPER_SPPAD | DEV_HELPER_P2D,
 };
