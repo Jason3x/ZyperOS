@@ -311,7 +311,7 @@ static bool pkfb_open(pkfb *f, const char *path)
 	return true;
 }
 static bool pkfb_keep(pkfb *f) { f->kept = true; note("frame kept"); return true; }
-static bool pkfb_still(pkfb *f, const char *path) { (void)f; (void)path; return true; }
+static bool pkfb_still(pkfb *f, const char *path) { (void)f; note("still %s", path); return true; }
 static bool pkfb_put_back(pkfb *f) { (void)f; note("frame back"); return true; }
 static void pkfb_close(pkfb *f) { (void)f; }
 static bool group_stopped(int pg) { return pg == 900; }
@@ -466,8 +466,10 @@ static int fb_run(bool draws, const char *extra, int status)
 }
 static void menu_fb_checks(void)
 {
-	const char *go_on = "kill -900 STOP|frame kept|follower held|launcher --lock|follower on|frame back|"
-	                    "queues emptied 900|kill -900 CONT|";
+	/* the frame written for the lock as for the menu (PORT_MENU_STILL),
+	 * before the launcher starts: the lock is over it */
+	const char *go_on = "kill -900 STOP|frame kept|still " PORT_MENU_STILL "|follower held|launcher --lock|"
+	                    "follower on|frame back|queues emptied 900|kill -900 CONT|";
 	char want[512];
 	int r;
 
