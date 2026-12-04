@@ -185,7 +185,8 @@ struct dma_buf_sync { __u64 flags; };
 
 /* TERM, from launch.sh as the port ends: Developer SSH is stopped first
  * (pkssh_stop), its sessions with it, then this ends, as it ended on TERM
- * before. A flag, which the main loop and menu_show's wait look at. */
+ * before. A flag, which the main loop looks at; an in-game menu that is up
+ * is waited for to its end first (menu_waiting, menu_show_fb, menu_show_as). */
 static volatile sig_atomic_t g_term;
 static void on_term(int sig) { (void)sig; g_term = 1; }
 
@@ -2247,7 +2248,15 @@ static int menu_waiting(bool lock)
 
 	follow_hold(true);
 	child = menu_spawn(lock ? PORT_MENU_LOCK_ARG : PORT_MENU_WAITING);
-	while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR && !g_term) {}
+	/* Waited for to its end, TERM or not, as over a port that draws
+	 * (menu_show_fb, menu_show_as). launch.sh waits for this process and then
+	 * runs --port-played, which opens the card's library and does not wait
+	 * for a lock, and the menu's launcher closes that library as it ends.
+	 * Gone first on a TERM, this left the menu to launch.sh's killall, which
+	 * waits for nothing, and --port-played could meet the library still
+	 * locked by the menu: "port: no library database; its play time is not
+	 * kept". */
+	while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR) {}
 	follow_hold(false);
 	if (child > 0 && WIFEXITED(status) &&
 	    (WEXITSTATUS(status) == PORT_MENU_QUIT || WEXITSTATUS(status) == PORT_MENU_POWER ||
