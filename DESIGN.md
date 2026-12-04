@@ -3047,11 +3047,11 @@ until one foot, 1.0.6), "B: keep going or stop" while files move (11.23). No sta
 - **The radio** is whatever the handheld's Wi-Fi is: a Pixel 2's USB
   adapter, or the Brick's XR829 on its board (from 1.1.1). The supplicant
   stops for the screen's time, and the platform has the radio on with no
-  supplicant (`plat_wifi_radio`): on the Pixel 2 the adapter's wlan0 stays
-  as it was, on the Brick the chip comes on again by plastron's
-  `init.d/wpa_supplicant radio` (Wi-Fi Off takes its driver out) and goes
-  off after hostapd, before the Wi-Fi comes back, so it starts again in
-  station mode. The XR829's driver has an access point: its wiphy lists AP,
+  supplicant (`plat_wifi_radio_on`, never waited on): on the Pixel 2 the
+  adapter's wlan0 stays as it was, on the Brick the chip comes on again by
+  plastron's `init.d/wpa_supplicant radio` (Wi-Fi Off takes its driver
+  out) and goes off after hostapd, before the Wi-Fi comes back, so it starts
+  again in station mode. The XR829's driver has an access point: its wiphy lists AP,
   its own mac80211 gives cfg80211 start_ap and the stations, and its
   firmware a start in AP mode (the kernel's drivers/net/wireless/xr829).
 - **The network** is `ZyperOS-` and the last two bytes of the radio's
@@ -4811,7 +4811,16 @@ where a language's words do not fit one): a USB-C to USB-C cable meets that
 port's power side and the computer waits (`--hare-cable-note`).
 
 The hotspot screen (11.16) keeps its code, network and password and PIN
-until someone comes in; it is its own way in.
+until someone comes in; it is its own way in. **Starting the hotspot**
+*(2026-12-03: "make it the same as the cable case")* is the same panel and
+bar: "Starting the hotspot..." over the bar, a third for each of its steps
+(the Wi-Fi going off where it was on, the radio coming on, the network
+coming up), each creeping as the cable's do, and **Network** "Starting"
+under the rule. It is up within a second or two; once it is, the bar runs to
+its end and the hotspot screen takes its place, the code only then, so a
+phone that scans it at once can join. A start that fails says "Could not
+start the hotspot." and closes, as before. Until 2026-12-03 the screen
+waited on one still panel for all of it.
 
 Once someone has come in, the news, and it stays when every browser
 leaves: the way in comes back only when the screen opens again, with a new

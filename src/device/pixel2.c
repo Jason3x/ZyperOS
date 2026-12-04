@@ -2465,8 +2465,10 @@ void plat_brightness_set(int level)
  * in: plastron loads its driver then (usbrole), and wlan0 is the sign. Asked
  * as menus are built, and one access() is all it costs. No Bluetooth. */
 bool plat_has_wifi(void)      { return access("/sys/class/net/wlan0", F_OK) == 0; }
-/* The adapter's wlan0 stays as the supplicant goes: nothing to power */
-bool plat_wifi_radio(bool on) { return !on || plat_has_wifi(); }
+/* The adapter's wlan0 stays as the supplicant goes: nothing to power, and
+ * nothing to wait for */
+int  plat_wifi_radio_on(void)  { return plat_has_wifi() ? 1 : -1; }
+void plat_wifi_radio_off(void) { }
 /* Bluetooth, the GPU's shaders, one speaker, brightness on FUNCTION with a
  * volume key (key_event), the side lights and Player 2: its profile's
  * (src/device/pixel2_profile.c). */

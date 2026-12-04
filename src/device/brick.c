@@ -26,7 +26,7 @@
 #include "thermal.h"
 #include "wdog.h"
 #include "keymap.h"
-#include "spawn.h"     /* plat_wifi_radio: the Wi-Fi script */
+#include "spawn.h"     /* plat_wifi_radio_on: the Wi-Fi script */
 #include "stickcal.h"  /* plat_stick_tuning_here: the driver's gains */
 #ifdef ZYPEROS_DESK
 #include "desk.h"
@@ -43,6 +43,7 @@
 #include <sys/stat.h>
 #include "evcode_linux.h"   /* the profiles' codes, held to Linux's */
 #include <sys/ioctl.h>
+#include <sys/wait.h>
 #endif
 #include <signal.h>
 #include <stdio.h>
@@ -2232,25 +2233,73 @@ bool plat_has_wifi(void)      { return true; }
  * chip's modules and wlan0 up with no supplicant, and off its stop, the
  * chip off again. Off after every hotspot, also when Wi-Fi comes back after
  * it: the chip starts again from its firmware in station mode, as at a
- * Wi-Fi On, never as hostapd left it. On the host, no chip. */
+ * Wi-Fi On, never as hostapd left it. On the host, no chip.
+ *
+ * On is a child followed each frame and never waited on: the modules load
+ * the chip's firmware, a second or two the screen stood still for while
+ * the launcher waited (File Transfer's hotspot, 2026-12-03), where its
+ * loading bar moves now. RADIO_S is the bound the wait had (spawn_capture's
+ * 20 s): a script still going then is killed, as spawn_capture killed it. */
 #define WIFI_SCRIPT "/etc/init.d/wpa_supplicant"
-bool plat_wifi_radio(bool on)
+#define RADIO_S     20
+#if defined(__linux__) && !defined(ZYPEROS_DESK)
+static long     g_radio_pid;   /* the script bringing the chip on, while it runs */
+static unsigned g_radio_t0;
+static int      g_radio_on;    /* its answer once it ended: 1 on, -1 not; 0 before */
+
+/* The script ended, or killed at its bound: the answer, and the log's line */
+static int radio_ended(int rc)
+{
+	g_radio_pid = 0;
+	if (rc != 0 || access("/sys/class/net/wlan0", F_OK) != 0) {
+		fprintf(stderr, "wifi: the radio did not come on for the hotspot (%d)\n", rc);
+		return g_radio_on = -1;
+	}
+	fprintf(stderr, "wifi: the radio on for the hotspot, no supplicant, in %u ms\n",
+	        plat_now_ms() - g_radio_t0);
+	return g_radio_on = 1;
+}
+#endif
+
+int plat_wifi_radio_on(void)
 {
 #if defined(__linux__) && !defined(ZYPEROS_DESK)
-	char *argv[] = { (char *)WIFI_SCRIPT, (char *)(on ? "radio" : "stop"), NULL };
-	char out[256] = "";
-	int rc = spawn_capture(argv, out, sizeof out, 20);
+	char *argv[] = { (char *)WIFI_SCRIPT, (char *)"radio", NULL };
+	int rc = -1;
 
-	if (!on) return true;
-	if (rc != 0 || access("/sys/class/net/wlan0", F_OK) != 0) {
-		fprintf(stderr, "wifi: the radio did not come on for the hotspot (%d)%s%s\n", rc,
-		        out[0] ? ": " : "", out);
-		return false;
+	if (g_radio_on) return g_radio_on;
+	if (!g_radio_pid) {
+		g_radio_t0 = plat_now_ms();
+		g_radio_pid = spawn_child(argv);
+		if (g_radio_pid <= 0) return radio_ended(-1);
+		return 0;
 	}
-	fprintf(stderr, "wifi: the radio on for the hotspot, no supplicant\n");
-	return true;
+	if (spawn_ended(g_radio_pid, &rc)) return radio_ended(rc);
+	if (plat_now_ms() - g_radio_t0 < RADIO_S * 1000u) return 0;
+	kill((pid_t)g_radio_pid, SIGKILL);
+	waitpid((pid_t)g_radio_pid, NULL, 0);
+	return radio_ended(-2);
 #else
-	return !on;
+	return -1;
+#endif
+}
+
+void plat_wifi_radio_off(void)
+{
+#if defined(__linux__) && !defined(ZYPEROS_DESK)
+	char *argv[] = { (char *)WIFI_SCRIPT, (char *)"stop", NULL };
+
+	/* An on still going (the hotspot closed as it started) ends first,
+	 * within its bound, as the wait for it did: modules half loaded are not
+	 * taken out under it. The close blocks anyway (hotspot_stop) */
+	while (g_radio_pid > 0 && g_radio_on == 0) {
+		struct timespec nap = { 0, 20 * 1000000L };
+
+		if (plat_wifi_radio_on() != 0) break;
+		nanosleep(&nap, NULL);
+	}
+	g_radio_on = 0;
+	spawn_capture(argv, NULL, 0, RADIO_S);
 #endif
 }
 /* Bluetooth, the GPU's shaders, two speakers, F1 and F2 for brightness, the

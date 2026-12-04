@@ -104,11 +104,17 @@ static void *server_loop(void *u)
 	return NULL;
 }
 
-static bool serve_up(const char *web)
+/* The server's polls on their own thread, as the screen's frames make them */
+static void serve_polls(void)
 {
 	g_stop = 0;
-	if (!hare_start(g_roms, g_card, g_shared, web)) return false;
 	pthread_create(&g_thread, NULL, server_loop, NULL);
+}
+
+static bool serve_up(const char *web)
+{
+	if (!hare_start(g_roms, g_card, g_shared, web)) return false;
+	serve_polls();
 	return true;
 }
 
@@ -534,6 +540,17 @@ static bool wait_have(const char *key, long long want, bool busy)
 		usleep(10000);
 	} while ((int)(until - now_ms32()) > 0);
 	return false;
+}
+
+/* `path`'s time an hour back: a part an older server left */
+static bool backdate(const char *path)
+{
+	struct timeval tv[2];
+
+	gettimeofday(&tv[0], NULL);
+	tv[0].tv_sec -= 3600;
+	tv[1] = tv[0];
+	return utimes(path, tv) == 0;
 }
 
 /* Until `path` is gone */
@@ -1826,21 +1843,57 @@ int main(void)
 		snprintf(p, sizeof p, "%s/Far.part", away);     remove(p);
 		rmdir(away);
 
-		/* A card from before the list: the open walks the roots once, as
-		 * every open did, and writes the list; the next open does not walk.
-		 * A part the list does not name, three folders down, says which. */
+		/* A card from before the list: its roots are walked once and the
+		 * list written at the walk's end; the next open does not walk. Not
+		 * in the open, which held the Computer Connected question frozen
+		 * for 9.4 s on Tarik's Pixel 2 (2026-12-03): by the server's polls
+		 * after it, the page up meanwhile. A part from before the open,
+		 * three folders down and on no list, says which. One made since the
+		 * open began is somebody's at work (a cover MP4 writes, a download)
+		 * and stays, and so does one the roots reach only by a link. */
 		snprintf(p, sizeof p, "%s/NES/Sub", g_roms);       mkdir(p, 0777);
 		snprintf(plain, sizeof plain, "%s/NES/Sub/Old.nes.part", g_roms);
+		snprintf(kept, sizeof kept, "%s/NES/Sub/New.nes.part", g_roms);
+		snprintf(away, sizeof away, "%s/away", g_root);    mkdir(away, 0777);
+		snprintf(moved, sizeof moved, "%s/Far.part", away);
+		snprintf(p, sizeof p, "%s/Link", g_roms);
+		CHECK(symlink(away, p) == 0, "no link to test with: %s", strerror(errno));
 		list_path(p, sizeof p);
 		CHECK(remove(p) == 0, "no list to take away: %s", strerror(errno));
 		mkfile(plain, "LEFT OVER");
-		CHECK(reopen(), "File Transfer did not open again");
-		CHECK(!exists(plain), "a card with no list was not walked for its dead parts");
-		CHECK(list_has(NULL, NULL) == 0, "the walk did not write the list: %d", list_has(NULL, NULL));
+		mkfile(moved, "NOT YOURS");
+		CHECK(backdate(plain) && backdate(moved), "no old time to give: %s", strerror(errno));
+		serve_down();
+		CHECK(hare_start(g_roms, g_card, g_shared, g_web), "File Transfer did not open again");
+		CHECK(exists(plain) && list_has(NULL, NULL) == -1,
+		      "the open walked a card with no list itself, before its first poll");
+		mkfile(kept, "BEING WRITTEN");
+		serve_polls();
+		CHECK(wait_gone(plain), "the polls did not walk a card with no list for its dead parts");
+		CHECK(wait_lines(0), "the walk did not write the list: %d", list_has(NULL, NULL));
+		CHECK(exists(kept), "the walk took a part made since the open began");
+		CHECK(exists(moved), "the walk went out of the roots by a link");
+		remove(kept);
 		mkfile(plain, "NOT LISTED");
+		CHECK(backdate(plain), "no old time to give: %s", strerror(errno));
 		CHECK(reopen(), "File Transfer did not open again");
 		CHECK(exists(plain), "an open with a list walked the card");
-		remove(plain);
+
+		/* A walk the close cuts short leaves no list, so the next open
+		 * walks the card again: here closed before its first poll */
+		list_path(p, sizeof p);
+		CHECK(remove(p) == 0, "no list to take away: %s", strerror(errno));
+		serve_down();
+		CHECK(hare_start(g_roms, g_card, g_shared, g_web), "File Transfer did not open again");
+		hare_stop();
+		CHECK(exists(plain) && list_has(NULL, NULL) == -1, "a walk cut short left a list: %d lines",
+		      list_has(NULL, NULL));
+		CHECK(reopen(), "File Transfer did not open again");
+		CHECK(wait_gone(plain) && wait_lines(0), "the open after a walk cut short did not walk");
+
+		remove(moved);
+		rmdir(away);
+		snprintf(p, sizeof p, "%s/Link", g_roms);          remove(p);
 		snprintf(p, sizeof p, "%s/NES/Sub", g_roms);       rmdir(p);
 	}
 
