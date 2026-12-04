@@ -9456,9 +9456,12 @@ another kind adds its file and names it; nothing shared changes.
 - **The Smart Pro** (`sppad_sticks.c`): no driver reads its controls; its
   pad program sppad does (`tools/sppad.c`), started before the launcher, and
   every program reads the gamepad sppad makes, -1800..1800 each way. sppad
-  takes the same gains on its socket (`/tmp/sppad.sock`, the commands in
-  `tools/sppad.h`); the measure has it send each reading's distance from the
-  centre as it is, no dead zone, no gain. Its own: each way learns its reach
+  takes the same gains on its socket (`/run/sppad/sppad.sock`, the commands
+  in `tools/sppad.h`), root's alone as the launcher's own command socket is
+  (`src/ctl.c`): its folder 0700 and sppad's, the socket 0600, and a peer
+  of any other user closed unanswered (`tools/sppad_ctl.c`); the measure
+  has it send each reading's distance from the centre as it is, no dead
+  zone, no gain. Its own: each way learns its reach
   as it goes (a third of the centre's value until the stick goes further),
   as before the calibration, and that is how it reads one: minus the gain
   its reach so far comes to, so a cancel puts the learning back, not a

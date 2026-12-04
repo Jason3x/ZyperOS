@@ -244,7 +244,7 @@ $(BUILD)/zyhome: tools/zyhome.c tools/zychord.h src/ctl.c src/ctl.h \
 
 # The Smart Pro's two serial halves as one gamepad (tools/sppad.c), which
 # the system's start script runs before ZyperOS (plastron's package/zyperos)
-SPPAD_SRC := tools/sppad.c tools/sppad_frame.c
+SPPAD_SRC := tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c
 $(BUILD)/sppad: $(SPPAD_SRC) tools/sppad.h
 	mkdir -p $(BUILD)
 	$(CC) -O2 $(MCPU) -Wall -Wextra -Werror -std=gnu11 -D_GNU_SOURCE $(LDFLAGS) -o $@ $(SPPAD_SRC)

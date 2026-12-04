@@ -15,10 +15,11 @@
  * again. Started by the Smart Pro's init before the launcher; runs until
  * killed. Linux only.
  *
- * The launcher's stick calibration talks to it on SP_SOCK
- * (src/device/sppad_sticks.c, the commands in tools/sppad.h): each way's
- * gain, kept by the calibration and given at each start, or the readings as
- * they are while it measures. Each command but a question is logged.
+ * The launcher's stick calibration talks to it on SP_SOCK, root's alone
+ * (tools/sppad_ctl.c; src/device/sppad_sticks.c, the commands in
+ * tools/sppad.h): each way's gain, kept by the calibration and given at
+ * each start, or the readings as they are while it measures. Each command
+ * but a question is logged.
  *
  *   sppad [-v]      -v: each frame's buttons and raw sticks to stderr
  *
@@ -47,8 +48,6 @@ int main(void)
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <sys/un.h>
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
@@ -166,48 +165,6 @@ static int open_pad(void)
 	return fd;
 }
 
-/* The calibration's socket (SP_SOCK), a datagram each way; -1 when it
- * cannot be made (the sticks then learn their reach as they go, as before) */
-static int open_control(void)
-{
-	struct sockaddr_un a;
-	int fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
-
-	if (fd < 0) return -1;
-	memset(&a, 0, sizeof a);
-	a.sun_family = AF_UNIX;
-	snprintf(a.sun_path, sizeof a.sun_path, "%s", SP_SOCK);
-	unlink(SP_SOCK);
-	if (bind(fd, (struct sockaddr *)&a, sizeof a) != 0) {
-		close(fd);
-		return -1;
-	}
-	return fd;
-}
-
-/* Every command waiting on the socket, each answered to whoever sent it */
-static void serve(int fd, sp_axis *const axes[SP_AXES])
-{
-	for (;;) {
-		char cmd[128], reply[SP_REPLY];
-		struct sockaddr_un from;
-		socklen_t len = sizeof from;
-		ssize_t got = recvfrom(fd, cmd, sizeof cmd - 1, 0, (struct sockaddr *)&from, &len);
-		bool known;
-
-		if (got < 0) return;
-		cmd[got] = '\0';
-		if (got && cmd[got - 1] == '\n') cmd[got - 1] = '\0';
-		known = sp_command(axes, cmd, reply, sizeof reply);
-		if (len > (socklen_t)sizeof(sa_family_t) &&
-		    sendto(fd, reply, strlen(reply), MSG_DONTWAIT, (struct sockaddr *)&from, len) < 0)
-			fprintf(stderr, "sppad: no answer sent to %s: %s\n", from.sun_path, strerror(errno));
-		if (!known || strcmp(cmd, "state"))
-			fprintf(stderr, "sppad: the calibration says %s%s; now %s\n", known ? "" : "what is not known: ",
-			        cmd, reply);
-	}
-}
-
 static void emit(int fd, int type, int code, int value)
 {
 	struct input_event e;
@@ -267,9 +224,8 @@ int main(int argc, char **argv)
 	}
 	fprintf(stderr, "sppad: Smart Pro Gamepad up, the left half on %s, the right on %s\n",
 	        halves[SP_LEFT].port, halves[SP_RIGHT].port);
-	if ((ctl = open_control()) < 0)
-		fprintf(stderr, "sppad: no calibration socket %s: %s; the sticks learn their reach as they go\n",
-		        SP_SOCK, strerror(errno));
+	if ((ctl = sp_listen(SP_SOCK)) < 0)
+		fprintf(stderr, "sppad: no calibration socket %s; the sticks learn their reach as they go\n", SP_SOCK);
 
 	while (!stop) {
 		struct pollfd pf[SP_HALVES + 1];
@@ -288,7 +244,7 @@ int main(int argc, char **argv)
 			pf[np].revents = 0;
 		}
 		if (poll(pf, (nfds_t)np + (ctl >= 0), 500) < 0 && errno != EINTR) break;
-		if (ctl >= 0 && (pf[np].revents & POLLIN)) serve(ctl, axes);
+		if (ctl >= 0 && (pf[np].revents & POLLIN)) sp_serve(ctl, axes, SP_PEER_UID);
 		for (i = 0; i < np; i++) {
 			uint8_t buf[64];
 			sp_frame fr[16];
@@ -365,7 +321,7 @@ int main(int argc, char **argv)
 	close(pad);
 	if (ctl >= 0) {
 		close(ctl);
-		unlink(SP_SOCK);
+		unlink(SP_SOCK);   /* in sppad's own folder, closed to others */
 	}
 	for (h = 0; h < SP_HALVES; h++) {
 		if (port[h] >= 0) close(port[h]);

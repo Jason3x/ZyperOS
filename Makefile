@@ -2484,7 +2484,7 @@ check-device-compile:
 	echo "  launcher: a test kit's src/device/brick_kit.c and src/device/brick_hw.c (ZYPEROS_KIT_BUILD)"; \
 	$(CC) $$F -DZYPEROS_KIT_BUILD -Isrc $$S src/device/brick_kit.c src/device/brick_hw.c; \
 	echo "  sppad: the Smart Pro's pads reader (tools/sppad.c)"; \
-	$(CC) $$F tools/sppad.c tools/sppad_frame.c; \
+	$(CC) $$F tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c; \
 	echo "  diatom: port/pixel2.c"; \
 	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) \
 		diatom/port/pixel2.c diatom/port/rumble_evdev.c diatom/port/panelgamma.c; \
@@ -3106,19 +3106,21 @@ build-native/stickcal-check: tools/stickcal-check.c src/stickcal.c src/stickcal.
 	      src/strength.c -lsqlite3 -lpthread -lm
 
 # The Smart Pro's sticks (src/device/sppad_sticks.c) and sppad's own side
-# (tools/sppad_frame.c) over a socket, as the calibration drives them: each
-# direction kept, given and read back on the way it names, the measure, a
-# cancel, Try It and Reset, and sppad gone. No device.
+# (tools/sppad_frame.c, tools/sppad_ctl.c) over its socket, as the
+# calibration drives them: each direction kept, given and read back on the
+# way it names, the measure, a cancel, Try It and Reset, and sppad gone; the
+# socket its user's alone (its folder 0700, the socket 0600, another user's
+# peer closed, a late command dropped). No device.
 check-stickcal-sppad: build-native/stickcal-sppad-check
 	@./build-native/stickcal-sppad-check
 
 build-native/stickcal-sppad-check: tools/stickcal-sppad-check.c src/stickcal.c src/stickcal.h src/design.h \
-                                   src/device/sppad_sticks.c tools/sppad_frame.c tools/sppad.h src/db.c src/db.h \
-                                   src/atomic.c src/strength.c FORCE
+                                   src/device/sppad_sticks.c tools/sppad_frame.c tools/sppad_ctl.c tools/sppad.h \
+                                   src/db.c src/db.h src/atomic.c src/strength.c FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
 	      -o $@ tools/stickcal-sppad-check.c src/stickcal.c src/device/sppad_sticks.c tools/sppad_frame.c \
-	      src/db.c src/atomic.c src/strength.c -lsqlite3 -lpthread -lm
+	      tools/sppad_ctl.c src/db.c src/atomic.c src/strength.c -lsqlite3 -lpthread -lm
 
 # Try It's stand-in game (src/stickhero.h, the stick calibration's): its
 # hills and its hero, Zyper, up and down and along, a stick's four ways and

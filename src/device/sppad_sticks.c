@@ -4,9 +4,10 @@
  * starts before the launcher, and every program reads the gamepad it makes.
  * It takes a gain for each direction as the R36S's joypad driver does,
  * percent of a reading's distance from the centre, on its socket (SP_SOCK,
- * the commands in tools/sppad.h), and where it has none it learns the
- * direction's reach as it goes, as it did before the calibration. sppad
- * keeps nothing: the launcher gives the kept gains at each start.
+ * root's alone; the commands in tools/sppad.h), and where it has none it
+ * learns the direction's reach as it goes, as it did before the
+ * calibration. sppad keeps nothing: the launcher gives the kept gains at
+ * each start.
  *
  * A device with this file in its build (src/device/build.h, `sticks`) has
  * these sticks, while sppad's socket is there. */
@@ -21,9 +22,16 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <time.h>
 #include <unistd.h>
 
 #define ASK_MS 300   /* the longest sppad's answer is waited for */
+
+#ifdef MSG_NOSIGNAL
+#define SEND_FLAGS MSG_NOSIGNAL   /* an sppad gone is no SIGPIPE here */
+#else
+#define SEND_FLAGS 0              /* SO_NOSIGPIPE on the socket instead */
+#endif
 
 /* sppad's socket: its own, or $ZYPEROS_SPPAD_SOCKET's for a check on a
  * computer, which talks to a stand-in there (as ZYPEROS_MP4_SOCKET does
@@ -35,42 +43,87 @@ static const char *sock_path(void)
 	return v && *v ? v : SP_SOCK;
 }
 
+/* The milliseconds since `t0` */
+static long since(const struct timespec *t0)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (long)(t.tv_sec - t0->tv_sec) * 1000 + (t.tv_nsec - t0->tv_nsec) / 1000000;
+}
+
 /* One command to sppad and the gains it answers with, into g; true when it
  * answered with all eight. `measuring` (NULL: not wanted) says whether it
- * measures. */
+ * measures. One connection a command, ASK_MS for all of it: a line out, a
+ * line back (tools/sppad.h). */
 static bool ask(const char *cmd, int g[STICKCAL_DIRS], bool *measuring)
 {
-	struct sockaddr_un me, it;
-	char reply[SP_REPLY + 1];
-	struct pollfd p;
-	ssize_t got;
+	struct sockaddr_un it;
+	struct timespec t0;
+	char line[SP_LINE], reply[SP_REPLY + 1];
+	size_t got = 0;
 	const char *s;
-	int fd, i;
+	int fd, i, n;
 	bool ok = false;
 
 	for (i = 0; i < STICKCAL_DIRS; i++) g[i] = 0;
 	if (measuring) *measuring = false;
-	memset(&me, 0, sizeof me);
+	clock_gettime(CLOCK_MONOTONIC, &t0);
 	memset(&it, 0, sizeof it);
-	me.sun_family = it.sun_family = AF_UNIX;
+	it.sun_family = AF_UNIX;
 	snprintf(it.sun_path, sizeof it.sun_path, "%s", sock_path());
-	/* Its answer comes back to a socket of this process's own */
-	snprintf(me.sun_path, sizeof me.sun_path, "%s.%d", sock_path(), (int)getpid());
-	if ((fd = socket(AF_UNIX, SOCK_DGRAM, 0)) < 0) return false;
+	n = snprintf(line, sizeof line, "%s\n", cmd);
+	if (n < 0 || n >= (int)sizeof line) return false;
+	if ((fd = socket(AF_UNIX, SOCK_STREAM, 0)) < 0) return false;
 	fcntl(fd, F_SETFD, FD_CLOEXEC);
-	unlink(me.sun_path);
-	if (bind(fd, (struct sockaddr *)&me, sizeof me) != 0 || connect(fd, (struct sockaddr *)&it, sizeof it) != 0 ||
-	    send(fd, cmd, strlen(cmd), 0) < 0) {
+	/* Not blocking: an sppad that takes no one (its queue full) is no
+	 * wait past ASK_MS */
+	fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+#ifdef SO_NOSIGPIPE
+	{
+		int one = 1;
+
+		setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one);
+	}
+#endif
+	if (connect(fd, (struct sockaddr *)&it, sizeof it) != 0) {
+		int e = errno;
+
+		if (e == EINPROGRESS) {
+			struct pollfd p = { .fd = fd, .events = POLLOUT };
+			socklen_t l = sizeof e;
+
+			if (poll(&p, 1, ASK_MS) <= 0) e = ETIMEDOUT;
+			else if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &e, &l) != 0) e = errno;
+		}
+		if (e) {
+			fprintf(stderr, "stickcal: sppad (%s), %s: %s\n", it.sun_path, cmd, strerror(e));
+			goto out;
+		}
+	}
+	if (send(fd, line, (size_t)n, SEND_FLAGS) != n) {
 		fprintf(stderr, "stickcal: sppad (%s), %s: %s\n", it.sun_path, cmd, strerror(errno));
 		goto out;
 	}
-	p.fd = fd;
-	p.events = POLLIN;
-	if (poll(&p, 1, ASK_MS) <= 0 || (got = recv(fd, reply, sizeof reply - 1, 0)) <= 0) {
+	/* Its line back, then it closes */
+	while (got < sizeof reply - 1) {
+		struct pollfd p = { .fd = fd, .events = POLLIN };
+		const long left = ASK_MS - since(&t0);
+		ssize_t r;
+
+		if (left <= 0 || poll(&p, 1, (int)left) <= 0) break;
+		r = recv(fd, reply + got, sizeof reply - 1 - got, 0);
+		if (r < 0 && (errno == EINTR || errno == EAGAIN)) continue;
+		if (r <= 0) break;
+		got += (size_t)r;
+		if (memchr(reply + got - (size_t)r, '\n', (size_t)r)) break;
+	}
+	reply[got] = '\0';
+	if (!memchr(reply, '\n', got)) {
 		fprintf(stderr, "stickcal: sppad (%s) did not answer %s\n", it.sun_path, cmd);
 		goto out;
 	}
-	reply[got] = '\0';
+	reply[strcspn(reply, "\r\n")] = '\0';
 	if (strncmp(reply, "gains ", 6)) {
 		fprintf(stderr, "stickcal: sppad answered %s with \"%s\"\n", cmd, reply);
 		goto out;
@@ -87,7 +140,6 @@ static bool ask(const char *cmd, int g[STICKCAL_DIRS], bool *measuring)
 	if (measuring) *measuring = ok && !strcmp(s, " measure");
 out:
 	close(fd);
-	unlink(me.sun_path);
 	return ok;
 }
 

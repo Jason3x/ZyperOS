@@ -44,8 +44,10 @@ unit.
 
 How far a stick goes each way is the calibration's, where one is kept
 (**Sticks**, DESIGN.md 11.74): the launcher gives sppad a gain for each
-direction at each start on sppad's socket (`/tmp/sppad.sock`; the commands
-in `tools/sppad.h`), so a push to 98% of the way measured is the end. With
+direction at each start on sppad's socket (`/run/sppad/sppad.sock`, root's
+alone: its folder 0700, the socket 0600, any other user's peer closed; the
+commands in `tools/sppad.h`), so a push to 98% of the way measured is the
+end. With
 none kept, each direction learns its reach as it goes, as before: a third of
 the centre's value until the stick goes further. TrimUI's own calibration
 (`/mnt/UDISK/joypad.config` on the eMMC) is not read: ZyperOS never touches

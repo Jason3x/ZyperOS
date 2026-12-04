@@ -1,9 +1,16 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The Smart Pro's sticks as the stick calibration drives them
  * (src/device/sppad_sticks.c), against sppad's own side (tools/sppad_frame.c,
- * sp_command and sp_axis_value) served on a socket of the check's own, as
- * tools/sppad.c serves it:
+ * sp_command and sp_axis_value) served by sppad's own socket code
+ * (tools/sppad_ctl.c, sp_listen and sp_serve) in a folder of the check's
+ * own, as tools/sppad.c serves it:
  *
+ *   - the socket root's alone on a handheld, as the launcher's own is: its
+ *     folder made 0700 and the check's user's, the socket 0600; a link, a
+ *     file or a folder of another kind where its folder goes refused, a
+ *     folder open to others closed; a peer of another user closed
+ *     unanswered, its command not done; the asker leaves no file of its
+ *     own; a command whose asker has gone is not done late;
  *   - the sticks said calibrated here only while sppad's socket is there;
  *   - before any calibration, each direction learned as it goes, read as
  *     minus the gain its first reach comes to, the measure's scale its size;
@@ -18,7 +25,8 @@
  *   - a launcher stopped in the middle of a measure: the next start ends
  *     it, nothing kept or not;
  *   - sppad gone (its socket there, nothing reading it): nothing given,
- *     nothing read, and no wait past sppad_sticks.c's own;
+ *     nothing read, and no wait past sppad_sticks.c's own; what was asked
+ *     then not done when sppad reads again;
  *   - sppad's scale and the calibration's are one (SP_AXIS_MAX,
  *     STICKCAL_FULL; the eight ways; the 1000 a gain goes to).
  *
@@ -27,13 +35,13 @@
 #include "../src/stickcal.h"
 #include "sppad.h"
 
+#include <dirent.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <sys/un.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -50,32 +58,53 @@ static int fails;
 static sp_axis ax[SP_AXES];
 static sp_axis *const axes[SP_AXES] = { &ax[0], &ax[1], &ax[2], &ax[3] };
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-static char sock[96];
+static char sock[160];
 static volatile int serving = 1, answering = 1;
+static volatile unsigned allowed;   /* the user whose commands are taken */
 
-/* The stand-in sppad: tools/sppad.c's serve(), on the check's socket */
+/* The stand-in sppad: tools/sppad.c's loop, sppad's own sp_serve on the
+ * check's socket; while not answering, nobody is taken */
 static void *serve(void *fdp)
 {
 	const int fd = *(int *)fdp;
 
 	while (serving) {
 		struct pollfd p = { .fd = fd, .events = POLLIN };
-		char cmd[128], reply[SP_REPLY];
-		struct sockaddr_un from;
-		socklen_t len = sizeof from;
-		ssize_t got;
 
-		if (poll(&p, 1, 20) <= 0) continue;
-		got = recvfrom(fd, cmd, sizeof cmd - 1, 0, (struct sockaddr *)&from, &len);
-		if (got < 0) continue;
-		cmd[got] = '\0';
-		if (!answering) continue;
+		if (!answering) {
+			usleep(20 * 1000);
+			continue;
+		}
+		/* Asked again after the wait: a peer that came as it stopped
+		 * answering stays waiting */
+		if (poll(&p, 1, 20) <= 0 || !answering) continue;
 		pthread_mutex_lock(&lock);
-		sp_command(axes, cmd, reply, sizeof reply);
+		sp_serve(fd, axes, allowed);
 		pthread_mutex_unlock(&lock);
-		sendto(fd, reply, strlen(reply), 0, (struct sockaddr *)&from, len);
 	}
 	return NULL;
+}
+
+/* The files in folder `dir`, . and .. not counted */
+static int files_in(const char *dir)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	int n = 0;
+
+	if (!d) return -1;
+	while ((e = readdir(d)))
+		if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) n++;
+	closedir(d);
+	return n;
+}
+
+/* `path`'s permission bits, -1 when it is not there (a link not followed) */
+static int mode_of(const char *path)
+{
+	struct stat st;
+
+	return lstat(path, &st) == 0 ? (int)(st.st_mode & 07777) : -1;
 }
 
 /* A stick's axis at rest at `centre` */
@@ -114,33 +143,76 @@ static unsigned long ms(void)
 
 int main(void)
 {
-	struct sockaddr_un a;
 	pthread_t server;
-	char dbpath[128];
+	char dir[64], folder[96], dbpath[96], other[128], path[192];
 	int fd, i, k, g[STICKCAL_DIRS], before[STICKCAL_DIRS], reach[2][4];
 	db *d;
 
-	snprintf(sock, sizeof sock, "/tmp/stickcal-sppad-check-%d.sock", (int)getpid());
-	snprintf(dbpath, sizeof dbpath, "/tmp/stickcal-sppad-check-%d.db", (int)getpid());
+	/* Every file of the check in a folder of its own, closed to others */
+	snprintf(dir, sizeof dir, "/tmp/stickcal-sppad-XXXXXX");
+	if (!mkdtemp(dir)) { fprintf(stderr, "FAIL no folder for the check\n"); return 1; }
+	snprintf(folder, sizeof folder, "%s/sppad", dir);
+	snprintf(sock, sizeof sock, "%s/sppad.sock", folder);
+	snprintf(dbpath, sizeof dbpath, "%s/stickcal.db", dir);
 	setenv("ZYPEROS_SPPAD_SOCKET", sock, 1);
-	unlink(sock);
-	unlink(dbpath);
+	allowed = (unsigned)geteuid();
 	if (!(d = db_open(dbpath, DB_DEVICE))) { fprintf(stderr, "FAIL no database\n"); return 1; }
 
 	/* No sppad: not here, nothing given */
 	CHECK(!stickcal_here() && stickcal_apply(d) == 0 && stickcal_measure() == 0, "no sppad, and the sticks taken");
 
-	/* sppad up, its sticks at rest */
+	/* Where the socket's folder goes: a link to a folder of the check's
+	 * own, a file, refused, and nothing made in what the link names; a
+	 * folder of this user's open to others, closed */
+	snprintf(other, sizeof other, "%s/real", dir);
+	snprintf(path, sizeof path, "%s/link", dir);
+	CHECK(mkdir(other, 0700) == 0 && symlink(other, path) == 0, "no link for the check");
+	snprintf(path, sizeof path, "%s/link/sppad.sock", dir);
+	fd = sp_listen(path);
+	CHECK(fd < 0 && files_in(other) == 0, "a socket made through a link where its folder goes");
+	if (fd >= 0) close(fd);
+	snprintf(path, sizeof path, "%s/file", dir);
+	{
+		FILE *f = fopen(path, "w");
+
+		CHECK(f != NULL, "no file for the check");
+		if (f) fclose(f);
+	}
+	snprintf(path, sizeof path, "%s/file/sppad.sock", dir);
+	fd = sp_listen(path);
+	CHECK(fd < 0, "a socket made where a file is its folder");
+	if (fd >= 0) close(fd);
+	snprintf(path, sizeof path, "%s/open", dir);
+	CHECK(mkdir(path, 0700) == 0 && chmod(path, 0777) == 0, "no open folder for the check");
+	snprintf(path, sizeof path, "%s/open/sppad.sock", dir);
+	fd = sp_listen(path);
+	snprintf(path, sizeof path, "%s/open", dir);
+	CHECK(fd >= 0 && mode_of(path) == 0700, "a folder of this user's open to others left %o", mode_of(path));
+	if (fd >= 0) close(fd);
+
+	/* sppad up, its sticks at rest: its folder 0700 and the check's user's,
+	 * the socket 0600 */
 	for (k = 0; k < SP_AXES; k++) rest(&ax[k], CENTRE[k]);
-	memset(&a, 0, sizeof a);
-	a.sun_family = AF_UNIX;
-	snprintf(a.sun_path, sizeof a.sun_path, "%s", sock);
-	if ((fd = socket(AF_UNIX, SOCK_DGRAM, 0)) < 0 || bind(fd, (struct sockaddr *)&a, sizeof a) != 0) {
+	if ((fd = sp_listen(sock)) < 0) {
 		fprintf(stderr, "FAIL no socket %s\n", sock);
 		return 1;
 	}
+	{
+		struct stat st;
+
+		CHECK(lstat(folder, &st) == 0 && S_ISDIR(st.st_mode) && (st.st_mode & 07777) == 0700 &&
+		      st.st_uid == geteuid(), "the socket's folder not 0700 and sppad's user's: %o", mode_of(folder));
+		CHECK(lstat(sock, &st) == 0 && S_ISSOCK(st.st_mode) && (st.st_mode & 07777) == 0600,
+		      "the socket not 0600: %o", mode_of(sock));
+	}
 	pthread_create(&server, NULL, serve, &fd);
 	CHECK(stickcal_here(), "sppad there, and the sticks not said calibrated here");
+
+	/* A peer of another user: closed unanswered, its command not done */
+	allowed = (unsigned)geteuid() + 1;
+	CHECK(stickcal_measure() == 0 && !stickcal_read(g), "another user's peer answered");
+	CHECK(!ax[0].measure && !ax[3].measure, "another user's command done");
+	allowed = (unsigned)geteuid();
 
 	/* Before any calibration: learning, each way read as minus the gain its
 	 * first reach comes to */
@@ -224,22 +296,47 @@ int main(void)
 		const unsigned long t0 = ms();
 
 		CHECK(stickcal_here(), "the socket there, and not here");
-		CHECK(!stickcal_read(g) && stickcal_measure() == 0 && stickcal_write(before) == 0,
+		/* The measure last: done late, it would still be on below */
+		CHECK(!stickcal_read(g) && stickcal_write(before) == 0 && stickcal_measure() == 0,
 		      "sppad not answering, and something taken");
 		CHECK(ms() - t0 < 1500, "three questions with no answer took %lu ms", ms() - t0);
 	}
 
+	/* sppad reading again: the three asked while it did not, their askers
+	 * gone, not done; a new one answered */
+	answering = 1;
+	CHECK(stickcal_read(g), "sppad answering again, and not read");
+	for (k = 0; k < SP_AXES; k++) CHECK(!ax[k].measure, "axis %d measuring for an asker gone", k);
+	/* The askers left nothing of their own beside sppad's socket */
+	CHECK(files_in(folder) == 1, "%d files beside sppad's socket", files_in(folder) - 1);
+
 	serving = 0;
 	pthread_join(server, NULL);
 	close(fd);
-	unlink(sock);
+	unlink(sock);   /* as sppad does as it ends, in its own folder */
+	rmdir(folder);
 	db_close(d);
 	unlink(dbpath);
+	snprintf(path, sizeof path, "%s-wal", dbpath);
+	unlink(path);
+	snprintf(path, sizeof path, "%s-shm", dbpath);
+	unlink(path);
+	snprintf(path, sizeof path, "%s/open/sppad.sock", dir);
+	unlink(path);
+	snprintf(path, sizeof path, "%s/open", dir);
+	rmdir(path);
+	snprintf(path, sizeof path, "%s/file", dir);
+	unlink(path);
+	snprintf(path, sizeof path, "%s/link", dir);
+	unlink(path);
+	rmdir(other);
+	CHECK(rmdir(dir) == 0, "the check's folder not empty at the end");
 	if (fails) {
 		fprintf(stderr, "check-stickcal-sppad: %d failed\n", fails);
 		return 1;
 	}
 	printf("check-stickcal-sppad: each direction kept, given and read back on its own way through sppad's "
-	       "socket; the measure, a cancel, Try It, Reset, and sppad gone\n");
+	       "socket; the measure, a cancel, Try It, Reset, and sppad gone; the socket its user's alone (0700"
+	       " folder, 0600 socket, another user's peer closed, a late command dropped)\n");
 	return 0;
 }

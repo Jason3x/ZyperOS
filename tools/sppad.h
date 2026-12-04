@@ -148,8 +148,13 @@ int sp_axis_value(sp_axis *a, int raw);
  * far comes to, negative; 0 before the centre is learned */
 int sp_axis_gain(const sp_axis *a, int way);
 
-/* The launcher talks to sppad on SP_SOCK, a datagram each way
- * (src/device/sppad_sticks.c):
+/* The launcher talks to sppad on SP_SOCK (src/device/sppad_sticks.c), one
+ * connection a command: a line in, a line back, closed. As the launcher's
+ * own command socket is (src/ctl.c): the socket is in SP_SOCK_DIR, a folder
+ * sppad makes 0700 and owns, root, so no other user can reach it, and is
+ * 0600 itself; and a peer of any user but SP_PEER_UID is closed unanswered,
+ * its command not taken (tools/sppad_ctl.c). The asker needs no socket file
+ * of its own.
  *
  *   state            nothing but the reply
  *   measure          every axis read as it is, for the calibration
@@ -161,14 +166,29 @@ int sp_axis_gain(const sp_axis *a, int way);
  *
  * The reply to each: "gains G0 ... G7", each way's sp_axis_gain, then
  * " measure" while measuring; "?" to anything else. */
-#define SP_SOCK  "/tmp/sppad.sock"
-#define SP_AXES  4    /* x, y (the left stick), rx, ry (the right) */
-#define SP_WAYS  (SP_AXES * 2)
-#define SP_REPLY 96   /* room for the longest reply */
+#define SP_SOCK_DIR "/run/sppad"
+#define SP_SOCK     SP_SOCK_DIR "/sppad.sock"
+#define SP_PEER_UID 0    /* the launcher's user, root, as sppad's */
+#define SP_PEER_MS  100  /* the longest a peer's line is waited for */
+#define SP_AXES     4    /* x, y (the left stick), rx, ry (the right) */
+#define SP_WAYS     (SP_AXES * 2)
+#define SP_LINE     128  /* room for the longest command, its newline too */
+#define SP_REPLY    96   /* room for the longest reply */
 
 /* One command on axes[] (x, y, rx, ry): the reply into `reply`; false for
  * one not known, its reply "?" */
 bool sp_command(sp_axis *const axes[SP_AXES], const char *cmd, char *reply, size_t cap);
+
+/* The command socket at `path` (tools/sppad_ctl.c): its folder made 0700, or
+ * taken only when it is a folder of this user's and closed to others; the
+ * socket 0600, listening, not blocking. -1, the reason on stderr, when it
+ * cannot be made so. */
+int sp_listen(const char *path);
+
+/* Every peer waiting on `lfd`: a peer of user `allowed` has its command
+ * done on axes[] and answered; any other is closed unanswered, its command
+ * not read. A command whose asker is gone before it is done is not done. */
+void sp_serve(int lfd, sp_axis *const axes[SP_AXES], unsigned allowed);
 
 /* Whether a half has gone silent: no frame for `quiet_ms` and more */
 bool sp_silent(unsigned long last_frame_ms, unsigned long now_ms, unsigned long quiet_ms);
