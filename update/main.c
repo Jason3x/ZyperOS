@@ -583,14 +583,36 @@ static void sys_tick(uint64_t done, uint64_t total)
 	if (time(NULL) != last) { last = time(NULL); up_status_write(&S); }
 }
 
+/* The form of a boot file its slot gets. A system can carry one
+ * LZ4-compressed too, as boot/lz4/<name> beside boot/<name> (plastron's
+ * release.sh, its flavor's SYSTEM_BOOT_LZ4): with `fast`, a U-Boot that
+ * unpacks LZ4 at speed (up_boot_fast_lz4), the slot gets that form under
+ * <name>. The boot script loads <name> either way, and U-Boot's booti tells
+ * the forms apart by their first bytes. Without it, or without that file,
+ * the plain one: a U-Boot from before unpacks LZ4 slower than it reads the
+ * plain kernel. boot/'s folders never go onto the boot partition as they
+ * are, and a zyperos-update from before skips them. */
+static const up_file *boot_form(const up_manifest *m, const up_file *f, bool fast)
+{
+	char alt[PATH_MAX];
+	int i;
+
+	if (!fast) return f;
+	snprintf(alt, sizeof alt, "boot/lz4/%s", f->path + 5);
+	for (i = 0; i < m->nfiles; i++)
+		if (!strcmp(m->files[i].path, alt)) return &m->files[i];
+	return f;
+}
+
 /* Whether the boot partition (mounted at boot) has room for the system's
- * boot files in slot `slot`'s folder and `extra` bytes more (the closed
+ * boot files in slot `slot`'s folder, in the form each goes in
+ * (boot_form), and `extra` bytes more (the closed
  * files it adds): what they need, the largest once more for its copy beside
  * the old file, against what is free and what that folder's files of the
  * same names give back. ZYPEROS_UPDATE_BOOT_FREE stands
  * for the free bytes in the checks (tools/update-check.sh). False with why
  * in err. */
-static bool boot_room(const char *boot, char slot, const up_manifest *m, uint64_t extra, char *err, size_t errn)
+static bool boot_room(const char *boot, char slot, const up_manifest *m, bool fast, uint64_t extra, char *err, size_t errn)
 {
 	uint64_t need = extra, largest = 0, have = 0;
 	struct statvfs vfs;
@@ -600,11 +622,12 @@ static bool boot_room(const char *boot, char slot, const up_manifest *m, uint64_
 	int i;
 
 	for (i = 0; i < m->nfiles; i++) {
-		const up_file *f = &m->files[i];
+		const up_file *f = &m->files[i], *put;
 
 		if (strncmp(f->path, "boot/", 5) || strchr(f->path + 5, '/')) continue;
-		need += f->size;
-		if (f->size > largest) largest = f->size;
+		put = boot_form(m, f, fast);
+		need += put->size;
+		if (put->size > largest) largest = put->size;
 		snprintf(p, sizeof p, "%s/%c/%s", boot, slot, f->path + 5);
 		if (!stat(p, &sb)) have += (uint64_t)sb.st_size;
 	}
@@ -881,7 +904,7 @@ static int install_system(const up_manifest *m)
 	const up_file *root = NULL;
 	up_bootstate bs;
 	char other = up_slot_other();
-	bool want[UP_MAX_CLOSED];
+	bool want[UP_MAX_CLOSED], fast = up_boot_fast_lz4();
 	uint64_t closed_need;
 	int i, rc;
 
@@ -900,7 +923,7 @@ static int install_system(const up_manifest *m)
 	/* Room for the slot's kernel and device tree (and the Brick's
 	 * initramfs) first: short of it, nothing is written, the other slot's
 	 * system included */
-	if (!boot_room(boot, other, m, closed_need, err, sizeof err)) { up_boot_close(); say("error", "%s", err); return 2; }
+	if (!boot_room(boot, other, m, fast, closed_need, err, sizeof err)) { up_boot_close(); say("error", "%s", err); return 2; }
 	if (!closed_place(boot, m, want, err, sizeof err)) { up_boot_close(); say("error", "%s", err); return 2; }
 	up_bootstate_read(boot, &bs);
 	snprintf(old, sizeof old, "%s", up_bootstate_version(&bs, other));
@@ -925,12 +948,14 @@ static int install_system(const up_manifest *m)
 	snprintf(dir, sizeof dir, "%s/%c", boot, other);
 	mkdirs(dir);
 	for (i = 0; i < m->nfiles; i++) {
-		const up_file *f = &m->files[i];
+		const up_file *f = &m->files[i], *put;
 		if (strncmp(f->path, "boot/", 5) || strchr(f->path + 5, '/')) continue;
-		snprintf(src, sizeof src, "%s/%s", C.next, f->path);
+		put = boot_form(m, f, fast);
+		if (put != f) logf_("%s goes into slot %c as %s: this U-Boot unpacks LZ4 at speed", put->path, other, f->path + 5);
+		snprintf(src, sizeof src, "%s/%s", C.next, put->path);
 		snprintf(dst, sizeof dst, "%s/%s", dir, f->path + 5);
 		snprintf(tmp, sizeof tmp, "%s.new", dst);
-		if (!copy_checked(src, tmp, f) || rename(tmp, dst)) {
+		if (!copy_checked(src, tmp, put) || rename(tmp, dst)) {
 			up_boot_close();
 			say("error", "cannot put %s on the boot partition", f->path);
 			return 2;

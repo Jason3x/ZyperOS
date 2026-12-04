@@ -130,10 +130,12 @@ static inline bool port_menu_pads(const char *tag)
 	return tag && (!strcmp(tag, "OPENBOR") || !strcmp(tag, "PICO8"));
 }
 
-/* The frame as the panel showed it when MENU was tapped, at the panel's own
- * size and turn: "ZPST", the width and the height as uint16 little-endian,
- * then width * height pixels of XRGB8888, row by row. In /tmp, which is
- * memory: 1.2 MB on the Pixel 2, written at every open. */
+/* The frame as the panel showed it when MENU was tapped, or MENU's lock
+ * chord pressed, at the panel's own size and turn: "ZPST", the width and the
+ * height as uint16 little-endian, then width * height pixels of XRGB8888,
+ * row by row. The in-game menu, its questions and the lock are drawn over it.
+ * In /tmp, which is memory: 1.2 MB on the Pixel 2, written at every open,
+ * never while the port plays. */
 #define PORT_MENU_STILL    "/tmp/zyperos-port-still.raw"
 #define PORT_MENU_MAGIC    "ZPST"
 
@@ -222,7 +224,9 @@ static inline bool port_resets(const char *tag)
  * portkeys stops the program and lets go of its display as for the menu,
  * and the launcher locks over it (mk_lock_port), the panel and how to open
  * it as it locks and at each press, the screen dark between, until SELECT
- * and START are held for Hold to Unlock. No menu. PORT_MENU_CONTINUE once
+ * and START are held for Hold to Unlock. Over the frame the program stopped
+ * on (PORT_MENU_STILL, kept for the lock as for the menu), under
+ * scrim.game, as the menu over it is. No menu. PORT_MENU_CONTINUE once
  * it is opened, and the program goes on where it was; PORT_MENU_POWER when
  * Auto Off or the battery came while it was locked, which ends the program
  * and turns the handheld off as POWER over its menu does. Over a program

@@ -484,6 +484,72 @@ run check --source "file://$T/rel2/"
 expect "slots: a folder list as the system's is refused; the folder is offered" "$?:$(state):$(field kind):$(field version)" "0:available::0.2.0"
 grep -q 'a folder list where a system list belongs' "$CARD/.userdata/pixel2/update/log" && ok "  ...for its kind" || bad "  ...not for its kind"
 
+# --- the kernel's form ---------------------------------------------------------
+# A system that carries its kernel LZ4-compressed too (boot/lz4/Image) puts
+# that form in the slot, as Image, only where the running U-Boot says in its
+# device tree that it unpacks LZ4 at speed (/chosen/zyperos,fast-lz4); with
+# a U-Boot from before, and from a system without that file, the plain
+# kernel (docs/updates.md, "The kernel's form"). boot/lz4/ itself never goes
+# onto the boot partition, and the room asked for is the form's.
+rm -rf "$SL/sys7" "$SL/sys8" "$SL/dt"
+mkdir -p "$SL/sys7/boot/lz4" "$SL/sys8/boot" "$SL/dt/chosen"
+noise 1500000 "$SL/sys7/root.squashfs"
+noise 300000 "$SL/sys7/boot/Image"
+noise 120000 "$SL/sys7/boot/lz4/Image"
+noise 5000 "$SL/sys7/boot/board.dtb"
+cp "$SL/sys7/root.squashfs" "$SL/sys8/"
+cp "$SL/sys7/boot/Image" "$SL/sys7/boot/board.dtb" "$SL/sys8/boot/"
+for r in 7 8; do
+	python3 "$ROOT/tools/update-pack.py" --kind system --payload "$SL/sys$r" --version 0.$r.0 \
+		--device pixel2 --out "$T/rel$r" > /dev/null &&
+	sh "$ROOT/tools/update-key.sh" sign "$T/rel$r/ZyperOS-pixel2-system.txt.unsigned" \
+		"$T/rel$r/ZyperOS-pixel2-system.txt" "$KEY" > /dev/null || bad "packing system 0.$r.0"
+done
+grep -q ' boot/lz4/Image$' "$T/rel7/ZyperOS-pixel2-system.txt" && ok "kernel form: the system's list names boot/lz4/Image" ||
+	bad "kernel form: boot/lz4/Image is not in the system's list"
+formcard() {
+	rm -rf "$SL/boot/b"
+	printf 'slot=a\ntrial=0\ntry=0\nfell=-\na=0.1.0\nb=-\n' > "$SL/boot/bootstate.txt"
+	echo "root=/dev/vda2 zyperos.slot=a zyperos.trial=0" > "$SL/cmdline"
+	head -c 3000000 /dev/zero > "$SL/p4"
+	newcard
+}
+formput() { # formput REL: check and download it into slot b
+	run check --source "file://$T/$1/" > /dev/null
+	run download --source "file://$T/$1/"
+}
+export ZYPEROS_UPDATE_DT=$SL/dt
+formcard
+formput rel7
+expect "kernel form: a U-Boot from before (no marker) gets the plain kernel" "$?:$(state):$(bootstate b)" "0:ready:0.7.0"
+cmp -s "$SL/boot/b/Image" "$SL/sys7/boot/Image" && ok "  .../b/Image is the plain kernel" || bad "  .../b/Image is not the plain kernel"
+[ -e "$SL/boot/b/lz4" ] || [ -e "$SL/boot/b/Image.lz4" ] && bad "  ...the LZ4 form put on the boot partition too" ||
+	ok "  ...and the LZ4 form not put there"
+: > "$SL/dt/chosen/zyperos,fast-lz4"
+formcard
+formput rel7
+expect "kernel form: a U-Boot that unpacks LZ4 at speed gets the LZ4 kernel" "$?:$(state):$(bootstate b)" "0:ready:0.7.0"
+cmp -s "$SL/boot/b/Image" "$SL/sys7/boot/lz4/Image" && ok "  ...as /b/Image" || bad "  .../b/Image is not the LZ4 form"
+cmp -s "$SL/boot/b/board.dtb" "$SL/sys7/boot/board.dtb" && ok "  ...the device tree beside it as it is" ||
+	bad "  .../b/board.dtb is wrong"
+[ -e "$SL/boot/b/lz4" ] && bad "  ...a /b/lz4 folder made" || ok "  ...and no /b/lz4 folder"
+grep -q 'boot/lz4/Image goes into slot b as Image' "$CARD/.userdata/pixel2/update/log" && ok "  ...and the log says so" ||
+	bad "  ...not in the log"
+formcard
+formput rel8
+expect "kernel form: the marker, and a system without the LZ4 file: the plain kernel" "$?:$(state):$(bootstate b)" "0:ready:0.8.0"
+cmp -s "$SL/boot/b/Image" "$SL/sys8/boot/Image" && ok "  .../b/Image is the plain kernel" || bad "  .../b/Image is not the plain kernel"
+# Room for the LZ4 kernel and the device tree, and the kernel once more for
+# its copy (245000 bytes), not for the plain kernel's 605000
+formcard
+(export ZYPEROS_UPDATE_BOOT_FREE=300000; formput rel7)
+expect "kernel form: the room asked for is the LZ4 form's" "$(state):$(bootstate b)" "ready:0.7.0"
+rm "$SL/dt/chosen/zyperos,fast-lz4"
+formcard
+(export ZYPEROS_UPDATE_BOOT_FREE=300000; formput rel7)
+expect "  ...and the plain kernel's without the marker: no room" "$(state):$(bootstate b)" "error:-"
+unset ZYPEROS_UPDATE_DT
+
 # --- closed files (format 2) --------------------------------------------------
 # A system that names closed files (the Brick's GPU and Wi-Fi files, which no
 # release carries): the ones the card lacks are fetched from where they are
