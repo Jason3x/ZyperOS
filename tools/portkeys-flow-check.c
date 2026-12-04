@@ -7,20 +7,24 @@
 #include <errno.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 #include <sys/time.h>
 #include <sys/types.h>
+#include <sys/wait.h>
 #include "battempty.h"
 #include "device/pixel2_levels.h"
 #include "idle.h"
 #include "osdbar.h"
 #include "pkhot.h"
 #include "pkkeys.h"
+#include "portmenu.h"
 #include "powerhold.h"
 #include "status.h"
 #ifdef __linux__
@@ -142,14 +146,14 @@ static int hot_dos;
 static int hot_do(unsigned acts) { hot_dos++; hot_done |= acts; return 0; }
 static idle_clock idle_c;
 static bool idle_input, idle_charging, idle_fired;
-/* MENU's chords over a port (outside the extracted code): the screenshot
- * and the lock, here only counted; locked, the keys go to lock_key */
-static struct { bool on, opened; } LK;
-static int shots_taken, locks, lock_keys;
+/* MENU's chords over a port (outside the extracted code): the screenshot,
+ * here only counted, and the lock, the launcher's over the port stopped
+ * (lock_show: menu_show_as with PORT_MENU_LOCK_ARG, whose stop and go is
+ * menu_show_fb's, below): how often, and what it answers, 1 when the
+ * launcher locked over the port */
+static int shots_taken, lock_shows, lock_answer;
 static void shot_take(void) { shots_taken++; }
-static void lock_start(void) { locks++; LK.on = true; }
-static void lock_key(uint16_t code, int32_t value) { (void)code; (void)value; lock_keys++; }
-static int lock_tick(long now) { (void)now; return -1; }
+static int lock_show(void) { lock_shows++; return lock_answer; }
 /* The pad PICO-8 reads while portkeys holds the joypad (vpad_*, outside the
  * extracted code): the joypad's events handed to it, in order, and the
  * loop's asks */
@@ -184,7 +188,27 @@ static volatile sig_atomic_t g_term;
 static int pkssh_tick(long now) { (void)now; return -1; }
 static void pkssh_stop(void) {}
 static pid_t mock_getppid(void) { return parent_pid; }
-static int mock_kill(pid_t pid, int sig) { kills++; kill_pid = pid; kill_sig = sig; return 0; }
+/* What the menu's and the lock's stop and go did, in order, one step a
+ * "|" (menu_show_fb, below): its signals and the steps around them */
+static char trail[512];
+static void note(const char *fmt, ...)
+{
+	size_t at = strlen(trail);
+	va_list ap;
+
+	va_start(ap, fmt);
+	vsnprintf(trail + at, sizeof trail - at, fmt, ap);
+	va_end(ap);
+	at = strlen(trail);
+	snprintf(trail + at, sizeof trail - at, "|");
+}
+static int mock_kill(pid_t pid, int sig)
+{
+	kills++; kill_pid = pid; kill_sig = sig;
+	note("kill %d %s", (int)pid, sig == SIGSTOP ? "STOP" : sig == SIGCONT ? "CONT" : sig == SIGUSR1 ? "USR1" :
+	     sig == SIGUSR2 ? "USR2" : "?");
+	return 0;
+}
 static ssize_t mock_read(int fd, void *out, size_t count)
 {
 	int id = fd - 10;
@@ -260,6 +284,46 @@ static int vbl_fd = -1, vbl_reads;
 static int over_poll_fd(void) { return vbl_fd; }
 static void over_vblank(void) { vbl_reads++; }
 static int mock_poll(struct pollfd *, nfds_t, int);
+/* ---- the program stopped and going on around the launcher ---------------
+ *
+ * The real menu_show_fb (portkeys-menu-fb.inc), the in-game menu's and
+ * MENU's lock's stop and go on a framebuffer panel, as menu_show_as's is on a
+ * DRM one: the port's group stopped, its frame kept, MP4's follower held,
+ * the launcher started with what it is for, its answer read; then the frame
+ * put back, what was pressed for it emptied out of the port's queues, and
+ * the group going on, in that order; POWER's answer one USR1 to launch.sh
+ * after it. The display, the processes and the launcher are stand-ins that
+ * write to `trail`. */
+typedef struct { unsigned w, h, pages, bpp; bool kept; } pkfb;
+static const char *pkdev_menu_fb = "/dev/fb0";
+static pid_t holder;            /* the port's process on the GPU, 0 still starting */
+static int launcher_status;     /* the launcher's wait status */
+static pid_t gpu_holder(void) { return holder; }
+static pid_t port_group(void) { return 900; }
+static pid_t mock_getpgid(pid_t p) { return p > 0 ? 900 : -1; }
+static pid_t mock_getpgrp(void) { return 4300; }
+static bool pkfb_open(pkfb *f, const char *path)
+{
+	(void)path;
+	*f = (pkfb){ 640, 480, 2, 32, false };
+	return true;
+}
+static bool pkfb_keep(pkfb *f) { f->kept = true; note("frame kept"); return true; }
+static bool pkfb_still(pkfb *f, const char *path) { (void)f; (void)path; return true; }
+static bool pkfb_put_back(pkfb *f) { (void)f; note("frame back"); return true; }
+static void pkfb_close(pkfb *f) { (void)f; }
+static bool group_stopped(int pg) { return pg == 900; }
+static long mem_available_mb(void) { return 800; }
+static void follow_hold(bool hold) { note(hold ? "follower held" : "follower on"); }
+static pid_t menu_spawn(const char *arg) { note("launcher %s", arg ? arg : "menu"); return 777; }
+static pid_t mock_waitpid(pid_t p, int *status, int o) { (void)o; *status = launcher_status; return p; }
+static void port_input_flush(int pg) { note("queues emptied %d", pg); }
+static void over_load(void) {}
+static void keys_load(void) {}
+static int mock_unlink(const char *p) { (void)p; return 0; }
+static int kbd = -1;
+static void menu_fb_checks(void);
+
 #define read mock_read
 #define close mock_close
 #define ioctl mock_ioctl
@@ -268,6 +332,14 @@ static int mock_poll(struct pollfd *, nfds_t, int);
 #define getppid mock_getppid
 #define kill mock_kill
 #include "portkeys-flow.inc"
+#define pk_levels_load(...) ((void)0)
+#define pk_boost_load(...) ((void)0)
+#define pkkbd_ctrl_r(k, nap) ((void)(k), note("CTRL-R"), true)
+#define getpgid mock_getpgid
+#define getpgrp mock_getpgrp
+#define waitpid mock_waitpid
+#define unlink mock_unlink
+#include "portkeys-menu-fb.inc"
 
 static int mock_poll(struct pollfd *f, nfds_t count, int timeout)
 {
@@ -288,7 +360,7 @@ static void reset(void)
 	memset(reads, 0, sizeof reads); memset(menu_down, 0, sizeof menu_down);
 	memset(sel_down, 0, sizeof sel_down);
 	pkhot_init(&HOT); hot_pending = hot_done = 0; hot_dos = 0;
-	pkkeys_menu_keys(&K, IN_L1, IN_L2); LK.on = LK.opened = false; shots_taken = locks = lock_keys = 0;
+	pkkeys_menu_keys(&K, IN_L1, IN_L2); shots_taken = lock_shows = 0; lock_answer = 1; trail[0] = '\0';
 	vpad_held = vpad_home = false; vpad_wait = -1; vpad_polls = vpad_resyncs = vpad_gone = vpad_events = 0;
 	vpad_axes = vpad_axis_code = vpad_axis_value = 0;
 	idle_c = (idle_clock){ 0 }; idle_input = idle_charging = idle_fired = false;
@@ -307,6 +379,52 @@ static void reset(void)
 	wall_us = clocks[0]; mono_ms = times[0];
 	fds[0] = (struct pollfd){10, POLLIN, 0}; fds[1] = (struct pollfd){11, POLLIN, 0};
 }
+/* One stop and go: the port drawing (`draws`) or still starting, the
+ * launcher started with `extra` (menu_show_fb's) and answering `status` */
+static int fb_run(bool draws, const char *extra, int status)
+{
+	reset(); has_menu[0] = has_vol[1] = true;
+	holder = draws ? 700 : 0;
+	launcher_status = status;
+	return menu_show_fb(extra);
+}
+static void menu_fb_checks(void)
+{
+	const char *go_on = "kill -900 STOP|frame kept|follower held|launcher --lock|follower on|frame back|"
+	                    "queues emptied 900|kill -900 CONT|";
+	char want[512];
+	int r;
+
+	/* MENU's lock: opened (Continue), the port goes on where it was */
+	r = fb_run(true, PORT_MENU_LOCK_ARG, PORT_MENU_CONTINUE << 8);
+	ck(r == 1 && !strcmp(trail, go_on),
+	   "the lock: the port stopped, the launcher's lock, then its frame back, its queues emptied, it goes on");
+	if (strcmp(trail, go_on)) fprintf(stderr, "  trail: %s\n", trail);
+	/* Auto Off or the battery while locked: POWER, the port going on first
+	 * as after POWER in the menu, and launch.sh ending it */
+	r = fb_run(true, PORT_MENU_LOCK_ARG, PORT_MENU_POWER << 8);
+	snprintf(want, sizeof want, "%skill 4242 USR1|", go_on);
+	ck(r == 1 && !strcmp(trail, want), "Auto Off while locked: then one USR1 to launch.sh, as POWER over the menu");
+	if (strcmp(trail, want)) fprintf(stderr, "  trail: %s\n", trail);
+	/* A launcher that crashed or could not start is Continue (src/portmenu.h) */
+	r = fb_run(true, PORT_MENU_LOCK_ARG, SIGKILL);
+	ck(r == 1 && !strcmp(trail, go_on), "a launcher killed while locked: the port goes on, nothing ended");
+	/* Over a port still starting: the lock all the same, it needs no cart */
+	r = fb_run(false, PORT_MENU_LOCK_ARG, PORT_MENU_CONTINUE << 8);
+	ck(r == 1 && !strcmp(trail, go_on), "the lock over a port still starting: the same stop, lock and go on");
+	/* ...where a hotkey's question has no cart to be about, and MENU alone
+	 * is Keep Waiting's menu */
+	r = fb_run(false, PORT_MENU_RESET_ARG, PORT_MENU_CONTINUE << 8);
+	ck(r == 0 && !trail[0], "a hotkey's question over a port still starting: nothing stopped, no launcher");
+	r = fb_run(false, NULL, PORT_MENU_CONTINUE << 8);
+	ck(r == 1 && strstr(trail, "launcher " PORT_MENU_WAITING "|"), "MENU over a port still starting: Keep Waiting's menu");
+	/* The in-game menu goes the same way, Quit one USR2 after the port
+	 * goes on */
+	r = fb_run(true, NULL, PORT_MENU_QUIT << 8);
+	ck(r == 1 && strstr(trail, "launcher menu|") && strstr(trail, "kill -900 CONT|kill 4242 USR2|"),
+	   "the in-game menu the same way: Quit, then one USR2 to launch.sh");
+}
+
 static void hold(void)
 {
 	pk_step s[2]; pk_key e = {0, PK_KEY_VOLUMEUP, 1};
@@ -535,30 +653,38 @@ int main(void)
 		ck(menu_shows == 1 && queries == 0, "no menu over this port: nothing resynced");
 
 		/* MENU's chords, by the Pixel 2's table: MENU+L1 the screenshot
-		 * and MENU+L2 the lock, MENU then opening no menu; locked, every
-		 * key is the lock's */
+		 * and MENU+L2 the lock, MENU then opening no menu */
 		reset(); has_menu[pad] = has_vol[vol] = true; ready = 1 << pad;
 		put(pad, 1000000, EV_KEY, PK_BTN_MENU, 1);
 		put(pad, 1000010, EV_KEY, 0x136, 1);
 		put(pad, 1000040, EV_KEY, 0x136, 0);
 		put(pad, 1000050, EV_KEY, PK_BTN_MENU, 0);
 		run_loop();
-		ck(shots_taken == 1 && locks == 0 && menu_shows == 0, "MENU+L1: the screenshot, and no menu");
+		ck(shots_taken == 1 && lock_shows == 0 && menu_shows == 0, "MENU+L1: the screenshot, and no menu");
 
-		reset(); has_menu[pad] = has_vol[vol] = true; ready = 1 << pad;
+		/* MENU+L2: the launcher's lock over the port, once, and no menu;
+		 * what was pressed while it was locked was the launcher's, as
+		 * after the menu: a POWER then drained unread (the launcher's
+		 * lock blocks it), and the keys read again from what is down */
+		reset(); has_menu[pad] = has_vol[vol] = true; powfd = 12; ready = 1 << pad;
+		put(pad, 1000000, EV_KEY, PK_BTN_MENU, 1);
+		put(pad, 1000010, EV_KEY, 0x138, 1);
+		put(pad, 1000040, EV_KEY, 0x138, 0);
+		put(pad, 1000050, EV_KEY, PK_BTN_MENU, 0);
+		put(2, 1000060, EV_KEY, KEY_POWER, 1);
+		run_loop();
+		ck(lock_shows == 1 && shots_taken == 0 && menu_shows == 0 && steps == 0,
+		   "MENU+L2: the launcher's lock over the port once, and no menu");
+		ck(kills == 0 && queries == 2 && qpos[2] == qlen[2],
+		   "after the lock: the power key drained unread, the keys resynced");
+
+		reset(); has_menu[pad] = has_vol[vol] = true; ready = 1 << pad; lock_answer = 0;
 		put(pad, 1000000, EV_KEY, PK_BTN_MENU, 1);
 		put(pad, 1000010, EV_KEY, 0x138, 1);
 		put(pad, 1000040, EV_KEY, 0x138, 0);
 		put(pad, 1000050, EV_KEY, PK_BTN_MENU, 0);
 		run_loop();
-		ck(locks == 1 && shots_taken == 0 && menu_shows == 0, "MENU+L2: the lock, and no menu");
-
-		reset(); has_menu[pad] = has_vol[vol] = true; ready = 1 << pad; LK.on = true;
-		put(pad, 1000000, EV_KEY, PK_BTN_MENU, 1);
-		put(pad, 1000050, EV_KEY, PK_BTN_MENU, 0);
-		put(vol, 1000060, EV_KEY, PK_KEY_VOLUMEUP, 1);
-		run_loop();
-		ck(lock_keys == 3 && menu_shows == 0 && steps == 0, "locked: every key the lock's, no menu, no step");
+		ck(lock_shows == 1 && queries == 0, "no lock over this port (nothing on its display): nothing resynced");
 	}
 	/* A plug in or out is the jack's switch, read with the keys: one change
 	 * of output for the pass that read it, and the boost's clock runs after
@@ -651,6 +777,7 @@ int main(void)
 	put(0, 1000000, EV_KEY, PK_BTN_MENU, 1); put(0, 1000050, EV_KEY, PK_BTN_MENU, 0);
 	run_loop();
 	ck(menu_shows == 0, "after MENU+START sent the port home, MENU let go opens no menu");
+	menu_fb_checks();
 	printf("portkeys-flow: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

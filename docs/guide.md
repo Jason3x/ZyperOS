@@ -337,7 +337,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **SELECT + a button you choose** (in game) | your own hotkeys: Fast Forward, Next Shader, Next Display, Reset Game and Quit, none until you set them in **Hotkeys** (below) |
 | **MENU** (inside any menu) | closes the whole menu, however deep in it you are. B goes back one screen |
 | **MENU+L1** | a screenshot of the screen, on any screen: the home, a shelf, a menu. It goes to Screenshots/ZyperOS on the card and shows on the home's Screenshots group, named ZyperOS, beside your games' screenshots. In a game it is the game's own picture, in Screenshots/ under the game's system. MENU opens the menu when it is let go, so a button pressed while it is held does not open it |
-| **MENU+L2** | locks the handheld, on any screen and in a game, as MP4's Lock Screen does: the screen goes dark and every button but the volume does nothing. Hold **SELECT+START** to unlock; a game goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
+| **MENU+L2** | locks the handheld, on any screen, in a game and over a port or your PICO-8, as MP4's Lock Screen does: the game or the port pauses, the screen goes dark and every button but the volume does nothing. Hold **SELECT+START** to unlock; the game or the port goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
 | **MENU+START**, held a second | the way out of anything: whatever runs ends (a game, saved as POWER saves it; a port; a screen that stopped answering) and the home comes back. Use it when a game or a port will not let you out |
 | **SELECT** | MP4, the music, audiobook and video player, from anywhere but a running game - the in-game menu included. Again to close it |
 | **POWER** | powers off. In a game, the game is saved first, and the next start goes straight back into it. After a crash or a power cut, the next start is the home instead. With **MENU > Power Button** on **Hold**, POWER has to be held for a second, and a press alone does nothing: a bar at the top of the screen fills while it is held, on the home, in a game and over a port |
@@ -488,7 +488,7 @@ each press.
 
 The screenshot is MENU's, not SELECT's: **Screenshot** (MENU+L1) and **Lock
 Screen** (MENU+L2), at the end of **MENU > System > Hotkeys** with **Hold to
-Unlock**, work on every screen and in a game. A game's Hotkeys list does not
+Unlock**, work on every screen, in a game and over a port. A game's Hotkeys list does not
 show them. A **screenshot** in a game is the game's own picture, saved as a PNG in
 `Screenshots/<system>/` on the card, named after the game and the time; a
 pop-up shows it small, and the home's **Screenshots** group has it (see

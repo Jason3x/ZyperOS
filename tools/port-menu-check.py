@@ -21,15 +21,26 @@ host's own profile and the Pixel 2's (--device after the game):
   - X from the Controls tab is Quit (11);
   - the next menu over it opens where the last was left (the Controls tab,
     All Controls; /tmp/zyperos-port-menu-mem), and B is Continue (10);
-  - over a program still starting (--waiting), Keep Waiting and Quit.
+  - over a program still starting (--waiting), Keep Waiting and Quit;
+  - MENU's lock over it (--lock, src/portmenu.h's PORT_MENU_LOCK_ARG), the
+    launcher's own lock as on every screen (Tarik on the R36S, 2026-12-03:
+    "why can't it behave like the other locks where the screen goes dark
+    and we have that popup for holding start+select?"), in its order:
+    locked, the pop-up ("Locked") with the screen lit, the screen dark by
+    itself, a press lighting the pop-up again at the lowest rung, dark again,
+    SELECT+START held for Hold to Unlock opening it, Continue (10), on which
+    portkeys lets the program go on (check-portkeys-flow); and Auto Off while
+    it is locked, POWER (12), on which portkeys ends the program and turns
+    the handheld off.
 Every wait is for an event, never a time or a count of frames
 (tools/deskwalk.py): the panel a key lands on, as desk's `state` says it,
-or the launcher's end.
+the backlight as `state` says it (lit, dim), or the launcher's end.
 """
 import importlib.machinery
 import importlib.util
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -37,7 +48,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / 'build-native/zyperos'
-QUIT, CONTINUE = 11, 10
+QUIT, CONTINUE, POWER = 11, 10, 12
 fails = []
 
 
@@ -53,6 +64,52 @@ def module(name, path):
     mod = importlib.util.module_from_spec(spec)
     loader.exec_module(mod)
     return mod
+
+
+def settings(card, put):
+    """Settings into the handheld's database, as the launcher keeps them"""
+    with sqlite3.connect(card / 'userdata/zyperos.db') as db:
+        for k, v in put.items():
+            db.execute('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)', (k, v))
+
+
+def lock_walk(dw, start, card):
+    """MENU's lock over a port, the launcher's half: its order, then Auto Off
+    while it is locked. Hold to Unlock at 0.5 s, so the hold is short"""
+    port = ['PRT', f'{card}/Roms/Ports/Star Farm.sh', '--lock', '--device', 'pixel2']
+    settings(card, {'menukeys': '1;shot:l1,lock:l2,hold:500', 'autooff': '120'})
+    print('MENU\'s lock over a port, as the pixel2:')
+    w = start('lock', port)
+    gone = lambda: w.proc.poll() is not None
+    lit = lambda v: (lambda: gone() or w.state().get('lit') is v)
+    ok = dw.until(lambda: gone() or (w.sock.exists() and "lock: locked (MENU's chord, over a port)" in w.text()))
+    check(ok and not gone(), 'locked over the port, the launcher\'s own lock (lock: locked, over a port)')
+    if gone():
+        return
+    ok = dw.until(lambda: gone() or 'Locked' in w.drawn())
+    check(ok and not gone() and w.state().get('lit') is True,
+          'the pop-up as it locks: "Locked" and how to open it, the screen lit')
+    check(dw.until(lit(False)) and not gone(), 'then the screen dark, by itself (hold-lock-lit)')
+    w.press('a')
+    check(dw.until(lit(True)) and not gone() and w.state().get('dim') is True,
+          'a press while dark: the pop-up again, the screen lit at its lowest rung')
+    check(dw.until(lit(False)) and not gone(), 'and dark again after it, still locked')
+    # SELECT+START held, never let go before the end: Hold to Unlock opens it
+    try:
+        dw.ask(w.sock, 'press select+start')
+    except (OSError, ValueError):
+        pass
+    rc = w.ends()
+    check(rc == CONTINUE and 'lock: unlocked' in w.text(),
+          f'SELECT+START held for Hold to Unlock: open, Continue, and the program goes on ({rc})')
+    print('Auto Off while locked over a port:')
+    settings(card, {'autooff': '1'})
+    w = start('lock-off', port)
+    rc = w.ends()
+    text = w.text()
+    check(rc == POWER and "lock: locked (MENU's chord, over a port)" in text,
+          f'Auto Off\'s time with nothing pressed: POWER, the program ended and the handheld off ({rc})')
+    settings(card, {'autooff': '120'})
 
 
 def main():
@@ -137,6 +194,7 @@ def main():
             check(rows == ['Keep Waiting', 'Quit'], f'Keep Waiting and Quit ({rows})')
             rc = w.ends('b')
             check(rc == CONTINUE, f'B keeps waiting ({rc})')
+        lock_walk(dw, start, card)
     finally:
         for p in procs:
             if p.poll() is None:
@@ -149,7 +207,8 @@ def main():
     if fails:
         print(f'check-port-menu: {len(fails)} failed (logs in {tmp})')
         return 1
-    print('ok: the in-game menu over OpenBOR, a port and PortMaster has a game\'s tabs')
+    print('ok: the in-game menu over OpenBOR, a port and PortMaster has a game\'s tabs, and MENU\'s lock '
+          'over a port is the launcher\'s')
     return 0
 
 

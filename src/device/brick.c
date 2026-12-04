@@ -1783,6 +1783,9 @@ void plat_backlight(bool on, const char *why)
 	unsigned long a[4] = { 0, 0, 0, 0 };
 
 	(void)why;
+#ifdef ZYPEROS_DESK
+	desk_note_backlight(on);
+#endif
 	if (disp_fd < 0) return;
 	ioctl(disp_fd, on ? DISP_LCD_BACKLIGHT_ENABLE : DISP_LCD_BACKLIGHT_DISABLE, a);
 }
@@ -1791,6 +1794,9 @@ void plat_backlight_dim(bool dim)
 {
 	unsigned long a[4] = { 0, 0, 0, 0 };
 
+#ifdef ZYPEROS_DESK
+	desk_note_dim(dim);
+#endif
 	if (disp_fd < 0 || cur_bright < 0) return;
 	a[1] = bright_ladder[dim ? 0 : cur_bright];
 	ioctl(disp_fd, DISP_LCD_SET_BRIGHTNESS, a);
@@ -2124,8 +2130,23 @@ bool plat_usb_iphone(void) { return false; }
 void plat_cable_join(bool on) { (void)on; }
 static void jack_forget(void) { }
 static void mute_forget(void) { muted = -1; }
-void plat_backlight(bool on, const char *why) { (void)on; (void)why; }
-void plat_backlight_dim(bool dim) { (void)dim; }
+void plat_backlight(bool on, const char *why)
+{
+	(void)why;
+#ifdef ZYPEROS_DESK
+	desk_note_backlight(on);
+#else
+	(void)on;
+#endif
+}
+void plat_backlight_dim(bool dim)
+{
+#ifdef ZYPEROS_DESK
+	desk_note_dim(dim);
+#else
+	(void)dim;
+#endif
+}
 void plat_display_plain(void) { }
 /* No table on a computer: desk mode keeps what the panel's would hold, for
  * `tools/desk state` (src/device/desk.h) */

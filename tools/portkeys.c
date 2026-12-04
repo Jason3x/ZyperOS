@@ -890,18 +890,7 @@ static struct {
 	int own_w, own_h;
 } N;
 
-/* MENU's lock over the port (lock_start, below): its pop-up in each theme,
- * held up while it is locked, the devices held, and SELECT and START */
-static struct {
-	uint32_t *px[DS_THEMES];
-	int       w[DS_THEMES], h[DS_THEMES];
-	bool      on, grabbed[8], sel, start;
-	bool      opened;                /* just opened: what is down is read again */
-	long      both_since;            /* SELECT and START both down since, 0 not */
-} LK;
-/* The devices and the keys' judge, defined with the devices below */
-static struct pollfd fds[10];
-static int n;
+/* The keys' judge, defined with the devices below */
 static pkkeys K;
 
 /* The chip's temperature in mC, as the launcher reads it (plat_chip_temp):
@@ -991,18 +980,22 @@ static void notice_load(int theme, const char *path)
 }
 
 /* The most either theme's notice needs of a buffer, turned, in rows of its own
- * width padded to 16 pixels, as the bar's are (buffers) */
+ * width padded to 16 pixels, as the bar's are (buffers): the heat notice's,
+ * and the screenshot's pop-up, which goes up in its place (shot_popup) */
+static void shot_notice_size(int theme, int *w, int *h);
+
 static size_t notice_bytes(void)
 {
 	size_t most = 0;
-	int t;
+	int t, w, h;
 
 	for (t = 0; t < DS_THEMES; t++) {
 		size_t n = (size_t)((N.h[t] + 15) / 16 * 16) * 4 * (size_t)N.w[t];
 
 		if (N.px[t] && n > most) most = n;
-		n = (size_t)((LK.h[t] + 15) / 16 * 16) * 4 * (size_t)LK.w[t];
-		if (LK.px[t] && n > most) most = n;
+		shot_notice_size(t, &w, &h);
+		n = (size_t)((h + 15) / 16 * 16) * 4 * (size_t)w;
+		if (n > most) most = n;
 	}
 	return most;
 }
@@ -1828,6 +1821,10 @@ static bool batt_now(int *pct, bool *charging, int *mv)
  *      powering off (SIGUSR2), and the shelf comes back. POWER in the menu,
  *      or the battery run flat there: SIGUSR1, as POWER over the port.
  *
+ * MENU's lock chord goes the same way (lock_show, below): the launcher
+ * started with PORT_MENU_LOCK_ARG locks over the stopped port instead of
+ * showing the menu, and says Continue once it is opened, POWER for Auto Off.
+ *
  * While the port plays none of this costs it anything: a MENU tap is a key
  * read here like any other, and the port's frames are its own. */
 
@@ -2185,6 +2182,27 @@ static pid_t port_group(void)
 	return found;
 }
 
+/* The launcher started for the menu, `arg` after the tag and the game
+ * (NULL for none: the menu), as the first thing the kernel would kill if
+ * memory runs out (PORT_MENU_OOM): its pid, or -1 */
+static pid_t menu_spawn(const char *arg)
+{
+	pid_t child = fork();
+
+	if (child == 0) {
+		int o = open("/proc/self/oom_score_adj", O_WRONLY | O_CLOEXEC);
+
+		if (o >= 0) {
+			if (write(o, PORT_MENU_OOM, strlen(PORT_MENU_OOM)) < 0) {}
+			close(o);
+		}
+		execl(menu_elf, menu_elf, PORT_MENU_ARG, menu_tag, menu_game, arg, (char *)NULL);
+		_exit(127);
+	}
+	if (child < 0) fprintf(stderr, "portkeys: cannot start the menu (%s)\n", strerror(errno));
+	return child;
+}
+
 /* MENU while a port is still starting: no program holds the display yet,
  * and the loading screen splash holds is on the panel. The same in-game menu
  * over that screen, Continue named Keep Waiting (PORT_MENU_WAITING), so a
@@ -2193,8 +2211,9 @@ static pid_t port_group(void)
  * drew, and POWER or MENU+START held were the only ways out). The port's
  * group is stopped while the menu is up, as over a running port: one that
  * reached its display meanwhile would find the menu's master in its way.
- * 1 when the menu was up. */
-static int menu_waiting(void)
+ * MENU's lock the same way (`lock`, PORT_MENU_LOCK_ARG), over the loading
+ * screen. 1 when the menu was up. */
+static int menu_waiting(bool lock)
 {
 	struct drm_mode_crtc c;
 	uint32_t conn;
@@ -2216,8 +2235,8 @@ static int menu_waiting(void)
 	/* For splash: what the log gets from here on is the menu's, not the
 	 * port's (PORT_MENU_UP), until the loading screen is back */
 	if ((i = open(PORT_MENU_UP, O_WRONLY | O_CREAT | O_CLOEXEC, 0644)) >= 0) close(i);
-	fprintf(stderr, "portkeys: MENU while the port starts (group %d); the menu over its loading screen\n",
-	        (int)pg);
+	fprintf(stderr, "portkeys: %s while the port starts (group %d); %s over its loading screen\n",
+	        lock ? "MENU's lock" : "MENU", (int)pg, lock ? "the lock" : "the menu");
 	if (pg > 1) kill(-pg, SIGSTOP);
 	memset(&c, 0, sizeof c);
 	c.crtc_id = G.crtc;
@@ -2227,19 +2246,7 @@ static int menu_waiting(void)
 	conn = crtc_connector();
 
 	follow_hold(true);
-	child = fork();
-	if (child == 0) {
-		int o = open("/proc/self/oom_score_adj", O_WRONLY | O_CLOEXEC);
-
-		if (o >= 0) {
-			if (write(o, PORT_MENU_OOM, strlen(PORT_MENU_OOM)) < 0) {}
-			close(o);
-		}
-		execl(menu_elf, menu_elf, PORT_MENU_ARG, menu_tag, menu_game, PORT_MENU_WAITING,
-		      (char *)NULL);
-		_exit(127);
-	}
-	if (child < 0) fprintf(stderr, "portkeys: cannot start the menu (%s)\n", strerror(errno));
+	child = menu_spawn(lock ? PORT_MENU_LOCK_ARG : PORT_MENU_WAITING);
 	while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR && !g_term) {}
 	follow_hold(false);
 	if (child > 0 && WIFEXITED(status) &&
@@ -2273,9 +2280,10 @@ static int menu_waiting(void)
 	}
 	pk_levels_load(db, pkdev_backlight_file, pkdev_ladder, &L);
 	pk_boost_load(db, &L, &BO);
-	fprintf(stderr, "portkeys: the menu was up %ld ms while the port started: %s\n", now_ms() - t0,
+	fprintf(stderr, "portkeys: %s %ld ms while the port started: %s\n",
+	        lock ? "locked" : "the menu was up", now_ms() - t0,
 	        how == PORT_MENU_QUIT ? "Quit" : how == PORT_MENU_POWER ? "POWER" :
-	        how == PORT_MENU_RESTART ? "start again" : "Keep Waiting");
+	        how == PORT_MENU_RESTART ? "start again" : lock ? "open again" : "Keep Waiting");
 	/* Quit, or a start again (a Display mode over your PICO-8): launch.sh
 	 * tells the two apart by the restart file the menu wrote (port_quit) */
 	if (how == PORT_MENU_QUIT || how == PORT_MENU_RESTART) {
@@ -2391,6 +2399,7 @@ static int menu_show_fb(const char *extra)
 {
 	pid_t holder = gpu_holder(), pg = holder > 0 ? getpgid(holder) : port_group(), child;
 	const char *arg = extra;
+	const bool lock = extra && !strcmp(extra, PORT_MENU_LOCK_ARG);
 	bool all_stopped = false, draws = holder > 0;
 	int status = 0, how = PORT_MENU_CONTINUE, i;
 	long t0 = now_ms();
@@ -2401,12 +2410,13 @@ static int menu_show_fb(const char *extra)
 		return 0;
 	}
 	if (!draws) {
-		/* A hotkey's question has no cart to be about yet */
-		if (extra) {
+		/* A hotkey's question has no cart to be about yet; the lock
+		 * needs none */
+		if (extra && !lock) {
 			fprintf(stderr, "portkeys: a hotkey's question, but nothing on the display yet\n");
 			return 0;
 		}
-		arg = PORT_MENU_WAITING;
+		if (!lock) arg = PORT_MENU_WAITING;
 	}
 	if (!pkfb_open(&fb, pkdev_menu_fb)) {
 		fprintf(stderr, "portkeys: MENU, but %s cannot be read (%s); no menu\n", pkdev_menu_fb,
@@ -2414,11 +2424,11 @@ static int menu_show_fb(const char *extra)
 		return 0;
 	}
 	if (draws)
-		fprintf(stderr, "portkeys: MENU, the in-game menu over pid %d, group %d (%ux%u, %u pages)\n",
-		        (int)holder, (int)pg, fb.w, fb.h, fb.pages);
+		fprintf(stderr, "portkeys: %s over pid %d, group %d (%ux%u, %u pages)\n",
+		        lock ? "MENU's lock" : "MENU, the in-game menu", (int)holder, (int)pg, fb.w, fb.h, fb.pages);
 	else
-		fprintf(stderr, "portkeys: MENU while the port starts (group %d); the menu over the panel as it is\n",
-		        (int)pg);
+		fprintf(stderr, "portkeys: %s while the port starts (group %d); %s over the panel as it is\n",
+		        lock ? "MENU's lock" : "MENU", (int)pg, lock ? "the lock" : "the menu");
 	kill(-pg, SIGSTOP);
 	for (i = 0; i < 50 && !(all_stopped = group_stopped(pg)); i++) usleep(2000);
 	if (!all_stopped) fprintf(stderr, "portkeys: group %d not all stopped yet; the menu all the same\n", (int)pg);
@@ -2432,18 +2442,7 @@ static int menu_show_fb(const char *extra)
 	/* The memory the menu starts into, as on a DRM display (menu_show_as) */
 	fprintf(stderr, "portkeys: %ld MB free for the menu\n", mem_available_mb());
 	follow_hold(true);
-	child = fork();
-	if (child == 0) {
-		int o = open("/proc/self/oom_score_adj", O_WRONLY | O_CLOEXEC);
-
-		if (o >= 0) {
-			if (write(o, PORT_MENU_OOM, strlen(PORT_MENU_OOM)) < 0) {}
-			close(o);
-		}
-		execl(menu_elf, menu_elf, PORT_MENU_ARG, menu_tag, menu_game, arg, (char *)NULL);
-		_exit(127);
-	}
-	if (child < 0) fprintf(stderr, "portkeys: cannot start the menu (%s)\n", strerror(errno));
+	child = menu_spawn(arg);
 	while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR) {}
 	follow_hold(false);
 	if (child > 0 && WIFEXITED(status) &&
@@ -2468,10 +2467,10 @@ static int menu_show_fb(const char *extra)
 	pk_boost_load(db, &L, &BO);
 	over_load();
 	keys_load();
-	fprintf(stderr, "portkeys: the menu was up %ld ms: %s\n", now_ms() - t0,
+	fprintf(stderr, "portkeys: %s %ld ms: %s\n", lock ? "locked" : "the menu was up", now_ms() - t0,
 	        how == PORT_MENU_QUIT ? "Quit" : how == PORT_MENU_POWER ? "POWER" :
 	        how == PORT_MENU_RESET ? "Reset" : how == PORT_MENU_RESTART ? "start again" :
-	        draws ? "Continue" : "Keep Waiting");
+	        lock ? "open again" : draws ? "Continue" : "Keep Waiting");
 	if (how == PORT_MENU_QUIT || how == PORT_MENU_RESTART) {
 		pid_t parent = getppid();
 
@@ -2494,6 +2493,9 @@ static int menu_show_as(const char *extra)
 	pid_t pg, child;
 	long t0 = now_ms();
 	int pid, status = 0, how = PORT_MENU_CONTINUE, i;
+	/* MENU's lock (lock_show): the launcher's lock over the program, no
+	 * menu; over one still starting too, as it needs no cart */
+	const bool lock = extra && !strcmp(extra, PORT_MENU_LOCK_ARG);
 
 	if (!menu_elf) return 0;
 	/* The bar down and let go of, and the display found afresh; the blanks
@@ -2507,12 +2509,13 @@ static int menu_show_as(const char *extra)
 	if (!master_copy_settled()) {
 		/* Still starting, under its loading screen: the menu over that;
 		 * a hotkey's question (`extra`) has no cart to be about yet */
-		if (extra) {
+		if (extra && !lock) {
 			fprintf(stderr, "portkeys: a hotkey's question, but nothing on the display yet\n");
 			return 0;
 		}
-		if (menu_waiting()) return 1;
-		fprintf(stderr, "portkeys: MENU, but no program holds the display; no menu\n");
+		if (menu_waiting(lock)) return 1;
+		fprintf(stderr, "portkeys: %s, but no program holds the display; no %s\n",
+		        lock ? "MENU's lock" : "MENU", lock ? "lock" : "menu");
 		return 0;
 	}
 	pid = G.pid;
@@ -2522,7 +2525,7 @@ static int menu_show_as(const char *extra)
 		release(false);
 		return 0;
 	}
-	fprintf(stderr, "portkeys: MENU, the in-game menu over pid %d\n", pid);
+	fprintf(stderr, "portkeys: %s over pid %d\n", lock ? "MENU's lock" : "MENU, the in-game menu", pid);
 	kill(-pg, SIGSTOP);
 	for (i = 0; i < 50 && !stopped(pid); i++) usleep(2000);
 	/* A refresh more, for a flip it had asked for to land: then the frame on
@@ -2546,18 +2549,7 @@ static int menu_show_as(const char *extra)
 	 * if it runs out (the child's oom_score_adj, src/portmenu.h) */
 	fprintf(stderr, "portkeys: %ld MB free for the menu\n", mem_available_mb());
 	follow_hold(true);
-	child = fork();
-	if (child == 0) {
-		int fd = open("/proc/self/oom_score_adj", O_WRONLY | O_CLOEXEC);
-
-		if (fd >= 0) {
-			if (write(fd, PORT_MENU_OOM, strlen(PORT_MENU_OOM)) < 0) {}
-			close(fd);
-		}
-		execl(menu_elf, menu_elf, PORT_MENU_ARG, menu_tag, menu_game, extra, (char *)NULL);
-		_exit(127);
-	}
-	if (child < 0) fprintf(stderr, "portkeys: cannot start the menu (%s)\n", strerror(errno));
+	child = menu_spawn(extra);
 	while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR) {}
 	follow_hold(false);
 	if (child > 0 && WIFEXITED(status) &&
@@ -2600,9 +2592,10 @@ static int menu_show_as(const char *extra)
 	/* And the hotkeys, which the menu's Controls may have changed, with
 	 * Auto Off's time (keys_load) */
 	keys_load();
-	fprintf(stderr, "portkeys: the menu was up %ld ms: %s\n", now_ms() - t0,
+	fprintf(stderr, "portkeys: %s %ld ms: %s\n", lock ? "locked" : "the menu was up", now_ms() - t0,
 	        how == PORT_MENU_QUIT ? "Quit" : how == PORT_MENU_POWER ? "POWER" :
-	        how == PORT_MENU_RESET ? "Reset" : how == PORT_MENU_RESTART ? "start again" : "Continue");
+	        how == PORT_MENU_RESET ? "Reset" : how == PORT_MENU_RESTART ? "start again" :
+	        lock ? "open again" : "Continue");
 	/* Quit, or a start again (a Display mode over your PICO-8): launch.sh
 	 * tells the two apart by the restart file the menu wrote (port_quit).
 	 * The program going away is not borrowed from again (gone_pid) */
@@ -2766,6 +2759,13 @@ static void shot_notice_load(void)
 	SN.px[DS_DARK] = dtov_read(PORT_SHOT_DARK, &SN.w[DS_DARK], &SN.h[DS_DARK], SN.slot[DS_DARK]);
 }
 
+/* Its size in a theme, 0 x 0 for none, for the buffers (notice_bytes) */
+static void shot_notice_size(int theme, int *w, int *h)
+{
+	*w = SN.px[theme] ? SN.w[theme] : 0;
+	*h = SN.px[theme] ? SN.h[theme] : 0;
+}
+
 static void shot_popup(void)
 {
 	const int t = pkset_bar_theme(appearance_read ? appearance_word : NULL, time(NULL), THEME_FILE);
@@ -2868,13 +2868,22 @@ static void shot_take(void)
  * them by the handheld's own table (its profile's, src/device/<id>_input.h), so MENU
  * then opens nothing as it is let go, and MENU alone still opens the menu.
  *
- * The lock: every input device held (EVIOCGRAB, so the port sees no key),
- * "Locked" and how to open it held over the port (PORT_LOCK_LIGHT), and
- * SELECT and START held together for Hold to Unlock's time give it all back.
- * POWER still turns the handheld off. */
-static unsigned mk_hold_ms = MK_HOLD_DEFAULT;
+ * The lock is the launcher's own, as on every screen and over a Diatom game
+ * (Tarik on the R36S, 2026-12-03: "why can't it behave like the other locks
+ * where the screen goes dark and we have that popup for holding
+ * start+select?"). The program stops where it is and the launcher starts
+ * for the lock alone, as for the in-game menu (menu_show_as with
+ * PORT_MENU_LOCK_ARG, src/portmenu.h): its panel and how to open it as it
+ * locks and at each press, the screen dark between, the volume keys through,
+ * SELECT and START held for Hold to Unlock (src/menukeys_screen.c's
+ * lock_run, src/mp4lock.h's rules). Opened, the program goes on where it
+ * was, with nothing pressed for the lock in its queues; Auto Off or the
+ * battery run flat while it is locked end it and turn the handheld off as
+ * POWER over its menu does. The backlight is the launcher's, on each
+ * handheld its own (plat_backlight). */
 
-/* The chords' keys and Hold to Unlock, as the launcher keeps them */
+/* The chords' keys, and Hold to Unlock for the log, as the launcher keeps
+ * them */
 static void mk_keys_load(void)
 {
 	mk_table t;
@@ -2882,75 +2891,15 @@ static void mk_keys_load(void)
 	pk_menu_keys_load(db, &t);
 	pkkeys_use(&K, &DEV.input);
 	pkkeys_menu_keys(&K, hk_button(t.key[MK_SHOT]), hk_button(t.key[MK_LOCK]));
-	mk_hold_ms = t.hold_ms;
 	fprintf(stderr, "portkeys: MENU's chords: +%s the screenshot, +%s the lock, %u ms to unlock\n",
 	        hk_key_name(t.key[MK_SHOT]), hk_key_name(t.key[MK_LOCK]), t.hold_ms);
 }
 
-static void lock_notice_load(void)
+/* MENU's lock over the program: 1 when the launcher locked over it, and the
+ * keys here start again from what is down (the loop) */
+static int lock_show(void)
 {
-	LK.px[DS_LIGHT] = dtov_read(PORT_LOCK_LIGHT, &LK.w[DS_LIGHT], &LK.h[DS_LIGHT], NULL);
-	LK.px[DS_DARK] = dtov_read(PORT_LOCK_DARK, &LK.w[DS_DARK], &LK.h[DS_DARK], NULL);
-}
-
-/* The lock's pop-up held up, at the theme the bar would be in now */
-static void lock_show(void)
-{
-	const int t = pkset_bar_theme(appearance_read ? appearance_word : NULL, time(NULL), THEME_FILE);
-
-	if (LK.px[t]) notice_show(LK.px[t], LK.w[t], LK.h[t], 60000);
-}
-
-static void lock_start(void)
-{
-	int i;
-
-	if (LK.on) return;
-	LK.on = true;
-	LK.sel = LK.start = false;
-	LK.both_since = 0;
-	for (i = 0; i < n && i < 8; i++)
-		LK.grabbed[i] = ioctl(fds[i].fd, EVIOCGRAB, 1) == 0;
-	fprintf(stderr, "portkeys: MENU's lock: locked over the port\n");
-	lock_show();
-}
-
-static void lock_end(void)
-{
-	int i;
-
-	for (i = 0; i < n && i < 8; i++)
-		if (LK.grabbed[i]) ioctl(fds[i].fd, EVIOCGRAB, 0);
-	memset(LK.grabbed, 0, sizeof LK.grabbed);
-	LK.on = false;
-	LK.opened = true;
-	notice_show(NULL, 0, 0, 0);
-	fprintf(stderr, "portkeys: MENU's lock: open again\n");
-}
-
-/* A key while locked: SELECT and START, by the table, toward the unlock */
-static void lock_key(uint16_t code, int32_t value)
-{
-	const in_button b = dev_button_of_code(&DEV.input, code);
-
-	if (value == 2) return;
-	if (b == IN_SELECT) LK.sel = value != 0;
-	else if (b == IN_START) LK.start = value != 0;
-	else return;
-	LK.both_since = LK.sel && LK.start ? (LK.both_since ? LK.both_since : now_ms()) : 0;
-}
-
-/* Once a pass while locked: held long enough, open; the pop-up kept up.
- * How long until then, -1 for nothing to wait for */
-static int lock_tick(long now)
-{
-	if (!LK.on) return -1;
-	if (LK.both_since && now - LK.both_since >= (long)mk_hold_ms) {
-		lock_end();
-		return -1;
-	}
-	if (!N.live) lock_show();
-	return LK.both_since ? (int)(LK.both_since + (long)mk_hold_ms - now) : 1000;
+	return menu_show_as(PORT_MENU_LOCK_ARG);
 }
 
 /* Next Shader over your PICO-8: the shader its library draws (src/p8fx.h)
@@ -3640,12 +3589,6 @@ static bool read_device(int i, pk_key *keys, int *nk, bool *unreliable, bool *pl
 				*plugged = true;
 				continue;
 			}
-			/* Locked (MENU's lock): SELECT and START toward the unlock,
-			 * and nothing else is anyone's */
-			if (LK.on) {
-				if (ev[k].type == EV_KEY) lock_key(ev[k].code, ev[k].value);
-				continue;
-			}
 			if (ev[k].type == EV_KEY) key_seen(i, &ev[k]);
 			/* The joypad's left stick, on to PICO-8's pad while it is held */
 			if (ev[k].type == EV_ABS && has_menu[i]) vpad_axis(ev[k].code, ev[k].value);
@@ -3802,7 +3745,6 @@ int main(int argc, char **argv)
 	 * screenshot's pop-up the launcher left (keys_load, shot_take) */
 	keys_load();
 	shot_notice_load();
-	lock_notice_load();
 
 	/* Every event device with a volume key, MENU or a brightness key (by
 	 * the handheld's table: MENU is BTN_TRIGGER_HAPPY1 on the Pixel 2's
@@ -3989,7 +3931,13 @@ int main(int argc, char **argv)
 				fprintf(stderr, "portkeys: MENU's chord, Screenshot\n");
 				shot_take();
 			}
-			if (mk & (1u << MK_LOCK)) lock_start();
+			/* The lock: the launcher's, over the program stopped; what
+			 * was pressed while it was locked was the launcher's, as
+			 * after the menu */
+			if ((mk & (1u << MK_LOCK)) && lock_show()) {
+				power_drain();
+				resync_devices(&plugged);
+			}
 		}
 		/* SELECT's hotkeys over your PICO-8 (hot_do): Reset Game's question
 		 * is a menu too, after which the keys start again in the same way */
@@ -4007,17 +3955,6 @@ int main(int argc, char **argv)
 		 * the joypad held or let go of (vpad_poll); its next look bounds
 		 * the next poll's wait */
 		vpad_wait = vpad_poll(now_ms(), cutoff / 1000, joypad_fd(), ev_clock);
-		/* MENU's lock: open once SELECT and START have been held long
-		 * enough, its pop-up kept up; its next look bounds the wait too */
-		{
-			const int lw = lock_tick(now_ms());
-
-			if (lw >= 0 && (vpad_wait < 0 || lw < vpad_wait)) vpad_wait = lw;
-			if (LK.opened) {
-				LK.opened = false;
-				resync_devices(&plugged);
-			}
-		}
 
 		if (plugged) plug_changed();
 
