@@ -11,4 +11,6 @@ CHECKS += check-usblink
 #| Pixel 2 and a Mac on 1.1.1-rc.10 replayed: a fresh link at the open, the port a host, the computer back
 #| with the link not configured), a link it took is left alone, one fresh link per plug and none in a loop
 #| where the fresh link makes the computer go and come back (the R36S), none where the controller cannot
-#| tell (the Brick), and with Developer Mode's look behind the shelf still one
+#| tell (the Brick), and with Developer Mode's look behind the shelf still one; Flash Drive hands the hold
+#| on to the launcher's parent, once, the link off first, and its key is offered only there, over the
+#| cable, once a computer has the link and before anyone came in

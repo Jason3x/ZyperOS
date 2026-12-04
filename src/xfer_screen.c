@@ -16,6 +16,7 @@
 #include "hare.h"
 #include "hareart.h"
 #include "hotpanel.h"
+#include "keyhints.h"
 #include "logpack.h"
 #include "look.h"
 #include "mdns.h"
@@ -1075,6 +1076,24 @@ static char *xfer_sgdb(int op, const char *body, size_t n, size_t *len,
 #define XS_LEGEND_END b_legend(S_KEYHINT_HIDE)
 
 xfer_sess g_xs;
+
+/* The way in's legend: B Close, and with `drive` Y for Flash Drive first
+ * (DESIGN.md 11.35): on a port that is a host by default no plug question
+ * offers it, so File Transfer's way in over the cable does, once a computer
+ * has the link and before anyone came in (usb_drive_key). Y as a key that
+ * opens another page, beside B's close; its word the tile's, as Computer
+ * Connected names it on the other handhelds. */
+const char *xs_way_legend(bool drive)
+{
+	if (!drive) return XS_LEGEND;
+	return keyhints_legend((key_hint[]){ { "Y", T(S_XFER_TILE_USB_DRIVE) }, { "B", T(S_KEYHINT_CLOSE) } }, 2);
+}
+
+/* That key, now */
+static bool xs_drive_key(void)
+{
+	return usb_drive_key(g_xs.cable, g_xs.met, g_xs.sensed && g_xs.sense.configured);
+}
 
 static void xs_stop(app *a, bool panels);
 
@@ -2236,12 +2255,13 @@ void xfer_screen_way(app *a, int way)
 			view = xs_steps_shown() && xs_way_hint(h) ? WAY_STEPS : WAY_IN;
 			if (view == WAY_STEPS)
 				nrows = xs_step_rows(a, rows, lines, hint, sizeof hint, &g_xs.steps, h,
-				                     g_xs.cable, XS_LEGEND);
+				                     g_xs.cable, xs_way_legend(xs_drive_key()));
 			else {
 				xs_way_set(g_xs.cable, g_xs.phone, name, g_xs.addr, g_xs.pin);
 				nrows = xs_way_rows(rows, &g_xs.steps, g_xs.cable || g_xs.phone,
 				                    g_xs.cable && plat_usb_port()->cable_hint
-				                    ? T(plat_usb_port()->cable_hint) : NULL, XS_LEGEND);
+				                    ? T(plat_usb_port()->cable_hint) : NULL,
+				                    xs_way_legend(xs_drive_key()));
 				/* Over a cable the device can read, the loading bar until
 				 * the computer has its address and the bar its end */
 				if (g_xs.cable && g_xs.sensed
@@ -2313,6 +2333,15 @@ void xfer_screen_way(app *a, int way)
 			xs_end();
 			power_off(a);
 			return;
+		}
+		/* Y on the way in, where its legend says so: Flash Drive in File
+		 * Transfer's place. ZyperOS leaves, and File Transfer's close hands
+		 * the port on to usbdrive (usb_drive) */
+		if (a->in.pressed[IN_Y] && view != WAY_NEWS && xs_drive_key()) {
+			uisound_play(DS_SOUND_ACCEPT);
+			usb_drive(a);
+			if (!a->running) return;
+			continue;
 		}
 		/* The files the question let finish are in: closed */
 		if (hare_closing() && hare_inflight() == 0) { stop = true; done = true; }

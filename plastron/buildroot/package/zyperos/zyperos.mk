@@ -114,14 +114,19 @@ endef
 # log and the launcher: its version, whether System Update is on it, its
 # device, then its card as ZyperOS states it (config/device/<id>.system: the
 # partition table and the partitions by number) and what the image has of
-# the programs the launcher asks about (plat_system_has).
+# the programs the launcher asks about (plat_system_has). usbdrive-hold: its
+# usbdrive built with its board's own facts (package/usbdrive's
+# USBDRIVE_FACTS), the R36S's, which hold a port that is a host by default
+# after the launcher and read its cable's end from the bus (hostport.h); an
+# image from before it has a usbdrive with another handheld's facts, which
+# File Transfer's Flash Drive key is never offered with.
 define ZYPEROS_INSTALL_SYSTEM
 	mkdir -p $(TARGET_DIR)/etc/zyperos
 	printf 'version %s\nupdate %s\ndevice %s\n' "$(ZYPEROS_VERSION_NUMBER)" \
 		"$(if $(filter update,$(ZYDEV_HELPERS)),1,0)" "$(ZYPEROS_DEVICE)" \
 		> $(TARGET_DIR)/etc/zyperos/system
 	cat $(@D)/config/device/$(ZYPEROS_DEVICE).system >> $(TARGET_DIR)/etc/zyperos/system
-	printf 'has%s\n' "$(if $(BR2_PACKAGE_USBDRIVE), usbdrive)$(if $(BR2_PACKAGE_HOSTAPD), hostapd)" \
+	printf 'has%s\n' "$(if $(BR2_PACKAGE_USBDRIVE), usbdrive$(if $(USBDRIVE_FACTS), usbdrive-hold))$(if $(BR2_PACKAGE_HOSTAPD), hostapd)" \
 		>> $(TARGET_DIR)/etc/zyperos/system
 endef
 

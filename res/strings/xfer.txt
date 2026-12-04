@@ -879,7 +879,7 @@ ja = 応答できませんでした
 it = impossibile rispondere
 
 [xfer.tile_usb_drive]
-note = A tile of Computer Connected (the question a computer on the USB cable gets): the card becomes a plain flash drive the computer opens with no driver, until it is ejected; ZyperOS steps aside meanwhile. The idea in each language's everyday word for a USB stick, not the English one: Flash Drive, Pen drive (pt-BR), U 盘, Memoria USB, Clé USB, USB-Stick, USBメモリ, Chiavetta USB. Title Case in English.
+note = A tile of Computer Connected (the question a computer on the USB cable gets): the card becomes a plain flash drive the computer opens with no driver, until it is ejected; ZyperOS steps aside meanwhile. The idea in each language's everyday word for a USB stick, not the English one: Flash Drive, Pen drive (pt-BR), U 盘, Memoria USB, Clé USB, USB-Stick, USBメモリ, Chiavetta USB. Title Case in English. Also the word of a button hint, Y, on File Transfer's way in over the cable on a handheld with no such question (the R36S): a capital first.
 en = Flash Drive
 zh-Hans = U 盘
 es = Memoria USB

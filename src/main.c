@@ -7762,6 +7762,10 @@ int main(int argc, char *argv[])
 		 * which cable, as on a port that is a host until File Transfer
 		 * (usbport.h, cable_hint) */
 		else if (!strcmp(argv[i], "--hare-cable-note")) shot_steps_cable_note = true;
+		/* --hare-drive-key: the way in over the cable with Y for Flash
+		 * Drive in its legend, as on a port that is a host by default once
+		 * a computer has the link (usb_drive_key) */
+		else if (!strcmp(argv[i], "--hare-drive-key")) shot_steps_drive_key = true;
 		else if (!strcmp(argv[i], "--hare-steps") && i + 2 < argc) {
 			shot_steps_way = argv[++i];
 			shot_steps_state = argv[++i];
