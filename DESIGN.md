@@ -5746,7 +5746,8 @@ on `wlan0`'s address alone, and the radio stays as it is, the internet with
 it. The page is the hotspot's page with the network's name and a PIN where
 the network and its password are (the PIN at **title**, as 11.16's), and
 "Or open 192.168.1.73/play" under them; a value wider than the column
-slides. The code's link carries the PIN after `#`
+slides, and the address, which a friend may type, takes a second line
+instead ("Oder öffne" over "192.168.100.200/play"). The code's link carries the PIN after `#`
 (`http://192.168.1.73/play/#4071`), so a scan plays at once: the play page
 reads it, takes it out of the address bar, keeps it for the tab
 (`sessionStorage`) and sends it on its socket when p2d asks, never in a

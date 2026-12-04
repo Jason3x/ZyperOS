@@ -30,6 +30,7 @@
 #define P2P_TOP      96                  /* a grid step under the status corner's row */
 #define P2P_FOOT     24                  /* off the screen's foot */
 #define P2P_HOW_LINES 3
+#define P2P_ADDR_LINES 2
 
 /* Where everything goes, worked out once for the rect and the drawing */
 typedef struct {
@@ -40,6 +41,8 @@ typedef struct {
 	int      head_y, rule_y, how_y, net_y, pass_y, addr_y, who_y, who_step, rule2_y, legend_cy;
 	char     how[P2P_HOW_LINES][LB_LINE];
 	int      nhow;
+	char     addr[P2P_ADDR_LINES][LB_LINE];
+	int      naddr;
 } p2p_geom;
 
 static void geom(const p2panel *p, p2p_geom *g)
@@ -78,8 +81,14 @@ static void geom(const p2panel *p, p2p_geom *g)
 		g->net_y = y;
 		g->pass_y = g->net_y + meta + menu + P2P_GAP;
 		g->addr_y = g->pass_y + meta + (p->pass_big ? ui_font_line(UI_F_TITLE) : menu) + P2P_GAP;
-		col_h = g->addr_y + (p->addr && *p->addr ? meta : 0) - y + P2P_GAP +
-		        p->nwho * g->who_step;
+		/* The address on two lines when one is too narrow for it: the
+		 * network's can be 192.168.100.200, wider than the hotspot's
+		 * 10.42.1.1, and a friend types it, so it never slides */
+		g->naddr = p->addr && *p->addr
+		         ? ui_balance_lines(ui_font(UI_F_META), p->addr, g->room, P2P_ADDR_LINES, g->addr)
+		         : 0;
+		if (g->naddr > 1) ui_fit_drawn(p->addr);
+		col_h = g->addr_y + g->naddr * meta - y + P2P_GAP + p->nwho * g->who_step;
 		body_h = g->side > col_h ? g->side : col_h;
 		g->who_y = y + body_h - p->nwho * g->who_step;
 	} else {
@@ -166,9 +175,10 @@ void p2panel_draw(SDL_Renderer *r, const p2panel *p, bool lift)
 		      p->ssid, UI_F_MENU);
 		entry(r, g.col_x, g.pass_y, g.room, p->pass_what ? p->pass_what : T(S_PANEL_PASSWORD),
 		      p->pass, p->pass_big ? UI_F_TITLE : UI_F_MENU);
-		if (p->addr && *p->addr)
-			ui_text(r, ui_font(UI_F_META), p->addr, g.col_x, ui_line_y(UI_F_META, g.addr_y), -1,
-			        UI_TEXT_DIM);
+		for (i = 0; i < g.naddr; i++)
+			ui_text(r, ui_font(UI_F_META), g.addr[i], g.col_x,
+			        ui_line_y(UI_F_META, g.addr_y + i * ui_font_line(UI_F_META)), -1, UI_TEXT_DIM);
+		if (g.naddr > 1) ui_fit_drawn(p->addr);
 	}
 	/* A line per player: the name in **text-soft**, the state at the right
 	 * in **text-dim**, as the hot panel's status lines */
