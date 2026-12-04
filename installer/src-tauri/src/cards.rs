@@ -98,7 +98,7 @@ pub static DEVICES: [Spec; 4] = [
     },
     // The R36S, on the Pixel 2's system and card layout with its own boot
     // partition (plastron's board/r36s). Its board's panel is picked on the
-    // page (r36s.rs)
+    // page (r36s.rs), and it runs ports as the Pixel 2 does
     Spec {
         id: "r36s",
         name: "R36S",
@@ -108,7 +108,7 @@ pub static DEVICES: [Spec; 4] = [
         image_var: "ZYPEROS_R36S_IMAGE",
         brick_system: false,
         boards: &crate::r36s::BOARDS,
-        ports: false,
+        ports: true,
     },
 ];
 
@@ -903,7 +903,7 @@ mod tests {
         read_contents(&mut c, &root, Some(dev("pixel2")));
         assert!(c.portmaster);
         read_contents(&mut c, &root, Some(dev("r36s")));
-        assert!(!c.portmaster, "the R36S runs no ports yet");
+        assert!(c.portmaster, "the R36S runs ports too");
         // A card with no ZyperOS isn't asked
         let mut other = card();
         read_contents(&mut other, &root, None);
