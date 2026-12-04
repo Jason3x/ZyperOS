@@ -691,7 +691,7 @@ bool core_offered_at(const system_cfg *s, int i, char *out, int cap)
 /* ---------- your PICO-8, from a zip copied by hand (src/pico8.h) ---------- */
 
 /* What the launcher says once the home is up about the zip it took, "" for
- * nothing (Tarik's pick, 2026-11-19: the zip as it comes, or its files) */
+ * nothing (my pick, 2026-11-19: the zip as it comes, or its files) */
 char g_p8_said[256];
 
 void p8_take_now(void)
@@ -758,7 +758,7 @@ void core_load(app *a)
 
 /* ---------- a game's own core (2026-11-27) -------------------------------
  *
- * Tarik's decision with the Link Cable: a game can run on a core of its own
+ * My decision with the Link Cable: a game can run on a core of its own
  * among its shelf's, over the shelf's Core row. Kept as core.<TAG>.<file>
  * (as a game's own buttons are map.<tag>.<file>); none, the shelf's choice.
  * The Link Cable's question on mGBA sets it to Gambatte for that game
@@ -1324,7 +1324,7 @@ void view_set(app *a, int sys, int k, bool keep)
 /* The home's layout turned, `dir` 1 or -1 round Spotlight, Gallery and Grid,
  * saved, the home on the same system: START on the home goes forward, as it
  * turns a shelf's View, and MENU's Home Screen row either way (2026-11-17:
- * "also implement start in the home menu with the systems") */
+ * START on the home with the systems too) */
 void home_turn(app *a, int dir)
 {
 	a->home_layout = (home_layout)(((int)a->home_layout + (dir < 0 ? HOME_LAYOUTS - 1 : 1)) % HOME_LAYOUTS);
@@ -1430,7 +1430,7 @@ void sort_shelf(app *a, int sys)
 	        ? sort_favorites_first(v->list.items + v->nfold, v->list.count - v->nfold,
 	                               a->sys.systems[sys].tag)
 	        : 0;
-	/* Splore first among the PICO-8 shelf's, whatever the order (Tarik's
+	/* Splore first among the PICO-8 shelf's, whatever the order (my
 	 * pick, 2026-11-19: the shelf's first entry), ahead of the favorites
 	 * too: it is no game to favorite */
 	if (!strcmp(a->sys.systems[sys].tag, P8_TAG)) {
@@ -2432,8 +2432,8 @@ static bool es_art_has(const char *dir, const char *file, const char *stem, es_k
 
 /* A PICO-8 cart is a cover too (src/cartlabel.h): the shelf draws its
  * label, so Box Art fetches nothing over it and MENU > Downloads does not
- * count it as missing (1.1.1-rc.1: "PICO-8 uses its own game carts for
- * boxart"). Cover and Video still fetches one for a game, which then comes
+ * count it as missing (1.1.1-rc.1: PICO-8 uses its own carts as box
+ * art). Cover and Video still fetches one for a game, which then comes
  * first, as for an ES cover. */
 bool es_art_cover(const char *dir, const char *file, const char *stem)
 {
@@ -8861,9 +8861,8 @@ int main(int argc, char *argv[])
 		 * game (DESIGN.md 11.67): held under it, paused at its second, with
 		 * no screen of its own - the game comes first - so that SELECT in
 		 * the menu the game comes back with is Now Playing on it, as it was
-		 * before the power-off. Mine, 1.1.0-rc.3: "when i clicked select in
-		 * the menu after powering on again it didnt show the video playing
-		 * that video paused". Before the launch, which only returns when
+		 * before the power-off. Mine, 1.1.0-rc.3: SELECT in the menu after
+		 * the power-on did not show that video, paused. Before the launch, which only returns when
 		 * the game ends. */
 		if (!shot_path && !hand_back) resume_start();
 		a.screen = SCREEN_GAMES;

@@ -436,8 +436,8 @@ static void show_screen(void)
 		 * screen held at alpha 0 - an RGB texture's pixels, which this SDL
 		 * writes so, the Shader list's picture and the paused game's - came
 		 * out black until the launcher started again (2026-11-19, on the
-		 * 1.1.0 test build: "Shaders preview box is not working. It's
-		 * rendering black", after MP4's videos) */
+		 * 1.1.0 test build: the Shader preview box drew black after MP4's
+		 * videos) */
 		SDL_SetTextureBlendMode(screen_tex, SDL_BLENDMODE_NONE);
 		under.on = false;
 	} else {

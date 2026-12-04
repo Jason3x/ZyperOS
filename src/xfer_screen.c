@@ -100,9 +100,9 @@ void hare_head(char *out, size_t n, bool cable, const char *name, const char *ad
 	else snprintf(out, n, "%s\nPIN %s", addr, pin);
 }
 
-/* THE WAY IN (DESIGN.md 11.35, 2026-11-12: "while nobody inputted the PIN
- * yet ... show the URL/IP/PIN full size in the popup; only after someone
- * connected we show the stats"). Until someone has signed in, the panel is
+/* THE WAY IN (DESIGN.md 11.35, 2026-11-12: until someone gives the PIN,
+ * the address and the PIN at full size in the panel; the stats only once
+ * someone has come in). Until someone has signed in, the panel is
  * the screen's name, the first thing to type as large as it fits whole, the
  * other way to reach it under that, and the PIN as four keys; under them the
  * step the link is on, the rule and the legend. The steps and their hint
@@ -216,8 +216,8 @@ void xs_way_draw(app *a, const menu_row *rows, int n)
 	g_menu_header_h = 0;
 }
 
-/* THE CABLE'S LOADING BAR (DESIGN.md 11.35, 2026-11-12: "usb file transfer
- * takes a while to start, we need a loading state"). Over the cable the
+/* THE CABLE'S LOADING BAR (DESIGN.md 11.35, 2026-11-12: USB File Transfer
+ * takes a while to start, so it shows that it is loading). Over the cable the
  * address and the PIN cannot work until the computer has taken the handheld,
  * opened its network on it and taken its address, a few seconds and more the
  * first time Windows sees it. Until then the way in's panel says so, in the
@@ -230,8 +230,8 @@ void xs_way_draw(app *a, const menu_row *rows, int n)
  * still takes the whole panel (xs_step_rows). g_load_k is what the header
  * draws.
  *
- * The hotspot's start has the same (2026-12-03: "make it the same as the
- * cable case"): "Starting the hotspot..." over the bar, a third for each of
+ * The hotspot's start has the same (2026-12-03: as the cable
+ * does): "Starting the hotspot..." over the bar, a third for each of
  * its steps (hotspot_step: the Wi-Fi going off, the radio coming on, hostapd
  * coming up), and "Network: Starting" under the rule. Up, the bar runs to
  * its end and the hotspot's screen takes its place, its code shown only
@@ -839,9 +839,8 @@ static void xfer_stop(bool cable)
 	if (cable) usblink_after_transfer(db_dev());
 }
 
-/* FILE TRANSFER'S TWO WAYS (DESIGN.md 11.35; 2026-11-13: "can't we use the
- * same upload/download popup design system in wifi file transfer as we do
- * for flash drive mode?"). Once someone came in, File Transfer's news is
+/* FILE TRANSFER'S TWO WAYS (DESIGN.md 11.35; 2026-11-13: the same upload
+ * and download news in Wi-Fi File Transfer as in Flash Drive). Once someone came in, File Transfer's news is
  * Flash Drive's page with its two tiles, drawn by ud_tile: Download, to the
  * card (a browser's upload), and Upload, from it (a browser's download),
  * each with its speed, once a second, and its total since the screen
@@ -1049,9 +1048,9 @@ static char *xfer_sgdb(int op, const char *body, size_t n, size_t *len,
 
 /* ---- File Transfer, open or behind the shelf ----------------------------
  *
- * 2026-11-06: "maybe instead of closing the channel it should
- * minimize? so transfer continues while we can operate the zyperOS? if gaming
- * affects it, prohibit gaming while transfering." So the server is a session
+ * 2026-11-06: File Transfer goes behind the shelf rather than closing, so
+ * files keep moving while ZyperOS is used, and no game runs while it would
+ * get in their way. So the server is a session
  * of its own and its screen is a view of it (DESIGN.md 11.14, my picks
  * in the lab, 2026-11-06): B closes it when nothing moves, and while files
  * move it asks - keep going behind the shelf, stop after the file on its way,
@@ -2041,8 +2040,8 @@ static int xs_stop_ask(app *a)
 	return xs_ask(a, T(S_XFER_STILL_MOVING), XS_STOP_L, XS_STOP_M, XS_STOP_W, 3, XS_STOP_LEGEND);
 }
 
-/* A game asked for while File Transfer is on (My note: "if gaming affects it,
- * prohibit gaming while transfering"; it does - the game takes the loop that
+/* A game asked for while File Transfer is on (My note: no game while it would get
+ * in the way of the files; it does - the game takes the loop that
  * moves the files, and a port restarts the launcher). With nothing moving,
  * it closes for the game and says so; with files on their way, the player
  * says: not now, after the file on its way, or cancel and play. True when

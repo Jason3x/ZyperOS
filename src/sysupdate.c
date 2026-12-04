@@ -347,8 +347,8 @@ void su_page_build(const su_view *v, su_page *p)
 	case SU_SPACE:
 		/* How much it needs and how much is free, and A to check again
 		 * once there is room: the update program measures again, and
-		 * downloads if it fits (2026-11-22: "should say how much needed
-		 * and check again option") */
+		 * downloads if it fits (2026-11-22: say how much it needs,
+		 * and offer Check Again) */
 		size_line(v, p->sub, sizeof p->sub);
 		if (v->st.need) {
 			char need[24], have[24];

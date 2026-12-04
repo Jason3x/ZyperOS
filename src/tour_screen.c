@@ -315,8 +315,8 @@ void tour_run(app *a, bool first)
 			const int c = tour_choice_of(t.step);
 
 			/* The menu music plays from the moment its step comes on, on
-			 * the On it starts on (My note: "have the menu music play the
-			 * music when it's on in onboarding") */
+			 * the On it starts on (My note: the menu music plays in that
+			 * step while it is on) */
 			if (t.step != was_step && t.step == TOUR_MUSIC) tour_apply(a, c, t.pick[c], false);
 			was_step = t.step;
 			if (c >= 0 && t.pick[c] != looked[c]) {
