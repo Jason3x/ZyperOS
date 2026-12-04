@@ -42,8 +42,8 @@ const THE = Object.fromEntries(DEVICES.map((d) => [d.id, d.the]));
 // copy to it). Every device stays in config/devices once it is there, so the
 // newest release carries them too: they are offered from the start, before
 // GitHub answers and when it can't be reached, and the release only adds to
-// them (a test kit's Smart Pro image)
-const CARRIED = /* carried-devices */["pixel2", "brick", "r36s"]/* /carried-devices */;
+// them (a test kit's image of a device no release carries yet)
+const CARRIED = /* carried-devices */["pixel2", "brick", "r36s", "smartpro"]/* /carried-devices */;
 // The boards' groups, in the page's order (r36s.rs's BOARDS)
 const BOARD_GROUPS = { common: "Most common", other: "Other boards", panel: "By panel" };
 // The card's own panel, when no board is picked (r36s.rs's DEFAULT_PANEL)
