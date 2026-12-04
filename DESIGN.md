@@ -9478,9 +9478,9 @@ Nothing kept, nothing given: the reader's own, as before. SDL scales an axis
 min..max as one line, so the input layer above the reader could not give two
 halves two scales.
 
-**The stick readers** (my rule for the Smart Pro, 2026-12-04: "as modular as
-our other devices modular features, so we can support multiple stick
-devices"). The calibration, its screen and the tutorial step name no
+**The stick readers.** The calibration is modular as every other device
+feature is, so each handheld with sticks of a new kind adds a file and
+nothing else. The calibration, its screen and the tutorial step name no
 handheld: they talk to one reader (`stickcal_gains`, `src/stickcal.h`: here,
 measure, read, write, own), which the handheld's own file gives
 (`plat_stick_gains`), `src/device/<name>_sticks.c`, named by its build
