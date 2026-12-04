@@ -7,7 +7,7 @@ the reasons behind them.
 
 **On this page**
 
-- [Installing](#installing), [the first start](#the-first-start), [the TrimUI Brick](#the-trimui-brick) and [the TrimUI Smart Pro](#the-trimui-smart-pro)
+- [Installing](#installing), [the first start](#the-first-start), [the TrimUI Brick](#the-trimui-brick), [the TrimUI Smart Pro](#the-trimui-smart-pro) and [the R36S](#the-r36s)
 - [Supported systems](#supported-systems), [BIOS files](#bios-files) and a note for [each system](#nintendo-ds)
 - [Controls and menus](#controls-and-menus), [Scraper](#where-covers-names-and-videos-come-from), [Achievements](#achievements), [Screensaver](#screensaver), [Date & Time](#date--time), [Shaders](#shaders) and [in a game](#in-a-game)
 - [Languages](#languages), [Light and dark](#light-and-dark), [Screen Colors and Night Mode](#screen-colors-and-night-mode), [Battery and power](#battery-and-power) and [Rumble](#rumble)
@@ -18,9 +18,9 @@ the reasons behind them.
 
 ## Installing
 
-ZyperOS 1.1.0 is out for the GKD Pixel 2 and the TrimUI Brick, released in November 2026. [The latest release](https://github.com/tarikbc/ZyperOS/releases/latest) on GitHub has the card images and [ZyperOS Installer](../installer/) for macOS, Windows and Linux. On the Brick, the installer also adds the closed files its graphics and Wi-Fi need, which ZyperOS does not pass on, so install the Brick with the installer, not an image writer.
+ZyperOS 1.1.1 is out for the GKD Pixel 2, the TrimUI Brick, the TrimUI Smart Pro and the R36S. [The latest release](https://github.com/tarikbc/ZyperOS/releases/latest) on GitHub has the card images and [ZyperOS Installer](../installer/) for macOS, Windows and Linux. On the Brick and the Smart Pro, the installer also adds the closed files their graphics and Wi-Fi need, which ZyperOS does not pass on, so install them with the installer, not an image writer. On the R36S, it asks which board you have, for its screen.
 
-1. **Write the card.** Download ZyperOS Installer for your computer from [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest): the `.zip` for macOS, the `.exe` for Windows, the `.deb` or `.rpm` for Linux. Put the microSD card in the computer. The installer asks one thing at a time: pick the GKD Pixel 2 or the TrimUI Brick, then the card, then **Erase and install**, which erases the card; keep the latest release, and check the card's name and size on the last step before you start. For the Pixel 2, you can also download the card image, `ZyperOS-v<version>-pixel2.img.xz`, and write it with any program that writes disk images, like Raspberry Pi Imager. The Brick needs the installer, which adds its closed files ([on the TrimUI Brick](#the-trimui-brick)).
+1. **Write the card.** Download ZyperOS Installer for your computer from [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest): the `.zip` for macOS, the `.exe` for Windows, the `.deb` or `.rpm` for Linux. Put the microSD card in the computer. The installer asks one thing at a time: pick the GKD Pixel 2, the TrimUI Brick, the TrimUI Smart Pro or the R36S (and, for the R36S, its board), then the card, then **Erase and install**, which erases the card; keep the latest release, and check the card's name and size on the last step before you start. For the Pixel 2, you can also download the card image, `ZyperOS-v<version>-pixel2.img.xz`, and write it with any program that writes disk images, like Raspberry Pi Imager. The Brick and the Smart Pro need the installer, which adds their closed files ([on the TrimUI Brick](#the-trimui-brick)), and the R36S takes its board's screen from it ([the R36S](#the-r36s)).
 2. **Put the card in the handheld and turn it on.** The first start sets the card up in about a minute, turning the rest of it into space for games, music and saves. Every boot after that comes straight up, and the first one ends with [the tutorial](#the-first-start). If it ever stops partway, the card's PX2BOOT drive has `zyperos-setup.txt`, a record of what it did: send it to me in [an issue](https://github.com/tarikbc/ZyperOS/issues).
 3. **The time zone sets itself.** **MENU > Date & Time** starts on **Auto**, which asks ipwho.is where you are each time the handheld gets internet ([how](#date--time)). To use your own zone, pick it there, which turns Auto off. Wi-Fi sets the time whenever it connects; without it, set the time there too, and it keeps it.
 4. **Add games** to the folders in `Roms/`. Put the card back in the computer, where it shows up as ZYPEROS, or send them over, with Wi-Fi or the USB cable: [a card with no games](#file-transfer) shows both ways. Windows may also ask to format two drives it can't read: those are ZyperOS's system, so choose **Cancel** ([the card in a computer](#the-card-in-a-computer)).
@@ -156,6 +156,7 @@ From 1.0.6, ZyperOS runs on a second handheld, the TrimUI Brick (TG3040), drawn 
 - **New in 1.1.1:** Wi-Fi File Transfer makes the Brick [its own network](#wi-fi-file-transfer-with-no-network) for a phone when there is no Wi-Fi around, [NES Player 2](#player-2) works over that network or the USB cable, and the [Link Cable](#link-cable) links a Game Boy game with another Brick or a Pixel 2 over Wi-Fi.
 - **Also new in 1.1.1:** PortMaster's ports, OpenBOR, your own PICO-8 and Splore, and a standalone Flycast you add, as on the Pixel 2. Over a port, the volume keys, F1 and F2 and POWER work, and **MENU** opens the [in-game menu over it](#portmaster), over your PICO-8 too. The volume bar, a screenshot and On-Screen Stats do not show over a port on the Brick yet. Ports that need Weston (PortMaster's Westonpack) may not start.
 - **Also new in 1.1.1:** rumble in games ([Rumble](#rumble)), the [Charge Limit](#battery-care) and the charging screen while the Brick is off, the battery and the [side lights](#controls-and-menus) on its LEDs, the boot screen in your [theme](#light-and-dark), **MENU + START** held to go home, and a **Last Restart** code with a crash report after a start that never finished ([a restart](#a-start-that-takes-too-long-or-a-restart)). A tester has used Bluetooth headphones with it.
+- **Not yet:** a phone's [USB tethering](#plugging-something-in), and the [Link Cable](#link-cable) over a USB cable. Both need the Brick's top USB-C port as a USB host, which ZyperOS does not make it yet, so the Link Cable is over Wi-Fi.
 - **The Brick Hammer** runs the same card, but nobody has tried one yet. The Brick Pro isn't supported yet.
 
 I don't have a Brick myself: players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it for me. If you have one, your logs help a lot (**Download logs** on File Transfer's page, or the card's `.userdata/brick/logs`).
@@ -178,6 +179,27 @@ From 1.1.1, ZyperOS runs on the TrimUI Smart Pro (TG5040), TrimUI's wide handhel
 - **The rest is the Brick's,** with three differences: its folder on the card is `.userdata/smartpro` (`.userdata/brick` on the Brick), brightness is **MENU+VOL** (it has no F1 and F2), and it has no mute switch. USB File Transfer is at `10.55.0.2`, as on the Brick.
 
 I don't have a Smart Pro myself: players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it for me. If you have one, your logs help a lot (**Download logs** on File Transfer's page, or the card's `.userdata/smartpro/logs`).
+
+## The R36S
+
+<p align="center">
+  <img src="../res/readme/r36s/systems.png" width="512" alt="The ZyperOS home on the R36S: the PS1 with ZyperOS's own system art, and FN, the R36S's key, for Settings">
+  <img src="../res/readme/r36s/controls-tab.png" width="512" alt="The in-game Controls tab on the R36S, beside a drawing of the R36S that lights the keys you set">
+</p>
+
+From 1.1.1, ZyperOS runs on the R36S, the cheap vertical handheld with two sticks and the Pixel 2's chip, the RK3326. It has no storage of its own: it starts from the card in its slot, so the card it came with stays as it is, and putting that card back brings its own system back.
+
+- **Install it with ZyperOS Installer.** Pick **R36S**, then, on the **Board** step, the name printed on its board under the back cover (R36S-V12, V21, V22, V30 and their kin), or **Not sure**. Boards differ, and with them the screen: the board sets it. It needs no closed files. Put the card in the slot marked **TF1-OS** and leave **TF2-GAME** empty. Clone boards sold as the R36S are not supported, nor the R36S Plus. The [R36S post](https://zyperos.com/blog/install-custom-firmware-r36s/) has the steps.
+- **Its keys and sticks.** FN is ZyperOS's **MENU**, and FN with VOL+ or VOL- sets the brightness. Both sticks reach your games, with L3 and R3, and the left one moves through the menus. [Sticks](#controls-and-menus) measures each stick so a full push reaches the end both ways, and Left Stick as D-pad is on, as on the Smart Pro.
+- **Sound and charging.** Headphones play, but the R36S cannot tell when they are in, so no headphone mark shows. The speaker's volume stops before it distorts, with a boost above the top. It charges from its DC port, not its OTG port: the top bar shows it, and POWER or Auto Off with a charger in shows the charging screen.
+- **Wi-Fi from an adapter.** It has no Wi-Fi of its own: a USB Wi-Fi adapter in its OTG port, on a USB-C to USB-A adapter, gives it [Wi-Fi File Transfer](#file-transfer), box art, achievements and System Update, and [its own network](#wi-fi-file-transfer-with-no-network) for a phone when there is none around, if the adapter can make one.
+- **As on the Pixel 2:** [PortMaster's ports](#portmaster), OpenBOR, your own [PICO-8](#pico-8) and Splore, with **MENU** (FN) over them; the old-screen [shaders](#shaders); [NES Player 2](#player-2) on a friend's phone, over the adapter's network; and the [Link Cable](#link-cable) with a Pixel 2 over one USB-C cable, where the R36S gives the power and joins.
+- **Its light.** One light, red or green, in **MENU > Side Lights**: Charging Bar, Low Battery, Files and Covers and Achievements. One light cannot show the battery's level or the volume's steps.
+- **Not yet:** File Transfer, Player 2 and Developer Mode's SSH over the USB cable to a computer. Its port cannot tell a computer is there ([why](devices/r36s.md#what-the-port-can-tell)), and the cable's link does not reach a computer on an R36S yet. Until it does, move files with Wi-Fi File Transfer or with the card in a computer, and update with System Update over Wi-Fi or the installer's **Update**. No Flash Drive yet either.
+- **There, but not tried on an R36S yet:** a phone's [USB tethering](#plugging-something-in): the R36S powers the phone without asking, and asks **Use the Phone's Internet** when its tethering comes on.
+- **What it does not have:** Bluetooth, a rumble motor, Wi-Fi of its own, and a Charge Limit, since its DC port charges through a charger of its own that ZyperOS cannot stop. A charger going in while it is off does not turn it on.
+
+I test it on my own R36S-V21, and players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it on theirs. If you have one, your logs help a lot (**Download logs** on Wi-Fi File Transfer's page, or the card's `.userdata/r36s/logs`). [Its page for developers](devices/r36s.md) has what is known about its hardware.
 
 ## Supported systems
 
@@ -607,12 +629,12 @@ than any one console:
 | **Audio Channels** | `Auto`, `Stereo`, `Mono`, `Mono left` or `Mono right` - see **Audio** below. `Auto` on a new device and after an upgrade |
 | **Equalizer** | the preset of the output in use, `Off` on a new card; **A** opens its page: the speaker's or the headphones' preset and five bands - see [Equalizer](#equalizer) |
 | **Rumble** | `Off`, `Low`, `Medium` or `Full` for every game, each step felt as you choose it - see [Rumble](#rumble). `Full` on a new card |
-| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or always at `10.55.0.2` on the Brick and `10.42.0.1` on the Pixel 2 |
+| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or always at `10.55.0.2` on the Brick and the Smart Pro and `10.42.0.1` on the Pixel 2; not on the R36S yet ([the R36S](#the-r36s)) |
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
 | **Auto Off** | how long without a button before the device powers itself down. It waits while a long job runs (a scraper run, a System Update download, PortMaster's install, Storage measuring the card, files moving over File Transfer) and counts again from the start when the job ends. On the charger it does not power down; on the shelf the screen goes off instead, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
 | **Screensaver** | `Off`, `30s`, `1m`, `2m`, `5m` or `10m` with nothing pressed on the shelf before the video snaps of random games play over the whole screen, each with its game's name and system. START boots the game on screen; any other button goes back. `1m` on a new device. It never starts in a game, a menu, MP4 or File Transfer, while music plays or a long job runs, or under 20% on battery; on battery it ends by itself after 10 minutes, and Auto Off still powers the device off at its own time. With no video snaps on the card it shows covers instead, and with neither, nothing - see **Screensaver** below |
-| **Side Lights** | the Pixel 2, the Brick and the Smart Pro: a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
+| **Side Lights** | the Pixel 2, the Brick and the Smart Pro (the R36S's one light has Charging Bar, Low Battery, Files and Covers and Achievements, [the R36S](#the-r36s)): a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
 | **System Order** | the home's systems `A to Z` by name, on a new device and after an upgrade, or by `Release Date`. Favorites stays first, then Recents, and Ports and MP4 stay last |
 | **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Screenshots (once you have one) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on. On a card it erases, ZyperOS Installer's **Systems** step sets which systems are on before the card's first start |
 | **Game Names** | `Short`, as it ships, or `File Name`: how every game is named, on the shelves in every view, Favorites, Recents, Collections, Screenshots, Search, Play Time, a game's details and the in-game menu - see [the shelf](#the-shelf) |
@@ -1451,7 +1473,8 @@ cable, with no adapter: answer **Phone** when the handheld asks what you
 plugged in, and turn on the phone's **USB tethering**. The R36S powers the
 phone without asking, so turn the tethering on, and it asks **Use the
 Phone's Internet**: **Go Online** (Cancel leaves the phone charging, and
-asks again the next time its tethering comes on). The phone shares its
+asks again the next time its tethering comes on). Nobody has tried it on an
+R36S yet. The phone shares its
 network over the cable and gives the handheld an address there, and the
 handheld is online through the phone: two links of a chain show in the top
 corner, by the battery. File Transfer does not open by itself, as most
@@ -1652,10 +1675,10 @@ charging only.
 **The R36S asks nothing.** Its OTG port powers whatever is plugged into it
 from the start (it charges from its other port), and its hardware cannot
 tell a computer on it then ([its page](devices/r36s.md#what-the-port-can-tell)
-says why). So open **USB File Transfer** first, with nothing in the port, and
-then plug the computer in with a USB-A to USB-C cable (a USB-C to USB-C one
-leaves the computer waiting for power); leaving the screen gives the port
-back. It has no Flash Drive yet.
+says why). **USB File Transfer** holds the port for a computer while it is
+open, with nothing in the port first, but the cable's link does not reach a
+computer on an R36S yet: use Wi-Fi File Transfer with a USB Wi-Fi adapter,
+or the card in a computer. It has no Flash Drive yet.
 
 ### Plugging something in
 
@@ -1814,7 +1837,7 @@ opens its page over the paused game:
 | | |
 |---|---|
 | **With Wi-Fi** (an adapter in, on the Pixel 2 and the R36S; always, on the Brick and the Smart Pro) | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
-| **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (`10.42.0.1/play` on the Pixel 2 and the R36S and `10.55.0.2/play` on the Brick work too). Windows 10 has no driver for the link, as for USB File Transfer. The R36S's port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer: A holds the port, then plug the computer in |
+| **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (`10.42.0.1/play` on the Pixel 2 and `10.55.0.2/play` on the Brick and the Smart Pro work too). Windows 10 has no driver for the link, as for USB File Transfer. Not on the R36S yet: its port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer, but the cable's link does not reach a computer on an R36S yet, as USB File Transfer does not ([the R36S](#the-r36s)) |
 | **With neither** (a Pixel 2 with no adapter in, or an R36S with an accessory in its port that is no Wi-Fi adapter) | the page says to plug in a Wi-Fi adapter or a computer, and A does nothing until you do. The page sees one plugged in while it is open |
 
 Under that, a line for player 2: `Off`, `Waiting` or `Connected`. **B**
@@ -1912,8 +1935,8 @@ of the handheld's (Developer Mode's SSH over Wi-Fi among it) answers on its
 network.
 
 **With a USB-C cable instead** (two Pixel 2s, or a Pixel 2 and an R36S: ZyperOS
-does not make the Brick's port a USB host yet, so a Brick cannot power
-another handheld): take the Wi-Fi adapters out and
+does not make the Brick's or the Smart Pro's port a USB host yet, so neither
+can power another handheld): take the Wi-Fi adapters out and
 join the two with one USB-C to USB-C cable. The cable itself picks which one
 gives the power, each time it goes in, and that one joins first. An R36S
 always gives the power, from the moment the cable goes in, so it always joins
