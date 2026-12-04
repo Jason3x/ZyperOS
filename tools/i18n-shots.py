@@ -1019,10 +1019,11 @@ EXTRA.setdefault("menu-system-sticks", ("demo", "PS1", ["--menu-tab", "4", "--me
 for _i, _name in enumerate(("rest", "left", "left-hold", "right", "right-hold", "try", "try-before", "reset")):
     EXTRA.setdefault("stickcal-" + _name, ("demo", "PS1", ["--stickcal", str(_i), "--sticks-kept", "1"]))
 # Try It's other pushes, so each of its words is drawn: both sticks let go
-# (Still), the right stick fully right (R3, Right, Run), the left 60% up and
-# the right 50% down (Walk, Zyper's head up and down); and the left fully up
-# (his jump, at its top) and fully down (lying)
-for _name, _push in (("still", ["0", "0", "0"]), ("right", ["1", "100", "0"]),
+# (Still), the right stick fully right (R3, Right, Run), the left half left
+# (Walk), the left 60% up and the right 50% down (Look Up, Look Down, Zyper's
+# head that way); and the left fully up (Jump, at its top) and fully down
+# (Lie Down)
+for _name, _push in (("still", ["0", "0", "0"]), ("right", ["1", "100", "0"]), ("walk", ["0", "-50", "0"]),
                      ("up", ["0", "0", "-60"]), ("down", ["1", "0", "50"]),
                      ("jump", ["0", "0", "-100"]), ("lie", ["0", "0", "100"])):
     EXTRA.setdefault("stickcal-try-" + _name, ("demo", "PS1", ["--stickcal", "5", "--sticks-kept", "1",

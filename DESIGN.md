@@ -9495,7 +9495,12 @@ full push between two ways lights neither). The fourth has him glad, once a
 stick and a set of gains: the hop of 8.3, a pant (**zyper-pant**) and
 **reward**. A jump has no sound. Beside the circle: "Calibrated: run past 90%.", the
 stick's click glyph (L3 or R3) and the push in the **title** size ("Left
-100%"), and the gait (Still, Walk, Run, Run in **accent-ink**). The stick
+100%"), and what Zyper does at that push, one word for each thing: Still,
+Walk and Run for a push left or right, Look Up and Look Down for one up or
+down under 90%, Jump and Lie Down past it (Run, Jump and Lie Down, the ones
+past the line, in **accent-ink**). A jump or lying down is said before his
+gait, his gait before his head; the word is the hero's own
+(`sh_hero.doing`), so it cannot say another thing than he does. The stick
 pushed further is the one shown. Y puts the gains of before on the driver
 (**Before**, "Before: run past 90%.") and Y again the calibration's, and the
 ways are counted again each time, so a short side stays unlit on the gains
@@ -9517,8 +9522,9 @@ its inverts from a stand-in folder, the measure's rules from scripted spins),
 head by a push under the line and no leg for it, a whole jump past it up in
 **zyper-hop** and **quick** before the next, lying past it down, his walk
 and run, each way counted once by its own share, glad once a stick and again
-after the other gains, and his drawing whole on its grid in every pose; the
+after the other gains, his word and what he does the same at every push of
+a grid of them, and his drawing whole on its grid in every pose; the
 rules before run beside these and are caught), `check-tour` (the step only
 where the sticks can be calibrated), and the i18n shots: the row in both
-places, each stage of the measure, Try It in every push word and at a jump's
-top and lying, Reset's question, and the tutorial step.
+places, each stage of the measure, Try It in every push word and each of
+Zyper's seven, Reset's question, and the tutorial step.

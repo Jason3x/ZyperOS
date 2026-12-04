@@ -58,6 +58,10 @@ static inline float sh_hill_x(float off, int i, bool *swapped)
 
 enum { SH_UP, SH_DOWN, SH_LEFT, SH_RIGHT, SH_WAYS };
 enum { SH_STAND, SH_WALK, SH_RUNS };
+/* What he does at a push, one word each (Try It says it beside the circle):
+ * a jump or lying down, past the line, before his gait, his gait before
+ * his head */
+typedef enum { SH_DO_STILL, SH_DO_WALK, SH_DO_RUN, SH_DO_LOOK_UP, SH_DO_LOOK_DOWN, SH_DO_JUMP, SH_DO_LIE, SH_DOS } sh_do;
 /* What a step answers, any of these together */
 #define SH_EV_WAY  1u   /* a way counted for the first time */
 #define SH_EV_GLAD 2u   /* the fourth of a stick's ways: he is glad */
@@ -66,6 +70,7 @@ typedef struct {
 	float    off, phase;      /* along the ground, units; his legs' beat */
 	int      face;            /* 1 right, -1 left */
 	int      gait;            /* SH_STAND, SH_WALK, SH_RUNS: his legs' */
+	sh_do    doing;           /* the last push's word */
 	bool     air;             /* in a jump or a hop */
 	float    jy;              /* ...this many units up */
 	float    jump_h;          /* its height, and how far through it he is */

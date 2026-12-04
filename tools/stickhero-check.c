@@ -18,6 +18,11 @@
  *     passes the line (a full push between two counts neither); the fourth
  *     makes him glad, once a stick, with a hop and a pant that end; the
  *     other stick has its own count, and the other gains start it again.
+ *   - his word: at every push on a grid of them, the word for what he
+ *     does and what he does agree (Jump: he left the ground; Lie Down: he
+ *     lies; Walk and Run: his legs at that gait, on the ground, standing
+ *     up; Look Up and Look Down: his head that way and no leg; Still:
+ *     nothing), and nothing he does goes by another word.
  *   - his drawing: he stands on the ground row whole, within the grid, in
  *     his six colors; a jump lifts all of him clear and still within it;
  *     lying he is low and long; his tongue shows only as he pants.
@@ -279,6 +284,53 @@ static void ways(void)
 	CHECK(r.ways == 1 && r.glads == 1 && r.airs == 1 && h.jump_h == SH_JUMP, "glad on a jump: %u ways %u glad %u jumps", r.ways, r.glads, r.airs);
 }
 
+/* ---- his word ------------------------------------------------------------ */
+
+static void word(void)
+{
+	static const char *const NAME[SH_DOS] = { "Still", "Walk", "Run", "Look Up", "Look Down", "Jump", "Lie Down" };
+	int seen[SH_DOS] = { 0 }, ix, iy, d;
+
+	for (ix = -10; ix <= 10; ix++)
+		for (iy = -10; iy <= 10; iy++) {
+			const float x = (float)ix / 10.0f, y = (float)iy / 10.0f;
+			sh_hero h;
+			held r;
+			bool jumps, lies, up, down;
+
+			sh_begin(&h);
+			r = hold(&h, 0, x, y, 600);
+			jumps = r.airs > 0;
+			lies = h.duck > 0.5f;
+			up = h.pitch > 0.05f;
+			down = h.pitch < -0.05f;
+			CHECK(h.doing < SH_DOS, "no word at %.1f, %.1f", x, y);
+			if (h.doing >= SH_DOS) continue;
+			seen[h.doing]++;
+#define SAYS(w, c, what) CHECK((h.doing == (w)) == (c), "at %.1f, %.1f the word is %s and he %s " what, x, y, \
+			               NAME[h.doing], (c) ? "does" : "does not")
+			SAYS(SH_DO_JUMP, jumps, "jump");
+			SAYS(SH_DO_LIE, lies, "lie down");
+			SAYS(SH_DO_RUN, h.gait == SH_RUNS && !jumps && !lies, "only run");
+			SAYS(SH_DO_WALK, h.gait == SH_WALK && !jumps && !lies, "only walk");
+			SAYS(SH_DO_LOOK_UP, up && h.gait == SH_STAND && !jumps, "only look up");
+			SAYS(SH_DO_LOOK_DOWN, down && h.gait == SH_STAND && !lies, "only look down");
+			SAYS(SH_DO_STILL, !up && !down && h.gait == SH_STAND && !jumps && !lies, "nothing");
+#undef SAYS
+			if (h.doing == SH_DO_LOOK_UP || h.doing == SH_DO_LOOK_DOWN || h.doing == SH_DO_STILL)
+				CHECK(h.phase == 0.0f, "at %.1f, %.1f the word is %s and his legs go", x, y, NAME[h.doing]);
+		}
+	for (d = 0; d < SH_DOS; d++) CHECK(seen[d] > 0, "no push has him %s", NAME[d]);
+	/* the rule before: a word from the push's length alone, "Run" for a jump */
+	{
+		sh_hero h;
+
+		sh_begin(&h);
+		hold(&h, 0, 0.0f, -1.0f, 100);
+		CHECK(h.doing != SH_DO_RUN && h.gait != SH_RUNS, "a full push up is still a run");
+	}
+}
+
 /* ---- his drawing --------------------------------------------------------- */
 
 typedef struct { int top, bottom, left, right, n[SH_COLORS]; } box;
@@ -372,11 +424,12 @@ int main(void)
 	up_and_down();
 	along();
 	ways();
+	word();
 	drawing();
 	if (fails) {
 		fprintf(stderr, "check-stickhero: %d failed\n", fails);
 		return 1;
 	}
-	printf("check-stickhero: Try It's hills keep their greens; Zyper looks, jumps, lies down, counts a stick's four ways and is glad once\n");
+	printf("check-stickhero: Try It's hills keep their greens; Zyper looks, jumps, lies down, his word says so, he counts a stick's four ways and is glad once\n");
 	return 0;
 }

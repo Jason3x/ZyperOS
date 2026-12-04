@@ -320,8 +320,8 @@ static int try_stick(void)
 	return g_sc.try_stick;
 }
 
-/* The push's words: its way and share ("Left 100%"), and its gait */
-static void readout(float x, float y, char *pct, size_t n, str_id *gait, float *m)
+/* The push's words: its way and share ("Left 100%") */
+static void readout(float x, float y, char *pct, size_t n, float *m)
 {
 	const float ax = fabsf(x), ay = fabsf(y);
 	const int share = (int)lroundf((ax > ay ? ax : ay) * 100.0f);
@@ -329,7 +329,6 @@ static void readout(float x, float y, char *pct, size_t n, str_id *gait, float *
 
 	*m = sqrtf(x * x + y * y);
 	if (*m > 1.0f) *m = 1.0f;
-	*gait = *m < SC_STILL ? S_STICKS_STILL : *m < SC_RUN ? S_STICKS_WALK : S_STICKS_RUN;
 	if (*m < SC_STILL) {
 		snprintf(pct, n, "%d%%", share);
 		return;
@@ -367,7 +366,13 @@ static void try_header(app *a, const SDL_Rect *r)
 	/* the gauge's ways go round from the right; the hero's are his own */
 	const bool *got = g_sc.hero.got[stick];
 	const bool ways[8] = { got[SH_RIGHT], false, got[SH_DOWN], false, got[SH_LEFT], false, got[SH_UP], false };
-	str_id gait;
+	/* what Zyper does at this push, in a word; past the run line in accent-ink */
+	static const str_id WORD[SH_DOS] = {
+		[SH_DO_STILL] = S_STICKS_STILL, [SH_DO_WALK] = S_STICKS_WALK, [SH_DO_RUN] = S_STICKS_RUN,
+		[SH_DO_LOOK_UP] = S_STICKS_LOOK_UP, [SH_DO_LOOK_DOWN] = S_STICKS_LOOK_DOWN,
+		[SH_DO_JUMP] = S_STICKS_JUMP, [SH_DO_LIE] = S_STICKS_LIE_DOWN,
+	};
+	const sh_do doing = g_sc.hero.doing;
 	ds_gauge g;
 	int gx;
 
@@ -385,7 +390,7 @@ static void try_header(app *a, const SDL_Rect *r)
 	g.dot = true;
 	g.op = 1.0f;
 	ds_gauge_draw(a->r, &g);
-	readout(x, y, pct, sizeof pct, &gait, &m);
+	readout(x, y, pct, sizeof pct, &m);
 	snprintf(cap, sizeof cap, T(g_sc.before ? S_STICKS_TRY_BEFORE : S_STICKS_TRY_CALIBRATED),
 	         (int)lroundf(SC_RUN * 100.0f));
 	ui_text(a->r, meta, cap, tx, ui_line_y(UI_F_META, top), -1, UI_TEXT_SOFT);
@@ -401,8 +406,8 @@ static void try_header(app *a, const SDL_Rect *r)
 	}
 	ui_text_tabular(a->r, big, pct, gx, ui_line_y(UI_F_TITLE, top + l1), -1, UI_TEXT);
 	ui_fit_drawn(pct);   /* drawn in runs, its digits in cells, so said whole to the host's check */
-	ui_text(a->r, word, T(gait), tx, ui_line_y(UI_F_MENU, top + l1 + l2), -1,
-	        gait == S_STICKS_RUN ? ui_col(theme()->accent_ink, 255) : UI_TEXT_SOFT);
+	ui_text(a->r, word, T(WORD[doing]), tx, ui_line_y(UI_F_MENU, top + l1 + l2), -1,
+	        doing == SH_DO_RUN || doing == SH_DO_JUMP || doing == SH_DO_LIE ? ui_col(theme()->accent_ink, 255) : UI_TEXT_SOFT);
 }
 
 /* ---- the panel ------------------------------------------------------------------ */

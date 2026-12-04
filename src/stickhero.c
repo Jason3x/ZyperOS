@@ -57,6 +57,9 @@ unsigned sh_step(sh_hero *h, int stick, float x, float y, unsigned dt, uint32_t 
 	else if (x > SH_STILL) h->face = 1;
 
 	/* Up and down: past the line a jump or lying down, under it his head */
+	h->doing = up >= SH_RUN ? SH_DO_JUMP : up <= -SH_RUN ? SH_DO_LIE
+	           : h->gait == SH_RUNS ? SH_DO_RUN : h->gait == SH_WALK ? SH_DO_WALK
+	           : up > 0.0f ? SH_DO_LOOK_UP : up < 0.0f ? SH_DO_LOOK_DOWN : SH_DO_STILL;
 	if (up >= SH_RUN && !h->air && (!h->landed || now - h->land_at >= DS_MS_QUICK)) jump(h, SH_JUMP);
 	else if (up <= -SH_RUN) lie = 1.0f;
 	if (h->air) {
