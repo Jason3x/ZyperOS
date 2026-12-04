@@ -9303,9 +9303,13 @@ for 6 s is the link lost: the core's link turned off at once, one notice,
 game ended) says "Pixel 2 0C11 left the link". A third handheld's hello is
 told busy. Every end of the game says bye and takes the network down.
 A lost link (no beat, a bye) also cuts the game's own connection in the
-kernel at once (`linknet_cut`: SOCK_DESTROY over NETLINK_SOCK_DIAG, which
-each handheld's kernel has with `CONFIG_INET_DIAG_DESTROY`, the Pixel 2's
-and R36S's 7.1 and the Brick's and Smart Pro's 4.9 alike), so a core waiting
+kernel at once, that one alone: the game's port at the core's end on the
+host, at the other's on the joiner, and the other handheld's address at the
+other end, as the port is inside Linux's ephemeral range and another
+connection can have it too (`linknet_cut`: SOCK_DESTROY over
+NETLINK_SOCK_DIAG, which each handheld's kernel has with
+`CONFIG_INET_DIAG_DESTROY`, the Pixel 2's and R36S's 7.1 and the Brick's
+and Smart Pro's 4.9 alike), so a core waiting
 in its read for the other's answer returns at once, the game reads a cable
 pulled, and the next frame comes. On the cable, the cable out is the link
 lost at once, not 6 s later: the host's port has no power (VBUS), or the

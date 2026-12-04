@@ -164,7 +164,8 @@ static void f_notice(link_news what, const char *peer)
 	say("notice %s %s", what == LINK_NEWS_LINKED ? "linked" : what == LINK_NEWS_LOST ? "lost" : "left", peer);
 }
 /* The cable out (what cable_out says), and which end asked; the game's
- * link cut, its count (-1: the kernel would not) */
+ * link cut, which end of it and with whom, its count (-1: the kernel would
+ * not) */
 static bool g_cable_gone;
 static int  g_cut_result = 1;
 static bool f_cable_out(bool host)
@@ -172,7 +173,11 @@ static bool f_cable_out(bool host)
 	if (g_cable_gone) say("cable out %s", host ? "host" : "joiner");
 	return g_cable_gone;
 }
-static int  f_cut(void) { say("cut"); return g_cut_result; }
+static int  f_cut(bool server, const char *peer)
+{
+	say("cut %s %s", server ? "server" : "client", peer ? peer : "(none)");
+	return g_cut_result;
+}
 
 static const link_ops FAKE = {
 	f_resident, f_code, f_hs_start, f_hs_poll, f_hs_stop,
@@ -497,7 +502,7 @@ static void host_side(void)
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") >= 0);
 	CHECK(logged("notice lost Pixel 2 0C11") == 1);
 	CHECK(logged("cut") == 1 &&
-	      at("cut") > at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected"));
+	      at("cut server 10.42.1.23") > at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected"));
 	CHECK(!link_pauses_both());
 	run(3000);
 	CHECK(logged("notice") == 1 && logged("cut") == 1);
@@ -653,7 +658,7 @@ static void join_side(void)
 	CHECK(link_state_now() == LINK_LOST);
 	CHECK(logged("notice left Pixel 2 0C11") == 1);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") >= 0);
-	CHECK(logged("cut") == 1);
+	CHECK(logged("cut") == 1 && at("cut client 10.42.1.1") >= 0);
 	reset_log();
 	link_stop();
 	CHECK(at("join end") >= 0 && logged("hotspot") == 0);
@@ -877,7 +882,7 @@ static void cable(void)
 	CHECK(link_state_now() == LINK_LOST);
 	CHECK(at("cable out host") == 0);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") > 0);
-	CHECK(at("cut") > at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected"));
+	CHECK(at("cut server 10.42.0.2") > at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected"));
 	CHECK(logged("notice lost Pixel 2 0C11") == 1);
 	run(1000);
 	CHECK(logged("notice") == 1 && logged("cut") == 1);
@@ -966,7 +971,8 @@ static void cable(void)
 	reset_log();
 	g_cable_gone = true;
 	run(100);
-	CHECK(link_state_now() == LINK_LOST && at("cable out joiner") == 0 && logged("cut") == 1);
+	CHECK(link_state_now() == LINK_LOST && at("cable out joiner") == 0 && logged("cut") == 1 &&
+	      at("cut client 10.42.0.1") >= 0);
 	CHECK(logged("notice lost Pixel 2 0C11") == 1);
 	g_cable_gone = false;
 	reset_log();

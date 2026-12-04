@@ -1024,18 +1024,20 @@ static bool lop_cable_out(bool host)
 	return was;
 }
 
-/* The game's own link socket cut (link_ops's cut): Gambatte's port, or
- * desk mode's stand-in's */
-static int lop_cut(void)
+/* The game's own link socket cut (link_ops's cut): on Gambatte's port, or
+ * desk mode's stand-in's, with the other handheld */
+static int lop_cut(bool server, const char *peer)
 {
 #ifdef ZYPEROS_DESK
 	int port = desk_port("ZYPEROS_DESK_LINK_GAME_PORT", atoi(LINK_GAME_PORT));
 #else
 	int port = atoi(LINK_GAME_PORT);
 #endif
-	int n = linknet_cut(port);
+	int n = linknet_cut(port, server, peer);
 
-	if (n < 0) fprintf(stderr, "link: the game's link on port %d could not be cut: %s\n", port, strerror(errno));
+	if (n < 0)
+		fprintf(stderr, "link: the game's link on port %d with %s could not be cut: %s\n", port,
+		        peer ? peer : "?", strerror(errno));
 	return n;
 }
 

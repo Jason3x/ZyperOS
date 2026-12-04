@@ -430,7 +430,7 @@ static void lost(link_news why)
 
 		core_link(LINK_ROLE_OFF);
 		g.opts = false;
-		cut = g_ops->cut ? g_ops->cut() : -1;
+		cut = g_ops->cut ? g_ops->cut(g.role == LINK_ROLE_SERVER, g.peer_addr) : -1;
 		if (cut >= 0) fprintf(stderr, "link: the game's link cut (%d connection%s)\n", cut, cut == 1 ? "" : "s");
 	}
 	if (g.sock >= 0) {

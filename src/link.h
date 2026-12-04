@@ -323,8 +323,10 @@ typedef struct {
 	bool (*cable_out)(bool host);
 	/* The game's own link socket cut in the kernel (src/linknet.h's
 	 * linknet_cut on Gambatte's port), so a core waiting in its read on the
-	 * other one is let go at once: how many, or -1 when it could not */
-	int  (*cut)(void);
+	 * other one is let go at once: that connection alone, the core the
+	 * server (`server`, else the client) and `peer` the other handheld's
+	 * address. How many, or -1 when it could not */
+	int  (*cut)(bool server, const char *peer);
 } link_ops;
 
 /* The ops (NULL keeps the ones in use), and this handheld's adapter address

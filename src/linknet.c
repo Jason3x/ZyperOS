@@ -106,18 +106,40 @@ bool linknet_code(char *out, unsigned n)
 }
 
 #ifdef __linux__
-/* Every TCP state but LISTEN (10, the kernel's TCP_LISTEN; the states are
- * 1 to 12, a bit each): the server's listening socket stays for the core's
- * own stop (the link's option off), and only a connection has a read to
- * let go */
-#define CUT_STATES (0x1FFEu & ~(1u << 10))
+/* The states of a whole connection, a bit each (the kernel's TCP_*, 1 to
+ * 12): ESTABLISHED, SYN_SENT, FIN_WAIT1 and 2, CLOSE, CLOSE_WAIT, LAST_ACK
+ * and CLOSING. Only one of these has a read or a connect to let go. Not
+ * LISTEN (10): the server's listening socket stays for the core's own stop
+ * (the link's option off). Not TIME_WAIT (6) nor a request (SYN_RECV 3,
+ * NEW_SYN_RECV 12), which have no reader: the Brick's and the Smart Pro's
+ * 4.9 answer a TIME_WAIT's destroy with EOPNOTSUPP (tcp_abort takes only
+ * whole sockets and requests there; 7.1 takes it too), and that would stop
+ * the cut before the live connection whenever the last link's connection,
+ * closed, still waits out its TIME_WAIT with the same two ends */
+#define CUT_STATES ((1u << 1) | (1u << 2) | (1u << 4) | (1u << 5) | (1u << 7) | \
+                    (1u << 8) | (1u << 9) | (1u << 11))
 #define CUT_MAX    8
 
+/* The link's connection: on the server's core, the game's port at this end
+ * and the other handheld at the other; on the client's, both at the other
+ * end. In network order, as the kernel says them. */
+typedef struct {
+	unsigned short port;
+	bool           server;
+	uint32_t       peer;
+} cut_want;
+
+static bool is_link(const struct inet_diag_sockid *id, const cut_want *w)
+{
+	if (id->idiag_dst[0] != w->peer) return false;
+	return w->server ? id->idiag_sport == w->port : id->idiag_dport == w->port;
+}
+
 /* One request to the kernel's socket monitor, and every answer to it read:
- * the dump's sockets on `port` into `ids` (`*nids`, CUT_MAX at most), or
- * the destroy's acknowledgement (0, or the error it carries) */
+ * the dump's link connections (`want`) into `ids` (`*nids`, CUT_MAX at
+ * most), or the destroy's acknowledgement (0, or the error it carries) */
 static int diag_ask(int nl, int type, int flags, const struct inet_diag_sockid *id,
-                    int port, struct inet_diag_sockid *ids, int *nids)
+                    const cut_want *want, struct inet_diag_sockid *ids, int *nids)
 {
 	struct {
 		struct nlmsghdr h;
@@ -125,7 +147,6 @@ static int diag_ask(int nl, int type, int flags, const struct inet_diag_sockid *
 	} req;
 	struct sockaddr_nl to;
 	unsigned char buf[8192];
-	unsigned short be = htons((unsigned short)port);
 	unsigned seq = (unsigned)type;
 	int err = 0;
 	bool done = false;
@@ -169,7 +190,7 @@ static int diag_ask(int nl, int type, int flags, const struct inet_diag_sockid *
 			if (ids && h->nlmsg_type == SOCK_DIAG_BY_FAMILY) {
 				const struct inet_diag_msg *m = NLMSG_DATA(h);
 
-				if ((m->id.idiag_sport == be || m->id.idiag_dport == be) && *nids < CUT_MAX)
+				if (is_link(&m->id, want) && *nids < CUT_MAX)
 					ids[(*nids)++] = m->id;
 			}
 		}
@@ -177,22 +198,27 @@ static int diag_ask(int nl, int type, int flags, const struct inet_diag_sockid *
 	return err;
 }
 
-int linknet_cut(int port)
+int linknet_cut(int port, bool server, const char *peer)
 {
 	struct inet_diag_sockid ids[CUT_MAX];
+	struct in_addr a;
+	cut_want want;
 	int nids = 0, nl, err, k, cut = 0;
 
-	if (port <= 0 || port > 65535) {
+	if (port <= 0 || port > 65535 || !peer || inet_pton(AF_INET, peer, &a) != 1) {
 		errno = EINVAL;
 		return -1;
 	}
+	want.port = htons((unsigned short)port);
+	want.server = server;
+	want.peer = a.s_addr;
 	nl = socket(AF_NETLINK, SOCK_DGRAM | SOCK_CLOEXEC, NETLINK_SOCK_DIAG);
 	if (nl < 0) return -1;
 	/* The sockets first, then each destroyed: a destroy in the middle of
 	 * the dump would change what it walks */
-	err = diag_ask(nl, SOCK_DIAG_BY_FAMILY, NLM_F_DUMP, NULL, port, ids, &nids);
+	err = diag_ask(nl, SOCK_DIAG_BY_FAMILY, NLM_F_DUMP, NULL, &want, ids, &nids);
 	for (k = 0; !err && k < nids; k++) {
-		err = diag_ask(nl, SOCK_DESTROY, NLM_F_ACK, &ids[k], port, NULL, NULL);
+		err = diag_ask(nl, SOCK_DESTROY, NLM_F_ACK, &ids[k], &want, NULL, NULL);
 		/* Gone by itself between the two (the core closed it): not a failure */
 		if (err == -ENOENT) err = 0;
 		else if (!err) cut++;
@@ -205,9 +231,11 @@ int linknet_cut(int port)
 	return cut;
 }
 #else
-int linknet_cut(int port)
+int linknet_cut(int port, bool server, const char *peer)
 {
 	(void)port;
+	(void)server;
+	(void)peer;
 	errno = ENOSYS;
 	return -1;
 }
