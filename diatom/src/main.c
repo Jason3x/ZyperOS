@@ -1582,8 +1582,8 @@ static void speed_emit(void)
 }
 
 /* What a pause a hotkey asks for is for, "reset" or "quit"; "" for MENU's;
- * "link" for the Link Cable's hold (link_hold) */
-static char g_pause_for[8];
+ * "link" and "linklost" for the Link Cable's holds (link_hold) */
+static char g_pause_for[16];
 
 /* The Link Cable's hold (link_hold): the session it holds a frame of, how
  * long it held this turn's frame (0 none), and whether the launcher ended
@@ -1599,11 +1599,12 @@ static bool take_pause_request(void)
 	return v;
 }
 
-/* `link_fd` >= 0 for the Link Cable's hold (link_hold): the game is held
- * inside its frame, not between frames, until that socket has something to
- * read, said to the launcher as LINKBACK, which hands the display back as
- * from its menu (RESUME). -1 for the menu. */
-static bool menu_pause_inner(const diatom_session *sn, int link_fd)
+/* `in_frame` for the Link Cable's holds (link_hold): the game is held
+ * inside its frame, not between frames; with a `link_fd` (>= 0) until that
+ * socket has something to read, said to the launcher as LINKBACK, which
+ * hands the display back as from its menu (RESUME). False and -1 for the
+ * menu. */
+static bool menu_pause_inner(const diatom_session *sn, bool in_frame, int link_fd)
 {
 	bool link_back = false;
 
@@ -1660,7 +1661,7 @@ static bool menu_pause_inner(const diatom_session *sn, int link_fd)
 		}
 		/* A state saved or loaded, or a reset, is never done inside a
 		 * frame; the launcher's panel over the hold offers none */
-		if (link_fd >= 0 && (k == DIATOM_MSG_SAVE || k == DIATOM_MSG_LOAD || k == DIATOM_MSG_RESET)) {
+		if (in_frame && (k == DIATOM_MSG_SAVE || k == DIATOM_MSG_LOAD || k == DIATOM_MSG_RESET)) {
 			diatom_port_log(DIATOM_LOG_WARN, "the link holds the game: no state or reset now");
 			if (k != DIATOM_MSG_RESET)
 				diatom_proto_send(k == DIATOM_MSG_SAVE ? "ERROR\tcode=save_failed\tmsg=%s"
@@ -1754,7 +1755,7 @@ static bool menu_pause(const diatom_session *sn)
 	 * Gambatte tells the other one's core, which holds its game (link_hold
 	 * there) until this one goes on */
 	if (g_core->link_pause) g_core->link_pause(true);
-	resumed = menu_pause_inner(sn, -1);
+	resumed = menu_pause_inner(sn, false, -1);
 	if (resumed && g_core->link_pause) g_core->link_pause(false);
 	g_paused = false;
 	return resumed;
@@ -1770,20 +1771,28 @@ static bool menu_pause(const diatom_session *sn)
  * hands the display back. 1 then; 0 when the launcher ended the game
  * meanwhile (Quit, POWER); -1 with no launcher, or a menu already open
  * (the core waits in its read). The frame loop counts the time as a
- * pause's (g_link_held_us). */
-static int link_hold(int fd)
+ * pause's (g_link_held_us).
+ *
+ * `lost` (DIATOM_ENV_LINK_LOST, no socket): the other one's game went (the
+ * cable out, its game ended, the link lost), and the core holds this one
+ * rather than give it 0xFF, inside its frame or before it. PAUSED
+ * for=linklost: the launcher asks the player what next, sets the link's
+ * options for the answer (Link Again, Keep Playing) and hands the display
+ * back, or ends the game (Quit). 1, 0 and -1 as above (the core gives the
+ * game 0xFF on -1, as before). */
+static int link_hold(int fd, bool lost)
 {
 	const uint64_t t0 = diatom_port_now_us();
 	bool resumed;
 
-	if (!g_hold_sn || g_paused || fd < 0 || !diatom_proto_connected()) return -1;
-	printf("diatom: the other game paused: holding this one\n");
+	if (!g_hold_sn || g_paused || (!lost && fd < 0) || !diatom_proto_connected()) return -1;
+	printf("diatom: %s: holding this one\n", lost ? "the other game went" : "the other game paused");
 	diatom_port_fast_clock(false, false);
 	diatom_port_power(DIATOM_POWER_FULL);
 	bg_report(true, true);
 	g_paused = true;
-	snprintf(g_pause_for, sizeof g_pause_for, "%s", "link");
-	resumed = menu_pause_inner(g_hold_sn, fd);
+	snprintf(g_pause_for, sizeof g_pause_for, "%s", lost ? "linklost" : "link");
+	resumed = menu_pause_inner(g_hold_sn, true, lost ? -1 : fd);
 	diatom_proto_watch_fd(-1);
 	g_paused = false;
 	g_link_held_us += diatom_port_now_us() - t0;

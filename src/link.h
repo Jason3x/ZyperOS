@@ -36,12 +36,16 @@
  *               LINK_BEAT_PORT: hello and welcome, a beat every half second
  *               while linked, and bye. The beat is how a lost link is told:
  *               no beat for LINK_LOST_MS is the other one gone (out of
- *               range, off), said once over the game, the core's link
- *               turned off and its socket cut (link_ops's cut), so a core
- *               waiting on the other in its read is let go at once. The
- *               launchers keep beating while their game is paused, so a
- *               menu is never a lost link. On the cable, the cable out is
- *               the link lost at once (link_ops's cable_out).
+ *               range, off), said once over the game and its socket cut
+ *               (link_ops's cut), so a core waiting on the other in its
+ *               read is let go at once. The core's link stays on: the core
+ *               holds its game as it reads the link's end (PAUSED
+ *               for=linklost), and the player chooses Link Again, Keep
+ *               Playing or Quit (link_lost_ask, src/link_screen.h); Keep
+ *               Playing ends the link (link_stop). The launchers keep
+ *               beating while their game is paused, so a menu is never a
+ *               lost link. On the cable, the cable out is the link lost at
+ *               once (link_ops's cable_out).
  *
  * A menu on one pauses both games (DESIGN.md 11.72): Gambatte's link waits
  * for the other's answer inside the game's frame, so a game whose other one

@@ -491,27 +491,29 @@ static void host_side(void)
 	CHECK(at("send 10.42.1.23:56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause") >= 0);
 	CHECK(logged("resident") == 0 && logged("cut") == 0);
 	/* A beat from a stranger keeps nothing alive: six seconds with no
-	 * beat from the joiner is a lost link, said once, the core's link off,
-	 * and its socket cut after: a core waiting in its read on the joiner
-	 * is let go now, as it has no wait of its own */
+	 * beat from the joiner is a lost link, said once, and its socket cut:
+	 * a core waiting in its read on the joiner is let go now, as it has no
+	 * wait of its own. The core's link stays on: off, the game read 0xFF
+	 * from the joiner gone; on, the core holds its game at the link's end
+	 * and the player chooses what next (link_lost_ask) */
 	reset_log();
 	run(3000);
 	arrive(LINK_MSG_BEAT, "Pixel 2 9999", "", "10.42.1.40");
 	run(3100);
 	CHECK(link_state_now() == LINK_LOST);
-	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") >= 0);
+	CHECK(logged("resident") == 0);
 	CHECK(logged("notice lost Pixel 2 0C11") == 1);
-	CHECK(logged("cut") == 1 &&
-	      at("cut server 10.42.1.23") > at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected"));
+	CHECK(logged("cut") == 1 && at("cut server 10.42.1.23") >= 0);
 	CHECK(!link_pauses_both());
 	run(3000);
 	CHECK(logged("notice") == 1 && logged("cut") == 1);
-	CHECK(logged("resident") == 1);
-	/* The stop: the hotspot down, nothing more to the core */
+	CHECK(logged("resident") == 0);
+	/* The stop (Keep Playing, or the game's end): the hotspot down, and
+	 * the core's link off now, a Game Boy with no cable */
 	reset_log();
 	link_stop();
 	CHECK(at("hotspot stop") >= 0);
-	CHECK(logged("resident") == 0);
+	CHECK(logged("resident") == 1 && at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") >= 0);
 	CHECK(link_state_now() == LINK_OFF);
 	/* A second stop does nothing */
 	reset_log();
@@ -652,16 +654,19 @@ static void join_side(void)
 	reset_log();
 	run(1000);
 	CHECK(logged("send 10.42.1.1:56399 ZLINK1\tbeat") >= 2 && logged("send 10.42.1.1:56399 ZLINK1\tbeat\tPixel 2 7F2A\tTetris DX\t") == 0);
-	/* The host's bye: it left, said once, the core's link off and cut */
+	/* The host's bye: it left, said once, and cut, the core's link on
+	 * (the core holds its game) until the stop turns it off */
+	reset_log();
 	arrive(LINK_MSG_BYE, "Pixel 2 0C11", "", "10.42.1.1");
 	run(100);
 	CHECK(link_state_now() == LINK_LOST);
 	CHECK(logged("notice left Pixel 2 0C11") == 1);
-	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") >= 0);
+	CHECK(logged("resident") == 0);
 	CHECK(logged("cut") == 1 && at("cut client 10.42.1.1") >= 0);
 	reset_log();
 	link_stop();
 	CHECK(at("join end") >= 0 && logged("hotspot") == 0);
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") >= 0);
 }
 
 static void join_failures(void)
@@ -868,9 +873,10 @@ static void cable(void)
 	CHECK(link_medium_now() == LINK_NONE);
 
 	/* The cable out, read on the host's end: the link lost on the next
-	 * tick, not six seconds of no beat later, the core's link off and its
-	 * socket cut after it, one notice (2026-12-03: two cables pulled, each
-	 * core held in its read for ten seconds) */
+	 * tick, not six seconds of no beat later, its socket cut and the
+	 * core's link left on (the core holds its game), one notice
+	 * (2026-12-03: two cables pulled, each core held in its read for ten
+	 * seconds) */
 	reset_log();
 	CHECK(link_host_cable("Tetris"));
 	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", "10.42.0.2");
@@ -881,8 +887,8 @@ static void cable(void)
 	run(100);
 	CHECK(link_state_now() == LINK_LOST);
 	CHECK(at("cable out host") == 0);
-	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") > 0);
-	CHECK(at("cut server 10.42.0.2") > at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected"));
+	CHECK(logged("resident") == 0);
+	CHECK(at("cut server 10.42.0.2") > 0);
 	CHECK(logged("notice lost Pixel 2 0C11") == 1);
 	run(1000);
 	CHECK(logged("notice") == 1 && logged("cut") == 1);
@@ -967,12 +973,13 @@ static void cable(void)
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_network_server_ip_9\tvalue=0") >= 0);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_network_server_ip_12\tvalue=1") >= 0);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Client") >= 0);
-	/* The cable out on the joiner's end: lost at once, and cut */
+	/* The cable out on the joiner's end: lost at once, and cut, the
+	 * core's link left on */
 	reset_log();
 	g_cable_gone = true;
 	run(100);
 	CHECK(link_state_now() == LINK_LOST && at("cable out joiner") == 0 && logged("cut") == 1 &&
-	      at("cut client 10.42.0.1") >= 0);
+	      at("cut client 10.42.0.1") >= 0 && logged("resident") == 0);
 	CHECK(logged("notice lost Pixel 2 0C11") == 1);
 	g_cable_gone = false;
 	reset_log();

@@ -195,13 +195,18 @@ void diatom_env_poll_hook(diatom_poll_hook fn);
  * DIATOM_ENV_LINK_HOLD, when the other handheld's game paused while this
  * one's waits on the link. `fn` holds the game until the link's socket `fd`
  * has something to read, then 1, or 0 when the game ends meanwhile, or -1
- * when it cannot hold one (the core then waits in its read). NULL for none. */
+ * when it cannot hold one (the core then waits in its read). And with
+ * DIATOM_ENV_LINK_LOST (`lost`, `fd` -1), when the other one's game went:
+ * held until the launcher says what next (it sets the link's options for
+ * Link Again or Keep Playing first), then 1, or 0 when the game ends, or -1
+ * (the core then gives the game 0xFF, as before). NULL for none. */
 #define DIATOM_ENV_LINK_HOLD (RETRO_ENVIRONMENT_PRIVATE | 0x5A4C)
+#define DIATOM_ENV_LINK_LOST (RETRO_ENVIRONMENT_PRIVATE | 0x5A4D)
 struct diatom_link_hold {
 	int fd;       /* in */
 	int result;   /* out */
 };
-typedef int (*diatom_link_hold_fn)(int fd);
+typedef int (*diatom_link_hold_fn)(int fd, bool lost);
 void diatom_env_link_hold(diatom_link_hold_fn fn);
 /* What went down at the core's polls since the last call, a tap let go
  * again too, gathered over all of a turn's frames (a fast turn runs several):

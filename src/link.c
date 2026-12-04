@@ -418,19 +418,21 @@ static void say(link_msg kind, const char *addr, int port)
 	if (len && g.sock >= 0) g_ops->udp_send(g.sock, addr, port, buf, len);
 }
 
-/* The other one went: the core's link off, and its socket cut so a core
- * waiting in its read on the other one is let go now (it has no wait of
- * its own: it would stand still until the next frame that never comes),
- * said once, and the rest for link_stop */
+/* The other one went: its socket cut so a core waiting in its read on the
+ * other one is let go now (it has no wait of its own: it would stand still
+ * until the next frame that never comes), said once, and the rest for
+ * link_stop. The core's link stays on: off, the game read 0xFF from the
+ * other one gone, as from a pulled cable, and read it as the other's bytes
+ * (a box of garbage and one tone on a Pixel 2 whose R36S quit Sargon Chess,
+ * 2026-12-04). On, the core holds its game as it reads the link's end
+ * (mk/patches/gambatte-link.patch), and the player chooses what next
+ * (link_lost_ask); Keep Playing turns it off (link_stop). */
 static void lost(link_news why)
 {
 	fprintf(stderr, "link: %s %s\n", g.peer, why == LINK_NEWS_LEFT ? "left" : "lost");
 	if (g.opts && !g.over) {
-		int cut;
+		int cut = g_ops->cut ? g_ops->cut(g.role == LINK_ROLE_SERVER, g.peer_addr) : -1;
 
-		core_link(LINK_ROLE_OFF);
-		g.opts = false;
-		cut = g_ops->cut ? g_ops->cut(g.role == LINK_ROLE_SERVER, g.peer_addr) : -1;
 		if (cut >= 0) fprintf(stderr, "link: the game's link cut (%d connection%s)\n", cut, cut == 1 ? "" : "s");
 	}
 	if (g.sock >= 0) {

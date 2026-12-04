@@ -9164,9 +9164,49 @@ Brick's kernel has no USB host, so its port is never read for a link).
   other one's game is paused too, the moment it next waits on the link,
   and a panel over it says why: **Link Cable** over "Pixel 2 0C11 paused
   its game", "This game goes on when that one does.", X Quit. It goes on by
-  itself when the other one's does, or when the link is lost. Only when
-  both run this ZyperOS: with an older one on the other end the game there
-  waits at its next transfer, as before (**Gambatte**, below).
+  itself when the other one's does; the link lost meanwhile holds it for
+  that instead (below). Only when both run this ZyperOS: with an older one
+  on the other end the game there waits at its next transfer, as before
+  (**Gambatte**, below).
+- **The link lost holds the game.** *(1.1.1-rc.10 on my Pixel 2 and my
+  R36S on one cable, 2026-12-04, Sargon Chess on the 4-in-1 Fun Pak. I
+  pulled the cable, and the R36S's game stood still; I quit it on the
+  R36S, and the Pixel 2's put a box of garbage on the screen, played a
+  tone and went back to its own menu. My decision the same day: hold the
+  game and ask.)*
+  The games did it themselves, as on a Game Boy: with no partner, the
+  side that clocks the transfers reads 0xFF (which a game that does not
+  check reads as the other's bytes) and the side that waits for a clock
+  waits for ever, as a game's link code often has no time limit. So when
+  the other one goes (the cable out, its game ended or crashed, no beat),
+  the game here never runs a frame with the link's end in it unless the
+  player says so: the core holds it at the transfer that reads the end,
+  or before its next frame when it was off the link then, with no frame
+  between (tools/gblink-loopback.c counts them: none, at a transfer and
+  between frames), and a question over the game's picture asks what next
+  (PAUSED for=linklost, src/link_screen.c's `link_lost_ask`), a list as
+  11.36's: **Link Lost** over its rule, then
+  - **Link Again** (`UI_GLYPH_BEACON`), "Host or Join, and the game goes on
+    where it was.": the link page, Host and Join as ever; linked, the game
+    goes on from the transfer it was held at, on the new connection. The
+    page's B comes back to the question. A Link Again links once the other
+    player picks it too, Host on one and Join on the other.
+  - **Keep Playing** (`UI_GLYPH_PLAY`), "Without the other one. Some games
+    stop or go wrong.": the link stops (its core's link off, as the row's
+    stop), and the game is a Game Boy with no cable from there. The line
+    is the warning: a game that clocks reads 0xFF, one that waits stands
+    still, as Sargon Chess did.
+  - **Quit** (`UI_GLYPH_CANCEL`), "The game ends.", as the in-game menu's.
+
+  The cursor starts on Link Again and B gives it (it loses nothing: the
+  game stays held until the page links or the question comes back), X is
+  Quit (11.28's **X is Quit**), Up and Down move, Left and Right too, and
+  A takes the row under the cursor; the hints are "A Choose  B Link
+  Again". It comes by itself, so it keeps 11.36's guard: a button down as
+  it appears, or pressed in its first half second, counts only once let
+  go and pressed again. POWER and the idle sleep end the game as from the
+  menu. Each handheld asks for its own game; the one whose other quit is
+  asked alone.
 - A stop that brings the Wi-Fi back says "Bringing the Wi-Fi back" while it
   does, a second or two, as File Transfer's hotspot says its own.
 - X is Quit in every state of the page, as from any row of the in-game menu
@@ -9298,10 +9338,13 @@ each hears its peer's address alone: another device on the host's network
 cannot answer for it (a security review, 2026-11-26). While
 linked each sends a beat every half second, from the game's tick and from
 every screen over its pause, so a menu open is never a lost link. No beat
-for 6 s is the link lost: the core's link turned off at once, one notice,
-"Link lost", and the row says Lost. A bye (the other one stopped, or its
-game ended) says "Pixel 2 0C11 left the link". A third handheld's hello is
-told busy. Every end of the game says bye and takes the network down.
+for 6 s is the link lost: one notice, "Link lost", and the row says Lost.
+The core's link stays on, so the core holds its game as it reads the link's
+end (**The link lost holds the game**, above), until Keep Playing turns it
+off; it was turned off at once, and the game read 0xFF. A bye (the other one
+stopped, or its game ended) says "Pixel 2 0C11 left the link". A third
+handheld's hello is told busy. Every end of the game says bye and takes the
+network down.
 A lost link (no beat, a bye) also cuts the game's own connection in the
 kernel at once, that one alone: the game's port at the core's end on the
 host, at the other's on the joiner, and the other handheld's address at the
@@ -9309,9 +9352,8 @@ other end, as the port is inside Linux's ephemeral range and another
 connection can have it too (`linknet_cut`: SOCK_DESTROY over
 NETLINK_SOCK_DIAG, which each handheld's kernel has with
 `CONFIG_INET_DIAG_DESTROY`, the Pixel 2's and R36S's 7.1 and the Brick's
-and Smart Pro's 4.9 alike), so a core waiting
-in its read for the other's answer returns at once, the game reads a cable
-pulled, and the next frame comes. On the cable, the cable out is the link
+and Smart Pro's 4.9 alike), so a core waiting in its read for the other's
+answer returns at once and holds its game. On the cable, the cable out is the link
 lost at once, not 6 s later: the host's port has no power (VBUS), or the
 joiner's port gives none or its network is gone (`cable_out`). The hello
 and the welcome carry a fifth field, the words this ZyperOS knows
@@ -9351,6 +9393,28 @@ safe to lose and to pause:
   there: a paused one says HOLD, and one that went is cut by its launcher
   (above). Its ten-second wait (SO_RCVTIMEO) read the other player's open
   menu as a cable pulled, and Double Dragon II reset itself (2026-12-03).
+- **The other one gone holds the game.** The core never gives the game
+  0xFF from a partner that went. The end of a connection that had the
+  other one (its close, the launcher's cut, an error), read at a transfer
+  or, for a game off the link then, by a poll before each frame
+  (`retro_run`), asks Diatom to hold the game
+  (`RETRO_ENVIRONMENT_PRIVATE | 0x5A4D`, with no socket): PAUSED
+  for=linklost, the launcher's question, then RESUME once the launcher has
+  set the link's options for the answer. The core reads them at once. The
+  same ones keep the link as it is, and the transfer is made on the new
+  connection: a master's waits up to a second for it (the reconnect's own
+  `LINK_RETRY_MS`) and holds the game again with none. The mode off is a
+  Game Boy with no cable. A unit still to read from a peer that closed is
+  a transfer the other one never had the answer to and makes again, so it
+  is dropped, never the game's twice. The one case this cannot mend is an
+  answer lost on its way as the cable comes out: the slave's game had that
+  transfer, and the master makes it again (the hold comes all the same). A
+  frontend that does not know the call (RetroArch) reads 0xFF and connects
+  again, as before.
+- **An option set keeps the link.** Any option set (a menu's, or the link's
+  own sent again as the link is made again) started the link again,
+  closing its connection, and the other handheld read its partner gone.
+  The same settings now keep it.
 - No SIGPIPE, the two bytes read whole, a closed peer noticed, a lost
   connection tried again every second on a monotonic clock (it was five
   seconds of CPU time), a connect that waits half a second, SO_REUSEADDR
@@ -9370,12 +9434,20 @@ Gambatte cores built for a computer over the loopback and holds the core's
 side: bytes that cross whole both ways; a pause on one holding the other
 within half a second and letting it go within half a second of GO, both
 ways, HOLD sent in the middle of a transfer, no byte of either game moved
-and no new connection; no HOLD with the option off; a stopped peer waited
-for past the old ten seconds until the socket is cut, then let go within
-half a second; the link back by itself; and an unloaded game freeing the
-other at once. tools/gblink-diatom.py holds Diatom's part (PAUSED for=link,
-LINKBACK) and tools/linkcut-check.c the cut on a Linux kernel
-(`check-link-cut`, with each board's kernel config).
+and no new connection; no HOLD with the option off, and that option set
+keeping the link; a stopped peer waited for past the old ten seconds until
+the socket is cut, then the game held for the link lost within half a
+second with no frame between, and both games going on where they were after
+Link Again (no transfer lost, made twice or read as 0xFF); a cut between
+frames holding the game before its next frame and the other within its own,
+Keep Playing a Game Boy with no cable on each (0xFF to the side that
+clocks, the other waiting, no frame past half a second, no hold again) and the
+link on again after; and an unloaded game holding the other at once, held
+again after a Link Again with nobody to link with, then Quit.
+tools/gblink-diatom.py holds Diatom's part (PAUSED for=link, LINKBACK; a
+cable pulled holding both games, PAUSED for=linklost, and Link Again with
+no byte bad; a game ended, and Keep Playing) and tools/linkcut-check.c the
+cut on a Linux kernel (`check-link-cut`, with each board's kernel config).
 
 On mGBA: `ask-link-gambatte` (the question), `gamemenu-link-mgba` (the
 row), `info-core-shelf` and `info-core-own` (the details page's Core row),
@@ -9386,8 +9458,9 @@ capitals (`keyhint.close_tiles`; a panel's foot keeps "close").
 
 Host shots: `link-tiles`, `link-starting`, `link-waiting`, `link-looking`,
 `link-found`, `link-joining`, `link-linked`, `link-lost`, `link-failed` and
-`link-stopping`, and `link-held` (the other one's menu open) (`--link
-KIND`), and `gamemenu-link` and
+`link-stopping`, `link-held` (the other one's menu open) and
+`link-lost-ask` (the link lost's question) (`--link KIND`), and
+`gamemenu-link` and
 `gamemenu-link-no-adapter` on the row (`--gamemenu 4 --link KIND`, the Game
 Boy shelf on Gambatte).
 
