@@ -1918,6 +1918,12 @@ PM_STATES = {
     "portmaster-space": ("state error\nversion 2026.06.23-0015\nerror space\nneed 108000000\n", "none"),
     "portmaster-unpack": ("state error\nversion 2026.06.23-0015\nerror unpack\n", "nonet"),
     "portmaster-release": ("state error\nerror release\n", "none"),
+    # From PortMaster's own file on the card (Roms/Ports/PortMaster-offline),
+    # with no network: the offer, the file read, checked, and one cut short
+    "portmaster-from-card": ("", "nonet,card"),
+    "portmaster-reading": ("state reading\nsource card\ntotal 663950225\ndone 120000000\n", "running,nonet,card"),
+    "portmaster-checking-file": ("state verifying\nsource card\nversion 2026.06.23-0015\n", "running,nonet,card"),
+    "portmaster-archive": ("state error\nsource card\nerror archive\n", "nonet,card"),
     # Reinstall PortMaster: the offer from its details page, the page that
     # says it closed with an error, at work, done, failed
     "portmaster-reinstall": ("", "installed,repair"),

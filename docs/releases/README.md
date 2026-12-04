@@ -2,7 +2,7 @@
 
 Every ZyperOS version is one release on GitHub, tagged `v<version>`, with
 these files for each device in [`config/devices`](../../config/devices)
-(`<id>` is its id: `pixel2`, the GKD Pixel 2, today):
+(`<id>` is its id: `pixel2`, `brick`, `r36s` and `smartpro`):
 
 | File | What |
 |---|---|
@@ -55,7 +55,8 @@ check-release-devices` checks both). From the list:
 - The Pages workflow counts every listed device's image downloads for the
   README's badge, every hour, a test card's left out.
 
-The TrimUI Brick is not listed yet: its test kits have to pass first.
+The TrimUI Brick joined the list with 1.0.6, and the R36S and the TrimUI
+Smart Pro with 1.1.1, each after its test kits or test cards passed.
 
 ## Tested on
 

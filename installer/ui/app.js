@@ -3,7 +3,10 @@
 // which ZyperOS (the latest release, or an image file on this computer), the
 // card (list_cards every two seconds, so a card put in or taken out shows by
 // itself), the player's own PICO-8 (optional: the Raspberry Pi zip they
-// bought, which goes on this card only), and what to do. Then a sheet that
+// bought, which goes on this card only), PortMaster for use without Wi-Fi
+// (optional, for a device that runs ports: PortMaster's own full installer
+// onto a started card, which the handheld installs from with no network),
+// and what to do. Then a sheet that
 // names the card and its size
 // before anything is written, the write with its progress ("progress" and
 // "finished" events from the app), and how it ended. In the header, a chip
@@ -22,23 +25,25 @@ const listen = TAURI ? TAURI.event.listen : demo().listen;
 
 // Every device the page knows, in its order: cards.rs's DEVICES, whose test
 // the_page_has_the_same_devices holds this copy to it. Its name, its name in
-// a sentence, the line under its button, and whether its board is picked
-// (boards). Which of them it offers is offered()'s
+// a sentence, the line under its button, whether its board is picked
+// (boards), and whether its system runs ports (ports: PortMaster's row).
+// Which of them it offers is offered()'s
 const DEVICES = /* devices */[
-	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "note": "The system ZyperOS is made for", "boards": false},
-	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "note": "Brick and Brick Hammer", "boards": false},
-	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "note": "TG5040, not the Smart Pro S", "boards": false},
-	{"id": "r36s", "name": "R36S", "the": "the R36S", "note": "Pick its board next", "boards": true}
+	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "note": "The system ZyperOS is made for", "boards": false, "ports": true},
+	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "note": "Brick and Brick Hammer", "boards": false, "ports": true},
+	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "note": "TG5040, not the Smart Pro S", "boards": false, "ports": false},
+	{"id": "r36s", "name": "R36S", "the": "the R36S", "note": "Pick its board next", "boards": true, "ports": false}
 ]/* /devices */;
 const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));
+const PORTS = Object.fromEntries(DEVICES.map((d) => [d.id, d.ports]));
 const THE = Object.fromEntries(DEVICES.map((d) => [d.id, d.the]));
 // The devices this installer's own release carries (config/devices, which
 // tools/release.sh builds an image of each for; cards.rs's test holds this
 // copy to it). Every device stays in config/devices once it is there, so the
 // newest release carries them too: they are offered from the start, before
 // GitHub answers and when it can't be reached, and the release only adds to
-// them (a test kit's Smart Pro image)
-const CARRIED = /* carried-devices */["pixel2", "brick", "r36s"]/* /carried-devices */;
+// them (a test kit's image of a device no release carries yet)
+const CARRIED = /* carried-devices */["pixel2", "brick", "r36s", "smartpro"]/* /carried-devices */;
 // The boards' groups, in the page's order (r36s.rs's BOARDS)
 const BOARD_GROUPS = { common: "Most common", other: "Other boards", panel: "By panel" };
 // The card's own panel, when no board is picked (r36s.rs's DEFAULT_PANEL)
@@ -84,6 +89,12 @@ const state = {
 	// refused}), and the name of one being checked
 	pico8: null,
 	pico8Checking: null,
+	// PortMaster for use without Wi-Fi: on or off (off until clicked), and
+	// PortMaster's latest release as portmaster_latest found it ({version,
+	// bytes}), or why it couldn't
+	portmaster: false,
+	pmRelease: null,
+	pmError: null,
 	action: null,
 	job: null,
 	// Each device's boards (boards), by its id, for a device whose board is
@@ -117,6 +128,9 @@ function p8(version) {
 	return version ? "PICO-8 " + version : "PICO-8";
 }
 const NOT_MOUNTED = "The card's ZYPEROS volume is not mounted.";
+const PM_FOLDER = "Roms/Ports/PortMaster-offline";
+// What a card whose first start is still to come says of PortMaster's file
+const PM_LATER = "A new card gets it after its first start: put the card back here then, and choose Add PortMaster.";
 
 // A card not started yet has no games partition to name it by
 function cardName(c) {
@@ -143,6 +157,7 @@ function describe(c) {
 		else if (!c.volume) parts.push("games partition not mounted");
 		else parts.push(contents(c).join(", ") || "no games yet");
 		if (typeof c.pico8 === "string") parts.push(p8(c.pico8));
+		if (c.portmaster) parts.push("PortMaster file");
 	} else {
 		parts.push("No ZyperOS on it");
 		const has = contents(c);
@@ -159,10 +174,9 @@ function selected() {
 
 // The board picked, while the device is one whose board is picked (the
 // R36S) and a system is written: null for every other device and for Add
-// PICO-8
 function boardFor(device, action) {
 	const boards = state.boards[device];
-	if (action === "pico8" || !boards || !boards.length) return null;
+	if (action === "add" || !boards || !boards.length) return null;
 	return boards.find((b) => b.id === state.board) || boards[0];
 }
 
@@ -194,9 +208,50 @@ function pico8Ok() {
 	return !!(state.pico8 && !state.pico8.refused && !state.pico8Checking);
 }
 
-// A started card with ZyperOS: Add PICO-8 is offered for it
+// A started card with ZyperOS: Add (PICO-8, PortMaster's file) is offered
+// for it
 function addable(card) {
 	return !!(card && card.device && card.started);
+}
+
+// The device the PortMaster row is for: the card's for Add, else the one
+// chosen
+function pmDevice(card) {
+	return state.action === "add" && card && card.device ? card.device : state.device;
+}
+
+// PortMaster for use without Wi-Fi asked for, on a device that runs ports
+function pmWanted(card) {
+	return state.portmaster && !!PORTS[pmDevice(card)];
+}
+
+// Whether PortMaster's file goes with this action onto this card: only into
+// a started card's mounted ZYPEROS volume, on an update or Add. A card whose
+// first start is still to come has no ZYPEROS volume (PM_LATER), and the file
+// is far too big to ride in the image's boot partition as PICO-8 does
+function pmGoes(card, action) {
+	if (!pmWanted(card) || !card || !card.device || !card.started || !card.volume) return false;
+	return action === "add" || (action === "update" && !updateBlocked(card));
+}
+
+// Waiting for PortMaster's latest release, or why it can't be had, in the note
+function pmWait() {
+	return state.pmError ? { text: state.pmError, warn: true } : { text: "Looking for PortMaster on GitHub." };
+}
+
+// "664 MB"
+function pmSize() {
+	return state.pmRelease ? size(state.pmRelease.bytes) : "";
+}
+
+// What Add adds to the card, for the card's own device: its button's words
+function addTitle(card) {
+	const ports = !!(card && card.device && PORTS[card.device]);
+	const pm = ports && state.portmaster;
+	if (pico8Ok() && pm) return "Add to card";
+	if (pm) return "Add PortMaster";
+	if (pico8Ok()) return "Add PICO-8";
+	return ports ? "Add to card" : "Add PICO-8";
 }
 
 // Whether PICO-8 goes with this action onto this card: always into a card
@@ -204,7 +259,7 @@ function addable(card) {
 // first start moves it), as every fresh install is; into a started card's
 // mounted ZYPEROS volume on an update, and not when it isn't mounted
 function carries(card, action) {
-	if (!pico8Ok() || !card || action === "pico8") return false;
+	if (!pico8Ok() || !card || action === "add") return false;
 	return action === "fresh" || !card.started || !!card.volume;
 }
 function rides(card, action) {
@@ -213,10 +268,13 @@ function rides(card, action) {
 
 // What stops the button, said in the note; null when it can go
 function blocker(card) {
-	if (state.action === "pico8") {
+	if (state.action === "add") {
+		const pm = pmWanted(card);
 		if (state.pico8Checking) return { text: "Checking the zip." };
-		if (!state.pico8) return { text: "Choose your PICO-8 zip." };
-		if (state.pico8.refused) return { text: state.pico8.refused, warn: true };
+		if (state.pico8 && state.pico8.refused) return { text: state.pico8.refused, warn: true };
+		if (!state.pico8 && !pm)
+			return { text: PORTS[pmDevice(card)] ? "Choose your PICO-8 zip, or PortMaster." : "Choose your PICO-8 zip." };
+		if (pm && !state.pmRelease) return pmWait();
 		if (!card) return { text: "Choose the card to write." };
 		if (card.locked) return { text: "This card is locked: slide the switch on its side up.", warn: true };
 		if (!card.volume) return { text: NOT_MOUNTED, warn: true };
@@ -237,6 +295,7 @@ function blocker(card) {
 	if (!state.cards.length) return { text: state.listed ? "Put a card in this computer." : "Looking for cards." };
 	if (!card) return { text: "Choose the card to write." };
 	if (card.locked) return { text: "This card is locked: slide the switch on its side up.", warn: true };
+	if (pmGoes(card, state.action) && !state.pmRelease) return pmWait();
 	return null;
 }
 
@@ -308,21 +367,27 @@ function render() {
 		? "It shows up here by itself. Only removable cards and drives are listed."
 		: "Asking this computer for its removable disks.";
 
-	// What to do: Add PICO-8 for a started card, once a good zip is chosen
+	// What to do: Add for a started card, once a good zip is chosen or
+	// PortMaster is on (for the card's own device)
 	const blocked = updateBlocked(card);
 	const up = document.querySelector('[data-group=action] [data-value="update"]');
 	up.disabled = !!blocked;
 	$("update-what").textContent = blocked || "Keeps the games, music and saves.";
-	const add = document.querySelector('[data-group=action] [data-value="pico8"]');
-	const addWhy = !pico8Ok() ? "Choose your zip above first." : card && !card.volume ? NOT_MOUNTED : null;
+	const add = document.querySelector('[data-group=action] [data-value="add"]');
+	const pmAdds = !!(card && card.device && state.portmaster && PORTS[card.device]);
+	const addWhy = !pico8Ok() && !pmAdds
+		? (card && card.device && PORTS[card.device] ? "Choose PICO-8 or PortMaster above first." : "Choose your zip above first.")
+		: card && !card.volume ? NOT_MOUNTED : null;
 	add.hidden = !addable(card);
 	add.disabled = add.hidden || !!addWhy;
-	$("pico8-add-what").textContent = addWhy || "Writes no system. Keeps the rest.";
+	$("add-what").textContent = addWhy || "Writes no system. Keeps the rest.";
 	document.querySelector("[data-group=action]").classList.toggle("three", !add.hidden);
-	if (state.action === "pico8" && add.disabled) state.action = null;
+	if (state.action === "add" && add.disabled) state.action = null;
 	if (!state.action || (state.action === "update" && blocked)) state.action = card && !blocked ? "update" : "fresh";
+	$("add-title").textContent = addTitle(card);
 	setOn("action", state.action);
 	renderPico8(card);
+	renderPortMaster(card);
 	renderBoard();
 
 	// The button, and what it is about to do
@@ -332,7 +397,7 @@ function render() {
 	// Nothing starts while the installer is replacing itself, just before it
 	// restarts
 	go.disabled = !!stop || update.state === "installing";
-	go.textContent = state.action === "pico8" ? "Add PICO-8" : fresh ? "Erase and install" : "Update card";
+	go.textContent = state.action === "add" ? addTitle(card) : fresh ? "Erase and install" : "Update card";
 	const note = $("note");
 	note.classList.toggle("warn", !!(stop && stop.warn));
 	note.textContent = stop ? stop.text : intent(card);
@@ -341,17 +406,25 @@ function render() {
 // What the button is about to do, in the note
 function intent(card) {
 	const where = cardName(card) + ", " + size(card.size_bytes);
-	if (state.action === "pico8")
-		return "Your " + p8(state.pico8.version) + " into Bios/PICO-8 on " + where
-			+ ". Nothing else on the card changes, and no password is asked.";
+	if (state.action === "add") {
+		const what = [];
+		if (pico8Ok()) what.push("Your " + p8(state.pico8.version) + " into Bios/PICO-8");
+		if (pmWanted(card)) what.push((what.length ? "PortMaster's file" : "PortMaster's file, " + pmSize() + ",") + " into " + PM_FOLDER);
+		return what.join(", and ") + " on " + where + ". Nothing else on the card changes, and no password is asked.";
+	}
 	const fresh = state.action === "fresh";
 	const withP8 = carries(card, state.action);
+	const withPM = pmGoes(card, state.action);
+	const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 	return zyperos() + " for " + THE[state.device] + " onto " + where
-		+ (withP8 ? ", with your " + p8(state.pico8.version) : "") + ". "
+		+ (withP8 ? ", with your " + p8(state.pico8.version) : "")
+		+ (withPM ? (withP8 ? " and" : ", with") + " PortMaster for use without Wi-Fi" : "") + ". "
 		+ (fresh ? "Everything on the card is erased." : "Nothing on the card is erased.")
 		+ boardLine(boardFor(state.device, state.action))
 		+ (withP8 ? " Only this card gets PICO-8."
-			: pico8Ok() ? " Your PICO-8 is left out: " + NOT_MOUNTED.charAt(0).toLowerCase() + NOT_MOUNTED.slice(1) : "");
+			: pico8Ok() ? " Your PICO-8 is left out: " + lower(NOT_MOUNTED) : "")
+		+ (withPM || !pmWanted(card) ? ""
+			: " PortMaster is left out: " + lower(card.started && !fresh ? NOT_MOUNTED : PM_LATER));
 }
 
 // The PICO-8 row: nothing chosen (or what the card has already), a zip being
@@ -395,6 +468,43 @@ function renderPico8(card) {
 	const x = !!z && !state.pico8Checking;
 	row.classList.toggle("with-x", x);
 	$("pico8-clear").hidden = !x;
+}
+
+// The PortMaster row, for a device that runs ports: off until clicked; on,
+// as a chosen row, with PortMaster's version and size and where it goes; in
+// warning's color what keeps it off this card (a card whose first start is
+// still to come, or GitHub not answering). A card with the file already says
+// so
+function renderPortMaster(card) {
+	const device = pmDevice(card);
+	$("pm-group").hidden = !PORTS[device];
+	if (!PORTS[device]) return;
+	const row = $("pm-row");
+	const r = state.pmRelease;
+	const on = state.portmaster;
+	let what, warn = false;
+	if (!r) {
+		what = state.pmError || "Optional. Looking for PortMaster's latest release.";
+		warn = on && !!state.pmError;
+	} else if (!on) {
+		what = card && card.portmaster
+			? "Its file is on this card. Turn on to put PortMaster " + r.version + " there instead."
+			: "Optional. PortMaster's full installer, " + pmSize() + ", for its Install on the Ports shelf with no Wi-Fi.";
+	} else if (card && state.action !== "add" && (!card.started || state.action === "fresh")) {
+		what = PM_LATER;
+		warn = true;
+	} else if (card && card.started && !card.volume) {
+		what = NOT_MOUNTED;
+		warn = true;
+	} else {
+		what = "PortMaster " + r.version + " · " + pmSize() + " · goes in " + PM_FOLDER;
+	}
+	const line = $("pm-what");
+	line.textContent = what;
+	line.classList.toggle("warn", warn);
+	$("pm-value").textContent = on ? "On" : "Off";
+	row.classList.toggle("on", on);
+	row.setAttribute("aria-checked", on);
 }
 
 // The R36S's board: the names printed on its boards, the most common first,
@@ -674,7 +784,12 @@ $("pico8-row").addEventListener("click", async () => {
 });
 $("pico8-clear").addEventListener("click", () => {
 	state.pico8 = null;
-	if (state.action === "pico8") state.action = null;
+	render();
+});
+$("pm-row").addEventListener("click", () => {
+	state.portmaster = !state.portmaster;
+	// GitHub didn't answer before: asked again
+	if (state.portmaster && !state.pmRelease) findPortMaster();
 	render();
 });
 document.querySelector("[data-group=action]").addEventListener("click", (e) => {
@@ -699,30 +814,34 @@ function confirmWrite() {
 	const card = selected();
 	if (!card || blocker(card)) return;
 	const fresh = state.action === "fresh";
-	const add = state.action === "pico8";
-	const withP8 = add || carries(card, state.action);
+	const add = state.action === "add";
+	const withP8 = add ? pico8Ok() : carries(card, state.action);
+	const withPM = pmGoes(card, state.action);
 	const board = boardFor(add ? card.device : state.device, state.action);
 	state.confirming = { card, device: add ? card.device : state.device, action: state.action,
-		pico8: withP8 ? state.pico8 : null, rides: withP8 && !add && rides(card, state.action), board };
+		pico8: withP8 ? state.pico8 : null, rides: withP8 && !add && rides(card, state.action), board,
+		portmaster: withPM, pmLater: pmWanted(card) && !withPM && (fresh || !card.started) };
 	const yours = withP8 ? "Your " + p8(state.pico8.version) : "";
-	$("confirm-title").textContent = add ? "Add PICO-8 to this card?" : fresh ? "Erase this card?" : "Update this card?";
+	const pmLine = withPM ? " PortMaster's full installer, " + pmSize() + ", goes in " + PM_FOLDER + "." : "";
+	$("confirm-title").textContent = add ? addTitle(card) + "?" : fresh ? "Erase this card?" : "Update this card?";
 	$("confirm-name").textContent = cardName(card);
 	$("confirm-detail").textContent = [card.reader, card.id].filter(Boolean).join(" · ");
 	$("confirm-size").textContent = size(card.size_bytes);
 	const what = $("confirm-what");
 	what.classList.toggle("erase", fresh);
 	const has = contents(card);
-	what.textContent = add ? yours + " goes in Bios/PICO-8. Nothing else on it changes."
+	what.textContent = add ? (withP8 ? yours + " goes in Bios/PICO-8." : "") + pmLine + " Nothing else on it changes."
 		: fresh
 			? "Everything on it is erased" + (has.length ? ", " + has.join(", ") + " included" : "")
 				+ ". Then " + zyperos() + " for " + THE[state.device] + " goes on." + (withP8 ? " " + yours + " goes with it." : "")
 			: zyperos() + " replaces the system on it. The games, music and saves stay."
-				+ (withP8 ? " " + yours + (state.confirming.rides ? " goes with it." : " goes in Bios/PICO-8.") : "");
-	what.textContent += boardLine(board);
+				+ (withP8 ? " " + yours + (state.confirming.rides ? " goes with it." : " goes in Bios/PICO-8.") : "")
+				+ pmLine;
+	what.textContent = what.textContent.trim() + boardLine(board);
 	$("confirm-check-row").hidden = !fresh;
 	$("confirm-check").checked = false;
 	$("confirm-check-text").textContent = "Erase " + cardName(card) + ", " + size(card.size_bytes);
-	$("confirm-go").textContent = add ? "Add PICO-8" : fresh ? "Erase and install" : "Update card";
+	$("confirm-go").textContent = add ? addTitle(card) : fresh ? "Erase and install" : "Update card";
 	$("confirm-go").disabled = fresh;
 	$("confirm").hidden = false;
 	$("confirm-back").focus();
@@ -749,9 +868,10 @@ document.addEventListener("keydown", (e) => {
 
 // ---- the write -----------------------------------------------------------
 
-const STEPS = ["get", "pico8", "write", "check", "eject"];
-const STEP_OF = { fetching: "get", downloading: "get", verifying: "get", pico8: "pico8", pico8check: "pico8",
-	writing: "write", checking: "check", ejecting: "eject" };
+const STEPS = ["get", "pico8", "portmaster", "write", "check", "eject"];
+const STEP_OF = { fetching: "get", downloading: "get", verifying: "get", pmdownload: "get", pico8: "pico8",
+	pico8check: "pico8", pmcopy: "portmaster", pmcheck: "portmaster", writing: "write", checking: "check",
+	ejecting: "eject" };
 
 function step(now) {
 	const at = STEPS.indexOf(now);
@@ -771,30 +891,35 @@ function pico8Where(job) {
 async function begin() {
 	const c = state.confirming;
 	if (!c) return;
-	const add = c.action === "pico8";
+	const add = c.action === "add";
 	const local = !add && state.source === "file" && state.image;
-	state.job = { ...c, local: !!local, wrote: false, copied: false, phase: null, samples: [] };
-	$("working-title").textContent = add ? "Adding your PICO-8" : c.action === "fresh" ? "Installing ZyperOS" : "Updating the card";
+	state.job = { ...c, local: !!local, wrote: false, copied: false, pmCopied: false, phase: null, samples: [] };
+	$("working-title").textContent = add ? (c.portmaster ? (c.pico8 ? "Adding PICO-8 and PortMaster" : "Adding PortMaster")
+		: "Adding your PICO-8") : c.action === "fresh" ? "Installing ZyperOS" : "Updating the card";
 	$("working-card").textContent = cardName(c.card) + " · " + size(c.card.size_bytes) + " · for " + THE[c.device];
 	// A local image without a SHA256SUMS has nothing to check first; Add
 	// PICO-8 neither gets nor writes a system
 	const unchecked = local && !state.image.checksum;
-	$("step-get").textContent = local ? "Check" : "Download";
+	$("step-get").textContent = local && !c.portmaster ? "Check" : "Download";
 	const li = (name) => $("steps").querySelector(`[data-step="${name}"]`);
-	li("get").hidden = add || unchecked;
+	li("get").hidden = (add || unchecked) && !c.portmaster;
 	li("pico8").hidden = !c.pico8;
+	li("portmaster").hidden = !c.portmaster;
 	li("write").hidden = add;
-	step(add ? "pico8" : unchecked ? (c.pico8 ? "pico8" : "write") : "get");
+	// Add's read-backs are each in its own step when PortMaster's is one
+	li("check").hidden = add && c.portmaster;
+	step(c.portmaster ? "get" : add ? "pico8" : unchecked ? (c.pico8 ? "pico8" : "write") : "get");
 	$("bar-fill").style.width = "0";
-	$("phase").textContent = add ? "Copying pico8_64 · 1 of 2" : local ? "Opening the card" : "Getting " + zyperos();
-	$("detail").textContent = add ? pico8Where(state.job)
+	$("phase").textContent = c.portmaster ? "Getting PortMaster" : add ? "Copying pico8_64 · 1 of 2"
+		: local ? "Opening the card" : "Getting " + zyperos();
+	$("detail").textContent = c.portmaster ? "" : add ? pico8Where(state.job)
 		: unchecked ? "Your computer may ask for your password to write the card." : "";
 	$("cancel").disabled = false;
 	show("working");
 	try {
 		await invoke("start", { card: c.card.id, size: c.card.size_bytes, device: c.device, action: c.action,
 			image: local ? state.image.path : null, pico8: c.pico8 ? c.pico8.path : null,
-			board: c.board ? c.board.id : null });
+			portmaster: !!c.portmaster, board: c.board ? c.board.id : null });
 	} catch (e) {
 		finish({ ok: false, cancelled: false, message: String(e) });
 	}
@@ -847,9 +972,9 @@ function progress(p) {
 	// image's boot partition), then read back from Bios/PICO-8 (Add PICO-8's
 	// Read back step)
 	if (p.phase === "pico8" || p.phase === "pico8check") {
-		const add = job.action === "pico8";
+		const add = job.action === "add";
 		if (p.phase === "pico8check") {
-			if (add) step("check");
+			if (add && !job.portmaster) step("check");
 			if (p.done === p.total) job.copied = true;
 		}
 		$("phase").textContent = p.phase === "pico8check" ? "Reading back · 2 files"
@@ -857,7 +982,27 @@ function progress(p) {
 		$("detail").textContent = p.phase !== "pico8check" ? pico8Where(job)
 			: add ? "Each file is compared with the zip's."
 			// Copied: next the card is opened, which asks for the password
-			: p.done === p.total ? "Your computer may ask for your password to write the card." : pico8Where(job);
+			: p.done === p.total && !job.portmaster ? "Your computer may ask for your password to write the card."
+				: pico8Where(job);
+		return;
+	}
+	// PortMaster's file: downloaded (or the one kept from before), copied
+	// to the card, read back
+	if (p.phase === "pmdownload" || p.phase === "pmcopy" || p.phase === "pmcheck") {
+		if (p.phase === "pmcheck" && p.done === p.total) job.pmCopied = true;
+		const speed = rate(job, p.done);
+		const verb = { pmdownload: "Downloading PortMaster", pmcopy: "Copying PortMaster", pmcheck: "Reading back" }[p.phase];
+		$("phase").textContent = verb + " · " + MB(p.done) + " of " + MB(p.total) + " MB"
+			+ (speed > 0 ? " · " + (speed / 1e6).toFixed(1) + " MB/s" + eta((p.total - p.done) / speed) : "");
+		$("detail").textContent = {
+			pmdownload: "Its full installer, from PortMaster's GitHub, checked against GitHub's checksum. Kept on this computer for the next card.",
+			pmcopy: "Into " + PM_FOLDER + " on " + cardName(job.card) + ".",
+			pmcheck: "Read back from the card and compared.",
+		}[p.phase];
+		// Copied and read back: next the card is opened, which asks for the
+		// password
+		if (p.phase === "pmcheck" && p.done === p.total && job.action === "update")
+			$("detail").textContent = "Your computer may ask for your password to write the card.";
 		return;
 	}
 	const speed = rate(job, p.done);
@@ -881,14 +1026,22 @@ function finish(f) {
 	head.classList.remove("bad");
 	const where = THE[job.device] || "the handheld";
 	const yours = job.pico8 ? "your " + p8(job.pico8.version) : "";
-	// Only an update's copy into Bios/PICO-8 is on the card before its write
-	const onlyPico8 = job.copied && job.action !== "pico8" && !job.wrote;
+	// Only an update's copies (into Bios/PICO-8, and PortMaster's file) are
+	// on the card before its write
+	const copied = [job.copied && yours, job.pmCopied && "PortMaster's file"].filter(Boolean);
+	const onlyCopies = copied.length > 0 && job.action !== "add" && !job.wrote;
+	const copiedLine = "Only " + copied.join(" and ") + (copied.length > 1 ? " were" : " was") + " copied.";
+	// Where PortMaster's file is now, and what takes it
+	const pmDone = " PortMaster's file is in " + PM_FOLDER + ": Install on the Ports shelf's PortMaster takes it, with no Wi-Fi.";
 	if (f.ok) {
 		head.textContent = f.ejected ? "The card is ejected. You can take it out."
 			: "Eject the card before you take it out." + (f.eject_error ? " " + f.eject_error : "");
-		if (job.action === "pico8") {
-			$("finished-title").textContent = "Your PICO-8 is on the card";
-			$("finished-what").textContent = "Put it in " + where + " and turn it on. PICO-8 carts open in it now, and Splore is the PICO-8 shelf's first entry.";
+		if (job.action === "add") {
+			$("finished-title").textContent = job.pico8 && job.portmaster ? "PICO-8 and PortMaster are on the card"
+				: job.portmaster ? "PortMaster's file is on the card" : "Your PICO-8 is on the card";
+			$("finished-what").textContent = "Put it in " + where + " and turn it on."
+				+ (job.pico8 ? " PICO-8 carts open in it now, and Splore is the PICO-8 shelf's first entry." : "")
+				+ (job.portmaster ? pmDone : "");
 		} else {
 			$("finished-title").textContent = job.action === "fresh" ? "ZyperOS is on the card" : "The card is updated";
 			$("finished-what").textContent = "Put it in " + where + " and turn it on."
@@ -898,16 +1051,19 @@ function finish(f) {
 					: " The games, music and saves are as they were."
 						+ (!job.pico8 ? "" : job.rides ? " Its first start moves " + yours + " to Bios/PICO-8."
 							: " Your " + p8(job.pico8.version) + " is in Bios/PICO-8."))
+				+ (job.portmaster ? pmDone : "")
+				+ (job.pmLater ? " For PortMaster with no Wi-Fi, put the card back here after that first start, and choose Add PortMaster." : "")
 				+ (job.board ? " If the screen stays black, pick another board and install again." : "");
 		}
-		// This card has it now: the next card gets PICO-8 only if it is
-		// chosen again
+		// This card has them now: the next card gets PICO-8 and PortMaster's
+		// file only if they are chosen again
 		if (job.pico8) state.pico8 = null;
+		if (job.portmaster) state.portmaster = false;
 		void zy.offsetWidth;
 		zy.classList.add("hop");
-	} else if (f.cancelled && onlyPico8) {
+	} else if (f.cancelled && onlyCopies) {
 		$("finished-title").textContent = "Stopped";
-		head.textContent = "Only " + yours + " was copied, to Bios/PICO-8.";
+		head.textContent = copiedLine;
 		$("finished-what").textContent = "The system on the card is as it was.";
 	} else if (f.cancelled && !job.wrote) {
 		$("finished-title").textContent = "Stopped";
@@ -924,7 +1080,7 @@ function finish(f) {
 		head.textContent = f.message || "Something went wrong.";
 		head.classList.add("bad");
 		$("finished-what").textContent = job.wrote ? "Nothing on the card is to be trusted now: install again."
-			: onlyPico8 ? "Only " + yours + " was copied, to Bios/PICO-8. The system on the card is as it was."
+			: onlyCopies ? copiedLine + " The system on the card is as it was."
 				: "Nothing was written to the card.";
 		zy.classList.add("tilt");
 	}
@@ -1085,11 +1241,29 @@ async function findRelease() {
 	if (state.screen === "main") render();
 }
 
+// PortMaster's latest release, for its row: asked once, and again when the
+// row is turned on while GitHub hasn't answered
+let pmAsked = 0;
+async function findPortMaster() {
+	const ask = ++pmAsked;
+	state.pmError = null;
+	try {
+		const r = await invoke("portmaster_latest");
+		if (ask !== pmAsked) return;
+		state.pmRelease = r;
+	} catch (e) {
+		if (ask !== pmAsked) return;
+		state.pmError = String(e);
+	}
+	if (state.screen === "main") render();
+}
+
 listen("progress", (e) => progress(e.payload));
 listen("finished", (e) => finish(e.payload));
 if (TAURI) TAURI.app.getVersion().then((v) => { $("ver").textContent = v; });
 findUpdate();
 findRelease();
+findPortMaster();
 for (const d of DEVICES.filter((d) => d.boards)) {
 	invoke("boards", { device: d.id }).then((boards) => { state.boards[d.id] = boards; render(); }, () => {});
 }
@@ -1106,7 +1280,8 @@ function demo() {
 	const q = new URLSearchParams(location.search);
 	const cards = q.has("nocard") ? [] : [
 		{ id: "disk29", name: "ZYPEROS", size_bytes: 31914983424, reader: "USB3.0 CRW -SD", locked: false, device: "pixel2",
-			os: "ZyperOS", version: "0.1.0", games: 142, songs: 380, books: 3, volume: "/Volumes/ZYPEROS", started: true },
+			os: "ZyperOS", version: "0.1.0", games: 142, songs: 380, books: 3, volume: "/Volumes/ZYPEROS", started: true,
+				portmaster: false },
 		{ id: "disk28", name: "ROMS", size_bytes: 127865454592, reader: "Built In SDXC Reader", locked: false, device: null,
 			os: null, version: null, games: 0, songs: 0, books: 0, volume: "/Volumes/ROMS", started: true },
 	];
@@ -1172,6 +1347,10 @@ function demo() {
 			case "restart_to_update":
 				setTimeout(() => { location.search = q.has("release") ? "?release" : ""; }, 700);
 				return new Promise(() => {});
+			// PortMaster's latest release; ?pm=offline for GitHub not answering
+			case "portmaster_latest": return q.get("pm") === "offline"
+				? Promise.reject("Couldn't reach GitHub, where PortMaster is downloaded from: no network")
+				: Promise.resolve({ version: "2026.11.17-0700", bytes: 663978984 });
 			// ?zip=windows for a zip that isn't the Raspberry Pi one
 			case "pick_pico8":
 				return Promise.resolve("/tmp/pico-8_0.2.7_" + (q.get("zip") === "windows" ? "windows" : "raspi") + ".zip");
@@ -1195,12 +1374,14 @@ function demo() {
 			case "start": {
 				stop = false;
 				let phase = 0, done = 0;
-				const p8 = ["pico8", "pico8check"];
-				const phases = args.action === "pico8" ? p8 : ["verifying"].concat(args.pico8 ? p8 : [], ["writing", "checking"]);
+				const p8 = args.pico8 ? ["pico8", "pico8check"] : [];
+				const pm = args.portmaster ? ["pmcopy", "pmcheck"] : [];
+				const phases = args.action === "add" ? (args.portmaster ? ["pmdownload"] : []).concat(p8, pm)
+					: (args.portmaster ? ["pmdownload"] : []).concat(["verifying"], p8, pm, ["writing", "checking"]);
 				const tick = () => {
 					if (stop) return emit("finished", { ok: false, cancelled: true, message: "cancelled" });
-					// PICO-8's two files, or the image's bytes
-					const total = phases[phase].startsWith("pico8") ? 2 : 352321536;
+					// PICO-8's two files, PortMaster's file, or the image's bytes
+					const total = phases[phase].startsWith("pico8") ? 2 : phases[phase].startsWith("pm") ? 663978984 : 352321536;
 					done = Math.min(total, done + (total === 2 ? 1 : total / (phase === 0 ? 8 : 40)));
 					emit("progress", { phase: phases[phase], done, total });
 					if (done >= total) { phase++; done = 0; }
