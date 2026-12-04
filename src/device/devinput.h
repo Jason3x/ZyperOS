@@ -58,8 +58,8 @@ typedef struct {
  * table's: after A to START (b0 to b9) on the Pixel 2, and after MENU and
  * the two front keys too on the Brick. And SDL's number for the A cap, 0 or
  * 1, by the same order: 0 where the A cap sends BTN_SOUTH (the Pixel 2, the
- * Brick), 1 where it sends BTN_EAST (the R36S, its B cap BTN_SOUTH); B is
- * the other of the two. guid NULL where none is known. */
+ * Brick, the Smart Pro), 1 where it sends BTN_EAST (the R36S, its B cap
+ * BTN_SOUTH); B is the other of the two. guid NULL where none is known. */
 typedef struct {
 	const char *guid, *name, *crc;
 	int         dpad;

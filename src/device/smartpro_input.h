@@ -17,9 +17,10 @@
  * eleven letters), after the CRC-16 of all of it, d72f, as it makes the
  * Brick's. SDL numbers the buttons in the order of their codes: BTN_SOUTH (the
  * A cap) b0, EAST, NORTH, WEST, the four shoulders, SELECT and START to b9,
- * MODE (MENU) b10, so the d-pad from b11 (the same card's KEY bits). No front
- * keys, as the Brick has. sd/brick/device.sh, the Smart Pro's too, exports
- * the same for your PICO-8's script. */
-#define SMARTPRO_SDL_PAD { "06002fd7536d6172742050726f204700", "Smart Pro Gamepad", "d72f", 11 }
+ * MODE (MENU) b10, so the d-pad from b11 (the same card's KEY bits), and the
+ * A cap b0, as on the Brick. No front keys, as the Brick has.
+ * sd/brick/device.sh, the Smart Pro's too, exports the same for your
+ * PICO-8's script. */
+#define SMARTPRO_SDL_PAD { "06002fd7536d6172742050726f204700", "Smart Pro Gamepad", "d72f", 11, 0 }
 
 #endif
