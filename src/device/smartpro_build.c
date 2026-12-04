@@ -7,7 +7,8 @@
  * board/smartpro/genimage.cfg): GPT, SMARTBOOT at 1, root A at 2, plastron's
  * state at 3, root B at 4, the games partition at 5. Every button and both
  * sticks come from two serial halves, which sppad (tools/sppad.c) turns into
- * one gamepad from the system's start script. Its payload carries what the
+ * one gamepad from the system's start script. NES Player 2's helper (p2d) as
+ * the Brick's: the same hotspot and USB cable. Its payload carries what the
  * Brick's does for ports and Home, read from sppad's gamepad: Home
  * (MENU+START held, tools/zyhome.c, its MENU and START from
  * src/device/smartpro_input.h), PortMaster's files, OpenBOR, your PICO-8's
@@ -33,5 +34,5 @@ const dev_build device_build_smartpro = {
 	.part_root_b = 4,
 	.part_games = 5,
 	.helpers = DEV_HELPER_PORTKEYS | DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA |
-	           DEV_HELPER_SPPAD | DEV_HELPER_PORTS | DEV_HELPER_P8FX,
+	           DEV_HELPER_SPPAD | DEV_HELPER_P2D | DEV_HELPER_PORTS | DEV_HELPER_P8FX,
 };

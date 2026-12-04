@@ -186,16 +186,18 @@ static void smartpro(void)
 	ck(near(p->screen.active_w_mm, 109.8f) && near(p->screen.active_h_mm, 61.8f),
 	   "smartpro: 109.8 x 61.8 mm of glass");
 	ck(p->chords.bright == DEV_BRIGHT_MENU_VOL && p->chords.menu_on_release &&
-	   !p->chords.lr2_taps && p->chords.home_chord && !p->chords.battery_chord,
-	   "smartpro: brightness on MENU+VOL, MENU on release, Home, no taps or battery lights");
+	   p->chords.lr2_taps && p->chords.home_chord && p->chords.battery_chord,
+	   "smartpro: brightness on MENU+VOL, MENU on release, Home, L2+R2 the battery on its LEDs (plastron's gauge)");
 	ck(p->model == &td_model_smartpro && !p->model_borrowed && p->bluetooth && p->gpu_shaders && p->gpu_frames &&
-	   !p->speaker_mono && !p->player2 && !p->usb_shared_port && p->wifi == DEV_WIFI_BUILTIN,
-	   "smartpro: its own drawing, the Brick's board's answers, the GPU path as the Brick's");
+	   !p->speaker_mono && p->player2 && p->link_wifi && !p->link_cable && !p->usb_shared_port &&
+	   p->wifi == DEV_WIFI_BUILTIN,
+	   "smartpro: its own drawing, the Brick's board's answers, the GPU path, Player 2 and the Link Cable "
+	   "over Wi-Fi as the Brick's");
 	ck(!p->mute_switch, "smartpro: no mute switch (the Brick's side switch is not on it)");
 	ck(dev_button_of(p, IN_SELECT)->icon == DEV_ICON_SQUARE && dev_button_of(p, IN_START)->icon == DEV_ICON_PLAY,
 	   "smartpro: SELECT's square and START's triangle, as printed");
-	ck(p->coreopts == device_profile_brick.coreopts && p->screen_colors && !p->rumble,
-	   "smartpro: the Brick's core options and Screen Colors, its motor not run yet");
+	ck(p->coreopts == device_profile_brick.coreopts && p->screen_colors && p->rumble,
+	   "smartpro: the Brick's core options and Screen Colors, and its motor (PH3, felt by a tester)");
 	ck(menu && !strcmp(menu->label, "MENU") && menu->icon == DEV_ICON_NONE,
 	   "smartpro: MENU is the word (no vendor mark as an icon)");
 	ck(!dev_button_of(p, IN_BRIGHTUP) && !dev_button_of(p, IN_BRIGHTDN),
@@ -203,7 +205,8 @@ static void smartpro(void)
 	ck(label_is(p, IN_ACCEPT, "A") && label_is(p, IN_VOLDN, "VOL-") && label_is(p, IN_R2, "R2") &&
 	   label_is(p, IN_SELECT, "SELECT") && label_is(p, IN_START, "START"),
 	   "smartpro: A, VOL-, R2, SELECT and START as printed");
-	ck(p->side_lights == 0, "smartpro: no lights the gauge drives, no Side Lights");
+	ck(p->side_lights == LIGHTS_ALL, "smartpro: its LEDs, as four lights, show every part of Side Lights");
+	ck(p->batt_empty_mv == 3400, "smartpro: the Brick's 3.40 V, the same chip and cell, until measured");
 }
 
 /* The R36S: a start for volunteers (docs/devices/r36s.md), its facts from
@@ -557,8 +560,8 @@ static void builds(void)
 	ck(!strcmp(sp->table, "gpt") && sp->part_boot == 1 && sp->part_root_a == 2 && sp->part_root_b == 4 &&
 	   sp->part_games == 5, "smartpro: the Brick's card layout");
 	ck(sp->helpers == (DEV_HELPER_PORTKEYS | DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER |
-	                   DEV_HELPER_BTALSA | DEV_HELPER_SPPAD | DEV_HELPER_PORTS | DEV_HELPER_P8FX),
-	   "smartpro: the Brick's helpers but p2d (ports, PICO-8's library, Home, portkeys), and sppad");
+	                   DEV_HELPER_BTALSA | DEV_HELPER_SPPAD | DEV_HELPER_P2D | DEV_HELPER_PORTS | DEV_HELPER_P8FX),
+	   "smartpro: the Brick's helpers (ports, PICO-8's library, Home, portkeys, Player 2's p2d), and sppad");
 
 	/* A device's card folder is its id: mk/cross.mk names the build's
 	 * .userdata folder by it (ZYPEROS_DEVICE_ID) for a platform layer two
@@ -654,14 +657,14 @@ static void menu_look(void)
 	   !strcmp(dev_role_keys(&device_profile_desktop.chords, DEV_ROLE_BRIGHTNESS), "F1/F2") &&
 	   !strcmp(dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_BRIGHTNESS), "MENU+VOL"),
 	   "brightness: MENU+VOL on the Pixel 2 and the Smart Pro, F1/F2 on the Brick and the host");
-	ck(!strcmp(dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_HOME), "MENU+START") &&
-	   !dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_BATTERY),
-	   "smartpro: Home on MENU+START (zyhome in its payload), no battery lights");
+	ck(!strcmp(dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_HOME), "MENU+START"),
+	   "smartpro: Home on MENU+START (zyhome in its payload)");
 	ck(!strcmp(dev_role_keys(&device_profile_pixel2.chords, DEV_ROLE_HOME), "MENU+START") &&
 	   !strcmp(dev_role_keys(&device_profile_brick.chords, DEV_ROLE_HOME), "MENU+START"),
 	   "home: MENU+START on the Pixel 2 and the Brick");
 	ck(!strcmp(dev_role_keys(&device_profile_pixel2.chords, DEV_ROLE_BATTERY), "L2+R2") &&
 	   !strcmp(dev_role_keys(&device_profile_brick.chords, DEV_ROLE_BATTERY), "L2+R2") &&
+	   !strcmp(dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_BATTERY), "L2+R2") &&
 	   !dev_role_keys(&device_profile_desktop.chords, DEV_ROLE_BATTERY), "battery: L2+R2 where it has lights");
 	ck(!dev_role_keys(NULL, DEV_ROLE_BRIGHTNESS), "no chords: no buttons");
 	/* About's kernel thanks: ROCKNIX's on the Pixel 2 and on the host's shots,
