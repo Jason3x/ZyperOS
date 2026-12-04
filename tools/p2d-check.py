@@ -46,6 +46,15 @@ test starts its own feed and p2d and kills them when it ends. What it holds:
   - with no guest it waits in poll() for a browser, a DNS question or its
     next beat: some 20 wakeups a second, not 500 (a game nobody joins)
   - DNS: with --dns, every name is p2d's address
+  - the PIN (--pin, on the network the handheld has joined): a browser is
+    asked for it first, and has nothing from p2d (no frame, no player's
+    place, no bit in guests, no pad in the share) until it sends the right
+    one ('N' and its digits); a wrong one is told the tries left and
+    closed, the fifth in a row closes the door for 30 s (the right PIN then
+    too is told it is locked, and not counted), after 10 wrong in all it
+    stays closed until p2d starts again, and a browser silent at the door
+    for 5 s is closed; no PIN is ever in p2d's log; with no --pin an 'N' is
+    nothing, and an 'N' of no digits or more than 8 closes the guest
   - p2d-feed --rgba: a fixture's frames, in order and round again, are the
     share's, and SIGTERM clears the magic and removes the file
 """
@@ -86,6 +95,13 @@ PAD_AT, BEAT_AT, GUESTS_AT, SLOT_AT = 24, 36, 40, 44   # tools/p2share-check.c h
 # What the first guest of an NES game is told
 PLAYER2 = 'S{"state":"playing","player":2,"buttons":509}'
 TAKEN = 'S{"state":"taken"}'
+# ...and with --pin, at the door (src/p2d/main.c)
+PIN_ASK = 'S{"state":"pin"}'
+LOCKED = 'S{"state":"locked"}'
+
+
+def wrong(left):
+    return 'S{"state":"wrong","left":%d}' % left
 
 
 class Fail(Exception):
@@ -265,6 +281,9 @@ class WS:
 
     def pad(self, mask):
         self.send(2, b'P' + struct.pack('<H', mask))
+
+    def pin(self, digits):
+        self.send(2, b'N' + digits.encode())
 
     def recv(self, timeout):
         """(opcode, payload); None when nothing whole came in time; (EOF, b'') once closed"""
@@ -799,7 +818,8 @@ def ping_and_bad_messages(tmp):
         check(ws.status() == PLAYER2, 'not player 2')
         ws.send(9, b'hi')
         check(ws.until(10, WAIT) == b'hi', 'the ping had no pong')
-        for bad in (b'Q12', b'A\x01\x02', b'P\x01', b'P\x01\x00\x00', b'KK', b'K\x00'):
+        for bad in (b'Q12', b'A\x01\x02', b'P\x01', b'P\x01\x00\x00', b'KK', b'K\x00', b'N',
+                    b'N123456789'):
             ws.pad(0x0001)
             check(wait_for(lambda: sh.pad == 1, WAIT), 'the pad did not come')
             ws.send(2, bad)
@@ -983,6 +1003,107 @@ def feed_replays_rgba(tmp):
 
 # The slow ones, 5 s or more each: started first, each in a thread of its own
 
+# ---- the PIN (--pin) ------------------------------------------------------
+
+def knock(r, digits):
+    """a browser at the door, asked for the PIN, sends `digits`: its socket,
+    and what p2d said to that"""
+    ws = WS(r.port)
+    st = ws.status()
+    check(st == PIN_ASK, f'a browser at the door was told {st!r} first, wanted the PIN asked')
+    ws.pin(digits)
+    return ws, ws.status()
+
+
+def turned_away(r, digits, want, what):
+    ws, st = knock(r, digits)
+    check(st == want, f'{what}: told {st!r}, wanted {want!r}')
+    check(ws.closed_by_server(), f'{what}: the socket was not closed')
+    ws.close()
+
+
+@test
+def pin_first(tmp):
+    """nothing for a browser at the door until the right PIN: then it plays"""
+    with Rig(tmp, ['--pin', '73519486']) as r:
+        sh = r.mapped()
+        ws = WS(r.port)
+        st = ws.status()
+        check(st == PIN_ASK, f'the first thing said was {st!r}, wanted the PIN asked')
+        ws.pad(0x0101)
+        ws.ack(1)
+        ws.send(2, b'K')
+        m = ws.recv(1.0)
+        check(m is None, f'a browser at the door was sent {m!r}')
+        check(sh.guests == 0 and sh.pad == 0,
+              f'a browser at the door has guests {sh.guests} and pad {sh.pad:#06x}')
+        ws.pin('73519486')
+        st = ws.status()
+        check(st == PLAYER2, f'the right PIN was told {st!r}')
+        check(ws.frame() is not None, 'no frame after the right PIN')
+        check(wait_for(lambda: sh.guests == 1, WAIT), f'guests {sh.guests} after the right PIN')
+        ws.pad(0x0100)
+        check(wait_for(lambda: sh.pad == 0x0100, WAIT), f'the pad is {sh.pad:#06x}, wanted 0x0100')
+        # A second browser with the right PIN: the place is taken
+        turned_away(r, '73519486', TAKEN, 'a second browser with the right PIN')
+        ws.close()
+        check(wait_for(lambda: sh.guests == 0, WAIT), 'the first left, and is still in guests')
+        log = r.log.read_text(errors='replace')
+        check('73519486' not in log, f'the PIN is in p2d\'s log: {log!r}')
+        check('the right PIN' in log, f'p2d\'s log says nothing of the PIN: {log!r}')
+        sh.close()
+
+
+@test
+def pin_wrong_counts(tmp):
+    """a wrong PIN is told the tries left and closed; the right one sets the
+    count back; the fifth wrong in a row closes the door, the right PIN too
+    told it is locked then, and not counted"""
+    with Rig(tmp, ['--pin', '4071']) as r:
+        sh = r.mapped()
+        for left in (4, 3):
+            turned_away(r, '1234', wrong(left), f'a wrong PIN with {left} left')
+        ws, st = knock(r, '4071')
+        check(st == PLAYER2, f'the right PIN after two wrong was told {st!r}')
+        ws.close()
+        check(wait_for(lambda: sh.guests == 0, WAIT), 'the player left, and is still in guests')
+        for left in (4, 3, 2, 1):
+            turned_away(r, '0000', wrong(left), f'a wrong PIN with {left} left, after the right one')
+        # Too short: as wrong as any
+        turned_away(r, '407', LOCKED, 'the fifth wrong PIN in a row')
+        for pin in ('4071', '0000', '4071'):
+            turned_away(r, pin, LOCKED, f'{pin} while the door is closed')
+        log = r.log.read_text(errors='replace')
+        check(log.count('a wrong PIN') == 7 and 'the door closed for 30 s' in log,
+              f'p2d\'s log does not say 7 wrong and the door closed: {log!r}')
+        check(log.count('while the door is closed') == 3, f'the knocks while closed were not logged: {log!r}')
+        sh.close()
+
+
+@test
+def no_pin_no_door(tmp):
+    """with no --pin the browser plays at once, and an 'N' is nothing"""
+    with Rig(tmp) as r:
+        ws = WS(r.port)
+        check(ws.status() == PLAYER2, 'with no --pin the first guest was not player 2')
+        ws.pin('4071')
+        f = ws.frame()
+        check(f is not None, 'an \'N\' with no --pin stopped the frames')
+        ws.ack(f[3])
+        check(ws.frame() is not None, 'an \'N\' with no --pin closed the guest')
+        ws.close()
+
+
+@test
+def pin_option_checked(tmp):
+    """--pin takes 1 to 8 digits, and nothing else"""
+    for bad in ('', '123456789', '12a4', '-123'):
+        p = subprocess.run([str(P2D), '--root', str(tmp / 'web'), '--share', str(tmp / 'none'),
+                            '--addr', '127.0.0.1', '--port', '0', '--pin', bad],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=WAIT)
+        check(p.returncode == 2 and b'usage' in p.stderr, f'--pin {bad!r} was taken ({p.returncode})')
+
+
 SLOW = []
 
 
@@ -1064,6 +1185,59 @@ def idle_wakes_seldom(tmp):
         check(woke < 120 * secs, f'p2d woke {woke} times in {secs:.1f} s with nobody there, '
               f'wanted some 20 a second')
         sh.close()
+
+
+@slow
+def pin_lock_ends(tmp):
+    """the door closed by five wrong PINs opens again 30 s later"""
+    with Rig(tmp, ['--pin', '4071']) as r:
+        for left in (4, 3, 2, 1):
+            turned_away(r, '1111', wrong(left), f'a wrong PIN with {left} left')
+        turned_away(r, '1111', LOCKED, 'the fifth wrong PIN')
+        t0 = time.monotonic()
+        turned_away(r, '4071', LOCKED, 'the right PIN at once')
+        time.sleep(max(0, 30.5 - (time.monotonic() - t0)))
+        ws, st = knock(r, '4071')
+        check(st == PLAYER2, f'the right PIN 30 s after the lock was told {st!r}')
+        ws.close()
+
+
+@slow
+def pin_ten_wrong_closes(tmp):
+    """10 wrong PINs in all close the door until p2d starts again, though
+    none was five in a row: no 30 s ends that"""
+    with Rig(tmp, ['--pin', '4071']) as r:
+        sh = r.mapped()
+        for run in (4, 4, 2):
+            for i in range(run):
+                left = 4 - i
+                turned_away(r, '9999', LOCKED if run == 2 and i == 1 else wrong(left), f'wrong PIN {i + 1} of {run}')
+            if run == 4:
+                ws, st = knock(r, '4071')
+                check(st == PLAYER2, f'the right PIN between was told {st!r}')
+                ws.close()
+                check(wait_for(lambda: sh.guests == 0, WAIT), 'the player left, and is still in guests')
+        check('until the next start' in r.log.read_text(errors='replace'), 'p2d did not say the door is closed for good')
+        time.sleep(31)
+        turned_away(r, '4071', LOCKED, 'the right PIN 31 s after the tenth wrong one')
+        sh.close()
+
+
+@slow
+def pin_door_silence(tmp):
+    """a browser that says nothing at the door is closed after 5 s, and the
+    next one is asked as the first was"""
+    with Rig(tmp, ['--pin', '4071']) as r:
+        t0 = time.monotonic()
+        ws = WS(r.port)
+        check(ws.status() == PIN_ASK, 'the PIN was not asked')
+        check(ws.closed_by_server(WAIT), 'a browser silent at the door was never closed')
+        took = time.monotonic() - t0
+        check(took >= 4.9, f'a browser silent at the door was closed after {took:.1f} s, wanted 5')
+        ws.close()
+        ws, st = knock(r, '4071')
+        check(st == PLAYER2, f'the next browser with the right PIN was told {st!r}')
+        ws.close()
 
 
 @slow

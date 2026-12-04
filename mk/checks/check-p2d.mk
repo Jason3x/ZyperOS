@@ -11,4 +11,8 @@ CHECKS += check-p2d
 #| silent 5 s with a frame unacked dropped and one that acks kept; pings answered, a message the
 #| page never sends closing it; the share removed, its magic cleared or a SIGTERM, the guest told
 #| the game ended and p2d gone within a second, and gone with 1 after 5 s with no share; the DNS
-#| answer; `p2d-feed`'s buttons, players and `--rgba` frames
+#| answer; `p2d-feed`'s buttons, players and `--rgba` frames; with `--pin` (the network) the PIN
+#| asked first, nothing to or from a browser before the right one, a wrong one told the tries left,
+#| the door closed 30 s after five in a row (the right PIN then too) and for good after ten, a
+#| browser silent at the door closed after 5 s, no PIN in the log, and with no `--pin` an `N` is
+#| nothing
