@@ -491,6 +491,14 @@ void hot_preview(app *a, const char *ssid, const char *pass,
 	panel_show(a, PANEL_HOT, XFER_NAME_WIFI, rows, 7, -1, 0, 0u, NULL, false, 0, NULL);
 }
 
+/* The consoles as the transfer page sees their folders: every system the card
+ * knows, from systems.cfg itself and not the launcher's shelves, which leave
+ * out a system with no games - so an empty Atomiswave folder had no color on
+ * the page (2026-11-06). Download logs takes the Ports folder from it too.
+ * Read when File Transfer opens. */
+static systems_cfg g_xfer_sys;
+static bool        g_xfer_sys_ok;
+
 /* Download logs, from Wi-Fi File Transfer: see logpack.h. The names to hide are
  * gathered here, at the moment of the download, because only the launcher
  * knows them - every saved network rather than just the one it is on, since
@@ -503,7 +511,7 @@ static bool pack_logs(char *path, size_t pn, char *name, size_t nn)
 	wifi_net   nets[WIFI_MAX_NETS];
 	bt_device  bt[BT_MAX];
 	const char *secrets[WIFI_MAX_NETS + BT_MAX + 5];
-	char       now_ssid[WIFI_SSID_MAX] = "", ip[64], logs[CFG_STR * 2];
+	char       now_ssid[WIFI_SSID_MAX] = "", ip[64], logs[CFG_STR * 2], ports[CFG_STR * 2] = "";
 	char       folder[64], about[8192 + HWREPORT_KIT_ROOM], err[128], stamp[32], sysver[64] = "-",
 	           hw[3072 + HWREPORT_KIT_ROOM];
 	hw_facts   facts;
@@ -597,11 +605,17 @@ static bool pack_logs(char *path, size_t pn, char *name, size_t nn)
 
 		if (spawn_capture(argv, slog, sizeof slog, 5) != 0) slog[0] = '\0';
 	}
+	/* The ports' own logs (logpack.h), from the Ports shelf's folder: the
+	 * system of the port core in systems.cfg, on every handheld that has
+	 * one, with or without a port in it */
+	for (i = 0; g_xfer_sys_ok && i < g_xfer_sys.count && !ports[0]; i++)
+		if (!strcmp(g_xfer_sys.systems[i].core, PORT_CORE) && g_xfer_sys.systems[i].folder[0])
+			snprintf(ports, sizeof ports, "%s/%s", P_ROMS, g_xfer_sys.systems[i].folder);
 	snprintf(name, nn, "%s.tar.gz", folder);
 	snprintf(path, pn, "/tmp/%s", name);
 	/* tar, waited for as long as it takes (wdog.h) */
 	wdog_hold("Download logs");
-	if (!logpack_build(logs, about, slog, secrets, n, folder, path, err, sizeof err)) {
+	if (!logpack_build(logs, ports, about, slog, secrets, n, folder, path, err, sizeof err)) {
 		wdog_release();
 		fprintf(stderr, "logs: could not pack them: %s\n", err);
 		return false;
@@ -770,13 +784,6 @@ static bool xfer_wants_hotspot(void)
 	if (!hotspot_available()) return false;
 	return wifi_status(NULL, 0, ip, sizeof ip) != WIFI_CONNECTED || !ip[0];
 }
-
-/* The consoles as the transfer page sees their folders: every system the card
- * knows, from systems.cfg itself and not the launcher's shelves, which leave
- * out a system with no games - so an empty Atomiswave folder had no color on
- * the page (2026-11-06). Read when File Transfer opens. */
-static systems_cfg g_xfer_sys;
-static bool        g_xfer_sys_ok;
 
 static const system_cfg *xfer_sys_of(const char *folder)
 {
