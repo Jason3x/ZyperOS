@@ -1527,7 +1527,9 @@ static bool xs_open(app *a, int way)
 	 * fresh one when it needs it, since a computer can drop it while the
 	 * device believes it is still up: not whole, or the computer not
 	 * answering over it (plat_cable_reconnect, cablefresh.h). Neither waits
-	 * on the controller for long (hwput.h). */
+	 * on the controller for long (hwput.h). That fresh link is for the
+	 * cable as the screen finds it; a computer that comes after the open
+	 * has its own look, in xs_tick (usblink_transfer_watch). */
 	if (cable) {
 		usblink_for_transfer();
 		plat_cable_reconnect();
@@ -1647,8 +1649,12 @@ void xs_tick(app *a)
 	if (g_xs.cable && g_xs.drawn && !g_xs.services && sshlink_if_addr("usb0", ip, sizeof ip))
 		xs_cable_services(ip);
 	/* The link, step by step (linksteps.h): the cable's facts five times a
-	 * second; Wi-Fi's from the address check below */
+	 * second; Wi-Fi's from the address check below. The steps only say
+	 * where the link is; a computer that comes onto the cable after the
+	 * open has its link looked at, and made fresh once if it did not take
+	 * it, by the watch (usblink_transfer_watch) */
 	if (g_xs.cable) {
+		usblink_transfer_watch(now);
 		if (!g_xs.sense_at || now - g_xs.sense_at >= 200u) {
 			int was = g_xs.steps.step, sub = g_xs.steps.sub;
 
