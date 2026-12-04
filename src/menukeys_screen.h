@@ -42,6 +42,13 @@ void mk_lock(app *a);
  * Auto Off came while it was locked, for the caller to stop the game and
  * turn the handheld off as its menu does; false once it is opened */
 bool mk_lock_game(app *a);
+/* The same over a program of its own (OpenBOR, a port, your PICO-8), in
+ * the launcher portkeys started for it alone with the program stopped
+ * (--port-menu TAG GAME --lock, src/portmenu.h): Hold to Unlock read from
+ * the database first, as mk_init reads it, the chords' hooks left alone
+ * (MENU's chords there are portkeys's). True when Auto Off came while it was
+ * locked, for the caller to say POWER; false once it is opened */
+bool mk_lock_port(app *a);
 /* How many times the lock has been opened again since the start */
 unsigned mk_unlocks(void);
 /* While the tutorial runs: the lock's chord locks nothing, and is counted

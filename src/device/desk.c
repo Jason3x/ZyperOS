@@ -984,6 +984,12 @@ void desk_note_colors(const screen_colors *c, bool keep)
 	g_colors_kept = keep;
 }
 
+/* The backlight: lit, as a launcher starts, until it is put out */
+static bool g_lit = true, g_dim;
+
+void desk_note_backlight(bool on) { g_lit = on; }
+void desk_note_dim(bool dim) { g_dim = dim; }
+
 /* `state`'s colors: null until the launcher has put any on the panel */
 static void colors_json(char *out, size_t cap)
 {
@@ -1060,10 +1066,10 @@ static void ctl_event(const SDL_Event *e, in_state *st)
 		colors_json(colors, sizeof colors);
 		reply(fd, "{\"ok\":true,\"device\":\"%s\",\"panel\":[%d,%d],\"zoom\":%.2f,\"frame\":%s,"
 		          "\"hz\":%.0f,\"fps\":%.0f,\"held\":[%s],\"screen\":\"%s\",\"cursor\":%d,\"focus\":\"%s\","
-		          "\"colors\":%s,\"game\":%s}",
+		          "\"colors\":%s,\"game\":%s,\"lit\":%s,\"dim\":%s}",
 		      plat_profile()->id, g_pw, g_ph, g_zoom * g_ratio, face_on() ? "true" : "false", g_hz,
 		      fps_last_second(), held, g_focus_screen, g_focus_cursor, g_focus_name, colors,
-		      g_game ? "true" : "false");
+		      g_game ? "true" : "false", g_lit ? "true" : "false", g_dim ? "true" : "false");
 	} else if (!strcmp(verb, "press") || !strcmp(verb, "release") || !strcmp(verb, "tap") ||
 	           !strcmp(verb, "latency")) {
 		Uint32 m = chord(a1);

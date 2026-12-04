@@ -259,10 +259,14 @@ void mk_overlay(SDL_Renderer *r)
 
 /* ---- the lock -------------------------------------------------------------- */
 
+/* What the lock is over: a screen of the launcher's, a game Diatom paused,
+ * or a program of its own portkeys stopped (the log says which) */
+typedef enum { LOCK_SCREEN, LOCK_GAME, LOCK_PORT } lock_over;
+
 /* Locked until opened: false then, true when Auto Off came instead, which
- * on the shelf turns the handheld off here and over a game (`game`) is the
- * caller's, which stops the game first */
-static bool lock_run(app *a, bool game)
+ * on the shelf turns the handheld off here and over a game or a program of
+ * its own is the caller's, which stops it first */
+static bool lock_run(app *a, lock_over over)
 {
 	mp4lock l = { 0 };
 	bool idle = false;
@@ -271,7 +275,8 @@ static bool lock_run(app *a, bool game)
 	Uint32 osd_due = UINT32_MAX;
 
 	g_locked = true;
-	fprintf(stderr, "lock: locked (MENU's chord%s)\n", game ? ", over a game" : "");
+	fprintf(stderr, "lock: locked (MENU's chord%s)\n",
+	        over == LOCK_GAME ? ", over a game" : over == LOCK_PORT ? ", over a port" : "");
 	l.hold_ms = g_mk.hold_ms;
 	mp4lock_engage(&l, plat_now_ms(), a->in.down[MP4_UNLOCK_A] && a->in.down[MP4_UNLOCK_B]);
 	plat_input_flush();
@@ -288,7 +293,7 @@ static bool lock_run(app *a, bool game)
 			plat_backlight_dim(false);
 			plat_backlight(true, "shelf lock auto off");
 			idle = true;
-			if (!game) power_off(a);
+			if (over == LOCK_SCREEN) power_off(a);
 			break;
 		}
 		if (mp4lock_step(&l, plat_now_ms(), a->in.down, a->in.pressed)) break;
@@ -335,12 +340,21 @@ static bool lock_run(app *a, bool game)
 
 void mk_lock(app *a)
 {
-	(void)lock_run(a, false);
+	(void)lock_run(a, LOCK_SCREEN);
 }
 
 bool mk_lock_game(app *a)
 {
-	return lock_run(a, true);
+	return lock_run(a, LOCK_GAME);
+}
+
+bool mk_lock_port(app *a)
+{
+	char s[96] = "";
+
+	db_get_str(db_dev(), MK_DB_KEY, s, sizeof s, "");
+	if (!mk_load(s, &g_mk)) fprintf(stderr, "menukeys: '%s' not read, ZyperOS's own\n", s);
+	return lock_run(a, LOCK_PORT);
 }
 
 void mk_lock_shot(app *a, float k)

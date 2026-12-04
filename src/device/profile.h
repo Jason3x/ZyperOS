@@ -283,33 +283,34 @@ int plat_boost_vol_cells(void);
 bool plat_has_mute_switch(void);
 /* Whether the handheld has a rumble motor ZyperOS runs (the profile's
  * rumble): the Pixel 2's, on PWM0 through the joypad's force feedback, and
- * the Brick's, GPIO 227 on the bldo3 rail run as a duty cycle
- * (diatom/port/brick_motor.h). Not the R36S's or the Smart Pro's. */
+ * the Brick's and the Smart Pro's, GPIO 227 on the bldo3 rail run as a duty
+ * cycle (diatom/port/brick_motor.h). Not the R36S's. */
 bool plat_has_rumble(void);
 /* Whether brightness is FUNCTION with the volume keys, the device having no
  * brightness keys of its own. What MENU > Controls calls them (controls.h). */
 bool plat_brightness_on_volume(void);
 /* Whether the device shows the battery on lights of its own, L2 with R2
  * flashing the level there outside a game (the Pixel 2's four side lights,
- * and the TrimUI Brick's LEDs as four lights, which plastron's gauge
- * drives). What MENU > Controls says. */
+ * and the TrimUI Brick's and Smart Pro's LEDs as four lights, which
+ * plastron's gauge drives). What MENU > Controls says. */
 bool plat_battery_lights(void);
 /* The parts of MENU > Side Lights this device's lights show (the profile's
  * side_lights): its page's rows, and no row in MENU where it is 0. */
 unsigned plat_side_light_parts(void);
 /* Whether NES Player 2 (src/p2.h) is offered here: a device whose own
  * hotspot (hostapd on a USB Wi-Fi adapter or the board's radio) and cable
- * link (the USB network gadget) it was built and tried on, the Pixel 2 and
- * the Brick. Nothing in a game's menu says it elsewhere. */
+ * link (the USB network gadget) it was built for, the Pixel 2, the Brick
+ * and the Smart Pro. Nothing in a game's menu says it elsewhere. */
 bool plat_player2(void);
 /* Whether the Game Boy's Link Cable over Wi-Fi (src/link.h) is offered here
  * (the profile's link_wifi): its own fact, so Player 2 can come to a device
- * before the link does. The Pixel 2's and the Brick's. */
+ * before the link does. The Pixel 2's, the Brick's and the Smart Pro's. */
 bool plat_link_wifi(void);
 /* Whether the Link Cable can also go over one USB-C cable between two of
  * these (the profile's link_cable): the Pixel 2's port can be the host for
- * the other one; the Brick's has no USB host, so its link is the Wi-Fi's
- * alone and its port is never read for one. */
+ * the other one; the Brick's has no USB host (nor the Smart Pro's, on its
+ * kernel), so its link is the Wi-Fi's alone and its port is never read for
+ * one. */
 bool plat_link_cable(void);
 /* Whether MENU > Display offers Screen Colors (the profile's screen_colors):
  * Night Light, Contrast and the looks, made by the display's own gamma table */

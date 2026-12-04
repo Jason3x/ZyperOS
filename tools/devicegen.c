@@ -45,6 +45,7 @@ static int write_mk(const char *dir, const dev_build *b)
 		if (b->helpers & HELPERS[i].bit) fprintf(f, " %s", HELPERS[i].word);
 	fprintf(f, "\n");
 	if (b->sticks) fprintf(f, "ZYDEV_STICKS = %s\n", b->sticks);
+	if (b->shaderdemo) fprintf(f, "ZYDEV_SHADERDEMO = %s\n", b->shaderdemo);
 	return fclose(f) != 0;
 }
 

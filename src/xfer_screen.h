@@ -63,9 +63,10 @@ int xs_page_rows(menu_row *out, const char *who, const char *ssh, const char *no
 void move_page(app *a, const char *heading, const menu_row *rows, int n, mm_pose pose);
 void xs_page_show(app *a, const char *heading, const menu_row *rows, int n);
 /* The screen's views (xfer_screen_way): the way in, the cable's loading bar,
- * a stalled step's steps and hint, the news (Flash Drive's page), and the
- * hotspot's way in, which is hot_show's */
-enum { XS_VIEW_IN, XS_VIEW_LOAD, XS_VIEW_STEPS, XS_VIEW_NEWS, XS_VIEW_HOT };
+ * a stalled step's steps and hint, the news (Flash Drive's page), the
+ * hotspot's way in, which is hot_show's, and the hotspot's loading bar while
+ * it starts (the cable's bar and panel, its own line over the bar) */
+enum { XS_VIEW_IN, XS_VIEW_LOAD, XS_VIEW_STEPS, XS_VIEW_NEWS, XS_VIEW_HOT, XS_VIEW_HOT_LOAD };
 /* One frame of the panel for `view` (not XS_VIEW_HOT), for the screen and
  * the shot harness alike: the rows are the view's own (xs_way_rows,
  * xs_step_rows, xs_page_rows), `head` the heading, `load_k` the bar's fill */

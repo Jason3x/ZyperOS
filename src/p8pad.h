@@ -41,7 +41,9 @@
 /* The pad portkeys gives PICO-8 while it holds the joypad for the
  * hotkeys (tools/pkvpad.h): bus BUS_VIRTUAL, vendor "ZY", product 9, version
  * 1, the name's checksum left out (0000), which SDL matches whatever the
- * name's is. Its buttons are numbered as the joypad's, so the same body. */
+ * name's is. Its buttons are numbered as the Pixel 2's joypad's, the codes
+ * it passes on being the handheld's own: so the same body, its A cap the
+ * joypad's (dev_sdl_pad's a). */
 #define P8_VPAD_GUID "06000000595a00000900000001000000"
 #define P8_VPAD_NAME "ZyperOS pad for PICO-8"
 /* Where the line goes, for PICO-8.sh (plat_flag on a computer) */
@@ -49,10 +51,11 @@
 
 /* The mapping line for `t`, SDL_GAMECONTROLLERCONFIG's form, into `out`:
  * the joypad's, `pad` as the handheld's profile names it (p8_pad_line), or
- * portkeys's pad's (p8_vpad_line). False when it does not fit, or for a
- * handheld whose pad SDL's name is not known (`out` is then ""). */
+ * portkeys's pad's (p8_vpad_line, `a` the joypad's dev_sdl_pad a). False
+ * when it does not fit, or for a handheld whose pad SDL's name is not known
+ * (`out` is then ""). */
 bool p8_pad_line(const rm_table *t, const dev_sdl_pad *pad, char *out, size_t n);
-bool p8_vpad_line(const rm_table *t, char *out, size_t n);
+bool p8_vpad_line(const rm_table *t, int a, char *out, size_t n);
 
 /* The handheld's left stick as PICO-8's left stick, for MENU's Left Stick
  * as D-pad (src/lstick.h): PICO-8 reads a controller's left stick as its

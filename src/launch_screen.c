@@ -268,7 +268,7 @@ void p8_pad_save(const system_cfg *s, const char *file)
 	 * PICO-8 has no stick. For the joypad, and for the pad portkeys gives
 	 * PICO-8 while it holds the joypad for the hotkeys (tools/pkvpad.h) */
 	rms_sent(s, file, false, &t);
-	if (!p8_vpad_line(&t, vline, sizeof vline)) return;
+	if (!p8_vpad_line(&t, plat_profile()->sdl_pad.a, vline, sizeof vline)) return;
 	/* The joypad's where the handheld's profile names its pad as SDL does;
 	 * portkeys's pad's alone where it does not (PICO-8.sh then leaves the
 	 * joypad to SDL's own mapping) */
@@ -416,7 +416,7 @@ static void launch_port_core(app *a, const system_cfg *s, const char *file, cons
 	 * MENU, as a game's does after launch's gm_mem_reset */
 	unlink(plat_flag(PORT_MENU_MEM));
 	{
-		char shots[CFG_STR * 4], name[LIB_NAME], folder[CFG_STR * 2], unlock[160], keys[40];
+		char shots[CFG_STR * 4], name[LIB_NAME], folder[CFG_STR * 2];
 		const sysview *v = &a->view[a->sys_cursor];
 		const bool p8 = !strcmp(core, P8_CORE) && port_hotkeys(s->tag);
 		size_t i;
@@ -442,11 +442,8 @@ static void launch_port_core(app *a, const system_cfg *s, const char *file, cons
 		                 DS_LIGHT);
 		notice_render_ex(T(S_HOTKEYS_SHOT_SAVED), folder, NULL, NOTICE_SLOT, 0, 0, plat_flag(PORT_SHOT_DARK),
 		                 DS_DARK);
-		/* ...and MENU's lock over it, "Locked" and how to open it */
-		snprintf(keys, sizeof keys, "SELECT+START");
-		snprintf(unlock, sizeof unlock, T(S_MP4_HOLD_UNLOCK), keys);
-		notice_render(T(S_MP4_LOCKED), unlock, plat_flag(PORT_LOCK_LIGHT), DS_LIGHT);
-		notice_render(T(S_MP4_LOCKED), unlock, plat_flag(PORT_LOCK_DARK), DS_DARK);
+		/* MENU's lock over it needs nothing rendered now: portkeys starts
+		 * the launcher for it, and the lock is this one's (port_lock) */
 	}
 	/* Your PICO-8: the PICO-8 shelf's Shader, Strength and Border, for the
 	 * library its script loads before SDL (src/p8fx.h), Off and no border

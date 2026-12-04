@@ -3048,11 +3048,11 @@ until one foot, 1.0.6), "B: keep going or stop" while files move (11.23). No sta
 - **The radio** is whatever the handheld's Wi-Fi is: a Pixel 2's USB
   adapter, or the Brick's XR829 on its board (from 1.1.1). The supplicant
   stops for the screen's time, and the platform has the radio on with no
-  supplicant (`plat_wifi_radio`): on the Pixel 2 the adapter's wlan0 stays
-  as it was, on the Brick the chip comes on again by plastron's
-  `init.d/wpa_supplicant radio` (Wi-Fi Off takes its driver out) and goes
-  off after hostapd, before the Wi-Fi comes back, so it starts again in
-  station mode. The XR829's driver has an access point: its wiphy lists AP,
+  supplicant (`plat_wifi_radio_on`, never waited on): on the Pixel 2 the
+  adapter's wlan0 stays as it was, on the Brick the chip comes on again by
+  plastron's `init.d/wpa_supplicant radio` (Wi-Fi Off takes its driver
+  out) and goes off after hostapd, before the Wi-Fi comes back, so it starts
+  again in station mode. The XR829's driver has an access point: its wiphy lists AP,
   its own mac80211 gives cfg80211 start_ap and the stations, and its
   firmware a start in AP mode (the kernel's drivers/net/wireless/xr829).
 - **The network** is `ZyperOS-` and the last two bytes of the radio's
@@ -3172,7 +3172,11 @@ tiles in **meta** **text-dim**. The tiles are **Charge Only**, **File
 Transfer** and, on a development image, **Developer (SSH)**; it starts on
 Charge Only, so a quick A keeps the port charging. B, MENU, or the cable
 coming out mean Charge Only. Asked once per plug, over the shelf when it
-is lit, never over a game; a wall charger is never asked. Developer (SSH)
+is lit, never over a game; a wall charger is never asked. Where usbrole
+says which host configured the gadget (fed=, src/usbpower.h), asked once a
+computer has, and never for another ZyperOS handheld that powers this one
+(the Link Cable's power, its kernel's "Fed by a handheld" configuration,
+2026-12-03, T-82): its menus stay open. Developer (SSH)
 answers with a one-line message (11.8): "Developer link on. Unplug to end
 it." Opens and closes as every panel does (8.2). A host shot:
 `--shot out.png --usb-ask [N]`, tile N focused. *(My picks in the USB
@@ -4808,7 +4812,16 @@ where a language's words do not fit one): a USB-C to USB-C cable meets that
 port's power side and the computer waits (`--hare-cable-note`).
 
 The hotspot screen (11.16) keeps its code, network and password and PIN
-until someone comes in; it is its own way in.
+until someone comes in; it is its own way in. **Starting the hotspot**
+*(2026-12-03: "make it the same as the cable case")* is the same panel and
+bar: "Starting the hotspot..." over the bar, a third for each of its steps
+(the Wi-Fi going off where it was on, the radio coming on, the network
+coming up), each creeping as the cable's do, and **Network** "Starting"
+under the rule. It is up within a second or two; once it is, the bar runs to
+its end and the hotspot screen takes its place, the code only then, so a
+phone that scans it at once can join. A start that fails says "Could not
+start the hotspot." and closes, as before. Until 2026-12-03 the screen
+waited on one still panel for all of it.
 
 Once someone has come in, the news, and it stays when every browser
 leaves: the way in comes back only when the screen opens again, with a new
@@ -4960,6 +4973,21 @@ address. In **menu**
 up to four balanced lines, else in **meta** up to six. Never on Automatic,
 which powers a phone as any plug and asks nothing. Host shots: `--replug
 phone|iphone`, `--hare-steps phone browser`.
+
+**A port that is a host from the start** (src/usbport.h: the R36S's) powers
+whatever is plugged in, a phone too, and asks nothing, so no plug there is
+ever answered Phone. Its phone's tethering is asked about as it comes
+instead, over the shelf as the other questions are (never over a game), with
+the two-answer panel (11.3): **Use the Phone's Internet**, "The phone on the
+cable is sharing its internet. Go online through it?", **Cancel** (where the
+cursor starts, and B's) and **Go Online**. Once for each network interface
+the kernel makes for it: a phone whose tethering goes off and on again makes
+a new one and is asked again; Cancel leaves that one as it is, no lease and
+no route. Go Online does for it what Phone does for a plug: renamed `phone0`,
+brought up, a lease asked for, and the client gone with it. Another ZyperOS
+handheld's gadget on the port (its maker "ZyperOS", phonelink_is_handheld:
+the Link Cable's other end, whose network its own screen takes) is never
+asked about. Host shot: `--ask phone-net`.
 
 **The phone's internet.** The phone's lease gives the handheld a default
 route through the phone (udhcpc's default script; the Pixel 9 Pro XL's,
@@ -7142,10 +7170,11 @@ the player brings the PICO-8 for Raspberry Pi zip they bought
 ARM program) and `pico8.dat` beside it, in `Bios/PICO-8` (src/pico8.h). Its
 words never call it ZyperOS's: **Your PICO-8**.
 
-**Adding it.** ZyperOS Installer's **PICO-8** group, under Card: optional, the
-zip chosen or dropped on the window. **Update** and **Fresh install** carry it,
-and **What to do** gets **Add PICO-8**, for a card that has started: the two
-files onto its ZYPEROS volume, no system written, no password asked. On a card
+**Adding it.** ZyperOS Installer's **Extras** step, after What to do: optional,
+the zip chosen or dropped on the window. **Update card** and **Erase and
+install** carry it, and **Add PICO-8** (**Add PICO-8 or PortMaster** for a
+device that runs ports), on What to do for a card that has started, puts the
+two files onto its ZYPEROS volume, no system written, no password asked. On a card
 that never started, the files ride in the image's boot partition and its first
 start moves them (installer/README.md). By hand, the zip as it comes or its two
 files into `Bios/PICO-8`: the launcher takes the files out of a zip at its next
@@ -7982,7 +8011,7 @@ panel (menu_most_w): a row an action, its keys at its right drawn as this
 handheld's glyphs (11.9, `MENU_KEYS_MARK` as a value), "+" between them, or
 **None**; a key that differs from what the scope falls back to in the
 **accent-ink**. Then **Home** with MENU+START's glyphs (a handheld with that
-chord: the Pixel 2, the Brick, the R36S), a quiet row the cursor passes, its glyphs
+chord: the Pixel 2, the Brick, the R36S, the Smart Pro), a quiet row the cursor passes, its glyphs
 faded to half as its words are dimmed; then **Reset Hotkeys**, live when the
 scope shown has keys of its own, which asks first, as Reset Buttons does.
 **What the row under the cursor is goes under the list**, never between
@@ -8057,13 +8086,25 @@ the launcher's (`menukeys` in its database). **The screenshot**: over your
 PICO-8 its own 128 x 128 picture as before, over any other port the whole
 frame on the panel, turned back to landscape, to `Screenshots/<System>/<the
 game> <time>.png` (the launcher hands the folder over to every port), with
-the shutter, the buzz and the pop-up with the shot in it. **The lock**:
-every input device held (the port sees no key), "Locked" and "Hold
-SELECT+START to unlock" over the port (the launcher renders it as it hands
-over, both themes), and SELECT and START held together for Hold to Unlock's
-time give it all back; POWER still turns the handheld off. A port sees the
-chord's button itself (portkeys holds no pad over it, but over your
-PICO-8, whose pad it gives).
+the shutter, the buzz and the pop-up with the shot in it. **The lock** is
+the launcher's own, as on every screen and in a game *(Tarik on the R36S,
+2026-12-03: "why can't it behave like the other locks where the screen goes
+dark and we have that popup for holding start+select?"; until then portkeys
+held the keys and a pop-up over the running port, the screen lit)*: the
+program stops where it is as for the in-game menu, its sound with it, and
+portkeys starts the launcher for the lock alone (`--port-menu TAG GAME
+--lock`). The panel and how to open it as it locks, for **hold-lock-lit**,
+and again at each press, the screen dark between, the volume keys through,
+POWER blocked, and SELECT and START held for Hold to Unlock with the bar
+filling (11.14's lock, the same code); then the program goes on where it
+was, nothing pressed for the lock reaching it. Over a program still
+starting too. Auto Off while it is locked (MENU > Auto Off's time; while it
+plays only your PICO-8 has it) and the battery run flat end the program and turn
+the handheld off as POWER over its menu does: a locked handheld left alone
+is nobody playing. The backlight is the launcher's, each handheld's own, so
+every handheld with portkeys has it as soon as its in-game menu over a port
+works. A port sees the chord's button itself (portkeys holds no pad over it,
+but over your PICO-8, whose pad it gives).
 
 **The screenshot** is the game's own frame at its own size, as a save's
 picture is, not the screen with its shader and border: Diatom keeps that

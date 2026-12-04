@@ -248,6 +248,8 @@ bool plat_usb_link(int op)
 }
 
 int plat_usb_configured(void) { return -1; }
+/* usbrole's state for Computer Connected (usbpower.h): none, asked as ever */
+bool plat_usb_power(usb_power *out) { (void)out; return false; }
 
 /* usblink's settings: a release image, no Developer Mode file */
 int  db_get_int(db *d, const char *key, int fallback) { (void)d; (void)key; return fallback; }

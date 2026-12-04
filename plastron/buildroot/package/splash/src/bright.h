@@ -5,7 +5,9 @@
  * zybright, and the kernel hands it to init's environment, where the splash
  * reads it before it lights the panel: splash.c through each backlight in
  * /sys/class/backlight, splash-fb.c through the display engine's
- * (splash_bright_disp). Pure, so ZyperOS's check-splashbright holds it. */
+ * (splash_bright_disp), and on a card that keeps none yet at a new card's
+ * level (splash_bright_disp_first). Pure, so ZyperOS's check-splashbright
+ * holds it. */
 #ifndef SPLASH_BRIGHT_H
 #define SPLASH_BRIGHT_H
 
@@ -46,6 +48,25 @@ static inline int splash_bright_disp(const char *word, unsigned long a[4])
 	a[2] = 0;
 	a[3] = 0;
 	return v;
+}
+
+/* The same, but for a card that keeps no level yet, "-" (no theme.txt on its
+ * boot partition: a card just written, until ZyperOS's first start writes
+ * one), the display engine at `first`, the level splash-fb.c gives such a
+ * card. The kernel's own there is its device tree's lcd_backlight, 4 of 255,
+ * all but black for the whole first start, a minute and more of copying
+ * ZyperOS onto the card. No word (a boot.scr from before zybright) stays
+ * none, as do the words splash_bright_disp refuses; a `first` outside 1 to
+ * 255 is none too. */
+static inline int splash_bright_disp_first(const char *word, int first, unsigned long a[4])
+{
+	if (!word || word[0] != '-' || word[1]) return splash_bright_disp(word, a);
+	if (first < 1 || first > SPLASH_DISP_BRIGHT_MAX) return -1;
+	a[0] = 0;               /* screen 0, the panel */
+	a[1] = (unsigned long)first;
+	a[2] = 0;
+	a[3] = 0;
+	return first;
 }
 
 #endif
