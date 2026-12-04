@@ -164,7 +164,7 @@ only. A partial scan is used but not saved, so the next start tries the saved
 values again; scanned values that fail the check too fall back to the
 configured values. One scan a start, never more.
 
-Tarik chose this (2026-12-03) of three ways: the other two were the
+I chose this of three ways: the other two were the
 configured values now with the sector cleared, so the next start scans; or,
 as boot0, one more setup with the saved values and then the configured ones.
 A scan is the only one of them that learns the unit's new window on that
