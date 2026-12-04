@@ -628,8 +628,8 @@ static void look_rows(void)
 }
 
 /* MENU > Clock: 12-hour or 24-hour, for the shelf's corner and the Date &
- * Time row both. My note in the status lab, 2026-11-04: "make 12-24
- * customizable in settings". Directly under Date & Time, live with no radio,
+ * Time row both. My note in the status lab, 2026-11-04: 12 or 24 hours,
+ * set in Settings. Directly under Date & Time, live with no radio,
  * 12-hour until it is set, as the launcher has always been. */
 static void clock_row(void)
 {
@@ -1717,8 +1717,8 @@ static void step_terminates(void)
 	ck(menu_step_sel(dead, 0, 0, +1) == 0, "an empty menu is survivable");
 }
 
-/* A menu does not wrap (2026-11-07: "when reaching the end of a menu, don't go
- * back up automatically"): Down on the last live row and Up on the first stay
+/* A menu does not wrap (2026-11-07: the end of a menu does not go back up
+ * by itself): Down on the last live row and Up on the first stay
  * where they are, however long the direction is held, and the dead rows at an
  * end are not stops. Walked a press at a time, as a held key repeats. */
 static void step_does_not_wrap(void)
@@ -2474,9 +2474,9 @@ static void ingame_rows(void)
 
 	/* Over a program of its own (OpenBOR, a port, PortMaster,
 	 * src/portmenu.h): a game's tabs and places, with what a stopped
-	 * program can still be asked (1.1.0-rc.8: "openbor is also missing the
-	 * menu as we have in other systems", "yeah have the same menu in ports
-	 * as well"), every one a stop */
+	 * program can still be asked (1.1.0-rc.8: OpenBOR's lacked the menu
+	 * other systems have, and the ports get the same menu
+	 * too), every one a stop */
 	u.port = true;
 	printf("in-game menu over a program of its own (OpenBOR, a port):\n");
 	ck(gm_tab_count(&u) == 3 && gm_tab_count(&u) == GT_ACHIEVEMENTS && !gm_ctltab(&u),
@@ -2515,7 +2515,7 @@ static void ingame_rows(void)
 	ck(t == GT_TABS, "nothing it cannot do on any tab: hidden, not greyed");
 	/* Over your PICO-8 (src/portmenu.h's port_menu_display): a game's tabs
 	 * and places, with what a stopped PICO-8 can answer to (1.1.0-rc.8:
-	 * "we should use the same component as in other systems"). Display,
+	 * the same component as every other system). Display,
 	 * its value the mode, A its list and Left and Right nothing; then the
 	 * Display tab's picture rows its shim draws (src/p8fx.h): Shader
 	 * always, Border where the mode leaves room, Strength under an old
@@ -3840,7 +3840,7 @@ static void lights_row(void)
 	for (i = 0; i < k; i++) ck(pm[i] != PM_LIGHTS, "and the list does not name it");
 
 	/* The page: the five parts, as I picked them in the side lights lab, and
-	 * Battery Level with the battery's two (my ask after testing 1.0.6) */
+	 * Battery Level with the battery's two (from my test of 1.0.6) */
 	n = sys_menu_lights_rows(LIGHTS_ALL, LIGHTS_ALL, page, ids);
 	ck(n == 6, "the page has six rows");
 	ck(!strcmp(lbl(&page[0]), "Charging Bar") && !strcmp(lbl(&page[1]), "Low Battery") &&

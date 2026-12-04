@@ -963,8 +963,8 @@ check-pico8-display: native
 check-pico8-keys: native
 	@python3 tools/pico8-keys-check.py
 
-# MENU, then X over your PICO-8 ends it at once (1.1.0-rc.8, "has to be done
-# twice"): launch.sh's run_port with stand-ins, a script that execs its
+# MENU, then X over your PICO-8 ends it at once (1.1.0-rc.8, where it took
+# two tries): launch.sh's run_port with stand-ins, a script that execs its
 # program (PICO-8.sh, OpenBOR.sh) TERMed within a second of the menu's Quit
 # and of POWER, not 2 s later, and a script that runs its program as a child
 # left to go on after it, as before. Linux only (port_end reads /proc);

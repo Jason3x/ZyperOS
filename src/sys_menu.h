@@ -57,7 +57,7 @@
 /* PM_CHANNEL is Update Channel, under System Update and only with it:
  * Stable, as it ships, or Test, release candidates too (docs/updates.md,
  * "Channels"). Left, right and A turn it over; Test asks first
- * (CQ_UPDATE_TEST). Tarik's, 2026-11-30, from the Discord. */
+ * (CQ_UPDATE_TEST). My call, 2026-11-30, from the Discord. */
 /* PM_CHARGE is Charge Limit, directly under Auto Off: where charging stops,
  * Off, 80%, 85% or 90%, stepped round (DESIGN.md 11.26; my picks in
  * the charge limit lab, 2026-11-06). Only where the charger can stop short
@@ -141,8 +141,8 @@
  * Night Mode, Night Warmth (1 to 10, 8 as it ships), Night From and Until
  * by the half hour (21:00 and 7:00 as it ships; 1.0.5's Auto Hours), which
  * Appearance's Auto turns the theme by too. Only
- * where the display has a table (no_night, plat_night_here). Tarik's move,
- * approved on the sheet 2026-11-16; one row and its page, his for 1.0.6
+ * where the display has a table (no_night, plat_night_here). My move,
+ * approved on the sheet 2026-11-16; one row and its page, mine for 1.0.6
  * rc.2 (DESIGN.md 11.42). */
 typedef enum {
 	/* Games */
@@ -274,8 +274,8 @@ int sys_menu_coll_rows(bool inside, sm_coll_row *out);
  * opened from, as the in-game menu's Quit leaves a game, and X does it from
  * any row (its glyph at the row's right, MENU_KEY_X). It leaves as SELECT
  * does: what plays keeps playing, behind the home, as music does
- * (2026-11-18: "add an option in the mp4 menu to quit it, like we have in
- * games (with the shortcut too)").
+ * (2026-11-18: a way to quit in MP4's menu, as games have, with the
+ * shortcut too).
  *
  * Equalizer, over Lock Screen on every kind: the same row and page as
  * MENU's, there while music or a video plays (2026-11-19).

@@ -1097,8 +1097,8 @@ for _name, _pick in (("coreopts-page-arrows", "GBC Gray \u2190B"), ("coreopts-pa
 # two systems off ("8 of 10"), its page at the top, and on the one-system card
 # with both its notes; and Recents, the games played last, on the home and as
 # a shelf, from play sessions put in the card's library for the shot alone.
-# Each game's line says when it was last played (1.1.0-rc.8: "the recents
-# page should show when was it last played"), so the sessions are this
+# Each game's line says when it was last played (1.1.0-rc.8: Recents
+# shows when each game was last played), so the sessions are this
 # morning, last night at 21:40 and three days ago, on the card's clock (its
 # zone as it ships), as the Screenshots shelf's shots are of days near now
 
@@ -1810,7 +1810,7 @@ for _name, _kind in (("gamemenu-link", "linked"), ("gamemenu-link-waiting", "wai
     EXTRA.setdefault(_name, ("demo", "GB", ["--screen", "games", "--gamemenu", "4", "--link", _kind]))
     SHOT_SETTINGS[_name] = {"core.GB": "gambatte"}
 
-# On mGBA (Tarik's decision, 2026-11-27): the Link Cable row on a Game Boy
+# On mGBA (my decision, 2026-11-27): the Link Cable row on a Game Boy
 # game running on mgba, and a game's own core on its details page, on a
 # card with both cores (stand-ins, gbcores_card): the shelf's ("mgba
 # (Shelf's)") and its own (gambatte, as the Link Cable's restart leaves it)

@@ -3,8 +3,8 @@
 """check-port-menu: the in-game menu over a program of its own, OpenBOR, a
 PortMaster port and PortMaster itself (src/portmenu.h), is a game's in-game
 menu, its tabs and places, with the rows the stopped program answers to
-(1.1.0-rc.8: "openbor is also missing the menu as we have in other
-systems", "yeah have the same menu in ports as well"; your PICO-8's own
+(1.1.0-rc.8: OpenBOR's lacked the menu other systems have, and the
+ports get the same menu too; your PICO-8's own
 rows are check-pico8-display's, check-pico8-keys' and check-p8fx's).
 
 The real launcher (build-native/zyperos, make native) in desk mode's dummy
@@ -23,9 +23,9 @@ host's own profile and the Pixel 2's (--device after the game):
     All Controls; /tmp/zyperos-port-menu-mem), and B is Continue (10);
   - over a program still starting (--waiting), Keep Waiting and Quit;
   - MENU's lock over it (--lock, src/portmenu.h's PORT_MENU_LOCK_ARG), the
-    launcher's own lock as on every screen (Tarik on the R36S, 2026-12-03:
-    "why can't it behave like the other locks where the screen goes dark
-    and we have that popup for holding start+select?"), in its order:
+    launcher's own lock as on every screen (on my R36S, 2026-12-03: it
+    behaves like the other locks, the screen dark and the pop-up for
+    holding START+SELECT), in its order:
     locked, the pop-up ("Locked") with the screen lit, the screen dark by
     itself, a press lighting the pop-up again at the lowest rung, dark again,
     SELECT+START held for Hold to Unlock opening it, Continue (10), on which

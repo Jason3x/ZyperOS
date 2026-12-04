@@ -702,9 +702,9 @@ static void np_next_name(char *next, size_t n)
  *                 them, or hides them at once
  *   the header    goes and comes with the controls, at the same pace, and
  *                 the ground around the picture goes to pure black with it
- *                 (2026-11-18: "when the footer times out and disappears
- *                 while video is playing, the top bar should too, and the
- *                 background should go pitch black"): hidden, there is
+ *                 (2026-11-18: when the footer times out while a video
+ *                 plays, the top bar goes with it and the ground goes
+ *                 pitch black): hidden, there is
  *                 the picture and black, as a TV's player has it. A title
  *                 wider than the header's row slides there, as a long name
  *                 does everywhere (ui_text_marquee), from its start each
@@ -712,8 +712,8 @@ static void np_next_name(char *next, size_t n)
  *   full screen   with the surround gone, the picture grows to the whole
  *                 screen, its shape kept, black only where its shape is not
  *                 the screen's: a 4:3 film fills the Pixel 2 (2026-11-19:
- *                 "if we could make the video go full size when the
- *                 surround collapses that's better"). Over turn, after the
+ *                 the video at full size once the surround is
+ *                 gone). Over turn, after the
  *                 surround has gone; back to its box over quick, before
  *                 the surround comes back, so the header never stands over
  *                 the picture. A 16:9 film is the same size either way (its
@@ -1135,7 +1135,7 @@ static mp4_exit mp4_now_screen_run(app *a)
 		/* The mode, on music; on a book, which plays in order whatever the
 		 * mode says, its speed; on a video, Repeat: Off, One, All and round,
 		 * as MP4's MENU > Repeat turns it, kept, its mark beside the time as
-		 * the controls come up (2026-11-19: "Make the y button change it") */
+		 * the controls come up (2026-11-19: Y changes it) */
 		if (a->in.pressed[IN_Y]) {
 			uisound_play(DS_SOUND_ACCEPT);
 			if (video)                 video_cycle_repeat();

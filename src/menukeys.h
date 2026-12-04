@@ -7,8 +7,8 @@
 
 /* MENU held with one more button, on every screen of the launcher (DESIGN.md
  * 11.61): MENU+L1 takes a screenshot of the screen, MENU+L2 locks the
- * handheld (2026-11-22: "Ability to screenshot on all screens, maybe
- * menu+l1", "Ability to lock device on all screens, maybe menu+l2"). The
+ * handheld (2026-11-22: a screenshot on every screen with MENU+L1,
+ * and a lock on every screen with MENU+L2). The
  * keys and how long the unlock is held are MENU > System > Hotkeys' last
  * rows. Pure: no SDL, no database; src/main.c keeps the table and acts.
  *
@@ -33,7 +33,7 @@ typedef enum { MK_SHOT, MK_LOCK, MK_ACTS } mk_act;
 
 /* How long SELECT+START is held to unlock, the choices, in ms; 2 s the one
  * from the start, MP4's lock's as it was (DS_MS_HOLD_UNLOCK). Half a second
- * the shortest (the Pixel 2 test of 1.1.1-test.3: "add a 0.5 s option") */
+ * the shortest (the Pixel 2 test of 1.1.1-test.3 added 0.5 s) */
 #define MK_HOLDS      5
 extern const unsigned MK_HOLD_MS[MK_HOLDS];
 #define MK_HOLD_DEFAULT 2000
