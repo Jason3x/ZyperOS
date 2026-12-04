@@ -1,15 +1,19 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* MENU > Left Stick as D-pad (src/lstick.h), on a computer: which systems
- * get the left stick as the d-pad (config/systems.cfg's lstick| lines), the
- * RUN key a game of each is sent with the setting on and off, on a handheld
- * with a left stick and on one without, and that Diatom's stick as the
- * d-pad (diatom/src/stick.h, stick_dpad_of) moves at the launcher's own
- * lines (src/stickpad.h): the same numbers, and a straight push held and let
- * go at the same places by both.
+/* Left Stick as D-pad, a game's Controls tab's row (src/lstick.h), on a
+ * computer: which systems get the left stick as the d-pad
+ * (config/systems.cfg's lstick| lines), the RUN key a game of each is sent
+ * with the setting on and off, on a handheld with a left stick and on one
+ * without; where the row is offered; what is kept for a game and its system
+ * and what each falls back to, an Off from the old MENU > System row
+ * (lstick.dpad) kept by every game with no choice of its own; and that
+ * Diatom's stick as the d-pad (diatom/src/stick.h, stick_dpad_of) moves at
+ * the launcher's own lines (src/stickpad.h): the same numbers, and a
+ * straight push held and let go at the same places by both.
  *
  *   make check-lstick
  */
 #include "../src/config.h"
+#include "../src/db.h"
 #include "../src/lstick.h"
 #include "../src/p8pad.h"
 #include "../src/stickpad.h"
@@ -19,7 +23,9 @@
 #include "stick.h"           /* Diatom's: -Idiatom/src -Idiatom/include */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static int fails, checks;
 
@@ -29,7 +35,7 @@ static int fails, checks;
 } while (0)
 
 /* The systems whose controllers had no stick, as systems.cfg's comment
- * gives them, the arcade shelves with them (Tarik's choice for #620); and
+ * gives them, the arcade shelves with them (my choice for #620); and
  * those that keep the stick, with a stick of their own or a
  * core that reads it as something else, or no Diatom game at all. A system
  * added to systems.cfg is in one list or the check fails: someone decides. */
@@ -93,20 +99,100 @@ static void systems(void)
 	}
 }
 
-static void handhelds(void)
+static void handhelds(const systems_cfg *c)
 {
 	const device_profile r36s = { .input = R36S_INPUT }, sp = { .input = SMARTPRO_INPUT };
 	const device_profile px2 = { .input = PIXEL2_INPUT }, brick = { .input = BRICK_INPUT };
+	const system_cfg *nes = by_tag(c, "NES"), *p8 = by_tag(c, "PICO8"), *n64 = by_tag(c, "N64");
 
-	printf("lstick-check: the handhelds and the setting\n");
-	CHECK(lstick_here(&r36s) && lstick_here(&sp), "the R36S and the Smart Pro have a left stick: the row");
-	CHECK(!lstick_here(&px2) && !lstick_here(&brick), "the Pixel 2 and the Brick have none: no row");
+	printf("lstick-check: where the Controls tab has the row\n");
+	CHECK(lstick_here(&r36s) && lstick_here(&sp), "the R36S and the Smart Pro have a left stick");
+	CHECK(!lstick_here(&px2) && !lstick_here(&brick), "the Pixel 2 and the Brick have none");
 	CHECK(!lstick_here(NULL), "no profile: none");
-	CHECK(lstick_on(), "On as it ships");
-	lstick_set(false);
-	CHECK(!lstick_on(), "Off once set");
-	lstick_set(true);
-	CHECK(lstick_on(), "and On again");
+	CHECK(lstick_offered(nes, &r36s) && lstick_offered(nes, &sp) && lstick_offered(p8, &r36s),
+	      "an NES game's and a PICO-8 cart's tab on the R36S and the Smart Pro: the row");
+	CHECK(!lstick_offered(nes, &px2) && !lstick_offered(nes, &brick) && !lstick_offered(p8, &px2),
+	      "on the Pixel 2 and the Brick: no row");
+	CHECK(!lstick_offered(n64, &r36s) && !lstick_offered(n64, &sp),
+	      "an N64 game's, a system whose games read the stick: no row");
+	CHECK(!lstick_offered(NULL, &r36s), "no system: none");
+}
+
+/* What is kept on the card (src/lstick.h): a game's own over its system's
+ * over lstick.dpad, the old MENU > System row's, On where nothing says Off */
+static void store(const systems_cfg *c)
+{
+	const device_profile r36s = { .input = R36S_INPUT }, px2 = { .input = PIXEL2_INPUT };
+	const system_cfg *nes = by_tag(c, "NES"), *n64 = by_tag(c, "N64");
+	const char *smb = "Super Mario Bros. 3 (USA).nes", *zelda = "Legend of Zelda, The (USA).nes";
+	char v[16];
+	bool on = true;
+
+	printf("lstick-check: kept for a game and its system\n");
+	CHECK(lstick_base() && lstick_scope("NES", NULL) && lstick_scope("NES", smb),
+	      "a new card: On for the system and its games, as it ships");
+	CHECK(!lstick_own("NES", NULL, &on) && !lstick_own("NES", smb, &on), "and nothing kept");
+	CHECK(nes && lstick_game(nes, smb, &r36s) && !strcmp(lstick_run_key(nes, true, lstick_scope("NES", smb)), "lstick=dpad"),
+	      "a game on the R36S is sent lstick=dpad");
+	CHECK(nes && !lstick_game(nes, smb, &px2), "on the Pixel 2 it is not");
+	CHECK(n64 && !lstick_game(n64, "Mario Kart 64 (USA).z64", &r36s), "nor an N64 game");
+
+	lstick_put("NES", smb, false);
+	CHECK(lstick_own("NES", smb, &on) && !on && !lstick_scope("NES", smb), "This Game's Off kept");
+	CHECK(db_get_str(db_lib(), "lstick.NES.Super Mario Bros. 3 (USA).nes", v, sizeof v, NULL) && !strcmp(v, "off"),
+	      "under the game's whole name in the library");
+	CHECK(lstick_scope("NES", zelda) && lstick_scope("NES", NULL), "the system and its other games still On");
+	CHECK(!lstick_game(nes, smb, &r36s) && !strcmp(lstick_run_key(nes, true, lstick_scope("NES", smb)), ""),
+	      "and the game is sent nothing");
+	lstick_put("NES", smb, true);
+	CHECK(!lstick_own("NES", smb, &on) && !db_has(db_lib(), "lstick.NES.Super Mario Bros. 3 (USA).nes"),
+	      "On again, what it falls back to: the key goes");
+
+	lstick_put("NES", NULL, false);
+	CHECK(lstick_own("NES", NULL, &on) && !on && db_has(db_lib(), "lstick.NES"), "the system's Off kept");
+	CHECK(!lstick_scope("NES", smb) && !lstick_fallback("NES", smb), "its games follow it");
+	lstick_put("NES", smb, true);
+	CHECK(lstick_own("NES", smb, &on) && on && lstick_scope("NES", smb), "a game's own On over its system's Off");
+	lstick_put("NES", NULL, true);
+	CHECK(!lstick_own("NES", NULL, &on) && lstick_scope("NES", NULL), "the system On again: its key goes");
+	CHECK(lstick_own("NES", smb, &on) && on, "the game keeps its own");
+	lstick_put("NES", smb, true);
+	CHECK(!lstick_own("NES", smb, &on) && lstick_scope("NES", smb),
+	      "and On put again, now what it falls back to: its key goes too");
+}
+
+/* An Off from MENU > System's row in 1.1.1's test builds
+ * (lstick.dpad "off" in the device database): every game and system with
+ * no choice of its own keeps it Off, and a choice made after it is kept
+ * against it */
+static void moved(const systems_cfg *c)
+{
+	const device_profile r36s = { .input = R36S_INPUT };
+	const system_cfg *nes = by_tag(c, "NES"), *gb = by_tag(c, "GB");
+	const char *smb = "Super Mario Bros. 3 (USA).nes";
+	bool on = true;
+
+	printf("lstick-check: the old MENU > System row's Off carries over\n");
+	db_set_str(db_dev(), LSTICK_KEY, "off");
+	CHECK(!lstick_base(), "lstick.dpad off: the base is Off");
+	CHECK(!lstick_scope("NES", NULL) && !lstick_scope("NES", smb) && !lstick_scope("GB", "Tetris (World).gb"),
+	      "every system and game with no choice of its own: Off");
+	CHECK(!lstick_own("NES", NULL, &on) && !lstick_own("NES", smb, &on), "with nothing written for them");
+	CHECK(nes && gb && !lstick_game(nes, smb, &r36s) && !lstick_game(gb, "Tetris (World).gb", &r36s),
+	      "and no game is sent lstick=dpad");
+	lstick_put("NES", smb, true);
+	CHECK(lstick_own("NES", smb, &on) && on && lstick_game(nes, smb, &r36s),
+	      "This Game turned On: kept as its own, and sent");
+	lstick_put("NES", smb, false);
+	CHECK(!lstick_own("NES", smb, &on), "Off again, the old row's: the key goes");
+	db_set_str(db_dev(), LSTICK_KEY, "on");
+	CHECK(lstick_base() && lstick_scope("NES", smb), "lstick.dpad on (the row turned back On): On");
+	db_set_str(db_dev(), LSTICK_KEY, "maybe");
+	CHECK(lstick_base(), "a word it cannot read: On, as it ships");
+	db_del(db_dev(), LSTICK_KEY);
+	db_set_str(db_lib(), "lstick.NES", "sideways");
+	CHECK(!lstick_own("NES", NULL, &on) && lstick_scope("NES", NULL), "a library word it cannot read: the fallback");
+	db_del(db_lib(), "lstick.NES");
 }
 
 /* The launcher's direction for a held d-pad mask, -1 for none */
@@ -209,8 +295,23 @@ static void pico8(void)
 
 int main(void)
 {
+	static systems_cfg c;
+	char dev[] = "/tmp/lstick-check-dev-XXXXXX", lib[] = "/tmp/lstick-check-lib-XXXXXX";
+	int fd = mkstemp(dev), fl = mkstemp(lib);
+
 	systems();
-	handhelds();
+	CHECK(cfg_load_systems("config/systems.cfg", &c), "config/systems.cfg loads");
+	handhelds(&c);
+	if (fd >= 0) close(fd);
+	if (fl >= 0) close(fl);
+	CHECK(fd >= 0 && fl >= 0 && db_init(dev, lib, "/dev/null"), "a scratch device database and library");
+	if (fd >= 0 && fl >= 0) {
+		store(&c);
+		moved(&c);
+		db_shutdown();
+	}
+	unlink(dev);
+	unlink(lib);
 	same_feel();
 	pico8();
 	printf("lstick-check: %d checks, %d failed\n", checks, fails);

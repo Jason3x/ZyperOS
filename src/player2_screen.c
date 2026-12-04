@@ -13,6 +13,7 @@
 #include "p2share.h"
 #include "panel.h"
 #include "spawn.h"
+#include "sshlink.h"
 #include "uisound.h"
 #include "usblink.h"
 #include "usbport.h"
@@ -347,6 +348,23 @@ static void p2op_hotspot_stop(void)  { hotspot_stop(); }
 static void p2op_cable_up(void)      { usblink_for_transfer(); }
 static void p2op_cable_down(void)    { usblink_after_transfer(db_dev()); }
 
+/* The cable's address for p2d (p2.h's cable_ready). The link's bind ends in
+ * hwput's child, and only a look at the cable sees that end and hands usb0
+ * to its bring-up (gadget.h's gadget_pump, then after_bind): the Pixel 2's
+ * page looks five times a second (p2_cable_ready), but a port that is a host
+ * by default is looked at by nothing while this page or the game is up, so
+ * my R36S brought usb0 up only at the next look, Player 2's stop, and took
+ * it down again at once. So the look is made here, at each tick until the
+ * address is there; then usb0's address, up, which p2d binds (as USB File
+ * Transfer waits for it before its SSH, xs_tick) */
+static bool p2op_cable_ready(void)
+{
+	char ip[64];
+
+	(void)plat_usb_peer();
+	return sshlink_if_addr("usb0", ip, sizeof ip) && !strcmp(ip, plat_cable_addr());
+}
+
 static bool p2op_mdns_start(void)    { return mdns_start("usb0", plat_cable_addr(), false); }
 static void p2op_mdns_poll(unsigned now) { mdns_poll(now); }
 
@@ -400,7 +418,7 @@ static char   g_p2_bin[CFG_STR * 2];
 static p2_ops g_p2_ops = {
 	p2op_resident, p2op_answer, p2op_theme,
 	p2op_hotspot_start, p2op_hotspot_poll, p2op_hotspot_stop,
-	p2op_cable_up, p2op_cable_down,
+	p2op_cable_up, p2op_cable_down, p2op_cable_ready,
 	p2op_mdns_start, p2op_mdns_poll, p2op_mdns_stop,
 	p2op_spawn, p2op_signal, p2op_ended,
 	p2op_now, p2op_sleep, p2op_guests, p2op_unshare, p2op_notice, p2op_lang,

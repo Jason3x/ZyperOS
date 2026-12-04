@@ -35,6 +35,11 @@ static bool     g_diatom_on;
 static bool     g_resident_ok = true;
 static bool     g_hotspot_ok = true;
 static bool     g_mdns_ok = true;
+/* The cable's address on its interface, up (cable_ready says so), and how
+ * many times it was asked: each ask is a look at the cable, which moves the
+ * link's work on (gadget.h) */
+static bool     g_cable_ready = true;
+static int      g_ready_asks;
 static bool     g_spawn_fails;
 static bool     g_alive;                     /* p2d is running */
 static bool     g_ignores_term;              /* ...and a TERM does not end it */
@@ -83,6 +88,7 @@ static int  f_hotspot_poll(void)   { return g_hs; }
 static void f_hotspot_stop(void)   { say("hotspot_stop"); }
 static void f_cable_up(void)       { say("cable_up"); }
 static void f_cable_down(void)     { say("cable_down"); }
+static bool f_cable_ready(void)    { g_ready_asks++; return g_cable_ready; }
 static bool f_mdns_start(void)     { say("mdns_start"); return g_mdns_ok; }
 static void f_mdns_poll(unsigned now) { (void)now; }
 static void f_mdns_stop(void)      { say("mdns_stop"); }
@@ -132,7 +138,7 @@ static const char *f_lang(void)      { return "pt-BR"; }
 static const p2_ops FAKE = {
 	f_resident, f_answer, f_theme,
 	f_hotspot_start, f_hotspot_poll, f_hotspot_stop,
-	f_cable_up, f_cable_down,
+	f_cable_up, f_cable_down, f_cable_ready,
 	f_mdns_start, f_mdns_poll, f_mdns_stop,
 	f_spawn, f_signal, f_ended,
 	f_now, f_sleep, f_guests, f_unshare, f_notice, f_lang,
@@ -149,7 +155,8 @@ static void fresh(void)
 	g_answer = "PLAYER2\ton=1\tbuttons=0x01FD\tplayers=2";
 	g_queued = 0;
 	g_diatom_on = false;
-	g_resident_ok = g_hotspot_ok = g_mdns_ok = true;
+	g_resident_ok = g_hotspot_ok = g_mdns_ok = g_cable_ready = true;
+	g_ready_asks = 0;
 	g_spawn_fails = g_alive = g_ignores_term = false;
 	g_exit = 1;
 	g_kill_at = g_term_at = 0;
@@ -281,8 +288,8 @@ static void start_order_hotspot(void)
 	CHECK(p2_start("fceumm", P2_HOTSPOT) && g_nlog == 5);
 }
 
-/* On the cable: Diatom, the theme, the link, zyperos.local and p2d at once,
- * with the cable's address and no DNS */
+/* On the cable: Diatom, the theme, the link, zyperos.local and p2d at once
+ * when the cable's address is there already, with it and no DNS */
 static void start_order_cable(void)
 {
 	static const char *const want[] = { SET_ON, "answer PLAYER2\t", "theme", "cable_up",
@@ -326,6 +333,110 @@ static void start_order_cable(void)
 	CHECK(g_nlog == 7 && !strcmp(g_log[6], "mdns_start"));
 	ticks(2000);
 	CHECK(g_nlog == 7);
+}
+
+/* On the cable before its address is there. The link's network comes up a
+ * moment after its bind, off the main thread, and only once something looks
+ * at the cable (gadget.h: the bind's end is seen at a look, which hands usb0
+ * to its bring-up). p2d binds the address once, at its start: started at
+ * once, it failed with "Cannot assign requested address" and Player 2 said
+ * it stopped, a computer on the cable or not (my R36S, 1.1.1-rc.10). So it
+ * waits, waiting with the cable's line (not the hotspot's "starting"), a
+ * look at the cable at every tick, and comes once the address is there. */
+static void cable_waits_for_its_address(void)
+{
+	static const char *const want[] = { SET_ON, "answer PLAYER2\t", "theme", "cable_up", "mdns_start", NULL };
+	static const char *const then[] = { P2D_USB, NULL };
+	int asks;
+
+	fresh();
+	g_cable_ready = false;
+	CHECK(p2_start("fceumm", P2_CABLE));
+	CHECK(log_is(0, want));
+	CHECK(p2_state_now() == P2_WAITING && p2_link_on() == P2_CABLE && !p2_starting());
+	CHECK(!strcmp(p2_join_url(), "http://zyperos.local/play/"));
+	/* Not there for half a second: no p2d, and the cable looked at in
+	 * every tick, so the link's work goes on during the game too */
+	asks = g_ready_asks;
+	ticks(500);
+	CHECK(g_nlog == 5 && p2_state_now() == P2_WAITING);
+	CHECK(g_ready_asks - asks == 5);
+	/* There: p2d on it at the next tick, and only once, no more looks */
+	g_cable_ready = true;
+	ticks(100);
+	CHECK(log_is(5, then) && p2_state_now() == P2_WAITING);
+	asks = g_ready_asks;
+	ticks(1000);
+	CHECK(g_nlog == 6 && g_ready_asks == asks);
+	/* A guest in on it, and the stop ends that p2d */
+	g_guests = 1;
+	ticks(200);
+	CHECK(p2_state_now() == P2_CONNECTED && !strcmp(g_log[g_nlog - 1], "notice 2 joined"));
+	{
+		static const char *const w[] = { "signal 4242 TERM", SET_OFF, "mdns_stop", "cable_down", NULL };
+		int at = g_nlog;
+
+		p2_stop();
+		CHECK(log_is(at, w));
+	}
+
+	/* Stopped before the address came: no p2d to end, none after it, and
+	 * the next start's p2d is its own, once */
+	fresh();
+	g_cable_ready = false;
+	CHECK(p2_start("fceumm", P2_CABLE));
+	ticks(300);
+	p2_stop();
+	{
+		static const char *const w[] = { SET_OFF, "mdns_stop", "cable_down", NULL };
+		CHECK(log_is(5, w) && p2_state_now() == P2_OFF);
+	}
+	g_cable_ready = true;
+	ticks(500);
+	CHECK(g_nlog == 8);
+	CHECK(p2_start("fceumm", P2_CABLE));
+	ticks(500);
+	{
+		static const char *const w[] = { "waiting PLAYER2\ton=0", SET_ON, "answer PLAYER2\t", "theme",
+		                                 "cable_up", "mdns_start", P2D_USB, NULL };
+		CHECK(log_is(8, w));
+	}
+
+	/* The game over before the address came: no p2d after it */
+	fresh();
+	g_cable_ready = false;
+	CHECK(p2_start("fceumm", P2_CABLE));
+	ticks(200);
+	p2_game_over();
+	g_cable_ready = true;
+	ticks(500);
+	CHECK(g_nlog == 5);
+	p2_stop();
+	{
+		static const char *const w[] = { "unshare", SET_OFF, "mdns_stop", "cable_down", NULL };
+		CHECK(log_is(5, w));
+	}
+
+	/* p2d that will not start once the address is there: the tick's
+	 * failure, said once over the game (the page may be closed by then) */
+	fresh();
+	g_cable_ready = false;
+	g_spawn_fails = true;
+	CHECK(p2_start("fceumm", P2_CABLE));
+	ticks(200);
+	g_cable_ready = true;
+	ticks(100);
+	{
+		static const char *const w[] = { P2D_USB, "notice stopped", SET_OFF, NULL };
+		CHECK(log_is(5, w) && p2_state_now() == P2_FAILED);
+	}
+	ticks(500);
+	CHECK(g_nlog == 8);
+	p2_stop();
+	{
+		static const char *const w[] = { "mdns_stop", "cable_down", NULL };
+		CHECK(log_is(8, w) && p2_state_now() == P2_OFF);
+	}
 }
 
 /* Refused by Diatom (it is no game), or not answered: nothing else starts,
@@ -836,6 +947,7 @@ int main(void)
 	answers();
 	start_order_hotspot();
 	start_order_cable();
+	cable_waits_for_its_address();
 	refused();
 	p2_stop_after_any_end();
 	game_end_is_quiet();

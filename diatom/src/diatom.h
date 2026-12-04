@@ -341,6 +341,8 @@ typedef enum {
 	 * chord.h's chord_keys_parse form, and `ffspeed`; answered HOTKEYS ok=1|0 */
 	DIATOM_MSG_SETSTICK,   /* the d-pad as the stick: `dmode` (sent as `mode=`)
 	 * = dpad | plain | toggle | toggle-stick | off; answered STICK on=1|0 */
+	DIATOM_MSG_SETLSTICK,  /* the left stick as the d-pad too, from now:
+	 * `lstick` = dpad, or anything else for off (RUN's key); no answer */
 	/* Guest players, NES player 2 first (player2.h): the frames out and
 	 * the guests' buttons in, through a file p2d maps too. Only while a
 	 * game is loaded. */
@@ -445,10 +447,10 @@ typedef struct {
 	 * as the stick (the PSP's, whose games play with one or the other);
 	 * empty or anything else, the joypad's d-pad as ever. */
 	char stick[16];
-	/* RUN: "dpad" makes the handheld's left stick the d-pad too (stick.h's
-	 * stick_dpad_of), for a system whose controllers had no stick
-	 * (config/systems.cfg's pad| lines) while the player's Left Stick as
-	 * D-pad is on; empty or anything else, the stick as ever. */
+	/* RUN and SETLSTICK: "dpad" makes the handheld's left stick the d-pad
+	 * too (stick.h's stick_dpad_of), for a system whose controllers had no
+	 * stick (config/systems.cfg's lstick| lines) while the player's Left
+	 * Stick as D-pad is on; empty or anything else, the stick as ever. */
 	char lstick[8];
 	/* RUN hotkeys= and SETHOTKEYS keys=: which button SELECT is held with for
 	 * each hotkey, "save:r1,load:l1,shot:y" or "none" (chord.h); absent on
@@ -537,7 +539,8 @@ void diatom_input_stick_hold(bool held);
 uint32_t diatom_input_stick_keys(uint32_t *hold);
 /* RUN lstick=dpad: the handheld's left stick is the d-pad too (stick.h's
  * stick_dpad_of), for a system whose controllers had no stick; off at every
- * RUN that does not say so */
+ * RUN that does not say so. SETLSTICK says it again over a game that runs
+ * or is paused: the in-game menu's Controls tab's row. */
 void diatom_input_set_lstick(bool on);
 /* The pad read now, and the pad as it is, with the left stick's d-pad in
  * both where RUN lstick=dpad says so: what Diatom reads the pad with, for

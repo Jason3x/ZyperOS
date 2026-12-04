@@ -203,7 +203,7 @@ goes into a release: a fix for a tester's R36S, a memory test for a Pixel 2.
 Each card is a GitHub **pre-release** of its own, named by its version, and
 a release's, a release candidate's or a kit's page carries only its own
 files, never a card's. (1.1.1-rc.1's page had R36S test.7 and the Smart Pro's
-pad cards on it, which read as "it's rc7, but under rc1".)
+pad cards on it, which read as rc.7 filed under rc.1.)
 
 - **Version:** `<x.y.z>-<words>`, like `1.1.1-r36s-test.7`,
   `1.1.1-memtest.2` or `1.1.1-smartpro-pads.4`: never a release's, a release
@@ -235,7 +235,7 @@ tools/test-card.sh [--dry-run] [--worktree DIR] [--commit REV] [--version V] IMA
 for example, in the worktree the card was built in:
 
 ```
-tools/test-card.sh --dry-run ~/Documents/ZyperOS/images/ZyperOS-v1.1.1-r36s-test.7-r36s.img.xz r36s notes.md
+tools/test-card.sh --dry-run path/to/ZyperOS-v1.1.1-r36s-test.7-r36s.img.xz r36s notes.md
 ```
 
 It checks the image (`xz -t`, and its `.sha256` or the `SHA256SUMS` beside

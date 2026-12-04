@@ -1181,8 +1181,8 @@ static void draw_album_views(app *a, sysview *v, const system_cfg *s)
 
 /* On Recents, its system and when it was last played, "PICO-8 · today
  * 14:02", in the words the Screenshots shelf says when a shot was taken
- * (DESIGN.md 11.48; 1.1.0-rc.8: "the recents page should show when was it
- * last played"). When is the session's start, Recents' own order (Last
+ * (DESIGN.md 11.48; 1.1.0-rc.8: Recents shows when each game was last
+ * played). When is the session's start, Recents' own order (Last
  * Played), so the line never says a game further along was played later.
  * A game whose last start it has not (none folded for a sort) has its
  * system alone. */
@@ -1297,8 +1297,8 @@ static void draw_games(app *a)
 	}
 	if (v->listed || v->grid) {
 		/* MENU > View > List (DESIGN.md 11.39): the focused game's video
-		 * snap plays in its cover's place (2026-11-13: "the list mode should
-		 * also play the video preview"), asked the frame the focus comes, as
+		 * snap plays in its cover's place (2026-11-13: the List plays the
+		 * video preview too), asked the frame the focus comes, as
 		 * the Video view's is, not while a direction is held (my pick in the
 		 * List View lab, 2026-11-23); on the grid when it has stopped on it,
 		 * after hold-snap */
@@ -1916,7 +1916,7 @@ void song_popup_draw(app *a, unsigned now)
 
 /* Zyper saying it himself, in his bubble, as in the tutorial (DESIGN.md 10,
  * 11.10 and 11.23; my pick in the battery and heat lab, 2026-11-06, with
- * his note: a thermometer in it too). On the home and the shelves, never
+ * my note: a thermometer in it too). On the home and the shelves, never
  * over a menu or a game: he comes up from under the bottom edge at the left
  * in **move**, hopping and panting - a dog cools off that way - and his
  * bubble comes in beside him in **quick** as he lands: "I'm getting hot!" in

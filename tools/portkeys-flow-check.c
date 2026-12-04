@@ -5,6 +5,7 @@
  * Each regression observes levels, holds, repeat deadlines or bounded work. */
 #include <assert.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -58,7 +59,7 @@ static int jack = -1;
 /* The handheld's MENU and battery's empty voltage (portkeys.c's, from its
  * profile): the Pixel 2's */
 static int menu_code = PK_BTN_MENU, batt_empty_mv = PX2_BATT_EMPTY_MV;
-static struct { int fd, pidfd; } G = { -1, -1 };
+static struct { int fd, pidfd; uint32_t crtc; } G = { -1, -1, 0 };
 static int64_t wall_us, mono_ms, clocks[8], times[8];
 static int calls, limit, steps, repeats, reads[3], queries, closes, waits[8];
 static int ready, fail_read, fail_key_query, fail_clock_reset, fail_clock_read;
@@ -183,7 +184,8 @@ static void vpad_axis(uint16_t code, int32_t value)
 	vpad_axis_value = value;
 }
 /* Developer SSH over the port (tools/pkssh.c, outside the extracted code):
- * nothing to look at, and the TERM flag never set */
+ * nothing to look at. The TERM flag is set by the menu over a port still
+ * starting's TERM case alone (menu_waiting_checks), and cleared after it. */
 static volatile sig_atomic_t g_term;
 static int pkssh_tick(long now) { (void)now; return -1; }
 static void pkssh_stop(void) {}
@@ -323,6 +325,7 @@ static void keys_load(void) {}
 static int mock_unlink(const char *p) { (void)p; return 0; }
 static int kbd = -1;
 static void menu_fb_checks(void);
+static void menu_waiting_checks(void);
 
 #define read mock_read
 #define close mock_close
@@ -340,6 +343,79 @@ static void menu_fb_checks(void);
 #define waitpid mock_waitpid
 #define unlink mock_unlink
 #include "portkeys-menu-fb.inc"
+
+/* ---- the menu over a port still starting, and TERM ------------------------
+ *
+ * The real menu_waiting (portkeys-menu-waiting.inc): MENU, or MENU's lock,
+ * while a port starts, over its loading screen on a DRM panel. Its DRM calls
+ * and the launcher are stand-ins that write to `trail`, as menu_show_fb's.
+ * TERM can land in the wait for the launcher: launch.sh ends this process
+ * once the port has ended, and a port can end under the menu (zyhome's
+ * MENU+START, or a kill from outside). */
+struct drm_mode_crtc {
+	uint64_t set_connectors_ptr;
+	uint32_t count_connectors, crtc_id, fb_id, x, y, gamma_size, mode_valid;
+};
+#define DRM_IOCTL_DROP_MASTER  0x641eUL
+#define DRM_IOCTL_SET_MASTER   0x641fUL
+#define DRM_IOCTL_MODE_GETCRTC 0xc06864a1UL
+#define DRM_IOCTL_MODE_SETCRTC 0xc06864a2UL
+#define CARD "/dev/dri/card0"
+#define DRM_FD 20
+static int term_in_wait;        /* TERM lands in the first wait for the launcher */
+static int menu_waits, menu_reaped;
+static bool find_crtc(int fd) { assert(fd == DRM_FD); G.crtc = 31; return true; }
+static bool still_save(uint32_t fb_id) { note("still %u", (unsigned)fb_id); return true; }
+static uint32_t crtc_connector(void) { return 41; }
+static int menu_open(const char *path, int flags, ...)
+{
+	(void)flags;
+	return strcmp(path, CARD) ? 21 : DRM_FD;
+}
+static int menu_drm_ioctl(int fd, unsigned long request, void *data)
+{
+	assert(fd == DRM_FD);
+	if (request == DRM_IOCTL_MODE_GETCRTC) {
+		struct drm_mode_crtc *c = data;
+		c->fb_id = 51;
+		c->mode_valid = 1;
+	} else if (request == DRM_IOCTL_MODE_SETCRTC) {
+		note("loading screen back");
+	}
+	return 0;
+}
+/* The wait for the launcher: TERM in the first one when `term_in_wait`
+ * (EINTR, the handler's flag set, as with no SA_RESTART); otherwise the
+ * launcher's end, its status `launcher_status`. A look that does not wait
+ * (WNOHANG) finds it still up. */
+static pid_t menu_wait(pid_t p, int *status, int options)
+{
+	if (term_in_wait && !menu_waits++) {
+		g_term = 1;
+		note("TERM");
+		errno = EINTR;
+		return -1;
+	}
+	if (options & WNOHANG) {
+		note("launcher still up");
+		return 0;
+	}
+	*status = launcher_status;
+	menu_reaped++;
+	note("launcher ended");
+	return p;
+}
+#define open menu_open
+#undef ioctl
+#define ioctl menu_drm_ioctl
+#undef waitpid
+#define waitpid menu_wait
+#include "portkeys-menu-waiting.inc"
+#undef open
+#undef ioctl
+#define ioctl mock_ioctl
+#undef waitpid
+#define waitpid mock_waitpid
 
 static int mock_poll(struct pollfd *f, nfds_t count, int timeout)
 {
@@ -423,6 +499,53 @@ static void menu_fb_checks(void)
 	r = fb_run(true, NULL, PORT_MENU_QUIT << 8);
 	ck(r == 1 && strstr(trail, "launcher menu|") && strstr(trail, "kill -900 CONT|kill 4242 USR2|"),
 	   "the in-game menu the same way: Quit, then one USR2 to launch.sh");
+}
+
+/* One menu over a port still starting: the lock or MENU, the launcher
+ * answering `status`, TERM in its wait or not */
+static int waiting_run(bool lock, int status, bool term)
+{
+	int r;
+
+	reset(); has_menu[0] = has_vol[1] = true;
+	launcher_status = status;
+	term_in_wait = term;
+	menu_waits = menu_reaped = 0;
+	g_term = 0;
+	r = menu_waiting(lock);
+	g_term = 0;
+	term_in_wait = 0;
+	return r;
+}
+static void menu_waiting_checks(void)
+{
+	char want[512];
+	int r;
+
+	/* Keep Waiting: the port's group stopped, its loading screen kept, the
+	 * launcher waited for, the screen back, the queues emptied, it goes on */
+	r = waiting_run(false, PORT_MENU_CONTINUE << 8, false);
+	snprintf(want, sizeof want, "kill -900 STOP|still 51|follower held|launcher %s|launcher ended|follower on|"
+	         "loading screen back|queues emptied 900|kill -900 CONT|", PORT_MENU_WAITING);
+	ck(r == 1 && menu_reaped == 1 && !strcmp(trail, want),
+	   "MENU over a port still starting: stopped, the launcher's menu waited for, the screen back, it goes on");
+	if (strcmp(trail, want)) fprintf(stderr, "  trail: %s\n", trail);
+	/* TERM while it is up (the port ended under it): the launcher still
+	 * waited for to its end, the card's library closed with it, before
+	 * anything goes on and launch.sh, which waits for this, goes on */
+	r = waiting_run(false, PORT_MENU_CONTINUE << 8, true);
+	snprintf(want, sizeof want, "kill -900 STOP|still 51|follower held|launcher %s|TERM|launcher ended|follower on|"
+	         "loading screen back|queues emptied 900|kill -900 CONT|", PORT_MENU_WAITING);
+	ck(r == 1 && menu_reaped == 1 && !strcmp(trail, want),
+	   "TERM while the menu over a port still starting is up: its launcher waited for to its end first");
+	if (strcmp(trail, want)) fprintf(stderr, "  trail: %s\n", trail);
+	/* The same over MENU's lock, Quit after the TERM one USR2 as ever */
+	r = waiting_run(true, PORT_MENU_QUIT << 8, true);
+	snprintf(want, sizeof want, "kill -900 STOP|still 51|follower held|launcher %s|TERM|launcher ended|follower on|"
+	         "loading screen back|queues emptied 900|kill -900 CONT|kill 4242 USR2|", PORT_MENU_LOCK_ARG);
+	ck(r == 1 && menu_reaped == 1 && !strcmp(trail, want),
+	   "TERM while MENU's lock is up over a port still starting: the launcher waited for, then its Quit");
+	if (strcmp(trail, want)) fprintf(stderr, "  trail: %s\n", trail);
 }
 
 static void hold(void)
@@ -778,6 +901,7 @@ int main(void)
 	run_loop();
 	ck(menu_shows == 0, "after MENU+START sent the port home, MENU let go opens no menu");
 	menu_fb_checks();
+	menu_waiting_checks();
 	printf("portkeys-flow: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

@@ -1016,12 +1016,15 @@ for _name, _tag, _flags in (
 EXTRA.setdefault("gamemenu-sticks", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",
                                                      "--sticks-kept", "1"]))
 EXTRA.setdefault("menu-system-sticks", ("demo", "PS1", ["--menu-tab", "4", "--menu", "4", "--sticks-kept", "0"]))
-# MENU > System's Left Stick as D-pad (src/lstick.h, DESIGN.md 11.76), on a
-# handheld with a left stick: On, as it ships, under Sticks in the shot above
-# on the R36S; Off here, the longer word, the cursor on it on the Smart Pro
-# (no Sticks row there) and under it on the R36S
-EXTRA.setdefault("menu-system-lstick-off", ("demo", "PS1", ["--menu-tab", "4", "--menu", "4", "--sticks-kept", "0"]))
-SHOT_SETTINGS["menu-system-lstick-off"] = {"lstick.dpad": "off"}
+# Left Stick as D-pad (src/lstick.h, DESIGN.md 11.76), an NES game's Controls
+# tab on a handheld with a left stick (the R36S, the Smart Pro; the Pixel 2
+# and the Brick have no row, and the cursor is on A there): On, as it ships,
+# under Applies To, the cursor on it; and Off, the longer word, from the old
+# MENU > System row's Off (lstick.dpad), which a game with no choice of its
+# own keeps
+EXTRA.setdefault("gamemenu-lstick", ("demo", "NES", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "1"]))
+EXTRA.setdefault("gamemenu-lstick-off", ("demo", "NES", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "1"]))
+SHOT_SETTINGS["gamemenu-lstick-off"] = {"lstick.dpad": "off"}
 for _i, _name in enumerate(("rest", "left", "left-hold", "right", "right-hold", "try", "try-before", "reset")):
     EXTRA.setdefault("stickcal-" + _name, ("demo", "PS1", ["--stickcal", str(_i), "--sticks-kept", "1"]))
 # Try It's other pushes, so each of its words is drawn: both sticks let go
@@ -1094,8 +1097,8 @@ for _name, _pick in (("coreopts-page-arrows", "GBC Gray \u2190B"), ("coreopts-pa
 # two systems off ("8 of 10"), its page at the top, and on the one-system card
 # with both its notes; and Recents, the games played last, on the home and as
 # a shelf, from play sessions put in the card's library for the shot alone.
-# Each game's line says when it was last played (1.1.0-rc.8: "the recents
-# page should show when was it last played"), so the sessions are this
+# Each game's line says when it was last played (1.1.0-rc.8: Recents
+# shows when each game was last played), so the sessions are this
 # morning, last night at 21:40 and three days ago, on the card's clock (its
 # zone as it ships), as the Screenshots shelf's shots are of days near now
 
@@ -1808,7 +1811,7 @@ for _name, _kind in (("gamemenu-link", "linked"), ("gamemenu-link-waiting", "wai
     EXTRA.setdefault(_name, ("demo", "GB", ["--screen", "games", "--gamemenu", "4", "--link", _kind]))
     SHOT_SETTINGS[_name] = {"core.GB": "gambatte"}
 
-# On mGBA (Tarik's decision, 2026-11-27): the Link Cable row on a Game Boy
+# On mGBA (my decision, 2026-11-27): the Link Cable row on a Game Boy
 # game running on mgba, and a game's own core on its details page, on a
 # card with both cores (stand-ins, gbcores_card): the shelf's ("mgba
 # (Shelf's)") and its own (gambatte, as the Link Cable's restart leaves it)
@@ -2058,7 +2061,8 @@ EXTRA["pico8-colors-page"] = ("pico8", "PICO8", ["--screen", "games", "--gamemen
                                                  "--look-page", "screen", "1"])
 EXTRA["pico8-menu-hud"] = ("pico8", "PICO8", ["--screen", "games", "--gamemenu", "5", "port", "--gm-tab", "1"])
 EXTRA["pico8-menu-hud-on"] = ("pico8", "PICO8", ["--screen", "games", "--gamemenu", "5", "port", "--gm-tab", "1"])
-# ...and the Controls tab, a game's, the cursor on the A cap's row, the
+# ...and the Controls tab, a game's, the cursor on its second row (the A
+# cap's, or Left Stick as D-pad's on a handheld with a left stick), the
 # handheld beside it; and the start again new buttons ask for as the menu
 # closes back to the cart
 EXTRA["pico8-controls"] = ("pico8", "PICO8", ["--screen", "games", "--gamemenu", "1", "port", "--gm-tab", "2"])

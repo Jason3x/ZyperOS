@@ -96,6 +96,7 @@ static struct {
 	bool     said_on;     /* Diatom took SETPLAYER2 on=1, and was not told off */
 	bool     hot;         /* hotspot_start was asked: hotspot_stop is owed */
 	bool     cable;       /* the cable's link was bound for this */
+	bool     cable_wait;  /* p2d owed once the cable's address is there */
 	bool     mdns;        /* zyperos.local is up */
 	bool     starting;    /* the hotspot is coming up; p2d after it */
 	bool     over;        /* the game is over (p2_game_over) */
@@ -281,11 +282,26 @@ bool p2_start(const char *core, p2_link l)
 	g_ops->cable_up();
 	g.cable = true;
 	g.mdns = g_ops->mdns_start();
-	if (!g_ops->cable_addr || !*g_ops->cable_addr || !spawn_p2d(g_ops->cable_addr, false)) {
+	if (!g_ops->cable_addr || !*g_ops->cable_addr) {
 		fail_now("p2d did not start on the cable", false);
 		return false;
 	}
 	g.st = P2_WAITING;
+	/* p2d binds the cable's address once, at its start, and the link only
+	 * asked for its bind just now: its network (usb0 up, the address) comes
+	 * once the bind has ended, off the main thread (gadget.h). Started then,
+	 * p2d could not bind it ("Cannot assign requested address") and Player 2
+	 * stopped at once, a computer on the cable or not (my R36S on
+	 * 1.1.1-rc.10). So p2d comes once the address is there, at once when it
+	 * is already, as the hotspot's comes once the hotspot is up (p2_tick) */
+	if (!g_ops->cable_ready()) {
+		g.cable_wait = true;
+		return true;
+	}
+	if (!spawn_p2d(g_ops->cable_addr, false)) {
+		fail_now("p2d did not start on the cable", false);
+		return false;
+	}
 	return true;
 }
 
@@ -325,6 +341,15 @@ void p2_tick(unsigned now_ms)
 		else if (now_ms - g.mdns_at >= MDNS_RETRY_MS) {
 			g.mdns_at = now_ms;
 			g.mdns = g_ops->mdns_start();
+		}
+		/* The cable's address there: p2d on it (p2_start) */
+		if (g.cable_wait) {
+			if (!g_ops->cable_ready()) return;
+			g.cable_wait = false;
+			if (!spawn_p2d(g_ops->cable_addr, false)) {
+				fail_now("p2d did not start on the cable", true);
+				return;
+			}
 		}
 	}
 	/* p2d gone. With 0 it saw the share go, which is the game ending (Diatom
@@ -393,7 +418,7 @@ void p2_stop(void)
 	g.link = P2_NO_LINK;
 	g.sys = NULL;
 	g.players = 0;
-	g.said_on = g.hot = g.cable = g.mdns = g.starting = g.over = false;
+	g.said_on = g.hot = g.cable = g.cable_wait = g.mdns = g.starting = g.over = false;
 	g.term_at = 0;
 	guests_clear();
 }

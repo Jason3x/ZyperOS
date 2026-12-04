@@ -10,7 +10,13 @@
  * cable does; Developer Mode keeps the link on with no question, is on by
  * default on a development image and absent on a release one (which writes
  * neither it nor its file), and its file on the card says what a development
- * image's S40usbgadget will do at the next boot.
+ * image's S40usbgadget will do at the next boot. USB File Transfer's watch
+ * (usblink_transfer_watch): a computer that comes onto the cable after the
+ * open, or whose session comes back after the port was a host, has its link
+ * made fresh once if it did not take it in 3 s (my Pixel 2's Mac, 1.1.1-rc.10,
+ * replayed), a link it took is left alone, one fresh link per plug and never
+ * a loop, nothing where the controller cannot tell, and with Developer Mode's
+ * look running too, still one.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -67,18 +73,30 @@ int plat_usb_configured(void) { return g_configured; }
  * scenarios written before fed=; set by the fed= scenarios */
 static bool g_power_read;
 static int  g_fed = USBPOWER_FED_UNTOLD;
+static bool g_host;                         /* usbrole made the port a host */
 bool plat_usb_power(usb_power *out)
 {
 	memset(out, 0, sizeof *out);
 	if (!g_power_read) return false;
 	out->known = true;
 	out->fed = g_fed;
+	out->host = g_host;
 	return true;
 }
 
+/* Fresh links (op 2) asked for; and, for a port whose computer is read from
+ * the controller's own state (the R36S's udcpeer.h), the computer gone at
+ * each one, as the controller lets go of the bus */
+static int  g_fresh;
+static bool g_peer_follows_link;
+
 bool plat_usb_link(int op)
 {
-	if (op == 2) g_bound = false;            /* a fresh link: off, then on */
+	if (op == 2) {
+		g_bound = false;                     /* a fresh link: off, then on */
+		g_fresh++;
+		if (g_peer_follows_link) g_port = USB_PEER_NONE;
+	}
 	if ((op == 1 || op == 2) && !g_bound) {
 		g_bound = true;
 		g_binds++;
@@ -96,6 +114,23 @@ static unsigned t;
 static bool step(void) { t += 600; return usblink_follow(db_dev(), t); }
 /* The menus' look: the question waiting, not taken */
 static bool wants(void) { t += 600; return usblink_wants_ask(db_dev(), t); }
+/* USB File Transfer's loop for `ms`: the screen's watch every 200 ms (its
+ * five looks a second); behind the shelf, whose loop looks at the cable too
+ * (usblink_follow), after the watch in each pass (XW_SHELF) or before it
+ * (XW_SHELF_FIRST) */
+enum { XW_ALONE, XW_SHELF, XW_SHELF_FIRST };
+static void xwatch_ex(unsigned ms, int shelf)
+{
+	unsigned end = t + ms;
+
+	while (t < end) {
+		t += 200;
+		if (shelf == XW_SHELF_FIRST) usblink_follow(db_dev(), t);
+		usblink_transfer_watch(t);
+		if (shelf == XW_SHELF) usblink_follow(db_dev(), t);
+	}
+}
+static void xwatch(unsigned ms) { xwatch_ex(ms, XW_ALONE); }
 
 static char flag_path[256];
 static int flag(void)
@@ -193,7 +228,7 @@ int main(void)
 
 	printf("  another ZyperOS handheld that feeds this one is no computer (usbrole's fed=):\n");
 	g_power_read = true;
-	/* The Link Cable (T-82): the PHY says SDP, as for a computer, then the
+	/* The Link Cable: the PHY says SDP, as for a computer, then the
 	 * feeding handheld's kernel configures the gadget, at once in its
 	 * second configuration, "Fed by a handheld" */
 	g_port = USB_PEER_COMPUTER;
@@ -272,6 +307,170 @@ int main(void)
 	g_port = USB_PEER_NONE;
 	step();
 
+	printf("  USB File Transfer's watch: a computer that comes after the open (usblink_transfer_watch):\n");
+	{
+		int was, k;
+
+		/* My Pixel 2 and a Mac, 1.1.1-rc.10: the cable in, the Mac's port
+		 * on its sink side, File Transfer opened a second later. usbrole
+		 * made the port a host 1 s after the open (the open's fresh link
+		 * went then), a device 6 s later, the PHY saw the computer 2.3 s
+		 * after that, and the link stayed "computer 1 configured 0" */
+		g_power_read = true;
+		g_fed = USBPOWER_FED_UNTOLD;
+		g_configured = 0;
+		g_port = USB_PEER_NONE;
+		g_host = false;
+		usblink_for_transfer();
+		CHECK(g_bound, "File Transfer opened with the link off");
+		was = g_fresh;
+		xwatch(1000);
+		g_host = true;
+		xwatch(6000);
+		g_host = false;
+		xwatch(2400);
+		CHECK(g_fresh == was, "a fresh link with no computer on the cable (%d)", g_fresh - was);
+		g_port = USB_PEER_COMPUTER;
+		xwatch(2800);
+		CHECK(g_fresh == was, "a fresh link before the computer had its %u s (%d)",
+		      USBLINK_SETTLE_MS / 1000, g_fresh - was);
+		xwatch(600);
+		CHECK(g_fresh == was + 1 && g_bound,
+		      "the computer that came after the open did not get its fresh link (%d, bound %d)",
+		      g_fresh - was, g_bound);
+		xwatch(12000);
+		CHECK(g_fresh == was + 1, "the fresh link came again on the same plug (%d)", g_fresh - was);
+
+		/* It took that one; then the port flapped as it did 26 s later on
+		 * my Pixel 2 (a host for 2 s, the computer gone 4.5 s), and the
+		 * computer came back with the link not taken: a new plug */
+		g_configured = 1;
+		xwatch(1000);
+		g_host = true;
+		g_port = USB_PEER_NONE;
+		xwatch(2000);
+		g_host = false;
+		xwatch(2400);
+		g_port = USB_PEER_COMPUTER;
+		g_configured = 0;
+		xwatch(2800);
+		CHECK(g_fresh == was + 1, "a fresh link before the computer had its %u s after the flap",
+		      USBLINK_SETTLE_MS / 1000);
+		xwatch(600);
+		CHECK(g_fresh == was + 2, "the computer back after the port was a host got no fresh link (%d)",
+		      g_fresh - was - 1);
+
+		/* The computer's session back after the port was a host, the PHY
+		 * saying "computer" all through: a new plug too */
+		g_configured = 1;
+		xwatch(1000);
+		g_host = true;
+		xwatch(2000);
+		g_host = false;
+		g_configured = 0;
+		xwatch(3400);
+		CHECK(g_fresh == was + 3,
+		      "a computer's session back after the port was a host (the PHY saying computer) got no fresh link (%d)",
+		      g_fresh - was - 2);
+
+		/* A link the computer took is left alone: taken within its 3 s,
+		 * or from the plug on */
+		g_configured = 1;
+		xwatch(1000);
+		g_port = USB_PEER_NONE;
+		xwatch(1000);
+		was = g_fresh;
+		g_port = USB_PEER_COMPUTER;
+		g_configured = 0;
+		xwatch(1600);
+		g_configured = 1;
+		xwatch(8000);
+		g_port = USB_PEER_NONE;
+		xwatch(1000);
+		g_port = USB_PEER_COMPUTER;
+		xwatch(8000);
+		CHECK(g_fresh == was, "a link the computer took was made fresh (%d)", g_fresh - was);
+
+		/* A computer that leaves before its 3 s: no look at a link it left */
+		g_port = USB_PEER_NONE;
+		xwatch(1000);
+		g_port = USB_PEER_COMPUTER;
+		g_configured = 0;
+		xwatch(2000);
+		g_port = USB_PEER_NONE;
+		xwatch(8000);
+		CHECK(g_fresh == was, "a fresh link for a computer that had left (%d)", g_fresh - was);
+
+		/* Never a loop: where the computer is read from the controller's
+		 * own state (the R36S's), the fresh link makes it go and come back;
+		 * one that never configures the link gets one fresh link, not one
+		 * every few seconds, until it takes one */
+		g_peer_follows_link = true;
+		g_port = USB_PEER_COMPUTER;
+		xwatch(3400);
+		CHECK(g_fresh == was + 1 && g_port == USB_PEER_NONE,
+		      "the computer did not get its fresh link, or did not go with it (%d)", g_fresh - was);
+		for (k = 0; k < 6; k++) {
+			xwatch(600);
+			g_port = USB_PEER_COMPUTER;        /* it addressed the gadget again */
+			xwatch(4000);
+			g_port = USB_PEER_NONE;            /* and went to sleep: the bus idle */
+		}
+		CHECK(g_fresh == was + 1, "a computer that never took the link got fresh links in a loop (%d)",
+		      g_fresh - was);
+		/* Once it took one, its next plug is looked at again */
+		g_port = USB_PEER_COMPUTER;
+		g_configured = 1;
+		xwatch(1000);
+		g_port = USB_PEER_NONE;
+		g_configured = 0;
+		xwatch(1000);
+		g_port = USB_PEER_COMPUTER;
+		xwatch(3400);
+		CHECK(g_fresh == was + 2, "a computer that took a link was not looked at at its next plug (%d)",
+		      g_fresh - was - 1);
+		g_peer_follows_link = false;
+		g_configured = 1;
+		xwatch(1000);
+
+		/* A computer on the cable as the screen opens is the open's own
+		 * (plat_cable_reconnect): the watch's first look is no plug */
+		usblink_after_transfer(db_dev());
+		CHECK(!g_bound, "File Transfer's close left the link on");
+		g_port = USB_PEER_COMPUTER;
+		g_configured = 0;
+		was = g_fresh;
+		usblink_for_transfer();
+		xwatch(8000);
+		CHECK(g_fresh == was, "the watch made a fresh link for the computer the screen opened on (%d)",
+		      g_fresh - was);
+
+		/* Where the controller cannot tell (the Brick, the Smart Pro: a
+		 * computer is one that reset the bus), nothing is done */
+		g_configured = -1;
+		g_port = USB_PEER_NONE;
+		xwatch(1000);
+		g_port = USB_PEER_COMPUTER;
+		xwatch(8000);
+		CHECK(g_fresh == was && g_bound, "a fresh link where the controller cannot tell (%d)", g_fresh - was);
+
+		/* A link let go (the cable out at the shelf's look) is not brought
+		 * back by the watch */
+		g_configured = 0;
+		g_port = USB_PEER_NONE;
+		xwatch(1000);
+		plat_usb_link(0);
+		g_port = USB_PEER_COMPUTER;
+		xwatch(8000);
+		CHECK(g_fresh == was && !g_bound, "the watch brought back a link that was let go (%d, bound %d)",
+		      g_fresh - was, g_bound);
+		usblink_after_transfer(db_dev());
+		g_port = USB_PEER_NONE;
+		step();
+		g_power_read = false;
+		g_configured = -1;
+	}
+
 	printf("  a development image (dropbear at boot) is in Developer Mode:\n");
 	f = fopen(script, "w");
 	if (f) fclose(f);
@@ -325,6 +524,80 @@ int main(void)
 		g_port = USB_PEER_NONE;
 		step();
 		g_configured = -1;
+	}
+	/* USB File Transfer open behind the shelf: the shelf's look and the
+	 * screen's watch both see the cable, and the plug is the watch's */
+	printf("  Developer Mode with USB File Transfer behind the shelf: one look per plug, the watch's:\n");
+	{
+		int was, k;
+
+		g_power_read = true;
+		g_configured = 0;
+		g_port = USB_PEER_NONE;
+		step();
+		usblink_for_transfer();
+		was = g_fresh;
+		xwatch_ex(1000, XW_SHELF);
+		g_port = USB_PEER_COMPUTER;
+		xwatch_ex(3400, XW_SHELF);
+		xwatch_ex(8000, XW_SHELF);
+		CHECK(g_fresh == was + 1, "a plug with File Transfer behind the shelf got %d fresh links, not 1",
+		      g_fresh - was);
+		/* the computer from the controller's own state, never taking the
+		 * link: the shelf's look makes no plug of its comings and goings */
+		g_peer_follows_link = true;
+		for (k = 0; k < 5; k++) {
+			g_port = USB_PEER_NONE;
+			xwatch_ex(600, XW_SHELF);
+			g_port = USB_PEER_COMPUTER;
+			xwatch_ex(4000, XW_SHELF);
+		}
+		CHECK(g_fresh == was + 1, "with the shelf looking too, a computer that never took the link "
+		      "got fresh links in a loop (%d)", g_fresh - was);
+		g_peer_follows_link = false;
+		/* the controller cannot tell (the Brick): Developer Mode's fresh
+		 * link at once is left to the watch, which does nothing */
+		g_configured = -1;
+		g_port = USB_PEER_NONE;
+		xwatch_ex(1000, XW_SHELF);
+		g_port = USB_PEER_COMPUTER;
+		xwatch_ex(5000, XW_SHELF);
+		CHECK(g_fresh == was + 1, "Developer Mode made a fresh link at once with File Transfer's watch on (%d)",
+		      g_fresh - was - 1);
+		/* the port a host just as the look is due, the PHY still saying
+		 * computer, the shelf's look first in that pass: no fresh link
+		 * while the port is a host; the computer's session back after it
+		 * gets its own look */
+		g_configured = 1;                        /* it took the last one */
+		xwatch_ex(1000, XW_SHELF_FIRST);
+		g_configured = 0;
+		g_port = USB_PEER_NONE;
+		xwatch_ex(1000, XW_SHELF_FIRST);
+		g_port = USB_PEER_COMPUTER;
+		xwatch_ex(3000, XW_SHELF_FIRST);         /* its look due at the next pass */
+		g_host = true;
+		xwatch_ex(3000, XW_SHELF_FIRST);
+		CHECK(g_fresh == was + 1, "a fresh link while the port was a host (%d)", g_fresh - was - 1);
+		g_host = false;
+		xwatch_ex(3400, XW_SHELF_FIRST);
+		CHECK(g_fresh == was + 2, "the computer's session back after the port was a host got %d fresh links, not 1",
+		      g_fresh - was - 1);
+		g_configured = -1;
+		/* closed: Developer Mode's link stays, and its own look takes the
+		 * next plug again */
+		usblink_after_transfer(db_dev());
+		CHECK(g_bound, "closing File Transfer took Developer Mode's link");
+		g_configured = 0;
+		g_port = USB_PEER_NONE;
+		step();
+		g_port = USB_PEER_COMPUTER;
+		for (k = 0; k < 7; k++) step();              /* 4.2 s */
+		CHECK(g_fresh == was + 3, "after File Transfer closed, Developer Mode's look did not take the plug (%d)",
+		      g_fresh - was - 2);
+		g_port = USB_PEER_NONE;
+		step();
+		g_configured = -1;
+		g_power_read = false;
 	}
 
 	printf("  Developer Mode off: the link goes, the next computer is asked:\n");
@@ -440,6 +713,8 @@ int main(void)
 	       "and a charger and a ZyperOS handheld that feeds this one never; every choice ends "
 	       "with its screen or its cable; Developer Mode keeps the link, by default only on a "
 	       "development image, and its file says so for the next boot; a port that is a host by "
-	       "default is never asked about, held before File Transfer binds, its link off and then let go at its close, and dropped at the next launcher's start\n");
+	       "default is never asked about, held before File Transfer binds, its link off and then let go at its close, and dropped at the next launcher's start; "
+	       "File Transfer's watch makes the link of a computer that comes after the open fresh once if it did not take it in 3 s, "
+	       "leaves a link it took alone, once per plug and never in a loop\n");
 	return 0;
 }

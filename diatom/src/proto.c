@@ -241,6 +241,7 @@ static void parse_line(char *line, diatom_msg *out)
 	else if (!strcmp(field, "STYLUS"))     out->kind = DIATOM_MSG_STYLUS;
 	else if (!strcmp(field, "SETSTYLUS"))  out->kind = DIATOM_MSG_SETSTYLUS;
 	else if (!strcmp(field, "SETSTICK"))   out->kind = DIATOM_MSG_SETSTICK;
+	else if (!strcmp(field, "SETLSTICK"))  out->kind = DIATOM_MSG_SETLSTICK;
 	else if (!strcmp(field, "SETHOTKEYS")) out->kind = DIATOM_MSG_SETHOTKEYS;
 	else if (!strcmp(field, "PLAYER2"))    out->kind = DIATOM_MSG_PLAYER2;
 	else if (!strcmp(field, "SETPLAYER2")) out->kind = DIATOM_MSG_SETPLAYER2;
@@ -591,6 +592,12 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * so the row is for its games alone. Additive, so proto stays 14:
 		 * an old Diatom ignores the verb, and an old launcher reads PAUSED
 		 * by its first six letters. */
+		/* SETLSTICK lstick=dpad|off: the left stick as the d-pad too, or
+		 * not, from now (the in-game menu's Controls tab's Left Stick as
+		 * D-pad), over a game that runs or is paused, as RUN lstick=dpad
+		 * says it at a start. No answer. Additive, so proto stays 14: an
+		 * old Diatom ignores the verb, and the change holds from the
+		 * game's next start. */
 		/* SETEQ bands=5,2,0,0,1: the equalizer for where the game plays
 		 * (ZyperOS's src/eq.h), all 0 flat, from the sound's next push,
 		 * over a game that runs or is paused. Additive, so proto stays 14:

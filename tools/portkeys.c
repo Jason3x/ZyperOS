@@ -185,7 +185,8 @@ struct dma_buf_sync { __u64 flags; };
 
 /* TERM, from launch.sh as the port ends: Developer SSH is stopped first
  * (pkssh_stop), its sessions with it, then this ends, as it ended on TERM
- * before. A flag, which the main loop and menu_show's wait look at. */
+ * before. A flag, which the main loop looks at; an in-game menu that is up
+ * is waited for to its end first (menu_waiting, menu_show_fb, menu_show_as). */
 static volatile sig_atomic_t g_term;
 static void on_term(int sig) { (void)sig; g_term = 1; }
 
@@ -2247,7 +2248,15 @@ static int menu_waiting(bool lock)
 
 	follow_hold(true);
 	child = menu_spawn(lock ? PORT_MENU_LOCK_ARG : PORT_MENU_WAITING);
-	while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR && !g_term) {}
+	/* Waited for to its end, TERM or not, as over a port that draws
+	 * (menu_show_fb, menu_show_as). launch.sh waits for this process and then
+	 * runs --port-played, which opens the card's library and does not wait
+	 * for a lock, and the menu's launcher closes that library as it ends.
+	 * Gone first on a TERM, this left the menu to launch.sh's killall, which
+	 * waits for nothing, and --port-played could meet the library still
+	 * locked by the menu: "port: no library database; its play time is not
+	 * kept". */
+	while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR) {}
 	follow_hold(false);
 	if (child > 0 && WIFEXITED(status) &&
 	    (WEXITSTATUS(status) == PORT_MENU_QUIT || WEXITSTATUS(status) == PORT_MENU_POWER ||
@@ -2869,18 +2878,17 @@ static void shot_take(void)
  * then opens nothing as it is let go, and MENU alone still opens the menu.
  *
  * The lock is the launcher's own, as on every screen and over a Diatom game
- * (Tarik on the R36S, 2026-12-03: "why can't it behave like the other locks
- * where the screen goes dark and we have that popup for holding
- * start+select?"). The program stops where it is and the launcher starts
- * for the lock alone, as for the in-game menu (menu_show_as with
- * PORT_MENU_LOCK_ARG, src/portmenu.h): its panel and how to open it as it
- * locks and at each press, the screen dark between, the volume keys through,
- * SELECT and START held for Hold to Unlock (src/menukeys_screen.c's
- * lock_run, src/mp4lock.h's rules). Opened, the program goes on where it
- * was, with nothing pressed for the lock in its queues; Auto Off or the
- * battery run flat while it is locked end it and turn the handheld off as
- * POWER over its menu does. The backlight is the launcher's, on each
- * handheld its own (plat_backlight). */
+ * (on my R36S, 2026-12-03: it behaves like the other locks, the screen dark
+ * and the pop-up for holding START+SELECT). The program stops where it is and
+ * the launcher starts for the lock alone, as for the in-game menu
+ * (menu_show_as with PORT_MENU_LOCK_ARG, src/portmenu.h): its panel and how to
+ * open it as it locks and at each press, the screen dark between, the volume
+ * keys through, SELECT and START held for Hold to Unlock
+ * (src/menukeys_screen.c's lock_run, src/mp4lock.h's rules). Opened, the
+ * program goes on where it was, with nothing pressed for the lock in its
+ * queues; Auto Off or the battery run flat while it is locked end it and turn
+ * the handheld off as POWER over its menu does. The backlight is the
+ * launcher's, on each handheld its own (plat_backlight). */
 
 /* The chords' keys, and Hold to Unlock for the log, as the launcher keeps
  * them */
@@ -2987,7 +2995,7 @@ static int hot_do(unsigned acts)
  * reaches the one holding it.
  *
  * The left stick too, where the handheld has one (DEV's: the R36S's, the
- * Smart Pro's), for MENU's Left Stick as D-pad (src/lstick.h): the pad has
+ * Smart Pro's), for the cart's Left Stick as D-pad (src/lstick.h): the pad has
  * its two axes (tools/pkvpad.h), and each move of the joypad's is passed on
  * while the joypad is held (vpad_axis), in the pad's range. The joypad is
  * taken only with the stick at rest too (vpad_stick_rest), since PICO-8
