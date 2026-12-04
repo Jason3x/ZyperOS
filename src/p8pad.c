@@ -69,3 +69,17 @@ bool p8_vpad_line(const rm_table *t, char *out, size_t n)
 	 * its d-pad from b10 as the Pixel 2's joypad's (tools/pkvpad.c) */
 	return line(t, P8_VPAD_GUID, P8_VPAD_NAME, 10, "platform:Linux,", out, n);
 }
+
+bool p8_pad_stick(const dev_stick *ls)
+{
+	return ls && ls->present && ls->axis_x == EVC_ABS_X && ls->axis_y == EVC_ABS_Y;
+}
+
+bool p8_line_stick(char *line, size_t n)
+{
+	const size_t at = strlen(line), add = sizeof P8_STICK_FIELDS - 1;
+
+	if (!at || at + add >= n) return false;
+	memcpy(line + at, P8_STICK_FIELDS, add + 1);
+	return true;
+}
