@@ -1246,7 +1246,8 @@ check-zyhome: build-native/zyhome-check
 	@./build-native/zyhome-check
 
 build-native/zyhome-check: tools/zyhome-check.c tools/zychord.h src/device/devinput.h src/device/evcode.h \
-                           src/device/pixel2_input.h src/device/brick_input.h src/device/r36s_input.h
+                           src/device/pixel2_input.h src/device/brick_input.h src/device/r36s_input.h \
+                           src/device/smartpro_input.h
 	@mkdir -p build-native
 	@$(CC) -Wall -Wextra -Werror -std=gnu11 -o $@ tools/zyhome-check.c
 
@@ -2197,7 +2198,7 @@ check-remap: build-native/remap-check
 	@./build-native/remap-check
 
 build-native/remap-check: tools/remap-check.c src/remap.c src/remap.h src/remapstore.c src/remapstore.h src/controls.c \
-                          src/p8pad.c src/p8pad.h \
+                          src/p8pad.c src/p8pad.h src/device/smartpro_input.h \
                           src/controls.h src/padglyph.h src/menu.h src/config.c src/config.h \
                           src/db.c src/db.h src/atomic.c config/systems.cfg \
                           $(I18N_SRC) FORCE

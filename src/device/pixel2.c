@@ -2250,6 +2250,16 @@ bool plat_usb_iphone(void)
 	       phonelink_is_iphone(v, prod);
 }
 
+/* ...or another ZyperOS handheld, the Link Cable's other end: its gadget's
+ * maker, the same first device */
+bool plat_usb_handheld(void)
+{
+	char maker[32];
+
+	return read_small("/sys/bus/usb/devices/1-1/manufacturer", maker, sizeof maker) &&
+	       phonelink_is_handheld(maker);
+}
+
 /* The USB controller lets go of the cable and takes it again, so the computer
  * sees a new device plugged in, when the link needs it (cablefresh.h). Seen
  * 2026-10-08: the Mac dropped the Pixel as if unplugged while the controller

@@ -247,7 +247,7 @@ J2ME games are the `.jar` files of the Java phones. They run on FreeJ2ME-Plus, w
 
 <img align="right" width="320" src="../res/readme/openbor.png" alt="The in-game menu over a paused OpenBOR game: the Game tab, with Continue and Quit">
 
-OpenBOR games are modules, one `.pak` file each, run by OpenBOR itself rather than a libretro core. A module that came as a folder has to be packed into a `.pak` first. On the Pixel 2 and the TrimUI Brick. Its buttons, and the in-game menu over it, are under [Controls and menus](#controls-and-menus).
+OpenBOR games are modules, one `.pak` file each, run by OpenBOR itself rather than a libretro core. A module that came as a folder has to be packed into a `.pak` first. On the Pixel 2, the TrimUI Brick and the R36S. Its buttons, and the in-game menu over it, are under [Controls and menus](#controls-and-menus).
 
 <br clear="right">
 
@@ -565,7 +565,7 @@ than any one console:
 | **Audio Channels** | `Auto`, `Stereo`, `Mono`, `Mono left` or `Mono right` - see **Audio** below. `Auto` on a new device and after an upgrade |
 | **Equalizer** | the preset of the output in use, `Off` on a new card; **A** opens its page: the speaker's or the headphones' preset and five bands - see [Equalizer](#equalizer) |
 | **Rumble** | `Off`, `Low`, `Medium` or `Full` for every game, each step felt as you choose it - see [Rumble](#rumble). `Full` on a new card |
-| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 with an adapter in, and on the Brick) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or always at `10.55.0.2` on the Brick and `10.42.0.1` on the Pixel 2 |
+| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or always at `10.55.0.2` on the Brick and `10.42.0.1` on the Pixel 2 |
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
 | **Auto Off** | how long without a button before the device powers itself down. It waits while a long job runs (a scraper run, a System Update download, PortMaster's install, Storage measuring the card, files moving over File Transfer) and counts again from the start when the job ends. On the charger it does not power down; on the shelf the screen goes off instead, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
@@ -848,7 +848,7 @@ and Play Time need no network at all.
 
 ### Wi-Fi File Transfer with no network
 
-On the Pixel 2 with a Wi-Fi adapter in, or on the Brick, with no network
+On the Pixel 2 or the R36S with a Wi-Fi adapter in, or on the Brick, with no network
 joined - Wi-Fi off, or on with nothing in range - Wi-Fi File Transfer makes
 the handheld its own Wi-Fi network for as long as the screen is open. The
 row says `Hotspot`.
@@ -1066,7 +1066,7 @@ lines, and nothing more; `LCD Grid` has the band around each of its pixels,
 as on a Game Boy's screen. The CRT's lines are most even where the
 picture's height is a whole number of times the game's: Sharp Pixels, Tall draws
 a 224-line SNES game at twice its height. These four end on the
-handheld's GPU, on the Pixel 2 and the Brick alike.
+handheld's GPU, on the Pixel 2, the Brick and the R36S alike.
 
 `LCD No Backlight` is for the Game Boy, the Game Boy Color and the Game Boy
 Advance alone, and only their Shader rows offer it. Their screens had no
@@ -1095,7 +1095,7 @@ over it, as a white picture through that shader would show them; `CRT
 Curved` curves the whole screen too. While a game is on, its own shader is
 the one you see, its in-game menu included, and a video in the player plays
 as it is. It is `Off` to start with, and with `Off` the screen is drawn
-exactly as before. On the Pixel 2 and the Brick alike.
+exactly as before. On the Pixel 2, the Brick and the R36S alike.
 
 Under each Shader row, while the shader is one of the old screens, a
 **Strength** row says how strongly it is drawn: `100%` is the shader as it
@@ -1406,7 +1406,10 @@ The address and the PIN stay at the top for the next browser.
 
 On the Pixel 2, an Android phone or handheld with USB tethering opens it too on the USB
 cable, with no adapter: answer **Phone** when the handheld asks what you
-plugged in, and turn on the phone's **USB tethering**. The phone shares its
+plugged in, and turn on the phone's **USB tethering**. The R36S powers the
+phone without asking, so turn the tethering on, and it asks **Use the
+Phone's Internet**: **Go Online** (Cancel leaves the phone charging, and
+asks again the next time its tethering comes on). The phone shares its
 network over the cable and gives the handheld an address there, and the
 handheld is online through the phone: two links of a chain show in the top
 corner, by the battery. File Transfer does not open by itself, as most
@@ -1598,6 +1601,14 @@ Only):
 A wall charger is never asked about, and unplugging always goes back to
 charging only.
 
+**The R36S asks nothing.** Its OTG port powers whatever is plugged into it
+from the start (it charges from its other port), and its hardware cannot
+tell a computer on it then ([its page](devices/r36s.md#what-the-port-can-tell)
+says why). So open **USB File Transfer** first, with nothing in the port, and
+then plug the computer in with a USB-A to USB-C cable (a USB-C to USB-C one
+leaves the computer waiting for power); leaving the screen gives the port
+back. It has no Flash Drive yet.
+
 ### Plugging something in
 
 The Pixel 2 powers what is plugged into its port only when you say so. Its
@@ -1732,7 +1743,7 @@ and neither has a system whose emulator has no disc tray.
 
 ## Player 2
 
-On the Pixel 2 and the Brick, a friend can play an NES game with you as
+On the Pixel 2, the Brick and the R36S, a friend can play an NES game with you as
 player 2, on their phone or on a computer, with nothing to install. The handheld's own
 buttons stay player 1, and the sound stays on the handheld.
 
@@ -1754,9 +1765,9 @@ opens its page over the paused game:
 
 | | |
 |---|---|
-| **With Wi-Fi** (an adapter in, on the Pixel 2; always, on the Brick) | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
-| **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (`10.42.0.1/play` on the Pixel 2 and `10.55.0.2/play` on the Brick work too). Windows 10 has no driver for the link, as for USB File Transfer |
-| **With neither** (a Pixel 2 with no adapter in) | the page says to plug in a Wi-Fi adapter or a computer, and A does nothing until you do. The page sees one plugged in while it is open |
+| **With Wi-Fi** (an adapter in, on the Pixel 2 and the R36S; always, on the Brick) | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
+| **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (`10.42.0.1/play` on the Pixel 2 and the R36S and `10.55.0.2/play` on the Brick work too). Windows 10 has no driver for the link, as for USB File Transfer. The R36S's port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer: A holds the port, then plug the computer in |
+| **With neither** (a Pixel 2 with no adapter in, or an R36S with an accessory in its port that is no Wi-Fi adapter) | the page says to plug in a Wi-Fi adapter or a computer, and A does nothing until you do. The page sees one plugged in while it is open |
 
 Under that, a line for player 2: `Off`, `Waiting` or `Connected`. **B**
 closes the page and **Continue** goes back to the game with Player 2 on. A
