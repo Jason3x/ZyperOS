@@ -7,7 +7,7 @@
  * Diatom has made the share (src/p2share.h), and stops it with SIGTERM:
  *
  *     p2d --root DIR --share PATH --addr IP [--port N] [--dns] [--dns-port N]
- *         [--lang CODE] [--theme PATH] [--pin DIGITS]
+ *         [--lang CODE] [--theme PATH] [--pin DIGITS [--wrong PATH]]
  *
  * It serves DIR/play/ over plain HTTP, and DIR/i18n/CODE.js as /i18n.js, the
  * page's words in the handheld's language, and PATH as /play/theme.css, the
@@ -48,7 +48,8 @@
  *
  * With --pin (the network the handheld has joined, where anyone on it could
  * open the page), a browser plays only once it has sent the game's PIN: the
- * door, below. */
+ * door, below and in door.h, with the wrong PINs for that PIN counted in
+ * --wrong's file across p2d's starts. */
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -73,6 +74,7 @@
 #include "../monoclock.h"
 #include "../p2share.h"
 #include "codec.h"
+#include "door.h"
 #include "guest.h"
 #include "ws.h"
 
@@ -109,25 +111,21 @@ static int g_nguests;              /* slots in use: a guest a port, and REFUSING
  * included. The page sends the PIN its link carried after "#" or the one
  * typed on its gate, and closes its socket while the gate is up; one that
  * says nothing at the door for DOOR_MS is closed, so a few sockets that never
- * knock cannot hold every slot. A wrong PIN is told how many tries are left,
- * S{"state":"wrong","left":N}, and closed; the MAX_TRIES-th in a row closes
- * the door for LOCKOUT_MS, as File Transfer's (src/hare.c), and after
- * WRONG_MAX wrong ones in all it stays closed until p2d starts again, which
- * is the next start of Player 2: five guesses every 30 s would find four
- * digits within a day. A closed door is S{"state":"locked"}, the PIN not
- * looked at, and not counted. No PIN is ever in p2d's log. */
+ * knock cannot hold every slot. Who comes in is door.h's: a wrong PIN is
+ * told how many tries are left, S{"state":"wrong","left":N}; an address
+ * that waits after DOOR_TRIES wrong ones in a row is S{"state":"locked"};
+ * and after P2_WRONG_MAX wrong ones in all for the PIN, S{"state":"closed"},
+ * until the launcher makes a new one. Each is closed after it is told. The
+ * count for the PIN goes into --wrong's file at each wrong one. No PIN is
+ * ever in p2d's log. */
 #define PIN_MAX    GUEST_PIN_MAX
-#define MAX_TRIES  5
-#define LOCKOUT_MS 30000L
-#define WRONG_MAX  10
 #define DOOR_MS    5000L
 
 static char g_pin[PIN_MAX + 1];    /* "" for no door */
-static size_t g_pin_len;
+static const char *g_wrong_path;   /* --wrong: the count for the PIN, kept */
 static bool g_door[GUESTS];        /* the slot's socket is at the door */
 static long g_door_ms[GUESTS];     /* since when */
-static int g_tries, g_wrong;       /* wrong in a row, and in all */
-static long g_locked_until;
+static door_peer g_door_peer[GUESTS];  /* from which address */
 
 /* A guest's place in the game: port k+1, pad[k] in the share, player k+2 to
  * the page. Each its own encoder, so its chain of deltas is the frames it
@@ -291,57 +289,55 @@ static void on_taken(int fd, void *ctx)
 	}
 	guest_open(g, fd, now_ms());
 	i = (int)(g - g_guest);
-	g_door[i] = g_pin_len > 0;
+	g_door[i] = door_on();
 	if (!g_door[i]) {
 		seat(g);
 		return;
 	}
 	g_door_ms[i] = now_ms();
+	if (!door_peer_of(fd, &g_door_peer[i]))
+		fprintf(stderr, "p2d: no address for a newcomer: %s\n", strerror(errno));
 	guest_text(g, "S{\"state\":\"pin\"}");
-}
-
-/* Length-independent, as hare.c's: how long it takes says nothing about how
- * much of the PIN was right */
-static bool pin_is(const char *s, int n)
-{
-	unsigned char diff = 0;
-
-	if (n != (int)g_pin_len) return false;
-	for (int i = 0; i < n; i++) diff |= (unsigned char)(s[i] ^ g_pin[i]);
-	return diff == 0;
 }
 
 /* The PIN slot `i` sent at the door: in, or told why not and closed */
 static void door(int i, const guest_news *news, long now)
 {
 	guest *g = &g_guest[i];
+	int was = door_wrong(), left;
+	door_says says = door_knock(&g_door_peer[i], news->pin, news->pin_len, now, &left);
+	bool counted = door_wrong() != was;
+	char st[48];
 
-	if (g_wrong >= WRONG_MAX || now < g_locked_until) {
-		guest_text(g, "S{\"state\":\"locked\"}");
-		guest_close(g, 1000);
-		fprintf(stderr, "p2d: a PIN while the door is closed at %ld ms\n", now - g_start_ms);
-		return;
-	}
-	if (pin_is(news->pin, news->pin_len)) {
+	if (counted && g_wrong_path && !door_keep(g_wrong_path))
+		fprintf(stderr, "p2d: the wrong PINs' count not kept in %s: %s\n", g_wrong_path, strerror(errno));
+	switch (says) {
+	case DOOR_IN:
 		g_door[i] = false;
-		g_tries = 0;
 		fprintf(stderr, "p2d: the right PIN at %ld ms\n", now - g_start_ms);
 		seat(g);
 		return;
-	}
-	g_wrong++;
-	if (++g_tries >= MAX_TRIES || g_wrong >= WRONG_MAX) {
-		g_tries = 0;
-		g_locked_until = now + LOCKOUT_MS;
-		guest_text(g, "S{\"state\":\"locked\"}");
-		fprintf(stderr, "p2d: a wrong PIN at %ld ms, %d in all: the door closed%s\n", now - g_start_ms, g_wrong,
-		        g_wrong >= WRONG_MAX ? " until the next start" : " for 30 s");
-	} else {
-		char st[48];
-
-		snprintf(st, sizeof st, "S{\"state\":\"wrong\",\"left\":%d}", MAX_TRIES - g_tries);
+	case DOOR_WRONG:
+		snprintf(st, sizeof st, "S{\"state\":\"wrong\",\"left\":%d}", left);
 		guest_text(g, st);
-		fprintf(stderr, "p2d: a wrong PIN at %ld ms, %d left\n", now - g_start_ms, MAX_TRIES - g_tries);
+		fprintf(stderr, "p2d: a wrong PIN at %ld ms, %d in all, %d left\n", now - g_start_ms, door_wrong(), left);
+		break;
+	case DOOR_LOCKED:
+		guest_text(g, "S{\"state\":\"locked\"}");
+		if (counted)
+			fprintf(stderr, "p2d: a wrong PIN at %ld ms, %d in all, %d in a row from its address: it waits 30 s\n",
+			        now - g_start_ms, door_wrong(), DOOR_TRIES);
+		else
+			fprintf(stderr, "p2d: a PIN at %ld ms from an address that waits\n", now - g_start_ms);
+		break;
+	case DOOR_CLOSED:
+		guest_text(g, "S{\"state\":\"closed\"}");
+		if (counted)
+			fprintf(stderr, "p2d: a wrong PIN at %ld ms, %d in all: no PIN taken until a new one\n",
+			        now - g_start_ms, door_wrong());
+		else
+			fprintf(stderr, "p2d: a PIN at %ld ms with no PIN taken\n", now - g_start_ms);
+		break;
 	}
 	guest_close(g, 1000);
 }
@@ -738,7 +734,7 @@ static int finish(int code, const char *state)
 static void usage(void)
 {
 	fprintf(stderr, "usage: p2d --root DIR --share PATH --addr IP [--port N] [--dns]"
-	                " [--dns-port N] [--lang CODE] [--theme PATH] [--pin DIGITS]\n");
+	                " [--dns-port N] [--lang CODE] [--theme PATH] [--pin DIGITS [--wrong PATH]]\n");
 	exit(2);
 }
 
@@ -758,7 +754,6 @@ static void pin_arg(const char *s)
 
 	if (!n || n > PIN_MAX || strspn(s, "0123456789") != n) usage();
 	memcpy(g_pin, s, n + 1);
-	g_pin_len = n;
 }
 
 /* A language code goes into a path: letters, digits and dashes only, else
@@ -789,9 +784,16 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--lang") && i + 1 < argc) g_lang = lang_arg(argv[++i]);
 		else if (!strcmp(argv[i], "--theme") && i + 1 < argc) g_theme = argv[++i];
 		else if (!strcmp(argv[i], "--pin") && i + 1 < argc) pin_arg(argv[++i]);
+		else if (!strcmp(argv[i], "--wrong") && i + 1 < argc && *argv[i + 1]) g_wrong_path = argv[++i];
 		else usage();
 	}
 	if (!g_root || !g_share_path || !g_addr || inet_pton(AF_INET, g_addr, g_ip) != 1) usage();
+	if (g_wrong_path && !g_pin[0]) usage();
+	/* The wrong PINs this PIN had in the p2d before, if any */
+	door_init(g_pin, g_pin[0] && g_wrong_path ? p2_wrong_read(g_wrong_path) : 0);
+	if (door_wrong())
+		fprintf(stderr, "p2d: %d wrong PINs already for this PIN%s\n", door_wrong(),
+		        door_wrong() >= P2_WRONG_MAX ? ": none taken" : "");
 
 	/* The game and the launcher come first; no core is ours alone */
 	errno = 0;

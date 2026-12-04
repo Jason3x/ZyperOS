@@ -1840,8 +1840,11 @@ keeps trying: on the cable and on a Wi-Fi network it plays again by itself
 when you turn Player 2 on again. On the hotspot the network's password is
 new each time, so the friend scans the new code first. A browser that
 opened the address by hand on a Wi-Fi network shows four boxes for the PIN
-on the handheld's screen first; five wrong PINs in a row make it wait 30
-seconds.
+on the handheld's screen first; five wrong PINs in a row make that browser
+wait 30 seconds. After ten wrong PINs in all for one code, from anyone on
+the network, the handheld takes no PIN for it, and the friend's page says
+so: turn Player 2 off and on again for a new PIN, and the friend scans the
+new code. A friend who is already playing plays on.
 
 On a computer the keyboard is the pad, and the bar names the keys:
 

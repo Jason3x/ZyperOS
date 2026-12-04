@@ -9,6 +9,7 @@
 #include "p2.h"
 #include "p2share.h"
 #include "webtheme.h"
+#include "p2d/door.h"
 
 /* The systems Player 2 is offered on (p2.h says how one is added). The NES
  * alone for now: the page's pad is the NES's, and the codec sends a picture
@@ -241,7 +242,9 @@ static void guests_now(unsigned bits, unsigned now_ms)
  * made, the handheld's language and theme. On the hotspot it is the DNS too
  * (--dns), every name the handheld, so a phone's internet check is sent to
  * the page and its sign-in sheet opens it. On the network it asks for the
- * game's PIN (--pin), as anyone on it could open the page. */
+ * game's PIN (--pin), as anyone on it could open the page, and counts the
+ * wrong ones for it in P2_WRONG_FILE (--wrong), which lasts as long as the
+ * PIN does (src/p2d/door.h). */
 static bool spawn_p2d(const char *addr, bool dns)
 {
 	char *argv[20];
@@ -256,7 +259,10 @@ static bool spawn_p2d(const char *addr, bool dns)
 	if (dns) argv[n++] = (char *)"--dns";
 	argv[n++] = (char *)"--lang";  argv[n++] = (char *)(lang && *lang ? lang : "en");
 	argv[n++] = (char *)"--theme"; argv[n++] = (char *)WEBTHEME_FILE;
-	if (g.net) { argv[n++] = (char *)"--pin"; argv[n++] = g_pin; }
+	if (g.net) {
+		argv[n++] = (char *)"--pin";   argv[n++] = g_pin;
+		argv[n++] = (char *)"--wrong"; argv[n++] = (char *)P2_WRONG_FILE;
+	}
 	argv[n] = NULL;
 	g.pid = g_ops->spawn(argv);
 	g.term_at = 0;
@@ -330,13 +336,30 @@ bool p2_start(const char *core, p2_link l)
 	for (i = 0; i < STALE_MAX && g_ops->answer("PLAYER2\t", ans, sizeof ans, 0); i++)
 		fprintf(stderr, "player 2: an old answer read away: %s\n", ans + 8);
 	/* On the network the game's PIN first, made once in a game, so a page
-	 * that comes back after a stop and a start still has the right one;
-	 * with none to be had nothing starts, not even Diatom's share */
-	if (l == P2_NETWORK && !g_pin[0] && !g_ops->pin(g_pin, sizeof g_pin)) {
+	 * that comes back after a stop and a start still has the right one.
+	 * p2d's count of wrong PINs for it lasts as long (P2_WRONG_FILE), so a
+	 * stop and a start gives a guesser no new count; one that reached
+	 * P2_WRONG_MAX takes no PIN, and gets a new PIN here, which the page
+	 * shows in its code. A new PIN starts its count at none. With no PIN
+	 * to be had, or an old count that stays, nothing starts, not even
+	 * Diatom's share. */
+	if (l == P2_NETWORK && g_pin[0] && g_ops->pin_wrong() >= P2_WRONG_MAX) {
 		memset(g_pin, 0, sizeof g_pin);
-		fprintf(stderr, "player 2: no PIN could be made\n");
-		g.st = P2_FAILED;
-		return false;
+		fprintf(stderr, "player 2: %d wrong PINs for the game's PIN: a new one\n", P2_WRONG_MAX);
+	}
+	if (l == P2_NETWORK && !g_pin[0]) {
+		if (!g_ops->pin(g_pin, sizeof g_pin)) {
+			memset(g_pin, 0, sizeof g_pin);
+			fprintf(stderr, "player 2: no PIN could be made\n");
+			g.st = P2_FAILED;
+			return false;
+		}
+		if (!g_ops->pin_wrong_clear()) {
+			memset(g_pin, 0, sizeof g_pin);
+			fprintf(stderr, "player 2: the last PIN's count of wrong ones stays\n");
+			g.st = P2_FAILED;
+			return false;
+		}
 	}
 
 	g.sys = s;

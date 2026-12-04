@@ -18,7 +18,10 @@ CHECKS += check-p2
 #| network the game's PIN (made before Diatom is asked, none and nothing starts), zyperos.local on
 #| its address and p2d there with `--pin`, no hotspot, no cable and no DNS, the stop leaving the
 #| Wi-Fi as it is; the PIN the same after a stop and a start, never on the hotspot's p2d or code,
-#| gone with the game and new in the next; back from the hotspot, p2d once the address comes, looked
+#| gone with the game and new in the next; p2d's count of wrong PINs (`--wrong`) taken away with
+#| each new PIN before Diatom is asked, kept through a stop and a start, and a new PIN at the next
+#| start once it reached ten, in the code too; one that cannot be taken away starts nothing; back
+#| from the hotspot, p2d once the address comes, looked
 #| at four times a second, and the failure after 30 s; the address gone or another one a failure
 #| said once; the hotspot instead where it was chosen on that network, and the way last started on
 #| each network kept, newest first, 8 at most

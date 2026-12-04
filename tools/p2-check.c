@@ -11,6 +11,7 @@
 
 #include "../src/hotspot.h"
 #include "../src/p2.h"
+#include "../src/p2d/door.h"
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
@@ -48,6 +49,12 @@ static char     g_net[48] = NET_ADDR;
 static int      g_net_looks;
 static bool     g_pin_ok = true;
 static int      g_pins;
+/* p2d's count of wrong PINs for the game's PIN (P2_WRONG_FILE), how many
+ * times it was taken away and at which line of the log the last time, and
+ * whether it can be */
+static int      g_wrong;
+static int      g_wrong_clears, g_wrong_clear_at = -1;
+static bool     g_wrong_clear_ok = true;
 
 static void say(const char *fmt, ...)
 {
@@ -151,6 +158,15 @@ static bool f_pin(char *out, unsigned n)
 	snprintf(out, n, "%s", pins[g_pins++ % 3]);
 	return true;
 }
+static int  f_pin_wrong(void) { return g_wrong; }
+static bool f_pin_wrong_clear(void)
+{
+	if (!g_wrong_clear_ok) return false;
+	g_wrong = 0;
+	g_wrong_clears++;
+	g_wrong_clear_at = g_nlog;
+	return true;
+}
 
 static const p2_ops FAKE = {
 	f_resident, f_answer, f_theme,
@@ -159,7 +175,7 @@ static const p2_ops FAKE = {
 	f_mdns_start, f_mdns_poll, f_mdns_stop,
 	f_spawn, f_signal, f_ended,
 	f_now, f_sleep, f_guests, f_unshare, f_notice, f_lang,
-	f_net_addr, f_net_mdns_start, f_pin,
+	f_net_addr, f_net_mdns_start, f_pin, f_pin_wrong, f_pin_wrong_clear,
 	"/card/ZyperOS/p2d", "/card/ZyperOS/res/web", "10.42.0.1",
 };
 
@@ -182,6 +198,9 @@ static void fresh(void)
 	snprintf(g_net, sizeof g_net, "%s", NET_ADDR);
 	g_net_looks = g_pins = 0;
 	g_pin_ok = true;
+	g_wrong = g_wrong_clears = 0;
+	g_wrong_clear_at = -1;
+	g_wrong_clear_ok = true;
 }
 
 /* The log from line `from` is exactly `want`, NULL ended */
@@ -220,7 +239,8 @@ static void ticks(unsigned ms)
 #define P2D_USB "spawn /card/ZyperOS/p2d --root /card/ZyperOS/res/web --share /tmp/zyperos-p2" \
                 " --addr 10.42.0.1 --port 80 --lang pt-BR --theme /tmp/zyperos-webtheme.css"
 #define P2D_NET "spawn /card/ZyperOS/p2d --root /card/ZyperOS/res/web --share /tmp/zyperos-p2" \
-                " --addr " NET_ADDR " --port 80 --lang pt-BR --theme /tmp/zyperos-webtheme.css --pin 4071"
+                " --addr " NET_ADDR " --port 80 --lang pt-BR --theme /tmp/zyperos-webtheme.css --pin 4071" \
+                " --wrong /tmp/zyperos-p2-wrong"
 
 /* ---- the checks --------------------------------------------------------- */
 
@@ -1013,6 +1033,57 @@ static void pin_is_the_games(void)
 	p2_stop();
 }
 
+/* p2d's count of wrong PINs lasts as long as the PIN: a new PIN takes the
+ * old count away before anything is asked, a stop and a start after wrong
+ * ones keeps the PIN and its count (p2d goes on from it), and one that
+ * reached P2_WRONG_MAX gets a new PIN at the next start, in the code too. A
+ * restart with none keeps the PIN, so a friend's page comes back by itself.
+ * A count that cannot be taken away starts nothing. */
+static void pin_count_lasts(void)
+{
+	static const char *const none[] = { NULL };
+
+	fresh();
+	g_wrong = 4;                       /* a file the last game left */
+	CHECK(p2_start("fceumm", P2_NETWORK) && !strcmp(p2_pin(), "4071"));
+	CHECK(g_wrong_clears == 1 && g_wrong == 0);
+	CHECK(g_wrong_clear_at >= 0 && !strcmp(g_log[g_wrong_clear_at], SET_ON));
+	CHECK(!strcmp(g_log[g_nlog - 1], P2D_NET));
+	p2_stop();
+	/* Wrong ones, then a stop and a start: the same PIN, the count kept */
+	g_wrong = 7;
+	CHECK(p2_start("fceumm", P2_NETWORK) && !strcmp(p2_pin(), "4071"));
+	CHECK(g_wrong_clears == 1 && g_wrong == 7 && g_pins == 1);
+	CHECK(!strcmp(g_log[g_nlog - 1], P2D_NET));
+	p2_stop();
+	/* P2_WRONG_MAX: a new PIN, its count none, before Diatom is asked */
+	g_wrong = P2_WRONG_MAX;
+	g_nlog = 0;
+	CHECK(p2_start("fceumm", P2_NETWORK) && !strcmp(p2_pin(), "5182") && g_pins == 2);
+	CHECK(g_wrong_clears == 2 && g_wrong == 0);
+	CHECK(g_wrong_clear_at >= 0 && !strcmp(g_log[g_wrong_clear_at], SET_ON));
+	CHECK(strstr(g_log[g_nlog - 1], "--pin 5182 --wrong /tmp/zyperos-p2-wrong") != NULL);
+	CHECK(!strcmp(p2_join_code(), "http://" NET_ADDR "/play/#5182"));
+	p2_stop();
+	/* A clean stop and start: the new PIN kept */
+	CHECK(p2_start("fceumm", P2_NETWORK) && !strcmp(p2_pin(), "5182") && g_wrong_clears == 2);
+	p2_stop();
+	/* The hotspot never reads it, nor makes a PIN */
+	g_wrong = P2_WRONG_MAX;
+	CHECK(p2_start("fceumm", P2_HOTSPOT) && !strcmp(p2_pin(), "5182") && g_wrong_clears == 2);
+	p2_stop();
+	/* A count that stays: nothing starts, no PIN kept */
+	fresh();
+	g_wrong = P2_WRONG_MAX;
+	g_wrong_clear_ok = false;
+	CHECK(!p2_start("fceumm", P2_NETWORK) && p2_state_now() == P2_FAILED);
+	CHECK(log_is(0, none) && !strcmp(p2_pin(), "") && p2_link_on() == P2_NO_LINK);
+	p2_stop();
+	g_wrong_clear_ok = true;
+	CHECK(p2_start("fceumm", P2_NETWORK) && g_wrong == 0 && g_wrong_clears == 1);
+	p2_stop();
+}
+
 /* Back from the handheld's own Wi-Fi the network has no address yet: p2d
  * once it has, the address looked at four times a second, not every tick,
  * and "Starting" meanwhile (p2_joining); the failure after 30 s, said once
@@ -1154,6 +1225,7 @@ int main(void)
 	ways_kept();
 	start_order_network();
 	pin_is_the_games();
+	pin_count_lasts();
 	network_joins();
 	network_failures();
 	if (fails) { printf("p2: %d failed\n", fails); return 1; }

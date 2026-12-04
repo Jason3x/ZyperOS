@@ -50,11 +50,15 @@ test starts its own feed and p2d and kills them when it ends. What it holds:
     asked for it first, and has nothing from p2d (no frame, no player's
     place, no bit in guests, no pad in the share) until it sends the right
     one ('N' and its digits); a wrong one is told the tries left and
-    closed, the fifth in a row closes the door for 30 s (the right PIN then
-    too is told it is locked, and not counted), after 10 wrong in all it
-    stays closed until p2d starts again, and a browser silent at the door
-    for 5 s is closed; no PIN is ever in p2d's log; with no --pin an 'N' is
-    nothing, and an 'N' of no digits or more than 8 closes the guest
+    closed, the fifth in a row makes its address wait 30 s (the right PIN
+    then too is told it is locked, and not counted), after 10 wrong in all
+    for the PIN no PIN is taken, 30 s later too, and a browser silent at the
+    door for 5 s is closed; the count for the PIN is in --wrong's file, and
+    a p2d started again on it goes on from there (a stop and a start gives
+    no new count), one that starts at 10 takes no PIN, and with no wrong
+    PIN there is no file; no PIN is ever in p2d's log; with no --pin an 'N'
+    is nothing, and an 'N' of no digits or more than 8 closes the guest.
+    Two addresses at once are tools/p2door-check.c's (one loopback here)
   - p2d-feed --rgba: a fixture's frames, in order and round again, are the
     share's, and SIGTERM clears the magic and removes the file
 """
@@ -98,6 +102,7 @@ TAKEN = 'S{"state":"taken"}'
 # ...and with --pin, at the door (src/p2d/main.c)
 PIN_ASK = 'S{"state":"pin"}'
 LOCKED = 'S{"state":"locked"}'
+CLOSED = 'S{"state":"closed"}'
 
 
 def wrong(left):
@@ -1072,12 +1077,53 @@ def pin_wrong_counts(tmp):
         # Too short: as wrong as any
         turned_away(r, '407', LOCKED, 'the fifth wrong PIN in a row')
         for pin in ('4071', '0000', '4071'):
-            turned_away(r, pin, LOCKED, f'{pin} while the door is closed')
+            turned_away(r, pin, LOCKED, f'{pin} while its address waits')
         log = r.log.read_text(errors='replace')
-        check(log.count('a wrong PIN') == 7 and 'the door closed for 30 s' in log,
-              f'p2d\'s log does not say 7 wrong and the door closed: {log!r}')
-        check(log.count('while the door is closed') == 3, f'the knocks while closed were not logged: {log!r}')
+        check(log.count('a wrong PIN') == 7 and 'it waits 30 s' in log,
+              f'p2d\'s log does not say 7 wrong and the address waiting: {log!r}')
+        check(log.count('from an address that waits') == 3, f'the knocks while it waits were not logged: {log!r}')
         sh.close()
+
+
+@test
+def pin_count_kept(tmp):
+    """the wrong PINs for the PIN in --wrong's file, and a p2d started again
+    on it going on from there: Player 2 stopped and started keeps the PIN,
+    so a guesser gets no new count"""
+    count = tmp / 'wrong-kept'
+    with Rig(tmp, ['--pin', '4071', '--wrong', str(count)]) as r:
+        for left in (4, 3, 2, 1):
+            turned_away(r, '1000', wrong(left), f'a wrong PIN with {left} left')
+        ws, st = knock(r, '4071')
+        check(st == PLAYER2, f'the right PIN after four wrong was told {st!r}')
+        ws.close()
+        for left in (4, 3, 2):
+            turned_away(r, '1001', wrong(left), f'a wrong PIN with {left} left, after the right one')
+        check(count.read_text() == '7\n', f'the count file says {count.read_text()!r} after 7 wrong, wanted 7')
+        r.p2d.send_signal(signal.SIGTERM)
+        r.p2d.wait(timeout=WAIT)
+    with Rig(tmp, ['--pin', '4071', '--wrong', str(count)]) as r:
+        check('7 wrong PINs already for this PIN' in r.log.read_text(errors='replace'),
+              f'p2d started again did not read the 7: {r.log.read_text(errors="replace")!r}')
+        # A new address count, the PIN's 3 left: 2 after this one
+        turned_away(r, '1002', wrong(2), 'the eighth wrong PIN, after a start')
+        turned_away(r, '1003', wrong(1), 'the ninth')
+        turned_away(r, '1004', CLOSED, 'the tenth')
+        turned_away(r, '4071', CLOSED, 'the right PIN after the tenth')
+        check(count.read_text() == '10\n', f'the count file says {count.read_text()!r}, wanted 10')
+        r.p2d.send_signal(signal.SIGTERM)
+        r.p2d.wait(timeout=WAIT)
+    with Rig(tmp, ['--pin', '4071', '--wrong', str(count)]) as r:
+        check('10 wrong PINs already for this PIN: none taken' in r.log.read_text(errors='replace'),
+              f'p2d started at 10 did not say so: {r.log.read_text(errors="replace")!r}')
+        turned_away(r, '4071', CLOSED, 'the right PIN, p2d started at 10')
+    # No wrong PIN: no file, and a start on none plays
+    fresh = tmp / 'wrong-none'
+    with Rig(tmp, ['--pin', '4071', '--wrong', str(fresh)]) as r:
+        ws, st = knock(r, '4071')
+        check(st == PLAYER2, f'the right PIN with no count yet was told {st!r}')
+        ws.close()
+        check(not fresh.exists(), 'a count file with no wrong PIN')
 
 
 @test
@@ -1097,11 +1143,12 @@ def no_pin_no_door(tmp):
 @test
 def pin_option_checked(tmp):
     """--pin takes 1 to 8 digits, and nothing else"""
-    for bad in ('', '123456789', '12a4', '-123'):
+    for bad in (['--pin', ''], ['--pin', '123456789'], ['--pin', '12a4'], ['--pin', '-123'],
+                ['--wrong', str(tmp / 'w')], ['--pin', '4071', '--wrong', '']):
         p = subprocess.run([str(P2D), '--root', str(tmp / 'web'), '--share', str(tmp / 'none'),
-                            '--addr', '127.0.0.1', '--port', '0', '--pin', bad],
+                            '--addr', '127.0.0.1', '--port', '0'] + bad,
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=WAIT)
-        check(p.returncode == 2 and b'usage' in p.stderr, f'--pin {bad!r} was taken ({p.returncode})')
+        check(p.returncode == 2 and b'usage' in p.stderr, f'{bad!r} was taken ({p.returncode})')
 
 
 SLOW = []
@@ -1204,22 +1251,24 @@ def pin_lock_ends(tmp):
 
 @slow
 def pin_ten_wrong_closes(tmp):
-    """10 wrong PINs in all close the door until p2d starts again, though
-    none was five in a row: no 30 s ends that"""
+    """10 wrong PINs in all for the PIN: no PIN is taken, though none was
+    five in a row, and no 30 s ends that; the tries left are the PIN's once
+    fewer than the address's"""
     with Rig(tmp, ['--pin', '4071']) as r:
         sh = r.mapped()
-        for run in (4, 4, 2):
-            for i in range(run):
-                left = 4 - i
-                turned_away(r, '9999', LOCKED if run == 2 and i == 1 else wrong(left), f'wrong PIN {i + 1} of {run}')
-            if run == 4:
+        for lefts in ((4, 3, 2, 1), (4, 3, 2, 1), (1, None)):
+            for i, left in enumerate(lefts):
+                turned_away(r, '9999', wrong(left) if left else CLOSED, f'wrong PIN {i + 1} of {lefts}')
+            if lefts[-1]:
                 ws, st = knock(r, '4071')
                 check(st == PLAYER2, f'the right PIN between was told {st!r}')
                 ws.close()
                 check(wait_for(lambda: sh.guests == 0, WAIT), 'the player left, and is still in guests')
-        check('until the next start' in r.log.read_text(errors='replace'), 'p2d did not say the door is closed for good')
+        check('no PIN taken until a new one' in r.log.read_text(errors='replace'),
+              'p2d did not say no PIN is taken')
         time.sleep(31)
-        turned_away(r, '4071', LOCKED, 'the right PIN 31 s after the tenth wrong one')
+        turned_away(r, '4071', CLOSED, 'the right PIN 31 s after the tenth wrong one')
+        check('with no PIN taken' in r.log.read_text(errors='replace'), 'the knock with no PIN taken was not logged')
         sh.close()
 
 

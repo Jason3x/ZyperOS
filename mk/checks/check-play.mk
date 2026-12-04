@@ -14,5 +14,6 @@ CHECKS_LINUX_SKIP += check-play
 #| stays so, and a tab told the game is full says it is connecting once p2d has gone; a PIN in the
 #| link is never sent to a p2d that asks for none; with `--pin`, the code's link plays at once, the
 #| PIN out of the address bar and kept for the tab through a reload and a restarted p2d, a typed
-#| address gets the gate with no socket open, wrong PINs count down the tries and the fifth closes
-#| the door to the right one too (needs Chrome)
+#| address gets the gate with no socket open, wrong PINs count down the tries and the fifth makes
+#| the address wait, the right PIN too; the tenth for the code says no PIN is taken and to ask the
+#| host for a new code (needs Chrome)

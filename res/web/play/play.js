@@ -15,7 +15,9 @@
  * held; "stopped", the handheld turned multiplayer off with the game going
  * on (the page keeps trying, for when it is turned on again); "ended", the
  * game's end; and on the network the handheld has joined, "pin", the game's
- * PIN asked for, "wrong" with the tries "left", or "locked" (the PIN, below).
+ * PIN asked for, "wrong" with the tries "left", "locked" (this address
+ * waits 30 s) or "closed" (too many wrong PINs for this code: a new one on
+ * the handheld), the PIN, below.
  * To it, binary only: 'A' and a frame's number once that frame is drawn, 'P'
  * and the buttons held, 'K' for a KEY next when it has no frame to add a
  * delta to, 'N' and the PIN's digits when it is asked for them. p2d sends a frame only while fewer than two wait
@@ -379,7 +381,7 @@ function letGo() {
  * its digits, only when p2d asks: never on the hotspot or the cable. An
  * address typed by hand has none, and the gate asks for it: four boxes, as
  * File Transfer's, with no socket open until the fourth digit lands. A wrong
- * one, a closed door and the game's end forget it. */
+ * one, a door that waits or is closed, and the game's end forget it. */
 const PIN_KEY = 'zyperos.p2.pin';
 const PIN_RE = /^[0-9]{1,8}$/;
 const gate = $('gate');
@@ -551,9 +553,9 @@ function connect() {
 				sock.close();
 				gateUp('');
 			}
-		} else if (s === 'wrong' || s === 'locked') {
+		} else if (s === 'wrong' || s === 'locked' || s === 'closed') {
 			pinForget();
-			gateUp(s === 'locked' ? t('gate.locked')
+			gateUp(s === 'closed' ? t('play.pin_closed') : s === 'locked' ? t('gate.locked')
 				: Number.isInteger(msg.left) ? tn('gate.wrong_left', msg.left) : t('gate.wrong'));
 		} else if (s === 'playing') {
 			gateDown();

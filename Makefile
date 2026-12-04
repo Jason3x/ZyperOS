@@ -3529,10 +3529,20 @@ build-native/p2d-feed: tools/p2d-feed.c src/p2share.h
 # it comes and "stopped" for a SIGTERM with the game going on, the page never
 # framed, --addr alone listened on, few wakeups with no guest, the DNS
 # answer, and with --pin the door: the PIN asked first and nothing before the
-# right one, a wrong one counted and the door closed after five in a row and
-# for good after ten.
-check-p2d: build-native/p2d build-native/p2d-feed
+# right one, a wrong one counted, an address that waits after five in a row,
+# no PIN taken after ten for the PIN, and that count kept in --wrong's file
+# across p2d's starts. tools/p2door-check.c runs first, the door with several
+# addresses at once.
+check-p2d: build-native/p2d build-native/p2d-feed build-native/p2door-check
+	@./build-native/p2door-check
 	@python3 tools/p2d-check.py
+
+# p2d's door alone (src/p2d/door.c), several browsers' addresses at once,
+# which the host's loopback cannot give tools/p2d-check.py
+build-native/p2door-check: tools/p2door-check.c src/p2d/door.c src/p2d/door.h src/p2d/guest.h
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/p2door-check.c src/p2d/door.c
 
 # The play page (res/web/play), player 2's picture and pad, in headless Chrome
 # over build-native/p2d and a feed of the codec check's fixture frames
@@ -3557,12 +3567,13 @@ check-play: build-native/p2d build-native/p2d-feed build-native/p2codec-check bu
 # nothing), a notice as each guest comes and goes, a failure the tick meets
 # without waiting, a start after a stop or a failure that reads Diatom's
 # old answer away and takes its own, and the Wi-Fi network the handheld has
-# joined: its start and stop, the game's PIN, the way back from the hotspot
-# and its time limit, the address lost, and the way kept for each network.
+# joined: its start and stop, the game's PIN and p2d's count of wrong ones
+# for it (a new PIN once it reached ten), the way back from the hotspot and
+# its time limit, the address lost, and the way kept for each network.
 check-p2: build-native/p2-check
 	@./build-native/p2-check
 
-build-native/p2-check: tools/p2-check.c src/p2.c src/p2.h src/hotspot.h src/p2share.h \
+build-native/p2-check: tools/p2-check.c src/p2.c src/p2.h src/hotspot.h src/p2share.h src/p2d/door.h \
                        src/webtheme.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \

@@ -5756,7 +5756,10 @@ and "Too many wrong PINs. Wait 30 seconds, then try again." The PIN is the
 game's: four digits from the kernel's randomness, made at the first start
 on a network in a game and the same until the game is over, so a friend's
 page that comes back after a stop and a start plays again by itself, as on
-the cable; the next game has its own. **Y** "Own Wi-Fi" takes the handheld's
+the cable; the next game has its own. The one exception is a PIN that had
+10 wrong ones (below): the next start makes a new one, and the code shows
+it, so the friend scans again; the play page said "Too many wrong PINs. Ask
+the host to turn multiplayer off and on again for a new code." **Y** "Own Wi-Fi" takes the handheld's
 own Wi-Fi instead, for a network that keeps phones apart (a hotel's, a guest
 network: the handheld cannot tell that from a friend who did not scan yet,
 so it never switches by itself), and on the handheld's own Wi-Fi **Y** with
@@ -5856,10 +5859,12 @@ handheld's language, and the page wears the handheld's theme (below).
   game's end the stop removes the share's file before p2d's SIGTERM, so a
   Diatom killed before it could still has its guests told "ended".
   On the network the start is the PIN (before Diatom is asked: with no
-  randomness nothing starts), zyperos.local probed for on `wlan0`, as File
-  Transfer's (another ZyperOS may have the name), and p2d with `--pin` on
-  the network's address, at once or once the Wi-Fi has joined again; its
-  stop leaves the Wi-Fi as it is.
+  randomness nothing starts; a PIN whose count of wrong ones reached 10
+  gets a new one, and every new PIN takes the old count away first, or
+  nothing starts), zyperos.local probed for on `wlan0`, as File
+  Transfer's (another ZyperOS may have the name), and p2d with `--pin` and
+  `--wrong /tmp/zyperos-p2-wrong` on the network's address, at once or once
+  the Wi-Fi has joined again; its stop leaves the Wi-Fi as it is.
 
 **The wire.** One WebSocket, little-endian:
 
@@ -5876,7 +5881,9 @@ handheld's language, and the page wears the handheld's theme (below).
   `{"state":"stopped"}` (Player 2 turned off, the game going on: the page
   keeps trying) or `{"state":"ended"}` (the game's end: the page stops). On
   the network, first, `{"state":"pin"}` (the PIN asked for), and after a
-  PIN `{"state":"wrong","left":4}` or `{"state":"locked"}`, each closed.
+  PIN `{"state":"wrong","left":4}`, `{"state":"locked"}` (this address
+  waits 30 s) or `{"state":"closed"}` (no PIN taken for this code), each
+  closed.
 - *From the page*, binary only: `'A'` and a frame's number once that frame
   is drawn (or skipped, with Picture off or the tab hidden), `'P'` and the
   RetroPad bits held, on every change and every 100 ms while any is held,
@@ -5918,13 +5925,32 @@ handheld's language, and the page wears the handheld's theme (below).
 - On the network anyone on it could open the page, so p2d asks a browser
   for the game's PIN before anything else: nothing goes to it (no frame, no
   player's place, no bit in `guests`) and nothing it sends is read until it
-  sends the right one. A wrong one is told the tries left and closed; the
-  fifth in a row closes the door for 30 s, as File Transfer's (src/hare.c),
-  the right PIN then too told it is locked, and not counted; after 10 wrong
-  in all it stays closed until Player 2 starts again (five guesses every
-  30 s would find four digits within a day). A browser silent at the door
-  for 5 s is closed, so a few sockets that never knock cannot hold every
-  slot. No PIN is in a request line or in a log.
+  sends the right one. A wrong one is told the tries left and closed. Wrong
+  PINs are counted two ways (src/p2d/door.h). By address, the browser's
+  without its port: the fifth wrong one in a row from an address makes that
+  address wait 30 s, the right PIN then too told it is locked and not
+  counted; another address plays, and has its own five. And for the PIN:
+  after 10 wrong ones in all, from any addresses, p2d takes no PIN
+  (`closed`), 30 s later too. A machine on the network can take as many
+  addresses as it likes, so only the count for the PIN bounds a search of
+  the 10,000 PINs: 10 guesses, one chance in a thousand. That count lives
+  as long as the PIN, which outlives p2d (the PIN is the game's, through
+  Player 2 stopped and started): p2d reads it from `--wrong`'s file at its
+  start and writes it there whole (by a rename) at each wrong PIN, so a
+  stop and a start gives a guesser no new count. The price is that a
+  stranger who sends 10 wrong PINs keeps out a friend who has not come in
+  yet, or whose link drops; a friend who plays plays on. The way out is on
+  the handheld: Player 2 off and on again (A twice) makes a new PIN, as the
+  count reached 10, with a new count, and the code on the screen is the new
+  one; with a stranger who keeps at it, **Y** takes the handheld's own
+  Wi-Fi, where only people in the room are. A restart with fewer than 10
+  keeps the PIN and its count, so a friend's page comes back by itself.
+  File Transfer's gate (src/hare.c) counts five wrong in a row for every
+  address at once (one browser makes everyone wait 30 s) and has no bound
+  in all; its PIN is new at each start of File Transfer, so a stop and a
+  start costs a guesser the PIN they were after. A browser silent at the
+  door for 5 s is closed, so a few sockets that never knock cannot hold
+  every slot. No PIN is in a request line or in a log.
 - The page is never drawn inside another site's page: every reply says
   `Content-Security-Policy: frame-ancestors 'none'` and
   `X-Frame-Options: DENY`, so a site in another tab cannot hold it in a

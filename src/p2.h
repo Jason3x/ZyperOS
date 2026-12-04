@@ -18,8 +18,10 @@
  * On the joined network anyone on it could open the page, so p2d asks for
  * the game's PIN there (p2_pin), four digits made at the first start in a
  * game and the same until the game is over, so a friend's page that comes
- * back after a stop and a start plays again by itself, as on the cable. The
- * radio stays as it is: no hotspot, and the internet stays up.
+ * back after a stop and a start plays again by itself, as on the cable.
+ * p2d's count of wrong PINs for it lasts as long (src/p2d/door.h), and a
+ * PIN that had P2_WRONG_MAX gets a new one at the next start. The radio
+ * stays as it is: no hotspot, and the internet stays up.
  *
  * Started from the page over the paused game, on for the rest of the game:
  * Continue goes back to the game with it on. Every end of the game ends it
@@ -150,6 +152,11 @@ typedef struct {
 	bool (*net_addr)(char *addr, unsigned n);
 	bool (*net_mdns_start)(const char *addr);
 	bool (*pin)(char *out, unsigned n);
+	/* The wrong PINs p2d counted for the game's PIN, in P2_WRONG_FILE
+	 * (src/p2d/door.h's p2_wrong_read: P2_WRONG_MAX for a file it cannot
+	 * read), and that count taken away for a new PIN, false when it stays */
+	int  (*pin_wrong)(void);
+	bool (*pin_wrong_clear)(void);
 	const char *p2d;      /* the binary */
 	const char *root;     /* the folder p2d serves play/ and i18n/ from */
 	/* The handheld's own address on the cable, which p2d binds there: the
@@ -175,7 +182,9 @@ void p2_use(const p2_ops *ops);
  * on=0, which nothing read) are read away before its on=1, so the answer it
  * takes is its own. Takes as long as the hotspot's start takes, up to two
  * seconds. On the network: the game's PIN (p2_pin, made at its first start
- * in a game), zyperos.local probed for there, and p2d with the PIN on the
+ * in a game, and again once p2d's count of wrong ones for it reached
+ * P2_WRONG_MAX, the old count taken away with each new one), zyperos.local
+ * probed for there, and p2d with the PIN and that count's file on the
  * network's address, at once when the handheld has one, else from p2_tick
  * once it has (p2_joining: the Wi-Fi joining again after the handheld's own,
  * for 30 seconds at most); the radio stays as it is. */

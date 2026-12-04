@@ -21,6 +21,7 @@
 #include "zyperdraw.h"
 #include "levels.h"
 #include "linebreak.h"
+#include "p2d/door.h"
 #ifdef ZYPEROS_DESK
 #include "device/desk.h"
 #endif
@@ -590,6 +591,16 @@ static bool p2op_pin(char *out, unsigned n)
 	return true;
 }
 
+/* p2d's count of wrong PINs for the game's PIN (src/p2d/door.h), and that
+ * count gone with the PIN it was for */
+static int p2op_pin_wrong(void) { return p2_wrong_read(P2_WRONG_FILE); }
+static bool p2op_pin_wrong_clear(void)
+{
+	if (unlink(P2_WRONG_FILE) == 0 || errno == ENOENT) return true;
+	fprintf(stderr, "player 2: %s stays: %s\n", P2_WRONG_FILE, strerror(errno));
+	return false;
+}
+
 static char   g_p2_bin[CFG_STR * 2];
 static p2_ops g_p2_ops = {
 	p2op_resident, p2op_answer, p2op_theme,
@@ -598,7 +609,7 @@ static p2_ops g_p2_ops = {
 	p2op_mdns_start, p2op_mdns_poll, p2op_mdns_stop,
 	p2op_spawn, p2op_signal, p2op_ended,
 	p2op_now, p2op_sleep, p2op_guests, p2op_unshare, p2op_notice, p2op_lang,
-	p2op_net_addr, p2op_net_mdns_start, p2op_pin,
+	p2op_net_addr, p2op_net_mdns_start, p2op_pin, p2op_pin_wrong, p2op_pin_wrong_clear,
 	NULL, NULL, NULL,
 };
 

@@ -84,9 +84,12 @@ Then a p2d with --pin, as on the network the handheld has joined:
     words, with its socket closed and no other opened while it waits; a
     wrong PIN typed says the tries left, and the right one plays
   - pin_locked: an old game's link and wrong PINs typed count down the
-    tries (4, 3, 2, 1 left), the fifth closes the door with File Transfer's
-    words, and the right PIN then is turned away too; a wrong PIN is never
-    kept
+    tries (4, 3, 2, 1 left), the fifth makes the address wait with File
+    Transfer's words, and the right PIN then is turned away too; a wrong
+    PIN is never kept
+  - pin_closed: p2d started again on a count of 9 wrong PINs for the code:
+    one more, and the page says no PIN is taken and to ask the host for a
+    new code, the right PIN then too; the count file says 10
 
 No device is touched and nothing is fetched from the internet. Chrome is
 needed; without it the check says so and fails. make check runs three
@@ -197,11 +200,13 @@ def words(code):
 
 class Rig:
     """p2d-feed writing the fixture's frames into a share, and p2d serving it
-    and the page from `root`, asking for `pin` when given (--pin)"""
+    and the page from `root`; with `pin`, asking for it (--pin) and counting
+    the wrong ones in tmp/wrong (--wrong)"""
 
     def __init__(self, tmp, root, fixture, pin=None):
         self.share = tmp / 'share'
         self.log = tmp / 'p2d.log'
+        self.wrong = tmp / 'wrong'
         self.root = root
         self.pin = pin
         self.feed = self.p2d = self.m = None
@@ -227,7 +232,7 @@ class Rig:
             self.p2d = subprocess.Popen([str(P2D), '--root', str(self.root), '--share', str(self.share),
                                          '--addr', '127.0.0.1', '--port', port, '--lang', LANG,
                                          '--theme', str(Path(self.root).parent / 'theme.css')] +
-                                        (['--pin', self.pin] if self.pin else []),
+                                        (['--pin', self.pin, '--wrong', str(self.wrong)] if self.pin else []),
                                         stdout=log, stderr=log)
         got = wait_for(lambda: re.search(r'p2d: http on port (\d+)', self.log.read_text(errors='replace')), 30)
         if not got:
@@ -1216,6 +1221,28 @@ def pin_locked(browser, rig, say):
         tab.close()
 
 
+def pin_closed(browser, rig, say):
+    closed = say['play.pin_closed']
+    rig.p2d.send_signal(signal.SIGTERM)
+    try:
+        rig.p2d.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        check(False, 'p2d did not stop')
+    rig.wrong.write_text('9\n')
+    rig.serve(rig.port)
+    tab = browser.tab()
+    try:
+        check(tab.open(f'{rig.origin}/play/#1111', before=RECORD), 'the page came up')
+        says_gate(tab, closed, 'the tenth wrong PIN for the code: no PIN taken')
+        check(rig.wrong.read_text() == '10\n', f'the count file says {rig.wrong.read_text()!r}, wanted 10')
+        type_pin(tab, PIN)
+        check(tab.until(f"window.__pins.length === 2 && {GATE_UP} && {GATE_MSG} === {json.dumps(closed)}"),
+              f"and the right one then is turned away too: {tab.js('window.__pins')!r} {tab.js(GATE_MSG)!r}")
+        check(kept(tab) is None, f'no PIN kept: {kept(tab)!r}')
+    finally:
+        tab.close()
+
+
 # ---- the run -----------------------------------------------------------------
 
 def page_root(root):
@@ -1315,6 +1342,7 @@ def main():
         run('pin_from_the_link', pin_from_the_link, browser, rig, say)
         run('pin_typed', pin_typed, browser, rig, say)
         run('pin_locked', pin_locked, browser, rig, say)
+        run('pin_closed', pin_closed, browser, rig, say)
     finally:
         if browser:
             browser.close()
