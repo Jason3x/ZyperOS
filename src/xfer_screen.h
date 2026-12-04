@@ -39,7 +39,7 @@
 /* What main.c uses of it; each is described where it is defined */
 extern const int XS_MARKS[2][3];
 const char *const *xs_words(int which);
-void hare_head(char *out, size_t n, bool cable, const char *name, const char *addr,
+void hare_head(char *out, size_t n, int room, const char *name, const char *addr,
                const char *pin);
 void xs_way_set(bool cable, bool phone, const char *name, const char *addr, const char *pin);
 /* The way in's rows; `cable_note`, a line under the Cable row while it

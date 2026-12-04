@@ -61,7 +61,8 @@ define ZYPEROS_BUILD_CMDS
 		device-programs
 endef
 #
-# device-programs is the launcher, MP4 and the device's helpers
+# device-programs is the launcher, MP4, cableid (every device's, below) and
+# the device's helpers
 # (mk/cross.mk, config/device/<id>.mk's ZYDEV_HELPERS): on the Brick btplayer
 # (tools/btplayer.c, a headset's keys and volume for MP4), zyhome
 # (MENU+START home), p2d, portkeys and p8fx.so; on the Pixel 2
@@ -98,8 +99,18 @@ define ZYPEROS_INSTALL_TARGET_CMDS
 		VENDOR_DIR=/zyperos-vendor \
 		sh $(@D)/mk/payload.sh
 	$(ZYPEROS_INSTALL_SYSTEM)
+	$(ZYPEROS_INSTALL_CABLEID)
 	$(if $(filter update,$(ZYDEV_HELPERS)),$(ZYPEROS_INSTALL_UPDATE))
 	$(if $(filter sppad,$(ZYDEV_HELPERS)),$(ZYPEROS_INSTALL_SPPAD))
+endef
+
+# This handheld's own place on its USB cable's network (ZyperOS's
+# tools/cableid.c and src/cableid.h): the board's gadget script (board/px2's
+# S40usbgadget, board/brick's usbgadget) runs it at boot for usb0's MAC
+# addresses, Developer Mode's address and the cable's udhcpd file, before
+# ZyperOS could bind anything, so it is part of the system on every device
+define ZYPEROS_INSTALL_CABLEID
+	$(INSTALL) -D -m 0755 $(@D)/$(ZYPEROS_BUILD_DIR)/cableid $(TARGET_DIR)/usr/lib/zyperos/cableid
 endef
 
 # The TrimUI Smart Pro's gamepad reader (ZyperOS's tools/sppad.c): every
