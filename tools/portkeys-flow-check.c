@@ -33,6 +33,7 @@
 #else
 #define EV_SYN 0
 #define EV_KEY 1
+#define EV_ABS 3
 #define EV_SW 5
 #define SYN_REPORT 0
 #define SYN_DROPPED 3
@@ -173,6 +174,14 @@ static int vpad_poll(long now, int64_t chord_ms, int pad, clockid_t clk)
 }
 static void vpad_resync(void) { vpad_resyncs++; }
 static void vpad_pad_gone(void) { vpad_gone++; }
+/* ...and the joypad's axes, the left stick's (Left Stick as D-pad) */
+static int vpad_axes, vpad_axis_code, vpad_axis_value;
+static void vpad_axis(uint16_t code, int32_t value)
+{
+	vpad_axes++;
+	vpad_axis_code = code;
+	vpad_axis_value = value;
+}
 /* Developer SSH over the port (tools/pkssh.c, outside the extracted code):
  * nothing to look at, and the TERM flag never set */
 static volatile sig_atomic_t g_term;
@@ -353,6 +362,7 @@ static void reset(void)
 	pkhot_init(&HOT); hot_pending = hot_done = 0; hot_dos = 0;
 	pkkeys_menu_keys(&K, IN_L1, IN_L2); shots_taken = lock_shows = 0; lock_answer = 1; trail[0] = '\0';
 	vpad_held = vpad_home = false; vpad_wait = -1; vpad_polls = vpad_resyncs = vpad_gone = vpad_events = 0;
+	vpad_axes = vpad_axis_code = vpad_axis_value = 0;
 	idle_c = (idle_clock){ 0 }; idle_input = idle_charging = idle_fired = false;
 	memset(has_menu, 0, sizeof has_menu); memset(has_vol, 0, sizeof has_vol);
 	memset(dropped, 0, sizeof dropped); memset(resync, 0, sizeof resync);
@@ -750,6 +760,12 @@ int main(void)
 	ck(vpad_events == 3 && vpad_codes[0] == PKHOT_BTN_SELECT && vpad_codes[1] == PKHOT_BTN_SOUTH &&
 	   vpad_codes[2] == PKHOT_BTN_SOUTH, "the joypad's events reach the pad PICO-8 reads, in order, and only its");
 	ck(vpad_polls == 1, "each pass asks the pad PICO-8 reads for its turn");
+	/* The joypad's axes too, and another device's not; no key of them */
+	reset(); has_menu[0] = has_vol[1] = true; ready = 3;
+	put(0, 1000000, EV_ABS, 1, -1500); put(1, 1000005, EV_ABS, 0, 900);
+	run_loop();
+	ck(vpad_axes == 1 && vpad_axis_code == 1 && vpad_axis_value == -1500 && vpad_events == 0,
+	   "the joypad's stick reaches the pad PICO-8 reads, another device's not, and no key with it");
 	reset(); n = 1; has_menu[0] = true; limit = 2;
 	put(0, 900000, EV_SYN, SYN_DROPPED, 0); put(0, 900001, EV_SYN, SYN_REPORT, 0);
 	run_loop();

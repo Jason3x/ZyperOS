@@ -205,10 +205,11 @@ Checks: `make check-devices`, `make check-inmodel`.
 `diatom_port_*` functions in `diatom/include/diatom_port.h`. They are the
 picture (`present`, the GPU path, the planes, the overlay and the border),
 the sound (`audio_write`, `audio_set`, mute), the keys and sticks
-(`input_poll`, `input_state`, `input_axes`), rumble, the volume and
-brightness bar (`level_*`), the power and clock (`power`, `fast_clock`)
-and the low battery. A port on another's board is that one's file with its
-own keys, as `diatom/port/r36s.c` is. Its libraries and extra sources go
+(`input_poll`, `input_state`, `input_axes`, and `input_lstick`, the left
+stick with the launcher's own dead middle out, for Left Stick as D-pad),
+rumble, the volume and brightness bar (`level_*`), the power and clock
+(`power`, `fast_clock`) and the low battery. A port on another's board is
+that one's file with its own keys, as `diatom/port/r36s.c` is. Its libraries and extra sources go
 in `diatom/port/<port>.mk` (a port on another's hardware includes that
 one's, as `r36s.mk` includes `pixel2.mk`); `diatom/Makefile` names no
 port. Add the port's line to `check-device-compile`'s Diatom part.

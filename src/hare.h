@@ -48,7 +48,9 @@ char *hj_done(hj *o, size_t *len, char *why, size_t wn);
  * File Transfer closed and opened again, never the launcher. The server
  * lists every part it makes in <shared_dir>/transfer-parts.txt before the
  * part's first byte, and the open goes through that list, not the card; a
- * card with no list yet is walked once (src/hare.c, PARTS_LIST).
+ * card with no list yet is walked once, by hare_poll's slices after the
+ * start and never in it (src/hare.c, PARTS_LIST), so the start is quick on
+ * any card.
  *
  * The three directories are arguments rather than the P_ globals so this whole
  * subsystem - routes, transport, path safety - links into a check without SDL

@@ -128,6 +128,7 @@
 	--t-hold-zyper-fail: 860ms;
 	--t-zyper-pop: 360ms;
 	--t-zyper-ears: 420ms;
+	--t-zyper-follow: 60ms;
 	--t-tour-reward: 1100ms;
 	--t-tour-pulse: 440ms;
 	--t-hold-unlock: 2000ms;

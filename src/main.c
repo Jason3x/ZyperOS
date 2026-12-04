@@ -752,6 +752,8 @@ void core_load(app *a)
 	}
 	/* A Display never set goes by the core now chosen */
 	for (i = 0; i < sys_kept(a); i++) dmode_settle(a, i);
+	/* Every scan comes here: the home's cores gathered again for Diatom */
+	premap_home_changed();
 }
 
 /* ---------- a game's own core (2026-11-27) -------------------------------
@@ -790,6 +792,7 @@ void core_game_set(const system_cfg *s, const char *file, const char *core)
 	core_game_key(s, file, key, sizeof key);
 	if (core && *core) db_set_str(db_dev(), key, core);
 	else db_del(db_dev(), key);
+	premap_home_changed();
 	fprintf(stderr, "core: %s/%s %s%s\n", s->folder, file, core && *core ? "runs on " : "goes by its shelf",
 	        core && *core ? core : "");
 }
@@ -828,6 +831,7 @@ void core_step(app *a, int sys, int d)
 	db_set_str(db_dev(), key, s->core);
 	fprintf(stderr, "core: %s now runs on %s\n", s->name, s->core);
 	dmode_settle(a, sys);
+	premap_home_changed();
 }
 
 /* ---------- the Nintendo DS's game language ------------------------------- */
@@ -8331,6 +8335,10 @@ int main(int argc, char *argv[])
 	/* Before the scan, which titles each game by it */
 	game_names_load();
 	power_button_load();
+	lstick_load();
+	/* ZyperOS Installer's Systems step, on a card it erased: read once, at
+	 * the first start (launch.sh copied it), never in a shot */
+	if (!shot_path) homesys_setup();
 	homesys_load();
 
 	/* Before the scan, because the scan builds the Favorites shelf out of
@@ -9167,15 +9175,16 @@ int main(int argc, char *argv[])
 			    (focus_due && !(focus_ok(&a) && plat_screen_kept()))) {
 				tick_tint(&a);
 				render(&a);
-				/* With the first frame up, Diatom maps its cores now (its
-				 * PREMAP). Mapped the moment it listened, they were read off
-				 * the card beside this process's GPU libraries and firmware,
-				 * and the first frame came about 0.4 s later on most Brick
-				 * boots (measured 2026-10-18). A Diatom that predates it maps
-				 * them at once anyway; none at all, and this does nothing. */
+				/* With the first frame up, Diatom maps the home's cores now
+				 * (its PREMAP, src/premap.h). Mapped the moment it listened,
+				 * they were read off the card beside this process's GPU
+				 * libraries and firmware, and the first frame came about
+				 * 0.4 s later on most Brick boots (measured 2026-10-18). A
+				 * Diatom that predates it maps them at once anyway; none at
+				 * all, and this does nothing. */
 				if (!last_render) {
 					t_mark("first frame");
-					plat_resident_line("PREMAP");
+					premap_home_say(&a);
 					start_reached_home();
 				}
 				last_render = plat_now_ms();
@@ -9198,6 +9207,10 @@ int main(int argc, char *argv[])
 				}
 				plat_input_wait(xs_moving() ? 4 : rest);
 			}
+			/* The home's cores said again when they changed (a scan, Home
+			 * Systems, a core chosen) or Diatom is a new one: one compare a
+			 * pass when neither (src/premap_home.c) */
+			if (last_render) premap_home_say(&a);
 
 			/* The memory down to its slower clock once nothing has been
 			 * pressed and no art decoded for RAM_IDLE_MS, and back at full as

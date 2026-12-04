@@ -2984,7 +2984,17 @@ static int hot_do(unsigned acts)
  * zyhome, which reads it, hears nothing, so MENU+START held is this
  * process's then: zyhome's way out for a port (CTL_HOME_FLAG, USR2). An
  * injected press (px2-input) still comes here: a write to the joypad's node
- * reaches the one holding it. */
+ * reaches the one holding it.
+ *
+ * The left stick too, where the handheld has one (DEV's: the R36S's, the
+ * Smart Pro's), for MENU's Left Stick as D-pad (src/lstick.h): the pad has
+ * its two axes (tools/pkvpad.h), and each move of the joypad's is passed on
+ * while the joypad is held (vpad_axis), in the pad's range. The joypad is
+ * taken only with the stick at rest too (vpad_stick_rest), since PICO-8
+ * keeps the last place the joypad said, and the pad's stick goes back to
+ * the middle as the joypad is let go of. The mapping line names the axes
+ * only while the setting is on (src/p8pad.h), so they are passed on either
+ * way. */
 static int vpad_fd = -1, vpad_pad = -1;   /* the pad PICO-8 reads; the joypad, held */
 static char vpad_node[64];
 static bool vpad_held, vpad_home;
@@ -2994,6 +3004,58 @@ static int64_t vpad_grab_ms;              /* when the joypad was taken, on the d
 static pid_t vpad_reader;                 /* the process of PICO-8's that has it open */
 static zychord ZC;
 static int vpad_wait = -1;                /* vpad_poll's last answer, for the loop's poll */
+static bool vpad_stick;                   /* the pad has the left stick's axes */
+static struct input_absinfo vpad_abs[2];  /* the joypad's left stick, x and y, as it was taken */
+
+/* The joypad's left stick's axis `k`, 0 its x and 1 its y, as DEV names it */
+static int stick_code(int k)
+{
+	return k ? DEV.input.stick[DEV_STICK_L].axis_y : DEV.input.stick[DEV_STICK_L].axis_x;
+}
+
+/* The pad's stick back in the middle */
+static void vpad_stick_centre(void)
+{
+	if (!vpad_stick) return;
+	pkvpad_axis(vpad_fd, 0, 0);
+	pkvpad_axis(vpad_fd, 1, 0);
+}
+
+/* The joypad's left stick inside its dead middle, the larger of the
+ * kernel's flat and the launcher's own (DEV's), its two axes' ranges kept
+ * for vpad_axis; true where there is none. An axis the kernel does not
+ * answer for is not passed on. */
+static bool vpad_stick_rest(int pad)
+{
+	int k;
+
+	if (!vpad_stick) return true;
+	for (k = 0; k < 2; k++) {
+		struct input_absinfo *a = &vpad_abs[k];
+		long mid, off;
+		int dead;
+
+		if (ioctl(pad, EVIOCGABS(stick_code(k)), a) < 0 || a->maximum <= a->minimum) {
+			memset(a, 0, sizeof *a);
+			continue;
+		}
+		mid = ((long)a->minimum + a->maximum) / 2;
+		off = (long)a->value - mid;
+		dead = a->flat > DEV.input.stick[DEV_STICK_L].dead ? a->flat : DEV.input.stick[DEV_STICK_L].dead;
+		if (off > dead || off < -dead) return false;
+	}
+	return true;
+}
+
+/* A move of the joypad's left stick, on to the pad PICO-8 reads while the
+ * joypad is held */
+static void vpad_axis(uint16_t code, int32_t value)
+{
+	const int k = code == stick_code(0) ? 0 : code == stick_code(1) ? 1 : -1;
+
+	if (!vpad_held || !vpad_stick || k < 0 || vpad_abs[k].maximum <= vpad_abs[k].minimum) return;
+	pkvpad_axis(vpad_fd, k, pkvpad_scale(value, vpad_abs[k].minimum, vpad_abs[k].maximum));
+}
 
 static void vpad_forward(void)
 {
@@ -3007,6 +3069,7 @@ static void vpad_let_go(void)
 {
 	if (!vpad_held) return;
 	pkvpad_put(vpad_fd, vpad_sent, 0);
+	vpad_stick_centre();
 	vpad_sent = 0;
 	if (vpad_pad >= 0) ioctl(vpad_pad, EVIOCGRAB, 0);
 	vpad_held = false;
@@ -3020,7 +3083,8 @@ static void vpad_update(void)
 	const bool want = menu_tag && port_hotkeys(menu_tag) && HOT.on && HOT.live;
 
 	if (want && vpad_fd < 0) {
-		vpad_fd = pkvpad_open("/dev/uinput", vpad_node, sizeof vpad_node);
+		vpad_stick = DEV.input.stick[DEV_STICK_L].present;
+		vpad_fd = pkvpad_open("/dev/uinput", vpad_node, sizeof vpad_node, vpad_stick);
 		vpad_since = now_ms();
 		vpad_reader = 0;
 	} else if (!want && vpad_fd >= 0) {
@@ -3124,7 +3188,10 @@ static void vpad_resync(void)
 /* The joypad gone (drop_device): its grab went with its file */
 static void vpad_pad_gone(void)
 {
-	if (vpad_held) pkvpad_put(vpad_fd, vpad_sent, 0);
+	if (vpad_held) {
+		pkvpad_put(vpad_fd, vpad_sent, 0);
+		vpad_stick_centre();
+	}
 	vpad_sent = 0;
 	vpad_held = false;
 	vpad_pad = -1;
@@ -3153,7 +3220,8 @@ static int vpad_poll(long now, int64_t chord_ms, int pad, clockid_t clk)
 		const bool reads = vpad_read();
 
 		vpad_looked = now;
-		if (!vpad_held && reads && pad >= 0 && pad_all_up() && ioctl(pad, EVIOCGRAB, 1) == 0) {
+		if (!vpad_held && reads && pad >= 0 && pad_all_up() && vpad_stick_rest(pad) &&
+		    ioctl(pad, EVIOCGRAB, 1) == 0) {
 			struct timespec t;
 
 			clock_gettime(clk, &t);
@@ -3522,6 +3590,8 @@ static bool read_device(int i, pk_key *keys, int *nk, bool *unreliable, bool *pl
 				continue;
 			}
 			if (ev[k].type == EV_KEY) key_seen(i, &ev[k]);
+			/* The joypad's left stick, on to PICO-8's pad while it is held */
+			if (ev[k].type == EV_ABS && has_menu[i]) vpad_axis(ev[k].code, ev[k].value);
 			if (ev[k].type != EV_KEY || !pkkeys_relevant(&K, ev[k].code, ev[k].value)) continue;
 			if (*nk == PK_PASS_MAX) {
 				*unreliable = true;

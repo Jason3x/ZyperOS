@@ -793,14 +793,49 @@ void diatom_env_frame_begin(void)
 	g_polled = false;
 }
 
+/* RUN lstick=dpad: the left stick is the d-pad too (stick.h). g_lstick is
+ * the d-pad it holds at the last poll, g_lstick_down what of it went down
+ * there and was not held already, by the d-pad or by the stick, and
+ * g_pad_was the pad, the stick's d-pad in it, at the poll before. */
+static bool     g_lstick_on;
+static uint32_t g_lstick, g_lstick_down, g_pad_was;
+
+void diatom_input_set_lstick(bool on)
+{
+	g_lstick_on = on;
+	g_lstick = g_lstick_down = g_pad_was = 0;
+}
+
+void diatom_env_input_poll(void)
+{
+	int16_t x, y;
+
+	g_pad_was = diatom_port_input_state() | g_lstick;
+	diatom_port_input_poll();
+	g_lstick = g_lstick_on && diatom_port_input_lstick(&x, &y)
+	         ? stick_dpad_of(g_lstick, x, y, STICK_FULL) : 0;
+	g_lstick_down = g_lstick & ~g_pad_was;
+}
+
+uint32_t diatom_env_input_state(void)
+{
+	return diatom_port_input_state() | g_lstick;
+}
+
+/* What went down at the last poll, the stick's d-pad's too */
+static uint32_t env_input_pressed(void)
+{
+	return diatom_port_input_pressed() | g_lstick_down;
+}
+
 static void cb_input_poll(void)
 {
 	if (g_polled) return;
 	g_polled = true;
-	diatom_port_input_poll();
-	g_pressed |= diatom_port_input_pressed();
+	diatom_env_input_poll();
+	g_pressed |= env_input_pressed();
 	if (g_poll_hook)
-		g_hook_hide = g_poll_hook(diatom_port_input_state(), diatom_port_input_pressed(),
+		g_hook_hide = g_poll_hook(diatom_env_input_state(), env_input_pressed(),
 		                          &g_hook_give);
 	turbo_tick();
 	if (p2_on()) p2_pads((unsigned)(diatom_port_now_us() / 1000), g_p2_pad);
@@ -986,11 +1021,11 @@ static void turbo_tick(void)
 	int b;
 
 	g_input_frame++;
-	held = (diatom_port_input_state() & ~(g_suppress | g_hook_hide)) | g_hook_give;
+	held = (diatom_env_input_state() & ~(g_suppress | g_hook_hide)) | g_hook_give;
 	if (g_stick_on && !g_stick_toggle) {
 		/* The pad as pressed, less only what was held as the game began:
 		 * SELECT goes by the stick's own rule here, not by the chords' */
-		uint32_t pad = diatom_port_input_state() & ~g_suppress;
+		uint32_t pad = diatom_env_input_state() & ~g_suppress;
 
 		g_stick_sel = stick_turn(&g_stick, pad, g_stick_was);
 		g_stick_was = pad;
@@ -1297,7 +1332,7 @@ static int16_t cb_input_state(unsigned port, unsigned device,
 		bool own = index <= RETRO_DEVICE_INDEX_ANALOG_RIGHT && diatom_port_input_axes(axes);
 
 		if (g_stick_on && !stick_dpad_now() && index == RETRO_DEVICE_INDEX_ANALOG_LEFT) {
-			state = (diatom_port_input_state() & ~(g_suppress | g_hook_hide)) | g_hook_give;
+			state = (diatom_env_input_state() & ~(g_suppress | g_hook_hide)) | g_hook_give;
 			stick_axes(state, &x, &y);
 		}
 		if (!x && !y && own) {
@@ -1320,7 +1355,9 @@ static int16_t cb_input_state(unsigned port, unsigned device,
 	}
 	if (port != 0 || device != RETRO_DEVICE_JOYPAD) return 0;
 
-	state = (diatom_port_input_state() & ~(g_suppress | g_hook_hide)) | g_hook_give;
+	/* The pad, the left stick's d-pad in it under RUN lstick=dpad: the
+	 * stick moves the game as the d-pad does, through the same map */
+	state = (diatom_env_input_state() & ~(g_suppress | g_hook_hide)) | g_hook_give;
 	/* The d-pad is the stick, and only the stick, unless SELECT says; or
 	 * both, under stick=plain */
 	if (g_stick_on && !stick_dpad_now() && !g_stick_both) state &= ~STICK_DPAD;
