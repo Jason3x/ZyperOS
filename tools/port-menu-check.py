@@ -31,7 +31,11 @@ host's own profile and the Pixel 2's (--device after the game):
     SELECT+START held for Hold to Unlock opening it, Continue (10), on which
     portkeys lets the program go on (check-portkeys-flow); and Auto Off while
     it is locked, POWER (12), on which portkeys ends the program and turns
-    the handheld off.
+    the handheld off. The lock is over the frame the program stopped on
+    (src/portmenu.h's PORT_MENU_STILL, here a green one in the flag folder),
+    as the menu over it is: the frame all round the pop-up as it locks and
+    when a press lights it again, the pop-up over it; with no frame kept,
+    the theme's ground.
 Every wait is for an event, never a time or a count of frames
 (tools/deskwalk.py): the panel a key lands on, as desk's `state` says it,
 the backlight as `state` says it (lit, dim), or the launcher's end.
@@ -41,6 +45,7 @@ import importlib.util
 import os
 import shutil
 import sqlite3
+import struct
 import subprocess
 import sys
 import tempfile
@@ -73,11 +78,41 @@ def settings(card, put):
             db.execute('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)', (k, v))
 
 
-def lock_walk(dw, start, card):
-    """MENU's lock over a port, the launcher's half: its order, then Auto Off
-    while it is locked. Hold to Unlock at 0.5 s, so the hold is short"""
+def png_pixels(path):
+    """A shot's size and rows of (r, g, b), no Pillow: check-loadstate's reader"""
+    return module('loadstate_check', ROOT / 'tools/loadstate-check.py').png_pixels(path)
+
+
+def still(path, w, h):
+    """A frame as portkeys keeps it (src/portmenu.h's PORT_MENU_STILL): "ZPST",
+    the width and the height, then XRGB8888 rows; all green"""
+    Path(path).write_bytes(b'ZPST' + struct.pack('<HH', w, h) + struct.pack('<I', 0x0000FF00) * (w * h))
+
+
+def green(png, top, bottom, left=0.0, right=1.0):
+    """The share of the shot's pixels in a band (fractions of its height and
+    width) that are the green frame, scrim.game over it or not"""
+    w, h, px = png_pixels(png)
+    seen = [p for row in px[int(top * h):int(bottom * h):4] for p in row[int(left * w):int(right * w):4]]
+    return sum(1 for r, g, b in seen if g > 25 and g > 2 * r + 8 and g > 2 * b + 8) / max(len(seen), 1)
+
+
+def over_frame(dw, w, tmp, name):
+    """The shot as it is now: the frame round the pop-up (the band under it),
+    and the pop-up over it (its middle row, no frame there)"""
+    f = tmp / f'{name}.png'
+    dw.ask(w.sock, f'shot {f}')
+    return green(f, 0.80, 0.96) > 0.9 and green(f, 0.48, 0.52, 0.25, 0.75) < 0.05
+
+
+def lock_walk(dw, start, card, tmp, flags):
+    """MENU's lock over a port, the launcher's half: its order, over the
+    frame the port stopped on, then Auto Off while it is locked, over no
+    frame. Hold to Unlock at 0.5 s, so the hold is short"""
     port = ['PRT', f'{card}/Roms/Ports/Star Farm.sh', '--lock', '--device', 'pixel2']
     settings(card, {'menukeys': '1;shot:l1,lock:l2,hold:500', 'autooff': '120'})
+    # the Pixel 2's panel as it is seen, as portkeys keeps it
+    still(flags / 'zyperos-port-still.raw', 640, 480)
     print('MENU\'s lock over a port, as the pixel2:')
     w = start('lock', port)
     gone = lambda: w.proc.poll() is not None
@@ -89,10 +124,13 @@ def lock_walk(dw, start, card):
     ok = dw.until(lambda: gone() or 'Locked' in w.drawn())
     check(ok and not gone() and w.state().get('lit') is True,
           'the pop-up as it locks: "Locked" and how to open it, the screen lit')
+    check('lock: over the frame the program stopped on' in w.text() and over_frame(dw, w, tmp, 'lock-lit'),
+          'over the frame the port stopped on, as the menu over it: the frame round it, the pop-up over it')
     check(dw.until(lit(False)) and not gone(), 'then the screen dark, by itself (hold-lock-lit)')
     w.press('a')
     check(dw.until(lit(True)) and not gone() and w.state().get('dim') is True,
           'a press while dark: the pop-up again, the screen lit at its lowest rung')
+    check(over_frame(dw, w, tmp, 'lock-again'), 'and over the same frame again')
     check(dw.until(lit(False)) and not gone(), 'and dark again after it, still locked')
     # SELECT+START held, never let go before the end: Hold to Unlock opens it
     try:
@@ -102,13 +140,15 @@ def lock_walk(dw, start, card):
     rc = w.ends()
     check(rc == CONTINUE and 'lock: unlocked' in w.text(),
           f'SELECT+START held for Hold to Unlock: open, Continue, and the program goes on ({rc})')
-    print('Auto Off while locked over a port:')
+    print('Auto Off while locked over a port, no frame kept:')
     settings(card, {'autooff': '1'})
+    (flags / 'zyperos-port-still.raw').unlink()
     w = start('lock-off', port)
     rc = w.ends()
     text = w.text()
     check(rc == POWER and "lock: locked (MENU's chord, over a port)" in text,
           f'Auto Off\'s time with nothing pressed: POWER, the program ended and the handheld off ({rc})')
+    check('lock: over the frame' not in text, 'with no frame kept, over the theme\'s ground')
     settings(card, {'autooff': '120'})
 
 
@@ -194,7 +234,7 @@ def main():
             check(rows == ['Keep Waiting', 'Quit'], f'Keep Waiting and Quit ({rows})')
             rc = w.ends('b')
             check(rc == CONTINUE, f'B keeps waiting ({rc})')
-        lock_walk(dw, start, card)
+        lock_walk(dw, start, card, tmp, flags)
     finally:
         for p in procs:
             if p.poll() is None:

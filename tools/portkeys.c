@@ -1821,9 +1821,10 @@ static bool batt_now(int *pct, bool *charging, int *mv)
  *      powering off (SIGUSR2), and the shelf comes back. POWER in the menu,
  *      or the battery run flat there: SIGUSR1, as POWER over the port.
  *
- * MENU's lock chord goes the same way (lock_show, below): the launcher
- * started with PORT_MENU_LOCK_ARG locks over the stopped port instead of
- * showing the menu, and says Continue once it is opened, POWER for Auto Off.
+ * MENU's lock chord goes the same way (lock_show, below): the frame is saved
+ * as for the menu, and the launcher started with PORT_MENU_LOCK_ARG locks
+ * over it instead of showing the menu, and says Continue once it is opened,
+ * POWER for Auto Off.
  *
  * While the port plays none of this costs it anything: a MENU tap is a key
  * read here like any other, and the port's frames are its own. */
@@ -1983,7 +1984,7 @@ static bool frame_open(uint32_t fb_id, frame_map *m)
 	return true;
 }
 
-/* Saved to PORT_MENU_STILL, for the menu's backdrop */
+/* Saved to PORT_MENU_STILL, for the menu's backdrop and the lock's */
 static bool still_save(uint32_t fb_id)
 {
 	frame_map m;

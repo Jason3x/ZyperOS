@@ -8096,9 +8096,18 @@ portkeys starts the launcher for the lock alone (`--port-menu TAG GAME
 --lock`). The panel and how to open it as it locks, for **hold-lock-lit**,
 and again at each press, the screen dark between, the volume keys through,
 POWER blocked, and SELECT and START held for Hold to Unlock with the bar
-filling (11.14's lock, the same code); then the program goes on where it
+filling (11.14's lock, the same code), over the frame the program stopped
+on: under **scrim.game**, the corner's clock and marks over it, as the
+in-game menu over it has it (`paused_backdrop`), not on the theme's ground
+*(2026-12-04, my R36S on 1.1.1-rc.10: over a port and over PICO-8 the lock
+was a blank page, where the in-game menu over them shows the game)*.
+portkeys keeps that frame as it stops the program, for the lock as for the
+menu (`PORT_MENU_STILL`), so nothing more is spent while it plays and the
+launcher reads it once as the lock opens; with none kept (a frame not in
+plain 32-bit rows), the ground. Then the program goes on where it
 was, nothing pressed for the lock reaching it. Over a program still
-starting too. Auto Off while it is locked (MENU > Auto Off's time; while it
+starting too, over its loading screen as the menu is. Auto Off while it
+is locked (MENU > Auto Off's time; while it
 plays only your PICO-8 has it) and the battery run flat end the program and turn
 the handheld off as POWER over its menu does: a locked handheld left alone
 is nobody playing. The backlight is the launcher's, each handheld's own, so
