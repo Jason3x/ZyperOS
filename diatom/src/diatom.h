@@ -126,10 +126,15 @@ diatom_core *diatom_core_resident(const char *path);
 /* Why the last core that would not open, `path`, would not (corefail.h):
  * false when it was another core that failed last, or none */
 bool diatom_core_failure(const char *path, corefail *out);
-/* Map every *_libretro.so in `dir`, returning how many are now resident. For
- * the boot path: it costs less than reading them to warm the cache did, and
- * leaves the dynamic linker's work done as well. */
-int          diatom_core_premap(const char *dir);
+/* Map the cores the launcher names (PREMAP cores=, "fceumm,mgba"), each
+ * <dir>/<name>_libretro.so, in the order given, returning how many it opened.
+ * *had gets how many were in the registry already (open, or closed after their
+ * last game, which stay closed), *absent how many have no file there. Between
+ * two cores it asks stop(ctx), and stops when a newer list has come. It costs
+ * less than reading the cores to warm the cache did, and leaves the dynamic
+ * linker's work done as well. */
+int          diatom_core_premap(const char *dir, const char *names, int *had, int *absent,
+                                bool (*stop)(void *ctx), void *ctx);
 
 /* env.c */
 void diatom_env_bind(diatom_core *c, diatom_policy *p, diatom_port_caps *caps);
@@ -298,7 +303,7 @@ typedef enum {
 	DIATOM_MSG_SPEED,      /* report the speed step: 1, 1.5, 2, 3 or max */
 	DIATOM_MSG_CHANNELS,   /* report which ears hear what */
 	DIATOM_MSG_SETCHANNELS,/* set it: `dmode` = stereo | mono | left | right */
-	DIATOM_MSG_PREMAP,     /* the launcher has drawn: map the cores now */
+	DIATOM_MSG_PREMAP,     /* the launcher has drawn: map `cores` now */
 	DIATOM_MSG_LOWBATTERY,   /* report whether the low-battery disc is shown */
 	DIATOM_MSG_SETLOWBATTERY,/* show it over the game, or not: `on`, `blink` */
 	DIATOM_MSG_DISC,       /* report the disc in the tray, and how many */
@@ -346,6 +351,9 @@ typedef enum {
 typedef struct {
 	diatom_msg_kind kind;
 	char core[1024];
+	/* PREMAP: the cores to map ahead, by name, with commas ("fceumm,mgba");
+	 * the launcher keeps its list to this (ZyperOS's src/premap.h) */
+	char cores[1024];
 	char rom[1024];
 	char firmware[128];    /* RUN: what this content needs in the system dir */
 	char tz[64];           /* RUN: the zone a game's clock reads, "" to leave it */

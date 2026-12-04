@@ -1355,8 +1355,8 @@ static void launch_on(app *a)
 	if (plat_resident_await(1000, &waited)) {
 		if (waited)
 			fprintf(stderr, "resident emulator answered after %u ms\n", waited);
-		/* The emulator is already up, holding its context and every core,
-		 * so this is ~200ms rather than ~1100. Nothing here is torn
+		/* The emulator is already up, holding its context and the home's
+		 * cores (DESIGN.md 11.75), so this is ~200ms rather than ~1100. Nothing here is torn
 		 * down -- this process keeps its own context through the whole game,
 		 * which is why coming back is a frame rather than a second and a
 		 * half. The two do overlap for the length of this animation, while

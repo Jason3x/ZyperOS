@@ -301,7 +301,8 @@ start_resident() {
 # A port from the Ports shelf. The launcher names its script in PORT_REQUEST
 # and exits (launch_port in src/main.c), and the port runs here, with nothing
 # of ZyperOS's left holding the display, the sound card or the memory: Diatom
-# keeps every core mapped, and Stardew Valley's Mono wants most of the 1 GB.
+# keeps the home's cores mapped (up to every core on the card, DESIGN.md
+# 11.75), and Stardew Valley's Mono wants most of the 1 GB.
 # Only on a handheld whose image runs port scripts (HAS_PORTS, the loop
 # below).
 PORT_REQUEST=/tmp/zyperos_port

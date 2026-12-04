@@ -1016,7 +1016,7 @@ for _name, _tag, _flags in (
 EXTRA.setdefault("gamemenu-sticks", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",
                                                      "--sticks-kept", "1"]))
 EXTRA.setdefault("menu-system-sticks", ("demo", "PS1", ["--menu-tab", "4", "--menu", "4", "--sticks-kept", "0"]))
-# MENU > System's Left Stick as D-pad (src/lstick.h, DESIGN.md 11.75), on a
+# MENU > System's Left Stick as D-pad (src/lstick.h, DESIGN.md 11.76), on a
 # handheld with a left stick: On, as it ships, under Sticks in the shot above
 # on the R36S; Off here, the longer word, the cursor on it on the Smart Pro
 # (no Sticks row there) and under it on the R36S

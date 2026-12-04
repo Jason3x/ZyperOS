@@ -9514,7 +9514,100 @@ its inverts from a stand-in folder, the measure's rules from scripted spins),
 i18n shots: the row in both places, each stage of the measure, Try It in
 every push word, Reset's question, and the tutorial step.
 
-### 11.75 Left Stick as D-pad
+### 11.75 The cores Diatom maps ahead
+
+*(moroboshi69 on the Discord, 2026-12-03: Diatom maps every core when it
+starts, so turning systems off could free memory. My pick the same day: "B,
+and also, if we don't have roms, no need to map it as well. make this very
+optimized". B: only the cores of the systems on the home. And on #621: the
+cores of the games on Recents and Favorites too, even when their system is
+turned off.)*
+
+**Why.** Diatom keeps a core open after its first game (dlopen once, never
+dlclose), and until now it mapped every core in the card's folder ahead, so
+a game's first start found its core warm. A card ships 36 cores; most cards
+have games for a few systems, and a handheld with 1 GB gave the rest about
+180 MB for nothing.
+
+**Which cores** (`src/premap.h`). The launcher names them, from the home as
+it is, in this order, each core once:
+
+1. The cores of the games on Recents, then on Favorites, in their order:
+   the ones a player starts next, mapped first. Each game's own core, else
+   its system's, whether its system is on the home or turned off it: a
+   system turned off keeps its games there (11.48), one press from a start.
+2. Each system on the home, in the home's order: its core now (MENU > Core's
+   pick, else systems.cfg's first that is on the card), then the games'
+   own cores on that system (`core.<TAG>.<file>`, the Link Cable's
+   Gambatte), for games still on its shelf.
+
+A system is on the home when the card has games for it and MENU > Display >
+Home Systems has not turned it off (`home.hidden`, 11.48, read as it is: an
+installer that picks the systems writes the same word). No games, or turned
+off: its core is not named, unless a game of it is on Recents or Favorites.
+A Recents or Favorites shelf turned off itself has no games to give. A port,
+a program run through a script (`run:`) and a shelf with no core are never
+named.
+
+**How it gets there.** One line on Diatom's socket, `PREMAP\tcores=a,b,c`
+(stems: `fceumm` is `<cores>/fceumm_libretro.so`), at most 1 kB (the whole
+card's 36 cores are 350 bytes). The launcher sends it at its first frame,
+as PREMAP already was, and again from the home's loop when the list
+changes (a scan after File Transfer, Home Systems, a core chosen in MENU >
+Core, a game deleted) or when its Diatom is new (a restart for a language,
+after a crash). A line Diatom is not there to take is sent at the next
+pass, as the sound's route is; nothing is sent right before a game's RUN.
+
+**What Diatom does with it.** Its premap thread waits on a condition (no
+clock) for a list, maps each named core that is not open yet, and waits
+again. A newer list takes the place of the one being mapped from its next
+core on. A name with a path, a space or a leading dot is refused; a core
+not in the folder is counted and skipped. Nothing is unmapped: a core a
+later list leaves out stays open, as every core Diatom opened always has.
+A PREMAP with no list maps nothing, and there is no five-second map of the
+whole folder any more. Proto stays 14: the key is additive, and the
+launcher and Diatom ship together.
+
+**Games of a system not on the list.** Start as any core's first game did
+before its premap: Diatom opens the core at the RUN (the dlopen the premap
+would have paid), and it stays open for the next game. A system turned
+on, or games copied for a new one, get their core mapped once the home is
+back.
+
+**Memory** (2026-12-03, measured in plastron-builder with the Pixel 2 SDK's
+libraries and the 36 cores of the 1.1.1 vendor set, three runs each: Diatom's
+own core.c premap in a process of its own, smaps_rollup before and after;
+not on a handheld):
+
+| Premap | Rss after | Private_Dirty | the cores' mappings (Rss) |
+| --- | --- | --- | --- |
+| main, every core in the folder | 185.8-189.8 MB | 113.5-117.6 MB | 138.2 MB |
+| this, a card with games for all 36 cores | 185.5-187.7 MB | 113.1-115.3 MB | 138.2 MB |
+| this, NES and Game Boy (fceumm, mgba) | 6.3-6.5 MB | 4.1 MB | 4.8-4.9 MB |
+| this, no games | 1.4 MB | 0.1 MB | 0 |
+
+The process held 1.0-1.1 MB before the premap. Pss equals Rss here (one
+process). Diatom's own SDL, EGL and sound are not in these numbers and do
+not change.
+
+**Checks.** `check-premap-list` (the list: NES alone is fceumm; no games,
+none; a system turned off leaves; the chosen core, not the default; games of
+a new system add theirs; Recents and Favorites first, their systems on the
+home or not; a game's own core; a shared core once; no port, `run:` or bad
+name; a list past its room cut between names), Diatom's `check-premap` (only
+the named cores open; a game of an unnamed core starts; a later list maps
+what it adds, in the same Diatom; bad names refused; no core opened twice),
+and `check-premap-home` (the real launcher in desk mode with Diatom's
+desktop build: a NES-only card maps fceumm alone; Game Boy and Genesis games
+copied on, a Game Boy game starts on its core opened at the RUN, and back on
+the home the Genesis core is mapped in the same Diatom; a new Diatom is told
+the list again; the Game Boy turned off maps no Game Boy core, but with its
+Tetris a favorite it maps the Tetris's core, mgba, or gambatte when the game
+has Gambatte of its own; the Game Boy on Gambatte maps gambatte, not mgba).
+`check-core-room` still holds the whole card to DIATOM_MAX_RESIDENT: a
+player can open every core in one session.
+
+### 11.76 Left Stick as D-pad
 
 *(Tarik on his R36S, 2026-12-03: "pico 8 is working on the r36s, but I'm
 missing an option to have the left stick act as d-pad (should be on by
