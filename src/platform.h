@@ -688,6 +688,16 @@ bool plat_usb_audio_present(void);   /* optional: false */
  * browser opens (addr may be NULL); false on a device that moves files over
  * Wi-Fi. */
 bool plat_cable_link(char *addr, size_t n);   /* optional: false, files over Wi-Fi */
+/* File Transfer's way: the cable, whether or not its link is up yet. What
+ * MENU's row says, what the empty home's USB tile offers and what the
+ * screen they open is (USB or Wi-Fi File Transfer, the page's name and its
+ * box art). True, with the address a browser will open (addr may be NULL),
+ * while files are to go over the cable; the screen then waits for the link
+ * and says how far it is (plat_cable_sense), and its address follows
+ * plat_cable_link. The Pixel 2's link is the way already (its port's
+ * role); the Brick's link is usb0's carrier, which comes some time after
+ * the computer, so its way is the computer on the cable. */
+bool plat_cable_way(char *addr, size_t n);   /* optional: plat_cable_link(addr, n) */
 /* The handheld's own address on that cable's network, a computer on it or
  * not: what a server for the computer binds (NES Player 2's p2d). The Pixel
  * 2's 10.42.0.1, the Brick's 10.55.0.2, as plastron's gadget scripts give

@@ -4779,14 +4779,16 @@ bool net_via_phone(void)
 	return via;
 }
 
-/* USB File Transfer has a link without Wi-Fi: the cable to a computer, or a
- * phone's tethering that has its address (only looked at: phone_link_follow
- * set it up). MENU's build and the lists that name its rows ask the same. */
+/* USB File Transfer has a way without Wi-Fi: the cable to a computer, its
+ * link up or on its way (plat_cable_way), or a phone's tethering that has its
+ * address (only looked at: phone_link_follow set it up). MENU's build and the
+ * lists that name its rows ask the same, and the screen opens as they say
+ * (xs_open). */
 bool xfer_link_up(void)
 {
 	char pip[64];
 
-	return plat_cable_link(NULL, 0) || (plat_phone_link(false, NULL, 0, pip, sizeof pip) && pip[0]);
+	return plat_cable_way(NULL, 0) || (plat_phone_link(false, NULL, 0, pip, sizeof pip) && pip[0]);
 }
 
 /* Gather what the device currently is, and hand it to sys_menu_build.

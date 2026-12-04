@@ -392,7 +392,7 @@ typedef struct {
 	 * it gets the Brick. */
 	bool        no_wifi;
 	bool        no_bt;
-	/* Files move over the USB cable rather than Wi-Fi (plat_cable_link), so
+	/* Files move over the USB cable rather than Wi-Fi (plat_cable_way), so
 	 * the transfer row stays without a radio, under its cable name. */
 	bool        cable_xfer;
 	/* A way out to the internet (Wi-Fi, or a phone's USB tethering: the

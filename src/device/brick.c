@@ -1424,13 +1424,22 @@ bool plat_headphones_present(void) { return jack_present() != 0; }
 bool plat_usb_audio_present(void) { return false; }
 
 /* Files over the USB cable while a computer has the Brick on it, Down To The
- * Wire as on the Pixel 2, and over Wi-Fi by Over The Hare otherwise. A
- * computer is one that has brought up the cable's network link (its carrier):
- * a charger powers the cable but never does. The controller's own state is no
+ * Wire as on the Pixel 2, and over Wi-Fi by Over The Hare otherwise.
+ *
+ * The cable's link (plat_cable_link: File Transfer's address, and whether
+ * the computer is still there) is the network the computer brought up: its
+ * carrier, which a charger never brings. The controller's own state is no
  * use here, as it says "configured" from the first computer on, through
  * unplugs and chargers; plastron's usbgadget drops the link whenever the
- * cable loses power. plastron gives usb0 this address. Two small reads,
- * asked as menus are built. */
+ * cable loses power. plastron gives usb0 this address. Two small reads.
+ *
+ * The way (plat_cable_way: MENU's row and the screen it opens) is the
+ * computer, not that carrier: NCM's carrier comes on only when the
+ * computer's driver selects its data interface (f_ncm.c's ncm_set_alt), a
+ * while after the computer took the Brick (Windows installs its driver the
+ * first time), and never while usb0 is down. Picked by the carrier, File
+ * Transfer opened from MENU with a computer on the cable as Wi-Fi File
+ * Transfer, with no word about the cable, and its page offered no box art. */
 #define CABLE_ADDR "10.55.0.2"
 #define CABLE_PEER "10.55.0.1"      /* the computer, from udhcpd (usbgadget) */
 #define CABLE_UDC  "/sys/class/udc/5100000.udc-controller"
@@ -1458,6 +1467,19 @@ bool plat_cable_link(char *addr, size_t n)
 	if (!file_starts("/sys/class/net/usb0/carrier", "1") ||
 	    !file_starts("/sys/class/power_supply/axp2202-usb/online", "1"))
 		return false;
+	if (addr && n) snprintf(addr, n, "%s", CABLE_ADDR);
+	return true;
+}
+
+/* A computer on the cable, as this plug's probe found it (plat_usb_peer):
+ * File Transfer opens over the cable and waits for its link there, its
+ * steps saying how far it is (plat_cable_sense) */
+bool plat_cable_way(char *addr, size_t n)
+{
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_link(addr, n);
+#endif
+	if (plat_usb_peer() != USB_PEER_COMPUTER) return false;
 	if (addr && n) snprintf(addr, n, "%s", CABLE_ADDR);
 	return true;
 }
