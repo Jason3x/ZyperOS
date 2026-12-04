@@ -68,7 +68,7 @@ etc/network/if-up.d/wpasupplicant
 etc/hostname
 etc/hosts
 etc/init.d/S40usbgadget
-etc/udhcpd.conf
+usr/lib/zyperos/cableid
 usr/sbin/usbrole
 etc/default/usbrole
 usr/sbin/jackswitch
