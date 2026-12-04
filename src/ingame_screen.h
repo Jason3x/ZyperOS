@@ -147,6 +147,11 @@ int port_display_next(app *a);
  * (game_reset_ask). PORT_MENU_RESET for Reset, PORT_MENU_POWER for POWER,
  * else PORT_MENU_CONTINUE */
 int port_reset_ask(app *a);
+/* --lock (PORT_MENU_LOCK_ARG): MENU's lock chord over a program of its own,
+ * with no menu: locked as on every screen (mk_lock_port), then
+ * PORT_MENU_CONTINUE once opened, PORT_MENU_POWER for Auto Off or the
+ * battery run flat while it was locked */
+int port_lock(app *a);
 /* PICO-8's 128 x 128 screen cut out of `frame` (the panel as the menu found
  * it) where Display mode `k` put it: the Display list's picture over it, and
  * its shot's. A texture to destroy, or NULL */

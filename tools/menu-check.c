@@ -3601,15 +3601,53 @@ static void power_row(void)
 	u.tab = PT_SYSTEM;
 	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
 	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;
-	ck(k < n && k + 1 < n && tab[k + 1] == PM_SLEEP && k > 1 && tab[k - 1] == PM_STICKS &&
-	   tab[k - 2] == PM_HOTKEYS && k > 2 && tab[k - 3] == PM_LANGUAGE,
-	   "on System's page between Sticks (after Hotkeys and Language) and Auto Off");
+	ck(k < n && k + 1 < n && tab[k + 1] == PM_SLEEP && k > 3 && tab[k - 1] == PM_LSTICK &&
+	   tab[k - 2] == PM_STICKS && tab[k - 3] == PM_HOTKEYS && k > 3 && tab[k - 4] == PM_LANGUAGE,
+	   "on System's page between Left Stick as D-pad (after Sticks, Hotkeys and Language) and Auto Off");
 	ck(!strcmp(rows[PM_HOTKEYS].label, "Hotkeys") && rows[PM_HOTKEYS].live && !rows[PM_HOTKEYS].value,
 	   "Hotkeys: a row that opens its list");
 	u.no_sticks = true;
+	u.no_lstick = true;
 	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
 	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;
-	ck(k < n && k > 0 && tab[k - 1] == PM_HOTKEYS, "and right under Hotkeys where there is no Sticks row");
+	ck(k < n && k > 0 && tab[k - 1] == PM_HOTKEYS, "and right under Hotkeys where there is no stick at all");
+}
+
+/* Left Stick as D-pad (src/lstick.h): on System under Sticks, On as it
+ * ships, switched by A as by Left and Right; only where the handheld has a
+ * left stick, which the Smart Pro has with no Sticks row above it */
+static void lstick_row(void)
+{
+	menu_row rows[MENU_MAX_ROWS];
+	menu_bufs b;
+	const char *heading;
+	sys_ui u;
+	pm_row tab[PM_ROWS];
+	int n, k, found = 0;
+
+	printf("the Left Stick as D-pad row:\n");
+	ck(sys_menu_tab_of(PM_LSTICK) == PT_SYSTEM && PM_LSTICK == PM_STICKS + 1, "on System, under Sticks");
+	memset(&u, 0, sizeof u);
+	u.tab = PT_TABS;
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(rows[PM_LSTICK].label, "Left Stick as D-pad") && rows[PM_LSTICK].live,
+	   "it is there and live, its name in Title Case");
+	ck(!strcmp(val(&rows[PM_LSTICK]), "On"), "On when nothing is set, as it ships (Tarik: on by default)");
+	ck(b.sound[PM_LSTICK] == MENU_SND_RING, "switched on A too, heard as a ring");
+	u.lstick_off = true;
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(val(&rows[PM_LSTICK]), "Off"), "Off when it is set");
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0; k < n; k++) found += tab[k] == PM_LSTICK;
+	ck(found == 1, "on the page once");
+	u.no_sticks = true;              /* the Smart Pro: no calibration, a left stick */
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0; k < n && tab[k] != PM_LSTICK; k++) ;
+	ck(k < n && k > 0 && tab[k - 1] == PM_HOTKEYS, "with no Sticks row, right under Hotkeys");
+	u.no_lstick = true;              /* the Pixel 2, the Brick: no left stick */
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0, found = 0; k < n; k++) found += tab[k] == PM_LSTICK;
+	ck(!found, "no left stick: no row");
 }
 
 /* Sticks (src/stickcal_screen.h, DESIGN.md 11.74): on System under Hotkeys,
@@ -4080,6 +4118,7 @@ int main(void)
 	charge_row();
 	power_row();
 	sticks_row();
+	lstick_row();
 	homesys_rows();
 	shots_menu();
 	lights_row();

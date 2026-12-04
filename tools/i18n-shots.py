@@ -744,7 +744,7 @@ CONFIRM_QUESTIONS = (
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
-    "link-gambatte", "update-test")
+    "link-gambatte", "update-test", "phone-net")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
 # System Update (DESIGN.md 11.17, 2026-11-11): What's New scrolled to its
@@ -1016,13 +1016,22 @@ for _name, _tag, _flags in (
 EXTRA.setdefault("gamemenu-sticks", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",
                                                      "--sticks-kept", "1"]))
 EXTRA.setdefault("menu-system-sticks", ("demo", "PS1", ["--menu-tab", "4", "--menu", "4", "--sticks-kept", "0"]))
+# MENU > System's Left Stick as D-pad (src/lstick.h, DESIGN.md 11.76), on a
+# handheld with a left stick: On, as it ships, under Sticks in the shot above
+# on the R36S; Off here, the longer word, the cursor on it on the Smart Pro
+# (no Sticks row there) and under it on the R36S
+EXTRA.setdefault("menu-system-lstick-off", ("demo", "PS1", ["--menu-tab", "4", "--menu", "4", "--sticks-kept", "0"]))
+SHOT_SETTINGS["menu-system-lstick-off"] = {"lstick.dpad": "off"}
 for _i, _name in enumerate(("rest", "left", "left-hold", "right", "right-hold", "try", "try-before", "reset")):
     EXTRA.setdefault("stickcal-" + _name, ("demo", "PS1", ["--stickcal", str(_i), "--sticks-kept", "1"]))
 # Try It's other pushes, so each of its words is drawn: both sticks let go
-# (Still), the right stick fully right (R3, Right, Run), the left 60% up and
-# the right 50% down (Walk)
-for _name, _push in (("still", ["0", "0", "0"]), ("right", ["1", "100", "0"]),
-                     ("up", ["0", "0", "-60"]), ("down", ["1", "0", "50"])):
+# (Still), the right stick fully right (R3, Right, Run), the left half left
+# (Walk), the left 60% up and the right 50% down (Look Up, Look Down, Zyper's
+# head that way); and the left fully up (Jump, at its top) and fully down
+# (Lie Down)
+for _name, _push in (("still", ["0", "0", "0"]), ("right", ["1", "100", "0"]), ("walk", ["0", "-50", "0"]),
+                     ("up", ["0", "0", "-60"]), ("down", ["1", "0", "50"]),
+                     ("jump", ["0", "0", "-100"]), ("lie", ["0", "0", "100"])):
     EXTRA.setdefault("stickcal-try-" + _name, ("demo", "PS1", ["--stickcal", "5", "--sticks-kept", "1",
                                                               "--stickcal-push"] + _push))
 EXTRA.setdefault("stickcal-game", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",

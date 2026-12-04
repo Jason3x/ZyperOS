@@ -91,6 +91,8 @@ typedef struct diatom_session {
 	/* RUN stick=dpad-pad or plain-pad: dpad or plain, starting on the
 	 * d-pad's side, for a button the map gives the stick to turn */
 	bool          stick_pad;
+	/* RUN lstick=dpad: the left stick is the d-pad too (stick.h) */
+	bool          lstick_dpad;
 	/* RUN pace=smooth: the display's rate where it is close to the core's
 	 * (src/pace.h, DISPLAY LOCK), the launcher's Timing: Smooth. Without
 	 * it, the core's own rate (Exact) */
@@ -1218,7 +1220,7 @@ static void usage(void)
 		"              [--border <file.dtov>|blur] [--border-rect WxH+X+Y]\n"
 		"              [--card-frame <file.bmp>]\n"
 		"              [--socket <path>]   launcher protocol\n"
-		"              [--cores <dir>]     map every core there before listening\n"
+		"              [--cores <dir>]     where the cores PREMAP names are\n"
 		"              [--core-option key=value] ...   repeatable\n"
 		"              [--list-options]    what this core offers, then exit\n"
 		"              [--screens 2]       the frame is two screens, top over bottom (DS)\n"
@@ -1233,6 +1235,7 @@ static void usage(void)
 		"              [--stick toggle-stick]  the same, starting as the stick\n"
 		"              [--stick plain]     the d-pad is the left stick and the d-pad; no SELECT rule (PlayStation)\n"
 		"              [--stick dpad-pad|plain-pad]  dpad or plain, starting as the d-pad until a stick button turns it\n"
+		"              [--lstick dpad]     the left stick is the d-pad too (a system with no stick: NES, Game Boy, PICO-8)\n"
 		"\n--firmware names a file the content needs, e.g. syscard3.pce for a PC\n"
 		"Engine CD. Diatom does not know which content needs what and will not\n"
 		"learn - it has no core list - so whoever launches it says.\n"
@@ -2319,33 +2322,85 @@ static void player2_set(bool on, uint32_t buttons, long players)
  * six cold boots, and three with the mapping moved after the first frame: all
  * fast). A RUN meanwhile maps its own core, as a RUN always could.
  *
- * Five seconds of idle at most, for a launcher that never says: then the
- * cores are mapped anyway. Idle only, because a game resumed at power-on
- * comes before the launcher draws anything, and mapping beside it would read
- * the card under a running game; the launcher's first frame after it sends
- * PREMAP. Counted in 20 ms naps rather than against a clock: the wall clock
- * can jump (a Brick boots into 2076 and NTP puts it back fifty years), and a
- * condition on the monotonic clock is not on every system this builds for. A
- * nap's lateness after PREMAP is nothing beside the mapping. */
-#define PREMAP_WAIT_MS 5000
+ * PREMAP names the cores (cores=, the systems on the launcher's home: core.c's
+ * diatom_core_premap says why), and the launcher says it again when its home
+ * gains a system, after a rescan or Home Systems, and to a Diatom that is new
+ * since it last said it. So the thread waits for each, maps what it names
+ * that is not open yet, and waits again; a list that comes while it maps
+ * takes the place of the one it was mapping, from its next core on. Nothing
+ * is mapped without a PREMAP: until 2026-12-03 the folder's every core was,
+ * five seconds into a launcher that never said, and a launcher that does not
+ * say has named nothing. A condition, not naps: it waits on no clock at all,
+ * so the wall clock's jumps (a Brick boots into 2076 and NTP puts it back
+ * fifty years) cannot reach it. */
+static const char     *g_cores_dir;
+static pthread_mutex_t g_premap_mx = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  g_premap_cv = PTHREAD_COND_INITIALIZER;
+static char            g_premap_want[sizeof ((diatom_msg *)0)->cores];
+static unsigned        g_premap_ver;      /* each PREMAP's, from 1 */
+static bool            g_premap_thread;   /* else PREMAP maps in line */
 
-static volatile sig_atomic_t g_premap_go;
-
-static void premap_go(void) { g_premap_go = 1; }
-
-static void *premap_cores(void *dir)
+static bool premap_superseded(void *seen)
 {
-	struct timespec nap = { 0, 20 * 1000000L };
-	int n, waited;
+	bool newer;
 
-	for (waited = 0; !g_premap_go && waited < PREMAP_WAIT_MS; ) {
-		nanosleep(&nap, NULL);
-		if (g_phase == PHASE_IDLE) waited += 20;
+	pthread_mutex_lock(&g_premap_mx);
+	newer = g_premap_ver != *(unsigned *)seen;
+	pthread_mutex_unlock(&g_premap_mx);
+	return newer;
+}
+
+/* One list mapped, and said in the log; `seen` the list's version on the
+ * thread (a newer one stops it), NULL in line */
+static void premap_run(const char *list, unsigned *seen)
+{
+	int had, absent, n, named = 0;
+	const char *p;
+
+	for (p = list; *p; ) {
+		size_t len = strcspn(p, ",");
+
+		named += len > 0;
+		p += len;
+		if (*p) p++;
 	}
+	n = diatom_core_premap(g_cores_dir, list, &had, &absent, seen ? premap_superseded : NULL, seen);
+	fprintf(stderr, "diatom: premapped %d of %d core(s) named from %s (%d open already, %d not there)%s\n",
+	        n, named, g_cores_dir, had, absent, seen && premap_superseded(seen) ? ", a newer list came" : "");
+}
 
-	n = diatom_core_premap(dir);
-	fprintf(stderr, "diatom: premapped %d core(s) from %s\n", n, (const char *)dir);
+static void *premap_cores(void *unused)
+{
+	unsigned seen = 0;
+
+	(void)unused;
+	for (;;) {
+		char list[sizeof g_premap_want];
+
+		pthread_mutex_lock(&g_premap_mx);
+		while (g_premap_ver == seen)
+			pthread_cond_wait(&g_premap_cv, &g_premap_mx);
+		seen = g_premap_ver;
+		memcpy(list, g_premap_want, sizeof list);
+		pthread_mutex_unlock(&g_premap_mx);
+		premap_run(list, &seen);
+	}
 	return NULL;
+}
+
+/* The launcher's list, for the thread; with no thread, mapped here */
+static void premap_ask(const char *list)
+{
+	if (!g_cores_dir) return;
+	if (!g_premap_thread) {
+		premap_run(list, NULL);
+		return;
+	}
+	pthread_mutex_lock(&g_premap_mx);
+	snprintf(g_premap_want, sizeof g_premap_want, "%s", list);
+	g_premap_ver++;
+	pthread_cond_signal(&g_premap_cv);
+	pthread_mutex_unlock(&g_premap_mx);
 }
 
 /* Shared by all three message loops. A launcher may read or write any of this
@@ -2393,9 +2448,10 @@ static bool state_plane_msg(const diatom_msg *m)
 	case DIATOM_MSG_PLAYER2:    player2_emit();      return true;
 	case DIATOM_MSG_SETPLAYER2: player2_set(m->on, m->buttons, m->players); return true;
 	case DIATOM_MSG_PREMAP:
-		/* The launcher has drawn: the cores and the sound device, which both
-		 * waited so as not to compete with its start. */
-		premap_go();
+		/* The launcher has drawn: the cores it names and the sound device,
+		 * which both waited so as not to compete with its start. Said again
+		 * when its home gains a system: the audio start is a no-op then. */
+		premap_ask(m->cores);
 		diatom_port_audio_start();
 		return true;
 	case DIATOM_MSG_SPEED:    speed_emit();      return true;
@@ -2825,6 +2881,8 @@ static int run_session_inner(const diatom_session *sn)
 		       sn->stick_pad ? "d-pad until a stick button turns it" : "left stick and the d-pad");
 	}
 	if (sn->stick_pad && (sn->dpad_stick || sn->stick_plain)) diatom_input_stick_side(true);
+	diatom_input_set_lstick(sn->lstick_dpad);
+	if (sn->lstick_dpad) printf("diatom: the left stick is the d-pad too\n");
 	levels_forget();
 	audio_forget();
 	diatom_levels_invalidate();
@@ -3147,8 +3205,8 @@ static int run_session_inner(const diatom_session *sn)
 	 * previous game. `g_suppress` is static and the resident process never
 	 * resets it, so quitting with SELECT held used to carry that suppression
 	 * into the next game's warmup frames. */
-	diatom_port_input_poll();
-	prev_buttons  = diatom_port_input_state();
+	diatom_env_input_poll();
+	prev_buttons  = diatom_env_input_state();
 	held_at_entry = prev_buttons;
 	/* And a press the last game's polls gathered after its last turn is
 	 * not this one's */
@@ -3582,7 +3640,7 @@ static int run_session_inner(const diatom_session *sn)
 		 * (MENU is never its button; the others are suppressed below), so
 		 * the game's buttons are still as libretro polls them. Not Stick
 		 * While Held's: a hold over in a moment holds nothing. */
-		buttons = diatom_port_input_state();
+		buttons = diatom_env_input_state();
 		{
 			uint32_t own = DIATOM_BIT(DIATOM_BTN_MENU) | diatom_input_stick_keys(NULL);
 
@@ -3860,8 +3918,8 @@ static int run_session_inner(const diatom_session *sn)
 					 * press - one press produced two menus. On release now, a
 					 * MENU held across the resume would otherwise arm, and open
 					 * the menu again when let go. */
-					diatom_port_input_poll();
-					prev_buttons = diatom_port_input_state();
+					diatom_env_input_poll();
+					prev_buttons = diatom_env_input_state();
 					(void)diatom_env_pressed();
 					menu_armed = false;
 
@@ -4234,6 +4292,7 @@ int main(int argc, char **argv)
 	int  stick_toggle = 0;
 	bool stick_plain = false;
 	bool stick_pad = false;
+	bool lstick_dpad = false;
 	int screens = 1;
 	diatom_filter start_filter;
 	int  start_strength = 100;
@@ -4301,6 +4360,8 @@ int main(int argc, char **argv)
 			stick_pad = !strcmp(v, "dpad-pad") || !strcmp(v, "plain-pad");
 			stick_toggle = !strcmp(v, "toggle") ? 1 : !strcmp(v, "toggle-stick") ? 2 : 0;
 		}
+		else if (!strcmp(argv[i], "--lstick") && i + 1 < argc)
+			lstick_dpad = !strcmp(argv[++i], "dpad");
 		else if (!strcmp(argv[i], "--layout") && i + 1 < argc) {
 			int l = scr_layout_index(argv[++i]);
 			if (l < 0) { usage(); return 1; }
@@ -4424,16 +4485,17 @@ int main(int argc, char **argv)
 		 * hidden until then behind a 350 ms input grace of its own.
 		 *
 		 * And the thread waits for the launcher's PREMAP: see premap_cores.
-		 * Inline, with no thread, it maps at once, as waiting there would
-		 * hold READY back for five seconds. */
+		 * With no thread, each PREMAP maps its cores in line, as it comes. */
+		g_cores_dir = cores_dir;
 		if (cores_dir) {
 			pthread_t premap;
+			int err = pthread_create(&premap, NULL, premap_cores, NULL);
 
-			if (pthread_create(&premap, NULL, premap_cores, (void *)cores_dir) == 0) {
+			if (err == 0) {
 				pthread_detach(premap);
+				g_premap_thread = true;
 			} else {
-				premap_go();
-				premap_cores((void *)cores_dir);
+				fprintf(stderr, "diatom: no premap thread (%s): PREMAP maps in line\n", strerror(err));
 			}
 		}
 
@@ -4496,6 +4558,7 @@ int main(int argc, char **argv)
 			                : !strcmp(m.stick, "toggle-stick") ? 2 : 0;
 			sn.stick_plain = !strcmp(m.stick, "plain") || !strcmp(m.stick, "plain-pad");
 			sn.stick_pad = !strcmp(m.stick, "dpad-pad") || !strcmp(m.stick, "plain-pad");
+			sn.lstick_dpad = !strcmp(m.lstick, "dpad");
 			sn.pace_smooth = !strcmp(m.pace, "smooth");
 			/* The Super Game Boy, if the game's header says it can be one */
 			diatom_sgb_set(diatom_sgb_parse(m.sgb));
@@ -4539,6 +4602,7 @@ int main(int argc, char **argv)
 			.stick_toggle = stick_toggle,
 			.stick_plain = stick_plain,
 			.stick_pad = stick_pad,
+			.lstick_dpad = lstick_dpad,
 			.pace_smooth = !strcmp(pace, "smooth"),
 		};
 		int rc = run_session(&sn);

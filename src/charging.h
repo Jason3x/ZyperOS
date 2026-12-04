@@ -29,8 +29,10 @@
 
 /* What the charger is, by the port's BC1.2 answer (the USB PHY's extcon
  * state): a wall charger (DCP), which the Pixel 2 draws 2 A from, or a
- * computer (SDP, or CDP, a computer's charging port), 1.5 A. CH_PENDING: not
- * named yet, and so not said yet (ch_kind_settle). */
+ * computer (SDP, or CDP, a computer's charging port), 1.5 A; another ZyperOS
+ * handheld's port answers as a computer's, and there plastron's usbrole holds
+ * the Pixel 2 to 450 mA (its rule.h, ur_fed_*). CH_PENDING: not named yet,
+ * and so not said yet (ch_kind_settle). */
 typedef enum { CH_UNKNOWN, CH_WALL, CH_COMPUTER, CH_PENDING } ch_kind;
 
 typedef struct ch_reading {

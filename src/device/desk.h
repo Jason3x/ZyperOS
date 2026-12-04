@@ -64,6 +64,13 @@ void desk_wait(unsigned ms);
  * this is where a script reads what the display's would hold */
 void desk_note_colors(const screen_colors *c, bool keep);
 
+/* The backlight as the launcher last set it (plat_backlight, and
+ * plat_backlight_dim's lowest rung), for `state`'s "lit" and "dim": the host
+ * has none, so this is where a script sees a lock's screen go dark and light
+ * again (tools/port-menu-check.py) */
+void desk_note_backlight(bool on);
+void desk_note_dim(bool dim);
+
 /* A game, from the launcher's device_display_release to its
  * device_display_take: Diatom's frames from the desk frame file
  * (ZYPEROS_DESK_FB, diatom/include/diatom_deskfb.h) in the window, the keys,

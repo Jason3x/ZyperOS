@@ -440,6 +440,7 @@ MOTION = [
     ("hold-zyper-fail", 860, "-",  "Zyper's cocked head after a failure, before he settles"),
     ("zyper-pop",   360,  "-",     "Zyper popping in by scale for the tutorial's hello, with his overshoot"),
     ("zyper-ears",  420,  "-",     "Zyper's ears swinging out and back as he says hello"),
+    ("zyper-follow", 60,  "follow", "Zyper's head and his lying down as they follow a stick each frame, in the stick calibration's Try It (DESIGN.md 11.74): follow's tau"),
     ("tour-reward", 1100, "-",     "a tutorial step's reward, before the next"),
     ("tour-pulse",  440,  "-",     "the right glyph's two pulses after a press of the wrong button"),
     ("hold-unlock", 2000, "-",     "MP4's lock: SELECT and START held together this long unlock it"),

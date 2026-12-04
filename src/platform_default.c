@@ -87,8 +87,9 @@ PLAT_DEFAULT void plat_charge_limit_set(int pct) { (void)pct; }
 
 /* No radio: everything that needs one is hidden */
 PLAT_DEFAULT bool plat_has_wifi(void) { return false; }
-/* Off is where it already is; on never comes */
-PLAT_DEFAULT bool plat_wifi_radio(bool on) { return !on; }
+/* On never comes; off is where it already is */
+PLAT_DEFAULT int  plat_wifi_radio_on(void) { return -1; }
+PLAT_DEFAULT void plat_wifi_radio_off(void) { }
 
 /* ---- side lights ---- */
 
@@ -124,6 +125,7 @@ PLAT_DEFAULT bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, s
 	return false;
 }
 PLAT_DEFAULT bool plat_usb_iphone(void) { return false; }
+PLAT_DEFAULT bool plat_usb_handheld(void) { return false; }
 /* No cable address of its own to take off */
 PLAT_DEFAULT void plat_cable_join(bool on) { (void)on; }
 /* A USB device first, as every port was before host_default: its PHY tells

@@ -468,14 +468,23 @@ build-native/powerhold-check: tools/powerhold-check.c src/powerhold.c src/powerh
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/powerhold-check.c src/powerhold.c
 
 # MENU > Display > Home Systems' setting (src/homesys.h): the word of the tags
-# that are off, read and written back, a hand edit's spaces and repeats, and
-# whole tags only when the word is cut.
+# that are off, read and written back, a hand edit's spaces and repeats,
+# whole tags only when the word is cut, and ZyperOS Installer's file read.
 check-homesys: build-native/homesys-check
 	@./build-native/homesys-check
 
 build-native/homesys-check: tools/homesys-check.c src/homesys.c src/homesys.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/homesys-check.c src/homesys.c
+
+# The cores Diatom maps ahead (src/premap.h): the home's, Recents' and
+# Favorites' first, never a port, a program or a system off the home
+check-premap-list: build-native/premap-check
+	@./build-native/premap-check
+
+build-native/premap-check: tools/premap-check.c src/premap.c src/premap.h src/homesys.c src/homesys.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g -o $@ tools/premap-check.c src/premap.c src/homesys.c
 
 # A screenshot's file name (src/shotname.h, DESIGN.md 11.68): read as the
 # Screenshot hotkey writes it, every other file left alone, its time kept by
@@ -1202,9 +1211,11 @@ build-native/boottheme-check: tools/boottheme-check.c src/boottheme.c src/bootth
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -o $@ tools/boottheme-check.c src/boottheme.c
 
 # The boot screens at the player's brightness (src/boottheme.h): the word
-# plastron's splash lights the panel at (package/splash/src/bright.h), and
-# its init's bright_keep, which sets the backlight from the card as soon as
-# the card is mounted, run on a scratch card and scratch backlights.
+# plastron's splash lights the panel at (package/splash/src/bright.h), on a
+# backlight or the Brick's and Smart Pro's display engine (splash-fb.c), set
+# by each splash before its first light; and its init's bright_keep, which
+# sets the backlight from the card as soon as the card is mounted, run on a
+# scratch card and scratch backlights.
 check-splashbright: build-native/splashbright-check
 	@./build-native/splashbright-check
 
@@ -1244,7 +1255,8 @@ check-zyhome: build-native/zyhome-check
 	@./build-native/zyhome-check
 
 build-native/zyhome-check: tools/zyhome-check.c tools/zychord.h src/device/devinput.h src/device/evcode.h \
-                           src/device/pixel2_input.h src/device/brick_input.h src/device/r36s_input.h
+                           src/device/pixel2_input.h src/device/brick_input.h src/device/r36s_input.h \
+                           src/device/smartpro_input.h
 	@mkdir -p build-native
 	@$(CC) -Wall -Wextra -Werror -std=gnu11 -o $@ tools/zyhome-check.c
 
@@ -1616,12 +1628,20 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 	      -o $@ tools/linksteps-check.c src/linksteps.c
 
 # plastron's usbdrive (the card as a USB drive): never exported while
-# mounted or held, and how an export ends. Host compiler only, no device.
+# mounted or held, and how an export ends; and the drive the gadget's one
+# configuration (src/cfgaside.c, on a gadget made in a folder with configfs's
+# mkdir and rmdir). Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
 		plastron/buildroot/package/usbdrive/src/drive.c plastron/buildroot/package/usbdrive/src/drivestat.c \
 		plastron/buildroot/package/usbdrive/src/atlas.c && build-native/usbdrive-check
+	@rm -rf build-native/cfgaside-check && mkdir -p build-native/cfgaside-check/gadgets && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -Dmkdir=fake_mkdir -Drmdir=fake_rmdir -c \
+		-o build-native/cfgaside-check/cfgaside.o plastron/buildroot/package/usbdrive/src/cfgaside.c && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -o build-native/cfgaside-check/check \
+		plastron/buildroot/package/usbdrive/tests/cfgaside-check.c build-native/cfgaside-check/cfgaside.o && \
+		build-native/cfgaside-check/check "$(CURDIR)/build-native/cfgaside-check/gadgets"
 
 # plastron's gauge (the Pixel 2's side lights): every rule of what they
 # show, the battery's parts, the launcher's patterns and the wave while files
@@ -1647,6 +1667,14 @@ check-sppad:
 check-stickpad:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/stickpad-check tools/stickpad-check.c src/stickpad.c && build-native/stickpad-check
+
+# MENU > Left Stick as D-pad (src/lstick.h): the systems that get the left
+# stick as the d-pad, the RUN key, and Diatom's rule (diatom/src/stick.c)
+# against the launcher's (src/stickpad.c). Host compiler only, no device.
+check-lstick:
+	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 $(MEDIA_SAN) \
+		-Isrc -Idiatom/src -Idiatom/include -o build-native/lstick-check tools/lstick-check.c \
+		src/lstick.c src/config.c src/stickpad.c src/p8pad.c src/remap.c diatom/src/stick.c && build-native/lstick-check
 
 # The GKD Pixel 2's battery level at a start (plastron's kernel patch
 # 9-px2-rk817-start-soc.patch): the voltage at rest, with the current's drop
@@ -2002,6 +2030,12 @@ check-brick-closed:
 check-smartpro-board:
 	@sh tools/smartpro-board-check.sh
 
+# The Smart Pro's DX delays found once per unit and kept on its card (boot
+# loader patch 0003): the record's code from the patch, on the host with a
+# made-up unit and card, and failing when made to scan at every start
+check-smartpro-dxrec:
+	@sh tools/smartpro-dxrec-check.sh
+
 # The R36S's plastron board holds what its own firmware proves: the headphone
 # jack's line and its light as its stock tree and firmware have them
 check-r36s-board:
@@ -2195,7 +2229,7 @@ check-remap: build-native/remap-check
 	@./build-native/remap-check
 
 build-native/remap-check: tools/remap-check.c src/remap.c src/remap.h src/remapstore.c src/remapstore.h src/controls.c \
-                          src/p8pad.c src/p8pad.h \
+                          src/p8pad.c src/p8pad.h src/device/smartpro_input.h \
                           src/controls.h src/padglyph.h src/menu.h src/config.c src/config.h \
                           src/db.c src/db.h src/atomic.c config/systems.cfg \
                           $(I18N_SRC) FORCE
@@ -3079,6 +3113,17 @@ build-native/stickcal-check: tools/stickcal-check.c src/stickcal.c src/stickcal.
 	      -o $@ tools/stickcal-check.c src/stickcal.c src/db.c src/atomic.c src/strength.c \
 	      -lsqlite3 -lpthread -lm
 
+# Try It's stand-in game (src/stickhero.h, the stick calibration's): its
+# hills and its hero, Zyper, up and down and along, a stick's four ways and
+# his drawing on its grid. No SDL.
+check-stickhero: build-native/stickhero-check
+	@./build-native/stickhero-check
+
+build-native/stickhero-check: tools/stickhero-check.c src/stickhero.c src/stickhero.h src/design.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/stickhero-check.c src/stickhero.c -lm
+
 # MP4's settings under its own name (src/mp4keys.h): a handheld's "muse."
 # settings from before 1.1.0 moved under "mp4." at its first start, each
 # value kept; the new one kept where both are; nothing for a second start
@@ -3258,7 +3303,8 @@ build-native/mp4lib-check: tools/mp4lib-check.c src/mp4lib.c src/mp4lib.h $(I18N
 	      -o $@ tools/mp4lib-check.c src/mp4lib.c $(I18N_SRC)
 
 # The logs pack: names and Bluetooth addresses masked, and a whole pack
-# unpacked with the same tar and read back.
+# unpacked with the same tar and read back; the ports' own logs, the newest
+# only, each its end, masked, none through a link.
 check-logpack: build-native/logpack-check
 	@./build-native/logpack-check
 
@@ -3778,6 +3824,13 @@ check-favfirst: native
 .PHONY: check-homesys-groups
 check-homesys-groups: native
 	@'$(PYIMG)' tools/homesys-groups-check.py
+
+# ZyperOS Installer's Systems step on the host launcher: the tags its erase
+# left in the boot partition, copied by launch.sh at the first start, set
+# home.hidden once, and never over a card's own setting (src/homesys.h)
+.PHONY: check-homesys-setup
+check-homesys-setup: native
+	@python3 tools/homesys-setup-check.py
 
 # A program of its own (your PICO-8 and Splore, OpenBOR, a port) reaches
 # Recents and Played (src/stats.h): the session the launcher hands over with

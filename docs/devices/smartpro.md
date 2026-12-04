@@ -29,7 +29,8 @@ more updates this list.
 - The GPU systems (Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP, Saturn),
   the old-screen shaders, Screen Colors and Night Mode, as on the Brick.
 - The Brick's closed files (graphics and Wi-Fi), from ZyperOS Installer.
-- Each unit's memory timing found at every start (below).
+- Each unit's memory timing found on its first start and kept on its card
+  (below).
 - PortMaster's ports, OpenBOR and your PICO-8 with its Shader and Border, with
   the ports' part of the Brick's system (`zyperos/ports.config`) and
   portkeys, zyhome and the ports' files in its payload; PortMaster gets
@@ -64,8 +65,26 @@ Each byte lane of the memory bus has two delays in the DRAM PHY: TPR11 (the
 write side, mainline's `DX_BIT_DELAY1`) and TPR12 (the read side,
 `DX_BIT_DELAY0`), one 6-bit value per lane. The right values differ from unit
 to unit: they depend on the board's traces and on the chips. TrimUI's boot0
-does not trust fixed ones. At every start it scans them and writes them again
-(its log line: `after escan,dram_tpr11 = %x,dram_tpr12 = %x`).
+does not trust fixed ones: it scans them once per unit and keeps the result.
+In its v1.1.1 firmware (`boot0_sdcard.fex`, libdram V0.696, `init_DRAM()` at
+0x26078; `u-boot.fex` at 0x4a000000):
+
+- The scan (its log line: `after escan,dram_tpr11 = %x,dram_tpr12 = %x`) runs
+  only while `dram_tpr13` bit 11 is set (the test at 0x260d0), and clears the
+  bit when it passes (0x25882-0x25892).
+- Its U-Boot copies the 32 `dram_para` words of that start into the boot0
+  header on the eMMC and writes it with a new eGON checksum
+  (`sunxi_sprite_download_boot0()` at 0x4a0625fc, the copy at
+  0x4a062646-0x4a06264c); `dram_tpr1` bit 31 marks the copy done
+  (0x4a0026aa).
+- Later starts set the saved values up and run a short test (0x26168): 16 KiB
+  at the start and at the middle of the memory. When it fails, one more setup
+  and test (0x26184-0x261a2), then boot0 gives up and the boot ROM waits for
+  USB (FEL, 0x27134). It never scans again.
+
+The header on the card image has `dram_tpr13` 0x81d20 (bit 11 set); a running
+Smart Pro has 0x7521, the same after the scan and the size detection (bits 0,
+13 and 14 set, 11 and 19 cleared).
 
 Mainline U-Boot's A133 driver only writes the values it is given. Until 0002,
 our SPL wrote the values boot0 left on one running unit (`0x211b151e`,
@@ -101,23 +120,101 @@ The PHY's own read and write training (TPR10 bits 22 and 23 in the H616
 driver) is not used: no open source shows its registers on the A133, and no
 Allwinner LPDDR4 parameter set in mainline (H616, A133, A523) turns it on.
 
+## The scan, once per unit
+
+`board/smartpro/u-boot/patches/0003-a133-dram-dx-record.patch`
+(`DRAM_SUNXI_A133_DX_RECORD`, the Smart Pro's defconfig only) keeps the scan's
+result as boot0 does, in a place of its own: SPL never writes over its own
+image on the card, as a cut-short write there would stop the card from
+starting. One sector of the card's gap between the boot loader and the boot
+partition holds it: sector 8191, the last 512 bytes before 4 MiB. Nothing else
+writes there; ZyperOS Installer's Update and a fresh install write it with the
+image's zeros.
+
+The record: `ZYDX`, version 1, the SoC's chip ID (the SID), the eGON checksum
+of the SPL that wrote it, a CRC-32 of the configured DRAM values and the
+clock, the two values found, the size the check found, and a CRC-32 of all of
+it (`arch/arm/mach-sunxi/dram_sun50i_a133_dxrec.h` in the patch, which
+`make check-smartpro-dxrec` runs on the host with a made-up unit and card).
+
+1. SPL finds the ranks as before. When the boot ROM took it from the card's
+   128 KiB (not FEL, not the eMMC), it sets the memory up with the configured
+   values, as before patch 0002, tests the memory its BSS takes (the card
+   driver keeps its state there), and reads the sector.
+2. A record of this unit (the chip ID) from this SPL and these DRAM values:
+   SPL sets the saved values up and runs the scan's own check (step 5 above).
+   No scan, no write. When they fail the check, see below.
+3. Anything else (an empty sector, another unit's record, another SPL's, a
+   damaged one): the scan, as above. When every lane found its window and the
+   check passed, SPL reads the sector again and writes the record, then reads
+   it back. A sector that is neither empty nor a record is never written. A
+   partial scan is never saved, so the next start scans again.
+
+So a new card, a card written again, a new boot loader, or a card moved to
+another Smart Pro scans once, on its first start.
+
+## When the saved values fail
+
+If the saved values fail the check (the unit changed, or the memory is warmer
+or colder than at the scan), or the check finds another size than the record
+says, SPL scans at once, as a first start does: from the configured values,
+with the ranks it found, and saves the new result over the record when every
+lane found its window and the check passed. About 1.4 s more on that start
+only. A partial scan is used but not saved, so the next start tries the saved
+values again; scanned values that fail the check too fall back to the
+configured values. One scan a start, never more.
+
+Tarik chose this (2026-12-03) of three ways: the other two were the
+configured values now with the sector cleared, so the next start scans; or,
+as boot0, one more setup with the saved values and then the configured ones.
+A scan is the only one of them that learns the unit's new window on that
+start, and it is the path every first start already takes.
+
 ## Where the values show
 
 The serial log (the UART pads, 1500000 baud):
 
 ```
 DRAM:
+DRAM: no saved DX delays, none on the card
 DX scan read (dram_tpr12): lane0 0b-1f lane1 ...
 DX scan write (dram_tpr11): lane0 ...
 DX scan read (dram_tpr12): lane0 ...
 DRAM: 792 MHz, dram_tpr11 = 0x........, dram_tpr12 = 0x........, scanned (... ms)
+DRAM: saved to sector 8191
+DRAM: 1024 MiB
+```
+
+That is a first start. The starts after it:
+
+```
+DRAM:
+DRAM: 792 MHz, dram_tpr11 = 0x........, dram_tpr12 = 0x........, saved (... ms)
+DRAM: 1024 MiB
+```
+
+A start whose saved values failed the check:
+
+```
+DRAM:
+DRAM: 792 MHz, dram_tpr11 = 0x........, dram_tpr12 = 0x........, saved, failed the check (... ms)
+DX scan read (dram_tpr12): lane0 ...
+...
+DRAM: 792 MHz, dram_tpr11 = 0x........, dram_tpr12 = 0x........, scanned (... ms)
+DRAM: saved to sector 8191
 DRAM: 1024 MiB
 ```
 
 The `xx-yy` pairs are each lane's passing window. `partly scanned` means a lane
-kept its configured value; `configured` means the scanned values failed the
-check and the configured ones passed; `no values passed the check` means
-neither did and the configured values are used anyway.
+kept its configured value (not saved); `configured` means the scanned values
+failed the check and the configured ones passed; `no values passed the
+check` means neither did and the configured values are used anyway. Why a
+start scans: `none on the card`, `damaged`, `an older format`, `another
+unit's`, `another boot loader's`, `the sector is not ours` (never written),
+`no memory for the card driver` or `the card did not read` (the configured
+values or the card failed before the scan), `no chip ID`, `not started from
+the card` (FEL). Why nothing was saved: `not saved, ...`, or `sector 8191 has
+these values already`.
 
 U-Boot proper reads the values back from the PHY and puts them in the kernel's
 device tree, `/dram`, with boot0's names: `dram_clk`, `dram_tpr11`,
@@ -146,21 +243,27 @@ other, and both are several steps from the fixed values one unit's boot0 left
 (`0x211b151e`, `0x14141312`, lane 0 in the lowest byte): lane 0's write delay
 `0x17` or `0x18` against `0x1e`, lane 3's `0x1a` or `0x1b` against `0x21`.
 
-Still not known: how wide each window is and how long the scan takes. SPL
-prints both on the serial log only (the `DX scan` lines and `scanned (... ms)`),
-and no tester had a serial cable. From the code, about 200 full setups of the
-controller (3 sweeps of 64 steps), each about 1.2 ms of fixed waits plus its
-calibration and a 2 KiB test with the data cache off: an estimate of 0.5 to 1 s
-more before the kernel, not a measurement. A filmed start of a card without
-the scan and one with it, on the same unit, measures it.
+The scan took longer than its estimate (0.5 to 1 s from the code): 1.3 to
+1.5 s more before the kernel on moroboshi69's unit, about 6 to 7 ms a step for
+192 steps, then the check. The start.3 card's `about.txt` said 2.368 s before
+the kernel; a Brick, with no scan, takes 1.03 to 1.11 s. That is why patch
+0003 runs it once per unit. How wide each window is shows on the serial log
+only (the `DX scan` lines), and no tester had a serial cable.
 
 ## Testing a build
 
-On each unit, from a cold start (battery out or fully off, not a restart):
+On each unit, from a cold start (battery out or fully off, not a restart), on
+a card just written:
 
-1. The serial log, if you can: the `DX scan` lines and the `DRAM:` line.
-2. The log pack: the `dram:` line.
-3. Five cold starts. The values should stay within a step or two.
+1. The serial log, if you can: the first start has the `DX scan` lines,
+   `scanned (... ms)` and `saved to sector 8191`; every start after it
+   `saved (... ms)` and no `DX scan` line.
+2. The log pack: the `dram:` line, the same on every start after the first;
+   `about.txt`'s time before the kernel, about 1.2 s shorter from the second
+   start on than on the first.
+3. Five cold starts. The values should not change after the first. A start
+   with `saved, failed the check` on the serial log scanned again: say so,
+   with the values before and after.
 4. A memory test at the end (the memtest card), long enough to warm the unit.
 
 Several units, not one: the point of the scan is that units differ.

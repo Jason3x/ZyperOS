@@ -15,6 +15,7 @@
 #include "spawn.h"
 #include "uisound.h"
 #include "usblink.h"
+#include "usbport.h"
 #include "webtheme.h"
 #include "zyperdraw.h"
 #include "levels.h"
@@ -90,6 +91,15 @@ static int p2_rows(const p2_view *v, menu_row *rows, p2_bufs *b)
 	else if (v->link == P2_HOTSPOT) snprintf(b->how, sizeof b->how, "%s", T(S_PLAYER2_INTRO_WIFI));
 	else if (v->link == P2_CABLE) snprintf(b->how, sizeof b->how, "%s", T(S_PLAYER2_INTRO_CABLE));
 	else snprintf(b->how, sizeof b->how, "%s", T(S_PLAYER2_NO_LINK));
+	/* On the cable, the port's word about which cable, where it has one
+	 * (usbport.h: a host by default, whose USB-C to USB-C cable makes the
+	 * computer wait), as File Transfer's way in says it */
+	if (!v->closing && !v->starting && v->st != P2_FAILED && v->link == P2_CABLE &&
+	    plat_usb_port()->cable_hint) {
+		size_t at = strlen(b->how);
+
+		snprintf(b->how + at, sizeof b->how - at, " %s", T(plat_usb_port()->cable_hint));
+	}
 
 	rows[n++] = (menu_row){ code ? v->qr : "", NULL, false };
 	rows[n++] = (menu_row){ T(S_HOTPANEL_NETWORK), code ? v->ssid : NULL, false };
@@ -199,6 +209,18 @@ void p2_show(app *a, const p2_view *v)
 	panel_show(a, PANEL_P2, T(S_PLAYER2_ROW), rows, n, -1, 0, a->tint, NULL, false, 0, NULL);
 }
 
+/* Whether a computer can play over the cable now. Where the port tells a
+ * computer itself (the Pixel 2's PHY: plat_usb_peer), one that is there. A
+ * port that is a host by default sees no computer until it is held for one
+ * (usbport.h: the R36S's), so there it is whenever nothing is plugged into
+ * it, as File Transfer's cable is then (plat_cable_link), or while it is
+ * held: A holds it, and the computer's browser opens the page. */
+static bool p2_cable_ready(void)
+{
+	if (plat_usb_port()->host_default) return usbport_held() || usbport_free();
+	return plat_usb_peer() == USB_PEER_COMPUTER;
+}
+
 /* One frame of the page, shown before something that blocks: the hotspot's
  * start, which waits for the supplicant to stop, and its stop, which waits
  * for the Wi-Fi to come back (as File Transfer's say it, wait_panel) */
@@ -247,7 +269,7 @@ bool player2_page(app *a, SDL_Texture *bg)
 		 * an adapter or a computer plugged in with the page open shows */
 		if (!looked || now - looked >= 200u) {
 			looked = now ? now : 1;
-			can = p2_link_now(hotspot_available(), plat_usb_peer() == USB_PEER_COMPUTER);
+			can = p2_link_now(hotspot_available(), p2_cable_ready());
 		}
 		/* X is Quit here too, as from any row of the in-game menu this
 		 * page opened from (DESIGN.md 11.28, gm_x_row): heard as A is, and

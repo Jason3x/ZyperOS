@@ -8,7 +8,9 @@
  *
  * Its two sticks (RK_STICKS): the joypad reports ABS_X, ABS_Y, ABS_RX and
  * ABS_RY, read as the RetroPad's analog sticks, and L3 and R3 as BTN_THUMBL
- * and BTN_THUMBR.
+ * and BTN_THUMBR. The left one as the d-pad (RUN lstick=dpad) has the
+ * launcher's dead middle, R36S_STICK_DEAD (RK_STICK_DEAD), so it moves in a
+ * game as it does on the launcher's screens.
  *
  * No headphone jack read (RK_JACK 0), as ZyperOS's launcher (its
  * src/device/r36s.c): the jack's line reads the same with headphones in and
@@ -22,6 +24,7 @@
 #include "../../src/device/r36s_input.h"
 #define RK_KEYS          R36S_KEYS
 #define RK_STICKS        1
+#define RK_STICK_DEAD    R36S_STICK_DEAD
 #define RK_DMC           0
 #define RK_JACK          0
 
