@@ -57,7 +57,7 @@ etc/network/if-up.d/wpasupplicant 32711
 etc/hostname 32710
 etc/hosts 32709
 etc/init.d/S40usbgadget 32708
-etc/udhcpd.conf 32707
+usr/lib/zyperos/cableid 32707
 usr/sbin/usbrole 32706
 usr/sbin/jackswitch 32705
 usr/sbin/gauge 32704

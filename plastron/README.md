@@ -231,19 +231,24 @@ partition is mounted at `/mnt/SDCARD` (labeled ZYPEROS, or PIXEL2 on the
 Pixel 2's base image).
 
 With the USB cable plugged into a computer, each device appears as a network
-interface, and gives the computer an address:
+interface, and gives the computer an address. Each handheld has its own: a
+/30 in 10.42.2.0 to 10.42.255.255, the handheld at its first address and the
+computer at its second, with MAC addresses of its own, all made from a
+SHA-256 of the SoC's serial (ZyperOS's `src/cableid.h`), which none of them
+carries, by `/usr/lib/zyperos/cableid` at boot, so two handhelds can be on
+one computer at once. The gadget scripts
+(`S40usbgadget`, the Brick's `usbgadget`) take them from it before anything
+can bind the gadget, and it writes udhcpd's file to `/run/udhcpd-cable.conf`.
+A shell in a development build is `ssh root@` that address, with the key
+above; ZyperOS's `tools/cable-host` prints the address of each handheld on
+the computer's cables, and its File Transfer page shows it.
 
-| | Device | Computer | Shell, in a development build |
-|---|---|---|---|
-| Pixel 2 | 10.42.0.1 | 10.42.0.2 | `ssh root@10.42.0.1`, with the key above |
-| Brick | 10.55.0.2 | 10.55.0.1 | `ssh root@10.55.0.2`, with the key above |
-
-The Pixel 2's link is a /30 (`/etc/udhcpd.conf` hands out the one address,
-`10.42.0.2`, with netmask 255.255.255.252): narrower than any other network
-the computer is on, so `10.42.0.1` is always routed down the cable, even when
-the computer's Wi-Fi or a VPN also uses `10.42.0.0/24`. While ZyperOS's USB
-File Transfer (or Developer Mode's SSH) has the link, the launcher answers
-multicast DNS on `usb0` for `zyperos.local`.
+A /30 is narrower than any other network the computer is on, so the
+handheld's address is always routed down the cable, even when the computer's
+Wi-Fi or a VPN also uses `10.42.0.0/16`. While ZyperOS's USB File Transfer
+(or Developer Mode's SSH) has the link, the launcher answers multicast DNS on
+`usb0` for `zyperos.local` and for the handheld's own name
+(`pixel2-4f2a.local`).
 
 On the Pixel 2 the USB port charges only until asked. A development build
 starts in Developer Mode, so the link above is up from boot with no
@@ -254,7 +259,8 @@ on the card as `.userdata/pixel2/developer` ("1" or "0"), which `S40usbgadget`
 reads at boot; a release build never binds at boot and ignores the file.
 
 In a release build, choose File Transfer (or open USB File Transfer on the
-handheld) and `ssh root@10.42.0.1` with the PIN it shows; `ssh-copy-id` saves a
+handheld) and `ssh root@zyperos.local`, or the address on the File Transfer
+page, with the PIN it shows; `ssh-copy-id` saves a
 key on the card for later. SSH stops when the screen closes.
 
 ## Layout

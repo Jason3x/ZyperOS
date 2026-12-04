@@ -25,10 +25,13 @@ CHECKS += check-link
 #| refusing); the game's end quiet; the beat's socket on 10.42.1.1 alone; the stop's bye twice with
 #| nothing to Diatom; the USB-C cable (the adapter's Wi-Fi before it, which end gives the power and
 #| joins and which is fed and hosts, the other choice refused, no code, no hotspot, the gadget and
-#| the beat on 10.42.0.1, its socket tried again until the address comes and the cable failed after
-#| ten seconds without it, the joiner's port the host and 10.42.0.2, its wait for the host's Host
-#| with no limit and hellos past ten seconds until the cable comes out, the client's address
-#| 10.42.0.1, no hotspot to lose, each failure); and `src/linknet.c`'s socket on the loopback
+#| the beat on the unit's own cable address (another unit's on its own, none refused), its socket
+#| tried again until the address comes and the cable failed after ten seconds without it, the
+#| joiner's port the host, its lease and the host as the lease's other end (learned at each join,
+#| another unit's too, a welcome from anyone else ignored, desk mode's stand-in over it), its wait
+#| for the host's Host with no limit and hellos past ten seconds until the cable comes out, the
+#| client's address the host's, no hotspot to lose, each failure); and `src/linknet.c`'s socket on
+#| the loopback
 
 check-link: build-native/link-check
 	@./build-native/link-check

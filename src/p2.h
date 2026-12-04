@@ -165,8 +165,8 @@ typedef struct {
 	bool (*pin_wrong_clear)(void);
 	const char *p2d;      /* the binary */
 	const char *root;     /* the folder p2d serves play/ and i18n/ from */
-	/* The handheld's own address on the cable, which p2d binds there: the
-	 * Pixel 2's 10.42.0.1, the Brick's 10.55.0.2 (plat_cable_addr) */
+	/* The handheld's own address on the cable, which p2d binds there: each
+	 * unit's own (plat_cable_addr, src/cableid.h) */
 	const char *cable_addr;
 } p2_ops;
 

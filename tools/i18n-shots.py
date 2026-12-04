@@ -691,13 +691,13 @@ for _k, _m in enumerate(_MONTHS):
         EXTRA.setdefault("slots-" + _m, ("demo", "PS1", _f))
 EXTRA.setdefault("slots-empty", ("demo", "PS1", ["--slots", "5"]))
 EXTRA.setdefault("slots-save", ("demo", "PS1", ["--slots", "1", "--slot-save"]))
-EXTRA.setdefault("hare-cable", ("demo", "PS1", ["--hare", "10.42.0.1", "1 signed in", "Tobu Tobu Girl.gb"]))
+EXTRA.setdefault("hare-cable", ("demo", "PS1", ["--hare", "cable", "1 signed in", "Tobu Tobu Girl.gb"]))
 # File Transfer's news on Flash Drive's page (DESIGN.md 11.23): the tiles in
 # each state, over Wi-Fi and over the cable (SSH beside the browsers)
 for _move in ("idle", "in", "out", "both", "closing", "finish", "gone", "paused"):
     EXTRA.setdefault("hare-move-" + _move, ("demo", "PS1", ["--hare", "http://192.168.1.42", "1 connected",
                                                            "Tobu Tobu Girl.gb", "--hare-move", _move]))
-    EXTRA.setdefault("hare-cable-move-" + _move, ("demo", "PS1", ["--hare", "10.42.0.1", "1 connected",
+    EXTRA.setdefault("hare-cable-move-" + _move, ("demo", "PS1", ["--hare", "cable", "1 connected",
                                                                  "Tobu Tobu Girl.gb", "--hare-move", _move]))
 # File Transfer's steps (src/linksteps.h) in every state, with each hint
 for _way, _states in (("usb", ("unplugged", "taking", "opening", "nocomputer", "noanswer", "nodriver", "address",

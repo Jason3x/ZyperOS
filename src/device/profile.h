@@ -142,7 +142,7 @@ typedef struct device_profile {
 	bool player2;            /* NES Player 2 was built and tried on it */
 	bool link_wifi;          /* the Link Cable over Wi-Fi, the same */
 	/* ...and over one USB-C cable between two of it: a port that can be the
-	 * host for the other (usbrole) and the gadget at 10.42.0.1 (link.h) */
+	 * host for the other (usbrole) and the gadget at its own address (link.h) */
 	bool link_cable;
 	bool usb_shared_port;    /* one port for the computer and accessories */
 	/* Its battery charges through a charger the system cannot stop: the

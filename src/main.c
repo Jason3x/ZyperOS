@@ -8405,6 +8405,9 @@ int main(int argc, char *argv[])
 		dlq_on_step(downloads_stepped);
 		p2_setup();
 		link_setup();
+		/* This handheld's own name (cableid.h), answered beside
+		 * zyperos.local on the USB cable alone (mdns.h) */
+		mdns_use_own(plat_cable_id()->name);
 		heat_init(&g_heat);
 
 		/* Without this every HTTPS request fails verification, because the
