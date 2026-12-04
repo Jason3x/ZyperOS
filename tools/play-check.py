@@ -847,6 +847,7 @@ navigator.vibrate = (ms) => { window.__buzz.push(ms); return true; };
 window.__opens = 0;
 window.__closes = 0;
 window.__pins = [];
+window.__shut = 0;
 const RealWebSocket = WebSocket;
 window.WebSocket = function (...args) {
     const s = new RealWebSocket(...args);
@@ -874,6 +875,12 @@ WebSocket.prototype.send = function (data) {
     if (data instanceof Uint8Array && data[0] === 0x4e)
         window.__pins.push(String.fromCharCode(...data.subarray(1)));
     return RealSend.call(this, data);
+};
+// The sockets the page closed itself, not p2d
+const RealClose = WebSocket.prototype.close;
+WebSocket.prototype.close = function (...args) {
+    window.__shut++;
+    return RealClose.apply(this, args);
 };
 """
 
@@ -1188,6 +1195,8 @@ def pin_typed(browser, rig, say):
               "in File Transfer's words")
         check(tab.until('window.__opens === 1 && window.__closes === 1'),
               f"its socket closed while the gate waits: {tab.js('[window.__opens, window.__closes]')}")
+        check(tab.js('window.__shut') == 1 and 'silent at the door' not in rig.log.read_text(errors='replace'),
+              f"by the page itself, not by p2d's 5 s at the door: {tab.js('window.__shut')} closed by the page")
         time.sleep(3)                     # past the 2 s a closed link waits to try again
         check(tab.js('window.__opens') == 1, f"and no other opened: {tab.js('window.__opens')}")
         type_pin(tab, '1234')
@@ -1212,7 +1221,7 @@ def pin_locked(browser, rig, say):
             type_pin(tab, digits)
             says_gate(tab, wrong_left(say, n), f'{digits} typed: {n} left')
         type_pin(tab, '6666')
-        says_gate(tab, say['web.gate.locked'], 'the fifth wrong PIN closes the door')
+        says_gate(tab, say['web.gate.locked'], 'the fifth wrong PIN makes the address wait')
         type_pin(tab, PIN)
         check(tab.until(f"window.__pins.length === 6 && {GATE_UP} && {GATE_MSG} === {json.dumps(say['web.gate.locked'])}"),
               f"and the right one then is turned away too: {tab.js('window.__pins')!r} {tab.js(GATE_MSG)!r}")
