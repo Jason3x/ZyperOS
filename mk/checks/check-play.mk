@@ -11,4 +11,8 @@ CHECKS_LINUX_SKIP += check-play
 #| Picture off holds the canvas still while the acks go on; a second tab is told the game is full
 #| and keeps trying, and is player 2 once the first closes; a browser without `DecompressionStream`
 #| says it is too old and opens no socket; and the share removed, the page says the game ended and
-#| stays so, and a tab told the game is full says it is connecting once p2d has gone (needs Chrome)
+#| stays so, and a tab told the game is full says it is connecting once p2d has gone; a PIN in the
+#| link is never sent to a p2d that asks for none; with `--pin`, the code's link plays at once, the
+#| PIN out of the address bar and kept for the tab through a reload and a restarted p2d, a typed
+#| address gets the gate with no socket open, wrong PINs count down the tries and the fifth closes
+#| the door to the right one too (needs Chrome)
