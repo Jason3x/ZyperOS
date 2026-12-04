@@ -1484,6 +1484,7 @@ typedef enum {
 	S_STATS_MONTHS_AGO,
 	/* res/strings/sticks.txt */
 	S_STICKS_ROW,
+	S_STICKS_LSTICK_ROW,
 	S_STICKS_CALIBRATED,
 	S_STICKS_HEADING,
 	S_STICKS_REST,

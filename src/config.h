@@ -127,6 +127,11 @@ typedef struct {
 	/* The `stick|` line's last field was "off": the stick starts off for
 	 * a game (src/remapstore.c, rms_stick_default). The default is on. */
 	bool stick_off;
+	/* The handheld's left stick is the d-pad too, for a system whose own
+	 * controllers had no stick (Diatom's stick.h, stick_dpad_of), while the
+	 * player's Left Stick as D-pad is on (src/lstick.h). Sent with RUN as
+	 * lstick=dpad. From an `lstick|tag|dpad` line. */
+	bool lstick_dpad;
 	/* EmulationStation's names for this shelf's folder, comma separated, in
 	 * the order they are preferred: "nds" for Nintendo DS, "megadrive,md"
 	 * for Genesis. The folders Knulli, ROCKNIX, ArkOS, ROGUE OS and the other

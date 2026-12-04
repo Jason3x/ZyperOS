@@ -9626,3 +9626,81 @@ Tetris a favorite it maps the Tetris's core, mgba, or gambatte when the game
 has Gambatte of its own; the Game Boy on Gambatte maps gambatte, not mgba).
 `check-core-room` still holds the whole card to DIATOM_MAX_RESIDENT: a
 player can open every core in one session.
+
+### 11.76 Left Stick as D-pad
+
+*(Tarik on his R36S, 2026-12-03: "pico 8 is working on the r36s, but I'm
+missing an option to have the left stick act as d-pad (should be on by
+default). Can we implement that on pico 8 and other
+dpad-only-or-lacking-sticks systems?" On by default is his word, over the
+rule that a new setting starts as things were.)*
+
+**What.** In a game of a system whose own controllers had a d-pad and no
+stick, the handheld's left stick moves as the d-pad too, and the d-pad still
+works. One row, **Left Stick as D-pad**, in MENU > System under Sticks
+(under Hotkeys on the Smart Pro, which has no Sticks row), **On** or
+**Off**, On from the start; A switches it, as Left and Right do, heard as a
+ring (Power Button's idiom). Only on a handheld with a left stick
+(`lstick_here`: the R36S, the Smart Pro); the Pixel 2 and the Brick have no
+row. Kept in the handheld's database (`lstick.dpad`, "off" for Off); a
+change holds from the next game. No row in a game's Controls tab: one switch
+for the handheld, not a game's choice.
+
+**Which systems.** `config/systems.cfg`'s `lstick|tag|dpad` lines, whose
+comment gives the reasons: every system whose games were made for a pad or
+joystick of four switches (the Atari 2600 to the Game Boy Advance, the
+Nintendo DS, PICO-8, TIC-80), and Arcade and MAME, Tarik's choice when he
+approved it: nearly every cabinet's joystick was four or eight switches, and
+the few games with a wheel, a dial or a paddle still read the stick as that.
+Not the systems with a stick of their own (the Atari 5200's and the
+Vectrex's analog joysticks, the Saturn's 3D pad, the DualShock, the N64, the
+Dreamcast, NAOMI, Atomiswave, the PSP), nor a core that reads the stick as
+something else (PrBoom moves with it, freej2me's keypad, ScummVM's pointer).
+`check-lstick` fails on a system in neither list.
+
+**How it moves.** As the stick moves the launcher's lists
+(`src/stickpad.h`): the launcher's dead middle out first (the R36S's 384 of
+its 1800, where the kernel's flat is 32: `diatom_port_input_lstick`,
+`RK_STICK_DEAD`; none more on the Smart Pro, whose pad program takes its own
+out), held from half the way out, let go under a third. In eight ways, where
+the lists take one axis: each axis holds while it is at least tan 22.5
+degrees of the other, so each way is an eighth of the circle, and a way
+already held keeps down to 80% of that line, the launcher's keep, so a push
+on the line does not flutter. The distance from the middle is the measure,
+so a diagonal is as far out as a straight push. Diatom ORs the stick's d-pad
+into the pad it reads, so the map, turbo, SELECT's chords and the
+held-at-start rule all see it as the d-pad (`diatom/src/stick.c`,
+`stick_dpad_of`; RUN `lstick=dpad`). The core still reads the stick as its
+left analog stick, which these cores read for nothing, or for a pointer
+(fake08's mouse), the 2600's paddles, an arcade game's wheel or dial, or a
+DS game's analog patch, both moving at once, which Tarik found fine; Off
+leaves those the stick alone.
+
+**Your PICO-8.** Lexaloffle's PICO-8 is no Diatom game. It reads a
+controller's left stick as its directions (its changelog: 0.1.4 fixed the
+stick up and left, 0.1.11e mapped the d-pad buttons), and SDL hands it one
+only where the mapping line names it. So with the setting on, the launcher
+adds `leftx:a0,lefty:a1,` to both lines it writes for PICO-8.sh
+(`src/p8pad.h`): the joypad's, where its left stick is ABS_X and ABS_Y,
+SDL's first two axes, and the pad portkeys gives PICO-8 while it holds the
+joypad for the hotkeys, which has those two axes on a handheld with a left
+stick (`tools/pkvpad.h`) and is fed the joypad's stick in its range;
+portkeys takes the joypad only with the stick at rest. How far the stick
+goes before it is a direction is PICO-8's own line there, not ZyperOS's.
+
+**Performance.** One read of two axes and a few multiplies per frame, in
+the poll Diatom already runs; nothing where the setting is off or the
+system keeps its stick.
+
+**Checks.** `check-lstick` (every system decided, the RUN key on and off,
+with and without a left stick, the R36S and the Smart Pro with the row,
+Diatom's rule held and let go at the launcher's places, PICO-8's lines),
+Diatom's `check-stick` (the eight ways, the lines, no flutter) and
+`check-hotkeys` (the stick moving the core's d-pad under `lstick=dpad` and
+not without it, the core still reading the stick), `check-menus` (the row,
+On as it ships, where it is), `check-pkkeys` and `check-portkeys-flow` (the
+pad's axes, the joypad's stick passed on), `check-pico8-keys` (PICO-8.sh
+takes the lines with the stick; the launcher as the R36S writes it on each
+line, and none with the setting Off or on the Pixel 2), and the i18n shots
+of MENU > System on the R36S and the Smart Pro, On and Off, in every
+language.

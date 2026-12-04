@@ -334,6 +334,8 @@ static void parse_line(char *line, diatom_msg *out)
 			out->controller = (unsigned)strtoul(v, NULL, 10);
 		else if (!strcmp(field, "stick"))
 			snprintf(out->stick, sizeof out->stick, "%s", v);
+		else if (!strcmp(field, "lstick"))
+			snprintf(out->lstick, sizeof out->lstick, "%s", v);
 		/* RUN's hotkeys= and SETHOTKEYS' keys=, one slot */
 		else if (!strcmp(field, "hotkeys") || !strcmp(field, "keys"))
 			snprintf(out->hotkeys, sizeof out->hotkeys, "%s", v);
