@@ -102,6 +102,12 @@ static const cq_def CQ[CQ_COUNT] = {
 	 * asked first; a calibration once gone takes a new one */
 	[CQ_STICKS_RESET] = { "sticks-reset", S_STICKS_RESET_HEADING, S_STICKS_RESET_ASK, S_STICKS_RESET_LOST,
 	                      CANCEL, S_STICKS_RESET, CQ_LOSES },
+	/* A port that is a host by default powers a phone with no question, so
+	 * its tethering is asked about as it comes (DESIGN.md 11.36): only a yes
+	 * gives the handheld a lease and a way out through it; B is Cancel, and
+	 * nothing is lost */
+	[CQ_PHONE_NET] = { "phone-net", S_XFER_PHONE_NET_HEADING, S_XFER_PHONE_NET_ASK, NONE,
+	                   CANCEL, S_XFER_PHONE_NET_YES, 0 },
 };
 
 const cq_def *cq_of(cq_id q)

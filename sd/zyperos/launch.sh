@@ -455,12 +455,16 @@ port_quit() {
 }
 # The loading screen the launcher left, held on the panel by splash until
 # the port draws (run_port says why); again for a start again, with the one
-# before ended first
+# before ended first. On a panel mounted turned (HAS_PORT_TURN) only when
+# it is turned, as the launcher saved the picture so (the Pixel 2's; QEMU's
+# landscape display has none); on one that is never turned (the R36S's
+# 640x480) always, its picture the panel's as it scans. splash shows it only
+# when it is the panel's size
 port_still() {
 	[ -n "$still" ] && kill "$still" 2> /dev/null
 	still=
-	if [ "$HAS_PORT_STILL" = 1 ] && [ -n "$turn" ] && [ -f /tmp/zyperos_loading.raw ] &&
-	   [ -x /usr/bin/splash ]; then
+	if [ "$HAS_PORT_STILL" = 1 ] && { [ -n "$turn" ] || [ "$HAS_PORT_TURN" != 1 ]; } &&
+	   [ -f /tmp/zyperos_loading.raw ] && [ -x /usr/bin/splash ]; then
 		rm -f /tmp/zyperos_menu_up
 		slater= sout=
 		[ -f /tmp/zyperos_loading_later.raw ] && slater=/tmp/zyperos_loading_later.raw

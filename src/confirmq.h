@@ -68,6 +68,7 @@ typedef enum {
 	CQ_STORE_DS_COPIES,      /* Storage's Unpacked DS Games (src/dscache.h) */
 	CQ_UPDATE_TEST,          /* MENU > Update Channel going to Test */
 	CQ_STICKS_RESET,         /* X on Calibrate Sticks, a calibration kept */
+	CQ_PHONE_NET,            /* a phone's tethering on a port that is a host by default */
 	CQ_COUNT
 } cq_id;
 

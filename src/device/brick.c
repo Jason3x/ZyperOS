@@ -506,12 +506,25 @@ bool plat_save_screen_hidden(const char *path)
 /* The host has no usbdrive to leave pictures for */
 bool plat_save_screen_hidden(const char *path) { (void)path; return false; }
 #endif
+/* The panel as it is seen, landscape (the Smart Pro's kernel turns its
+ * 720x1280 panel into a 1280x720 framebuffer): fb0's page, which the window
+ * fills and a port draws */
+static void panel_seen(int *w, int *h)
+{
+	const device_profile *p = plat_profile();
+
+	*w = p->screen.turn % 180 ? p->screen.panel_h : p->screen.panel_w;
+	*h = p->screen.turn % 180 ? p->screen.panel_w : p->screen.panel_h;
+}
+
 /* The still portkeys keeps under the in-game menu over a port
  * (src/portmenu.h, tools/pkfb.h): "ZPST", the width and the height, then the
- * panel's rows as fb0's page held them, XRGB8888. The Brick's panel is the
- * canvas and is not turned, so it is the picture as it is; its alpha, which
- * the page's bytes leave as the GPU wrote it, made opaque. A panel of another
- * size (the Smart Pro's, which has no ports) has none. */
+ * panel's rows as fb0's page held them, XRGB8888. A page is the panel as it
+ * is seen (panel_seen), landscape and never turned back: the Brick's is the
+ * canvas, the Smart Pro's 1280x720 under its 1368x768 canvas, which the menu
+ * draws it over whole (paused_backdrop) as it draws its own pages; its alpha,
+ * which the page's bytes leave as the GPU wrote it, made opaque. A still of
+ * another size is no page of this panel's and has none. */
 SDL_Texture *plat_load_screen(const char *path)
 {
 	FILE *f = fopen(path, "rb");
@@ -520,15 +533,15 @@ SDL_Texture *plat_load_screen(const char *path)
 	SDL_Surface *sf = NULL;
 	SDL_Texture *tex = NULL;
 	size_t i, n;
-	int w, h;
+	int w, h, pw, ph;
 
 	if (!f) return NULL;
 	if (fread(hdr, 1, sizeof hdr, f) != sizeof hdr || memcmp(hdr, PORT_MENU_MAGIC, 4)) goto done;
 	w = hdr[4] | hdr[5] << 8;
 	h = hdr[6] | hdr[7] << 8;
-	if (screen_tex || w != ZYPEROS_SCREEN_W || h != ZYPEROS_SCREEN_H) {
-		fprintf(stderr, "port menu: the still is %dx%d, the canvas %dx%d%s; none\n", w, h,
-		        ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H, screen_tex ? " on a panel of another size" : "");
+	panel_seen(&pw, &ph);
+	if (w != pw || h != ph) {
+		fprintf(stderr, "port menu: the still is %dx%d, the panel %dx%d; none\n", w, h, pw, ph);
 		goto done;
 	}
 	n = (size_t)w * (size_t)h;
@@ -593,13 +606,11 @@ bool plat_video_init(void)
 		return true;
 	}
 #endif
-	/* The panel as it is seen, landscape (the Smart Pro's kernel turns its
-	 * 720x1280 panel into a 1280x720 framebuffer): the canvas itself where
-	 * it is the panel's size, else the canvas scaled onto it (show_scaled).
-	 * A shot's hidden window is the canvas: the shot is the canvas's pixels. */
-	const device_profile *p = plat_profile();
-	int pw = p->screen.turn % 180 ? p->screen.panel_h : p->screen.panel_w;
-	int ph = p->screen.turn % 180 ? p->screen.panel_w : p->screen.panel_h;
+	/* The panel as it is seen (panel_seen): the canvas itself where it is
+	 * the panel's size, else the canvas scaled onto it (show_scaled). A
+	 * shot's hidden window is the canvas: the shot is the canvas's pixels. */
+	int pw, ph;
+	panel_seen(&pw, &ph);
 	bool scaled = !headless && (pw != ZYPEROS_SCREEN_W || ph != ZYPEROS_SCREEN_H);
 	int ww = scaled ? pw : ZYPEROS_SCREEN_W;
 	int wh = scaled ? ph : ZYPEROS_SCREEN_H;
@@ -1015,7 +1026,7 @@ void plat_input_wait(unsigned ms)
 }
 
 /* L2 and R2 together flash the battery's level on the LEDs, where the
- * profile says so (battery_chord: the Brick's, not the Smart Pro's); the
+ * profile says so (battery_chord: the Brick's and the Smart Pro's); the
  * engine says when, outside a game only, as on the Pixel 2. The LEDs are
  * plastron's gauge's: SIGUSR1 asks it. */
 static void ask_gauge(void)
@@ -2243,17 +2254,17 @@ bool plat_wifi_radio(bool on)
 #endif
 }
 /* Bluetooth, the GPU's shaders, two speakers, F1 and F2 for brightness, the
- * battery on its LEDs (the Brick's, not the Smart Pro's), and Player 2: its
- * profile's (src/device/brick_profile.c), or on the host desktop's. */
+ * battery on its LEDs, and Player 2: its profile's (src/device/brick_profile.c
+ * and smartpro_profile.c), or on the host desktop's. */
 
 /* MENU > Side Lights, on the Brick's LEDs: one line on the card, in the file
  * plastron's gauge reads at its start and again on SIGHUP (its board's
  * /etc/default/gauge names it; the line's words, src/sidelights.h), as on
  * the Pixel 2. Replaced whole (src/atomic.h), so the gauge never reads half
- * a line; a missing file is every part but Battery Level. On a Smart Pro no
- * gauge drives anything and the page is not offered (its profile has no
- * battery_chord), so the file is never written there. The host keeps the
- * stubs: it has no gauge, and its shots no card. */
+ * a line; a missing file is every part but Battery Level. The Smart Pro's
+ * gauge reads its own folder's (plastron's board/smartpro gauge file), which
+ * ZYPEROS_DEVICE_ID names here. The host keeps the stubs: it has no gauge,
+ * and its shots no card. */
 #ifndef ZYPEROS_DESK
 #define SIDE_LIGHTS_FILE "/mnt/SDCARD/.userdata/" ZYPEROS_DEVICE_ID "/side-lights"
 
@@ -2410,11 +2421,11 @@ void plat_charge_limit_set(int pct)
  * battery's current and voltage, its charge in mAh where the driver says,
  * the cable, and Full. The screen comes with POWER or Auto Off on the cable
  * (charge_instead, src/powerscreens.c), and at a start a charger made: the
- * cable plugged into a Brick that was off (plastron's U-Boot patch 0012 and
+ * cable plugged into a Brick or a Smart Pro that was off (plastron's U-Boot
+ * patch 0012, TRIMUI_CHARGER_STARTS in both boards' defconfigs, and
  * boot-prelude.cmd, zycharge=1), or plugged in during a power-off
  * (plastron's lastoff and launch.sh's off-pending), as on the Pixel 2. The
- * Smart Pro's boot loader still turns it off again for a charger, so there
- * only the second. The test file comes first, as on the Pixel 2, so a host
+ * test file comes first, as on the Pixel 2, so a host
  * shot or a check can draw the screen; the host has no gauge. */
 bool plat_charge_read(ch_reading *r)
 {

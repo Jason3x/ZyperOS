@@ -124,6 +124,7 @@ PLAT_DEFAULT bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, s
 	return false;
 }
 PLAT_DEFAULT bool plat_usb_iphone(void) { return false; }
+PLAT_DEFAULT bool plat_usb_handheld(void) { return false; }
 /* No cable address of its own to take off */
 PLAT_DEFAULT void plat_cable_join(bool on) { (void)on; }
 /* A USB device first, as every port was before host_default: its PHY tells
