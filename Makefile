@@ -2030,6 +2030,12 @@ check-brick-closed:
 check-smartpro-board:
 	@sh tools/smartpro-board-check.sh
 
+# The Smart Pro's DX delays found once per unit and kept on its card (boot
+# loader patch 0003): the record's code from the patch, on the host with a
+# made-up unit and card, and failing when made to scan at every start
+check-smartpro-dxrec:
+	@sh tools/smartpro-dxrec-check.sh
+
 # The R36S's plastron board holds what its own firmware proves: the headphone
 # jack's line and its light as its stock tree and firmware have them
 check-r36s-board:
