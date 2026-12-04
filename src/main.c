@@ -8324,6 +8324,9 @@ int main(int argc, char *argv[])
 	game_names_load();
 	power_button_load();
 	lstick_load();
+	/* ZyperOS Installer's Systems step, on a card it erased: read once, at
+	 * the first start (launch.sh copied it), never in a shot */
+	if (!shot_path) homesys_setup();
 	homesys_load();
 
 	/* Before the scan, because the scan builds the Favorites shelf out of
