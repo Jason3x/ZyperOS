@@ -119,7 +119,12 @@ int main(void)
 	int q, l, loses = 0, bnone = 0;
 	char text[2048], what[256];
 
-	check(CQ_COUNT == 43, "43 questions with two answers", NULL);
+	check(CQ_COUNT == 44, "44 questions with two answers", NULL);
+	/* The phone's tethering on a port that is a host by default: its yes
+	 * goes online through it, nothing is lost, and B is Cancel */
+	check(cq_of(CQ_PHONE_NET)->right == S_XFER_PHONE_NET_YES &&
+	      !(cq_of(CQ_PHONE_NET)->flags & (CQ_LOSES | CQ_B_NONE)),
+	      "the phone's internet: Go Online, nothing lost, B Cancel", NULL);
 	for (q = 0; q < CQ_COUNT; q++) {
 		const cq_def *d = cq_of((cq_id)q);
 
@@ -161,7 +166,7 @@ int main(void)
 		}
 	}
 	if (!fails)
-		printf("check-confirm: 43 questions, 36 marked as losing something, B the safe answer or "
+		printf("check-confirm: 44 questions, 36 marked as losing something, B the safe answer or "
 		       "none, the keys, and the words in %d languages\n", LANG_COUNT);
 	return fails ? 1 : 0;
 }
