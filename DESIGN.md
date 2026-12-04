@@ -4794,6 +4794,29 @@ bar says which cable works, "Use a USB-A to USB-C cable." in **meta**
 where a language's words do not fit one): a USB-C to USB-C cable meets that
 port's power side and the computer waits (`--hare-cable-note`).
 
+**The link at the open, and after it.** The open asks for the link and makes
+it fresh when it is not whole or the computer does not answer over it
+(`plat_cable_reconnect`, src/cablefresh.h: a Mac once dropped the handheld
+while the controller went on saying "configured", 2026-10-08). That is for
+the cable as the screen finds it. The steps only say where the link is; a
+computer that comes onto the cable after the open has its link looked at as
+Developer Mode's is at a plug (`usblink_transfer_watch`, src/usblink.h): 3 s
+after it came (`USBLINK_SETTLE_MS`), a link it took is left alone, and one
+it did not take is made fresh, once. On my Pixel 2 with a Mac (1.1.1-rc.10,
+2026-12-04) the cable went in a second before the screen opened: the Mac's
+port first took the sink side, usbrole made the handheld's port a host a
+second after the open and the open's fresh link went in that moment, and
+when the Mac came back as a computer the step stayed at **Cable** "waiting"
+(a computer, the link not taken) for 37 s, until the screen was closed and
+opened again. The port a host ends a computer's session, so its coming back
+is a new plug. Never a loop: a fresh link the computer does not take is the
+last until it takes one, since where the computer is read from the
+controller's own state (the R36S) the fresh link makes it go and come back;
+where the controller cannot tell (the Brick, the Smart Pro) a computer is
+one that already reset the bus, so there is nothing to make fresh. While
+the screen is open the plug is its watch's alone, Developer Mode's look
+behind the shelf included (`make check-usblink`).
+
 The hotspot screen (11.16) keeps its code, network and password and PIN
 until someone comes in; it is its own way in. **Starting the hotspot**
 *(2026-12-03: as the cable does)* is the same panel and

@@ -2405,7 +2405,9 @@ build-native/sshlink-check: tools/sshlink-check.c src/sshlink.c src/sshlink.h sr
 
 # USB charges only until asked (src/usblink.h): a computer is asked about once
 # per plug and a charger never, every choice ends with its screen or its cable,
-# and Developer Mode keeps the link, on by default only on a development image.
+# and Developer Mode keeps the link, on by default only on a development image;
+# and File Transfer's watch: a computer that comes after the open has its link
+# made fresh once if it did not take it, never in a loop.
 # The port and the link are stubs; the settings database is a real one in /tmp,
 # and the development image's marker is this tree's build-native/.
 check-usblink: build-native/usblink-check
