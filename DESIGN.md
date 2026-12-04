@@ -4808,6 +4808,29 @@ bar says which cable works, "Use a USB-A to USB-C cable." in **meta**
 where a language's words do not fit one): a USB-C to USB-C cable meets that
 port's power side and the computer waits (`--hare-cable-note`).
 
+**The link at the open, and after it.** The open asks for the link and makes
+it fresh when it is not whole or the computer does not answer over it
+(`plat_cable_reconnect`, src/cablefresh.h: a Mac once dropped the handheld
+while the controller went on saying "configured", 2026-10-08). That is for
+the cable as the screen finds it. The steps only say where the link is; a
+computer that comes onto the cable after the open has its link looked at as
+Developer Mode's is at a plug (`usblink_transfer_watch`, src/usblink.h): 3 s
+after it came (`USBLINK_SETTLE_MS`), a link it took is left alone, and one
+it did not take is made fresh, once. On my Pixel 2 with a Mac (1.1.1-rc.10,
+2026-12-04) the cable went in a second before the screen opened: the Mac's
+port first took the sink side, usbrole made the handheld's port a host a
+second after the open and the open's fresh link went in that moment, and
+when the Mac came back as a computer the step stayed at **Cable** "waiting"
+(a computer, the link not taken) for 37 s, until the screen was closed and
+opened again. The port a host ends a computer's session, so its coming back
+is a new plug. Never a loop: a fresh link the computer does not take is the
+last until it takes one, since where the computer is read from the
+controller's own state (the R36S) the fresh link makes it go and come back;
+where the controller cannot tell (the Brick, the Smart Pro) a computer is
+one that already reset the bus, so there is nothing to make fresh. While
+the screen is open the plug is its watch's alone, Developer Mode's look
+behind the shelf included (`make check-usblink`).
+
 The hotspot screen (11.16) keeps its code, network and password and PIN
 until someone comes in; it is its own way in. **Starting the hotspot**
 *(2026-12-03: as the cable does)* is the same panel and
@@ -5805,7 +5828,9 @@ handheld's language, and the page wears the handheld's theme (below).
   through `p2_ops` so tools/p2-check.c drives it on fakes): the row and the
   page, the start in order (any PLAYER2 answer still waiting read away
   first, then SETPLAYER2, the theme file, then the hotspot without its own
-  DNS and p2d once it is up; or the cable's link, zyperos.local and p2d),
+  DNS and p2d once it is up; or the cable's link, zyperos.local, and p2d
+  once the cable's address is there, which comes up a moment after the
+  link's bind and which p2d binds once, at its start),
   the notices, and the stop in the reverse order at every end of the game.
   Diatom answers a stop's or a failure's `on=0` too, and nothing reads its
   lines while the game is paused under the page, so that answer waits; a
@@ -8090,9 +8115,19 @@ portkeys starts the launcher for the lock alone (`--port-menu TAG GAME
 --lock`). The panel and how to open it as it locks, for **hold-lock-lit**,
 and again at each press, the screen dark between, the volume keys through,
 POWER blocked, and SELECT and START held for Hold to Unlock with the bar
-filling (11.14's lock, the same code); then the program goes on where it
+filling (11.14's lock, the same code), over the frame the program stopped
+on: under **scrim.game**, the corner's clock and marks over it, as the
+in-game menu over it has it (`paused_backdrop`) and as the lock over a game
+has it (below), not on the theme's ground *(2026-12-04, my R36S on
+1.1.1-rc.10: over a port and over PICO-8 the lock was a blank page, where
+the in-game menu over them shows the game)*.
+portkeys keeps that frame as it stops the program, for the lock as for the
+menu (`PORT_MENU_STILL`), so nothing more is spent while it plays and the
+launcher reads it once as the lock opens; with none kept (a frame not in
+plain 32-bit rows), the ground. Then the program goes on where it
 was, nothing pressed for the lock reaching it. Over a program still
-starting too. Auto Off while it is locked (MENU > Auto Off's time; while it
+starting too, over its loading screen as the menu is. Auto Off while it
+is locked (MENU > Auto Off's time; while it
 plays only your PICO-8 has it) and the battery run flat end the program and turn
 the handheld off as POWER over its menu does: a locked handheld left alone
 is nobody playing. The backlight is the launcher's, each handheld's own, so
@@ -8184,7 +8219,16 @@ DS's L and is the screenshot now). MENU+L1 is a game's screenshot, the
 game's own frame with the shutter, the buzz and the notice, as SELECT's
 Screenshot hotkey takes it (below); it needs no SELECT hotkey set. MENU+L2
 pauses the game as MENU does (`PAUSED for=lock`) and the launcher locks the
-handheld over it, as on any screen, then the game goes on where it was;
+handheld over it, as on any screen, then the game goes on where it was.
+The lock is over the paused frame, the preview Diatom writes before PAUSED
+as for its menu: under **scrim.game**, the corner's clock and marks over
+it, as the in-game menu has it (`paused_backdrop`), the panel over that
+and the screen dark between, not on the theme's ground *(2026-12-04, my
+R36S on 1.1.1-rc.10: the lock over a game, a port and PICO-8 was to show
+the game behind it, as the in-game menu does)*. Diatom writes that preview
+at every pause already, so nothing more is spent while the game plays; the
+launcher reads it once as the lock opens, and hands the same frame back as
+the game goes on. With no preview, the ground.
 Auto Off while it is locked stops the game as POWER over its menu does. A
 Diatom or a launcher from before sends or reads none of it, and MENU's
 buttons stay the game's. Over your PICO-8 and the ports nothing changes
@@ -8204,7 +8248,8 @@ yet: their keys are portkeys'.
 - **The lock** is MP4's (11.14): the screen dark, every button blocked but
   the volume keys, a press showing the panel and how to open it, SELECT and
   START held to unlock with the bar filling; over the ground, as no screen is
-  under it. Auto Off still turns the handheld off.
+  under it (over a game or a program of its own, the frame it stopped on,
+  as above). Auto Off still turns the handheld off.
 - **MENU > System > Hotkeys** ends with them, under a rule, the footer saying
   "On every screen, in a game too." while the cursor is on them: Screenshot
   and Lock Screen with their chords (A captures: MENU held, then a button,

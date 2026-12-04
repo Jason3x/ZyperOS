@@ -16,7 +16,11 @@ Hold to Unlock at 0.5 s opens the lock in less than a second. And the
 tutorial, pressed through to its lock lessons: MENU+L2 locks only the stage,
 SELECT+START held opens it, and Music takes SELECT alone. And in a game:
 RUN carries menukeys= to Diatom, and its PAUSED for=lock locks the
-handheld over the paused game until SELECT+START opens it (RESUME).
+handheld over the paused game until SELECT+START opens it (RESUME): over
+the paused frame Diatom's PREVIEW names (a green one here), as the in-game
+menu is, the frame round the pop-up as it locks and when a press lights it
+again, the pop-up over it; with no preview, and on the launcher's own
+screens, the theme's ground.
 build-native/zyperos must be built (make native)."""
 import json
 import os
@@ -76,6 +80,32 @@ def frames(sock, tmp, name):
     f = tmp / f'{name}.png'
     ask(sock, f'shot {f}')
     return f
+
+
+def green(png, top, bottom, left=0.0, right=1.0):
+    """The share of a band of the shot (fractions of its height and width)
+    that is the green frame, scrim.game over it or not"""
+    from PIL import Image
+
+    im = Image.open(png).convert('RGB')
+    w, h = im.size
+    band = im.crop((int(left * w), int(top * h), int(right * w), int(bottom * h)))
+    px = list(band.getdata())[::7]
+    return sum(1 for r, g, b in px if g > 25 and g > 2 * r + 8 and g > 2 * b + 8) / max(len(px), 1)
+
+
+def over_frame(png):
+    """The frame round the pop-up (the band under it), and the pop-up over
+    it (its middle row, no frame there)"""
+    return green(png, 0.80, 0.96) > 0.9 and green(png, 0.48, 0.52, 0.25, 0.75) < 0.05
+
+
+def preview_bmp(path, w, h):
+    """A paused frame as Diatom writes its preview, a 24-bit BMP; all green"""
+    row = bytes([0, 255, 0]) * w
+    data = (row + b'\0' * ((4 - len(row) % 4) % 4)) * h
+    path.write_bytes(b'BM' + struct.pack('<IHHI', 54 + len(data), 0, 0, 54) +
+                     struct.pack('<IiiHHIIiiII', 40, w, h, 1, 24, 0, len(data), 2835, 2835, 0, 0) + data)
 
 
 def apart(a, b):
@@ -260,6 +290,11 @@ def in_game(tmp):
         diatom.push('PAUSED\tfor=lock')
         locked = until(lambda: "lock: locked (MENU's chord, over a game)" in logfile.read_text(), lambda x: x, 5.0)
         check(locked, 'PAUSED for=lock: the handheld locks over the paused game')
+        # no PREVIEW from this Diatom yet: the theme's ground, as before
+        until(lambda: ask(sock, 'state').get('lit'), lambda x: x is True, 3.0)
+        f = frames(sock, tmp, 'game-lock-ground')
+        check('lock: over the frame' not in logfile.read_text() and green(f, 0.80, 0.96) == 0,
+              'with no preview from Diatom, over the theme\'s ground')
         time.sleep(0.5)
         ask(sock, 'press select+start')
         time.sleep(1.0)
@@ -267,17 +302,36 @@ def in_game(tmp):
         time.sleep(0.4)
         check(diatom.words().count('RESUME') == 1 and 'lock: unlocked' not in logfile.read_text(),
               'SELECT+START held 1 s: still locked, the game still paused')
-        ask(sock, 'press select+start')
-        time.sleep(2.6)
-        # once the game goes on the launcher waits on it, and desk mode's
-        # socket with it: the let-go is not answered
-        try:
-            ask(sock, 'release select+start', timeout=2)
-        except OSError:
-            pass
+        # held 2.6 s and let go by the launcher's own timer: once the game
+        # goes on the launcher waits on it, and desk mode's socket with it,
+        # so a let-go sent then is read and answered only at the next lock,
+        # and the ask for it waits for nothing
+        ask(sock, 'tap select+start 2600')
         back = until(lambda: diatom.words().count('RESUME'), lambda n: n >= 2, 5.0)
         check('lock: unlocked' in logfile.read_text() and back >= 2,
               'held past Hold to Unlock: open, and the game goes on (RESUME)')
+        # Locked again, Diatom's preview written before PAUSED as for its
+        # menu: the lock over that frame, as the in-game menu is
+        pv = tmp / 'game-preview.bmp'
+        preview_bmp(pv, 320, 240)
+        n = logfile.read_text().count("lock: locked (MENU's chord, over a game)")
+        diatom.push(f'PREVIEW\tpath={pv}')
+        diatom.push('PAUSED\tfor=lock')
+        locked = until(lambda: logfile.read_text().count("lock: locked (MENU's chord, over a game)"),
+                       lambda x: x > n, 5.0)
+        lit = until(lambda: ask(sock, 'state').get('lit'), lambda x: x is True, 3.0)
+        check(locked > n and lit is True and 'lock: over the frame the program stopped on' in logfile.read_text()
+              and over_frame(frames(sock, tmp, 'game-lock-lit')),
+              'with Diatom\'s preview, over the paused frame as the in-game menu: the frame round it, the pop-up over it')
+        dark = until(lambda: ask(sock, 'state').get('lit'), lambda x: x is False, 8.0)
+        check(dark is False, 'then the screen dark, by itself, still locked')
+        ask(sock, 'tap a 80')
+        woke = until(lambda: ask(sock, 'state'), lambda s: s.get('lit') is True and s.get('dim') is True, 3.0)
+        check(woke.get('lit') is True and over_frame(frames(sock, tmp, 'game-lock-again')),
+              'a press while dark: the pop-up again at the lowest rung, over the same frame')
+        ask(sock, 'tap select+start 2600')
+        back = until(lambda: diatom.words().count('RESUME'), lambda n: n >= 3, 5.0)
+        check(back >= 3, 'held past Hold to Unlock: open again, and the game goes on (RESUME)')
         check(diatom.words().count('STOP') == 0, 'and the game was never stopped')
     finally:
         try:
@@ -388,6 +442,8 @@ def main():
         ask(sock, 'release menu')
         locked = until(lambda: 'lock: locked' in logfile.read_text(), lambda x: x, 4.0)
         check(locked, 'MENU+L2 locks')
+        check('lock: over the frame' not in logfile.read_text(),
+              'on the launcher\'s own screen, over the theme\'s ground (no frame under it)')
         if keep:
             shutil.copy(frames(sock, tmp, 'locked'), Path(keep) / 'locked.png')
         time.sleep(0.5)

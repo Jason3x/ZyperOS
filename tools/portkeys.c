@@ -185,7 +185,8 @@ struct dma_buf_sync { __u64 flags; };
 
 /* TERM, from launch.sh as the port ends: Developer SSH is stopped first
  * (pkssh_stop), its sessions with it, then this ends, as it ended on TERM
- * before. A flag, which the main loop and menu_show's wait look at. */
+ * before. A flag, which the main loop looks at; an in-game menu that is up
+ * is waited for to its end first (menu_waiting, menu_show_fb, menu_show_as). */
 static volatile sig_atomic_t g_term;
 static void on_term(int sig) { (void)sig; g_term = 1; }
 
@@ -1821,9 +1822,10 @@ static bool batt_now(int *pct, bool *charging, int *mv)
  *      powering off (SIGUSR2), and the shelf comes back. POWER in the menu,
  *      or the battery run flat there: SIGUSR1, as POWER over the port.
  *
- * MENU's lock chord goes the same way (lock_show, below): the launcher
- * started with PORT_MENU_LOCK_ARG locks over the stopped port instead of
- * showing the menu, and says Continue once it is opened, POWER for Auto Off.
+ * MENU's lock chord goes the same way (lock_show, below): the frame is saved
+ * as for the menu, and the launcher started with PORT_MENU_LOCK_ARG locks
+ * over it instead of showing the menu, and says Continue once it is opened,
+ * POWER for Auto Off.
  *
  * While the port plays none of this costs it anything: a MENU tap is a key
  * read here like any other, and the port's frames are its own. */
@@ -1983,7 +1985,7 @@ static bool frame_open(uint32_t fb_id, frame_map *m)
 	return true;
 }
 
-/* Saved to PORT_MENU_STILL, for the menu's backdrop */
+/* Saved to PORT_MENU_STILL, for the menu's backdrop and the lock's */
 static bool still_save(uint32_t fb_id)
 {
 	frame_map m;
@@ -2247,7 +2249,15 @@ static int menu_waiting(bool lock)
 
 	follow_hold(true);
 	child = menu_spawn(lock ? PORT_MENU_LOCK_ARG : PORT_MENU_WAITING);
-	while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR && !g_term) {}
+	/* Waited for to its end, TERM or not, as over a port that draws
+	 * (menu_show_fb, menu_show_as). launch.sh waits for this process and then
+	 * runs --port-played, which opens the card's library and does not wait
+	 * for a lock, and the menu's launcher closes that library as it ends.
+	 * Gone first on a TERM, this left the menu to launch.sh's killall, which
+	 * waits for nothing, and --port-played could meet the library still
+	 * locked by the menu: "port: no library database; its play time is not
+	 * kept". */
+	while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR) {}
 	follow_hold(false);
 	if (child > 0 && WIFEXITED(status) &&
 	    (WEXITSTATUS(status) == PORT_MENU_QUIT || WEXITSTATUS(status) == PORT_MENU_POWER ||
