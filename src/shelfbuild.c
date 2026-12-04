@@ -2606,6 +2606,9 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 	}
 	if (a->sys.count > 0) a->tint = a->sys.systems[a->sys_cursor].accent;
 	home_reset(&a->home, a->sys_cursor, a->sys.count, plat_now_ms());
+	/* A system gone with its last game: the list Diatom is told is the home's
+	 * (its core stays mapped, as every core does) */
+	premap_home_changed();
 }
 
 /* Rename (src/gamern.h, DESIGN.md 11.41): the game's entry under its new

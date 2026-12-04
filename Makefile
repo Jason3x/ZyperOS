@@ -477,6 +477,15 @@ build-native/homesys-check: tools/homesys-check.c src/homesys.c src/homesys.h FO
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/homesys-check.c src/homesys.c
 
+# The cores Diatom maps ahead (src/premap.h): the home's, Recents' and
+# Favorites' first, never a port, a program or a system off the home
+check-premap-list: build-native/premap-check
+	@./build-native/premap-check
+
+build-native/premap-check: tools/premap-check.c src/premap.c src/premap.h src/homesys.c src/homesys.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g -o $@ tools/premap-check.c src/premap.c src/homesys.c
+
 # A screenshot's file name (src/shotname.h, DESIGN.md 11.68): read as the
 # Screenshot hotkey writes it, every other file left alone, its time kept by
 # the calendar and read back to the same name, and the Screenshots shelf's
