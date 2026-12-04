@@ -6,6 +6,7 @@
 #include "db.h"
 #include "design.h"
 #include "i18n.h"
+#include "ingame_screen.h"   /* paused_backdrop: the frame a program stopped on */
 #include "levels.h"
 #include "boost.h"
 #include "mp4lock.h"
@@ -265,8 +266,11 @@ typedef enum { LOCK_SCREEN, LOCK_GAME, LOCK_PORT } lock_over;
 
 /* Locked until opened: false then, true when Auto Off came instead, which
  * on the shelf turns the handheld off here and over a game or a program of
- * its own is the caller's, which stops it first */
-static bool lock_run(app *a, lock_over over)
+ * its own is the caller's, which stops it first. `frame`, NULL for none, is
+ * the picture the lock is over: the program's last frame, which every screen
+ * over a paused program sits on (paused_backdrop, as the in-game menu over
+ * it draws it); with none, the theme's ground, as no screen is under it */
+static bool lock_run(app *a, lock_over over, SDL_Texture *frame)
 {
 	mp4lock l = { 0 };
 	bool idle = false;
@@ -277,6 +281,7 @@ static bool lock_run(app *a, lock_over over)
 	g_locked = true;
 	fprintf(stderr, "lock: locked (MENU's chord%s)\n",
 	        over == LOCK_GAME ? ", over a game" : over == LOCK_PORT ? ", over a port" : "");
+	if (frame) fprintf(stderr, "lock: over the frame the program stopped on\n");
 	l.hold_ms = g_mk.hold_ms;
 	mp4lock_engage(&l, plat_now_ms(), a->in.down[MP4_UNLOCK_A] && a->in.down[MP4_UNLOCK_B]);
 	plat_input_flush();
@@ -312,9 +317,12 @@ static bool lock_run(app *a, lock_over over)
 		if (vol || lit != panel_was || (osd_due != UINT32_MAX && (int)(plat_now_ms() - osd_due) >= 0) ||
 		    (int)(mp4lock_progress(&l) * 100) != drawn_k) {
 			tick_theme(a);
-			draw_background(a);
+			/* The frame under scrim.game, or the ground under the menu's
+			 * scrim, and the panel over either */
+			if (frame) paused_backdrop(a, frame, 1.0f);
+			else draw_background(a);
 			if (lit) {
-				ui_scrim(a->r, 0);
+				if (!frame) ui_scrim(a->r, 0);
 				lock_panel(a, &l);
 			}
 			plat_draw_osd(a->r);
@@ -340,21 +348,21 @@ static bool lock_run(app *a, lock_over over)
 
 void mk_lock(app *a)
 {
-	(void)lock_run(a, LOCK_SCREEN);
+	(void)lock_run(a, LOCK_SCREEN, NULL);
 }
 
-bool mk_lock_game(app *a)
+bool mk_lock_game(app *a, SDL_Texture *frame)
 {
-	return lock_run(a, LOCK_GAME);
+	return lock_run(a, LOCK_GAME, frame);
 }
 
-bool mk_lock_port(app *a)
+bool mk_lock_port(app *a, SDL_Texture *frame)
 {
 	char s[96] = "";
 
 	db_get_str(db_dev(), MK_DB_KEY, s, sizeof s, "");
 	if (!mk_load(s, &g_mk)) fprintf(stderr, "menukeys: '%s' not read, ZyperOS's own\n", s);
-	return lock_run(a, LOCK_PORT);
+	return lock_run(a, LOCK_PORT, frame);
 }
 
 void mk_lock_shot(app *a, float k)

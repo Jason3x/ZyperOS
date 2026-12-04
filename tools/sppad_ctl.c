@@ -37,7 +37,13 @@ int sp_listen(const char *path)
 
 	memset(&sa, 0, sizeof sa);
 	sa.sun_family = AF_UNIX;
-	if ((size_t)snprintf(sa.sun_path, sizeof sa.sun_path, "%s", path) >= sizeof sa.sun_path) {
+	/* Bound under a name of its own beside the path, closed to others and
+	 * listening, then renamed onto it, as the launcher's command socket is
+	 * (src/ctl.c): the path is there only once a connect to it works, so
+	 * the launcher, which takes the path as sppad being up (stickcal_here),
+	 * is never refused. The rename replaces one an sppad before this one
+	 * left, in the folder closed below. */
+	if ((size_t)snprintf(sa.sun_path, sizeof sa.sun_path, "%s.new", path) >= sizeof sa.sun_path) {
 		fprintf(stderr, "sppad: %s is too long for a socket\n", path);
 		return -1;
 	}
@@ -61,7 +67,6 @@ int sp_listen(const char *path)
 		fprintf(stderr, "sppad: cannot close %s to others\n", dir);
 		return -1;
 	}
-	/* One left by an sppad before this one, in the folder closed above */
 	unlink(sa.sun_path);
 	if ((fd = socket(AF_UNIX, SOCK_STREAM, 0)) < 0) {
 		fprintf(stderr, "sppad: no socket: %s\n", strerror(errno));
@@ -70,10 +75,11 @@ int sp_listen(const char *path)
 	fcntl(fd, F_SETFD, FD_CLOEXEC);
 	fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
 	if (bind(fd, (struct sockaddr *)&sa, sizeof sa) != 0 || chmod(sa.sun_path, 0600) != 0 ||
-	    listen(fd, 4) != 0) {
-		fprintf(stderr, "sppad: cannot listen on %s: %s\n", sa.sun_path, strerror(errno));
+	    listen(fd, 4) != 0 || rename(sa.sun_path, path) != 0) {
+		fprintf(stderr, "sppad: cannot listen on %s: %s\n", path, strerror(errno));
 		close(fd);
 		unlink(sa.sun_path);
+		unlink(path);
 		return -1;
 	}
 	return fd;

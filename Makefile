@@ -2577,7 +2577,8 @@ build-native/devmode-check: tools/devmode-check.c src/devmode.c src/devmode.h sr
 
 # The launcher's command channel (src/ctl.h), the one px2-open talks to: the
 # command lines, a game's path to its system and its shelf, everything not a
-# game under Roms turned away, and the socket in a folder in /tmp.
+# game under Roms turned away, and the socket in a folder in /tmp, never
+# refused to a client that connects the moment it is there.
 check-ctl: build-native/ctl-check
 	@./build-native/ctl-check
 
