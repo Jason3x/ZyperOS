@@ -517,7 +517,7 @@ static void on_link(void)
 	CHECK(mdns_accept(&ME, cable, &f) == MDNS_ON_SUBNET, "unicast from the computer was dropped");
 	f.src[3] = 53;                                 /* 10.42.99.53: off the /30 */
 	CHECK(mdns_accept(&ME, cable, &f) == MDNS_DROP, "unicast from off the /30 was taken");
-	f.src[3] = 242;
+	f.src[3] = 46;
 	f.dst[3] = 7;                                  /* to another address */
 	CHECK(mdns_accept(&ME, cable, &f) == MDNS_DROP, "unicast to another address was taken");
 }
