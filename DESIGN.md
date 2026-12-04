@@ -729,6 +729,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **hold-zyper-fail** | 860 | - | Zyper's cocked head after a failure, before he settles |
 | **zyper-pop** | 360 | - | Zyper popping in by scale for the tutorial's hello, with his overshoot |
 | **zyper-ears** | 420 | - | Zyper's ears swinging out and back as he says hello |
+| **zyper-follow** | 60 | follow | Zyper's head and his lying down as they follow a stick each frame, in the stick calibration's Try It (DESIGN.md 11.74): follow's tau |
 | **tour-reward** | 1100 | - | a tutorial step's reward, before the next |
 | **tour-pulse** | 440 | - | the right glyph's two pulses after a press of the wrong button |
 | **hold-unlock** | 2000 | - | MP4's lock: SELECT and START held together this long unlock it |
@@ -9477,14 +9478,28 @@ from the joypad's own node (`of_node`, its `abs_*-tuning` values, 180 where
 one is missing, as the driver's default; an inverted axis takes the other
 side's gain, as the driver does).
 
-**Try It.** **Try It**, a stand-in game's strip with a dog that stands under
-12% of a push, walks under 90% and runs past it, and the stick's dot in a
-circle with the run line at 90%. Beside it: "Calibrated: run past 90%.", the
+**Try It.** **Try It**, a stand-in game's strip with Zyper, whole, from his
+side (my picks in the stick calibration Zyper lab, 2026-12-03: the mark's
+flat shapes and six colors on cells of 2 of the R36S's pixels, each cell a
+whole number of the panel's and on its grid; `src/stickhero.h`). Left and
+right he stands under 12% of a push, walks under 90% and runs past it, and
+his legs go only for a left or right share. Up and down use the same line:
+under 90% his head follows the stick (**zyper-follow**) and no leg moves;
+past it up he jumps 42 units (**zyper-hop**, **quick** on the ground before
+the next, a 6% squash for **press** as he lands, his ear back, a shadow under
+him that the jump makes smaller); past it down he lies down, his tail going.
+Under the strip, the stick's dot in a circle with the run line at 90% and a
+mark at each of the four ways: a way's mark turns **accent-ink**, with the
+measure's **move** for a way, the first time its own share passes 90% (a
+full push between two ways lights neither). The fourth has him glad, once a
+stick and a set of gains: the hop of 8.3, a pant (**zyper-pant**) and
+**reward**. A jump has no sound. Beside the circle: "Calibrated: run past 90%.", the
 stick's click glyph (L3 or R3) and the push in the **title** size ("Left
 100%"), and the gait (Still, Walk, Run, Run in **accent-ink**). The stick
 pushed further is the one shown. Y puts the gains of before on the driver
-(**Before**, "Before: run past 90%.") and Y again the calibration's; A or B
-leaves, and the calibration is what stays.
+(**Before**, "Before: run past 90%.") and Y again the calibration's, and the
+ways are counted again each time, so a short side stays unlit on the gains
+of before; A or B leaves, and the calibration is what stays.
 
 **The tutorial.** The sticks step (11.10) after Power, before the choices:
 the same measure on the stage, the step's glyph the stick measured. Every
@@ -9498,6 +9513,12 @@ launcher's start, and the driver applies them in the poll it already runs.
 **Checks.** `check-stickcal` (the gain from a reach, the eight files written
 only where a reach is kept, 100 for the measure, the device tree's gains with
 its inverts from a stand-in folder, the measure's rules from scripted spins),
-`check-tour` (the step only where the sticks can be calibrated), and the
-i18n shots: the row in both places, each stage of the measure, Try It in
-every push word, Reset's question, and the tutorial step.
+`check-stickhero` (Try It's hills keep their greens as they go by; Zyper's
+head by a push under the line and no leg for it, a whole jump past it up in
+**zyper-hop** and **quick** before the next, lying past it down, his walk
+and run, each way counted once by its own share, glad once a stick and again
+after the other gains, and his drawing whole on its grid in every pose; the
+rules before run beside these and are caught), `check-tour` (the step only
+where the sticks can be calibrated), and the i18n shots: the row in both
+places, each stage of the measure, Try It in every push word and at a jump's
+top and lying, Reset's question, and the tutorial step.

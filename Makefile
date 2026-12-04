@@ -3082,14 +3082,15 @@ build-native/stickcal-check: tools/stickcal-check.c src/stickcal.c src/stickcal.
 	      -lsqlite3 -lpthread -lm
 
 # Try It's stand-in game (src/stickhero.h, the stick calibration's): its
-# hills. No SDL.
+# hills and its hero, Zyper, up and down and along, a stick's four ways and
+# his drawing on its grid. No SDL.
 check-stickhero: build-native/stickhero-check
 	@./build-native/stickhero-check
 
-build-native/stickhero-check: tools/stickhero-check.c src/stickhero.h FORCE
+build-native/stickhero-check: tools/stickhero-check.c src/stickhero.c src/stickhero.h src/design.h FORCE
 	@mkdir -p build-native
-	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/stickhero-check.c -lm
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/stickhero-check.c src/stickhero.c -lm
 
 # MP4's settings under its own name (src/mp4keys.h): a handheld's "muse."
 # settings from before 1.1.0 moved under "mp4." at its first start, each

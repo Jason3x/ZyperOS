@@ -47,10 +47,10 @@ const char *stickcal_row_value(void)
 /* Try It: the stand-in game's strip, and the run line, of a full push (the
  * lab's stand-in for an N64 game's: Super Mario 64 walks under it) */
 #define SC_STRIP_H  150
-#define SC_RUN      0.9f
+#define SC_RUN      SH_RUN
 #define SC_TRY_R    84
 /* Under this share of full scale the hero stands still (the lab's) */
-#define SC_STILL    0.12f
+#define SC_STILL    SH_STILL
 
 typedef enum { SC_MEASURE, SC_TRY } sc_mode;
 
@@ -66,11 +66,12 @@ static struct {
 	uint32_t     lean_t0;
 	int          lean_stick;
 	td_keep      keep;
-	/* Try It: the gains of before on, the stick read, the hero's way */
+	/* Try It: the gains of before on, the stick read, the hero and the
+	 * texture his cells are put on */
 	bool         before;
 	int          try_stick;
-	float        off, phase;
-	int          face;
+	sh_hero      hero;
+	SDL_Texture *hero_tex;
 } g_sc;
 
 void stickcal_lines(const stickcal_run *r, const char **one, const char **two)
@@ -195,17 +196,13 @@ static void measure_header(app *a, const SDL_Rect *r)
 /* ---- Try It --------------------------------------------------------------------- */
 
 /* The stand-in game's colors: content, not chrome, a sky, hills and a
- * ground of bricks, and the hero, a dog in greys (the lab's) */
+ * ground of bricks; the hero is Zyper (src/stickhero.h) */
 #define TRY_SKY     0x5C94FCu
 #define TRY_HILL    0x3CB83Cu
 #define TRY_HILL2   0x00A800u
 #define TRY_BRICK   0xC84C0Cu
 #define TRY_MORTAR  0xFC9838u
 #define TRY_GRASS   0x3CB83Cu
-#define TRY_DOG     0xA8A8A8u
-#define TRY_DOG_DK  0x585858u
-#define TRY_DOG_LT  0xF8F8F8u
-#define TRY_EYE     0x111111u
 
 static void fill(SDL_Renderer *r, float x, float y, float w, float h, unsigned rgb)
 {
@@ -222,31 +219,52 @@ static void tri(SDL_Renderer *r, float x0, float y0, float x1, float y1, float x
 	SDL_RenderGeometry(r, NULL, v, 3, NULL, 0);
 }
 
-/* The dog, 4 units a pixel of its 38 x 30 drawing, its feet on `ground`,
- * facing `face` (1 right), its legs apart or together */
-static void dog(SDL_Renderer *r, float cx, float ground, int face, bool apart)
+/* Zyper (src/stickhero.h), his cells each a whole number of the panel's
+ * pixels (2 of the R36S's) and on its grid, his feet on `ground`, a shadow
+ * under him that a jump makes smaller */
+static void hero(SDL_Renderer *r, const sh_hero *h, float cx, float ground, uint32_t now)
 {
-	static const struct { float x, y, w, h; unsigned c; } body[] = {
-		{ -4, 6, 5, 3, TRY_DOG_DK }, { 0, 8, 20, 10, TRY_DOG }, { 16, 0, 10, 10, TRY_DOG },
-		{ 22, 6, 6, 6, TRY_DOG_LT }, { 17, -3, 4, 4, TRY_DOG_DK }, { 23, 3, 2, 2, TRY_EYE },
-	};
-	const float u = 4.0f, top = ground - 23 * u;
-	size_t i;
+	uint8_t cells[SH_CH][SH_CW];
+	uint32_t px[SH_CH * SH_CW];
+	float sx = 1.0f, sy = 1.0f, cell, sw;
+	SDL_FRect d;
+	int x, y;
 
-	/* the drawing's x from -4 to 28, its middle 12 */
-#define DX(x, w) (face > 0 ? cx + ((x) - 12) * u : cx - ((x) + (w) - 12) * u)
-	for (i = 0; i < sizeof body / sizeof body[0]; i++)
-		fill(r, DX(body[i].x, body[i].w), top + body[i].y * u, body[i].w * u, body[i].h * u, body[i].c);
-	fill(r, DX(apart ? 2 : 5, 3), top + 18 * u, 3 * u, 5 * u, TRY_DOG_DK);
-	fill(r, DX(apart ? 14 : 11, 3), top + 18 * u, 3 * u, 5 * u, TRY_DOG_DK);
-#undef DX
+	if (!g_sc.hero_tex) {
+		g_sc.hero_tex = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, SH_CW, SH_CH);
+		if (!g_sc.hero_tex) return;
+		SDL_SetTextureScaleMode(g_sc.hero_tex, SDL_ScaleModeNearest);
+		SDL_SetTextureBlendMode(g_sc.hero_tex, SDL_BLENDMODE_BLEND);
+	}
+	sh_cells(h, now, cells);
+	for (y = 0; y < SH_CH; y++)
+		for (x = 0; x < SH_CW; x++)
+			px[y * SH_CW + x] = cells[y][x] ? 0xFF000000u | sh_rgb[cells[y][x]] : 0;
+	SDL_UpdateTexture(g_sc.hero_tex, NULL, px, SH_CW * (int)sizeof px[0]);
+
+	SDL_RenderGetScale(r, &sx, &sy);
+	if (sx <= 0.0f) sx = 1.0f;
+	cell = roundf(SH_CELL * sx);
+	if (cell < 1.0f) cell = 1.0f;
+	cell /= sx;
+	d.w = SH_CW * cell;
+	d.h = SH_CH * cell;
+	d.x = roundf((cx - d.w / 2) * sx) / sx;
+	/* the ground is under the grid's last row but one */
+	d.y = roundf((ground - (SH_CH - 1) * cell) * sx) / sx;
+	sw = roundf((1.0f - 0.45f * h->jy / SH_JUMP) * 9.0f) * cell;
+	SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+	SDL_SetRenderDrawColor(r, 0, 0, 0, 61);
+	SDL_RenderFillRectF(r, &(SDL_FRect){ d.x + d.w / 2 - sw, d.y + (SH_CH - 1) * cell, 2 * sw, cell });
+	SDL_RenderCopyExF(r, g_sc.hero_tex, NULL, &d, 0.0, NULL, h->face < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
 
-static void strip(app *a, const SDL_Rect *q, float off, float phase, int face)
+static void strip(app *a, const SDL_Rect *q, const sh_hero *who, uint32_t now)
 {
 	SDL_Renderer *r = a->r;
 	const float x = (float)q->x, y = (float)q->y, w = (float)q->w, h = (float)q->h;
-	const float ground_h = roundf(h * 0.28f), gy = y + h - ground_h;
+	/* the ground a fifth of it: the sky has room for Zyper and a whole jump */
+	const float ground_h = roundf(h * 0.2f), gy = y + h - ground_h, off = who->off;
 	const float tile = 64.0f, shift = fmodf(fmodf(off, tile) + tile, tile);
 	SDL_Rect clip;
 	float t;
@@ -266,7 +284,7 @@ static void strip(app *a, const SDL_Rect *q, float off, float phase, int face)
 	fill(r, x, gy, w, ground_h, TRY_MORTAR);
 	for (t = -shift; t < w; t += tile) fill(r, x + t, gy, tile - 2, ground_h, TRY_BRICK);
 	fill(r, x, gy, w, 6, TRY_GRASS);
-	dog(r, x + w / 2, gy + 2, face, ((int)phase) % 2 != 0);
+	hero(r, who, x + w / 2, gy, now);
 	SDL_RenderSetClipRect(r, clip.w > 0 ? &clip : NULL);
 	/* its frame, the edge's 3 */
 	{
@@ -320,21 +338,18 @@ static void readout(float x, float y, char *pct, size_t n, str_id *gait, float *
 	snprintf(pct, n, T(way), share);
 }
 
-/* The hero's walk, `dt` ms of it at what the stick gives */
+/* The hero, `dt` ms of him at what the stick gives: a way of the stick's
+ * counted is the measure's own sound for one, all four **reward** */
 static void try_walk(unsigned dt)
 {
 	const int stick = try_stick();
-	float x, y, m, speed;
-	char pct[48];
-	str_id gait;
+	unsigned ev;
+	float x, y;
 
 	game_push(stick, &x, &y);
-	readout(x, y, pct, sizeof pct, &gait, &m);
-	speed = gait == S_STICKS_STILL ? 0.0f : gait == S_STICKS_WALK ? 60.0f + 260.0f * m : 600.0f;
-	if (m > 0.0f) g_sc.off += x / m * speed * (float)dt / 1000.0f;
-	g_sc.phase += (float)dt * (speed > 0.0f ? (gait == S_STICKS_RUN ? 0.012f : 0.0045f) : 0.0f);
-	if (x < -SC_STILL) g_sc.face = -1;
-	else if (x > SC_STILL) g_sc.face = 1;
+	ev = sh_step(&g_sc.hero, stick, x, y, dt, g_sc.now);
+	if (ev & SH_EV_GLAD) uisound_play(DS_SOUND_REWARD);
+	else if (ev & SH_EV_WAY) uisound_cue((uis_cue){ DS_SOUND_MOVE, DS_SOUND_HELD_LEVEL });
 }
 
 static void try_header(app *a, const SDL_Rect *r)
@@ -349,13 +364,18 @@ static void try_header(app *a, const SDL_Rect *r)
 	const int top = (int)gcy - (l1 + l2 + l3) / 2;
 	char cap[96], pct[48];
 	float x, y, m;
+	/* the gauge's ways go round from the right; the hero's are his own */
+	const bool *got = g_sc.hero.got[stick];
+	const bool ways[8] = { got[SH_RIGHT], false, got[SH_DOWN], false, got[SH_LEFT], false, got[SH_UP], false };
 	str_id gait;
 	ds_gauge g;
 	int gx;
 
-	strip(a, &(SDL_Rect){ r->x, r->y, r->w, SC_STRIP_H }, g_sc.off, g_sc.phase, g_sc.face ? g_sc.face : 1);
+	strip(a, &(SDL_Rect){ r->x, r->y, r->w, SC_STRIP_H }, &g_sc.hero, g_sc.now);
 	game_push(stick, &x, &y);
 	memset(&g, 0, sizeof g);
+	g.marks = g.four = true;
+	g.steady = ways;
 	g.cx = gcx;
 	g.cy = gcy;
 	g.R = R;
@@ -572,8 +592,7 @@ static void try_it(app *a, sc_page *p)
 
 	g_sc.mode = SC_TRY;
 	g_sc.before = false;
-	g_sc.off = g_sc.phase = 0.0f;
-	g_sc.face = 1;
+	sh_begin(&g_sc.hero);
 	g_sc.try_stick = 0;
 	while (!want_quit && a->running) {
 		int b;
@@ -591,6 +610,8 @@ static void try_it(app *a, sc_page *p)
 			g_sc.before = !g_sc.before;
 			if (g_sc.before && p->have_before) stickcal_write(NULL, p->before);
 			else stickcal_apply(db_dev(), NULL);
+			/* ...and its ways are counted again, on these gains */
+			sh_recount(&g_sc.hero);
 			uisound_play(DS_SOUND_MOVE);
 		} else {
 			for (b = 0; b < IN_COUNT; b++)
@@ -629,6 +650,8 @@ void stickcal_screen(app *a, const menu_style *over, void *ctx)
 	if (measure(a, &p) && a->running && !menu_closing()) try_it(a, &p);
 	plat_sticks_raw(false);
 	td_keep_free(&g_sc.keep);
+	if (g_sc.hero_tex) SDL_DestroyTexture(g_sc.hero_tex);
+	g_sc.hero_tex = NULL;
 }
 
 /* ---- the shots ------------------------------------------------------------------ */
@@ -703,9 +726,6 @@ void stickcal_shot(app *a, const menu_style *over, int stage, bool kept)
 		g_sc.raw[0][1] = 0;
 		g_sc.raw[1][0] = g_sc.raw[1][1] = 0;
 		g_sc.try_stick = 0;
-		g_sc.face = -1;
-		g_sc.off = -137.0f;
-		g_sc.phase = g_sc.before ? 2.0f : 3.0f;
 		/* --stickcal-push: one stick at a push of its own, the other let go */
 		if (shot_stickcal_push[0] >= 0) {
 			const int s = shot_stickcal_push[0] ? 1 : 0;
@@ -714,7 +734,17 @@ void stickcal_shot(app *a, const menu_style *over, int stage, bool kept)
 			g_sc.raw[s][0] = shot_stickcal_push[1] * STICKCAL_FULL / 100;
 			g_sc.raw[s][1] = shot_stickcal_push[2] * STICKCAL_FULL / 100;
 			g_sc.try_stick = s;
-			g_sc.face = shot_stickcal_push[1] > 0 ? 1 : -1;
+		}
+		/* The hero as that push has him: at a jump's top, or 0.6 s in */
+		{
+			const int s = g_sc.try_stick;
+			float x, y;
+			uint32_t t;
+
+			game_push(s, &x, &y);
+			sh_begin(&g_sc.hero);
+			for (t = 16; t <= (y <= -SH_RUN ? DS_MS_ZYPER_HOP / 2 : 600u); t += 16) sh_step(&g_sc.hero, s, x, y, 16, t);
+			g_sc.now = t;
 		}
 		draw(a, &p, 1.0f);
 		return;

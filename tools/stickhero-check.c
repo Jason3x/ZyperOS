@@ -7,6 +7,20 @@
  *     the strip's left edge on. The rule before (a pair's greens from its
  *     place across the strip) is run beside it and must be caught: every
  *     pair swapped each time the strip had gone one gap along.
+ *   - the hero: a push up or down under the run line turns his head by
+ *     the push (zyper-follow) and moves no leg; past the line up he jumps a
+ *     whole jump in zyper-hop and waits quick on the ground before the next;
+ *     past it down he lies down, and stands again as the stick comes back.
+ *     Left and right he walks and runs as before. The rule before (his
+ *     legs' beat from the push's length, whatever its way) is run beside it
+ *     and must be caught: a push straight up ran on the spot.
+ *   - the ways: each of a stick's four counts once, when its own share
+ *     passes the line (a full push between two counts neither); the fourth
+ *     makes him glad, once a stick, with a hop and a pant that end; the
+ *     other stick has its own count, and the other gains start it again.
+ *   - his drawing: he stands on the ground row whole, within the grid, in
+ *     his six colors; a jump lifts all of him clear and still within it;
+ *     lying he is low and long; his tongue shows only as he pants.
  *
  *   make check-stickhero
  */
@@ -83,13 +97,286 @@ static void hills(void)
 	}
 }
 
+/* ---- the hero ------------------------------------------------------------ */
+
+#define DT 16u
+
+static uint32_t now_ms;
+
+/* `ms` of a push held; the events of it, how many steps answered each, and
+ * the highest he was */
+typedef struct { unsigned ways, glads, airs; float top; } held;
+
+static held hold(sh_hero *h, int stick, float x, float y, unsigned ms)
+{
+	held r = { 0, 0, 0, 0.0f };
+	unsigned t;
+
+	for (t = 0; t < ms; t += DT) {
+		const bool was = h->air;
+		const unsigned ev = sh_step(h, stick, x, y, DT, now_ms += DT);
+
+		r.ways += (ev & SH_EV_WAY) != 0;
+		r.glads += (ev & SH_EV_GLAD) != 0;
+		r.airs += h->air && !was;
+		if (h->jy > r.top) r.top = h->jy;
+	}
+	return r;
+}
+
+/* The rule before: his legs' beat, from the push's length alone */
+static float beat_before(float x, float y, unsigned ms)
+{
+	float m = sqrtf(x * x + y * y), phase = 0.0f;
+	unsigned t;
+
+	if (m > 1.0f) m = 1.0f;
+	for (t = 0; t < ms; t += DT)
+		phase += (float)DT * (m < SH_STILL ? 0.0f : m < SH_RUN ? 0.0045f : 0.012f);
+	return phase;
+}
+
+static void up_and_down(void)
+{
+	sh_hero h;
+	held r;
+	float y;
+
+	/* Under the line: his head by the push, no leg, no jump, not lying */
+	for (y = -0.85f; y <= 0.86f; y += 0.17f) {
+		const float want = fabsf(y) < SH_STILL ? 0.0f : -y;
+
+		sh_begin(&h);
+		r = hold(&h, 0, 0.0f, y, 600);
+		CHECK(fabsf(h.pitch - want) < 0.01f, "a push of %.2f: his head at %.3f, not %.3f", y, h.pitch, want);
+		CHECK(r.airs == 0 && r.top == 0.0f, "a push of %.2f made him jump", y);
+		CHECK(h.duck < 0.01f, "a push of %.2f laid him down (%.2f)", y, h.duck);
+		CHECK(h.phase == 0.0f && h.off == 0.0f && h.gait == SH_STAND, "a push of %.2f moved his legs", y);
+		CHECK(r.ways == 0 && r.glads == 0, "a push of %.2f counted a way", y);
+	}
+	CHECK(beat_before(0.0f, -0.5f, 600) > 0.0f && beat_before(0.0f, 1.0f, 600) > 0.0f,
+	      "the rule before is not caught: this check proves nothing");
+	/* zyper-follow: after one tau, 1 - 1/e of the way */
+	sh_begin(&h);
+	sh_step(&h, 0, 0.0f, -0.5f, DS_MS_ZYPER_FOLLOW, now_ms += DS_MS_ZYPER_FOLLOW);
+	CHECK(fabsf(h.pitch - 0.5f * 0.6321f) < 0.002f, "his head after zyper-follow at %.3f", h.pitch);
+
+	/* Past it, up: a whole jump, zyper-hop long, quick before the next */
+	sh_begin(&h);
+	{
+		uint32_t left = 0, landed = 0, again = 0;
+		unsigned t;
+		float top = 0.0f;
+
+		for (t = DT; t <= 1200; t += DT) {
+			const bool was = h.air;
+
+			sh_step(&h, 0, 0.0f, -1.0f, DT, now_ms += DT);
+			if (h.air && !was) { if (!left) left = t; else if (!again) again = t; }
+			if (!h.air && was && !landed) landed = t;
+			if (!landed && h.jy > top) top = h.jy;
+			CHECK(h.phase == 0.0f && h.off == 0.0f, "a jump moved his legs along");
+			CHECK(h.duck < 0.01f, "a jump laid him down");
+		}
+		CHECK(left == DT, "the jump began at %u ms", left);
+		CHECK(top > SH_JUMP - 1.0f && top <= SH_JUMP, "the jump's top at %.1f, not %.0f", top, SH_JUMP);
+		CHECK(landed >= DS_MS_ZYPER_HOP && landed < DS_MS_ZYPER_HOP + 2 * DT, "he landed at %u ms, not zyper-hop", landed);
+		CHECK(again >= landed + DS_MS_QUICK && again < landed + DS_MS_QUICK + 2 * DT,
+		      "the next jump %u ms after the landing, not quick", again - landed);
+	}
+	/* ...and from 90% on, not under it */
+	sh_begin(&h);
+	CHECK(hold(&h, 0, 0.0f, -0.89f, 400).airs == 0, "a jump under the line");
+	sh_begin(&h);
+	CHECK(hold(&h, 0, 0.0f, -0.9f, 100).airs == 1, "no jump at the line");
+	/* the landing: squashed, then whole again within press */
+	sh_begin(&h);
+	hold(&h, 0, 0.0f, -1.0f, 2 * DT);
+	r = hold(&h, 0, 0.0f, 0.0f, DS_MS_ZYPER_HOP);
+	CHECK(!h.air && h.squash < 1.0f && h.squash >= 0.94f, "no squash as he lands (%.3f)", h.squash);
+	hold(&h, 0, 0.0f, 0.0f, DS_MS_PRESS + DT);
+	CHECK(h.squash == 1.0f, "he stays squashed (%.3f)", h.squash);
+
+	/* Past it, down: he lies down, no jump, no leg; and stands again */
+	sh_begin(&h);
+	r = hold(&h, 0, 0.0f, 1.0f, 600);
+	CHECK(h.duck > 0.99f, "a full push down: lying %.2f", h.duck);
+	CHECK(r.airs == 0 && h.phase == 0.0f && h.off == 0.0f, "lying down moved him");
+	CHECK(h.wag > 0.9f, "lying, his tail still (%.2f)", h.wag);
+	hold(&h, 0, 0.0f, 0.0f, 600);
+	CHECK(h.duck < 0.01f, "the stick back: still lying %.2f", h.duck);
+	sh_begin(&h);
+	hold(&h, 0, 0.0f, 0.89f, 600);
+	CHECK(h.duck < 0.01f, "lying under the line");
+}
+
+static void along(void)
+{
+	sh_hero h;
+
+	sh_begin(&h);
+	hold(&h, 0, 0.5f, 0.0f, 1000);
+	CHECK(h.gait == SH_WALK && h.face == 1, "half a push right: gait %d face %d", h.gait, h.face);
+	CHECK(fabsf(h.off - 190.0f) < 4.0f, "a second's walk at half a push: %.1f units", h.off);
+	CHECK(h.phase > 0.0f, "walking, his legs still");
+	sh_begin(&h);
+	hold(&h, 0, -1.0f, 0.0f, 1000);
+	CHECK(h.gait == SH_RUNS && h.face == -1, "a full push left: gait %d face %d", h.gait, h.face);
+	CHECK(fabsf(h.off + 600.0f) < 12.0f, "a second's run: %.1f units", h.off);
+	CHECK(h.pant > 0.4f, "running, no pant (%.2f)", h.pant);
+	hold(&h, 0, 0.05f, 0.05f, 600);
+	CHECK(h.gait == SH_STAND && h.face == -1 && h.pant < 0.05f, "at rest: gait %d face %d pant %.2f", h.gait, h.face, h.pant);
+	/* a jump on the run: both at once */
+	sh_begin(&h);
+	{
+		const held r = hold(&h, 0, 0.6f, -0.95f, 200);
+
+		CHECK(r.airs == 1 && h.off > 0.0f, "up and right: %u jumps, %.1f along", r.airs, h.off);
+	}
+}
+
+static void ways(void)
+{
+	sh_hero h;
+	held r;
+
+	sh_begin(&h);
+	r = hold(&h, 0, 0.0f, -1.0f, 500);
+	CHECK(r.ways == 1 && h.got[0][SH_UP], "up held: %u ways counted", r.ways);
+	/* between two ways, full: neither's share passes the line */
+	r = hold(&h, 0, 0.7f, 0.7f, 300);
+	CHECK(r.ways == 0 && !h.got[0][SH_DOWN] && !h.got[0][SH_RIGHT], "a push between two ways counted");
+	r = hold(&h, 0, 0.0f, 0.95f, 300);
+	CHECK(r.ways == 1 && h.got[0][SH_DOWN], "down: %u", r.ways);
+	r = hold(&h, 0, -0.95f, 0.0f, 300);
+	CHECK(r.ways == 1 && h.got[0][SH_LEFT] && r.glads == 0, "left: %u ways, %u glad", r.ways, r.glads);
+	/* the other stick's push counts for it alone */
+	r = hold(&h, 1, 1.0f, 0.0f, 300);
+	CHECK(r.ways == 1 && r.glads == 0 && h.got[1][SH_RIGHT] && !h.got[0][SH_RIGHT], "the other stick's way");
+	hold(&h, 0, 0.0f, 0.0f, 600);
+	/* the fourth: glad, with the hop */
+	r = hold(&h, 0, 1.0f, 0.0f, 16);
+	CHECK(r.ways == 1 && r.glads == 1, "the fourth way: %u ways, %u glad", r.ways, r.glads);
+	CHECK(h.air && h.jump_h == SH_GLAD_HOP, "glad with no hop");
+	r = hold(&h, 0, 1.0f, 0.0f, 400);
+	CHECK(h.pant > 0.4f && h.wag > 0.9f, "glad: pant %.2f wag %.2f", h.pant, h.wag);
+	hold(&h, 0, 0.0f, 0.0f, DS_MS_ZYPER_HOP + DS_MS_ZYPER_PANT + 600);
+	CHECK(!h.glad && h.pant < 0.05f && h.wag < 0.05f && !h.air, "glad with no end: pant %.2f wag %.2f", h.pant, h.wag);
+	/* once: all four again are nothing new */
+	r = hold(&h, 0, 0.0f, -1.0f, 200);
+	r.ways += hold(&h, 0, 1.0f, 0.0f, 200).ways + hold(&h, 0, 0.0f, 1.0f, 200).ways + hold(&h, 0, -1.0f, 0.0f, 200).ways;
+	CHECK(r.ways == 0 && r.glads == 0, "counted twice: %u", r.ways);
+	/* the other gains: counted again, glad again */
+	sh_recount(&h);
+	CHECK(!h.got[0][SH_UP] && !h.got[1][SH_RIGHT], "the other gains kept the count");
+	hold(&h, 0, 0.0f, 0.0f, 600);
+	r = hold(&h, 0, 0.0f, 1.0f, 200);
+	r.ways += hold(&h, 0, -1.0f, 0.0f, 200).ways + hold(&h, 0, 1.0f, 0.0f, 200).ways;
+	CHECK(r.ways == 3 && r.glads == 0, "after the other gains: %u ways", r.ways);
+	hold(&h, 0, 0.0f, 0.0f, 600);
+	r = hold(&h, 0, 0.0f, -1.0f, 100);
+	/* the fourth is up: the jump is his hop */
+	CHECK(r.ways == 1 && r.glads == 1 && r.airs == 1 && h.jump_h == SH_JUMP, "glad on a jump: %u ways %u glad %u jumps", r.ways, r.glads, r.airs);
+}
+
+/* ---- his drawing --------------------------------------------------------- */
+
+typedef struct { int top, bottom, left, right, n[SH_COLORS]; } box;
+
+static box drawn(const sh_hero *h, uint32_t now)
+{
+	uint8_t c[SH_CH][SH_CW];
+	box b = { SH_CH, -1, SH_CW, -1, { 0 } };
+	int x, y;
+
+	sh_cells(h, now, c);
+	for (y = 0; y < SH_CH; y++)
+		for (x = 0; x < SH_CW; x++) {
+			CHECK(c[y][x] < SH_COLORS, "a cell of no color");
+			b.n[c[y][x] < SH_COLORS ? c[y][x] : 0]++;
+			if (!c[y][x]) continue;
+			if (y < b.top) b.top = y;
+			if (y > b.bottom) b.bottom = y;
+			if (x < b.left) b.left = x;
+			if (x > b.right) b.right = x;
+		}
+	return b;
+}
+
+static void whole(const char *what, const box *b)
+{
+	CHECK(b->top > 0 && b->left > 0 && b->right < SH_CW - 1, "%s: cut by the grid (top %d, %d to %d)", what, b->top, b->left, b->right);
+	CHECK(b->bottom <= SH_CH - 2, "%s: under the ground (row %d)", what, b->bottom);
+}
+
+static void drawing(void)
+{
+	sh_hero h;
+	box stand, b;
+	float y;
+	int c;
+
+	sh_begin(&h);
+	stand = drawn(&h, 0);
+	whole("standing", &stand);
+	CHECK(stand.bottom == SH_CH - 2, "standing: his feet on row %d, not the ground's", stand.bottom);
+	/* 76 units of him, a cell 3.2 */
+	CHECK(stand.bottom - stand.top + 1 >= 22 && stand.bottom - stand.top + 1 <= 25, "standing: %d cells tall", stand.bottom - stand.top + 1);
+	for (c = SH_CAP; c <= SH_INK; c++) CHECK(stand.n[c] > 0, "standing: color %d not drawn", c);
+	CHECK(stand.n[SH_TONGUE] == 0, "his tongue out at rest");
+	CHECK(stand.n[SH_INK] >= 4, "standing: his eye and nose are %d cells", stand.n[SH_INK]);
+	/* his head each way, whole */
+	for (y = -0.85f; y <= 0.86f; y += 0.17f) {
+		sh_begin(&h);
+		hold(&h, 0, 0.0f, y, 600);
+		b = drawn(&h, now_ms);
+		whole("his head turned", &b);
+		CHECK(b.bottom == SH_CH - 2, "his head turned: feet on row %d", b.bottom);
+	}
+	sh_begin(&h);
+	hold(&h, 0, 0.0f, -0.85f, 600);
+	b = drawn(&h, 0);
+	CHECK(b.top < stand.top, "his head up no higher (%d, standing %d)", b.top, stand.top);
+	/* the jump's top: all of him 13 cells up, and within the grid */
+	sh_begin(&h);
+	hold(&h, 0, 0.0f, -1.0f, DS_MS_ZYPER_HOP / 2);
+	CHECK(h.air && h.jy > SH_JUMP - 2.0f, "not at the jump's top (%.1f)", h.jy);
+	b = drawn(&h, 0);
+	whole("jumping", &b);
+	CHECK(b.bottom <= SH_CH - 2 - 8, "jumping: his feet on row %d", b.bottom);
+	/* lying: low and long */
+	sh_begin(&h);
+	hold(&h, 0, 0.0f, 1.0f, 600);
+	b = drawn(&h, 0);
+	whole("lying", &b);
+	CHECK(b.top >= stand.top + 5, "lying: his top on row %d, standing %d", b.top, stand.top);
+	/* glad: his tongue */
+	sh_begin(&h);
+	hold(&h, 0, 0.0f, -1.0f, 32); hold(&h, 0, 0.0f, 1.0f, 32); hold(&h, 0, -1.0f, 0.0f, 32);
+	CHECK(hold(&h, 0, 1.0f, 0.0f, 600).glads == 1, "not glad");
+	b = drawn(&h, now_ms);
+	whole("glad", &b);
+	CHECK(b.n[SH_TONGUE] > 0, "glad: no tongue");
+	/* running, each beat of his legs */
+	sh_begin(&h);
+	for (c = 0; c < 40; c++) {
+		hold(&h, 0, 1.0f, 0.0f, 32);
+		b = drawn(&h, now_ms);
+		whole("running", &b);
+	}
+}
+
 int main(void)
 {
 	hills();
+	up_and_down();
+	along();
+	ways();
+	drawing();
 	if (fails) {
 		fprintf(stderr, "check-stickhero: %d failed\n", fails);
 		return 1;
 	}
-	printf("check-stickhero: Try It's hills keep their greens as they go by\n");
+	printf("check-stickhero: Try It's hills keep their greens; Zyper looks, jumps, lies down, counts a stick's four ways and is glad once\n");
 	return 0;
 }

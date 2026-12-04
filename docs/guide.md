@@ -518,8 +518,11 @@ once too, after the power step; START skips it there.
    outline holds still for a second, the stick is done by itself.
 3. Do the same with the right stick. It saves by itself.
 
-Then **Try It** opens: a little dog walks under 90% of a push and runs past
-it, and the push shows as a way and a share ("Left 100%"). **Y** switches to
+Then **Try It** opens: Zyper walks under 90% of a push left or right and
+runs past it. Up and down, his head follows the stick under 90%; past it he
+jumps, or lies down. The push shows as a way and a share ("Left 100%"), and
+each of the four ways lights its mark on the circle the first time the stick
+passes 90% that way: all four, and Zyper is glad. **Y** switches to
 how the sticks were before, to feel the difference, and Y again back. **A**
 or **B** leaves; the calibration is what stays. **B** during the measure
 cancels it and keeps what was there. With a calibration kept, **X** on the
