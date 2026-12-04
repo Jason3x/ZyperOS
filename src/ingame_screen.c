@@ -714,7 +714,7 @@ void gm_gather(app *a, gm_ui *out)
 			u.player2_value = gm_player2_value(p2_row_state());
 		}
 		/* The Game Boy's Link Cable, on a shelf with Gambatte, on either
-		 * of its cores (on mGBA it asks to start again on Gambatte, Tarik's
+		 * of its cores (on mGBA it asks to start again on Gambatte, my
 		 * decision of 2026-11-27), with Gambatte on the card, on a device
 		 * with the hotspot it is built on; quiet with no adapter in (a shot
 		 * draws it on the host) */
@@ -2380,20 +2380,18 @@ int port_reset_ask(app *a)
 }
 
 /* Its buttons over your PICO-8: the Controls tab's rows, as a game's,
- * Applies To, the buttons, Reset Buttons and Hotkeys, kept on the card as a
- * game's are (src/remapstore.h). PICO-8's SDL reads its buttons as it
- * starts (src/p8pad.h), so a change cannot reach the cart that runs. The
- * pad's line as the menu opened, to tell new buttons by (port_menu) */
-static char g_p8_pad0[600];
+ * Applies To, Left Stick as D-pad, the buttons, Reset Buttons and Hotkeys,
+ * kept on the card as a game's are (src/remapstore.h, src/lstick.h).
+ * PICO-8's SDL reads its buttons and the left stick as it starts
+ * (src/p8pad.h), so a change cannot reach the cart that runs. The pad's
+ * lines as the menu opened, to tell new buttons by (port_menu) */
+static char g_p8_pad0[P8_PAD_TEXT];
 
 static void port_pad_line(app *a, char *out, size_t n)
 {
-	rm_table t;
-
 	out[0] = '\0';
 	if (!g_port_file) return;
-	rms_sent(&a->sys.systems[a->sys_cursor], g_port_file, false, &t);
-	p8_pad_line(&t, &plat_profile()->sdl_pad, out, n);
+	p8_pad_text(&a->sys.systems[a->sys_cursor], g_port_file, out, n);
 }
 
 /* New buttons as the menu ends, however it ends: the pad's line written
@@ -2714,7 +2712,7 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 		                                      a->view[a->sys_cursor].cursor)];
 
 		/* On mGBA: the Link Cable is Gambatte's, so the game starts again
-		 * on it, asked first (Tarik's decision, 2026-11-27) */
+		 * on it, asked first (my decision, 2026-11-27) */
 		if (!link_on_core(q->core)) {
 			char text[512];
 

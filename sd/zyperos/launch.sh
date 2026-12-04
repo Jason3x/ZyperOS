@@ -345,8 +345,8 @@ port_procs() {
 # and nothing else is in the group. It is the game, and it is TERMed at once
 # with the rest. It used to be left for the group's TERM 2 s later, the cart
 # going on meanwhile, so MENU then X seemed not to take, and a second MENU in
-# those 2 s opened the menu again (1.1.0-rc.8, "menu and then X on the pico 8
-# has to be done twice"; tools/pico8-quit-check.py).
+# those 2 s opened the menu again (1.1.0-rc.8, where MENU then X over PICO-8
+# took two tries; tools/pico8-quit-check.py).
 port_end() {
 	local procs comm=
 	[ -n "$PORT_PID" ] || return

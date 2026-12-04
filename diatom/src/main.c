@@ -2514,6 +2514,7 @@ static bool state_plane_msg(const diatom_msg *m)
 		if (!stick_set(m->dmode, true))
 			diatom_proto_send("ERROR\tcode=bad_stick\tmsg=%s", m->dmode);
 		return true;
+	case DIATOM_MSG_SETLSTICK:  diatom_input_set_lstick(!strcmp(m->lstick, "dpad")); return true;
 	case DIATOM_MSG_SETHOTKEYS: ffspeed_set(m->ffspeed); hotkeys_set(m->hotkeys, true); return true;
 	case DIATOM_MSG_PLAYER2:    player2_emit();      return true;
 	case DIATOM_MSG_SETPLAYER2: player2_set(m->on, m->buttons, m->players); return true;

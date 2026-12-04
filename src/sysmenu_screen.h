@@ -30,7 +30,6 @@ int menu_build(app *a, screen_id screen, int sys,
 void look_bar_colors(void);
 void look_load(void);
 void power_button_load(void);
-void lstick_load(void);
 int night_page_build(void *ctx, menu_row *rows, int max, const char **heading);
 /* Its rows' choices by place, as night_page_build last made them (the shots) */
 const menu_choice *night_page_choices(void);

@@ -120,6 +120,12 @@ typedef struct {
 	 * after (usblink_after_transfer) */
 	void (*cable_up)(void);
 	void (*cable_down)(void);
+	/* Whether p2d can bind cable_addr now: a look at the cable, which moves
+	 * the link's work on (gadget.h: a bind that ended hands usb0 to its
+	 * bring-up, off the main thread), then the address on its interface,
+	 * up, as USB File Transfer's SSH waits for it (xs_tick). Asked at every
+	 * tick until it says yes. */
+	bool (*cable_ready)(void);
 	/* zyperos.local on the cable (src/mdns.h): false when it could not start */
 	bool (*mdns_start)(void);
 	void (*mdns_poll)(unsigned now_ms);
@@ -175,7 +181,11 @@ void p2_use(const p2_ops *ops);
  * system's buttons and players, taken or refused by Diatom's answer; the
  * theme file; then on the hotspot its start (p2d follows in p2_tick once it
  * is up: p2d's DNS binds the hotspot's address once, at its start), on the
- * cable the link, zyperos.local and p2d. False when it did not start, and the
+ * cable the link and zyperos.local, and p2d once the cable's address is there
+ * (cable_ready): at once when it is already, else from p2_tick, as the
+ * link's network comes up a moment after its bind, a computer on the cable
+ * or not (p2d binds the address once, at its start, there too); the page
+ * says the cable's line meanwhile. False when it did not start, and the
  * state says P2_FAILED (or P2_OFF for a core or link it cannot be on). A
  * start while on does nothing; one after a failure stops what was left
  * first. Diatom's answers that are still waiting (a stop's or a failure's
@@ -191,7 +201,8 @@ void p2_use(const p2_ops *ops);
 bool p2_start(const char *core, p2_link l);
 
 /* From every tick while it is on, in a game and in the screens over its
- * pause: the hotspot coming up and p2d after it, the guests coming and going
+ * pause: the hotspot coming up and p2d after it, the cable's address and p2d
+ * after it (a look at the cable each tick until then), the guests coming and going
  * (a notice for each; a guest gone for less than 5 s, a link that dropped
  * and came back, was never gone), zyperos.local, and p2d or the hotspot
  * going away, which is P2_FAILED and a notice that it stopped. The share gone, or p2d

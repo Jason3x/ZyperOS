@@ -963,8 +963,8 @@ check-pico8-display: native
 check-pico8-keys: native
 	@python3 tools/pico8-keys-check.py
 
-# MENU, then X over your PICO-8 ends it at once (1.1.0-rc.8, "has to be done
-# twice"): launch.sh's run_port with stand-ins, a script that execs its
+# MENU, then X over your PICO-8 ends it at once (1.1.0-rc.8, where it took
+# two tries): launch.sh's run_port with stand-ins, a script that execs its
 # program (PICO-8.sh, OpenBOR.sh) TERMed within a second of the menu's Quit
 # and of POWER, not 2 s later, and a script that runs its program as a child
 # left to go on after it, as before. Linux only (port_end reads /proc);
@@ -1668,13 +1668,27 @@ check-stickpad:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/stickpad-check tools/stickpad-check.c src/stickpad.c && build-native/stickpad-check
 
-# MENU > Left Stick as D-pad (src/lstick.h): the systems that get the left
-# stick as the d-pad, the RUN key, and Diatom's rule (diatom/src/stick.c)
-# against the launcher's (src/stickpad.c). Host compiler only, no device.
+# Left Stick as D-pad, a game's Controls tab's row (src/lstick.h): the
+# systems that get the left stick as the d-pad, the RUN key, where the row is
+# offered, what is kept for a game and its system (an old MENU > System Off
+# carried over), and Diatom's rule (diatom/src/stick.c) against the
+# launcher's (src/stickpad.c). Host compiler and SQLite only, no device.
 check-lstick:
 	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 $(MEDIA_SAN) \
 		-Isrc -Idiatom/src -Idiatom/include -o build-native/lstick-check tools/lstick-check.c \
-		src/lstick.c src/config.c src/stickpad.c src/p8pad.c src/remap.c diatom/src/stick.c && build-native/lstick-check
+		src/lstick.c src/config.c src/stickpad.c src/p8pad.c src/remap.c diatom/src/stick.c \
+		src/db.c src/atomic.c -lsqlite3 && build-native/lstick-check
+
+# Left Stick as D-pad in the real launcher (tools/lstick-tab-check.py): desk
+# mode's dummy window as the R36S, the Smart Pro, the Pixel 2 and the Brick,
+# started back into a game against a Diatom of the check's own: the row in a
+# Game Boy game's Controls tab under Applies To where the handheld has a left
+# stick, none for the N64 or on the Pixel 2 and the Brick, a step kept for the
+# game or its system and sent at once (SETLSTICK); an old MENU > System Off
+# carried over; no row in MENU > System; and over your PICO-8, the row, the
+# question to start the cart again and the pads' lines written
+check-lstick-tab: native
+	@python3 tools/lstick-tab-check.py
 
 # The GKD Pixel 2's battery level at a start (plastron's kernel patch
 # 9-px2-rk817-start-soc.patch): the voltage at rest, with the current's drop
@@ -2391,7 +2405,9 @@ build-native/sshlink-check: tools/sshlink-check.c src/sshlink.c src/sshlink.h sr
 
 # USB charges only until asked (src/usblink.h): a computer is asked about once
 # per plug and a charger never, every choice ends with its screen or its cable,
-# and Developer Mode keeps the link, on by default only on a development image.
+# and Developer Mode keeps the link, on by default only on a development image;
+# and File Transfer's watch: a computer that comes after the open has its link
+# made fresh once if it did not take it, never in a loop.
 # The port and the link are stubs; the settings database is a real one in /tmp,
 # and the development image's marker is this tree's build-native/.
 check-usblink: build-native/usblink-check

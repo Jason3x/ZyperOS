@@ -49,8 +49,8 @@ void xfer_init(const char *roms_dir, const char *card_dir,
 	/* And MP4's films and series, its third folder, for the same reason. */
 	add_root("videos", S_TRANSFER_ROOT_VIDEOS, "%s/Videos", card_dir, false);
 	/* The menu music's own folder (src/bgm.h), filled from here as Music is
-	 * (2026-11-13: "a specific BGM folder for those custom songs in flash
-	 * drive mode/sd card/web portal") */
+	 * (2026-11-13: a folder of its own for the owner's songs, filled from
+	 * Flash Drive, the card or this page) */
 	add_root("bgm",   S_TRANSFER_ROOT_BGM,   "%s/Menu Music", card_dir, false);
 	add_root("bios",  S_TRANSFER_ROOT_BIOS,  "%s/Bios",  card_dir, false);
 	/* Two different things, both called saves in conversation.
