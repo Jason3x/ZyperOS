@@ -2987,7 +2987,7 @@ static int hot_do(unsigned acts)
  * reaches the one holding it.
  *
  * The left stick too, where the handheld has one (DEV's: the R36S's, the
- * Smart Pro's), for MENU's Left Stick as D-pad (src/lstick.h): the pad has
+ * Smart Pro's), for the cart's Left Stick as D-pad (src/lstick.h): the pad has
  * its two axes (tools/pkvpad.h), and each move of the joypad's is passed on
  * while the joypad is held (vpad_axis), in the pad's range. The joypad is
  * taken only with the stick at rest too (vpad_stick_rest), since PICO-8

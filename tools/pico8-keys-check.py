@@ -44,8 +44,9 @@ CTRL-R, Auto Off) is check-pkkeys's and check-portkeys-flow's.
      no memory;
    - over OpenBOR there is no Reset row;
    - as the R36S, a handheld with a left stick, each of the pad's lines
-     ends with the left stick (MENU's Left Stick as D-pad, src/lstick.h),
-     and with the setting Off none has it; the Pixel 2's have none;
+     ends with the left stick (Left Stick as D-pad, src/lstick.h), and
+     with the old MENU > System Off (lstick.dpad), which a cart with no
+     choice of its own keeps, none has it; the Pixel 2's have none;
    - as the Smart Pro, the same: portkeys's pad's line, and its own pad's
      (sppad's, where its profile names it), end with the left stick, and
      with the setting Off none does.
@@ -167,7 +168,7 @@ def script(tmp):
           'the launcher\'s two lines: both taken')
     got, log = run(SWAPPED)
     check(got == SWAPPED + '\n' + VSHIPS, 'the joypad\'s line alone: taken, portkeys\'s pad\'s as it ships')
-    # MENU's Left Stick as D-pad (src/lstick.h, src/p8pad.h): the left stick
+    # Left Stick as D-pad (src/lstick.h, src/p8pad.h): the left stick
     # named in both lines, as the launcher writes them on a handheld with one
     STICK = 'leftx:a0,lefty:a1,'
     got, log = run(SWAPPED + STICK + '\n' + VSWAPPED + STICK)
@@ -352,9 +353,11 @@ def launcher(tmp):
         check(all(dtov_slot(f) is not None for f in pops),
               'Next Shader has a key: "Shader / <name>" for each of PICO-8\'s shaders, in both themes')
 
-        # MENU's Left Stick as D-pad (src/lstick.h): on a handheld with a
-        # left stick, each of the launcher's lines names it, as it ships and
-        # Off not; on the Pixel 2, above, none does (it has no stick)
+        # Left Stick as D-pad (src/lstick.h): on a handheld with a left
+        # stick, each of the launcher's lines names it, as it ships, and with
+        # the old MENU > System Off (lstick.dpad "off", kept by a cart with no
+        # choice of its own) not; on the Pixel 2, above, none does (it has no
+        # stick)
         def opened(name, args):
             w = start(name, args)
             dw.until(lambda: w.sock.exists() and w.state().get('ok'))

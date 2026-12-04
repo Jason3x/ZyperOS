@@ -2380,20 +2380,18 @@ int port_reset_ask(app *a)
 }
 
 /* Its buttons over your PICO-8: the Controls tab's rows, as a game's,
- * Applies To, the buttons, Reset Buttons and Hotkeys, kept on the card as a
- * game's are (src/remapstore.h). PICO-8's SDL reads its buttons as it
- * starts (src/p8pad.h), so a change cannot reach the cart that runs. The
- * pad's line as the menu opened, to tell new buttons by (port_menu) */
-static char g_p8_pad0[600];
+ * Applies To, Left Stick as D-pad, the buttons, Reset Buttons and Hotkeys,
+ * kept on the card as a game's are (src/remapstore.h, src/lstick.h).
+ * PICO-8's SDL reads its buttons and the left stick as it starts
+ * (src/p8pad.h), so a change cannot reach the cart that runs. The pad's
+ * lines as the menu opened, to tell new buttons by (port_menu) */
+static char g_p8_pad0[P8_PAD_TEXT];
 
 static void port_pad_line(app *a, char *out, size_t n)
 {
-	rm_table t;
-
 	out[0] = '\0';
 	if (!g_port_file) return;
-	rms_sent(&a->sys.systems[a->sys_cursor], g_port_file, false, &t);
-	p8_pad_line(&t, &plat_profile()->sdl_pad, out, n);
+	p8_pad_text(&a->sys.systems[a->sys_cursor], g_port_file, out, n);
 }
 
 /* New buttons as the menu ends, however it ends: the pad's line written

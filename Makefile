@@ -1668,13 +1668,27 @@ check-stickpad:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/stickpad-check tools/stickpad-check.c src/stickpad.c && build-native/stickpad-check
 
-# MENU > Left Stick as D-pad (src/lstick.h): the systems that get the left
-# stick as the d-pad, the RUN key, and Diatom's rule (diatom/src/stick.c)
-# against the launcher's (src/stickpad.c). Host compiler only, no device.
+# Left Stick as D-pad, a game's Controls tab's row (src/lstick.h): the
+# systems that get the left stick as the d-pad, the RUN key, where the row is
+# offered, what is kept for a game and its system (an old MENU > System Off
+# carried over), and Diatom's rule (diatom/src/stick.c) against the
+# launcher's (src/stickpad.c). Host compiler and SQLite only, no device.
 check-lstick:
 	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 $(MEDIA_SAN) \
 		-Isrc -Idiatom/src -Idiatom/include -o build-native/lstick-check tools/lstick-check.c \
-		src/lstick.c src/config.c src/stickpad.c src/p8pad.c src/remap.c diatom/src/stick.c && build-native/lstick-check
+		src/lstick.c src/config.c src/stickpad.c src/p8pad.c src/remap.c diatom/src/stick.c \
+		src/db.c src/atomic.c -lsqlite3 && build-native/lstick-check
+
+# Left Stick as D-pad in the real launcher (tools/lstick-tab-check.py): desk
+# mode's dummy window as the R36S, the Smart Pro, the Pixel 2 and the Brick,
+# started back into a game against a Diatom of the check's own: the row in a
+# Game Boy game's Controls tab under Applies To where the handheld has a left
+# stick, none for the N64 or on the Pixel 2 and the Brick, a step kept for the
+# game or its system and sent at once (SETLSTICK); an old MENU > System Off
+# carried over; no row in MENU > System; and over your PICO-8, the row, the
+# question to start the cart again and the pads' lines written
+check-lstick-tab: native
+	@python3 tools/lstick-tab-check.py
 
 # The GKD Pixel 2's battery level at a start (plastron's kernel patch
 # 9-px2-rk817-start-soc.patch): the voltage at rest, with the current's drop

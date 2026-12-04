@@ -57,9 +57,9 @@
 bool p8_pad_line(const rm_table *t, const dev_sdl_pad *pad, char *out, size_t n);
 bool p8_vpad_line(const rm_table *t, int a, char *out, size_t n);
 
-/* The handheld's left stick as PICO-8's left stick, for MENU's Left Stick
- * as D-pad (src/lstick.h): PICO-8 reads a controller's left stick as its
- * directions (its changelog, 0.1.4 and 0.1.11e), and SDL gives it one only
+/* The handheld's left stick as PICO-8's left stick, for the cart's Left
+ * Stick as D-pad (src/lstick.h): PICO-8 reads a controller's left stick as
+ * its directions (its changelog, 0.1.4 and 0.1.11e), and SDL gives it one only
  * where the mapping line names it, as leftx and lefty. SDL numbers a pad's
  * axes in the order of their codes, so ABS_X and ABS_Y are a0 and a1:
  * p8_pad_stick says whether the joypad's left stick is those two (the
