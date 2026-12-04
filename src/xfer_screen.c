@@ -80,24 +80,36 @@
  * it contains a newline, which is exactly two things worth copying.
  *
  * Everything else is status and belongs below the rule. */
-/* With the handheld's name (zyperos.local, mdns.h): the address first, over
- * the cable as over Wi-Fi, and the name beside the PIN. Over the cable the
- * name went first until 2026-11-23, but Windows does not resolve it there
+/* With the handheld's name (mdns.h: over the cable its own,
+ * pixel2-4f2a.local, which zyperos.local reaches too but only for one of
+ * two handhelds on one computer; over Wi-Fi zyperos.local): the address
+ * first, over the cable as over Wi-Fi, and the name beside the PIN. Over
+ * the cable the name went first until 2026-11-23, but Windows does not resolve it there
  * (Discord: Edge, Chrome and Firefox could not open http://zyperos.local
  * over the cable, the address could), and the address works on every
  * computer. The name is written bare here, as Wi-Fi's is: with http:// it
  * no longer fit beside the PIN in a heading's line, and slid; the way in,
  * which has the room, writes it with http:// over the cable (xs_way_set).
  * With no name (mDNS could not start, gave the name up, or the link is down
- * and `addr` says so), the address over the PIN. */
-void hare_head(char *out, size_t n, bool cable, const char *name, const char *addr,
+ * and `addr` says so), the address over the PIN. Where the PIN and the name
+ * do not fit one line of a heading `room` wide (**label**; the steps' panel
+ * in Chinese, with the cable's own name), the PIN moves up beside the
+ * address and the name has the second line, so neither slides, as
+ * hot_head does; `room` 0 for a heading that has the room. */
+void hare_head(char *out, size_t n, int room, const char *name, const char *addr,
                const char *pin)
 {
 	/* A fixture's "http://192.168.1.42" is the address the screen shows */
 	if (name && name[0] && !strncmp(addr, "http://", 7)) addr += 7;
-	(void)cable;
-	if (name && name[0]) snprintf(out, n, "%s\nPIN %s · %s", addr, pin, name);
-	else snprintf(out, n, "%s\nPIN %s", addr, pin);
+	if (!name || !name[0]) {
+		snprintf(out, n, "%s\nPIN %s", addr, pin);
+		return;
+	}
+	snprintf(out, n, "PIN %s · %s", pin, name);
+	if (room <= 0 || ui_text_width(ui_font(UI_F_LABEL), out) <= room)
+		snprintf(out, n, "%s\nPIN %s · %s", addr, pin, name);
+	else
+		snprintf(out, n, "%s · PIN %s\n%s", addr, pin, name);
 }
 
 /* THE WAY IN (DESIGN.md 11.35, 2026-11-12: until someone gives the PIN,
@@ -977,7 +989,7 @@ void hare_preview(app *a, const char *name, const char *addr, const char *pin,
 	char head[192];
 	int n = xs_page_rows(rows, who, ssh, now, word);
 
-	hare_head(head, sizeof head, !strcmp(addr, "10.42.0.1"), name, addr, pin);
+	hare_head(head, sizeof head, 0, name, addr, pin);
 	draw_shelf(a);
 	ui_scrim(a->r, 0);
 	xs_page_show(a, head, rows, n);
@@ -1489,8 +1501,8 @@ static void xs_cable_services(const char *ip)
 	snprintf(keys, sizeof keys, "%s/ssh", P_USERDATA);
 	snprintf(g_xs.login, sizeof g_xs.login, "root@%s", ip);
 	if (!sshlink_repin(ip, g_xs.pin)) sshlink_start(ip, g_xs.pin, keys);
-	/* zyperos.local on the cable: only the computer is on this link, so
-	 * the name is ours at once, with no probing (mdns.h) */
+	/* zyperos.local and the own name on the cable: only the computer is on
+	 * this link, so the names are ours at once, with no probing (mdns.h) */
 	if (!mdns_start("usb0", ip, false)) fprintf(stderr, "xfer: no zyperos.local on the cable\n");
 	g_xs.services = true;
 	fprintf(stderr, "xfer: the cable's SSH and name in %u ms\n", plat_now_ms() - t0);
@@ -2219,7 +2231,7 @@ void xfer_screen_way(app *a, int way)
 			if (hare_port() == 80) snprintf(name, sizeof name, "%s", mdns_name());
 			else snprintf(name, sizeof name, "%s:%d", mdns_name(), hare_port());
 		}
-		hare_head(head, sizeof head, g_xs.cable, name, g_xs.addr, g_xs.pin);
+		hare_head(head, sizeof head, 0, name, g_xs.addr, g_xs.pin);
 		/* Until someone comes in, the way in, or the steps while one before
 		 * the browser stalls; after, the news, whoever leaves (DESIGN.md
 		 * 11.35). The hotspot's way in is its own screen (hot_show). */
@@ -2228,10 +2240,12 @@ void xfer_screen_way(app *a, int way)
 			int h = link_steps_hint(&g_xs.steps, now);
 
 			view = xs_steps_shown() && xs_way_hint(h) ? WAY_STEPS : WAY_IN;
-			if (view == WAY_STEPS)
+			if (view == WAY_STEPS) {
+				/* a menu's panel, narrower than the page's */
+				hare_head(head, sizeof head, menu_std_width(a), name, g_xs.addr, g_xs.pin);
 				nrows = xs_step_rows(a, rows, lines, hint, sizeof hint, &g_xs.steps, h,
 				                     g_xs.cable, XS_LEGEND);
-			else {
+			} else {
 				xs_way_set(g_xs.cable, g_xs.phone, name, g_xs.addr, g_xs.pin);
 				nrows = xs_way_rows(rows, &g_xs.steps, g_xs.cable || g_xs.phone,
 				                    g_xs.cable && plat_usb_port()->cable_hint

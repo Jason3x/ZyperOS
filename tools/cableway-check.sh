@@ -22,6 +22,10 @@
 #     link (after_bind, plat_usb_link(1)), never for the probe's bind, and
 #     takes it down when it lets the link go; brick_cablenet.c's bring-up is
 #     run here on fake files and programs.
+# The address, the computer's, the MACs and udhcpd's file are the unit's own
+# (src/cableid.h): usbgadget takes them from the boot helper
+# (tools/cableid.c, built and run here on a test serial) before anything can
+# bind the gadget, and the launcher from plat_cable_id, the same code.
 # No Docker, no kernel, no device.
 set -u
 cd "$(dirname "$0")/.."
@@ -36,9 +40,11 @@ X=src/xfer_screen.c
 B=src/device/brick.c
 N=src/device/brick_cablenet.c
 G=plastron/buildroot/board/brick/rootfs-overlay/etc/init.d/usbgadget
-U=plastron/buildroot/board/brick/rootfs-overlay/etc/udhcpd.conf
+I=src/cableid.h
 T=build-native/cableway-check
 rm -rf $T && mkdir -p $T
+# A C header's string #define
+hdef() { sed -n "s/^#define $2 *\"\(.*\)\"\$/\1/p" "$1"; }
 # brick.c's Linux half, the device's (the rest is the host build's)
 sed '/^#else   \/\* not __linux__ \*\//,$d' $B > $T/brick-linux.c
 L=$T/brick-linux.c
@@ -103,18 +109,44 @@ echo "$LINK" | grep -q 'if (op == 0) cablenet_ask(CN_DOWN);' &&
 	cfn $N 'static void cn_net_down(void)' | grep -q 'if ((pid = cn_dhcpd_pid()) > 0 && kill(pid, SIGTERM) == 0)' &&
 	ok "the link let go takes usb0 down and stops the cable's udhcpd, so the next plug's probe finds no network of a past answer" ||
 	bad "brick.c's plat_usb_link(0) leaves usb0 up and udhcpd answering"
-# brick_cablenet.c's address, netmask and udhcpd are usbgadget's
-ADDR=$(sed -n 's/^#define CABLE_ADDR "\(.*\)"$/\1/p' $B)
-PEER=$(sed -n 's/^#define CABLE_PEER "\([0-9.]*\)".*$/\1/p' $B)
-MASK=$(sed -n 's/^#define CABLENET_MASK *"\(.*\)"$/\1/p' $N 2>/dev/null)
-CONF=$(sed -n 's/^#define CABLENET_CONF *"\(.*\)"$/\1/p' $N 2>/dev/null)
-[ -n "$ADDR" ] && [ -n "$MASK" ] && sh_code $G | grep -q "ifconfig usb0 $ADDR netmask $MASK up" &&
-	ok "usb0's address as the launcher sets it ($ADDR, $MASK) is usbgadget's" ||
-	bad "brick.c's CABLE_ADDR '$ADDR' or brick_cablenet.c's netmask '$MASK' is not usbgadget's ifconfig of usb0"
-[ -n "$CONF" ] && sh_code $G | grep -q "udhcpd $CONF\$" && [ "${U%"$CONF"}" != "$U" ] &&
-	grep -q '^interface usb0$' $U && grep -q "^start $PEER\$" $U && grep -q "^end $PEER\$" $U &&
-	ok "the cable's udhcpd, as the launcher starts and stops it, is usbgadget's ($CONF: usb0, the computer at $PEER)" ||
-	bad "brick_cablenet.c's udhcpd file '$CONF' is not usbgadget's, or it does not give the computer CABLE_PEER '$PEER' on usb0"
+# brick_cablenet.c's address, netmask and udhcpd are usbgadget's: both the
+# unit's own (cableid.h), the launcher's from plat_cable_id and usbgadget's
+# from the boot helper, here run on the test serial as usbgadget runs it
+grep -q '^#define CABLE_ADDR (plat_cable_id()->addr)$' $B &&
+	grep -q '^#define CABLE_PEER (plat_cable_id()->peer)' $B &&
+	ok "brick.c's CABLE_ADDR and CABLE_PEER are the unit's own (plat_cable_id)" ||
+	bad "brick.c's CABLE_ADDR or CABLE_PEER is not plat_cable_id's: a fixed address, the same on every Brick"
+MASK=$(hdef $I CABLEID_MASK)
+CONF=$(hdef $I CABLEID_UDHCPD_CONF)
+grep -q '^#define CABLENET_MASK *CABLEID_MASK$' $N && grep -q '^#define CABLENET_CONF *CABLEID_UDHCPD_CONF$' $N &&
+	ok "brick_cablenet.c's netmask and udhcpd file are cableid.h's ($MASK, $CONF)" ||
+	bad "brick_cablenet.c's CABLENET_MASK or CABLENET_CONF is not cableid.h's"
+ADDR= PEER=
+if ${CC:-cc} -std=gnu11 -D_GNU_SOURCE -Wall -Wextra -Werror -o $T/cableid tools/cableid.c src/cableid.c 2> $T/cableid.log; then
+	SERIAL=$(sed -n 's/^#define CABLEID_TEST_SERIAL "\(.*\)"$/\1/p' $I)
+	echo "$SERIAL" > $T/serial-number
+	eval "$(CABLEID_DT=$T/serial-number $T/cableid brick $T/card/.userdata/brick $T/udhcpd-cable.conf)"
+	ADDR=${CABLE_ADDR:-} PEER=${CABLE_PEER:-}
+fi
+H=$(sh_code $G | grep -n 'eval "$(/usr/lib/zyperos/cableid "$id" "/mnt/SDCARD/.userdata/$id" "$conf")"' | cut -d: -f1)
+M=$(sh_code $G | grep -n 'echo "$CABLE_DEV_MAC" > $g/functions/ncm.usb0/dev_addr' | cut -d: -f1)
+W=$(sh_code $G | grep -n 'echo "$CABLE_HOST_MAC" > $g/functions/ncm.usb0/host_addr' | cut -d: -f1)
+UB=$(sh_code $G | grep -n '> $g/UDC' | head -n 1 | cut -d: -f1)
+[ -n "$H" ] && [ -n "$M" ] && [ -n "$W" ] && [ -n "$UB" ] && [ "$H" -lt "$M" ] && [ "$M" -lt "$UB" ] &&
+	[ "$W" -lt "$UB" ] && [ -n "$ADDR" ] &&
+	grep -q '^usr/lib/zyperos/cableid[[:space:]]' plastron/buildroot/board/brick/squashfs-sort.txt &&
+	grep -q '$(TARGET_DIR)/usr/lib/zyperos/cableid' plastron/buildroot/package/zyperos/zyperos.mk &&
+	ok "usbgadget gives usb0 the unit's own MACs from the boot helper the image carries, before its bind ($CABLE_DEV_MAC, $CABLE_HOST_MAC on the test serial)" ||
+	bad "usbgadget does not set dev_addr and host_addr from /usr/lib/zyperos/cableid before the gadget can bind, or the image does not carry it: $(cat $T/cableid.log 2>/dev/null)"
+[ -n "$ADDR" ] && [ -n "$MASK" ] && sh_code $G | grep -q "ifconfig usb0 \"\$CABLE_ADDR\" netmask $MASK up" &&
+	ok "usb0's address as the launcher sets it (the unit's own, $ADDR on the test serial, $MASK) is usbgadget's" ||
+	bad "usbgadget's ifconfig of usb0 is not the boot helper's CABLE_ADDR with cableid.h's netmask '$MASK'"
+[ -n "$CONF" ] && sh_code $G | grep -q "^	conf=$CONF\$" && sh_code $G | grep -q '^	udhcpd "$conf"$' &&
+	[ -r $T/udhcpd-cable.conf ] && grep -q '^interface usb0$' $T/udhcpd-cable.conf &&
+	grep -q "^start $PEER\$" $T/udhcpd-cable.conf && grep -q "^end $PEER\$" $T/udhcpd-cable.conf &&
+	! [ -e plastron/buildroot/board/brick/rootfs-overlay/etc/udhcpd.conf ] &&
+	ok "the cable's udhcpd, as the launcher starts and stops it, is usbgadget's ($CONF, which the boot helper writes: usb0, the computer at $PEER)" ||
+	bad "usbgadget's udhcpd file is not cableid.h's '$CONF' written by the boot helper, or it does not give the computer CABLE_PEER '$PEER' on usb0"
 
 # 3. brick_cablenet.c run: fake usb0 files, a fake ifconfig and udhcpd
 if [ ! -r $N ]; then
@@ -293,7 +325,7 @@ int main(void)
 	/* the computer's address: a complete entry on usb0 only */
 	put(CHECK_DIR "/proc/net/arp",
 	    "IP address       HW type     Flags       HW address            Mask     Device\n"
-	    "10.55.0.1        0x1         0x0         00:00:00:00:00:00     *        usb0\n");
+	    "10.42.99.46    0x1         0x0         00:00:00:00:00:00     *        usb0\n");
 	CHECK(!cablenet_peer_known(), "an incomplete entry reads as the computer's address");
 	put(CHECK_DIR "/proc/net/arp",
 	    "IP address       HW type     Flags       HW address            Mask     Device\n"
@@ -301,7 +333,7 @@ int main(void)
 	CHECK(!cablenet_peer_known(), "an entry on wlan0 reads as the computer's on the cable");
 	put(CHECK_DIR "/proc/net/arp",
 	    "IP address       HW type     Flags       HW address            Mask     Device\n"
-	    "10.55.0.1        0x1         0x2         02:62:72:69:63:02     *        usb0\n");
+	    "10.42.99.46    0x1         0x2         02:e5:65:03:35:02     *        usb0\n");
 	CHECK(cablenet_peer_known(), "a complete entry on usb0 does not read as the computer's address");
 	cablenet_nudge();                    /* the ARP request's datagram: Linux's alone */
 

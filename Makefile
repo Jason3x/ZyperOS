@@ -1600,6 +1600,25 @@ build-native/captive-check: tools/captive-check.c src/captive.c src/captive.h FO
 check-mdns: build-native/mdns-check
 	@./build-native/mdns-check
 
+# Each handheld's own place on its USB cable's network (src/cableid.h): one
+# serial always the same address, MACs and name, two serials two of each,
+# every block a /30 in 10.42.2.0 to 10.42.255.255; with no serial one random
+# value kept on the card and in /run, two processes at once keeping one; and
+# the boot helper plastron's gadget scripts run saying what the launcher's
+# code says.
+check-cableid: build-native/cableid-check build-native/cableid
+	@./build-native/cableid-check build-native
+
+build-native/cableid-check: tools/cableid-check.c src/cableid.c src/cableid.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
+	      -o $@ tools/cableid-check.c src/cableid.c
+
+build-native/cableid: tools/cableid.c src/cableid.c src/cableid.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/cableid.c src/cableid.c
+
 build-native/mdns-check: tools/mdns-check.c src/mdns.c src/mdns.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \

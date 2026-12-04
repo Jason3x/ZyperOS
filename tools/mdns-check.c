@@ -47,7 +47,8 @@ static const char *MAC_QM_AAAA_A =
 static const char *DIG_LEGACY =
 	"3ed201200001000000000001077a797065726f73056c6f63616c00000100010000291000000000000000";
 
-static const mdns_self ME = { "zyperos", { 10, 42, 0, 1 } };
+/* A handheld on its cable, at its own address (src/cableid.h's test serial) */
+static const mdns_self ME = { "zyperos", { 10, 42, 99, 45 }, "" };
 
 static unsigned u16(const uint8_t *p) { return (unsigned)p[0] << 8 | p[1]; }
 static unsigned long u32(const uint8_t *p)
@@ -96,7 +97,7 @@ static void check_a(const parsed *o, unsigned i, unsigned cls, unsigned long ttl
 	CHECK(o->rr[i].type == 1, "%s: record %u is type %u, not A", what, i, o->rr[i].type);
 	CHECK(o->rr[i].cls == cls, "%s: record %u's class is %#x, not %#x", what, i, o->rr[i].cls, cls);
 	CHECK(o->rr[i].ttl == ttl, "%s: record %u's TTL is %lu, not %lu", what, i, o->rr[i].ttl, ttl);
-	CHECK(o->rr[i].dlen == 4 && !memcmp(o->rr[i].data, ME.addr, 4), "%s: record %u is not 10.42.0.1", what, i);
+	CHECK(o->rr[i].dlen == 4 && !memcmp(o->rr[i].data, ME.addr, 4), "%s: record %u is not 10.42.99.45", what, i);
 }
 
 static void check_nsec(const parsed *o, unsigned i, unsigned cls, unsigned long ttl, const char *what)
@@ -203,7 +204,7 @@ static void real_queries(void)
 	{
 		uint8_t q[128];
 		size_t n = unhex(MAC_QM_A, q, sizeof q);
-		static const uint8_t known[] = { 0xc0, 0x0c, 0, 1, 0x80, 1, 0, 0, 0, 120, 0, 4, 10, 42, 0, 1 };
+		static const uint8_t known[] = { 0xc0, 0x0c, 0, 1, 0x80, 1, 0, 0, 0, 120, 0, 4, 10, 42, 99, 45 };
 
 		q[7] = 1;                              /* one answer */
 		memcpy(q + n, known, sizeof known);
@@ -443,7 +444,7 @@ static void two_on_wifi(void)
 
 static void the_cable(void)
 {
-	static const uint8_t px[4] = { 10, 42, 0, 1 };
+	static const uint8_t px[4] = { 10, 42, 99, 45 };
 	uint8_t got[4];
 
 	/* Only the computer on the link: no probe, the name at once and two
@@ -453,13 +454,13 @@ static void the_cable(void)
 	net_run(0, 0);
 	CHECK(mdns_engine_ready(&net.e[0]) && !strcmp(net.e[0].me.host, "zyperos"),
 	      "the cable: not ready at once");
-	CHECK(who_answers("zyperos", got) == 0 && !memcmp(got, px, 4), "the cable: zyperos.local is not 10.42.0.1");
+	CHECK(who_answers("zyperos", got) == 0 && !memcmp(got, px, 4), "the cable: zyperos.local is not 10.42.99.45");
 }
 
 static void probes(void)
 {
-	static const mdns_self b = { "zyperos", { 192, 168, 1, 60 } };
-	static const mdns_self c = { "zyperos", { 192, 168, 1, 70 } };
+	static const mdns_self b = { "zyperos", { 192, 168, 1, 60 }, "" };
+	static const mdns_self c = { "zyperos", { 192, 168, 1, 70 }, "" };
 	uint8_t p[256], out[512];
 	size_t n = mdns_probe_packet(&b, p, sizeof p);
 	parsed o;
@@ -486,7 +487,7 @@ static void probes(void)
 static void on_link(void)
 {
 	static const uint8_t cable[4] = { 255, 255, 255, 252 };
-	mdns_from f = { .src = { 10, 42, 0, 2 }, .dst = { 224, 0, 0, 251 }, .port = 5353, .ttl = 255,
+	mdns_from f = { .src = { 10, 42, 99, 46 }, .dst = { 224, 0, 0, 251 }, .port = 5353, .ttl = 255,
 	                .to_group = true };
 
 	CHECK(mdns_accept(&ME, cable, &f) == MDNS_ON_SUBNET, "the computer on the cable, to the group");
@@ -505,11 +506,11 @@ static void on_link(void)
 	memcpy(f.dst, ME.addr, 4);
 	f.ttl = 64;
 	CHECK(mdns_accept(&ME, cable, &f) == MDNS_DROP, "unicast from 169.254 was taken");
-	f.src[0] = 10; f.src[1] = 42; f.src[2] = 0; f.src[3] = 2;
+	f.src[0] = 10; f.src[1] = 42; f.src[2] = 99; f.src[3] = 46;
 	CHECK(mdns_accept(&ME, cable, &f) == MDNS_ON_SUBNET, "unicast from the computer was dropped");
-	f.src[3] = 9;                                  /* 10.42.0.9: off the /30 */
+	f.src[3] = 53;                                 /* 10.42.99.53: off the /30 */
 	CHECK(mdns_accept(&ME, cable, &f) == MDNS_DROP, "unicast from off the /30 was taken");
-	f.src[3] = 2;
+	f.src[3] = 242;
 	f.dst[3] = 7;                                  /* to another address */
 	CHECK(mdns_accept(&ME, cable, &f) == MDNS_DROP, "unicast to another address was taken");
 }
@@ -522,6 +523,15 @@ static void count_send(void *ctx, const uint8_t *b, size_t len, bool unicast)
 	if (len) { sent.n++; sent.unicast += unicast; }
 }
 
+/* The last packet sent, kept */
+static uint8_t g_last[512];
+static size_t  g_last_len;
+static void keep_send(void *ctx, const uint8_t *b, size_t len, bool unicast)
+{
+	(void)ctx; (void)unicast;
+	if (len && len <= sizeof g_last) { memcpy(g_last, b, len); g_last_len = len; }
+}
+
 static void answers_by_place(void)
 {
 	static const uint8_t cable[4] = { 255, 255, 255, 252 };
@@ -530,7 +540,7 @@ static void answers_by_place(void)
 	size_t n;
 	mdns_from link = { .src = { 169, 254, 32, 109 }, .dst = { 224, 0, 0, 251 }, .port = 5353,
 	                   .ttl = 255, .to_group = true };
-	mdns_from comp = { .src = { 10, 42, 0, 2 }, .dst = { 224, 0, 0, 251 }, .port = 5353,
+	mdns_from comp = { .src = { 10, 42, 99, 46 }, .dst = { 224, 0, 0, 251 }, .port = 5353,
 	                   .ttl = 255, .to_group = true };
 	mdns_from far = comp;
 
@@ -580,7 +590,7 @@ static void squatter(void)
 		mdns_engine_tick(&e, t);
 		if (t % 100 == 0) {
 			/* Its answer for whatever name the handheld has now */
-			mdns_self them = { "", { 192, 168, 1, 66 } };
+			mdns_self them = { "", { 192, 168, 1, 66 }, "" };
 			uint8_t a[256];
 			size_t n;
 			mdns_from f = { .src = { 192, 168, 1, 66 }, .dst = { 224, 0, 0, 251 }, .port = 5353,
@@ -589,7 +599,11 @@ static void squatter(void)
 			snprintf(them.host, sizeof them.host, "%s", e.me.host);
 			n = mdns_announce_packet(&them, a, sizeof a, false);
 			mdns_engine_packet(&e, a, n, &f, t);
-			if (strcmp(last, e.me.host)) { renames++; snprintf(last, sizeof last, "%s", e.me.host); }
+			/* (given up, zyperos's name is none: no rename) */
+			if (e.me.host[0] && strcmp(last, e.me.host)) {
+				renames++;
+				snprintf(last, sizeof last, "%s", e.me.host);
+			}
 		}
 	}
 	CHECK(e.gave_up, "the squatter: never gave up");
@@ -597,9 +611,213 @@ static void squatter(void)
 	CHECK(!mdns_engine_ready(&e), "the squatter: still answering by name");
 }
 
+/* A query for each of `names` (type `types[i]`), QU or not, as a Mac asks */
+static size_t query(uint8_t *q, size_t on, const char *const *names, const unsigned *types, int n, bool qu)
+{
+	size_t at = 12;
+	int i;
+
+	memset(q, 0, 12);
+	q[5] = (uint8_t)n;
+	for (i = 0; i < n; i++) {
+		const char *s = names[i];
+
+		while (*s && at + 70 < on) {
+			const char *dot = strchr(s, '.');
+			size_t len = dot ? (size_t)(dot - s) : strlen(s);
+
+			q[at++] = (uint8_t)len;
+			memcpy(q + at, s, len);
+			at += len;
+			s += len;
+			if (*s == '.') s++;
+		}
+		q[at++] = 0;
+		q[at++] = (uint8_t)(types[i] >> 8);
+		q[at++] = (uint8_t)types[i];
+		q[at++] = qu ? 0x80 : 0;
+		q[at++] = 1;
+	}
+	return at;
+}
+
+/* NSEC's next name for `fq` ("pixel2-4f2a.local") in full, then A's bit */
+static bool nsec_of(const parsed *o, unsigned i, const char *fq)
+{
+	uint8_t want[64];
+	size_t n = 0;
+	const char *s = fq;
+
+	while (*s) {
+		const char *dot = strchr(s, '.');
+		size_t len = dot ? (size_t)(dot - s) : strlen(s);
+
+		want[n++] = (uint8_t)len;
+		memcpy(want + n, s, len);
+		n += len;
+		s += len;
+		if (*s == '.') s++;
+	}
+	want[n++] = 0;
+	want[n++] = 0;
+	want[n++] = 1;
+	want[n++] = 0x40;
+	return o->rr[i].type == 47 && !strcmp(o->rr[i].name, fq) && o->rr[i].dlen == n && !memcmp(o->rr[i].data, want, n);
+}
+
+static bool a_of(const parsed *o, unsigned i, const char *fq, const uint8_t addr[4])
+{
+	return o->rr[i].type == 1 && !strcmp(o->rr[i].name, fq) && o->rr[i].dlen == 4 && !memcmp(o->rr[i].data, addr, 4);
+}
+
+/* The handheld's own name beside zyperos (mdns_use_own, src/cableid.h):
+ * answered alone or with zyperos in one packet, any case, its AAAA with the
+ * NSEC; never probed for, so another's answer for it is no clash; announced
+ * and said goodbye with zyperos. On the cable alone: the engine that probes
+ * (Wi-Fi) never answers it, and the cable's answers both names */
+static void own_name(void)
+{
+	static const char *const own_fq = "pixel2-4f2a.local";
+	static const char *const one[] = { "pixel2-4f2a.local" }, *const both[] = { "zyperos.local", "pixel2-4f2a.local" },
+	                         *const upper[] = { "PIXEL2-4F2A.local" }, *const other[] = { "pixel2-0000.local" };
+	static const unsigned a1[] = { 1 }, aaaa1[] = { 28 }, a2[] = { 1, 1 };
+	mdns_self me = ME;
+	uint8_t q[512], out[512];
+	size_t n;
+	parsed o;
+	mdns_reply r;
+
+	snprintf(me.own, sizeof me.own, "pixel2-4f2a");
+	n = query(q, sizeof q, one, a1, 1, true);
+	r = mdns_respond(&me, q, n, 5353, out, sizeof out);
+	CHECK(r.len && r.unicast && parse(out, r.len, &o) && o.an == 1 && o.ar == 1 && a_of(&o, 0, own_fq, ME.addr) &&
+	      nsec_of(&o, 1, own_fq), "the own name's A: not answered with its address and NSEC");
+	n = query(q, sizeof q, upper, a1, 1, false);
+	r = mdns_respond(&me, q, n, 5353, out, sizeof out);
+	CHECK(r.len && !r.unicast && parse(out, r.len, &o) && a_of(&o, 0, own_fq, ME.addr), "the own name in upper case");
+	n = query(q, sizeof q, one, aaaa1, 1, true);
+	r = mdns_respond(&me, q, n, 5353, out, sizeof out);
+	CHECK(r.len && parse(out, r.len, &o) && o.an == 1 && o.ar == 1 && nsec_of(&o, 0, own_fq) &&
+	      a_of(&o, 1, own_fq, ME.addr), "the own name's AAAA: no NSEC with the A beside it");
+	n = query(q, sizeof q, both, a2, 2, true);
+	r = mdns_respond(&me, q, n, 5353, out, sizeof out);
+	CHECK(r.len && parse(out, r.len, &o) && o.an == 2 && o.ar == 2 && a_of(&o, 0, "zyperos.local", ME.addr) &&
+	      a_of(&o, 1, own_fq, ME.addr) && nsec_of(&o, 2, "zyperos.local") && nsec_of(&o, 3, own_fq),
+	      "both names in one query: not both answered (an %u ar %u)", o.an, o.ar);
+	n = query(q, sizeof q, other, a1, 1, true);
+	CHECK(mdns_respond(&me, q, n, 5353, out, sizeof out).len == 0, "another unit's name answered");
+	/* A known answer for the own name with its life ahead: not said again */
+	{
+		static const uint8_t known[] = { 0xc0, 0x0c, 0, 1, 0x80, 1, 0, 0, 0, 120, 0, 4, 10, 42, 99, 45 };
+
+		n = query(q, sizeof q, one, a1, 1, false);
+		q[7] = 1;
+		memcpy(q + n, known, sizeof known);
+		CHECK(mdns_respond(&me, q, n + sizeof known, 5353, out, sizeof out).len == 0,
+		      "the own name's known answer was said again");
+	}
+	/* Without it, zyperos alone, as before */
+	n = query(q, sizeof q, one, a1, 1, true);
+	CHECK(mdns_respond(&ME, q, n, 5353, out, sizeof out).len == 0, "the own name answered with none set");
+
+	/* Announced and said goodbye with zyperos; the probe is zyperos's alone */
+	n = mdns_announce_packet(&me, out, sizeof out, false);
+	CHECK(n && parse(out, n, &o) && o.an == 2 && o.ar == 2 && a_of(&o, 0, "zyperos.local", ME.addr) &&
+	      a_of(&o, 1, own_fq, ME.addr) && nsec_of(&o, 2, "zyperos.local") && nsec_of(&o, 3, own_fq) &&
+	      o.rr[1].ttl == 120, "the announcement does not carry both names");
+	n = mdns_announce_packet(&me, out, sizeof out, true);
+	CHECK(n && parse(out, n, &o) && o.an == 2 && o.rr[0].ttl == 0 && o.rr[1].ttl == 0 && o.rr[3].ttl == 0,
+	      "the goodbye does not let both names go");
+	n = mdns_probe_packet(&me, out, sizeof out);
+	CHECK(n && parse(out, n, &o) && o.qd == 1 && !strcmp(o.qname, "zyperos.local") && o.ns == 1,
+	      "the probe asks for more than zyperos");
+	/* Somebody's answer for the own name with another address: no clash */
+	{
+		mdns_self them = { "", { 10, 42, 9, 1 }, "pixel2-4f2a" };
+
+		n = mdns_announce_packet(&them, out, sizeof out, false);
+		CHECK(n && mdns_clash(&me, out, n) == MDNS_NO_CLASH, "an answer for the own name read as a clash");
+	}
+	/* On Wi-Fi: no own name at all. The engine that probes keeps none, so a
+	 * query for it is never answered, while zyperos is probed for nor once
+	 * it is ready, and the announcement says zyperos alone */
+	{
+		static const uint8_t mask[4] = { 255, 255, 255, 0 };
+		static const uint8_t mine[4] = { 192, 168, 1, 50 };
+		static const char *const zy[] = { "zyperos.local" };
+		mdns_from f = { .src = { 192, 168, 1, 9 }, .dst = { 224, 0, 0, 251 }, .port = 5353, .ttl = 255,
+		                .to_group = true };
+		mdns_engine e;
+		unsigned t;
+
+		g_last_len = 0;
+		mdns_engine_init(&e, mine, mask, true, keep_send, NULL);
+		mdns_engine_own(&e, "pixel2-4f2a");
+		CHECK(!e.me.own[0], "Wi-Fi: the engine that probes took the own name");
+		mdns_engine_tick(&e, 0);
+		n = query(q, sizeof q, one, a1, 1, true);
+		g_last_len = 0;
+		mdns_engine_packet(&e, q, n, &f, 10);
+		CHECK(!g_last_len, "Wi-Fi: the own name answered while probing");
+		n = query(q, sizeof q, zy, a1, 1, true);
+		mdns_engine_packet(&e, q, n, &f, 20);
+		CHECK(!g_last_len, "Wi-Fi: zyperos answered while it was still probed for");
+		for (t = 10; t < 4000; t += 10) mdns_engine_tick(&e, t);
+		CHECK(mdns_engine_ready(&e) && g_last_len && parse(g_last, g_last_len, &o) && o.an == 1 &&
+		      a_of(&o, 0, "zyperos.local", mine), "Wi-Fi: the announcement is not zyperos alone");
+		g_last_len = 0;
+		n = query(q, sizeof q, one, a1, 1, false);
+		mdns_engine_packet(&e, q, n, &f, t);
+		CHECK(!g_last_len, "Wi-Fi: the own name answered once ready");
+		n = query(q, sizeof q, both, a2, 2, false);
+		mdns_engine_packet(&e, q, n, &f, t + 1000);
+		CHECK(g_last_len && parse(g_last, g_last_len, &o) && o.an == 1 && a_of(&o, 0, "zyperos.local", mine),
+		      "Wi-Fi: asked both names, not zyperos alone in the answer");
+		n = query(q, sizeof q, zy, a1, 1, false);
+		g_last_len = 0;
+		mdns_engine_packet(&e, q, n, &f, t + 2000);
+		CHECK(g_last_len, "Wi-Fi: zyperos not answered");
+		mdns_engine_own(&e, NULL);
+		CHECK(!e.me.own[0], "no own name set: still one");
+	}
+	/* The cable (usb0, no probe): both names announced at once and
+	 * answered, each alone and both in one query */
+	{
+		static const uint8_t cable[4] = { 255, 255, 255, 252 };
+		static const char *const zy[] = { "zyperos.local" };
+		mdns_from f = { .src = { 10, 42, 99, 46 }, .dst = { 224, 0, 0, 251 }, .port = 5353, .ttl = 255,
+		                .to_group = true };
+		mdns_engine e;
+
+		g_last_len = 0;
+		mdns_engine_init(&e, ME.addr, cable, false, keep_send, NULL);
+		mdns_engine_own(&e, "pixel2-4f2a");
+		mdns_engine_tick(&e, 0);
+		CHECK(mdns_engine_ready(&e) && g_last_len && parse(g_last, g_last_len, &o) && o.an == 2 &&
+		      a_of(&o, 0, "zyperos.local", ME.addr) && a_of(&o, 1, own_fq, ME.addr),
+		      "the cable: both names not announced at once");
+		g_last_len = 0;
+		n = query(q, sizeof q, one, a1, 1, false);
+		mdns_engine_packet(&e, q, n, &f, 1500);
+		CHECK(g_last_len && parse(g_last, g_last_len, &o) && o.an == 1 && a_of(&o, 0, own_fq, ME.addr),
+		      "the cable: the own name not answered");
+		g_last_len = 0;
+		n = query(q, sizeof q, zy, a1, 1, false);
+		mdns_engine_packet(&e, q, n, &f, 2500);
+		CHECK(g_last_len && parse(g_last, g_last_len, &o) && o.an == 1 && a_of(&o, 0, "zyperos.local", ME.addr),
+		      "the cable: zyperos not answered beside the own name");
+		g_last_len = 0;
+		n = query(q, sizeof q, both, a2, 2, false);
+		mdns_engine_packet(&e, q, n, &f, 3500);
+		CHECK(g_last_len && parse(g_last, g_last_len, &o) && o.an == 2 && a_of(&o, 0, "zyperos.local", ME.addr) &&
+		      a_of(&o, 1, own_fq, ME.addr), "the cable: both names asked, not both answered");
+	}
+}
+
 int main(void)
 {
 	on_link();
+	own_name();
 	answers_by_place();
 	squatter();
 	real_queries();

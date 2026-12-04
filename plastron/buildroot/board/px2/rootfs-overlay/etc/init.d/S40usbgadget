@@ -1,7 +1,9 @@
 #!/bin/sh
-# USB networking over the cable (CDC NCM). The MAC addresses are fixed, so
-# the computer keeps one interface for this device and the Pixel's IPv6
-# link-local address never changes: fe80::70:78ff:fe32:1
+# USB networking over the cable (CDC NCM). The MAC addresses are this
+# handheld's own (ZyperOS's src/cableid.h, made from the SoC's serial by
+# /usr/lib/zyperos/cableid), so the computer keeps one interface for this
+# handheld, another for another one, and its IPv6 link-local address never
+# changes.
 #
 # NCM, not ECM, since 2026-10-06: macOS and Linux have drivers for both, but
 # Windows only for NCM, so with ECM Down To The Wire never worked there. And
@@ -9,12 +11,14 @@
 # so Windows loads it when the cable goes in rather than showing an unknown
 # device: Windows 10 needs that, Windows 11 is said not to, and both take it.
 #
-# And 10.42.0.1, with udhcpd giving the computer the one address beside it
-# (/etc/udhcpd.conf): browsers won't open a link-local address, and
-# ZyperOS's USB File Transfer shows this one, beside zyperos.local (the
-# launcher answers mDNS on usb0 while the link is its). A /30: the link has
-# two ends, and a computer whose other network also uses 10.42.0.0/24 still
-# routes 10.42.0.1 down the cable, by the longest prefix.
+# And its own address, a /30 of 10.42.0.0/16, with udhcpd giving the
+# computer the one address beside it (the file cableid writes to /run, as
+# the root is read-only): browsers won't open a link-local address, and
+# ZyperOS's USB File Transfer shows this one, beside the handheld's own name
+# (the launcher answers mDNS on usb0 while the link is its). Two handhelds on
+# one computer are two networks, each with its own address. A /30: the link
+# has two ends, and a computer whose other network also uses 10.42.0.0/16
+# still routes the handheld's address down the cable, by the longest prefix.
 #
 # Bound here only in Developer Mode (below). Otherwise usbrole binds it when
 # a computer's port (or another handheld's) powers the cable, where the
@@ -29,6 +33,10 @@ GADGET=/sys/kernel/config/usb_gadget/px2
 PRODUCT="GKD Pixel 2"
 USERDATA=pixel2
 [ -r /etc/default/usbgadget ] && . /etc/default/usbgadget
+# This handheld's own address, the computer's, both MAC addresses and the
+# cable's udhcpd file, as the launcher makes them (its plat_cable_id): from
+# the device tree's serial, or the value kept in the card folder
+CABLE_CONF=/run/udhcpd-cable.conf
 
 case "$1" in
 start)
@@ -48,6 +56,7 @@ start)
 		sleep 0.1
 	done
 	mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config
+	eval "$(/usr/lib/zyperos/cableid "$USERDATA" "/mnt/SDCARD/.userdata/$USERDATA" "$CABLE_CONF")"
 	mkdir -p "$GADGET"
 	cd "$GADGET" || exit 1
 	echo 0x1d6b > idVendor               # Linux Foundation
@@ -61,8 +70,8 @@ start)
 	echo "ZyperOS" > strings/0x409/manufacturer
 	echo "$PRODUCT" > strings/0x409/product
 	mkdir -p functions/ncm.usb0
-	echo 02:70:78:32:00:01 > functions/ncm.usb0/dev_addr
-	echo 02:70:78:32:00:02 > functions/ncm.usb0/host_addr
+	echo "$CABLE_DEV_MAC" > functions/ncm.usb0/dev_addr
+	echo "$CABLE_HOST_MAC" > functions/ncm.usb0/host_addr
 	mkdir -p configs/c.1/strings/0x409
 	echo "NCM" > configs/c.1/strings/0x409/configuration
 	[ -e configs/c.1/ncm.usb0 ] || ln -s "$GADGET/functions/ncm.usb0" configs/c.1/
@@ -119,8 +128,8 @@ start)
 	if [ "$dev" = 1 ]; then
 		ls /sys/class/udc | head -n1 > UDC
 		ip link set usb0 up
-		ip addr add 10.42.0.1/30 brd + dev usb0
-		udhcpd /etc/udhcpd.conf
+		ip addr add "$CABLE_ADDR/$CABLE_PREFIX" brd + dev usb0
+		udhcpd "$CABLE_CONF"
 		: > /run/usbgadget-developer
 	fi
 	;;

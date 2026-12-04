@@ -12,7 +12,7 @@
  *
  * Developer Mode keeps the link bound whenever the cable is in, with no
  * question, so the development image's dropbear is always reachable at
- * 10.42.0.1. It is on by default in a development image (one that starts
+ * its cable address (src/cableid.h). It is on by default in a development image (one that starts
  * dropbear at boot: /etc/init.d/S50dropbear) and does not exist in a release
  * image. It is kept in the device database and mirrored to a file on the
  * card, .userdata/<device>/developer ("1" or "0"), which a development
