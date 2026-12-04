@@ -1435,6 +1435,10 @@ bool plat_usb_audio_present(void) { return false; }
 #define CABLE_PEER "10.55.0.1"      /* the computer, from udhcpd (usbgadget) */
 #define CABLE_UDC  "/sys/class/udc/5100000.udc-controller"
 
+/* usb0 up, its address and the computer's udhcpd, when the launcher binds
+ * the link; down when it lets go (brick_cablenet.c) */
+#include "brick_cablenet.c"
+
 static bool file_starts(const char *path, const char *word)
 {
 	char buf[32] = "";
@@ -1496,6 +1500,14 @@ static int plug_state = PLUG_OUT;
 static unsigned plug_t0;
 static bool link_on;          /* what usblink set: plat_usb_link's answer */
 
+/* A bind that ended (gadget.h): its network, when it is the link usblink
+ * asked for, and never for the probe's, whose bind is not the player's
+ * answer (usb0 stays down then, nothing on the handheld reachable) */
+static void after_bind(void)
+{
+	if (link_on) cablenet_ask(CN_UP);
+}
+
 /* The link's work in the background (gadget.h): the gadget's binds and
  * unbinds in hwput's child, never waited on */
 static void link_setup(void)
@@ -1505,7 +1517,7 @@ static void link_setup(void)
 	if (done) return;
 	done = true;
 	gadget_init(&(gadget_cfg){ CABLE_UDC, NULL, CABLE_GADGET, NULL, "usb0", CABLE_PEER, false,
-	                           NULL, plat_now_ms });
+	                           after_bind, plat_now_ms });
 }
 
 /* The gadget on the controller, or asked to be: true when it is bound or
@@ -1584,6 +1596,15 @@ bool plat_usb_link(int op)
 	link_setup();
 	if (op < 0) return link_on;
 	link_on = gadget_link(op);
+	/* Asked on and found on (the probe left the gadget bound for the
+	 * question), with no bind of its own for after_bind to finish, or with
+	 * some other job on its way: the network here, only what is missing.
+	 * A bind on its way asks again at its end (after_bind), and finds
+	 * nothing left to do; a usb0 not registered yet is its first bind's. */
+	if (op == 1 && link_on && cablenet_missing()) cablenet_ask(CN_UP);
+	/* Let go: usb0 down and the cable's udhcpd stopped, so the next plug's
+	 * probe finds no network of a past answer */
+	if (op == 0) cablenet_ask(CN_DOWN);
 	return link_on;
 }
 
@@ -1596,13 +1617,33 @@ int plat_usb_configured(void)
 	return -1;
 }
 
-bool plat_cable_sense(link_sense *out)
+/* File Transfer's steps over the cable (linksteps.h), from the Brick's own
+ * files: the computer this plug's probe found; the controller's state, read
+ * only then (CABLE_UDC's comment: through unplugs and chargers it says
+ * "configured" with no computer there); usb0's carrier, which comes on when
+ * the computer's network driver selects NCM's data interface; and the
+ * neighbour table. udhcpd gives the computer CABLE_PEER, and a datagram to
+ * it makes the kernel ask for it by ARP (cablenet_nudge). */
+bool plat_cable_sense(link_sense *o)
 {
+	static unsigned asked_at;
+	unsigned now;
+
 #ifdef ZYPEROS_DESK
-	if (deskcable_on()) return deskcable_sense(out);
+	if (deskcable_on()) return deskcable_sense(o);
 #endif
-	(void)out;
-	return false;
+	now = plat_now_ms();
+	memset(o, 0, sizeof *o);
+	o->computer = plat_usb_peer() == USB_PEER_COMPUTER;
+	o->configured = o->computer && file_starts(CABLE_UDC "/state", "configured");
+	o->carrier = o->configured && file_starts("/sys/class/net/usb0/carrier", "1");
+	if (!o->carrier) return true;
+	o->address = cablenet_peer_known();
+	if (!o->address && (!asked_at || now - asked_at >= 1000u)) {
+		asked_at = now ? now : 1;
+		cablenet_nudge();
+	}
+	return true;
 }
 bool plat_usb_power(usb_power *out) { (void)out; return false; }
 bool plat_usb_power_grant(unsigned plug) { (void)plug; return false; }

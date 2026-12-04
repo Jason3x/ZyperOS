@@ -36,8 +36,8 @@ int plat_usb_configured(void);   /* optional: -1 */
  * (linksteps.h): the computer, the controller, usb0's carrier and the
  * computer's address there. While the computer has no address it is asked
  * for one (an ARP request, by sending it a datagram), at most once a second.
- * False on a device that cannot tell (the Brick), which shows no steps. A few
- * small reads: the screen asks five times a second. */
+ * False on a device that cannot tell, which shows no steps. A few small
+ * reads: the screen asks five times a second. */
 bool plat_cable_sense(link_sense *out);   /* optional: false */
 /* plastron's usbrole and the launcher (usbpower.h): its state now, and Power
  * It for a plug. False on a device without usbrole (the Brick). */
