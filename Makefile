@@ -1211,9 +1211,11 @@ build-native/boottheme-check: tools/boottheme-check.c src/boottheme.c src/bootth
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -o $@ tools/boottheme-check.c src/boottheme.c
 
 # The boot screens at the player's brightness (src/boottheme.h): the word
-# plastron's splash lights the panel at (package/splash/src/bright.h), and
-# its init's bright_keep, which sets the backlight from the card as soon as
-# the card is mounted, run on a scratch card and scratch backlights.
+# plastron's splash lights the panel at (package/splash/src/bright.h), on a
+# backlight or the Brick's and Smart Pro's display engine (splash-fb.c), set
+# by each splash before its first light; and its init's bright_keep, which
+# sets the backlight from the card as soon as the card is mounted, run on a
+# scratch card and scratch backlights.
 check-splashbright: build-native/splashbright-check
 	@./build-native/splashbright-check
 
@@ -3267,7 +3269,8 @@ build-native/mp4lib-check: tools/mp4lib-check.c src/mp4lib.c src/mp4lib.h $(I18N
 	      -o $@ tools/mp4lib-check.c src/mp4lib.c $(I18N_SRC)
 
 # The logs pack: names and Bluetooth addresses masked, and a whole pack
-# unpacked with the same tar and read back.
+# unpacked with the same tar and read back; the ports' own logs, the newest
+# only, each its end, masked, none through a link.
 check-logpack: build-native/logpack-check
 	@./build-native/logpack-check
 
