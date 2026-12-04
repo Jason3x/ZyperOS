@@ -573,11 +573,23 @@
 		 * (simple_strtoul(val, NULL, 16)), and ROCKNIX's port wrote them
 		 * as decimal milliseconds, so 100, 120, 10 and 50 slept 256, 288,
 		 * 16 and 80 ms: 640 ms where 280 were meant, measured on the
-		 * device. They're written in hex below: 0x64, 0x78, 0xa, 0x32.
-		 * delays= is decimal (get_options) and unchanged.
+		 * device. They're written in hex below: 0x64, 0x78, 0xa (the 50
+		 * after DISPON is gone, see below). delays= is decimal
+		 * (get_options).
+		 */
+		/*
+		 * plastron: no wait after DISPON (29) and none after the
+		 * driver's own exit_sleep_mode (enable 0). The ST7701S
+		 * datasheet (V1.4) sets no time for DISPON (p.210), and its
+		 * second SLPOUT comes 120 ms after the table's own (11), with
+		 * the panel in Sleep Out already (p.201); mainline's
+		 * panel-sitronix-st7701.c waits after neither. The waits up to
+		 * SLPOUT stay: it may come only 120 ms after the reset ends
+		 * (p.55, note 7), which init 20 and D0's 100 make. The first
+		 * picture comes about 0.18 s sooner, measured on the device.
 		 */
 		panel_description =
-			"G size=68,121 delays=20,150,20,120,20 format=rgb888 lanes=2 flags=0xe03",
+			"G size=68,121 delays=20,150,20,0,20 format=rgb888 lanes=2 flags=0xe03",
 			"M clock=25000 horizontal=480,40,10,40 vertical=640,40,10,40 default=1",
 			"I seq=ff7701000013",
 			"I seq=ef08",
@@ -610,7 +622,7 @@
 			"I seq=e8000c wait=a",
 			"I seq=e80000",
 			"I seq=ff7701000000",
-			"I seq=29 wait=32";
+			"I seq=29";
 		backlight = <&backlight>;
 		vdd-supply = <&vcc_mipi_lcd0>;
 		iovcc-supply = <&vcc_mipi_lcd0>;

@@ -3,13 +3,17 @@
  *
  * The queries below are what a Mac sent on 2026-11-10, read off the wire as
  * it looked the name up (dns-sd -G v4 and -G v4v6, and dig's one-shot query
- * to the group, EDNS and all): the first time with the QU bit, then without,
- * and A and AAAA in one packet with the name compressed. Each gets the
- * answer RFC 6762 says, and every shorter piece of each, and a run of random
- * bytes, gets an answer or none and never a read past the end. Then several
- * responders on a pretend network: two handhelds on one Wi-Fi end with two
- * names, a third takes the next, the cable takes its name at once, and a
- * goodbye lets the name go. */
+ * to the group, EDNS and all, which goes out with IP TTL 1): the first time
+ * with the QU bit, then without, and A and AAAA in one packet with the name
+ * compressed. Each gets the answer RFC 6762 says, and every shorter piece of
+ * each, and a run of random bytes, gets an answer or none and never a read
+ * past the end. A question is answered whatever its IP TTL (dig's is, from
+ * the computer on the cable); what can take the name counts only with TTL
+ * 255 and from port 5353, so an answer for it or a winning probe from off
+ * the link, or from another port, leaves it alone, whatever addresses the
+ * packet carries. Then several responders on a pretend network: two
+ * handhelds on one Wi-Fi end with two names, a third takes the next, the
+ * cable takes its name at once, and a goodbye lets the name go. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -490,10 +494,13 @@ static void on_link(void)
 	                .to_group = true };
 
 	CHECK(mdns_accept(&ME, cable, &f) == MDNS_ON_SUBNET, "the computer on the cable, to the group");
+	/* Whatever its TTL: a one-shot resolver asks with 1 */
+	f.ttl = 1;
+	CHECK(mdns_accept(&ME, cable, &f) == MDNS_ON_SUBNET, "TTL 1 to the group was dropped");
 	f.ttl = 64;
-	CHECK(mdns_accept(&ME, cable, &f) == MDNS_DROP, "TTL 64 to the group was taken");
+	CHECK(mdns_accept(&ME, cable, &f) == MDNS_ON_SUBNET, "TTL 64 to the group was dropped");
 	f.ttl = -1;
-	CHECK(mdns_accept(&ME, cable, &f) == MDNS_DROP, "no TTL to the group was taken");
+	CHECK(mdns_accept(&ME, cable, &f) == MDNS_ON_SUBNET, "no TTL to the group was dropped");
 	f.ttl = 255;
 	f.dst[3] = 1;                                 /* 224.0.0.1 */
 	CHECK(mdns_accept(&ME, cable, &f) == MDNS_DROP, "a packet to 224.0.0.1 was taken");
@@ -547,21 +554,23 @@ static void answers_by_place(void)
 	memset(&sent, 0, sizeof sent);
 	mdns_engine_packet(&e, q, n, &comp, 6000);
 	CHECK(sent.n == 1 && sent.unicast == 1, "QU from the computer: %d sent, %d unicast", sent.n, sent.unicast);
-	/* dig's one-shot query from another subnet: nothing; from the computer: answered */
+	/* dig's one-shot query (IP TTL 1, as dig sends it) from another subnet:
+	 * nothing; from the computer: answered */
 	memset(&sent, 0, sizeof sent);
 	n = unhex(DIG_LEGACY, q, sizeof q);
 	link.port = 49511;
+	link.ttl = comp.ttl = 1;
 	mdns_engine_packet(&e, q, n, &link, 7000);
 	CHECK(sent.n == 0, "a one-shot query from 169.254 was answered");
 	comp.port = 49511;
 	mdns_engine_packet(&e, q, n, &comp, 7100);
 	CHECK(sent.n == 1 && sent.unicast == 1, "a one-shot query from the computer was not answered");
-	/* Through a router (TTL 63): nothing */
+	/* To another group (224.0.0.1): nothing */
 	memset(&sent, 0, sizeof sent);
 	n = unhex(MAC_QM_A, q, sizeof q);
-	far.ttl = 63;
+	far.dst[3] = 1;
 	mdns_engine_packet(&e, q, n, &far, 8000);
-	CHECK(sent.n == 0, "a query with TTL 63 was answered");
+	CHECK(sent.n == 0, "a query to 224.0.0.1 was answered");
 }
 
 /* Somebody on the Wi-Fi who answers for every name the handheld tries: it
@@ -597,11 +606,146 @@ static void squatter(void)
 	CHECK(!mdns_engine_ready(&e), "the squatter: still answering by name");
 }
 
+/* A Wi-Fi handheld at 192.168.1.50 through its probes and announcements,
+ * with nothing else on the network: ready, as zyperos */
+static const uint8_t WIFI_MASK[4] = { 255, 255, 255, 0 };
+static const uint8_t WIFI_ME[4] = { 192, 168, 1, 50 };
+
+static void wifi_ready(mdns_engine *e)
+{
+	unsigned t;
+
+	mdns_engine_init(e, WIFI_ME, WIFI_MASK, true, count_send, NULL);
+	for (t = 0; t <= 3000; t += 10) mdns_engine_tick(e, t);
+}
+
+/* What would take its name: zyperos.local is 192.168.1.66, and a probe
+ * for zyperos from 192.168.1.200, a later address, which wins the
+ * tie-break against 192.168.1.50 */
+static uint8_t taker_ans[256], taker_prb[256];
+static size_t taker_an, taker_pn;
+
+static void takers(void)
+{
+	static const mdns_self them = { "zyperos", { 192, 168, 1, 66 } };
+	static const mdns_self later = { "zyperos", { 192, 168, 1, 200 } };
+	static const mdns_self mine = { "zyperos", { 192, 168, 1, 50 } };
+
+	taker_an = mdns_announce_packet(&them, taker_ans, sizeof taker_ans, false);
+	taker_pn = mdns_probe_packet(&later, taker_prb, sizeof taker_prb);
+	CHECK(mdns_clash(&mine, taker_ans, taker_an) == MDNS_CLASH, "the taker's answer is no clash");
+	CHECK(mdns_clash(&mine, taker_prb, taker_pn) == MDNS_TIE_LOST, "the later address's probe does not win");
+}
+
+/* While it probes, every 10 ms, from grp and uni: the taker's answer
+ * (pass 0) or its probe (pass 1), at each TTL in ttls */
+static void probe_among(mdns_engine *e, int pass, mdns_from *grp, mdns_from *uni,
+                        const int *ttls, size_t nttl)
+{
+	unsigned t;
+	size_t i;
+
+	mdns_engine_init(e, WIFI_ME, WIFI_MASK, true, count_send, NULL);
+	for (t = 0; t <= 3000; t += 10) {
+		mdns_engine_tick(e, t);
+		for (i = 0; i < nttl; i++) {
+			grp->ttl = uni->ttl = ttls[i];
+			if (pass == 0) {
+				mdns_engine_packet(e, taker_ans, taker_an, grp, t);
+				mdns_engine_packet(e, taker_ans, taker_an, uni, t);
+			} else {
+				mdns_engine_packet(e, taker_prb, taker_pn, grp, t);
+			}
+		}
+	}
+}
+
+/* From off the link (RFC 6762 11): an answer for the name with another
+ * address, or a probe for it that would win, with an IP TTL under 255 -
+ * which a packet that crossed a router has, whatever addresses it carries -
+ * takes nothing: no new name, no probing again, no wait. From the link
+ * (255) the same answer does. */
+static void off_link(void)
+{
+	static const int ttls[] = { 254, 64, 1, -1 };
+	static const int nttl = sizeof ttls / sizeof ttls[0];
+	/* Made-up sources on the handheld's own subnet, which the check on
+	 * the source alone lets by */
+	mdns_from grp = { .src = { 192, 168, 1, 66 }, .dst = { 224, 0, 0, 251 }, .port = 5353,
+	                  .to_group = true };
+	mdns_from uni = { .src = { 192, 168, 1, 66 }, .dst = { 192, 168, 1, 50 }, .port = 5353 };
+	mdns_engine e;
+	int pass, i;
+
+	for (pass = 0; pass < 2; pass++) {
+		probe_among(&e, pass, &grp, &uni, ttls, (size_t)nttl);
+		CHECK(mdns_engine_ready(&e) && !strcmp(e.me.host, "zyperos") && e.clashes == 0,
+		      "off the link, %s while probing: %s, %d clashes, %s",
+		      pass ? "a winning probe" : "an answer", e.me.host, e.clashes,
+		      mdns_engine_ready(&e) ? "ready" : "not ready");
+	}
+	/* Once it has the name */
+	wifi_ready(&e);
+	CHECK(mdns_engine_ready(&e), "off the link: not ready with nobody else there");
+	for (i = 0; i < nttl; i++) {
+		grp.ttl = uni.ttl = ttls[i];
+		mdns_engine_packet(&e, taker_ans, taker_an, &grp, 4000);
+		mdns_engine_packet(&e, taker_ans, taker_an, &uni, 4000);
+	}
+	CHECK(mdns_engine_ready(&e), "off the link: probing again for an answer under TTL 255");
+	/* The same answer from the link: probing again, then the next name */
+	uni.ttl = 255;
+	mdns_engine_packet(&e, taker_ans, taker_an, &uni, 5000);
+	CHECK(!mdns_engine_ready(&e), "an answer for the name with TTL 255 was no clash");
+	grp.ttl = 255;
+	mdns_engine_packet(&e, taker_ans, taker_an, &grp, 5010);
+	CHECK(!strcmp(e.me.host, "zyperos-2"), "an answer with TTL 255 while probing: %s", e.me.host);
+}
+
+/* From a port other than 5353 (RFC 6762 6): an answer is ignored, and a
+ * probe comes from 5353 too, so with TTL 255 from the link neither takes
+ * the name. A query from such a port is a one-shot resolver's (6.7), and
+ * is answered. */
+static void other_port(void)
+{
+	static const int ttl255[] = { 255 };
+	mdns_from grp = { .src = { 192, 168, 1, 66 }, .dst = { 224, 0, 0, 251 }, .port = 49152,
+	                  .ttl = 255, .to_group = true };
+	mdns_from uni = { .src = { 192, 168, 1, 66 }, .dst = { 192, 168, 1, 50 }, .port = 49152,
+	                  .ttl = 255 };
+	mdns_engine e;
+	uint8_t q[128];
+	size_t qn;
+	int pass;
+
+	for (pass = 0; pass < 2; pass++) {
+		probe_among(&e, pass, &grp, &uni, ttl255, 1);
+		CHECK(mdns_engine_ready(&e) && !strcmp(e.me.host, "zyperos") && e.clashes == 0,
+		      "port 49152, %s while probing: %s, %d clashes, %s",
+		      pass ? "a winning probe" : "an answer", e.me.host, e.clashes,
+		      mdns_engine_ready(&e) ? "ready" : "not ready");
+	}
+	wifi_ready(&e);
+	mdns_engine_packet(&e, taker_ans, taker_an, &grp, 4000);
+	mdns_engine_packet(&e, taker_ans, taker_an, &uni, 4000);
+	CHECK(mdns_engine_ready(&e) && !strcmp(e.me.host, "zyperos"),
+	      "port 49152: probing again for an answer");
+	/* A one-shot query from that port: answered, by unicast */
+	memset(&sent, 0, sizeof sent);
+	qn = unhex(DIG_LEGACY, q, sizeof q);
+	mdns_engine_packet(&e, q, qn, &grp, 4100);
+	CHECK(sent.n == 1 && sent.unicast == 1, "a one-shot query from port 49152: %d sent, %d unicast",
+	      sent.n, sent.unicast);
+}
+
 int main(void)
 {
 	on_link();
 	answers_by_place();
 	squatter();
+	takers();
+	off_link();
+	other_port();
 	real_queries();
 	hostile();
 	names();
