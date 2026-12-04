@@ -681,8 +681,8 @@ bool xs_before_game(app *a);
 #define AUTO_OFF_COUNT ((int)(sizeof AUTO_OFF / sizeof AUTO_OFF[0]))
 #define CHARGE_LIMITS_COUNT ((int)(sizeof CHARGE_LIMITS / sizeof CHARGE_LIMITS[0]))
 /* MENU > Battery Icon: the corner's battery as the mark alone ("bars", the
- * default), with its charge written beside it ("percentage"), my ask of
- * 2026-11-05, or with the time left written there ("time"), my ask of
+ * default), with its charge written beside it ("percentage"), since
+ * 2026-11-05, or with the time left written there ("time"), since
  * 2026-11-07. Read with the clock's setting; draw_topbar writes the text.
  * The time left is the estimate in src/battery_eta.h off the cable and the
  * time to full (or to the charge limit) on it, from the gauge's charge and

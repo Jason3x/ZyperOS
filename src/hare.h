@@ -186,8 +186,8 @@ void hare_set_after_write(void (*fn)(const char *abs));
 
 /* What the card keeps free whatever the page sends: a save, a save state and
  * the databases still find room on a card a transfer filled, and an upload
- * that would go past it is refused (2026-11-06: "are we checking if
- * the files we are sending can actually fit"). The page adds a batch up
+ * that would go past it is refused (2026-11-06: the files being
+ * sent are checked against the free space). The page adds a batch up
  * against GET /api/state first; this is the last word, per file. */
 #define HARE_RESERVE (100LL * 1000 * 1000)
 

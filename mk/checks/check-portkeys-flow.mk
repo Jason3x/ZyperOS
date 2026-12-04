@@ -15,4 +15,7 @@ CHECKS += check-portkeys-flow
 #| the port's group stopped, its frame written for the launcher (`PORT_MENU_STILL`), the launcher
 #| with `--lock` (over a port still starting too), then the
 #| frame put back, the port's queues emptied and the group going on in that order, Auto Off's POWER
-#| one USR1 to launch.sh after it, a killed launcher Continue.
+#| one USR1 to launch.sh after it, a killed launcher Continue; and the real menu_waiting, MENU and
+#| MENU's lock over a port still starting: the launcher waited for to its end even when TERM lands
+#| in that wait (launch.sh ending portkeys after the port ended under the menu), then the loading
+#| screen back and the group going on.

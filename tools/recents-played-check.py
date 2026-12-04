@@ -45,6 +45,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -229,8 +230,23 @@ def run(env, *args, extra=None):
     return r.stderr
 
 
+@contextmanager
 def lib(base):
-    return sqlite3.connect(base / 'shared/.zyperos/library.db')
+    """The card's library for one look or one write: committed, and closed
+    at the end of the with, before the next launcher starts. sqlite3's own
+    with only commits. The connection stays open (its statement cache holds
+    it in a cycle) until Python's collector gets to it, and that can be in
+    the next run(), after the launcher has started. The last connection to
+    close checkpoints the library under an exclusive lock, a few ms on a
+    loaded runner, and the launcher's open, which does not wait for a lock
+    (src/db.c), fails in that time: "cannot open the settings database" on
+    --set, in a gate run's check-linux (2026-12-04)."""
+    db = sqlite3.connect(base / 'shared/.zyperos/library.db')
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
 
 def sessions(base, tag=None):

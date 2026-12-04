@@ -4,7 +4,7 @@
  * driver's (plastron's 8-px2-joypad-stick-tuning):
  *
  *   - the gain: a reach measured at gain 100 meets full scale at 98% of
- *     it, so Tarik's R36S-V21's X to the left, 652 at gain 100 (1304 at
+ *     it, so my R36S-V21's X to the left, 652 at gain 100 (1304 at
  *     the board's 200), gets 282; a full reach of 1800 gets 102; a reach
  *     whose gain the driver does not take (outside 1..1000) gets none;
  *   - at the start: only the directions the database keeps are written,
@@ -28,7 +28,7 @@
  *     learns a direction as it goes (its gain negative) measured on the
  *     scale that gain comes to.
  *
- * Each case before the stick readers had a file each (T-68's) runs as it
+ * Each case from before the stick readers had a file each runs as it
  * did, through the shared calibration and the R36S's reader. The shared
  * files naming no handheld and no reader: tools/stickcal-modular-check.py,
  * which make check-stickcal runs too.
@@ -131,7 +131,7 @@ static void prop(const char *name, unsigned v)
 	}
 }
 
-/* ---- the measure, on a stick modelled as Tarik's R36S-V21's ----------------
+/* ---- the measure, on a stick modelled as my R36S-V21's ---------------------
  *
  * At gain 100, each axis's ends (#558's log at the board's 200, halved; a
  * side that met 1800 there modelled 10% past it, as the lab does): a push is
@@ -298,7 +298,7 @@ int main(void)
 	CHECK(!*file(5), "a reach of 20 written: \"%s\"", file(5));
 	for (i = 1; i < STICKCAL_DIRS; i++) if (i != 5) CHECK(!*file(i), "%s written: \"%s\"", stickcal_name(i), file(i));
 
-	/* All eight: Tarik's R36S, at gain 100 (half its log's values at 200;
+	/* All eight: my R36S, at gain 100 (half its log's values at 200;
 	 * the full sides clamped there, 900 standing in) */
 	{
 		static const int reach[STICKCAL_DIRS] = { 652, 900, 831, 707, 900, 615, 817, 788 };

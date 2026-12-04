@@ -123,7 +123,7 @@ static void respawn_resident(app *a)
  * program that has no menu, and the system's Display row (its display.<TAG>
  * name, "integer" for Sharp Pixels), which launch.sh hands a "run:" script as
  * ZYPEROS_DISPLAY: your PICO-8 draws Sharp Pixels at 3x and every other mode
- * at the panel's full height (Tarik's pick, 2026-11-19). Empty fields stay
+ * at the panel's full height (my pick, 2026-11-19). Empty fields stay
  * fields: launch.sh splits the line by hand, not with read, which would run
  * two tabs together. A launch.sh from before 1.0.7 reads three fields and
  * gives the fourth to the tag, which no menu has: the old launch.sh is never
@@ -258,31 +258,41 @@ void p8_keys_save(const system_cfg *s, const char *file, const char *shots)
 	}
 }
 
-void p8_pad_save(const system_cfg *s, const char *file)
+bool p8_pad_text(const system_cfg *s, const char *file, char *text, size_t n)
 {
-	char line[600], vline[600], text[1220];
+	char line[600], vline[600];
 	rm_table t;
 	bool stick;
 
+	if (n) text[0] = '\0';
 	/* The table a Diatom game of the shelf would be sent (rms_sent); the
 	 * PICO-8 has no stick. For the joypad, and for the pad portkeys gives
 	 * PICO-8 while it holds the joypad for the hotkeys (tools/pkvpad.h) */
 	rms_sent(s, file, false, &t);
-	if (!p8_vpad_line(&t, plat_profile()->sdl_pad.a, vline, sizeof vline)) return;
+	if (!p8_vpad_line(&t, plat_profile()->sdl_pad.a, vline, sizeof vline)) return false;
 	/* The joypad's where the handheld's profile names its pad as SDL does;
 	 * portkeys's pad's alone where it does not (PICO-8.sh then leaves the
 	 * joypad to SDL's own mapping) */
-	/* And MENU's Left Stick as D-pad (src/lstick.h): the left stick as
-	 * PICO-8's left stick, which it reads as its directions, on portkeys's
-	 * pad and on the joypad where its stick is SDL's first two axes */
-	stick = lstick_on() && lstick_here(plat_profile());
+	/* And Left Stick as D-pad, the cart's or its system's (src/lstick.h):
+	 * the left stick as PICO-8's left stick, which it reads as its
+	 * directions, on portkeys's pad and on the joypad where its stick is
+	 * SDL's first two axes */
+	stick = lstick_game(s, file, plat_profile());
 	if (stick) p8_line_stick(vline, sizeof vline);
 	if (p8_pad_line(&t, &plat_profile()->sdl_pad, line, sizeof line)) {
 		if (stick && p8_pad_stick(&plat_profile()->input.stick[DEV_STICK_L]))
 			p8_line_stick(line, sizeof line);
-		snprintf(text, sizeof text, "%s\n%s\n", line, vline);
+		snprintf(text, n, "%s\n%s\n", line, vline);
 	} else
-		snprintf(text, sizeof text, "%s\n", vline);
+		snprintf(text, n, "%s\n", vline);
+	return true;
+}
+
+void p8_pad_save(const system_cfg *s, const char *file)
+{
+	char text[P8_PAD_TEXT];
+
+	if (!p8_pad_text(s, file, text, sizeof text)) return;
 	if (!write_whole(plat_flag(P8_PAD_FILE), text))
 		fprintf(stderr, "port: couldn't write %s\n", P8_PAD_FILE);
 }
@@ -569,7 +579,7 @@ static bool splore_join(app *a)
 
 /* A on Splore's entry: the page while your PICO-8 is not on the card; with
  * no way out to the internet and a radio to turn on, the question first
- * (Turn On Wi-Fi, Open Offline: Tarik's pick); then Splore, on your PICO-8
+ * (Turn On Wi-Fi, Open Offline: my pick); then Splore, on your PICO-8
  * (its script's -splore, for the entry's file) */
 static void splore_open(app *a, const system_cfg *s, const char *file)
 {
@@ -1098,9 +1108,10 @@ static void launch_on(app *a)
 			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%s%s",
 			         keys[0] ? "\t" : "", stick);
 		/* The left stick as the d-pad too, for a system with no stick of
-		 * its own, while MENU's Left Stick as D-pad is on (src/lstick.h) */
+		 * its own, while Left Stick as D-pad is on for the game: its own,
+		 * its system's, or the old MENU row's (src/lstick.h) */
 		{
-			const char *ls = lstick_run_key(s, lstick_here(plat_profile()), lstick_on());
+			const char *ls = lstick_run_key(s, lstick_here(plat_profile()), lstick_scope(s->tag, romfile));
 
 			if (ls[0] && strlen(keys) + strlen(ls) + 2 <= sizeof keys)
 				snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%s%s",

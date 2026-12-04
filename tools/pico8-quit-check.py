@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """check-pico8-quit: MENU, then X over your PICO-8 ends it at once, as Quit
-ends a game in Diatom (1.1.0-rc.8: "menu and then X on the pico 8 has to be
-done twice for it to close pico 8").
+ends a game in Diatom (1.1.0-rc.8, where MENU then X over PICO-8 took two
+tries to close it).
 
 sd/zyperos/PICO-8.sh execs pico8_64, so PICO-8 is its own group's leader and
 the only process in it. launch.sh's port_end TERMs a port's processes but its

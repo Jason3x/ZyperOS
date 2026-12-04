@@ -39,7 +39,9 @@ slot's round trip as the launcher drives it.
   - RUN lstick=dpad (a system with no stick: the NES's, PICO-8's): the
     left stick moves the joypad's d-pad from half the way out, in eight
     ways, and the core still reads the stick; without it (the N64's) the
-    stick is the stick alone.
+    stick is the stick alone. SETLSTICK (the in-game menu's Controls tab)
+    turns it on and off over a game that runs: lstick=dpad with no RUN key,
+    lstick=off after RUN's, and no answer either way.
 
 On Diatom's test clock (port/desktop.c, DIATOM_TEST_CLOCK): a frame is a
 frame's time on it, so SELECT held six polls is 100 ms of the 400 ms
@@ -369,6 +371,17 @@ check("lstick=dpad: up-right is RIGHT and UP",
       any((bits[i] & (RIGHT | UP)) == (RIGHT | UP) for i in range(81, 86)), bits[78:88])
 bits, ax = live_run("nolstick", "40:lx=30000;46:", "", 60)
 check("no lstick: the stick is the stick alone, no joypad RIGHT",
+      not any(bits[i] & RIGHT for i in range(38, 48)) and any(ax[i] == 30000 for i in range(41, 46)),
+      (ax[38:48], bits[38:48]))
+# ...and SETLSTICK, the Controls tab's row while the game is paused: on
+# with no RUN key, off after RUN's, answered by nothing
+bits, ax = live_run("setlstick", "40:lx=30000;46:", "SETLSTICK\tlstick=dpad\n", 60)
+check("SETLSTICK lstick=dpad: the stick pushed right is the joypad's RIGHT",
+      any(bits[i] & RIGHT for i in range(41, 46)) and any(ax[i] == 30000 for i in range(41, 46)),
+      (ax[38:48], bits[38:48]))
+check("SETLSTICK: no answer", not any(l.startswith(("LSTICK", "ERROR")) for l in got), got)
+bits, ax = live_run("setlstickoff", "40:lx=30000;46:", "SETLSTICK\tlstick=off\n", 60, "\tlstick=dpad")
+check("SETLSTICK lstick=off after RUN lstick=dpad: the stick is the stick alone, no joypad RIGHT",
       not any(bits[i] & RIGHT for i in range(38, 48)) and any(ax[i] == 30000 for i in range(41, 46)),
       (ax[38:48], bits[38:48]))
 

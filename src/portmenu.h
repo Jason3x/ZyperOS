@@ -50,8 +50,8 @@ static inline bool port_menu_for(const char *core)
 
 /* Of those, the programs MP4 keeps playing over, as over a Diatom game:
  * your PICO-8, by its script (src/pico8.h's P8_CORE; written out here,
- * which portkeys includes too). Mine, 2026-11-20: "mp4 should keep playing
- * while pico 8 is running like we do on other systems". launch.sh stops MP4
+ * which portkeys includes too). Mine, 2026-11-20: MP4 keeps playing while
+ * PICO-8 runs, as over every other system. launch.sh stops MP4
  * for every other one, as a port such as Stardew Valley takes most of the
  * 1 GB; PICO-8 takes little of it. The launcher says so in the port request's
  * fifth field (PORT_KEEPS_MP4), hands MP4's queue over (src/mp4hand.h), and
@@ -68,7 +68,7 @@ static inline bool port_keeps_mp4(const char *core)
 /* Of those, the programs whose picture follows the system's Display row:
  * your PICO-8, by its tag, whose script hands the row's mode to pico8_64
  * (sd/zyperos/PICO-8.sh, src/p8draw.h). The in-game menu over it has a
- * Display row (2026-11-20, "cover all those": the gap map's in-game
+ * Display row (2026-11-20: all of the gap map's in-game
  * Display): PICO-8 cannot change its picture while it runs, so a mode
  * picked there asks first, the cursor on Cancel, as Reset Game's hotkey
  * does, and then the cart starts again in it (port_restart_ask,
@@ -218,9 +218,9 @@ static inline bool port_resets(const char *tag)
 
 /* After the tag and the game, in place of PORT_MENU_WAITING: MENU's lock
  * chord over the program (src/menukeys.h, DESIGN.md 11.61). The lock is the
- * launcher's own, as on every screen and over a Diatom game (Tarik on the
- * R36S, 2026-12-03: "why can't it behave like the other locks where the
- * screen goes dark and we have that popup for holding start+select?"):
+ * launcher's own, as on every screen and over a Diatom game (on my R36S,
+ * 2026-12-03: it behaves like the other locks, the screen dark and the
+ * pop-up for holding START+SELECT):
  * portkeys stops the program and lets go of its display as for the menu,
  * and the launcher locks over it (mk_lock_port), the panel and how to open
  * it as it locks and at each press, the screen dark between, until SELECT

@@ -126,8 +126,8 @@ let info = {};                /* what the roots' listing says besides: ssh */
 const PLACE_MARK = { roms: 'roms', music: 'music', books: 'books', videos: 'videos',
                      bgm: 'bgm', bios: 'bios', saves: 'saves', states: 'states' };
 
-/* Every folder wears ZyperOS's pixel art (2026-11-06: "can we use our
- * pixel art icon for all folders in the portal?"): a system's folder the
+/* Every folder wears ZyperOS's pixel art (chosen 2026-11-06: our
+ * pixel art icon for every folder on the page): a system's folder the
  * shelf's own picture of it, on a tile in its color, which the listing names
  * ("icon", "color"); the card's own folders theirs (Menu Music the
  * cassette that Roms/BGM wears too); and any
@@ -499,8 +499,8 @@ async function go(path, hist) {
 
 /* ---- Settings ------------------------------------------------------------
  *
- * 2026-11-06: "can we have a settings page in the portal ... then we
- * move the steamgriddb, logs, etc and art stuff there". A page in the main
+ * 2026-11-06: a Settings page on the site, with SteamGridDB, the logs
+ * and the art settings moved there. A page in the main
  * area, opened from the foot of the sidebar (a phone's ⋯) as a folder is,
  * with its own place in history and the fragment (#settings). */
 const SETTINGS = 'settings';
@@ -836,7 +836,7 @@ function openRowMenu(e, at, row) {
 
 /* ---- moving: pick and drag (2026-11-13) -------------------------------- *
  *
- * "we should be able to drag files around to organize them": a row, or the
+ * Files dragged around to organize them: a row, or the
  * rows picked with it, dragged onto a folder's row or onto a crumb of a
  * folder above, moves there on the card (/api/move, src/hare.c), a disc set
  * whole and a .cue with its tracks. A mouse drags once it has gone a few
@@ -1480,8 +1480,8 @@ let heldGone = false;     /* and it went, rather than closing after the file */
 
 /* ---- room on the card -------------------------------------------------
  *
- * 2026-11-06: "are we checking if the files we are sending can
- * actually fit in the free space?" The device says how much room the card
+ * 2026-11-06: the files being sent are checked against the free space
+ * before they go. The device says how much room the card
  * has (GET /api/state) and keeps a little of it for saves, which no upload
  * gets (HARE_RESERVE); the page adds a batch up against the rest before it
  * sends a byte, and offers the files that fit, in their order. The device
@@ -2050,8 +2050,8 @@ function retryAll() {
 
 /* ---- the time left -----------------------------------------------------
  *
- * For the whole queue (2026-11-06: "can the current transfers
- * component in the portal show an ETA for all file transfer to complete?"):
+ * For the whole queue (2026-11-06: the transfers panel says
+ * when the whole queue will be done):
  * the bytes left over the speed of the last 20 seconds, which a single slow
  * second does not move much, and the words changed at most once a second,
  * so the line reads rather than flickers. Nothing until there are three
@@ -2649,8 +2649,8 @@ $('sgdbdel').addEventListener('click', delSgdb);
 /* ---- Update ZyperOS through the computer ---------------------------------
  *
  * Over the USB cable the handheld has no internet, and this computer has
- * (2026-11-06: "a way to update it through usb? so the portal fetches
- * the latest version and do the update?"). The handheld checks and installs
+ * (2026-11-06: an update over USB, the page fetching the
+ * latest version and handing it over). The handheld checks and installs
  * what this page hands it exactly as System Update does (docs/updates.md):
  * the release list's signature against the keys in its system image, every
  * file's SHA-256 against the list. The computer only carries the files, so
