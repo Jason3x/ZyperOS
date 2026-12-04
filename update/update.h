@@ -136,6 +136,7 @@ bool up_slot_trial(void);              /* this start is a trial (zyperos.trial=1
 const char *up_slot_part(char slot);   /* its root partition */
 bool up_slot_size(char slot, uint64_t *out);  /* how many bytes it holds */
 const char *up_boot_open(char *err, size_t errn);  /* the boot partition, mounted */
+bool up_boot_fast_lz4(void);            /* U-Boot unpacks an LZ4 kernel at speed */
 void up_boot_close(void);
 bool up_bootstate_read(const char *dir, up_bootstate *b);
 bool up_bootstate_write(const char *dir, const up_bootstate *b);
