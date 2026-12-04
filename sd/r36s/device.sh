@@ -70,14 +70,16 @@ wifi_follow() {
 device_radios() { wifi_follow; }
 
 # What a test card's log needs to say about the R36S it runs on: which tree
-# booted, the kernel's lines about the panel, the cards and the battery, and
-# the input devices with their names. In the background: nothing waits on it.
+# booted, the kernel's lines about the panel, the cards and the battery (and
+# fbdev's fb0, whose first mode-set powers the panel from the DRM bind on),
+# the input devices with their names, and U-Boot's times (device_bootstage).
+# In the background: nothing waits on it.
 device_log() {
 	{
 		echo "r36s: model $(tr -d '\0' < /proc/device-tree/model 2> /dev/null)"
 		echo "r36s: cmdline $(cat /proc/cmdline 2> /dev/null)"
 		ls /dev/mmcblk* 2> /dev/null | sed 's/^/r36s: card /'
-		dmesg 2> /dev/null | grep -iE 'panel|dsi|st7703|generic-dsi|mmc[0-9]|battery at start|joypad|rk817' |
+		dmesg 2> /dev/null | grep -iE 'panel|dsi|st7703|generic-dsi|mmc[0-9]|battery at start|joypad|rk817|frame buffer device' |
 			sed 's/^/kernel: /'
 		grep -E '^(N|H):' /proc/bus/input/devices 2> /dev/null | sed 's/^/r36s: input /'
 		# The charger and the battery, the USB port's role and its PHY's
@@ -90,9 +92,32 @@ device_log() {
 		done 2> /dev/null
 		cat /run/usbrole/state 2> /dev/null | sed 's/^/r36s: usbrole /'
 		dmesg 2> /dev/null | grep -iE 'jackswitch' | sed 's/^/kernel: /'
+		device_bootstage
 	} >> "$LOG" 2>&1 &
 	device_usb_follow >> "$LOG" 2>&1 &
 	device_jack_follow >> "$LOG" 2>&1 &
+}
+
+# The time before the kernel: U-Boot's record of its own stages, which it
+# leaves in the device tree it hands Linux (plastron's board/px2/u-boot:
+# px2.config's CONFIG_BOOTSTAGE_FDT, the room patches/0003 keeps for it),
+# each mark in microseconds on the chip's timer, which already counts when
+# U-Boot starts (its board_init_f came at 672 ms on a Pixel 2, 2026-10-01:
+# the boot ROM's and Rockchip's loaders' time), start_kernel the last. With
+# the kernel's own times (from 0 at start_kernel) and the start's lines
+# device_usb_follow keeps, the log has a start from the chip's reset to the
+# home. The R36S has no serial console to say it.
+device_bootstage() {
+	for kind in mark accum; do
+		for d in /proc/device-tree/bootstage/*; do
+			[ -f "$d/$kind" ] || continue
+			set -- $(od -An -tu1 "$d/$kind" 2> /dev/null)
+			[ $# -eq 4 ] || continue
+			echo "$((($1 << 24) | ($2 << 16) | ($3 << 8) | $4)) $(tr -d '\0' < "$d/name" 2> /dev/null)"
+		done | sort -n | while read -r us name; do
+			printf 'r36s: u-boot %s %d.%06d s %s\n' "$kind" $((us / 1000000)) $((us % 1000000)) "$name"
+		done
+	done
 }
 
 # The headphone jack's line as the kernel has it, for the first ten minutes:
@@ -131,6 +156,10 @@ device_jack_follow() {
 # said anything, so test.3's log of the session the cable went in had none
 # of it. /dev/kmsg gives one record a read, so cat, never the shell's read;
 # the shutdown's kill ends it before the card is unmounted.
+# And the start's own times, which come after that look too: the root's
+# mount, the splash's start and its "panel lit" (the first picture, and how
+# long its mode-set took), the launcher's first frame (the home), and the
+# start's steps (zyboot:), every start, not only a first one's setup log.
 device_usb_follow() {
 	cat /dev/kmsg 2> /dev/null | while IFS= read -r rec; do
 		case "$rec" in
@@ -140,6 +169,7 @@ device_usb_follow() {
 		case "$msg" in
 		*"Mode Mismatch"*) continue ;;      # a register read in the other mode
 		*usbrole*|*dwc2*|*"usb "[0-9]*|*usb[0-9]*|*gadget*|*udc*|*UDC*|*ncm*|*extcon*) ;;
+		"VFS: Mounted root"*|"splash: "*|"zyperos: first frame at "*|"zyboot: "*) ;;
 		*) continue ;;
 		esac
 		us=$(echo "${rec%%;*}" | cut -d, -f3)
