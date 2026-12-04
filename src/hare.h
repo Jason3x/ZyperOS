@@ -149,7 +149,7 @@ void hare_set_captive(const char *addr);
  * start says again. */
 void hare_set_cable(bool cable);
 
-/* SSH over the same link, as user@address ("root@10.42.0.1"), which the
+/* SSH over the same link, as user@address ("root@10.42.37.1"), which the
  * roots' listing names so the page can show the command; NULL or "" is none.
  * USB File Transfer sets it while its SSH listens (sshlink.h). */
 void hare_set_ssh(const char *who);

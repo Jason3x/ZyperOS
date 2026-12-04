@@ -588,7 +588,7 @@ than any one console:
 | **Audio Channels** | `Auto`, `Stereo`, `Mono`, `Mono left` or `Mono right` - see **Audio** below. `Auto` on a new device and after an upgrade |
 | **Equalizer** | the preset of the output in use, `Off` on a new card; **A** opens its page: the speaker's or the headphones' preset and five bands - see [Equalizer](#equalizer) |
 | **Rumble** | `Off`, `Low`, `Medium` or `Full` for every game, each step felt as you choose it - see [Rumble](#rumble). `Full` on a new card |
-| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or always at `10.55.0.2` on the Brick and `10.42.0.1` on the Pixel 2 |
+| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or the address on the File Transfer page (each handheld's own, the same every time) |
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
 | **Auto Off** | how long without a button before the device powers itself down. It waits while a long job runs (a scraper run, a System Update download, PortMaster's install, Storage measuring the card, files moving over File Transfer) and counts again from the start when the job ends. On the charger it does not power down; on the shelf the screen goes off instead, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
@@ -1408,12 +1408,18 @@ In a game, **MENU > Core Settings** (on the Game tab, over Cheats) lists the opt
 row while a computer is on the USB cable) put the card's folders in a web
 browser: ROMs, Music, Audiobooks, Videos, Menu Music, BIOS, Saves and Save
 States. The screen
-shows the handheld's address, its name (`zyperos.local`) and a four-digit
-PIN, new each time it opens. Either opens the page; the name is the easier
-one to type, and the address works where the name does not. The address
-comes first, over the USB cable as over Wi-Fi, and the name under it
-(`http://zyperos.local` over the cable): Windows does not always find the
-name over the cable, and the address works on every computer. Over Wi-Fi
+shows the handheld's address, its name and a four-digit PIN, new each time
+it opens. The page is at `zyperos.local`, or the address on the File
+Transfer page. Over the USB cable the name shown is the handheld's own
+(`pixel2-4f2a.local`: the model and four characters that stay the same on
+that handheld), and every handheld answers to `zyperos.local` there too;
+with two handhelds on one computer, `zyperos.local` reaches only one of
+them, and the own name and the address reach each one. Over Wi-Fi the name
+is `zyperos.local`. The name is the easier one to type, and the address
+works where the name does not. The address comes first, over the USB cable
+as over Wi-Fi, and the name under it (`http://pixel2-4f2a.local` over the
+cable): Windows does not always find the name over the cable, and the
+address works on every computer. Over Wi-Fi
 anyone on the network could answer for a name, so the address on the
 handheld's own screen is the one to trust.
 The page asks for the PIN and opens as the fourth digit goes in. Five wrong
@@ -1497,8 +1503,8 @@ shows them, and Zyper cheers.
 
 The same thing over a cable, with no Wi-Fi, called USB File Transfer. It works with a Mac, Linux, or Windows 11; Windows 10 has no driver for this kind of connection.
 
-1. Plug the device into the computer with a USB cable, and choose **File Transfer**. Or open **MENU > USB File Transfer**, which takes Wi-Fi File Transfer's place while a computer is on the cable. While the computer connects, it shows a bar; then its address, `10.42.0.1` on the Pixel 2 and `10.55.0.2` on the Brick, in large type, its name, `http://zyperos.local`, under it, and a PIN.
-2. Open the address in a browser on that computer, `http://10.42.0.1` on the Pixel 2 or `http://10.55.0.2` on the Brick, or `http://zyperos.local`, and type the PIN. On Windows, use the address if the name does not open.
+1. Plug the device into the computer with a USB cable, and choose **File Transfer**. Or open **MENU > USB File Transfer**, which takes Wi-Fi File Transfer's place while a computer is on the cable. While the computer connects, it shows a bar; then the handheld's own address in large type (each handheld has its own, such as `10.42.99.45`), its own name (`http://pixel2-4f2a.local`) under it, and a PIN.
+2. Open `http://zyperos.local`, or the address on the File Transfer page, in a browser on that computer, and type the PIN. On Windows, use the address if the name does not open. With two handhelds on the computer, use each one's address or own name.
 3. Drag games into their console's folder, albums into `Music`, books into `Audiobooks` or films into `Videos`. They're on the shelf when you leave the screen, or, with the transfer behind the shelf, a moment after they arrive.
 
 ### Leaving the transfer screen
@@ -1556,18 +1562,21 @@ the step it is waiting on dimmed:
 | Step | Ticked when | If it waits too long |
 |---|---|---|
 | **Cable** (USB) | the computer took the handheld and opened its network | `Waiting` with a computer that didn't connect: after 5 seconds, unplug the cable and plug it back in, which can take a few tries, or use a USB-A to USB-C cable, which connects every time ([why](#plugging-something-in)). `Unplugged`: no computer is on the cable; after 5 seconds, the hint says some cables only charge. After 10 seconds with a computer that does not answer: try another USB port or cable. After 10 seconds with the computer answering and no network: it has no driver for the handheld; on Windows, look in Device Manager |
-| **Address** (USB) | the computer answers at the address the handheld gave it, `10.42.0.2` | after 10 seconds: check Network adapters in Windows' Device Manager |
+| **Address** (USB) | the computer answers at the address the handheld gave it, the one beside its own (`10.42.99.46` for `10.42.99.45`) | after 10 seconds: check Network adapters in Windows' Device Manager |
 | **Wi-Fi** (Wi-Fi) | the handheld is on a network | after 5 seconds: connect to Wi-Fi first |
-| **Browser** | a browser asked for the page | after 30 seconds: type `http://zyperos.local` or the address, and turn off any VPN or proxy |
+| **Browser** | a browser asked for the page | after 30 seconds: type `http://zyperos.local`, or the address on the File Transfer page, and turn off any VPN or proxy |
 
 A step that waits too long shows its hint under it, in place of the other
 steps. Once a browser opens the page the screen is the usual one, and if the
 cable comes out the steps come back.
 
-The USB cable is a network of two addresses, the handheld's `10.42.0.1` and
-the computer's `10.42.0.2` (a /30). That is narrower than any other network
-the computer is on, so the computer sends `10.42.0.1` down the cable even
-when its Wi-Fi, a VPN or an office network also uses `10.42.0.x`. On the
+The USB cable is a network of two addresses, the handheld's and the
+computer's beside it (a /30, such as `10.42.99.45` and `10.42.99.46`).
+Each handheld has its own, made from its serial, the same every time, so
+two handhelds on one computer are two networks. A /30 is narrower than any
+other network the computer is on, so the computer sends the handheld's
+address down the cable even when its Wi-Fi, a VPN or an office network also
+uses `10.42.x.x`. On the
 Pixel 2, if the handheld's address server has stopped, USB File Transfer
 starts it again.
 
@@ -1580,7 +1589,8 @@ computer on the cable can also open a shell on the handheld:
 ssh root@zyperos.local
 ```
 
-or `ssh root@10.42.0.1`. The password is the PIN on the screen. To skip it next time, give the
+or `ssh root@` and the address on the File Transfer page (or its own name,
+with two handhelds on the computer). The password is the PIN on the screen. To skip it next time, give the
 handheld your key once, with the PIN:
 
 ```
@@ -1597,7 +1607,7 @@ that is open. It does not start while a Wi-Fi adapter is in (`not with
 Wi-Fi`), which on the Pixel 2 cannot happen with the cable in its one port.
 On the Brick, whose Wi-Fi is built in, it does not start while Wi-Fi is on:
 turn Wi-Fi off first. Copying files with `scp` needs its `-O` flag, since the
-handheld has no SFTP server: `scp -O game.zip root@10.42.0.1:/roms/SNES/`.
+handheld has no SFTP server: `scp -O game.zip root@zyperos.local:/roms/SNES/`.
 
 A release image starts no SSH at boot and has no keys in it; this screen is
 the only way in. A development image already has SSH on every interface with
@@ -1695,8 +1705,8 @@ Brick alike. It stays hidden until you unlock it: on the first page of
 **MENU > About ZyperOS**, hold **L2** and **R2** together for five seconds.
 **MENU > Developer Mode** then opens its page, whose switch turns it off
 again. While it is on and a computer is on the USB cable, the link stays up
-with no question, and SSH listens on the cable's address (`10.42.0.1` on the
-Pixel 2, `10.55.0.2` on the Brick) for as long as the cable is in, through a
+with no question, and SSH listens on the cable's address (the handheld's
+own, on the File Transfer page) for as long as the cable is in, through a
 game too. There are two ways in: a key you put in the card's `Developer`
 folder (a `.pub` file or `authorized_keys`), or the password the page
 shows, made new for each plug and kept nowhere. Five wrong passwords lock it
@@ -1709,7 +1719,9 @@ password over the cable.
 On a development image (one built with the developer's key, whose SSH
 starts at boot), **Developer Mode** (MENU, under Show Tutorial) keeps the
 link on whenever a computer is plugged in, with no question, so
-`ssh root@10.42.0.1` with the developer's key always works. It is on by
+`ssh root@` and the handheld's cable address, with the developer's key,
+always works (`tools/cable-host` prints the address of each handheld on the
+computer's cables). It is on by
 default, and kept on the card as `.userdata/pixel2/developer` (`brick` on the Brick), which the
 system reads at boot. A release image never turns the link on at boot,
 whatever that file says.
@@ -1795,7 +1807,7 @@ opens its page over the paused game:
 | | |
 |---|---|
 | **With Wi-Fi** (an adapter in, on the Pixel 2 and the R36S; always, on the Brick) | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
-| **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (`10.42.0.1/play` on the Pixel 2 and the R36S and `10.55.0.2/play` on the Brick work too). Windows 10 has no driver for the link, as for USB File Transfer. The R36S's port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer: A holds the port, then plug the computer in |
+| **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (the handheld's own address with `/play`, as the File Transfer page shows it, works too). Windows 10 has no driver for the link, as for USB File Transfer. The R36S's port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer: A holds the port, then plug the computer in |
 | **With neither** (a Pixel 2 with no adapter in, or an R36S with an accessory in its port that is no Wi-Fi adapter) | the page says to plug in a Wi-Fi adapter or a computer, and A does nothing until you do. The page sees one plugged in while it is open |
 
 Under that, a line for player 2: `Off`, `Waiting` or `Connected`. **B**

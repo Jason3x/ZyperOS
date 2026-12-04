@@ -5,7 +5,9 @@
     python3 tools/gblink-desk.py pixel [--window]
         a Pixel 2 that hosts on the USB-C cable (MENU > Link Cable > Host,
         tools/gblink-rom.py's test ROM on Gambatte there too): this computer,
-        on the cable's 10.42.0.x, joins it as another Pixel 2 would
+        on that Pixel 2's own cable network (the other end of the first /30
+        here, src/cableid.h; ZYPEROS_DESK_LINK_HOST names another), joins it
+        as another Pixel 2 would
     python3 tools/gblink-desk.py standin
         a stand-in host on this computer instead (a Diatom of
         tools/gblink-diatom.py's as the server, and src/link.c's host word in

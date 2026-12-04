@@ -98,11 +98,12 @@ typedef struct {
 #ifdef ZYPEROS_DESK
 /* Desk mode as the cable's joiner, for a test with one Pixel 2: with
  * ZYPEROS_DESK_LINK_CABLE=1 this computer, on the Pixel 2's cable network
- * (USB File Transfer's 10.42.0.1, this end 10.42.0.2), is the other end of
- * the cable. Its port is no USB host and has no usbrole: the join takes
- * the address this computer has toward 10.42.0.1, and the rest is
- * src/link.c's own, the hello, the beat, the options to Diatom. It cannot
- * host (it has no gadget). */
+ * (USB File Transfer's, this end the lease beside the Pixel 2's address),
+ * is the other end of the cable. Its port is no USB host and has no
+ * usbrole: the join takes this computer's address on that network and the
+ * Pixel 2's as the other end of it, and the rest is src/link.c's own, the
+ * hello, the beat, the options to Diatom. It cannot host (it has no
+ * gadget). */
 static bool desk_cable(void)
 {
 	const char *e = getenv("ZYPEROS_DESK_LINK_CABLE");
@@ -110,12 +111,13 @@ static bool desk_cable(void)
 	return e && *e == '1';
 }
 
-/* The host it meets: 10.42.0.1, or ZYPEROS_DESK_LINK_HOST's stand-in */
+/* The host it meets: ZYPEROS_DESK_LINK_HOST (a stand-in, or one handheld
+ * of two), or NULL for the other end of this computer's cable network */
 static const char *desk_cable_host(void)
 {
 	const char *e = getenv("ZYPEROS_DESK_LINK_HOST");
 
-	return e && *e ? e : LINK_CABLE_ADDR;
+	return e && *e ? e : NULL;
 }
 
 /* The joiner's beat socket, on ZYPEROS_DESK_LINK_PORT instead of 56399 for
@@ -166,13 +168,16 @@ static bool lop_resident(const char *line)
 	return plat_resident_line("%s", line);
 }
 
-static int desk_cable_addr(char *addr, unsigned n)
+static int desk_cable_addr(char *addr, unsigned n, char *host, unsigned hn)
 {
 	struct sockaddr_in a, me;
 	socklen_t ml = sizeof me;
-	int s = socket(AF_INET, SOCK_DGRAM, 0), ok;
+	int s, ok;
 
-	if (s < 0) return -1;
+	/* No host named: the first /30 here is a handheld's cable network */
+	if (!desk_cable_host()) return cableid_if_peer(NULL, addr, n, host, hn) ? 1 : 0;
+	snprintf(host, hn, "%s", desk_cable_host());
+	if ((s = socket(AF_INET, SOCK_DGRAM, 0)) < 0) return -1;
 	memset(&a, 0, sizeof a);
 	a.sin_family = AF_INET;
 	a.sin_port = htons(LINK_BEAT_PORT);
@@ -189,7 +194,11 @@ static int desk_cable_addr(char *addr, unsigned n)
 #define lop_udp_send linknet_send
 static bool lop_resident(const char *line) { return plat_resident_line("%s", line); }
 static bool desk_cable(void) { return false; }
-static int desk_cable_addr(char *addr, unsigned n) { (void)addr; (void)n; return -1; }
+static int desk_cable_addr(char *addr, unsigned n, char *host, unsigned hn)
+{
+	(void)addr; (void)n; (void)host; (void)hn;
+	return -1;
+}
 #endif
 
 bool link_desk_holds_idle(void) { return desk_cable(); }
@@ -1070,17 +1079,18 @@ static bool lop_cable_join_start(void)
 		ok = plat_usb_power_grant(p.plug);
 	}
 	/* This one's own cable address (USB File Transfer's, Developer Mode's)
-	 * goes while it joins: the host is 10.42.0.1, and with that address
-	 * its own the hello and the game's connection never leave it */
+	 * goes while it joins: should the host's cable network be the same
+	 * block as its own, the hello and the game's connection never leave it */
 	if (ok) plat_cable_join(true);
 	return ok;
 }
 
 /* The other one's network gadget, met as a phone's is (cdc_ncm,
- * plat_phone_link), and the address its udhcpd gives; asked twice a
+ * plat_phone_link), the address its udhcpd gives, and the host as the other
+ * end of that lease's /30 (each handheld's own, cableid.h); asked twice a
  * second. -1 once the port gives no power any more (the cable out): the
  * join waits without a limit otherwise. Each step said once in the log. */
-static int lop_cable_join_poll(char *addr, unsigned n)
+static int lop_cable_join_poll(char *addr, unsigned n, char *host, unsigned hn)
 {
 	static unsigned at;
 	static char said[64];
@@ -1091,7 +1101,7 @@ static int lop_cable_join_poll(char *addr, unsigned n)
 
 	if (at && now - at < 500u) return 0;
 	at = now ? now : 1;
-	if (desk_cable()) return desk_cable_addr(addr, n);
+	if (desk_cable()) return desk_cable_addr(addr, n, host, hn);
 	if (plat_usb_power(&p) && p.known && !p.host && !(p.plug && p.ask)) {
 		fprintf(stderr, "link: the port no longer gives power (plug %u ask=%d pin=%d vbus=%d)\n", p.plug, p.ask,
 		        p.pin, p.vbus);
@@ -1108,7 +1118,9 @@ static int lop_cable_join_poll(char *addr, unsigned n)
 		        ip[0] ? ip : "none yet");
 	}
 	if (!net || !ip[0]) return 0;
-	snprintf(addr, n, "%s", ip);
+	/* The lease's own address and its other end, from the interface: the
+	 * address alone can be the last network's while the new lease comes */
+	if (!cableid_if_peer(ifn, addr, n, host, hn)) return 0;
 	return 1;
 }
 
@@ -1201,6 +1213,8 @@ void link_setup(void)
 	/* "Pixel 2 7F2A", "Brick 0C11": the model the other one lists */
 	link_use_model(plat_profile()->short_name);
 	link_use(&g_link_ops, mac);
+	/* Its own address on the cable, where it hosts (plat_cable_id) */
+	link_use_cable_self(plat_cable_addr());
 #ifdef ZYPEROS_DESK
 	if (desk_cable()) link_use_cable_host(desk_cable_host());
 #endif

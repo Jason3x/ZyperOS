@@ -23,6 +23,7 @@
 #include "ui.h"     /* the muted bar's word */
 
 #include <errno.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -843,4 +844,55 @@ void plat_clock_zone(const char *id)
 	if (!id || !id[0]) return;
 	setenv("TZ", id, 1);
 	tzset();
+}
+
+/* ---- this handheld's place on its cable's network (cableid.h) ------------ */
+/* Made once, on whichever thread asks first (the cable's network thread can,
+ * beside the main one), and the same for the rest of the start. The device's
+ * id is its profile's, as plastron's gadget scripts name it to
+ * tools/cableid.c; its card folder keeps a made value where the device tree
+ * has no serial. Desk mode has neither: a fixed serial for the worn device,
+ * so the shots and the checks see one handheld's own name and address. */
+static cable_id       g_cable_id;
+static pthread_once_t g_cable_once = PTHREAD_ONCE_INIT;
+
+static void cable_id_make(void)
+{
+	char serial[64] = "";
+#ifdef ZYPEROS_DESK
+	const char *e = getenv("ZYPEROS_DESK_SERIAL");
+
+	snprintf(serial, sizeof serial, "%s", e && *e ? e : CABLEID_TEST_SERIAL);
+#else
+	char keep[320], conf[600];
+	const char *keeps[2];
+
+	snprintf(keep, sizeof keep, "%s/" CABLEID_KEEP_NAME, P_USERDATA);
+	keeps[0] = keep;
+	keeps[1] = CABLEID_RUN_KEEP;
+	if (!cableid_serial(CABLEID_DT_SERIAL, keeps, 2, serial, sizeof serial))
+		fprintf(stderr, "cable: no serial and no random value for this handheld's cable address\n");
+#endif
+	if (!cableid_make(plat_profile()->id, serial, &g_cable_id)) {
+		fprintf(stderr, "cable: no cable address for %s\n", plat_profile()->id);
+		return;
+	}
+	fprintf(stderr, "cable: %s.local, %s (the computer %s), usb0 %s\n", g_cable_id.name,
+	        g_cable_id.addr, g_cable_id.peer, g_cable_id.dev_mac);
+#ifndef ZYPEROS_DESK
+	/* udhcpd's file for the cable, which the gadget script writes at boot
+	 * (tools/cableid.c): written here where it is not, so the launcher's own
+	 * bring-up of the cable gives the computer this address on a system
+	 * from before the script did */
+	if (access(CABLEID_UDHCPD_CONF, F_OK) != 0 &&
+	    cableid_udhcpd_conf(&g_cable_id, CABLEID_UDHCPD_LEASES, conf, sizeof conf) &&
+	    cableid_write(CABLEID_UDHCPD_CONF, conf))
+		fprintf(stderr, "cable: %s written, the system had none\n", CABLEID_UDHCPD_CONF);
+#endif
+}
+
+const cable_id *plat_cable_id(void)
+{
+	pthread_once(&g_cable_once, cable_id_make);
+	return &g_cable_id;
 }

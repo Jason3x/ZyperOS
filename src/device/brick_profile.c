@@ -60,7 +60,8 @@ const device_profile device_profile_brick = {
 	.rumble = true,
 	/* NES Player 2 on its own radio's hotspot (hostapd on the XR829,
 	 * plastron's brick_defconfig) and on the USB cable to a computer
-	 * (usb0, 10.55.0.2). Not yet tried on a Brick (1.1.1's test images). */
+	 * (usb0, its own address, src/cableid.h). Not yet tried on a Brick
+	 * (1.1.1's test images). */
 	.player2 = true,
 	/* The Link Cable over its own Wi-Fi, with a Brick or a Pixel 2, the
 	 * same hotspot as Player 2's. Not on the USB cable: plastron's kernel

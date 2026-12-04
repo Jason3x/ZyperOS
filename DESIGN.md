@@ -4738,17 +4738,31 @@ a game with a cover and no video.
 The transfer panel (11.3) of USB and Wi-Fi File Transfer, 2026-11-10. Its
 heading, in **label** **text-soft**, has the handheld's name on the network
 beside its address and the PIN. The address comes first, over the cable as
-over Wi-Fi, and the name beside the PIN: "192.168.1.42" (or "10.42.0.1")
-over "PIN 4071 · zyperos.local". Over Wi-Fi anyone on the network could
+over Wi-Fi, and the name beside the PIN: "192.168.1.42" over "PIN 4071 ·
+zyperos.local", or on the cable "10.42.99.45" over "PIN 4071 ·
+pixel2-4f2a.local". Over Wi-Fi anyone on the network could
 answer for a name, and what a person types should come from the handheld's
 own screen. Over the cable the name came first until 2026-11-23, but
 Windows does not resolve it there (Discord: Edge, Chrome and Firefox could
 not open http://zyperos.local over the cable, and the address could), and
 the address works on every computer (`make check-xferway`). With a port
-other than 80 both carry it. With
-no name (multicast DNS did not start, or gave the name up after three taken
-in a session) or no link (the heading then says "Cable unplugged" or "Wi-Fi
-went away"), the heading is the address over the PIN.
+other than 80 both carry it. Where the PIN and the name do not fit one line
+of the steps' heading (Chinese, with the cable's own name), the PIN moves up
+beside the address and the name has the line under it, so neither slides,
+as the hotspot's heading does. On the cable the address and the name are
+the handheld's own (2026-12-04, src/cableid.h), made from a SHA-256 of its
+chip's serial, so the serial cannot be read back from them: a /30 in
+10.42.2.0 to 10.42.255.255, the handheld first and the computer second, and
+the device's id with four hex digits of the hash ("pixel2-4f2a.local"). Two
+handhelds on one computer have two addresses and two names. Every handheld
+answers zyperos.local on the cable too, but with two on one computer that
+name reaches only one of them, so the screen shows the handheld's own. The
+own name is the cable's alone: on Wi-Fi a name that is the same on every
+network would let others on a shared one follow the handheld, so there the
+name is zyperos.local, probed for and given up after three taken, as
+before. With no name (multicast DNS did not start, or gave the
+name up) or no link (the heading then says "Cable unplugged" or "Wi-Fi went
+away"), the heading is the address over the PIN.
 
 **The way in** (2026-11-12: until someone gives the PIN, the address
 and the PIN at full size in the panel; the stats only once someone has come
@@ -4764,7 +4778,7 @@ digit, 80 by 96, a **raised** fill in an **edge** frame (DS_FRAME) with
 DS_RADIUS_KEY, the digit in **title** **text**, as the page's four boxes
 take it. The order is the heading's: the address first and the name under
 it, over the cable as over Wi-Fi; over the cable the name is written with
-http://, "http://zyperos.local", so a browser opens it rather than
+http://, "http://pixel2-4f2a.local", so a browser opens it rather than
 searching for it (the heading writes it bare: with http:// it did not fit
 beside the PIN). With no name the address is alone. Under the header one live row
 says where the link is (**Cable** "unplugged" or "waiting", **Wi-Fi** "not
@@ -4865,7 +4879,8 @@ news is, B "back to the shelf". On the hotspot the code goes and the heading
 is the network and its password over the PIN, for another phone to join;
 where the two do not fit one line (Chinese), the password moves down beside
 the PIN, so neither slides. Host shots: `--hare ADDR WHO FILE --hare-move
-idle|in|out|both|closing|finish|gone` (10.42.0.1 for the cable, with SSH),
+idle|in|out|both|closing|finish|gone` (`cable` for the cable's own address,
+with SSH),
 and `--hotspot ... --hotspot-in`.
 
 **The steps.** A step before the browser that waits too long (the cable 5
@@ -5701,8 +5716,8 @@ to install: a phone on the handheld's own Wi-Fi (its radio makes it, as
 11.16's), or a computer on the USB cable. The handheld's own buttons stay
 player 1. The Pixel 2 and, from 1.1.1, the Brick (`plat_player2`: the
 hotspot and the cable link Player 2 is built on; on the cable p2d binds the
-device's own address there, `plat_cable_addr`: 10.42.0.1 on the Pixel 2,
-10.55.0.2 on the Brick), and only for a game on a core in the system table
+device's own address there, `plat_cable_addr`, the handheld's own on its
+cable, src/cableid.h), and only for a game on a core in the system table
 below: the NES's FCEUmm today. The Link Cable (11.72) has its own fact,
 `plat_link_wifi`, so Player 2 came to the Brick before it. *(The design was approved on 2026-11-12. This section
 is what is built: plain HTTP, the touch pad and the keyboard.)*
@@ -9312,29 +9327,34 @@ is refused. The end that waits for power shows Needs Wi-Fi on its row until
 the other joins. **Join** asks usbrole to make its port the host for the
 plug on it (the USB Accessory answer, `plat_usb_power_grant`; usbrole's
 rules never give power while power comes in, so two can never both), takes
-its own 10.42.0.1 off usb0 while it joins (`plat_cable_join`: a
-development image's Developer Mode binds the gadget at boot, and usb0 keeps
-its address after any File Transfer, so the joiner's hello to the other's
-10.42.0.1 would never leave it), meets the other's gadget as it meets a
-phone's network (cdc_ncm, `plat_phone_link`), takes 10.42.0.2, and says
-hello to 10.42.0.1 until the host answers, with no limit while its port
+its own address off usb0 while it joins (`plat_cable_join`: a development
+image's Developer Mode binds the gadget at boot, and usb0 keeps its address
+after any File Transfer; each handheld's address is its own, src/cableid.h,
+but where two share a block, about once in 16,256 pairs, the joiner's hello
+would never leave it), meets the other's gadget as it meets a phone's
+network (cdc_ncm, `plat_phone_link`), takes the address the other's udhcpd
+gives, and says hello to the other end of that /30, the host's own address,
+until the host answers, with no limit while its port
 gives power: "Joining over the cable", "This one gives the other power while
 they are linked.", "On the other one: Link Cable, then Host." The other
 player only starts once fed, and a Developer Mode gadget gives the address
 before Host is chosen, so the Wi-Fi's 30 and 10 seconds would fail a link
 that was on its way; the cable coming out ends the wait. **Host**, on the
 fed end, binds the port's network gadget (NCM, `usblink_for_transfer`, as
-USB File Transfer does; 10.42.0.1 and udhcpd come on usb0 after the bind,
+USB File Transfer does; its own address and udhcpd come on usb0 after the
+bind,
 on the platform's network thread), marks the plug answered (no Computer
 Connected after it), and waits as the Wi-Fi's host waits, with no code ("On
-the other one: Link Cable, then Join."). Its beat's socket on 10.42.0.1 is
+the other one: Link Cable, then Join."). Its beat's socket on its own
+address is
 tried again every quarter second for ten seconds: a release image that
 never bound the gadget since its start has no usb0 until the bind, and the
 socket made at once failed every first Host there. A failure on the cable
 says the order again for that end ("Choose Join here, then Host on the
 other Pixel 2." where it gives power, "Choose Join on the other Pixel 2,
 then Host here." where it is fed). From there the hello, the beat and the
-core's options are the Wi-Fi's, with 10.42.0.1 for the server's address.
+core's options are the Wi-Fi's, with the host's own address for the
+server's.
 The joiner's port stays the host until the cable comes out: only usbrole
 writes the role. Each end says in the log which end it is, with usbrole's
 state at each change, and the joiner each step of the other's network
@@ -9343,7 +9363,8 @@ adapter to name it, a handheld on the cable is named by its own serial's
 last four hex digits (the device tree's serial-number, else the card's), so
 the host is never "Pixel 2 0000" (link_mac_or_serial, 2026-11-27). Desk
 mode joins a Pixel 2 that hosts on the cable with
-`ZYPEROS_DESK_LINK_CABLE=1` (the computer on its 10.42.0.x, as "Pixel 2
+`ZYPEROS_DESK_LINK_CABLE=1` (the computer on its cable's /30, the Pixel 2
+at the other end of it, or at `ZYPEROS_DESK_LINK_HOST`, as "Pixel 2
 DE5C"): src/link.c's real joiner against a real host. What only two real
 Pixel 2s can say: that the end that waits for power reads nothing on its
 port and the one that gives reads a plug that wants power (the CC lines'
