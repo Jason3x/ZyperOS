@@ -4960,6 +4960,21 @@ up to four balanced lines, else in **meta** up to six. Never on Automatic,
 which powers a phone as any plug and asks nothing. Host shots: `--replug
 phone|iphone`, `--hare-steps phone browser`.
 
+**A port that is a host from the start** (src/usbport.h: the R36S's) powers
+whatever is plugged in, a phone too, and asks nothing, so no plug there is
+ever answered Phone. Its phone's tethering is asked about as it comes
+instead, over the shelf as the other questions are (never over a game), with
+the two-answer panel (11.3): **Use the Phone's Internet**, "The phone on the
+cable is sharing its internet. Go online through it?", **Cancel** (where the
+cursor starts, and B's) and **Go Online**. Once for each network interface
+the kernel makes for it: a phone whose tethering goes off and on again makes
+a new one and is asked again; Cancel leaves that one as it is, no lease and
+no route. Go Online does for it what Phone does for a plug: renamed `phone0`,
+brought up, a lease asked for, and the client gone with it. Another ZyperOS
+handheld's gadget on the port (its maker "ZyperOS", phonelink_is_handheld:
+the Link Cable's other end, whose network its own screen takes) is never
+asked about. Host shot: `--ask phone-net`.
+
 **The phone's internet.** The phone's lease gives the handheld a default
 route through the phone (udhcpc's default script; the Pixel 9 Pro XL's,
 2026-11-13: 10.44.47.242/24, default via 10.44.47.248 dev phone0), so a
@@ -7969,7 +7984,7 @@ panel (menu_most_w): a row an action, its keys at its right drawn as this
 handheld's glyphs (11.9, `MENU_KEYS_MARK` as a value), "+" between them, or
 **None**; a key that differs from what the scope falls back to in the
 **accent-ink**. Then **Home** with MENU+START's glyphs (a handheld with that
-chord: the Pixel 2, the Brick, the R36S), a quiet row the cursor passes, its glyphs
+chord: the Pixel 2, the Brick, the R36S, the Smart Pro), a quiet row the cursor passes, its glyphs
 faded to half as its words are dimmed; then **Reset Hotkeys**, live when the
 scope shown has keys of its own, which asks first, as Reset Buttons does.
 **What the row under the cursor is goes under the list**, never between

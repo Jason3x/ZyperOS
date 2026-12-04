@@ -42,6 +42,15 @@ start() {
 	udc=$(ls /sys/class/udc 2>/dev/null | head -1)
 	mount -t configfs configfs /sys/kernel/config
 	g=/sys/kernel/config/usb_gadget/brick
+	# The handheld's card folder is its device (the system's device line,
+	# ZyperOS's ZYPEROS_DEVICE_ID); the Smart Pro runs this script too, and a
+	# computer sees it by its own name
+	id=$(sed -n 's/^device //p' /etc/zyperos/system 2> /dev/null)
+	id=${id:-brick}
+	case "$id" in
+	smartpro) product="TrimUI Smart Pro" ;;
+	*) product="TrimUI Brick" ;;
+	esac
 	mkdir -p $g/strings/0x409 $g/configs/c.1/strings/0x409
 	echo 0x1d6b > $g/idVendor               # Linux Foundation
 	echo 0x0104 > $g/idProduct              # Multifunction Composite Gadget
@@ -51,7 +60,7 @@ start() {
 	# one rather than keeping what it decided the first time
 	echo 0x0201 > $g/bcdDevice
 	echo ZyperOS > $g/strings/0x409/manufacturer
-	echo "TrimUI Brick" > $g/strings/0x409/product
+	echo "$product" > $g/strings/0x409/product
 	echo NCM > $g/configs/c.1/strings/0x409/configuration
 	mkdir -p $g/functions/ncm.usb0
 	echo 02:62:72:69:63:01 > $g/functions/ncm.usb0/dev_addr
@@ -71,14 +80,14 @@ start() {
 	# (SSH), or hands the card over for Flash Drive (its src/usblink.h, and
 	# src/device/brick.c's plat_usb_peer). Developer Mode is a development
 	# image's only (one that starts dropbear), on unless the card's
-	# .userdata/brick/developer, which ZyperOS keeps, says "0". A release
+	# .userdata/<device>/developer, which ZyperOS keeps, says "0". A release
 	# image binds nothing here, whatever a development image left on the card.
 	dev=0
 	if [ -e /etc/init.d/S50dropbear ]; then
 		dev=1
 		v=
-		[ -r /mnt/SDCARD/.userdata/brick/developer ] &&
-			read -r v < /mnt/SDCARD/.userdata/brick/developer
+		[ -r /mnt/SDCARD/.userdata/$id/developer ] &&
+			read -r v < /mnt/SDCARD/.userdata/$id/developer
 		[ "$v" = 0 ] && dev=0
 	fi
 	if [ -z "$udc" ]; then
