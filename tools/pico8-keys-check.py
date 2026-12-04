@@ -78,6 +78,13 @@ BSWAPPED = BSHIPS.replace('a:b1,b:b0,', 'a:b0,b:b1,')
 VGUID = '06000000595a00000900000001000000,ZyperOS pad for PICO-8,'
 VSHIPS = VGUID + SHIPS[len(GUID):].replace('crc:d243,', '')
 VSWAPPED = VSHIPS.replace('a:b1,b:b0,', 'a:b0,b:b1,')
+# The R36S's pad (src/device/r36s_input.h's R36S_SDL_PAD): its d-pad from
+# b13, after FN and the sticks' clicks, and its A cap BTN_EAST, b1, so O (a)
+# on the B cap is b0; portkeys's pad passes on its codes, so the same there
+RGUID = '19003982010000008811000088010000,r36s_Gamepad,'
+RSHIPS = BSHIPS.replace(BGUID, RGUID).replace('a:b1,b:b0,', 'a:b0,b:b1,').replace('crc:ec1e,', 'crc:8239,')
+RSWAPPED = RSHIPS.replace('a:b0,b:b1,', 'a:b1,b:b0,')
+RVSHIPS = VSWAPPED
 RESET, RESTART = 13, 14
 fails = []
 
@@ -106,6 +113,8 @@ def script(tmp):
     # The pad as each handheld's device.sh exports it (sd/<device>/device.sh)
     PIXEL2 = {'ZYPEROS_SDL_PAD': GUID, 'ZYPEROS_SDL_PAD_CRC': 'd243', 'ZYPEROS_SDL_PAD_DPAD': '10'}
     BRICK = {'ZYPEROS_SDL_PAD': BGUID, 'ZYPEROS_SDL_PAD_CRC': 'ec1e', 'ZYPEROS_SDL_PAD_DPAD': '13'}
+    R36S = {'ZYPEROS_SDL_PAD': RGUID, 'ZYPEROS_SDL_PAD_CRC': '8239', 'ZYPEROS_SDL_PAD_DPAD': '13',
+            'ZYPEROS_SDL_PAD_A': '1'}
 
     def run(line, pad=PIXEL2):
         shutil.rmtree(d, ignore_errors=True)
@@ -156,6 +165,12 @@ def script(tmp):
     got, log = run(SWAPPED, BRICK)
     check(got == BSHIPS + '\n' + VSHIPS and 'another pad' in log,
           'as the Brick, the Pixel 2\'s line: another pad\'s, the ones that ship')
+    # The R36S's pad (sd/r36s/device.sh): its A cap b1, so O on its B cap
+    # is a:b0 in both lines, portkeys's pad's too
+    got, log = run(None, R36S)
+    check(got == RSHIPS + '\n' + RVSHIPS, f'as the R36S, no lines in /tmp: O on its B cap (b0) in both ({got})')
+    got, log = run(RSWAPPED + '\n' + VSHIPS, R36S)
+    check(got == RSWAPPED + '\n' + VSHIPS, 'as the R36S, the launcher\'s two lines: both taken')
     # A handheld that names no pad: portkeys's pad's line alone, SDL's own
     # mapping for the joypad, said
     got, log = run(SWAPPED + '\n' + VSWAPPED, {})

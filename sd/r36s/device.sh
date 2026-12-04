@@ -3,22 +3,33 @@
 # (sd/zyperos/launch.sh) before anything else, never run. mk/payload.sh puts
 # it beside launch.sh as ZyperOS/device.sh.
 #
-# A test card (docs/devices/r36s.md): the GKD Pixel 2's (sd/pixel2/
-# device.sh), whose system it runs, with what the R36S's first card leaves
-# out until each is tried on one. It has no radio of its own either; a USB
-# Wi-Fi adapter on its OTG port is followed as on the Pixel 2.
+# The GKD Pixel 2's (sd/pixel2/device.sh), whose system it runs, with what
+# tells the R36S apart (docs/devices/r36s.md). It has no radio of its own
+# either; a USB Wi-Fi adapter on its OTG port is followed as on the Pixel 2.
 
 export USERDATA_PATH=$SDCARD/.userdata/r36s
 
-# Off on the first test card (launch.sh lists them all):
-HAS_PORTS=0        # ports need portkeys, which reads the Pixel 2's MENU code alone
-HAS_PORTMASTER=0   # and PortMaster with them
-HAS_PORTKEYS=0     # not in its payload (src/device/r36s_build.c)
-HAS_PORT_STILL=0   # the splash's still is for a port's start
+# What it has of launch.sh's features (launch.sh lists them all):
+HAS_PORTS=1        # bash and the rest in its image (plastron's board/zyperos/ports.config)
+HAS_PORTMASTER=1   # its files in this payload (ZyperOS/portmaster, src/device/r36s_build.c)
+HAS_PORTKEYS=1     # portkeys in this payload: its FN from its profile, its hardware tools/pkdev_r36s.c
+HAS_PORT_STILL=1   # the loading screen held by plastron's splash, at the panel's own 640x480
 HAS_PORT_TURN=0    # its panel is not turned
 HAS_ZYHOME=1       # MENU+START held: zyhome reads its FN from src/device/r36s_input.h
-HAS_USBDRIVE=0     # Flash Drive: its OTG port as a USB device is untried
+# Flash Drive: off. Its OTG port is a host from the boot on, so nothing asks
+# Computer Connected at a plug (src/device/r36s.c), and usbdrive would need
+# the port held for a computer past the launcher's end, and a cable it can
+# see go out (its VBUS_IN is the RK817's input, the DC side here)
+HAS_USBDRIVE=0
 HAS_OFF_PENDING=1  # its power-off has the Pixel 2's last step (plastron's lastoff)
+# Your PICO-8 (ZyperOS/pico8/PICO-8.sh): the joypad as SDL knows it, for the
+# mapping line that puts O and X where fake08 has them (src/p8pad.h): its
+# GUID with its name, the name's CRC-16, the d-pad's four from SDL's button
+# 13 (after MODE, FN, and the sticks' clicks), and its A cap SDL's b1 (it
+# sends BTN_EAST, the B cap BTN_SOUTH: the Pixel 2's other way round), as
+# src/device/r36s_input.h's R36S_SDL_PAD
+export ZYPEROS_SDL_PAD="19003982010000008811000088010000,r36s_Gamepad," ZYPEROS_SDL_PAD_CRC=8239 \
+	ZYPEROS_SDL_PAD_DPAD=13 ZYPEROS_SDL_PAD_A=1
 # The equalizer over a port's sound, as on the Pixel 2 (the same RK817 dmix)
 EQ_SLAVE=mixed
 EQ_SLAVE_USB=usb
