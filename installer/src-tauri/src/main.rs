@@ -9,6 +9,7 @@
 mod cards;
 mod closed;
 mod device;
+mod home;
 mod image;
 mod install;
 mod pico8;
@@ -505,7 +506,8 @@ fn portmaster_file(
 /// it), or PICO-8 riding along in the image's boot partition for a card that
 /// never started, as every fresh install is; a download is removed after,
 /// with its folder. `panel` is the R36S's, for its r36s-boot.txt (r36s.rs),
-/// None for every other device.
+/// None for every other device; `home_off` the systems an erase leaves off
+/// the home, for its zyperos-home.txt (home.rs).
 #[allow(clippy::too_many_arguments)]
 fn write(
     card_id: &str,
@@ -516,6 +518,7 @@ fn write(
     zip: Option<PathBuf>,
     portmaster: bool,
     panel: Option<&str>,
+    home_off: &[String],
     cache: Option<&Path>,
     progress: &mut dyn FnMut(writer::Progress),
     cancel: &AtomicBool,
@@ -577,7 +580,7 @@ fn write(
         if let Some(file) = &pm_file {
             portmaster::copy_to(&games_volume(&card)?, file, progress, &cancelled)?;
         }
-        install::run(card_id, action, &path, card_size, &closed, rides, panel, progress, cancel)
+        install::run(card_id, action, &path, card_size, &closed, rides, panel, home_off, progress, cancel)
     });
     if let Some(dir) = folder {
         let _ = std::fs::remove_dir_all(dir);
@@ -643,11 +646,13 @@ enum Job {
 /// PortMaster for use without Wi-Fi, onto a started card (portmaster.rs);
 /// `board` the device's board (cards::Spec's boards, the R36S's), whose
 /// panel goes in its r36s-boot.txt, and nothing for a device with no boards
-/// to pick.
+/// to pick; `systems_off` the tags of the systems an erase leaves off the
+/// home (home.rs), and nothing for every system on.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 fn start(app: AppHandle, running: State<Running>, card: String, size: u64, device: String, action: String,
-         image: Option<String>, pico8: Option<String>, portmaster: Option<bool>, board: Option<String>)
+         image: Option<String>, pico8: Option<String>, portmaster: Option<bool>, board: Option<String>,
+         systems_off: Option<Vec<String>>)
          -> Result<(), String> {
     let zip = pico8;
     let portmaster = portmaster.unwrap_or(false);
@@ -663,6 +668,13 @@ fn start(app: AppHandle, running: State<Running>, card: String, size: u64, devic
     if job == Job::Add && zip.is_none() && !portmaster {
         return Err(NOTHING_TO_ADD.into());
     }
+    // The home's systems, for an erase only (the page's Systems step), and
+    // checked before anything is downloaded
+    let home_off = match job {
+        Job::Write(install::Action::Fresh) => systems_off.unwrap_or_default(),
+        _ => Vec::new(),
+    };
+    home::text(&home_off)?;
     let cancel = Arc::new(AtomicBool::new(false));
     {
         let mut slot = running.0.lock().unwrap();
@@ -707,7 +719,7 @@ fn start(app: AppHandle, running: State<Running>, card: String, size: u64, devic
         let cache = app.path().app_cache_dir().ok();
         let result = match job {
             Job::Add => add(&card, size, zip.as_deref(), portmaster, cache.as_deref(), &mut progress, &cancel),
-            Job::Write(action) => write(&card, size, device, action, local, zip, portmaster, panel,
+            Job::Write(action) => write(&card, size, device, action, local, zip, portmaster, panel, &home_off,
                                         cache.as_deref(), &mut progress, &cancel),
         };
         // A card that finished well is ejected, ready to take out; one that
