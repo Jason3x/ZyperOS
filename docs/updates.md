@@ -56,6 +56,10 @@ sign <key id> <base64 Ed25519 signature>
   older image is then told to use the installer.
 - Unknown keywords before `end` are read past, so a later format can add a
   line. A change an old updater must not read past changes the first line.
+  Format 2 (`zyperos-update 2`) is the one such change so far: a system's
+  list that names closed files (`closed <sha256> <size> <name> <url>`, see
+  [Closed files](#closed-files)). An updater from before it refuses the
+  list, so the check goes on to the folder's, whose new updater reads it.
 
 ### Keys
 
@@ -412,6 +416,57 @@ the page looks again.
   system goes back with it.
 - The loader is never written over the air.
 
+### Closed files
+
+The TrimUI Brick's system (and the Smart Pro's, the same system) links to
+closed files it never carries: Imagination's GPU driver and firmware and
+XRadio's Wi-Fi and Bluetooth firmware, in `closed/` on the boot partition,
+the player's own copy (ZyperOS's spec, section 7). The ZyperOS Installer
+puts them there. A system that needs other bytes (TrimUI's own
+`fw_xr829.bin`) would stop at "This card is missing the Brick's
+graphics and Wi-Fi files" after a System Update that did not bring them, so
+System Update brings them.
+
+- **One list.** plastron's `board/brick/closed-files.txt` names each file:
+  its package, its path in the package's folder, its SHA-256, its name on
+  the card, and where it is published. The packages check against it and
+  write the image's lists from it (`/usr/share/zyperos/closed/*.list`: size,
+  name, sum and URL a line), which `init.d/brick` checks the card against at
+  every start. `make brick-fetch` and the installer's `build.rs` read the
+  same file, and `make check-brick-closed` holds them all to it.
+- **Its name is its bytes.** A file's name on the card is its SHA-256's
+  first 16 digits, a dash and its own name (`f702cd028538830b-fw_xr829.bin`).
+  A file whose bytes change is a new name beside the old one, never written
+  over it: the system in each slot finds its own, so a system on trial that
+  falls back, and Roll Back, still start.
+- **The list carries them.** plastron's `release.sh` gives
+  `tools/update-pack.py --closed` the image's own lists, and the system's
+  list gets a `closed` line for each file (format 2), signed with the rest.
+  The files themselves are never in a release or on ZyperOS's servers: the
+  URL is where they are published (Creality's Sonic Pad SDK and Knulli's
+  copy of TrimUI's firmware, on GitHub, at pinned commits).
+- **Before the switch.** `zyperos-update`, about to install a system, looks
+  at each closed file in `closed/`: one that is not there with its size and
+  sum is downloaded from its URL (https only, the folder's `cacert.pem`)
+  into the staging's `.closed/` and checked. Then each goes into `closed/`
+  as `<name>.new`, checked as it is copied, renamed and read back off the
+  card, the boot partition's room counted with the slot's kernel. Only then
+  is the other slot written. A file that cannot be had stops the update
+  (`stopped`: Download, or Wi-Fi coming back, goes on from there); one whose
+  size or sum is not the list's stops it (`error`). Either way nothing of
+  the slots has changed, and the running system goes on as it was.
+- **What goes.** Once bootstate says the other slot holds no system (the
+  step before it is written), the files in `closed/` that neither the
+  running system's lists nor the new list name go: they were the other
+  slot's system's. Without the running system's lists at hand nothing goes.
+- **What it costs.** The first such update on a card the installer filled
+  before names were sums downloads all 13 files once (about 6.2 MB), and
+  the boot partition holds both sets (about 12.4 MB of its 64 MB) until the
+  next system update. After that, only a file whose bytes change downloads.
+- **Not over the cable.** A handheld on the USB cable has no internet, so a
+  system that needs a closed file the card lacks stops at that file
+  (`stopped`) there. Wi-Fi, or the installer's Update, finishes it.
+
 **What it costs** (Pixel 2, measured 2026-11-06 with a 302 MB LZ4 root): a
 download of about 280 MB (gzip gains little on LZ4; about a minute on the
 USB cable), written to the other slot while the device keeps running (about
@@ -423,7 +478,8 @@ confirm, the third boots the other slot.
 ### Testing
 
 `make check-update` covers the system path on the Mac with files standing in
-for the partitions (`ZYPEROS_UPDATE_PART2/PART4`), a folder for the boot
+for the partitions, and its closed files (a list of the running system's in
+`ZYPEROS_UPDATE_CLOSED_LISTS`, the files published as `file://`) (`ZYPEROS_UPDATE_PART2/PART4`), a folder for the boot
 partition (`ZYPEROS_UPDATE_BOOT`) and a file for `/proc/cmdline`
 (`ZYPEROS_UPDATE_CMDLINE`). In QEMU, a test of the A/B switch needs
 `tools/qemu-run.sh start --uboot` (or `ZYPEROS_QEMU_UBOOT=1` in the
