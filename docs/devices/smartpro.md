@@ -1,9 +1,33 @@
-# The TrimUI Smart Pro: its memory
+# The TrimUI Smart Pro
 
-The Smart Pro runs the Brick's system with a few lines of its own
+The Smart Pro (TG5040) runs the Brick's system with a few lines of its own
 (`plastron/buildroot/board/smartpro`, checked by `make check-smartpro-board`).
-This page is about the one part where the two differ most: the boot loader's
-setup of the memory, LPDDR4 at 792 MHz on the Allwinner A133P.
+Most of this page is about the one part where the two differ most: the boot
+loader's setup of the memory, LPDDR4 at 792 MHz on the Allwinner A133P.
+
+## In releases
+
+From 1.1.1 the Smart Pro is in `config/devices`: `tools/release.sh` builds,
+signs and checks its image and System Update's packs, ZyperOS Installer
+offers it from the start, and the release candidates carry it from rc.10.
+Its oldest system for a System Update is `res/update/min-system-smartpro`.
+A release is published only with a `Tested on smartpro:` line in its notes
+([releases/README.md](../releases/README.md)).
+
+## What the Smart Pro has
+
+Each line is a feature on the Smart Pro as main has it; the work that adds
+the rest updates this list.
+
+- Wi-Fi of its own, its own hotspot for File Transfer, and Bluetooth
+  headphones for game sound.
+- Its 1280x720 panel, mounted turned, filled in 16:9; both sticks reach games.
+- The GPU systems (Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP, Saturn),
+  the old-screen shaders, Screen Colors and Night Mode, as on the Brick.
+- The Brick's closed files (graphics and Wi-Fi), from ZyperOS Installer.
+- Each unit's memory timing found at every start (below).
+- Not yet: PortMaster's ports, OpenBOR and your PICO-8, NES Player 2, the
+  Link Cable, rumble and its side lights.
 
 ## The DX delays
 
