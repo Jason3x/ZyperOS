@@ -20,8 +20,8 @@
  *
  * On a handheld with a left stick (the R36S, the Smart Pro) it has the left
  * stick's two axes too, ABS_X and ABS_Y, SDL's a0 and a1, so PICO-8 reads
- * the stick through it as through the joypad (MENU's Left Stick as D-pad,
- * src/lstick.h; the mapping line names them, src/p8pad.h's
+ * the stick through it as through the joypad (the cart's Left Stick as
+ * D-pad, src/lstick.h; the mapping line names them, src/p8pad.h's
  * P8_STICK_FIELDS): -PKVPAD_AXIS..PKVPAD_AXIS with no flat, the joypad's
  * own range and middle carried over to it (pkvpad_scale).
  *

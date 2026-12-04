@@ -107,13 +107,6 @@
  * Calibrate Sticks (src/stickcal_screen.h, DESIGN.md 11.74), the same as a
  * game's Controls tab's row; only where the sticks can be calibrated
  * (no_sticks). My picks in the stick calibration lab, 2026-12-01. */
-/* PM_LSTICK is Left Stick as D-pad, under Sticks: On, from the start, or
- * Off. On, in a game of a system whose controllers had no stick (the NES's,
- * the Game Boy's, PICO-8's: config/systems.cfg's lstick| lines), the left
- * stick moves as the d-pad too (src/lstick.h). Two choices, so A switches it,
- * as Left and Right do, as Power Button's. Only where the handheld has a left
- * stick (no_lstick). From my R36S, on by default,
- * 2026-12-03. */
 /* MENU IS IN TABS (DESIGN.md 11.3, my picks 2026-11-12): Games, Display,
  * Sound, Connections, System and About, L1 and R1 going round them. The rows
  * are in the enum by tab, and in a tab in the enum's order; which tab a row
@@ -165,7 +158,7 @@ typedef enum {
 	/* Connections: USB Device first, while a plug waits for its answer */
 	PM_USB_WAIT, PM_WIFI, PM_BT, PM_XFER, PM_USB, PM_DEVELOPER,
 	/* System */
-	PM_CLOCK, PM_HOURS, PM_LANGUAGE, PM_HOTKEYS, PM_STICKS, PM_LSTICK, PM_POWER, PM_SLEEP, PM_CHARGE,
+	PM_CLOCK, PM_HOURS, PM_LANGUAGE, PM_HOTKEYS, PM_STICKS, PM_POWER, PM_SLEEP, PM_CHARGE,
 	PM_LIGHTS,
 	PM_STORAGE, PM_UPDATE, PM_CHANNEL,
 	/* About */
@@ -523,10 +516,6 @@ typedef struct {
 	 * driver can scale here (plat_stick_tuning_here): no row */
 	const char *sticks;
 	bool        no_sticks;
-	/* Left Stick as D-pad is Off (zero reads On, as it ships), and no left
-	 * stick here (lstick_here): no row */
-	bool        lstick_off;
-	bool        no_lstick;
 	/* Equalizer, in MENU and MP4's menu: the preset's name for the output
 	 * in use, eq_preset_name's. NULL reads Off. */
 	const char *eq;

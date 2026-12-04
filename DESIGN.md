@@ -4017,7 +4017,7 @@ and R1 go round them, and the panel is the same size on every tab:
 |---|---|
 | **Game** | Continue, Save, Load, Undo Load (after a load, below), Quick Slot, Disc (a game on more than one disc), Player 2 (an NES game, 11.43), Link Cable (11.72), Core Settings (11.65), Cheats (11.66), Achievements, Reset, Quit |
 | **Display** | Display, Border and Handheld Color (11.59), Shader, Strength (11.50), a DS game's Screens, Swap Screens, Stylus, Screen Colors (a display with a table, 11.42), On-Screen Stats (11.52) |
-| **Controls** | Applies To, D-pad as Stick, Pak, Rumble (11.54), Face Buttons, one row a button, Reset Buttons, Hotkeys (11.45) |
+| **Controls** | Applies To, D-pad as Stick, Left Stick as D-pad (11.76), Pak, Rumble (11.54), Face Buttons, one row a button, Reset Buttons, Hotkeys (11.45) |
 | **Achievements** | the game's achievements, or the sentence that says why it has none (11.46) |
 
 **Undo Load** (1.0.6). Every load the player makes, Load's slot strip or
@@ -4111,6 +4111,9 @@ screen), in this order, the rows in brackets only where they apply:
 2. [A quiet row, "This game keeps its own buttons.", under it, while it says
    the system and this game has buttons of its own.]
 3. [**D-pad as Stick**, On or Off, this game's whatever Applies To says (11.45).]
+3b. [**Left Stick as D-pad**, On or Off for the scope Applies To shows, a
+   game of a system whose controllers had no stick on a handheld with a left
+   stick (11.76).]
 4. [**Pak**, an N64 game's, as it was in the Game list.]
 4b. [**Rumble**, Off, Low, Medium or Full for the scope Applies To shows, a
    game whose core asked for the motor on a handheld with one (11.54).]
@@ -6090,10 +6093,12 @@ achievement's value is) and **on-accent** on the focus fill, as every value.
 tutorial's front pose (10 degrees), lights the keys of the row under the
 cursor in the tutorial's lit look (accent fill, ring, halo): a button row its
 button; D-pad as Stick the d-pad (and SELECT on the N64 and the Dreamcast);
-Face Buttons the four faces; Reset Buttons every changed button; a swap
-both buttons while the cursor stays on the row, and a shared game button
-both buttons that give it; Applies To, Pak, Rumble and Hotkeys nothing. A
-lit shoulder stands up out of the top edge. It **leans**
+Left Stick as D-pad the left stick and the d-pad (the d-pad alone on the
+Smart Pro, whose drawn sticks are no keys); Face Buttons the four faces;
+Reset Buttons every changed button; a swap both buttons while the cursor
+stays on the row, and a shared game button both buttons that give it;
+Applies To, Pak, Rumble and Hotkeys nothing. A lit shoulder stands up out of
+the top edge. It **leans**
 toward the side of the keys lit: the faces (A, B, X, Y) turn it 12 degrees
 from the front pose to show its right side (22 degrees), the d-pad 22 the
 other way (-12). A shoulder row turns it 12 toward its side (R1 and R2 to 22
@@ -9752,14 +9757,33 @@ things were.)*
 
 **What.** In a game of a system whose own controllers had a d-pad and no
 stick, the handheld's left stick moves as the d-pad too, and the d-pad still
-works. One row, **Left Stick as D-pad**, in MENU > System under Sticks
-(under Hotkeys on the Smart Pro, which has no Sticks row), **On** or
-**Off**, On from the start; A switches it, as Left and Right do, heard as a
-ring (Power Button's idiom). Only on a handheld with a left stick
-(`lstick_here`: the R36S, the Smart Pro); the Pixel 2 and the Brick have no
-row. Kept in the handheld's database (`lstick.dpad`, "off" for Off); a
-change holds from the next game. No row in a game's Controls tab: one switch
-for the handheld, not a game's choice.
+works. It is a row of that game's Controls tab (11.45), **Left Stick as
+D-pad**, right under Applies To, **On** or **Off**, On from the start; A
+switches it, as Left and Right do, heard as a ring. The row is there only for
+a game of such a system on a handheld with a left stick (`lstick_offered`:
+the R36S, the Smart Pro). The Pixel 2 and the Brick have no row, nor has a
+game whose system keeps its stick. It is a game's choice, as Rumble is
+(11.54): the value is for the scope Applies To shows, this game
+(`lstick.<TAG>.<file>` in the library) or every game of its system
+(`lstick.<TAG>`), in the accent-ink where that scope has a value of its own.
+A game falls back to its system's, and a key never holds the value it falls
+back to. A change reaches the paused game at once (`SETLSTICK
+lstick=dpad|off`, added to Diatom's protocol as SETSTICK was); over your
+PICO-8 it holds from the cart's next start, and the menu asks to start the
+cart again as it does for new buttons. Reset Buttons leaves it as it is.
+Rename and Delete Game move and remove a game's key with its file. The
+shelf's Buttons page for a game is the same list, so the row is there too.
+
+**Moved out of MENU > System (2026-12-04).** Until now the row was in MENU >
+System under Sticks (under Hotkeys on the Smart Pro), one switch for the
+whole handheld, kept in the handheld's database as `lstick.dpad`. After
+playing with it on my R36S, I want it per game: a game's choice, in that
+game's Controls tab, On by default everywhere. So MENU > System has no such
+row now. A player who turned it Off there keeps it Off: no row writes
+`lstick.dpad` now, but it is still what a system with no choice of its own
+plays with (absent is On), as MENU's old every-system `shader` key stays the
+base for a system with no shader of its own (11.50). A game or a system
+turned On again in its Controls tab keeps an On of its own.
 
 **Which systems.** `config/systems.cfg`'s `lstick|tag|dpad` lines, whose
 comment gives the reasons: every system whose games were made for a pad or
@@ -9802,20 +9826,31 @@ joypad for the hotkeys, which has those two axes on a handheld with a left
 stick (`tools/pkvpad.h`) and is fed the joypad's stick in its range;
 portkeys takes the joypad only with the stick at rest. How far the stick
 goes before it is a direction is PICO-8's own line there, not ZyperOS's.
+The setting is the cart's, as a Diatom game's is: the port menu's Controls
+tab has the row, and PICO-8 reads the lines as it starts.
 
 **Performance.** One read of two axes and a few multiplies per frame, in
 the poll Diatom already runs; nothing where the setting is off or the
 system keeps its stick.
 
 **Checks.** `check-lstick` (every system decided, the RUN key on and off,
-with and without a left stick, the R36S and the Smart Pro with the row,
-Diatom's rule held and let go at the launcher's places, PICO-8's lines),
-Diatom's `check-stick` (the eight ways, the lines, no flutter) and
-`check-hotkeys` (the stick moving the core's d-pad under `lstick=dpad` and
-not without it, the core still reading the stick), `check-menus` (the row,
-On as it ships, where it is), `check-pkkeys` and `check-portkeys-flow` (the
-pad's axes, the joypad's stick passed on), `check-pico8-keys` (PICO-8.sh
-takes the lines with the stick; the launcher as the R36S writes it on each
-line, and none with the setting Off or on the Pixel 2), and the i18n shots
-of MENU > System on the R36S and the Smart Pro, On and Off, in every
-language.
+with and without a left stick, where the row is offered, a game's value over
+its system's over the old `lstick.dpad`, an Off there carried over, Diatom's
+rule held and let go at the launcher's places, PICO-8's lines), Diatom's
+`check-stick` (the eight ways, the lines, no flutter) and `check-hotkeys`
+(the stick moving the core's d-pad under `lstick=dpad` and not without it,
+the core still reading the stick, SETLSTICK turning it on and off in a game
+that runs), `check-menus` (the Controls tab's row under Applies To, On as it
+ships, the accent-ink for a scope's own value, the lit keys, no row where it
+is not offered, none in MENU), `check-lstick-tab` (the real launcher as the
+R36S, the Smart Pro, the Pixel 2 and the Brick: the row in a Game Boy game's
+Controls tab and none for the N64 or without a left stick, a step kept for
+the game or its system and sent at once, an old System Off carried over,
+none in MENU > System, and over your PICO-8 the row and the question to
+start the cart again), `check-pkkeys` and `check-portkeys-flow` (the pad's
+axes, the joypad's stick passed on), `check-pico8-keys` (PICO-8.sh takes the
+lines with the stick; the launcher as the R36S writes it on each line, and
+none with the setting Off or on the Pixel 2), `check-gamern` and
+`check-gamedel` (a game's key moved and removed with it), and the i18n shots
+of an NES game's Controls tab on the R36S and the Smart Pro, On and Off, in
+every language.
