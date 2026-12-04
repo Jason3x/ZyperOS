@@ -11,5 +11,8 @@ CHECKS += check-port-menu
 #| (`--waiting`) Keep Waiting and Quit; MENU's lock over a port (`--lock`), the launcher's own lock
 #| in its order: locked, the pop-up with the screen lit, dark by itself, a press lighting the pop-up
 #| again at the lowest rung, dark again, SELECT+START held for Hold to Unlock opening it, Continue
-#| (10), and Auto Off while locked POWER (12); every wait a wait for an event (tools/deskwalk.py,
-#| desk's `state` saying the backlight)
+#| (10), and Auto Off while locked POWER (12); the lock over the frame the port stopped on
+#| (`PORT_MENU_STILL`, a green one in the flag folder), as the menu is: the frame round the pop-up
+#| as it locks and when a press lights it again, the pop-up over it, and with no frame kept the
+#| theme's ground; every wait a wait for an event (tools/deskwalk.py, desk's `state` saying the
+#| backlight)

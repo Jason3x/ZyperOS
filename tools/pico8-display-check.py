@@ -311,6 +311,10 @@ def defaults(tmp):
         """a cart opened as px2-open opens it: the request's Display"""
         if dsock.exists():
             dsock.unlink()
+        # ...and the channel's, which a launcher ended by the kill below
+        # leaves: the wait for ctl.sock is then for this launcher's, which
+        # is there only once it listens (src/ctl.c)
+        (cdir / 'ctl.sock').unlink(missing_ok=True)
         request.unlink(missing_ok=True)
         shelf('PICO8', 'celeste.p8')
         log = open(tmp / 'open.log', 'w')

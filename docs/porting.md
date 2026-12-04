@@ -383,7 +383,9 @@ the games partition; File Transfer's **Download logs** gets them too.
 it joins `config/devices` then, never before, and stays. It needs its
 `res/update/min-system-<id>` for System Update; in its flavor file
 `RELEASE=1`, `SYSTEM_BOOT` for the boot files System Update's system pack
-carries beside the kernel, and `IMAGE_NEEDS` for the programs the image
+carries beside the kernel (and `SYSTEM_BOOT_LZ4` for the ones it carries
+LZ4-compressed too, `docs/updates.md`, "The kernel's form"), and
+`IMAGE_NEEDS` for the programs the image
 must carry; a `board/<board>/release-sources.sh` that lists what is built
 outside Buildroot (even nothing; `release.sh` refuses a released board
 without one); a `release-<id>` target in `plastron/Makefile`; and a

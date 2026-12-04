@@ -862,6 +862,16 @@ static ctl_wait g_waits[8];
 static int g_nwaits;
 static int g_listen = -1;
 
+/* An answer can come long after its line (a wait for frames, a line read
+ * only as the launcher looks at the socket again after a game), to a client
+ * gone by then: a write to it raises SIGPIPE, which ends the launcher, so
+ * none, as src/ctl.c's */
+#ifdef MSG_NOSIGNAL
+#define DESK_NOSIGPIPE MSG_NOSIGNAL
+#else
+#define DESK_NOSIGPIPE 0     /* SO_NOSIGPIPE instead, at accept (ctl_thread) */
+#endif
+
 static void reply(int fd, const char *fmt, ...)
 {
 	char buf[1024];
@@ -874,7 +884,7 @@ static void reply(int fd, const char *fmt, ...)
 	if (n < 0) n = 0;
 	if (n > (int)sizeof buf - 2) n = (int)sizeof buf - 2;
 	buf[n++] = '\n';
-	if (write(fd, buf, (size_t)n) < 0) { /* the client went */ }
+	if (send(fd, buf, (size_t)n, DESK_NOSIGPIPE) < 0) { /* the client went */ }
 	close(fd);
 }
 
@@ -891,6 +901,13 @@ static void *ctl_thread(void *arg)
 			if (errno == EINTR) continue;
 			return NULL;
 		}
+#ifdef SO_NOSIGPIPE
+		{
+			int one = 1;
+
+			setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one);
+		}
+#endif
 		while (used < sizeof line - 1 && (n = read(fd, line + used, sizeof line - 1 - used)) > 0) {
 			used += (size_t)n;
 			if (memchr(line, '\n', used)) break;
@@ -919,20 +936,29 @@ static void ctl_start(void)
 	/* Once a run: the window can be made again (a port's menu) */
 	if (g_ctl_event != (Uint32)-1) return;
 	g_ctl_event = SDL_RegisterEvents(1);
-	if (!path || !*path || strlen(path) >= sizeof a.sun_path) return;
-	unlink(path);
-	g_listen = socket(AF_UNIX, SOCK_STREAM, 0);
-	if (g_listen < 0) return;
+	if (!path || !*path) return;
 	memset(&a, 0, sizeof a);
 	a.sun_family = AF_UNIX;
-	snprintf(a.sun_path, sizeof a.sun_path, "%s", path);
+	/* Bound and listening under a name of its own, then renamed onto the
+	 * path, as the launcher's command socket is (src/ctl.c): a check that
+	 * waits for the path and asks at once is never refused */
+	if (snprintf(a.sun_path, sizeof a.sun_path, "%s.new", path) >= (int)sizeof a.sun_path) {
+		fprintf(stderr, "desk: no control socket at %s (too long)\n", path);
+		return;
+	}
+	unlink(a.sun_path);
+	g_listen = socket(AF_UNIX, SOCK_STREAM, 0);
+	if (g_listen < 0) return;
 	mode_t old = umask(077);
-	int ok = bind(g_listen, (struct sockaddr *)&a, sizeof a) == 0 && listen(g_listen, 8) == 0;
+	int ok = bind(g_listen, (struct sockaddr *)&a, sizeof a) == 0 && listen(g_listen, 8) == 0 &&
+	         rename(a.sun_path, path) == 0;
 	umask(old);
 	if (!ok || pthread_create(&t, NULL, ctl_thread, NULL) != 0) {
 		fprintf(stderr, "desk: no control socket at %s (%s)\n", path, strerror(errno));
 		close(g_listen);
 		g_listen = -1;
+		unlink(a.sun_path);
+		unlink(path);
 		return;
 	}
 	pthread_detach(t);

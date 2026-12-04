@@ -31,10 +31,19 @@
  *     the name defends it by answering the other's probe.
  *   - On the cable only the computer is on the link, so it takes the name at
  *     once and announces it.
- *   - Only the link (11): a packet to the group must come with a TTL of 255
- *     (nothing a router passed on) and to 224.0.0.251; a packet to the
- *     handheld's own address, and every one-shot query, must come from its
- *     own subnet. Anything else is dropped unanswered.
+ *   - Only the link (11): a packet to the group must come to 224.0.0.251,
+ *     which no router passes on; a packet to the handheld's own address,
+ *     and every one-shot query, must come from its own subnet. Anything
+ *     else is dropped unanswered. A question is answered whatever its IP
+ *     TTL: the RFC asks 255 of answers, not of queries, and a one-shot
+ *     resolver asks with the system's default for multicast, 1 (dig on a
+ *     Mac does). Holding questions to 255 left the name answering no
+ *     one-shot query, and no computer whose queries go out that way.
+ *     What can take the name from it (another's answer for it, or a probe
+ *     for it that wins) counts only with TTL 255, which no packet that
+ *     crossed a router still has: nothing from off the link renames it.
+ *     And only from port 5353 (6): an answer from any other port is
+ *     ignored, while a query from one is a one-shot, and answered.
  *   - A name taken from it on Wi-Fi is given up after MDNS_MAX_RENAMES
  *     renames in a session: somebody on the network who claims every name
  *     it tries gets no more, and the screen shows the address alone. Over
@@ -126,10 +135,10 @@ typedef struct {
 	bool     to_group;       /* sent to a multicast address */
 } mdns_from;
 
-/* On the link only (RFC 6762 11): MDNS_DROP, MDNS_ON_LINK (to the group
- * with TTL 255, from another subnet on the same link: answered to the
- * group only), or MDNS_ON_SUBNET (from the interface's own subnet: may be
- * answered by unicast, and a one-shot query is answered at all). */
+/* On the link only (RFC 6762 11): MDNS_DROP, MDNS_ON_LINK (to the group,
+ * from another subnet on the same link: answered to the group only), or
+ * MDNS_ON_SUBNET (from the interface's own subnet: may be answered by
+ * unicast, and a one-shot query is answered at all). */
 enum { MDNS_DROP, MDNS_ON_LINK, MDNS_ON_SUBNET };
 int mdns_accept(const mdns_self *me, const uint8_t mask[4], const mdns_from *f);
 
