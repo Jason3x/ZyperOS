@@ -9158,6 +9158,15 @@ Brick's kernel has no USB host, so its port is never read for a link).
   opens "Linked with ..." and "While a menu is open on one, the other one
   waits.",
   A to stop, B to close.
+- **A menu on one pauses both games.** A menu open on a Pixel 2 used to
+  freeze the R36S it was linked with, and then that game reset itself.
+  While a menu (or MENU's lock) is open on one handheld, the
+  other one's game is paused too, the moment it next waits on the link,
+  and a panel over it says why: **Link Cable** over "Pixel 2 0C11 paused
+  its game", "This game goes on when that one does.", X Quit. It goes on by
+  itself when the other one's does, or when the link is lost. Only when
+  both run this ZyperOS: with an older one on the other end the game there
+  waits at its next transfer, as before (**Gambatte**, below).
 - A stop that brings the Wi-Fi back says "Bringing the Wi-Fi back" while it
   does, a second or two, as File Transfer's hotspot says its own.
 - X is Quit in every state of the page, as from any row of the in-game menu
@@ -9293,34 +9302,76 @@ for 6 s is the link lost: the core's link turned off at once, one notice,
 "Link lost", and the row says Lost. A bye (the other one stopped, or its
 game ended) says "Pixel 2 0C11 left the link". A third handheld's hello is
 told busy. Every end of the game says bye and takes the network down.
+A lost link (no beat, a bye) also cuts the game's own connection in the
+kernel at once (`linknet_cut`: SOCK_DESTROY over NETLINK_SOCK_DIAG, which
+each handheld's kernel has with `CONFIG_INET_DIAG_DESTROY`, the Pixel 2's
+and R36S's 7.1 and the Brick's and Smart Pro's 4.9 alike), so a core waiting
+in its read for the other's answer returns at once, the game reads a cable
+pulled, and the next frame comes. On the cable, the cable out is the link
+lost at once, not 6 s later: the host's port has no power (VBUS), or the
+joiner's port gives none or its network is gone (`cable_out`). The hello
+and the welcome carry a fifth field, the words this ZyperOS knows
+(`LINK_FEATURE_PAUSE`, "pause"); an older one sends four fields and reads
+only four, so it ignores the fifth, and a peer that sends none is an older
+ZyperOS: its game is never sent HOLD (below), and the log says so.
 
 **Gambatte.** Its link is two bytes each way a transfer over TCP, the side
 that clocks a transfer waiting for the other's answer, so the two games run
-in step: while a menu is open on one, the other stands still at its next
-transfer, ten seconds at most. The core options
-(`gambatte_gb_link_mode`, `gambatte_gb_link_network_port` and the server's
-address as twelve digits, `gambatte_gb_link_network_server_ip_1` to `_12`)
-go to Diatom as SETOPT while the game is paused, and the core reads them on
-its next frame. mk/patches/gambatte-link.patch makes the link safe to lose:
-a read or a write waits ten seconds at most (a peer gone without a word
-froze the game until TCP gave up), no SIGPIPE, the two bytes read whole, a
-closed peer noticed, a lost connection tried again every second on a
-monotonic clock (it was five seconds of CPU time), a connect that waits half
-a second, SO_REUSEADDR for a second game hosting at once, and the link
-ended with its game (Diatom keeps the core loaded between games). It also
-mends the core's own serial shift: a byte read in the middle of a transfer
-took the value's top bits again at every read, so a game that waits on SC
-read every byte as 0x00 or 0xFF. Diatom keeps up to 64 options a game (32
-until the Link Cable's fourteen came).
+in step. The core options (`gambatte_gb_link_mode`,
+`gambatte_gb_link_network_port`, the server's address as twelve digits,
+`gambatte_gb_link_network_server_ip_1` to `_12`, and
+`gambatte_gb_link_pause`, enabled when both launchers said "pause") go to
+Diatom as SETOPT while the game is paused, fifteen in all, and the core
+reads them on its next frame. mk/patches/gambatte-link.patch makes the link
+safe to lose and to pause:
+
+- **A menu pauses both.** As Diatom opens a menu it calls the core's
+  `retro_zyperos_link_pause(true)`, and `false` as the game goes on; the
+  core says HOLD `{0, 'H'}` and GO `{0, 'G'}` to the other core on the
+  link. Every unit on it is two bytes, written and read whole, by the
+  game's thread alone on each side: a request `{value, 0 or 1}`, a reply
+  `{value, 128}`, HOLD or GO. The second byte tells them apart, and no
+  game's unit has 'H' or 'G' there, so wherever one comes (before a
+  request, between a request and its reply) it is read as itself, never as
+  a game byte. The side that reads HOLD where it waits on the other (the
+  master for its answer, the slave at its next transfer) asks Diatom to
+  hold its game (`RETRO_ENVIRONMENT_PRIVATE | 0x5A4C`, with the socket);
+  Diatom holds it inside the frame as a menu does (PAUSED for=link; the
+  launcher's panel over it, src/link_screen.c's `link_held`) until the
+  socket has something to read (GO, or the link's end), says LINKBACK, and
+  goes on at the launcher's RESUME. GO goes only on the connection HOLD
+  went on, and neither is sent unless both cores know them (the option): an
+  older core would read HOLD as a game byte. A frontend that cannot hold
+  (RetroArch) waits in the read.
+- **No wait of its own.** A read waits for as long as the other one is
+  there: a paused one says HOLD, and one that went is cut by its launcher
+  (above). Its ten-second wait (SO_RCVTIMEO) read the other player's open
+  menu as a cable pulled, and Double Dragon II reset itself (2026-12-03).
+- No SIGPIPE, the two bytes read whole, a closed peer noticed, a lost
+  connection tried again every second on a monotonic clock (it was five
+  seconds of CPU time), a connect that waits half a second, SO_REUSEADDR
+  for a second game hosting at once, and the link ended with its game
+  (Diatom keeps the core loaded between games). It also mends the core's
+  own serial shift: a byte read in the middle of a transfer took the
+  value's top bits again at every read, so a game that waits on SC read
+  every byte as 0x00 or 0xFF.
+
+Diatom keeps up to 64 options a game (32 until the Link Cable's came).
 
 **The parts.** src/link.c (no SDL; every action through `link_ops`, which
 tools/link-check.c fakes: `check-link`), src/linknet.c (the datagram
 socket), src/link_screen.c (the row's state, the page, the ops on the
 device), src/linkpanel.c (the panel). tools/gblink-loopback.c links two
 Gambatte cores built for a computer over the loopback and holds the core's
-side: bytes that cross whole both ways, a peer stopped for 13 s costing the
-other one frame of ten seconds and no more, the link back by itself, and an
-unloaded game freeing the other at once.
+side: bytes that cross whole both ways; a pause on one holding the other
+within half a second and letting it go within half a second of GO, both
+ways, HOLD sent in the middle of a transfer, no byte of either game moved
+and no new connection; no HOLD with the option off; a stopped peer waited
+for past the old ten seconds until the socket is cut, then let go within
+half a second; the link back by itself; and an unloaded game freeing the
+other at once. tools/gblink-diatom.py holds Diatom's part (PAUSED for=link,
+LINKBACK) and tools/linkcut-check.c the cut on a Linux kernel
+(`check-link-cut`, with each board's kernel config).
 
 On mGBA: `ask-link-gambatte` (the question), `gamemenu-link-mgba` (the
 row), `info-core-shelf` and `info-core-own` (the details page's Core row),
@@ -9331,7 +9382,8 @@ capitals (`keyhint.close_tiles`; a panel's foot keeps "close").
 
 Host shots: `link-tiles`, `link-starting`, `link-waiting`, `link-looking`,
 `link-found`, `link-joining`, `link-linked`, `link-lost`, `link-failed` and
-`link-stopping` (`--link KIND`), and `gamemenu-link` and
+`link-stopping`, and `link-held` (the other one's menu open) (`--link
+KIND`), and `gamemenu-link` and
 `gamemenu-link-no-adapter` on the row (`--gamemenu 4 --link KIND`, the Game
 Boy shelf on Gambatte).
 

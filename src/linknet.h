@@ -16,5 +16,16 @@ void linknet_close(int s);
  * 0000 to 9999 each as likely, into `out` (5 bytes at least); false when
  * there was no randomness */
 bool linknet_code(char *out, unsigned n);
+/* The game's own link ended at once (link_ops's cut): every TCP connection
+ * on this machine with `port` (Gambatte's, LINK_GAME_PORT) at either end,
+ * the listening one left, destroyed in the kernel (SOCK_DESTROY on
+ * NETLINK_SOCK_DIAG, as Android's netd and `ss -K` do), so a core blocked
+ * in its read on the other one is let go with ECONNABORTED and not after
+ * its own wait. Linux with CONFIG_INET_DIAG_DESTROY and CAP_NET_ADMIN (the
+ * launcher's, root). How many it destroyed, 0 for none on the port, or -1
+ * when the kernel would not (errno says why: EOPNOTSUPP without the
+ * option, EPERM without the right, ENOSYS where there is no such call, as
+ * on a Mac). */
+int  linknet_cut(int port);
 
 #endif
