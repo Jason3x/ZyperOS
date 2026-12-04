@@ -7736,6 +7736,28 @@ int main(int argc, char *argv[])
 				v->link = P2_CABLE;
 				v->url = "zyperos.local/play";
 			}
+			/* On the Wi-Fi network the handheld has joined: its code with
+			 * the PIN, before A, coming back from the handheld's own Wi-Fi,
+			 * the handheld's own with Y back to it, and a network's name of
+			 * 32 letters with a long address, for the fit */
+			else if (!strncmp(kind, "network", 7) || !strcmp(kind, "joining")) {
+				const bool lng = !strcmp(kind, "network-long");
+
+				v->link = P2_NETWORK;
+				v->other = P2_HOTSPOT;
+				v->net = lng ? "Apartment 4B Guest Network 5 GHz" : "MyHome";
+				v->pin = "4071";
+				v->url = lng ? "192.168.100.200/play" : "192.168.1.73/play";
+				v->qr = lng ? "http://192.168.100.200/play/#4071" : "http://192.168.1.73/play/#4071";
+				if (!strcmp(kind, "network-off")) v->st = P2_OFF;
+				else if (!strcmp(kind, "joining")) v->joining = true;
+				else if (!strcmp(kind, "network-own")) {
+					v->link = P2_HOTSPOT;
+					v->other = P2_NETWORK;
+					v->url = P2_HOTSPOT_ADDR "/play";
+					v->qr = qr;
+				}
+			}
 		}
 		/* --link KIND: the Link Cable's page over a paused Game Boy game
 		 * (src/link_screen.h's kinds: tiles, no-adapter, starting,

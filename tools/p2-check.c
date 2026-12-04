@@ -40,6 +40,14 @@ static bool     g_alive;                     /* p2d is running */
 static bool     g_ignores_term;              /* ...and a TERM does not end it */
 static int      g_exit = 1;                  /* its status when it ends by itself */
 static unsigned g_kill_at, g_term_at;
+/* The Wi-Fi network the handheld has joined: its address there ("" while it
+ * has none), how many times it was looked at, and the PINs the kernel's
+ * randomness gives, one after another (none at all with g_pin_ok false) */
+#define NET_ADDR "192.168.1.73"
+static char     g_net[48] = NET_ADDR;
+static int      g_net_looks;
+static bool     g_pin_ok = true;
+static int      g_pins;
 
 static void say(const char *fmt, ...)
 {
@@ -128,6 +136,21 @@ static void     f_notice(p2_news what, int player)
 	else say("notice %d %s", player, what == P2_JOINED ? "joined" : "left");
 }
 static const char *f_lang(void)      { return "pt-BR"; }
+static bool f_net_addr(char *addr, unsigned n)
+{
+	g_net_looks++;
+	snprintf(addr, n, "%s", g_net);
+	return g_net[0] != '\0';
+}
+static bool f_net_mdns_start(const char *addr) { say("net_mdns %s", addr); return g_mdns_ok; }
+static bool f_pin(char *out, unsigned n)
+{
+	static const char *const pins[] = { "4071", "5182", "6293" };
+
+	if (!g_pin_ok) return false;
+	snprintf(out, n, "%s", pins[g_pins++ % 3]);
+	return true;
+}
 
 static const p2_ops FAKE = {
 	f_resident, f_answer, f_theme,
@@ -136,6 +159,7 @@ static const p2_ops FAKE = {
 	f_mdns_start, f_mdns_poll, f_mdns_stop,
 	f_spawn, f_signal, f_ended,
 	f_now, f_sleep, f_guests, f_unshare, f_notice, f_lang,
+	f_net_addr, f_net_mdns_start, f_pin,
 	"/card/ZyperOS/p2d", "/card/ZyperOS/res/web", "10.42.0.1",
 };
 
@@ -153,6 +177,11 @@ static void fresh(void)
 	g_spawn_fails = g_alive = g_ignores_term = false;
 	g_exit = 1;
 	g_kill_at = g_term_at = 0;
+	/* ...and a new game: no PIN made yet */
+	p2_game_over();
+	snprintf(g_net, sizeof g_net, "%s", NET_ADDR);
+	g_net_looks = g_pins = 0;
+	g_pin_ok = true;
 }
 
 /* The log from line `from` is exactly `want`, NULL ended */
@@ -190,6 +219,8 @@ static void ticks(unsigned ms)
                 " --addr 10.42.1.1 --port 80 --dns --lang pt-BR --theme /tmp/zyperos-webtheme.css"
 #define P2D_USB "spawn /card/ZyperOS/p2d --root /card/ZyperOS/res/web --share /tmp/zyperos-p2" \
                 " --addr 10.42.0.1 --port 80 --lang pt-BR --theme /tmp/zyperos-webtheme.css"
+#define P2D_NET "spawn /card/ZyperOS/p2d --root /card/ZyperOS/res/web --share /tmp/zyperos-p2" \
+                " --addr " NET_ADDR " --port 80 --lang pt-BR --theme /tmp/zyperos-webtheme.css --pin 4071"
 
 /* ---- the checks --------------------------------------------------------- */
 
@@ -212,13 +243,83 @@ static void offered_only_on_nes(void)
 	CHECK(!p2_start("fceumm", P2_NO_LINK) && p2_state_now() == P2_OFF && g_nlog == 0);
 }
 
-/* The cable when a computer is on it, the hotspot when only an adapter is */
+/* The cable when a computer is on it, then the Wi-Fi network the handheld
+ * has joined, then the hotspot when only an adapter is; on a network, the
+ * handheld's own Wi-Fi when that is the way chosen there and an adapter can
+ * make it */
 static void link_choice(void)
 {
-	CHECK(p2_link_now(true, false) == P2_HOTSPOT);
-	CHECK(p2_link_now(false, true) == P2_CABLE);
-	CHECK(p2_link_now(true, true) == P2_CABLE);
-	CHECK(p2_link_now(false, false) == P2_NO_LINK);
+	CHECK(p2_link_now(true, false, false) == P2_HOTSPOT);
+	CHECK(p2_link_now(false, true, false) == P2_CABLE);
+	CHECK(p2_link_now(true, true, false) == P2_CABLE);
+	CHECK(p2_link_now(false, false, false) == P2_NO_LINK);
+	CHECK(p2_link_now(true, false, true) == P2_NETWORK);
+	CHECK(p2_link_now(false, false, true) == P2_NETWORK);
+	CHECK(p2_link_now(true, true, true) == P2_CABLE);
+	CHECK(p2_link_now(false, true, true) == P2_CABLE);
+
+	CHECK(p2_link_choose(P2_NETWORK, P2_HOTSPOT, true) == P2_HOTSPOT);
+	CHECK(p2_link_choose(P2_NETWORK, P2_HOTSPOT, false) == P2_NETWORK);
+	CHECK(p2_link_choose(P2_NETWORK, P2_NETWORK, true) == P2_NETWORK);
+	CHECK(p2_link_choose(P2_CABLE, P2_HOTSPOT, true) == P2_CABLE);
+	CHECK(p2_link_choose(P2_HOTSPOT, P2_NETWORK, true) == P2_HOTSPOT);
+	CHECK(p2_link_choose(P2_NO_LINK, P2_HOTSPOT, true) == P2_NO_LINK);
+}
+
+/* The way last started on each network (db_dev's p2.way): newest first, its
+ * old line gone, at most 8, a name that is another's start its own, and a
+ * name it cannot keep left out */
+static void ways_kept(void)
+{
+	char a[512], b[512];
+	int i, lines;
+
+	CHECK(p2_way_of("", "MyHome") == P2_NETWORK && p2_way_of(NULL, "MyHome") == P2_NETWORK);
+	CHECK(p2_way_of("hMyHome\n", "") == P2_NETWORK && p2_way_of("hMyHome\n", NULL) == P2_NETWORK);
+	CHECK(p2_way_put("", "MyHome", P2_HOTSPOT, a, sizeof a) && !strcmp(a, "hMyHome\n"));
+	CHECK(p2_way_of(a, "MyHome") == P2_HOTSPOT);
+	CHECK(p2_way_of(a, "MyHom") == P2_NETWORK && p2_way_of(a, "MyHome2") == P2_NETWORK);
+	CHECK(p2_way_put(a, "Cafe", P2_NETWORK, b, sizeof b) && !strcmp(b, "nCafe\nhMyHome\n"));
+	CHECK(p2_way_put(b, "MyHome", P2_NETWORK, a, sizeof a) && !strcmp(a, "nMyHome\nnCafe\n"));
+	CHECK(p2_way_of(a, "MyHome") == P2_NETWORK && p2_way_of(a, "Cafe") == P2_NETWORK);
+	/* "My" and "hMyHome" are names of their own, not MyHome's line */
+	CHECK(p2_way_put(a, "My", P2_HOTSPOT, b, sizeof b) && p2_way_of(b, "My") == P2_HOTSPOT);
+	CHECK(p2_way_of(b, "MyHome") == P2_NETWORK);
+	CHECK(p2_way_put(b, "hMyHome", P2_HOTSPOT, a, sizeof a) && p2_way_of(a, "MyHome") == P2_NETWORK);
+	CHECK(p2_way_of(a, "hMyHome") == P2_HOTSPOT);
+	/* Ten networks: the eight newest kept */
+	a[0] = '\0';
+	for (i = 0; i < 10; i++) {
+		char net[16];
+
+		snprintf(net, sizeof net, "Net%d", i);
+		CHECK(p2_way_put(a, net, P2_HOTSPOT, b, sizeof b));
+		memcpy(a, b, sizeof a);
+	}
+	for (i = 0, lines = 0; a[i]; i++) lines += a[i] == '\n';
+	CHECK(lines == P2_WAYS_MAX);
+	CHECK(p2_way_of(a, "Net9") == P2_HOTSPOT && p2_way_of(a, "Net2") == P2_HOTSPOT);
+	CHECK(p2_way_of(a, "Net1") == P2_NETWORK && p2_way_of(a, "Net0") == P2_NETWORK);
+	/* No name, or a line break in it: false, `out` as it was */
+	strcpy(b, "x");
+	CHECK(!p2_way_put(a, "", P2_HOTSPOT, b, sizeof b) && !p2_way_put(a, NULL, P2_HOTSPOT, b, sizeof b));
+	CHECK(!p2_way_put(a, "A\nB", P2_HOTSPOT, b, sizeof b) && !strcmp(b, "x"));
+	CHECK(p2_way_of("hA\nB\n", "A\nB") == P2_NETWORK);
+	/* Short of room: the new line, and as many others as fit whole */
+	CHECK(p2_way_put(a, "MyHome", P2_HOTSPOT, b, 12) && !strcmp(b, "hMyHome\n"));
+	CHECK(!p2_way_put(a, "MyHome", P2_HOTSPOT, b, 8));
+	/* Eight names of 32 bytes, the most a network's name has, fit 512 */
+	a[0] = '\0';
+	for (i = 0; i < 9; i++) {
+		char net[33];
+
+		snprintf(net, sizeof net, "%d-network-name-of-32-bytes-xxxxx", i);
+		CHECK(strlen(net) == 32 && p2_way_put(a, net, P2_HOTSPOT, b, sizeof b));
+		memcpy(a, b, sizeof a);
+	}
+	for (i = 0, lines = 0; a[i]; i++) lines += a[i] == '\n';
+	CHECK(lines == P2_WAYS_MAX && p2_way_of(a, "1-network-name-of-32-bytes-xxxxx") == P2_HOTSPOT);
+	CHECK(p2_way_of(a, "0-network-name-of-32-bytes-xxxxx") == P2_NETWORK);
 }
 
 /* The same address for every player, by the link it is on */
@@ -809,6 +910,212 @@ static void restart_reads_its_own_answer(void)
 	p2_stop();
 }
 
+/* ---- on the Wi-Fi network the handheld has joined ---------------------- */
+
+/* Diatom, the theme, then the name on the network's address and p2d there
+ * with the game's PIN, at once when the handheld has the address: no
+ * hotspot, no cable's link, no DNS, and the radio left as it is by the stop */
+static void start_order_network(void)
+{
+	static const char *const want[] = { SET_ON, "answer PLAYER2\t", "theme", "net_mdns " NET_ADDR,
+	                                    P2D_NET, NULL };
+	static const char *const joined[] = { "notice 2 joined", NULL };
+	static const char *const stop[] = { "signal 4242 TERM", SET_OFF, "mdns_stop", NULL };
+
+	int looks;
+
+	fresh();
+	CHECK(p2_start("fceumm", P2_NETWORK));
+	CHECK(log_is(0, want));
+	CHECK(p2_state_now() == P2_WAITING && p2_link_on() == P2_NETWORK);
+	CHECK(!p2_starting() && !p2_joining());
+	CHECK(!strcmp(p2_pin(), "4071") && g_pins == 1);
+	CHECK(!strcmp(p2_join_url(), "http://" NET_ADDR "/play/"));
+	CHECK(!strcmp(p2_join_code(), "http://" NET_ADDR "/play/#4071"));
+	/* A guest comes; the address looked at once a second, the same each
+	 * time, says nothing */
+	looks = g_net_looks;
+	g_guests = 1;
+	ticks(3000);
+	CHECK(log_is(5, joined) && p2_state_now() == P2_CONNECTED);
+	CHECK(g_net_looks - looks == 3);
+	p2_stop();
+	CHECK(log_is(6, stop));
+	CHECK(p2_state_now() == P2_OFF && p2_link_on() == P2_NO_LINK);
+	CHECK(!strcmp(p2_join_url(), "") && !strcmp(p2_join_code(), ""));
+	/* p2d that will not start: a failed start, the share told off */
+	fresh();
+	g_spawn_fails = true;
+	CHECK(!p2_start("fceumm", P2_NETWORK) && p2_state_now() == P2_FAILED);
+	{
+		static const char *const w[] = { SET_ON, "answer PLAYER2\t", "theme", "net_mdns " NET_ADDR,
+		                                 P2D_NET, SET_OFF, NULL };
+		CHECK(log_is(0, w));
+	}
+	p2_stop();
+	CHECK(g_nlog == 7 && !strcmp(g_log[6], "mdns_stop"));
+	/* A name that would not start: p2d all the same, the name not asked
+	 * again (wlan0 had its address: nothing later mends it), and nothing
+	 * to take away at the stop */
+	fresh();
+	g_mdns_ok = false;
+	CHECK(p2_start("fceumm", P2_NETWORK) && log_is(0, want));
+	ticks(3000);
+	CHECK(g_nlog == 5 && p2_state_now() == P2_WAITING);
+	p2_stop();
+	{
+		static const char *const w[] = { "signal 4242 TERM", SET_OFF, NULL };
+		CHECK(log_is(5, w));
+	}
+}
+
+/* The PIN is the game's: made at the first start on the network, the same
+ * after a stop and a start (a friend's page that comes back plays again by
+ * itself), never on the hotspot's p2d or code, gone with the game, Player 2
+ * on or not, and a new one in the next game. With no randomness to make
+ * one, nothing starts, Diatom not even asked. */
+static void pin_is_the_games(void)
+{
+	static const char *const none[] = { NULL };
+
+	fresh();
+	CHECK(!strcmp(p2_pin(), "") && !strcmp(p2_join_code(), ""));
+	CHECK(p2_start("fceumm", P2_NETWORK) && !strcmp(p2_pin(), "4071"));
+	p2_stop();
+	CHECK(!strcmp(p2_pin(), "4071") && !strcmp(p2_join_code(), ""));
+	CHECK(p2_start("fceumm", P2_NETWORK));
+	CHECK(!strcmp(g_log[g_nlog - 1], P2D_NET) && g_pins == 1);
+	p2_stop();
+	/* The hotspot in the same game: its p2d asks for nothing */
+	CHECK(p2_start("fceumm", P2_HOTSPOT));
+	g_hs = HOTSPOT_UP;
+	ticks(100);
+	CHECK(!strcmp(g_log[g_nlog - 1], P2D_HOT) && !strcmp(p2_join_code(), ""));
+	p2_stop();
+	/* Over with Player 2 off: gone, and the next game's is another */
+	p2_game_over();
+	CHECK(!strcmp(p2_pin(), ""));
+	CHECK(p2_start("fceumm", P2_NETWORK) && !strcmp(p2_pin(), "5182") && g_pins == 2);
+	CHECK(strstr(g_log[g_nlog - 1], "--pin 5182") != NULL);
+	/* Over with it on: gone at once, before the stop */
+	p2_game_over();
+	CHECK(!strcmp(p2_pin(), "") && !strcmp(p2_join_code(), ""));
+	p2_stop();
+	/* No randomness: no start, nothing asked of anything */
+	fresh();
+	g_pin_ok = false;
+	CHECK(!p2_start("fceumm", P2_NETWORK) && p2_state_now() == P2_FAILED);
+	CHECK(log_is(0, none) && !strcmp(p2_pin(), "") && p2_link_on() == P2_NO_LINK);
+	p2_stop();
+	CHECK(g_nlog == 0 && p2_state_now() == P2_OFF);
+	g_pin_ok = true;
+	CHECK(p2_start("fceumm", P2_NETWORK) && !strcmp(p2_pin(), "4071"));
+	p2_stop();
+}
+
+/* Back from the handheld's own Wi-Fi the network has no address yet: p2d
+ * once it has, the address looked at four times a second, not every tick,
+ * and "Starting" meanwhile (p2_joining); the failure after 30 s, said once
+ * over the game; a stop or the game's end first, and no p2d after them */
+static void network_joins(void)
+{
+	static const char *const begun[] = { SET_ON, "answer PLAYER2\t", "theme", NULL };
+	static const char *const there[] = { "net_mdns " NET_ADDR, P2D_NET, NULL };
+	static const char *const gone[] = { "notice stopped", SET_OFF, NULL };
+	int looks;
+
+	fresh();
+	g_net[0] = '\0';
+	CHECK(p2_start("fceumm", P2_NETWORK));
+	CHECK(log_is(0, begun));
+	CHECK(p2_joining() && !p2_starting() && p2_state_now() == P2_WAITING && p2_link_on() == P2_NETWORK);
+	CHECK(!strcmp(p2_join_url(), "") && !strcmp(p2_join_code(), "") && !strcmp(p2_pin(), "4071"));
+	looks = g_net_looks;
+	ticks(3000);
+	CHECK(g_nlog == 3 && p2_joining() && g_net_looks - looks == 10);
+	snprintf(g_net, sizeof g_net, "%s", NET_ADDR);
+	ticks(300);
+	CHECK(log_is(3, there) && !p2_joining() && p2_state_now() == P2_WAITING);
+	CHECK(!strcmp(p2_join_code(), "http://" NET_ADDR "/play/#4071"));
+	p2_stop();
+
+	/* Never back */
+	fresh();
+	g_net[0] = '\0';
+	CHECK(p2_start("fceumm", P2_NETWORK));
+	ticks(29700);
+	CHECK(g_nlog == 3 && p2_state_now() == P2_WAITING && p2_joining());
+	ticks(600);
+	CHECK(log_is(3, gone) && p2_state_now() == P2_FAILED && !p2_joining());
+	CHECK(p2_link_on() == P2_NETWORK);
+	ticks(5000);
+	CHECK(g_nlog == 5);
+	p2_stop();
+	CHECK(g_nlog == 5 && p2_state_now() == P2_OFF);
+
+	/* Stopped while it joins, then the address: nothing after the stop */
+	fresh();
+	g_net[0] = '\0';
+	CHECK(p2_start("fceumm", P2_NETWORK));
+	ticks(500);
+	p2_stop();
+	CHECK(g_nlog == 4 && !strcmp(g_log[3], SET_OFF) && !p2_joining());
+	snprintf(g_net, sizeof g_net, "%s", NET_ADDR);
+	ticks(1000);
+	CHECK(g_nlog == 4);
+
+	/* The game over while it joins: no p2d after it */
+	fresh();
+	g_net[0] = '\0';
+	CHECK(p2_start("fceumm", P2_NETWORK));
+	ticks(500);
+	p2_game_over();
+	snprintf(g_net, sizeof g_net, "%s", NET_ADDR);
+	ticks(1000);
+	CHECK(g_nlog == 3 && !p2_joining());
+	p2_stop();
+	{
+		static const char *const w[] = { "unshare", SET_OFF, NULL };
+		CHECK(log_is(3, w));
+	}
+}
+
+/* The network's address gone, or another one (DHCP gave a new lease): p2d
+ * is bound to the old one and a friend's page cannot follow, so it fails,
+ * said once over the game, p2d told to go and Diatom off at once; the
+ * stop takes the name away and leaves the Wi-Fi as it is */
+static void network_failures(void)
+{
+	static const char *const want[] = { "notice stopped", "signal 4242 TERM", SET_OFF, NULL };
+	static const char *const stop[] = { "mdns_stop", NULL };
+	int at;
+
+	fresh();
+	CHECK(p2_start("fceumm", P2_NETWORK));
+	g_guests = 1;
+	ticks(200);
+	at = g_nlog;
+	g_net[0] = '\0';
+	ticks(1000);
+	CHECK(log_is(at, want) && p2_state_now() == P2_FAILED && p2_guests() == 0);
+	ticks(3000);
+	CHECK(g_nlog == at + 3);
+	at = g_nlog;
+	p2_stop();
+	CHECK(log_is(at, stop) && p2_state_now() == P2_OFF);
+
+	fresh();
+	CHECK(p2_start("fceumm", P2_NETWORK));
+	ticks(200);
+	at = g_nlog;
+	snprintf(g_net, sizeof g_net, "%s", "192.168.1.80");
+	ticks(1000);
+	CHECK(log_is(at, want) && p2_state_now() == P2_FAILED);
+	at = g_nlog;
+	p2_stop();
+	CHECK(log_is(at, stop));
+}
+
 /* The theme file once more when the theme changes, only while it is on */
 static void theme_follows(void)
 {
@@ -844,6 +1151,11 @@ int main(void)
 	hotspot_failures();
 	restart_reads_its_own_answer();
 	theme_follows();
+	ways_kept();
+	start_order_network();
+	pin_is_the_games();
+	network_joins();
+	network_failures();
 	if (fails) { printf("p2: %d failed\n", fails); return 1; }
 	printf("p2: ok\n");
 	return 0;
