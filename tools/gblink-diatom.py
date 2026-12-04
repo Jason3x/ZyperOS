@@ -430,7 +430,8 @@ def main():
         if n == "check":
             p.add_argument("--keep", help="a folder for each side's last screen and log")
         else:
-            p.add_argument("host", help="the Pixel 2 that hosts: 10.42.0.1 on the cable, 10.42.1.1 on its Wi-Fi")
+            p.add_argument("host", help="the Pixel 2 that hosts: its own address on the cable (its File Transfer "
+                                        "page, tools/cable-host), 10.42.1.1 on its Wi-Fi")
             p.add_argument("--name", default="Mac 0001", help="how the Pixel 2 names this computer")
             p.add_argument("--rom", help="the game (default: tools/gblink-rom.py's test ROM)")
             p.add_argument("--me", help="this computer's address toward the host (default: the route's)")

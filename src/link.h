@@ -69,13 +69,15 @@
  * through usbrole's safety rules, which never let both ends give power)
  * and it powers the other; fed, the other sees a computer's port on its
  * cable (LINK_SIDE_TAKES), and Host there binds the cable's network gadget
- * (NCM, 10.42.0.1), as USB File Transfer does. Host first can never work:
- * the side that gives power has no gadget the other could feed, and the
- * other has no cable to host on yet. The joiner meets that network as it
- * meets a phone's (cdc_ncm, src/phonelink.h), takes 10.42.0.2 from the
- * host's udhcpd, and says hello to 10.42.0.1 until the host answers, for as
- * long as the port gives power: the other player may still be on the way
- * to Host. The rest is the Wi-Fi's: the same hello, beat and options. The
+ * (NCM, at the host's own address, cableid.h), as USB File Transfer does.
+ * Host first can never work: the side that gives power has no gadget the
+ * other could feed, and the other has no cable to host on yet. The joiner
+ * meets that network as it meets a phone's (cdc_ncm, src/phonelink.h),
+ * takes the one address the host's udhcpd gives, and says hello to the
+ * other end of that address's /30, the host's, until the host answers, for
+ * as long as the port gives power: the other player may still be on the way
+ * to Host. Each handheld's address is its own, so the joiner never knows the
+ * host's before its lease says it. The rest is the Wi-Fi's: the same hello, beat and options. The
  * cable is a closed link: nobody else is on it.
  *
  * Started from the in-game menu's Link Cable row over the paused game, on
@@ -91,12 +93,10 @@
 
 /* The core the link is on (Gambatte's network Game Link; mGBA has none) */
 #define LINK_CORE        "gambatte"
-/* The host's address on its own network: the hotspot's (src/captive.h) */
+/* The host's address on its own network: the hotspot's (src/captive.h).
+ * On the USB-C cable the host is the cable's network gadget, at its own
+ * address (link_use_cable_self), and the joiner learns it from its lease. */
 #define LINK_HOST_ADDR   "10.42.1.1"
-/* ...and on the USB-C cable: the host is the cable's network gadget, at the
- * address plastron's S40usbgadget gives usb0, and its udhcpd gives the
- * other end 10.42.0.2 */
-#define LINK_CABLE_ADDR  "10.42.0.1"
 /* Gambatte's port (its first, gambatte_gb_link_network_port), and the
  * launchers' beside it */
 #define LINK_GAME_PORT   "56400"
@@ -306,12 +306,13 @@ typedef struct {
 	 * is) and let go after. The joiner's end: the port asked to be the host
 	 * for the plug on it (false when usbrole may not: something gives power
 	 * already, or nothing wants it), the network on it polled (1 once an
-	 * address is in hand, into `addr`; 0 not yet; -1 none can come: the
-	 * port no longer gives power, the cable out), and the end */
+	 * address is in hand, into `addr`, with the other end of its /30, the
+	 * host's, into `host`; 0 not yet; -1 none can come: the port no longer
+	 * gives power, the cable out), and the end */
 	bool (*cable_host_up)(void);
 	void (*cable_host_down)(void);
 	bool (*cable_join_start)(void);
-	int  (*cable_join_poll)(char *addr, unsigned n);
+	int  (*cable_join_poll)(char *addr, unsigned n, char *host, unsigned hn);
 	void (*cable_join_end)(void);
 	unsigned (*now)(void);
 	/* A notice over the game; `peer` the other one's name */
@@ -338,9 +339,13 @@ void link_use(const link_ops *ops, const char *mac);
  * made again with it */
 void link_use_model(const char *model);
 
-/* The address the cable's joiner says hello to and links with: 10.42.0.1
- * (LINK_CABLE_ADDR), or another for desk mode's test against a stand-in
- * host (ZYPEROS_DESK_LINK_HOST); NULL or no address is 10.42.0.1 again */
+/* This handheld's own address on the cable (plat_cable_addr), which its
+ * Host binds the beat on */
+void link_use_cable_self(const char *addr);
+/* The address the cable's joiner says hello to and links with: the host's,
+ * as its lease says (cable_join_poll's `host`), or another for desk mode's
+ * test against a stand-in host (ZYPEROS_DESK_LINK_HOST); NULL or no address
+ * is the lease's again */
 void link_use_cable_host(const char *addr);
 
 /* Host: the network up (link_tick goes on), then waiting for the other's
@@ -349,8 +354,9 @@ void link_use_cable_host(const char *addr);
  * failure) is stopped first. Takes as long as the hotspot's start takes. */
 bool link_host(const char *game);
 /* The cable's Host: the network gadget bound, and waiting for the other's
- * hello on 10.42.0.1; no code. And its Join: the port made the host for the
- * plug, the cable's network and an address on it, then the hello. False,
+ * hello on its own address (link_use_cable_self); no code. And its Join:
+ * the port made the host for the plug, the cable's network and an address
+ * on it, then the hello to the host its lease names. False,
  * and LINK_FAILED, when it could not start. */
 bool link_host_cable(const char *game);
 bool link_join_cable(const char *game);

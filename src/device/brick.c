@@ -1431,7 +1431,8 @@ bool plat_usb_audio_present(void) { return false; }
  * carrier, which a charger never brings. The controller's own state is no
  * use here, as it says "configured" from the first computer on, through
  * unplugs and chargers; plastron's usbgadget drops the link whenever the
- * cable loses power. plastron gives usb0 this address. Two small reads.
+ * cable loses power. plastron gives usb0 this handheld's own address
+ * (plat_cable_id, cableid.h). Two small reads.
  *
  * The way (plat_cable_way: MENU's row and the screen it opens) is the
  * computer, not that carrier: NCM's carrier comes on only when the
@@ -1440,8 +1441,8 @@ bool plat_usb_audio_present(void) { return false; }
  * first time), and never while usb0 is down. Picked by the carrier, File
  * Transfer opened from MENU with a computer on the cable as Wi-Fi File
  * Transfer, with no word about the cable, and its page offered no box art. */
-#define CABLE_ADDR "10.55.0.2"
-#define CABLE_PEER "10.55.0.1"      /* the computer, from udhcpd (usbgadget) */
+#define CABLE_ADDR (plat_cable_id()->addr)
+#define CABLE_PEER (plat_cable_id()->peer)   /* the computer, from udhcpd (usbgadget) */
 #define CABLE_UDC  "/sys/class/udc/5100000.udc-controller"
 
 /* usb0 up, its address and the computer's udhcpd, when the launcher binds
@@ -2126,7 +2127,7 @@ bool plat_cable_link(char *addr, size_t n)
 	(void)addr; (void)n;
 	return false;
 }
-/* The Brick's address on its cable (the device's CABLE_ADDR), or desk
+/* The Brick's address on its cable (its own, plat_cable_id's), or desk
  * mode's stand-in for it */
 const char *plat_cable_addr(void)
 {
@@ -2135,7 +2136,7 @@ const char *plat_cable_addr(void)
 
 	if (deskcable_on() && deskcable_link(desk, sizeof desk)) return desk;
 #endif
-	return "10.55.0.2";
+	return plat_cable_id()->addr;
 }
 void plat_cable_reconnect(void)
 {

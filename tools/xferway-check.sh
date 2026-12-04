@@ -10,12 +10,19 @@
 # says it drew ("fit: drawn: ...", the host build's I18N_PSEUDO): the
 # address is drawn before the name. The way in writes the cable's name with
 # http://, the heading bare, as Wi-Fi's. With no name the address is alone.
+# The cable's address and name are the handheld's own (src/cableid.h), desk
+# mode's from its test serial: a Pixel 2 at 10.42.99.45, pixel2-4f2a.local
+# (tools/cableid-check.c holds the scheme). Over Wi-Fi the name is
+# zyperos.local, never the own one (src/mdns.h).
 # And Flash Drive's key (src/usbport.h, usbport_drive_key): Y "Flash Drive"
 # in the legend over the cable where the port offers it (--hare-drive-key),
 # under the loading bar, the way in and a stalled step's hint, before B
 # "Close"; never without it, and never over Wi-Fi.
 # Needs the launcher built, which needs SDL2, and skips cleanly without it.
 set -u
+CABLE=10.42.99.45
+OWN=pixel2-4f2a.local
+WIFI=zyperos.local
 
 BIN=build-native/zyperos
 D=build-native/xferway-card
@@ -36,7 +43,7 @@ drawn() {
 	ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
 	ZYPEROS_ROOT="$D/root" ZYPEROS_CARD="$D" ZYPEROS_ROMS="$D/Roms" \
 	ZYPEROS_USERDATA="$D/userdata" ZYPEROS_SHARED="$D/shared" ZYPEROS_WEB="$D" \
-	ZYPEROS_FONT=res/fonts/menu.ttf "$BIN" --shot "$D/shot.png" --hare-steps "$@" 2>&1 |
+	ZYPEROS_FONT=res/fonts/menu.ttf "$BIN" --device pixel2 --shot "$D/shot.png" --hare-steps "$@" 2>&1 |
 		sed -n 's/^fit: drawn: //p'
 }
 
@@ -62,12 +69,17 @@ want() {
 			fails=$((fails + 1))
 			return
 		fi
-	elif printf '%s\n' "$lines" | grep -q 'zyperos\.local'; then
+	elif printf '%s\n' "$lines" | grep -q -F "$NAME"; then
 		echo "  FAIL $what: the name drawn with no name to show"
 		fails=$((fails + 1))
 		return
 	fi
-	n=$(printf '%s\n' "$lines" | grep -n 'zyperos\.local' | head -n 1 | cut -d: -f1)
+	if [ "$NAME" != "$OWN" ] && printf '%s\n' "$lines" | grep -q -F "$OWN"; then
+		echo "  FAIL $what: the own name drawn off the cable"
+		fails=$((fails + 1))
+		return
+	fi
+	n=$(printf '%s\n' "$lines" | grep -n -F "$NAME" | head -n 1 | cut -d: -f1)
 	if [ -n "$n" ] && [ "$n" -lt "$a" ]; then
 		echo "  FAIL $what: the name drawn before the address"
 		fails=$((fails + 1))
@@ -77,13 +89,17 @@ want() {
 }
 
 echo "the way in"
-want "USB: the address, then http://zyperos.local" "10.42.0.1" "http://zyperos.local" usb browser
-want "USB, a browser with the page: the same" "10.42.0.1" "http://zyperos.local" usb pin
-want "USB with no name: the address alone" "10.42.0.1" "" usb browser noname
-want "Wi-Fi: the address, then zyperos.local" "192.168.1.42" "zyperos.local" wifi browser
+NAME=$OWN
+want "USB: its own address, then http://$OWN" "$CABLE" "http://$OWN" usb browser
+want "USB, a browser with the page: the same" "$CABLE" "http://$OWN" usb pin
+want "USB with no name: the address alone" "$CABLE" "" usb browser noname
+NAME=$WIFI
+want "Wi-Fi: the address, then $WIFI, never the own name" "192.168.1.42" "$WIFI" wifi browser
 echo "the heading, while a step stalls"
-want "USB: the address over the PIN and the name" "10.42.0.1" "PIN 4071 · zyperos.local" usb noaddress
-want "Wi-Fi: the same" "192.168.1.42" "PIN 4071 · zyperos.local" wifi noaddress
+NAME=$OWN
+want "USB: the address over the PIN and the own name" "$CABLE" "PIN 4071 · $OWN" usb noaddress
+NAME=$WIFI
+want "Wi-Fi: the same, with $WIFI" "192.168.1.42" "PIN 4071 · $WIFI" wifi noaddress
 
 # key WHAT 1|0 WAY STATE [options]: "Flash Drive" drawn (1) and before
 # "Close", or not drawn at all (0)
