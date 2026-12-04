@@ -370,7 +370,7 @@ int mdns_accept(const mdns_self *me, const uint8_t mask[4], const mdns_from *f)
 	if (f->to_group) {
 		static const uint8_t group[4] = { 224, 0, 0, 251 };
 
-		if (memcmp(f->dst, group, 4) || f->ttl != 255) return MDNS_DROP;
+		if (memcmp(f->dst, group, 4)) return MDNS_DROP;
 		return subnet ? MDNS_ON_SUBNET : MDNS_ON_LINK;
 	}
 	if (memcmp(f->dst, me->addr, 4) || !subnet) return MDNS_DROP;
@@ -423,7 +423,16 @@ void mdns_engine_packet(mdns_engine *e, const uint8_t *p, size_t n, const mdns_f
 
 	if (e->state == ST_OFF) return;
 	if ((where = mdns_accept(&e->me, e->mask, f)) == MDNS_DROP) return;
-	clash = mdns_clash(&e->me, p, n);
+	/* What can take the name (an answer for it with another address, or
+	 * a probe for it that wins the tie-break) counts only from a packet
+	 * with IP TTL 255. Every router lowers it, so such a packet came from
+	 * the link whatever its addresses say; one from off the link, sent to
+	 * the group by a router that should not have, or to our address with
+	 * a source made up, never renames us or holds our probes back. RFC
+	 * 6762 11 asks responders to send their answers with 255, and this
+	 * sends its probes and answers with it too. Anything else is only a
+	 * question, answered below whatever its TTL. */
+	clash = f->ttl == 255 ? mdns_clash(&e->me, p, n) : MDNS_NO_CLASH;
 	if (clash == MDNS_CLASH) {
 		if (e->state == ST_PROBING) {
 			/* Taken: the next name, a few times. Somebody who claims
@@ -595,7 +604,8 @@ bool mdns_start(const char *ifname, const char *addr, bool probe)
 	/* Our own packets back would read as somebody else probing */
 	setsockopt(g.fd, IPPROTO_IP, IP_MULTICAST_LOOP, &loop, sizeof loop);
 
-	/* Each packet's TTL and where it was sent, for mdns_accept */
+	/* Where each packet was sent, for mdns_accept, and its TTL, for what
+	 * may take the name (mdns_engine_packet) */
 #ifdef IP_PKTINFO
 	setsockopt(g.fd, IPPROTO_IP, IP_PKTINFO, &one, sizeof one);
 #endif
