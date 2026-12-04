@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "launch_screen.h"
 #include "loadstate.h"
+#include "lstick.h"
 #include "link_screen.h"
 
 #include "aout_route.h"
@@ -261,18 +262,26 @@ void p8_pad_save(const system_cfg *s, const char *file)
 {
 	char line[600], vline[600], text[1220];
 	rm_table t;
+	bool stick;
 
 	/* The table a Diatom game of the shelf would be sent (rms_sent); the
 	 * PICO-8 has no stick. For the joypad, and for the pad portkeys gives
 	 * PICO-8 while it holds the joypad for the hotkeys (tools/pkvpad.h) */
 	rms_sent(s, file, false, &t);
-	if (!p8_vpad_line(&t, vline, sizeof vline)) return;
+	if (!p8_vpad_line(&t, plat_profile()->sdl_pad.a, vline, sizeof vline)) return;
 	/* The joypad's where the handheld's profile names its pad as SDL does;
 	 * portkeys's pad's alone where it does not (PICO-8.sh then leaves the
 	 * joypad to SDL's own mapping) */
-	if (p8_pad_line(&t, &plat_profile()->sdl_pad, line, sizeof line))
+	/* And MENU's Left Stick as D-pad (src/lstick.h): the left stick as
+	 * PICO-8's left stick, which it reads as its directions, on portkeys's
+	 * pad and on the joypad where its stick is SDL's first two axes */
+	stick = lstick_on() && lstick_here(plat_profile());
+	if (stick) p8_line_stick(vline, sizeof vline);
+	if (p8_pad_line(&t, &plat_profile()->sdl_pad, line, sizeof line)) {
+		if (stick && p8_pad_stick(&plat_profile()->input.stick[DEV_STICK_L]))
+			p8_line_stick(line, sizeof line);
 		snprintf(text, sizeof text, "%s\n%s\n", line, vline);
-	else
+	} else
 		snprintf(text, sizeof text, "%s\n", vline);
 	if (!write_whole(plat_flag(P8_PAD_FILE), text))
 		fprintf(stderr, "port: couldn't write %s\n", P8_PAD_FILE);
@@ -1091,6 +1100,15 @@ static void launch_on(app *a)
 		if (stick[0] && strlen(keys) + strlen(stick) + 2 <= sizeof keys)
 			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%s%s",
 			         keys[0] ? "\t" : "", stick);
+		/* The left stick as the d-pad too, for a system with no stick of
+		 * its own, while MENU's Left Stick as D-pad is on (src/lstick.h) */
+		{
+			const char *ls = lstick_run_key(s, lstick_here(plat_profile()), lstick_on());
+
+			if (ls[0] && strlen(keys) + strlen(ls) + 2 <= sizeof keys)
+				snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%s%s",
+				         keys[0] ? "\t" : "", ls);
+		}
 		/* Super Game Boy, the shelf's (src/sgbmode.h): Diatom reads the
 		 * game's header for it. Off sends nothing, as before. */
 		if (sgbm_shelf(s->tag, s->core) && sgbm_load(s) != SGBM_OFF &&
@@ -1337,8 +1355,8 @@ static void launch_on(app *a)
 	if (plat_resident_await(1000, &waited)) {
 		if (waited)
 			fprintf(stderr, "resident emulator answered after %u ms\n", waited);
-		/* The emulator is already up, holding its context and every core,
-		 * so this is ~200ms rather than ~1100. Nothing here is torn
+		/* The emulator is already up, holding its context and the home's
+		 * cores (DESIGN.md 11.75), so this is ~200ms rather than ~1100. Nothing here is torn
 		 * down -- this process keeps its own context through the whole game,
 		 * which is why coming back is a frame rather than a second and a
 		 * half. The two do overlap for the length of this animation, while

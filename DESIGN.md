@@ -3171,7 +3171,11 @@ tiles in **meta** **text-dim**. The tiles are **Charge Only**, **File
 Transfer** and, on a development image, **Developer (SSH)**; it starts on
 Charge Only, so a quick A keeps the port charging. B, MENU, or the cable
 coming out mean Charge Only. Asked once per plug, over the shelf when it
-is lit, never over a game; a wall charger is never asked. Developer (SSH)
+is lit, never over a game; a wall charger is never asked. Where usbrole
+says which host configured the gadget (fed=, src/usbpower.h), asked once a
+computer has, and never for another ZyperOS handheld that powers this one
+(the Link Cable's power, its kernel's "Fed by a handheld" configuration,
+2026-12-03, T-82): its menus stay open. Developer (SSH)
 answers with a one-line message (11.8): "Developer link on. Unplug to end
 it." Opens and closes as every panel does (8.2). A host shot:
 `--shot out.png --usb-ask [N]`, tile N focused. *(My picks in the USB
@@ -4960,6 +4964,21 @@ up to four balanced lines, else in **meta** up to six. Never on Automatic,
 which powers a phone as any plug and asks nothing. Host shots: `--replug
 phone|iphone`, `--hare-steps phone browser`.
 
+**A port that is a host from the start** (src/usbport.h: the R36S's) powers
+whatever is plugged in, a phone too, and asks nothing, so no plug there is
+ever answered Phone. Its phone's tethering is asked about as it comes
+instead, over the shelf as the other questions are (never over a game), with
+the two-answer panel (11.3): **Use the Phone's Internet**, "The phone on the
+cable is sharing its internet. Go online through it?", **Cancel** (where the
+cursor starts, and B's) and **Go Online**. Once for each network interface
+the kernel makes for it: a phone whose tethering goes off and on again makes
+a new one and is asked again; Cancel leaves that one as it is, no lease and
+no route. Go Online does for it what Phone does for a plug: renamed `phone0`,
+brought up, a lease asked for, and the client gone with it. Another ZyperOS
+handheld's gadget on the port (its maker "ZyperOS", phonelink_is_handheld:
+the Link Cable's other end, whose network its own screen takes) is never
+asked about. Host shot: `--ask phone-net`.
+
 **The phone's internet.** The phone's lease gives the handheld a default
 route through the phone (udhcpc's default script; the Pixel 9 Pro XL's,
 2026-11-13: 10.44.47.242/24, default via 10.44.47.248 dev phone0), so a
@@ -6676,7 +6695,19 @@ again once, as the page closes on a change, from the saved library, keeping
 the player's place (`shelves_reload`). The setting is one word in the device
 database, `home.hidden`: the tags that are off ("PRT,RECENT"; Collections' is COLL, Screenshots' SHOT),
 so a new system is On without anyone saying so (src/homesys.h). Host shots:
-`--homesys-page ROW`.
+`--homesys-page ROW`. ZyperOS Installer's **Systems** step sets it for a card
+it erases, before there is a database: the tags it turned off go in
+`zyperos-home.txt` on the boot partition, launch.sh copies the file beside the
+database at the first start, and the launcher puts its `hidden=` line in
+`home.hidden` once, when the card has no setting of its own, and takes the copy
+away (`homesys_setup`; `make check-homesys-setup`). A home left with no game at
+all, every system the card has games for turned off and no group with a game
+of theirs (the installer's step can leave a card so, as can the one system on
+whose games leave the card), shows those systems all the same, each time the
+home is built, rather than the empty home, which would say the card has none;
+`home.hidden` stays as it is, and from the next start a favorite or a game
+played is a group with a game, which is then the home (`show_off_systems`;
+my OK, 2026-12-03; `make check-homesys-setup`).
 
 
 ### 11.49 Achievements for offline
@@ -7129,10 +7160,11 @@ the player brings the PICO-8 for Raspberry Pi zip they bought
 ARM program) and `pico8.dat` beside it, in `Bios/PICO-8` (src/pico8.h). Its
 words never call it ZyperOS's: **Your PICO-8**.
 
-**Adding it.** ZyperOS Installer's **PICO-8** group, under Card: optional, the
-zip chosen or dropped on the window. **Update** and **Fresh install** carry it,
-and **What to do** gets **Add PICO-8**, for a card that has started: the two
-files onto its ZYPEROS volume, no system written, no password asked. On a card
+**Adding it.** ZyperOS Installer's **Extras** step, after What to do: optional,
+the zip chosen or dropped on the window. **Update card** and **Erase and
+install** carry it, and **Add PICO-8** (**Add PICO-8 or PortMaster** for a
+device that runs ports), on What to do for a card that has started, puts the
+two files onto its ZYPEROS volume, no system written, no password asked. On a card
 that never started, the files ride in the image's boot partition and its first
 start moves them (installer/README.md). By hand, the zip as it comes or its two
 files into `Bios/PICO-8`: the launcher takes the files out of a zip at its next
@@ -7969,7 +8001,7 @@ panel (menu_most_w): a row an action, its keys at its right drawn as this
 handheld's glyphs (11.9, `MENU_KEYS_MARK` as a value), "+" between them, or
 **None**; a key that differs from what the scope falls back to in the
 **accent-ink**. Then **Home** with MENU+START's glyphs (a handheld with that
-chord: the Pixel 2, the Brick, the R36S), a quiet row the cursor passes, its glyphs
+chord: the Pixel 2, the Brick, the R36S, the Smart Pro), a quiet row the cursor passes, its glyphs
 faded to half as its words are dimmed; then **Reset Hotkeys**, live when the
 scope shown has keys of its own, which asks first, as Reset Buttons does.
 **What the row under the cursor is goes under the list**, never between
@@ -9501,3 +9533,174 @@ its inverts from a stand-in folder, the measure's rules from scripted spins),
 `check-tour` (the step only where the sticks can be calibrated), and the
 i18n shots: the row in both places, each stage of the measure, Try It in
 every push word, Reset's question, and the tutorial step.
+
+### 11.75 The cores Diatom maps ahead
+
+*(moroboshi69 on the Discord, 2026-12-03: Diatom maps every core when it
+starts, so turning systems off could free memory. My pick the same day: "B,
+and also, if we don't have roms, no need to map it as well. make this very
+optimized". B: only the cores of the systems on the home. And on #621: the
+cores of the games on Recents and Favorites too, even when their system is
+turned off.)*
+
+**Why.** Diatom keeps a core open after its first game (dlopen once, never
+dlclose), and until now it mapped every core in the card's folder ahead, so
+a game's first start found its core warm. A card ships 36 cores; most cards
+have games for a few systems, and a handheld with 1 GB gave the rest about
+180 MB for nothing.
+
+**Which cores** (`src/premap.h`). The launcher names them, from the home as
+it is, in this order, each core once:
+
+1. The cores of the games on Recents, then on Favorites, in their order:
+   the ones a player starts next, mapped first. Each game's own core, else
+   its system's, whether its system is on the home or turned off it: a
+   system turned off keeps its games there (11.48), one press from a start.
+2. Each system on the home, in the home's order: its core now (MENU > Core's
+   pick, else systems.cfg's first that is on the card), then the games'
+   own cores on that system (`core.<TAG>.<file>`, the Link Cable's
+   Gambatte), for games still on its shelf.
+
+A system is on the home when the card has games for it and MENU > Display >
+Home Systems has not turned it off (`home.hidden`, 11.48, read as it is: an
+installer that picks the systems writes the same word). No games, or turned
+off: its core is not named, unless a game of it is on Recents or Favorites.
+A Recents or Favorites shelf turned off itself has no games to give. A port,
+a program run through a script (`run:`) and a shelf with no core are never
+named.
+
+**How it gets there.** One line on Diatom's socket, `PREMAP\tcores=a,b,c`
+(stems: `fceumm` is `<cores>/fceumm_libretro.so`), at most 1 kB (the whole
+card's 36 cores are 350 bytes). The launcher sends it at its first frame,
+as PREMAP already was, and again from the home's loop when the list
+changes (a scan after File Transfer, Home Systems, a core chosen in MENU >
+Core, a game deleted) or when its Diatom is new (a restart for a language,
+after a crash). A line Diatom is not there to take is sent at the next
+pass, as the sound's route is; nothing is sent right before a game's RUN.
+
+**What Diatom does with it.** Its premap thread waits on a condition (no
+clock) for a list, maps each named core that is not open yet, and waits
+again. A newer list takes the place of the one being mapped from its next
+core on. A name with a path, a space or a leading dot is refused; a core
+not in the folder is counted and skipped. Nothing is unmapped: a core a
+later list leaves out stays open, as every core Diatom opened always has.
+A PREMAP with no list maps nothing, and there is no five-second map of the
+whole folder any more. Proto stays 14: the key is additive, and the
+launcher and Diatom ship together.
+
+**Games of a system not on the list.** Start as any core's first game did
+before its premap: Diatom opens the core at the RUN (the dlopen the premap
+would have paid), and it stays open for the next game. A system turned
+on, or games copied for a new one, get their core mapped once the home is
+back.
+
+**Memory** (2026-12-03, measured in plastron-builder with the Pixel 2 SDK's
+libraries and the 36 cores of the 1.1.1 vendor set, three runs each: Diatom's
+own core.c premap in a process of its own, smaps_rollup before and after;
+not on a handheld):
+
+| Premap | Rss after | Private_Dirty | the cores' mappings (Rss) |
+| --- | --- | --- | --- |
+| main, every core in the folder | 185.8-189.8 MB | 113.5-117.6 MB | 138.2 MB |
+| this, a card with games for all 36 cores | 185.5-187.7 MB | 113.1-115.3 MB | 138.2 MB |
+| this, NES and Game Boy (fceumm, mgba) | 6.3-6.5 MB | 4.1 MB | 4.8-4.9 MB |
+| this, no games | 1.4 MB | 0.1 MB | 0 |
+
+The process held 1.0-1.1 MB before the premap. Pss equals Rss here (one
+process). Diatom's own SDL, EGL and sound are not in these numbers and do
+not change.
+
+**Checks.** `check-premap-list` (the list: NES alone is fceumm; no games,
+none; a system turned off leaves; the chosen core, not the default; games of
+a new system add theirs; Recents and Favorites first, their systems on the
+home or not; a game's own core; a shared core once; no port, `run:` or bad
+name; a list past its room cut between names), Diatom's `check-premap` (only
+the named cores open; a game of an unnamed core starts; a later list maps
+what it adds, in the same Diatom; bad names refused; no core opened twice),
+and `check-premap-home` (the real launcher in desk mode with Diatom's
+desktop build: a NES-only card maps fceumm alone; Game Boy and Genesis games
+copied on, a Game Boy game starts on its core opened at the RUN, and back on
+the home the Genesis core is mapped in the same Diatom; a new Diatom is told
+the list again; the Game Boy turned off maps no Game Boy core, but with its
+Tetris a favorite it maps the Tetris's core, mgba, or gambatte when the game
+has Gambatte of its own; the Game Boy on Gambatte maps gambatte, not mgba).
+`check-core-room` still holds the whole card to DIATOM_MAX_RESIDENT: a
+player can open every core in one session.
+
+### 11.76 Left Stick as D-pad
+
+*(Tarik on his R36S, 2026-12-03: "pico 8 is working on the r36s, but I'm
+missing an option to have the left stick act as d-pad (should be on by
+default). Can we implement that on pico 8 and other
+dpad-only-or-lacking-sticks systems?" On by default is his word, over the
+rule that a new setting starts as things were.)*
+
+**What.** In a game of a system whose own controllers had a d-pad and no
+stick, the handheld's left stick moves as the d-pad too, and the d-pad still
+works. One row, **Left Stick as D-pad**, in MENU > System under Sticks
+(under Hotkeys on the Smart Pro, which has no Sticks row), **On** or
+**Off**, On from the start; A switches it, as Left and Right do, heard as a
+ring (Power Button's idiom). Only on a handheld with a left stick
+(`lstick_here`: the R36S, the Smart Pro); the Pixel 2 and the Brick have no
+row. Kept in the handheld's database (`lstick.dpad`, "off" for Off); a
+change holds from the next game. No row in a game's Controls tab: one switch
+for the handheld, not a game's choice.
+
+**Which systems.** `config/systems.cfg`'s `lstick|tag|dpad` lines, whose
+comment gives the reasons: every system whose games were made for a pad or
+joystick of four switches (the Atari 2600 to the Game Boy Advance, the
+Nintendo DS, PICO-8, TIC-80), and Arcade and MAME, Tarik's choice when he
+approved it: nearly every cabinet's joystick was four or eight switches, and
+the few games with a wheel, a dial or a paddle still read the stick as that.
+Not the systems with a stick of their own (the Atari 5200's and the
+Vectrex's analog joysticks, the Saturn's 3D pad, the DualShock, the N64, the
+Dreamcast, NAOMI, Atomiswave, the PSP), nor a core that reads the stick as
+something else (PrBoom moves with it, freej2me's keypad, ScummVM's pointer).
+`check-lstick` fails on a system in neither list.
+
+**How it moves.** As the stick moves the launcher's lists
+(`src/stickpad.h`): the launcher's dead middle out first (the R36S's 384 of
+its 1800, where the kernel's flat is 32: `diatom_port_input_lstick`,
+`RK_STICK_DEAD`; none more on the Smart Pro, whose pad program takes its own
+out), held from half the way out, let go under a third. In eight ways, where
+the lists take one axis: each axis holds while it is at least tan 22.5
+degrees of the other, so each way is an eighth of the circle, and a way
+already held keeps down to 80% of that line, the launcher's keep, so a push
+on the line does not flutter. The distance from the middle is the measure,
+so a diagonal is as far out as a straight push. Diatom ORs the stick's d-pad
+into the pad it reads, so the map, turbo, SELECT's chords and the
+held-at-start rule all see it as the d-pad (`diatom/src/stick.c`,
+`stick_dpad_of`; RUN `lstick=dpad`). The core still reads the stick as its
+left analog stick, which these cores read for nothing, or for a pointer
+(fake08's mouse), the 2600's paddles, an arcade game's wheel or dial, or a
+DS game's analog patch, both moving at once, which Tarik found fine; Off
+leaves those the stick alone.
+
+**Your PICO-8.** Lexaloffle's PICO-8 is no Diatom game. It reads a
+controller's left stick as its directions (its changelog: 0.1.4 fixed the
+stick up and left, 0.1.11e mapped the d-pad buttons), and SDL hands it one
+only where the mapping line names it. So with the setting on, the launcher
+adds `leftx:a0,lefty:a1,` to both lines it writes for PICO-8.sh
+(`src/p8pad.h`): the joypad's, where its left stick is ABS_X and ABS_Y,
+SDL's first two axes, and the pad portkeys gives PICO-8 while it holds the
+joypad for the hotkeys, which has those two axes on a handheld with a left
+stick (`tools/pkvpad.h`) and is fed the joypad's stick in its range;
+portkeys takes the joypad only with the stick at rest. How far the stick
+goes before it is a direction is PICO-8's own line there, not ZyperOS's.
+
+**Performance.** One read of two axes and a few multiplies per frame, in
+the poll Diatom already runs; nothing where the setting is off or the
+system keeps its stick.
+
+**Checks.** `check-lstick` (every system decided, the RUN key on and off,
+with and without a left stick, the R36S and the Smart Pro with the row,
+Diatom's rule held and let go at the launcher's places, PICO-8's lines),
+Diatom's `check-stick` (the eight ways, the lines, no flutter) and
+`check-hotkeys` (the stick moving the core's d-pad under `lstick=dpad` and
+not without it, the core still reading the stick), `check-menus` (the row,
+On as it ships, where it is), `check-pkkeys` and `check-portkeys-flow` (the
+pad's axes, the joypad's stick passed on), `check-pico8-keys` (PICO-8.sh
+takes the lines with the stick; the launcher as the R36S writes it on each
+line, and none with the setting Off or on the Pixel 2), and the i18n shots
+of MENU > System on the R36S and the Smart Pro, On and Off, in every
+language.

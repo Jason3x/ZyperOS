@@ -86,7 +86,8 @@ done
 # brings bash), every library PortMaster's ports and runtimes load from the
 # system (board/zyperos/ports-libs.txt, and the board's own list where it
 # has one) and every command their scripts run from it (ports-cmds.txt):
-# one missing stops each port that needs it. The Pixel 2's and the Brick's.
+# one missing stops each port that needs it. The Pixel 2's, the Brick's and
+# the Smart Pro's.
 if grep -q '^BR2_PACKAGE_BASH=y' "$OUTPUT/.config"; then
 	BOARD_PORTS=/src/buildroot/board/$BOARD/ports-libs.txt
 	[ -f "$BOARD_PORTS" ] || BOARD_PORTS=

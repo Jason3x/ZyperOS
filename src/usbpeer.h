@@ -56,6 +56,10 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n);   /
 /* The device the port powers is an iPhone (or an iPad), which shares its
  * network only with a computer it trusts */
 bool plat_usb_iphone(void);   /* optional: false */
+/* The device the port powers is another ZyperOS handheld (phonelink.h's
+ * phonelink_is_handheld): the Link Cable's other end, never asked about as
+ * a phone */
+bool plat_usb_handheld(void);   /* optional: false */
 /* The Link Cable's joiner on the USB-C cable (src/link.h): while `on`, this
  * handheld's own cable address (10.42.0.1, USB File Transfer's gadget's,
  * which a development image's Developer Mode binds at boot and which stays

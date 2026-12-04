@@ -48,6 +48,7 @@
 #include <unistd.h>
 
 #include "atlas.h"
+#include "cfgaside.h"
 #include "device.h"
 #include "drive.h"
 #include "drivestat.h"
@@ -542,6 +543,8 @@ static void card_on(void)
 }
 
 static char udc[64];
+/* The gadget's other configurations while the card is the computer's */
+static cfg_aside_t aside;
 
 static void gadget_bind(bool on)
 {
@@ -556,11 +559,18 @@ static void gadget_bind(bool on)
 	put(GADGET "/UDC", on ? udc : "\n");
 }
 
-/* The partition as the gadget's one function, in NCM's place; a device id
- * of its own (bcdDevice), so Windows does not reuse what it chose for NCM */
+/* The partition as the gadget's one function, in NCM's place, and its one
+ * configuration: the others set aside (cfgaside.h; a Mac set the Pixel 2's
+ * c.2, "Fed by a handheld", over the drive in c.1, and got no drive). A
+ * device id of its own (bcdDevice), so Windows does not reuse what it chose
+ * for NCM */
 static bool export_on(void)
 {
 	gadget_bind(false);
+	if (cfg_aside(GADGET, &aside)) {
+		say("usbdrive: the gadget's other configurations would not go: not exported\n", NULL);
+		return false;
+	}
 	unlink(GADGET "/configs/c.1/ncm.usb0");
 	mkdir(MS, 0755);
 	put(LUN "/removable", "1");
@@ -586,6 +596,8 @@ static void export_off(void)
 	put(GADGET "/configs/c.1/strings/0x409/configuration", "NCM");
 	if (symlink(GADGET "/functions/ncm.usb0", GADGET "/configs/c.1/ncm.usb0") && errno != EEXIST)
 		say("usbdrive: NCM not linked back\n", NULL);
+	if (cfg_back(GADGET, &aside))
+		say("usbdrive: a configuration set aside did not come back whole\n", NULL);
 	/* Unbound: ZyperOS binds it when it is asked to (its usblink.h) */
 }
 
