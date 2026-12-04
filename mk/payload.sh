@@ -255,10 +255,12 @@ if [ -n "$missing" ]; then
 	exit 1
 fi
 
-# And no more than the resident Diatom keeps open. It premaps every core in
-# the folder, in folder order, and refuses the ones past DIATOM_MAX_RESIDENT:
-# 1.0.5's card had 34 for 32, and Vectrex and Saturn ran every game in the
-# launcher's one-off Diatom (tools/core-room-check.sh checks systems.cfg).
+# And no more than the resident Diatom keeps open. It refuses the cores past
+# DIATOM_MAX_RESIDENT: 1.0.5's card had 34 for 32, premapped every one in
+# folder order, and Vectrex and Saturn ran every game in the launcher's
+# one-off Diatom (tools/core-room-check.sh checks systems.cfg). It premaps
+# only the home's cores now (DESIGN.md 11.75), but a card with games for every
+# system opens them all.
 room=$(awk '$1 == "#define" && $2 == "DIATOM_MAX_RESIDENT" { print $3 }' "$ROOT/diatom/src/diatom.h")
 ncores=$(ls "$P/cores" | grep -c '_libretro\.so$')
 if [ -z "$room" ] || [ "$ncores" -gt "$room" ]; then

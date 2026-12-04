@@ -278,6 +278,8 @@ static void parse_line(char *line, diatom_msg *out)
 			                          ? strtoul(v + 2, NULL, 16) : strtoul(v, NULL, 10));
 		else if (!strcmp(field, "players")) out->players = strtol(v, NULL, 10);
 		else if (!strcmp(field, "core")) snprintf(out->core, sizeof out->core, "%s", v);
+		/* PREMAP's: the cores to map ahead, by name (core.c) */
+		else if (!strcmp(field, "cores")) snprintf(out->cores, sizeof out->cores, "%s", v);
 		else if (!strcmp(field, "rom"))  snprintf(out->rom,  sizeof out->rom,  "%s", v);
 		/* A key the original protocol did not define, which costs nothing to
 		 * add because unknown keys are ignored: an older Diatom drops it and
@@ -332,6 +334,8 @@ static void parse_line(char *line, diatom_msg *out)
 			out->controller = (unsigned)strtoul(v, NULL, 10);
 		else if (!strcmp(field, "stick"))
 			snprintf(out->stick, sizeof out->stick, "%s", v);
+		else if (!strcmp(field, "lstick"))
+			snprintf(out->lstick, sizeof out->lstick, "%s", v);
 		/* RUN's hotkeys= and SETHOTKEYS' keys=, one slot */
 		else if (!strcmp(field, "hotkeys") || !strcmp(field, "keys"))
 			snprintf(out->hotkeys, sizeof out->hotkeys, "%s", v);
@@ -588,6 +592,12 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * a state load; while one has been on, achievements stop for the
 		 * game and CHEEVOS says paused=cheats. Additive, so proto stays
 		 * 14: an old Diatom ignores both, and a game starts with none. */
+		/* PREMAP cores=fceumm,mgba: the cores to map ahead are the ones it
+		 * names, the systems on the launcher's home, and a later PREMAP
+		 * maps what its list adds (core.c, diatom_core_premap). Additive,
+		 * so proto stays 14: an older Diatom ignores the key and maps every
+		 * core in its folder, as it did, and a PREMAP with no list maps
+		 * none. */
 		diatom_proto_send("READY\tproto=14\tstate=%s", running ? "running" : "idle");
 		/* A displaced launcher is a vanished one, and every loop already
 		 * knows what that means - the in-game menu resumes the game. Said

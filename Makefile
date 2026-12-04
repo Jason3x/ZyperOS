@@ -468,14 +468,23 @@ build-native/powerhold-check: tools/powerhold-check.c src/powerhold.c src/powerh
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/powerhold-check.c src/powerhold.c
 
 # MENU > Display > Home Systems' setting (src/homesys.h): the word of the tags
-# that are off, read and written back, a hand edit's spaces and repeats, and
-# whole tags only when the word is cut.
+# that are off, read and written back, a hand edit's spaces and repeats,
+# whole tags only when the word is cut, and ZyperOS Installer's file read.
 check-homesys: build-native/homesys-check
 	@./build-native/homesys-check
 
 build-native/homesys-check: tools/homesys-check.c src/homesys.c src/homesys.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/homesys-check.c src/homesys.c
+
+# The cores Diatom maps ahead (src/premap.h): the home's, Recents' and
+# Favorites' first, never a port, a program or a system off the home
+check-premap-list: build-native/premap-check
+	@./build-native/premap-check
+
+build-native/premap-check: tools/premap-check.c src/premap.c src/premap.h src/homesys.c src/homesys.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g -o $@ tools/premap-check.c src/premap.c src/homesys.c
 
 # A screenshot's file name (src/shotname.h, DESIGN.md 11.68): read as the
 # Screenshot hotkey writes it, every other file left alone, its time kept by
@@ -1649,6 +1658,14 @@ check-sppad:
 check-stickpad:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/stickpad-check tools/stickpad-check.c src/stickpad.c && build-native/stickpad-check
+
+# MENU > Left Stick as D-pad (src/lstick.h): the systems that get the left
+# stick as the d-pad, the RUN key, and Diatom's rule (diatom/src/stick.c)
+# against the launcher's (src/stickpad.c). Host compiler only, no device.
+check-lstick:
+	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 $(MEDIA_SAN) \
+		-Isrc -Idiatom/src -Idiatom/include -o build-native/lstick-check tools/lstick-check.c \
+		src/lstick.c src/config.c src/stickpad.c src/p8pad.c src/remap.c diatom/src/stick.c && build-native/lstick-check
 
 # The GKD Pixel 2's battery level at a start (plastron's kernel patch
 # 9-px2-rk817-start-soc.patch): the voltage at rest, with the current's drop
@@ -3814,6 +3831,13 @@ check-favfirst: native
 .PHONY: check-homesys-groups
 check-homesys-groups: native
 	@'$(PYIMG)' tools/homesys-groups-check.py
+
+# ZyperOS Installer's Systems step on the host launcher: the tags its erase
+# left in the boot partition, copied by launch.sh at the first start, set
+# home.hidden once, and never over a card's own setting (src/homesys.h)
+.PHONY: check-homesys-setup
+check-homesys-setup: native
+	@python3 tools/homesys-setup-check.py
 
 # A program of its own (your PICO-8 and Splore, OpenBOR, a port) reaches
 # Recents and Played (src/stats.h): the session the launcher hands over with
