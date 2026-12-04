@@ -425,14 +425,17 @@ void mdns_engine_packet(mdns_engine *e, const uint8_t *p, size_t n, const mdns_f
 	if ((where = mdns_accept(&e->me, e->mask, f)) == MDNS_DROP) return;
 	/* What can take the name (an answer for it with another address, or
 	 * a probe for it that wins the tie-break) counts only from a packet
-	 * with IP TTL 255. Every router lowers it, so such a packet came from
-	 * the link whatever its addresses say; one from off the link, sent to
-	 * the group by a router that should not have, or to our address with
-	 * a source made up, never renames us or holds our probes back. RFC
-	 * 6762 11 asks responders to send their answers with 255, and this
-	 * sends its probes and answers with it too. Anything else is only a
-	 * question, answered below whatever its TTL. */
-	clash = f->ttl == 255 ? mdns_clash(&e->me, p, n) : MDNS_NO_CLASH;
+	 * with IP TTL 255, from port 5353. Every router lowers the TTL, so
+	 * such a packet came from the link whatever its addresses say; one
+	 * from off the link, sent to the group by a router that should not
+	 * have, or to our address with a source made up, never renames us or
+	 * holds our probes back. RFC 6762 11 asks responders to send their
+	 * answers with 255, and this sends its probes and answers with it too.
+	 * An answer from another port is ignored (6), and a probe comes from
+	 * 5353 as well; a query from another port is a one-shot resolver's
+	 * (6.7). Anything else is only a question, answered below whatever its
+	 * TTL and port. */
+	clash = f->ttl == 255 && f->port == MDNS_PORT ? mdns_clash(&e->me, p, n) : MDNS_NO_CLASH;
 	if (clash == MDNS_CLASH) {
 		if (e->state == ST_PROBING) {
 			/* Taken: the next name, a few times. Somebody who claims

@@ -42,6 +42,8 @@
  *     What can take the name from it (another's answer for it, or a probe
  *     for it that wins) counts only with TTL 255, which no packet that
  *     crossed a router still has: nothing from off the link renames it.
+ *     And only from port 5353 (6): an answer from any other port is
+ *     ignored, while a query from one is a one-shot, and answered.
  *   - A name taken from it on Wi-Fi is given up after MDNS_MAX_RENAMES
  *     renames in a session: somebody on the network who claims every name
  *     it tries gets no more, and the screen shows the address alone. Over
