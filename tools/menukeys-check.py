@@ -304,8 +304,8 @@ def in_game(tmp):
               'SELECT+START held 1 s: still locked, the game still paused')
         # held 2.6 s and let go by the launcher's own timer: once the game
         # goes on the launcher waits on it, and desk mode's socket with it,
-        # so a let-go sent then is answered only at the next lock, to a
-        # client long gone (its write would end the launcher on SIGPIPE)
+        # so a let-go sent then is read and answered only at the next lock,
+        # and the ask for it waits for nothing
         ask(sock, 'tap select+start 2600')
         back = until(lambda: diatom.words().count('RESUME'), lambda n: n >= 2, 5.0)
         check('lock: unlocked' in logfile.read_text() and back >= 2,
