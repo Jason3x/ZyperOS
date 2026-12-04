@@ -5812,7 +5812,9 @@ handheld's language, and the page wears the handheld's theme (below).
   through `p2_ops` so tools/p2-check.c drives it on fakes): the row and the
   page, the start in order (any PLAYER2 answer still waiting read away
   first, then SETPLAYER2, the theme file, then the hotspot without its own
-  DNS and p2d once it is up; or the cable's link, zyperos.local and p2d),
+  DNS and p2d once it is up; or the cable's link, zyperos.local, and p2d
+  once the cable's address is there, which comes up a moment after the
+  link's bind and which p2d binds once, at its start),
   the notices, and the stop in the reverse order at every end of the game.
   Diatom answers a stop's or a failure's `on=0` too, and nothing reads its
   lines while the game is paused under the page, so that answer waits; a
