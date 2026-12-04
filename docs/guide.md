@@ -1791,9 +1791,18 @@ opens its page over the paused game:
 
 | | |
 |---|---|
-| **With Wi-Fi** (an adapter in, on the Pixel 2 and the R36S; always, on the Brick) | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
+| **On a Wi-Fi network** (the handheld joined your home Wi-Fi, say) | the page says a friend on that network plays on their phone or computer. **A** shows a QR code, the network's name and a four-digit PIN, with the address to open under them (`192.168.1.73/play`, say). The friend's phone or computer is on the same network: the phone's camera on the code opens the game at once, and a browser that opens the address asks for the PIN first. The handheld stays on its network, the internet too. The PIN is new for each game, and the same all game, so the friend's page comes back by itself after you stop and start Player 2 |
+| **With Wi-Fi** (an adapter in, on the Pixel 2 and the R36S; always, on the Brick) and no network joined | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
 | **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (`10.42.0.1/play` on the Pixel 2 and the R36S and `10.55.0.2/play` on the Brick work too). Windows 10 has no driver for the link, as for USB File Transfer. The R36S's port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer: A holds the port, then plug the computer in |
 | **With neither** (a Pixel 2 with no adapter in, or an R36S with an accessory in its port that is no Wi-Fi adapter) | the page says to plug in a Wi-Fi adapter or a computer, and A does nothing until you do. The page sees one plugged in while it is open |
+
+On a hotel or guest network, phones often cannot reach each other, and the
+friend's page never opens: press **Y** (**Own Wi-Fi**) for the handheld's own
+Wi-Fi, and your friend scans that code instead. **Y** again, with your
+network's name beside it, goes back to the network; while Player 2 is on, Y
+stops the one and starts the other, and the way back waits a few seconds for
+the handheld to join the network again. Next time on that network the page
+opens on the way you last started there.
 
 Under that, a line for player 2: `Off`, `Waiting` or `Connected`. **B**
 closes the page and **Continue** goes back to the game with Player 2 on. A
@@ -1806,7 +1815,8 @@ seconds of silence, so its notice comes about ten seconds after it went.
 **A** on the page again stops Player 2, and A once more starts it again.
 The game's end stops it too, however it ends: quit, POWER, a crash. The
 handheld's network goes, and Wi-Fi comes back as it was. If it stops by
-itself (the handheld's network or the page's server went away), a notice
+itself (the handheld's network, the Wi-Fi network it was on or the page's
+server went away), a notice
 says **Player 2 stopped**, the page says Player 2 had a problem, and A
 starts it again.
 
@@ -1826,9 +1836,12 @@ its accent and corners, whatever the phone is set to. At the top it says
 2; it keeps trying, and takes the place when it is free), **The host
 turned multiplayer off** (you stopped Player 2 and the game goes on) or
 **The game ended**. After **The host turned multiplayer off** the page
-keeps trying: on the cable it plays again by itself when you turn Player 2
-on again. On the hotspot the network's password is new each time, so the
-friend scans the new code first.
+keeps trying: on the cable and on a Wi-Fi network it plays again by itself
+when you turn Player 2 on again. On the hotspot the network's password is
+new each time, so the friend scans the new code first. A browser that
+opened the address by hand on a Wi-Fi network shows four boxes for the PIN
+on the handheld's screen first; five wrong PINs in a row make it wait 30
+seconds.
 
 On a computer the keyboard is the pad, and the bar names the keys:
 
