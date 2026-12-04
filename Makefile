@@ -3081,6 +3081,16 @@ build-native/stickcal-check: tools/stickcal-check.c src/stickcal.c src/stickcal.
 	      -o $@ tools/stickcal-check.c src/stickcal.c src/db.c src/atomic.c src/strength.c \
 	      -lsqlite3 -lpthread -lm
 
+# Try It's stand-in game (src/stickhero.h, the stick calibration's): its
+# hills. No SDL.
+check-stickhero: build-native/stickhero-check
+	@./build-native/stickhero-check
+
+build-native/stickhero-check: tools/stickhero-check.c src/stickhero.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/stickhero-check.c -lm
+
 # MP4's settings under its own name (src/mp4keys.h): a handheld's "muse."
 # settings from before 1.1.0 moved under "mp4." at its first start, each
 # value kept; the new one kept where both are; nothing for a second start

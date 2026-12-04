@@ -15,6 +15,7 @@
 #include "i18n.h"
 #include "keyhints.h"
 #include "platform.h"
+#include "stickhero.h"
 #include "theme.h"
 #include "tourdevice.h"
 #include "ui.h"
@@ -247,7 +248,6 @@ static void strip(app *a, const SDL_Rect *q, float off, float phase, int face)
 	const float x = (float)q->x, y = (float)q->y, w = (float)q->w, h = (float)q->h;
 	const float ground_h = roundf(h * 0.28f), gy = y + h - ground_h;
 	const float tile = 64.0f, shift = fmodf(fmodf(off, tile) + tile, tile);
-	const float hill = fmodf(fmodf(off * 0.35f, 360.0f) + 360.0f, 360.0f);
 	SDL_Rect clip;
 	float t;
 	int i;
@@ -255,11 +255,13 @@ static void strip(app *a, const SDL_Rect *q, float off, float phase, int face)
 	SDL_RenderGetClipRect(r, &clip);
 	SDL_RenderSetClipRect(r, q);
 	fill(r, x, y, w, h, TRY_SKY);
-	for (i = -1; i * 360.0f - hill < w; i++) {
-		const float hx = x + (float)i * 360.0f - hill;
+	for (i = -1;; i++) {
+		bool swapped;
+		const float hx = x + sh_hill_x(off, i, &swapped);
 
-		tri(r, hx, gy, hx + 110, gy - h * 0.42f, hx + 220, gy, i % 2 ? TRY_HILL2 : TRY_HILL);
-		tri(r, hx + 170, gy, hx + 250, gy - h * 0.26f, hx + 330, gy, i % 2 ? TRY_HILL : TRY_HILL2);
+		if (hx >= x + w) break;
+		tri(r, hx, gy, hx + 110, gy - h * 0.42f, hx + 220, gy, swapped ? TRY_HILL2 : TRY_HILL);
+		tri(r, hx + 170, gy, hx + 250, gy - h * 0.26f, hx + 330, gy, swapped ? TRY_HILL : TRY_HILL2);
 	}
 	fill(r, x, gy, w, ground_h, TRY_MORTAR);
 	for (t = -shift; t < w; t += tile) fill(r, x + t, gy, tile - 2, ground_h, TRY_BRICK);
