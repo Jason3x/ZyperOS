@@ -21,6 +21,7 @@ static bool     g_asked;           /* this plug has had its question */
 static bool     g_want;            /* the last look: a computer on the cable, not asked yet */
 static bool     g_held;            /* the link is on for this plug */
 static bool     g_dev_answer;      /* ... because of Developer (SSH) */
+static bool     g_fed_said;        /* this plug's wait for its configuration said in the log */
 static unsigned g_at;
 /* Developer Mode's new plug: when it came, and whether its link is still to
  * be looked at (USBLINK_SETTLE_MS) */
@@ -112,6 +113,36 @@ void usblink_skip_ask(void)
 	g_peer = USB_PEER_COMPUTER;
 }
 
+/* Whether a data port's plug may have its question yet. To the PHY, another
+ * ZyperOS handheld's port is a computer's (SDP), so where usbrole says
+ * (usbpower.h, fed=) the question waits until the host on the cable has
+ * configured the gadget: a computer takes the first configuration, and
+ * this plug is asked about; a ZyperOS handheld that feeds this one has its
+ * kernel set "Fed by a handheld" at once, and the plug is answered with no
+ * question, as no computer is there (the Link Cable). Where usbrole does
+ * not say (no usbrole, a board without the gadget, an older usbrole), asked
+ * as ever. A host that never configures the gadget (a computer asleep) gets
+ * its question when it does; MENU > USB File Transfer is there meanwhile. */
+static bool fed_lets_ask(void)
+{
+	usb_power p;
+
+	if (!plat_usb_power(&p) || !p.known || p.fed == USBPOWER_FED_UNTOLD) return true;
+	if (p.fed == USBPOWER_FED_COMPUTER) return true;
+	if (p.fed == USBPOWER_FED_HANDHELD) {
+		g_asked = true;
+		fprintf(stderr, "usb: fed by another ZyperOS handheld (its configuration for that): "
+		        "no computer, nothing asked\n");
+		return false;
+	}
+	if (!g_fed_said) {
+		g_fed_said = true;
+		fprintf(stderr, "usb: asked once the host configures the link (fed=%s)\n",
+		        p.fed == USBPOWER_FED_WAIT ? "wait" : "no");
+	}
+	return false;
+}
+
 /* One look at the cable (five a second at most; between, the last look
  * stands): binds or lets go as Developer Mode says, ends a plug that went,
  * and says whether a computer waits for its question; `take` asks it */
@@ -175,14 +206,14 @@ static bool look(db *dev, unsigned now_ms, bool take)
 			/* Out, or only a charger: whatever this plug had ends */
 			if (g_held || plat_usb_link(-1)) plat_usb_link(0);
 			if (g_peer == USB_PEER_COMPUTER) fprintf(stderr, "usb: the computer went away\n");
-			g_held = g_dev_answer = g_asked = false;
+			g_held = g_dev_answer = g_asked = g_fed_said = false;
 			g_peer = peer;
 			g_want = false;
 			return false;
 		}
 		if (g_peer != USB_PEER_COMPUTER) fprintf(stderr, "usb: a computer is on the cable\n");
 		g_peer = peer;
-		g_want = !g_asked;
+		g_want = !g_asked && fed_lets_ask();
 	}
 	if (!g_want) return false;
 	if (take) {

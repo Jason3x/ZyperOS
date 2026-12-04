@@ -60,7 +60,10 @@ void usblink_sync(db *dev, const char *userdata);
 
 /* One pass of the shelf's loop: binds or lets go as Developer Mode and the
  * cable say, and true exactly once per plug of a computer, when the question
- * is to be asked. Cheap: the port is read five times a second at most. */
+ * is to be asked: where usbrole says which host configured the gadget
+ * (usbpower.h, fed=), once a computer has, and never for another ZyperOS
+ * handheld that feeds this one. Cheap: the port is read five times a second
+ * at most. */
 bool usblink_follow(db *dev, unsigned now_ms);
 
 /* The same look from anywhere else (the menus' loop), the question not

@@ -29,7 +29,7 @@ endif
 define USBDRIVE_BUILD_CMDS
 	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) -Wall -Wextra $(USBDRIVE_DEVICE_FLAGS) \
 		-o $(@D)/usbdrive $(@D)/usbdrive.c $(@D)/drive.c $(@D)/drivestat.c \
-		$(@D)/atlas.c $(@D)/$(USBDRIVE_PANEL) \
+		$(@D)/atlas.c $(@D)/cfgaside.c $(@D)/$(USBDRIVE_PANEL) \
 		$(USBDRIVE_PANEL_LIBS)
 endef
 
