@@ -2437,7 +2437,8 @@ build-native/devices-check: tools/devices-check.c src/profile.c src/canvas.c src
 
 # Every device file compiled, the Linux halves the Mac's build never sees (CI
 # job "devices", .github/workflows/check.yml): the launcher's device files
-# (the Smart Pro's are the Brick's platform layer with its own folder),
+# (the Smart Pro's are the Brick's platform layer with its own folder) with
+# each one's sticks' reader (ZYDEV_STICKS: src/device/<it>_sticks.c),
 # src/profile.c with each device's profile and model, the Smart Pro's pads
 # reader, Diatom's two ports, and portkeys whole (check-portkeys-flow
 # compiles its reader and loop alone). Syntax
@@ -2450,8 +2451,10 @@ check-device-compile:
 	S="$$(pkg-config --cflags sdl2)"; \
 	for d in $(DEVICE_IDS); do \
 		b=$$(sed -n 's/^ZYDEV_BACKEND = //p' config/device/$$d.mk); \
-		echo "  launcher: src/device/$$b.c and its hardware report, for $$d"; \
-		$(CC) $$F -Isrc $$S -DZYPEROS_DEVICE_ID=\"$$d\" src/device/$$b.c $$(ls src/device/$${b}_hw.c 2>/dev/null); \
+		k=$$(sed -n 's/^ZYDEV_STICKS = //p' config/device/$$d.mk); \
+		echo "  launcher: src/device/$$b.c, its hardware report and its sticks' reader, for $$d"; \
+		$(CC) $$F -Isrc $$S -DZYPEROS_DEVICE_ID=\"$$d\" src/device/$$b.c $$(ls src/device/$${b}_hw.c 2>/dev/null) \
+			$${k:+src/device/$${k}_sticks.c}; \
 		echo "  launcher: src/profile.c with src/device/$${d}_profile.c and its model"; \
 		$(CC) $$F -Isrc -DZYPEROS_PROFILE=device_profile_$$d src/profile.c src/device/$${d}_profile.c \
 			src/device/td_model.c $$(ls src/device/$${d}_model.c 2>/dev/null); \
@@ -3069,17 +3072,36 @@ build-native/coreopts-page-check: tools/coreopts-page-check.c src/coreopt_defs.c
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
 	      -o $@ tools/coreopts-page-check.c src/coreopt_defs.c src/atomic.c
 
-# The sticks' calibration (src/stickcal.h): the gains from the reaches, the
-# device tree's from the joypad's of_node, and the measure's rules
+# The sticks' calibration (src/stickcal.h) on the R36S's stick reader
+# (src/device/rocknix_sticks.c): the gains from the reaches, the device
+# tree's from the joypad's of_node, and the measure's rules; and the shared
+# calibration naming no handheld and no reader
 check-stickcal: build-native/stickcal-check
 	@./build-native/stickcal-check
+	@python3 tools/stickcal-modular-check.py
 
 build-native/stickcal-check: tools/stickcal-check.c src/stickcal.c src/stickcal.h src/design.h src/db.c src/db.h \
+                             src/device/rocknix_sticks.c src/device/rocknix_sticks.h \
                              src/atomic.c src/strength.c FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/stickcal-check.c src/stickcal.c src/db.c src/atomic.c src/strength.c \
-	      -lsqlite3 -lpthread -lm
+	      -o $@ tools/stickcal-check.c src/stickcal.c src/device/rocknix_sticks.c src/db.c src/atomic.c \
+	      src/strength.c -lsqlite3 -lpthread -lm
+
+# The Smart Pro's sticks (src/device/sppad_sticks.c) and sppad's own side
+# (tools/sppad_frame.c) over a socket, as the calibration drives them: each
+# direction kept, given and read back on the way it names, the measure, a
+# cancel, Try It and Reset, and sppad gone. No device.
+check-stickcal-sppad: build-native/stickcal-sppad-check
+	@./build-native/stickcal-sppad-check
+
+build-native/stickcal-sppad-check: tools/stickcal-sppad-check.c src/stickcal.c src/stickcal.h src/design.h \
+                                   src/device/sppad_sticks.c tools/sppad_frame.c tools/sppad.h src/db.c src/db.h \
+                                   src/atomic.c src/strength.c FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/stickcal-sppad-check.c src/stickcal.c src/device/sppad_sticks.c tools/sppad_frame.c \
+	      src/db.c src/atomic.c src/strength.c -lsqlite3 -lpthread -lm
 
 # Try It's stand-in game (src/stickhero.h, the stick calibration's): its
 # hills and its hero, Zyper, up and down and along, a stick's four ways and

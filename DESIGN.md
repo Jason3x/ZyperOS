@@ -9415,23 +9415,49 @@ each unit. My R36S-V21 on test.10 (#558's range line, of -1800..1800): X
 centres a stick at rest and scales both halves alike, so a game reads the
 short side as a part push: Mario walks left and runs right.
 
-**Where it is fixed.** In the driver, so every program that reads the pad gets
-it: Diatom, PortMaster's ports (SDL, gptokeyb), standalone emulators and
-PICO-8. plastron's kernel patch 8-px2-joypad-stick-tuning gives the joypad
-driver eight files, `abs_{x,y,rx,ry}_{neg,pos}_tuning`, one gain (percent,
-1 to 1000) for each way the input device reports, before the driver's invert.
-The launcher keeps each way's reach in the handheld's database
-(`stick.x.neg` ... `stick.ry.pos`) and writes the gains at each start, before
-any game or port reads the pad. Nothing kept, nothing written: the device
-tree's gains, as before. SDL scales an axis min..max as one line, so the
-input layer above the driver could not give two halves two scales.
+**Where it is fixed.** In what reads the sticks, below every program, so
+every program that reads the pad gets it: Diatom, PortMaster's ports (SDL,
+gptokeyb), standalone emulators and PICO-8. The launcher keeps each way's
+reach in the handheld's database (`stick.x.neg` ... `stick.ry.pos`) and, at
+each start before any game or port reads the pad, gives each way the gain
+(percent, 1 to 1000, of a read at the measure) that takes it to full scale.
+Nothing kept, nothing given: the reader's own, as before. SDL scales an axis
+min..max as one line, so the input layer above the reader could not give two
+halves two scales.
 
-**Who has it.** A handheld whose joypad driver has the files
-(`plat_stick_tuning_here`): today the R36S. The Pixel 2's driver makes no
-files (no sticks), the Brick has no sticks, and the Smart Pro's sticks come
-from its pad program, not this driver. Elsewhere there is no Sticks row and no
-tutorial step. The host follows the profile worn (`stick_gains`), so shots and
-desk mode show what the handheld does.
+**The stick readers** (my rule for the Smart Pro, 2026-12-04: "as modular as
+our other devices modular features, so we can support multiple stick
+devices"). The calibration, its screen and the tutorial step name no
+handheld: they talk to one reader (`stickcal_gains`, `src/stickcal.h`: here,
+measure, read, write, own), which the handheld's own file gives
+(`plat_stick_gains`), `src/device/<name>_sticks.c`, named by its build
+(`src/device/build.h`, `sticks`; `ZYDEV_STICKS`). No file, no reader (the
+weak default): no Sticks row and no tutorial step. A handheld with sticks of
+another kind adds its file and names it; nothing shared changes.
+
+- **The R36S** (`rocknix_sticks.c`): plastron's kernel patch
+  8-px2-joypad-stick-tuning gives its joypad driver eight files,
+  `abs_{x,y,rx,ry}_{neg,pos}_tuning`, one gain for each way the input device
+  reports, before the driver's invert. The measure writes 100 in all eight.
+  Its own: the device tree's gains (Reset, below). The Pixel 2, on the same
+  kernel, has no sticks and its driver makes no files.
+- **The Smart Pro** (`sppad_sticks.c`): no driver reads its controls; its
+  pad program sppad does (`tools/sppad.c`), started before the launcher, and
+  every program reads the gamepad sppad makes, -1800..1800 each way. sppad
+  takes the same gains on its socket (`/tmp/sppad.sock`, the commands in
+  `tools/sppad.h`); the measure has it send each reading's distance from the
+  centre as it is, no dead zone, no gain. Its own: each way learns its reach
+  as it goes (a third of the centre's value until the stick goes further),
+  as before the calibration, and that is how it reads one: minus the gain
+  its reach so far comes to, so a cancel puts the learning back, not a
+  number. Its centre is the mean of 8 readings at rest; a spread over 200
+  raw, TrimUI's own line for a stick moved (MainUI's calibration, firmware
+  1.1.1), starts the count again, and its log says each centre's spread.
+  TrimUI's own calibration on the eMMC is not read (ZyperOS never touches
+  the eMMC).
+
+The host follows the profile worn (`stick_gains`, the R36S's and the Smart
+Pro's), so shots and desk mode show what the handheld does.
 
 **The row.** **Sticks** in a game's Controls tab and in MENU > System, after
 Hotkeys, valued **Default** or **Calibrated**. A opens the calibration over
@@ -9459,24 +9485,26 @@ gauge: a circle with the stick's dot and the outline it has reached.
 4. Both done: the reaches are kept, the gains written, **reward**, and Try It
    opens in the measure's place.
 
-The reads are taken at gain 100 on every way (the driver's clamp at full
-scale hid the true end at the board's 200). The rules and the outline are on
-the scale a game had before, so the shape is what a game reads today. The
-gain kept for a way is the one that meets full scale (1800) at 98% of its
-reach: a push to the edge seldom comes back to the very furthest point, so 2%
-of travel stays spare, as muOS's joycal keeps.
+The reads are the reader's measure on every way (on the R36S gain 100: the
+driver's clamp at full scale hid the true end at the board's 200). The rules
+and the outline are on the scale a game had before, so the shape is what a
+game reads today. The gain kept for a way is the one that meets full scale
+(1800) at 98% of its reach: a push to the edge seldom comes back to the very
+furthest point, so 2% of travel stays spare, as muOS's joycal keeps.
 
 While the screen is up the sticks are read as they are (`plat_sticks_raw`):
-the R36S's left stick moves no cursor. B cancels and writes back the eight
-gains read before the measure, exactly. Any other button plays **deny**.
+the R36S's left stick moves no cursor. B cancels and gives back the eight
+gains read before the measure, exactly (a learning way learning again). Any
+other button plays **deny**.
 
 **Reset.** With a calibration kept, X is **Reset** in the keys. It asks first
 (11.3's question, the cursor on Cancel): **Reset Sticks**, "Put back the
 sticks as they came? Your calibration goes.", Reset in the warning color.
-Reset deletes the kept reaches and writes the device tree's gains back, read
-from the joypad's own node (`of_node`, its `abs_*-tuning` values, 180 where
-one is missing, as the driver's default; an inverted axis takes the other
-side's gain, as the driver does).
+Reset deletes the kept reaches and puts back the reader's own. On the R36S,
+the device tree's gains, read from the joypad's own node (`of_node`, its
+`abs_*-tuning` values, 180 where one is missing, as the driver's default; an
+inverted axis takes the other side's gain, as the driver does); on the Smart
+Pro, every way learning its reach as it goes.
 
 **Try It.** **Try It**, a stand-in game's strip with Zyper, whole, from his
 side (my picks in the stick calibration Zyper lab, 2026-12-03: the mark's
@@ -9512,12 +9540,21 @@ button press is a wrong one, and Zyper says to use the sticks, or, while it
 waits for the rest, to let go of them. START skips, and a skip leaves the
 sticks as they were.
 
-**Performance.** Nothing runs in a game: the gains are written once at the
-launcher's start, and the driver applies them in the poll it already runs.
+**Performance.** Nothing runs in a game: the gains are given once at the
+launcher's start, and the reader applies them where it already scales each
+reading (the R36S's driver in its poll, sppad in each frame it reads).
 
 **Checks.** `check-stickcal` (the gain from a reach, the eight files written
 only where a reach is kept, 100 for the measure, the device tree's gains with
-its inverts from a stand-in folder, the measure's rules from scripted spins),
+its inverts from a stand-in folder, the measure's rules from scripted spins,
+all through the R36S's reader as before the readers had a file each; and
+the shared files naming no handheld, no reader and no device path),
+`check-stickcal-sppad` (the Smart Pro's reader against sppad's own side on a
+socket: each way kept, given and read back on the way it names, the measure,
+a cancel, Try It, Reset, sppad not answering), `check-sppad` (the centre at
+rest only, each way's gain, the measure's readings, the commands),
+`check-platform-hooks` (each sticks file a build names answers
+`plat_stick_gains`),
 `check-stickhero` (Try It's hills keep their greens as they go by; Zyper's
 head by a push under the line and no leg for it, a whole jump past it up in
 **zyper-hop** and **quick** before the next, lying past it down, his walk

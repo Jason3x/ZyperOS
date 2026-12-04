@@ -15,12 +15,19 @@
  * again. Started by the Smart Pro's init before the launcher; runs until
  * killed. Linux only.
  *
+ * The launcher's stick calibration talks to it on SP_SOCK
+ * (src/device/sppad_sticks.c, the commands in tools/sppad.h): each way's
+ * gain, kept by the calibration and given at each start, or the readings as
+ * they are while it measures. Each command but a question is logged.
+ *
  *   sppad [-v]      -v: each frame's buttons and raw sticks to stderr
  *
- * Without -v the log still has the sticks' readings: each half's centre and
- * the furthest raw reading seen each way, when they have moved on, at most
- * every STICK_LOG_MS, so a tester's logs say how the sticks read (the kit's
- * notes promise it) and the log stops growing once the ends are found.
+ * Without -v the log still has the sticks' readings: each stick's centre
+ * once learned, with how far its readings at rest spread (SP_STILL_SPREAD),
+ * then each half's centre and the furthest raw reading seen each way, when
+ * they have moved on, at most every STICK_LOG_MS, so a tester's logs say how
+ * the sticks read (the kit's notes promise it) and the log stops growing
+ * once the ends are found.
  */
 #include "sppad.h"
 
@@ -40,6 +47,8 @@ int main(void)
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
@@ -157,6 +166,48 @@ static int open_pad(void)
 	return fd;
 }
 
+/* The calibration's socket (SP_SOCK), a datagram each way; -1 when it
+ * cannot be made (the sticks then learn their reach as they go, as before) */
+static int open_control(void)
+{
+	struct sockaddr_un a;
+	int fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+
+	if (fd < 0) return -1;
+	memset(&a, 0, sizeof a);
+	a.sun_family = AF_UNIX;
+	snprintf(a.sun_path, sizeof a.sun_path, "%s", SP_SOCK);
+	unlink(SP_SOCK);
+	if (bind(fd, (struct sockaddr *)&a, sizeof a) != 0) {
+		close(fd);
+		return -1;
+	}
+	return fd;
+}
+
+/* Every command waiting on the socket, each answered to whoever sent it */
+static void serve(int fd, sp_axis *const axes[SP_AXES])
+{
+	for (;;) {
+		char cmd[128], reply[SP_REPLY];
+		struct sockaddr_un from;
+		socklen_t len = sizeof from;
+		ssize_t got = recvfrom(fd, cmd, sizeof cmd - 1, 0, (struct sockaddr *)&from, &len);
+		bool known;
+
+		if (got < 0) return;
+		cmd[got] = '\0';
+		if (got && cmd[got - 1] == '\n') cmd[got - 1] = '\0';
+		known = sp_command(axes, cmd, reply, sizeof reply);
+		if (len > (socklen_t)sizeof(sa_family_t) &&
+		    sendto(fd, reply, strlen(reply), MSG_DONTWAIT, (struct sockaddr *)&from, len) < 0)
+			fprintf(stderr, "sppad: no answer sent to %s: %s\n", from.sun_path, strerror(errno));
+		if (!known || strcmp(cmd, "state"))
+			fprintf(stderr, "sppad: the calibration says %s%s; now %s\n", known ? "" : "what is not known: ",
+			        cmd, reply);
+	}
+}
+
 static void emit(int fd, int type, int code, int value)
 {
 	struct input_event e;
@@ -179,9 +230,12 @@ int main(int argc, char **argv)
 	bool          silent[SP_HALVES] = { false, false };
 	sp_axis       logged_x[SP_HALVES], logged_y[SP_HALVES];
 	unsigned long logged_at[SP_HALVES] = { 0, 0 };
+	bool          rest_said[SP_HALVES] = { false, false };
 	bool          verbose = argc > 1 && !strcmp(argv[1], "-v");
+	/* The calibration's order (tools/sppad.h): x, y, rx, ry */
+	sp_axis *const axes[SP_AXES] = { &ax[SP_LEFT], &ay[SP_LEFT], &ax[SP_RIGHT], &ay[SP_RIGHT] };
 	struct sigaction sa;
-	int pad, h;
+	int pad, ctl, h;
 
 	memset(&sa, 0, sizeof sa);
 	sa.sa_handler = on_signal;
@@ -213,9 +267,12 @@ int main(int argc, char **argv)
 	}
 	fprintf(stderr, "sppad: Smart Pro Gamepad up, the left half on %s, the right on %s\n",
 	        halves[SP_LEFT].port, halves[SP_RIGHT].port);
+	if ((ctl = open_control()) < 0)
+		fprintf(stderr, "sppad: no calibration socket %s: %s; the sticks learn their reach as they go\n",
+		        SP_SOCK, strerror(errno));
 
 	while (!stop) {
-		struct pollfd pf[SP_HALVES];
+		struct pollfd pf[SP_HALVES + 1];
 		int np = 0, which[SP_HALVES], i;
 		unsigned long t;
 
@@ -225,7 +282,13 @@ int main(int argc, char **argv)
 				pf[np].events = POLLIN;
 				which[np++] = h;
 			}
-		if (poll(pf, (nfds_t)np, 500) < 0 && errno != EINTR) break;
+		if (ctl >= 0) {
+			pf[np].fd = ctl;
+			pf[np].events = POLLIN;
+			pf[np].revents = 0;
+		}
+		if (poll(pf, (nfds_t)np + (ctl >= 0), 500) < 0 && errno != EINTR) break;
+		if (ctl >= 0 && (pf[np].revents & POLLIN)) serve(ctl, axes);
 		for (i = 0; i < np; i++) {
 			uint8_t buf[64];
 			sp_frame fr[16];
@@ -264,6 +327,15 @@ int main(int argc, char **argv)
 		for (h = 0; h < SP_HALVES; h++) {
 			const sp_axis *x = &ax[h], *y = &ay[h];
 
+			/* Each centre once, with how still the readings it came from
+			 * were: what SP_STILL_SPREAD stands on */
+			if (!rest_said[h] && x->learned && y->learned) {
+				rest_said[h] = true;
+				fprintf(stderr, "sppad: the %s stick at rest: x %d (%d readings within %d raw), y %d (within "
+				        "%d); a spread over %d started the count again %d times\n", halves[h].name,
+				        x->centre, SP_CENTRE_READS, x->still, y->centre, y->still, SP_STILL_SPREAD,
+				        x->moves + y->moves);
+			}
 			if (!x->learned || t - logged_at[h] < STICK_LOG_MS) continue;
 			if (x->lo == logged_x[h].lo && x->hi == logged_x[h].hi && x->centre == logged_x[h].centre &&
 			    y->lo == logged_y[h].lo && y->hi == logged_y[h].hi && y->centre == logged_y[h].centre)
@@ -291,6 +363,10 @@ int main(int argc, char **argv)
 	emit(pad, EV_SYN, SYN_REPORT, 0);
 	ioctl(pad, UI_DEV_DESTROY);
 	close(pad);
+	if (ctl >= 0) {
+		close(ctl);
+		unlink(SP_SOCK);
+	}
 	for (h = 0; h < SP_HALVES; h++) {
 		if (port[h] >= 0) close(port[h]);
 		fprintf(stderr, "sppad: the %s half: %lu frames, %lu bytes passed over, %lu lost; its stick"

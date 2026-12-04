@@ -89,6 +89,9 @@ const device_profile device_profile_smartpro = {
 	.speaker_mono = false,
 	/* GPIO 227 on bldo3, as the Brick's: not run until a tester has felt it */
 	.rumble = false,
+	/* sppad's gain for each stick direction (tools/sppad.h), given by the
+	 * calibration (src/device/sppad_sticks.c) */
+	.stick_gains = true,
 	.player2 = false,
 	.usb_shared_port = false,
 	/* The A133's TCON gamma table and its display engine's saturation, as

@@ -7,3 +7,4 @@ ZYDEV_CPU = cortex-a35
 ZYDEV_BACKEND = r36s
 ZYDEV_DIATOM_PORT = r36s
 ZYDEV_HELPERS = zyhome update
+ZYDEV_STICKS = rocknix

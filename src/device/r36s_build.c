@@ -26,4 +26,7 @@ const dev_build device_build_r36s = {
 	.part_root_b = 4,
 	.part_games = 3,
 	.helpers = DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE,
+	/* Its joypad driver's gain for each direction (plastron's kernel patch
+	 * 8-px2-joypad-stick-tuning) */
+	.sticks = "rocknix",
 };
