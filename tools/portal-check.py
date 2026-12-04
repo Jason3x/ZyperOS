@@ -7,7 +7,7 @@
 build-native/portal-serve serves the real page (res/web) and the real routes
 (src/hare.c) over a scratch card of freeware names, as tools/readme-shots.py
 does for its pictures, and headless Chrome runs the page over the DevTools
-protocol. What it holds, each a thing I asked for on 2026-11-06:
+protocol. What it holds, each a thing added on 2026-11-06:
 
   - every folder wears its pixel art (the shelf's, served at /icons/KEY.png):
     a console its own, Atomiswave too though it has no games, the card's
@@ -52,9 +52,9 @@ protocol. What it holds, each a thing I asked for on 2026-11-06:
     go of its part; ten minutes with no answer give up, and Try again goes
     on from the part; a page loaded again, with the same file picked again,
     goes on from it too
-  - a console's own folder (GBA, NES...) stays where it is (1.0.6 rc.3,
-    "Can we not allow moving console folders in the file transfer
-    portal?"): its menu opens it and says why that is all, a drag, a pick
+  - a console's own folder (GBA, NES...) stays where it is (1.0.6 rc.3:
+    console folders do not move on the File Transfer
+    page): its menu opens it and says why that is all, a drag, a pick
     or a finger held on it says the same and nothing moves, Cmd+A leaves it
     out, the device refuses its move, rename and delete itself, and a
     folder of games in it still moves

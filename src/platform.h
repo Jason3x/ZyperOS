@@ -588,8 +588,8 @@ int  plat_brightness_raw(int level);   /* optional: -1 */
 void plat_backlight(bool on, const char *why);   /* required */
 /* The light at the backlight's floor for now - the ladder's lowest rung up
  * to 1.0.5, and a rung under the floor (the Pixel 2's two gamma-table rungs)
- * stays as it is - or back at the level it has (2026-11-09: "wake up in the
- * lowest brightness" from the pocket lock). Saves nothing, so the level the
+ * stays as it is - or back at the level it has (2026-11-09: the pocket lock
+ * wakes up at the lowest brightness). Saves nothing, so the level the
  * rocker set is the one that comes back; nothing on the host. */
 void plat_backlight_dim(bool dim);   /* required */
 /* The display's own colors from now on, with no dimming table (the Pixel 2's

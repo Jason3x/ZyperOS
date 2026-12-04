@@ -14,7 +14,7 @@ Each step of a held direction once read the button twice in a frame
 (`in_repeat(UP) || in_repeat(DOWN)`, then `in_repeat(DOWN) ? 1 : -1`), and
 a repeat's second read is false: a held Down went down once and then back
 up, row by row, on the Grid and on Spotlight both (2026-11-19, on the 1.1.0
-test build: "pressing and hold up/down is not behaving as expected").
+test build: held up and down did not step as they should).
 build-native/zyperos must be built (make native)."""
 import importlib.machinery
 import importlib.util
