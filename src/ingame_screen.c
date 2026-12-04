@@ -3127,19 +3127,23 @@ void game_link_held(app *a)
 /* MENU's lock chord in a game (src/menukeys.h): Diatom paused the game for
  * it (PAUSED for=lock), and the handheld locks as on every screen, the
  * screen dark until SELECT and START are held; then back to the game where
- * it was. Auto Off while it is locked stops the game as POWER over its menu
- * does (gm_power), and the handheld turns off after it. */
+ * it was. Over the paused frame, the preview Diatom wrote before PAUSED as
+ * for its menu, read once here: the game under the lock's panel as under the
+ * in-game menu, and the frame the resume hands back. Auto Off while it is
+ * locked stops the game as POWER over its menu does (gm_power), and the
+ * handheld turns off after it. */
 void game_lock(app *a)
 {
-	if (mk_lock_game(a)) {
+	const char *pv = plat_resident_last_preview();
+	SDL_Texture *frame = pv && *pv ? IMG_LoadTexture(a->r, pv) : NULL;
+
+	if (mk_lock_game(a, frame))
 		gm_power(a, NULL);
-		return;
-	}
-	if (want_quit || !a->running) {
+	else if (want_quit || !a->running)
 		plat_resident_line("STOP");
-		return;
-	}
-	gm_resume(a, NULL);
+	else
+		gm_resume(a, frame);
+	if (frame) SDL_DestroyTexture(frame);
 }
 
 /* MENU's lock chord over a program of its own (src/portmenu.h's

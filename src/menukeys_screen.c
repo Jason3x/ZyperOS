@@ -351,9 +351,9 @@ void mk_lock(app *a)
 	(void)lock_run(a, LOCK_SCREEN, NULL);
 }
 
-bool mk_lock_game(app *a)
+bool mk_lock_game(app *a, SDL_Texture *frame)
 {
-	return lock_run(a, LOCK_GAME, NULL);
+	return lock_run(a, LOCK_GAME, frame);
 }
 
 bool mk_lock_port(app *a, SDL_Texture *frame)

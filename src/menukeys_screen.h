@@ -38,10 +38,13 @@ in_button mk_in_of(int key);
  * any screen. The screen dark, MP4's lock's rules (src/mp4lock.h) and its
  * panel: a press shows how to open it, the volume keys get through. */
 void mk_lock(app *a);
-/* The same over a game Diatom paused for it (PAUSED for=lock): true when
- * Auto Off came while it was locked, for the caller to stop the game and
- * turn the handheld off as its menu does; false once it is opened */
-bool mk_lock_game(app *a);
+/* The same over a game Diatom paused for it (PAUSED for=lock), over
+ * `frame`, the paused frame as the in-game menu has it (Diatom's preview),
+ * under scrim.game when the panel shows; NULL for none, the theme's ground
+ * then. True when Auto Off came while it was locked, for the caller to stop
+ * the game and turn the handheld off as its menu does; false once it is
+ * opened */
+bool mk_lock_game(app *a, SDL_Texture *frame);
 /* The same over a program of its own (OpenBOR, a port, your PICO-8), in
  * the launcher portkeys started for it alone with the program stopped
  * (--port-menu TAG GAME --lock, src/portmenu.h): Hold to Unlock read from
