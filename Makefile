@@ -1173,7 +1173,10 @@ check-port-menu: native
 
 # The display taken back after a game, a crashed one too (src/displayback.h):
 # master asked for until a dying Diatom lets go, and a CRTC left with nothing
-# on it given a black picture, against a stand-in display and clock
+# on it given a black picture, against a stand-in display and clock; and the
+# display taken from the boot splash, by the first frame or by a game before
+# it, against a stand-in splash. It reads src/device/pixel2.c for its hooks,
+# from the top of the repository, as make runs it.
 check-displayback: build-native/displayback-check
 	@./build-native/displayback-check
 

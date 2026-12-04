@@ -225,16 +225,18 @@ static Uint32        display_lost_at;
 
 SDL_Renderer *plat_renderer(void) { return ren; }
 
-/* DRM master, by its two ioctls from the kernel's drm.h rather than libdrm,
- * the same way the codec's controls are reached below: two numbers do not
- * need a library. */
+/* DRM master, by its ioctl from the kernel's drm.h rather than libdrm, the
+ * same way the codec's controls are reached below: a number does not need a
+ * library. Dropped through src/displayback.c (displayback_give). */
 #define PX_DRM_IOCTL_SET_MASTER  _IO('d', 0x1e)
-#define PX_DRM_IOCTL_DROP_MASTER _IO('d', 0x1f)
 
 /* The boot animation is plastron's splash, which holds the display while it
  * plays. ZyperOS starts alongside it and never waits for it: SDL builds
  * everything without the display (SDL_KMSDRM_REQUIRE_DRM_MASTER off), and the
- * first present tells the splash to stop and takes over from it. */
+ * first present tells the splash to stop and takes over from it - or, when a
+ * game comes first, the display let go for it (device_display_release): a
+ * start straight back into the game the power went in sends that game before
+ * this process has drawn anything. */
 static void signal_splash(int sig)
 {
 	DIR *proc = opendir("/proc");
@@ -255,9 +257,14 @@ static void signal_splash(int sig)
 }
 
 /* The splash stops on the frame it is showing and lets go of the display;
- * master being free again is the answer, so this tries until it is. A frame
- * and a flip at most, and bounded, so a stuck splash costs a log line and not
- * the launcher. */
+ * master being free again is the answer, so displayback_splash_take tries
+ * until it is (src/displayback.h). A frame and a flip at most, and bounded,
+ * so a stuck splash costs a log line and not the launcher. Told once, by the
+ * first present or by a game before it, whichever comes first. */
+#define SPLASH_TAKE_MS 300
+static displayback_splash px_splash;
+static void tell_splash(void) { signal_splash(SIGUSR1); }
+
 /* The port menu (src/main.c, port_menu_main): over a port still starting,
  * the loading screen splash --still holds must outlive the menu, which
  * portkeys puts back for Keep Waiting (tools/portkeys.c, menu_waiting).
@@ -274,14 +281,18 @@ static bool video_shown;
 
 static void take_from_splash(void)
 {
-	Uint32 t0 = SDL_GetTicks();
+	int told = px_splash.told, err = 0;
+	int took = displayback_splash_take(&px_splash, drm_fd, g_port_menu ? NULL : tell_splash,
+	                                   SPLASH_TAKE_MS, &err);
 
-	if (!g_port_menu) signal_splash(SIGUSR1);
-	while (drm_fd >= 0 && ioctl(drm_fd, PX_DRM_IOCTL_SET_MASTER, 0) != 0 &&
-	       SDL_GetTicks() - t0 < 300)
-		SDL_Delay(1);
-	fprintf(stderr, "video: took the display from the splash in %u ms\n",
-	        (unsigned)(SDL_GetTicks() - t0));
+	if (took < 0)
+		fprintf(stderr, "video: the display still not ours after %d ms (%s)\n",
+		        SPLASH_TAKE_MS, strerror(err));
+	else if (told)
+		fprintf(stderr, "video: the display ours for the first frame in %d ms (the splash "
+		        "let go for a game before it)\n", took);
+	else
+		fprintf(stderr, "video: took the display from the splash in %d ms\n", took);
 	/* Before the first frame: the gamma table as the backlight's value asks
 	 * (panelgamma.h) - the dimming one at the two rungs under the floor,
 	 * else none, which also empties the table a splash from a system image
@@ -710,13 +721,31 @@ void plat_video_quit(void)
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
-/* Diatom is about to present: it cannot while this process holds master. */
 /* Diatom draws on the panel itself: the launcher waits as long as it likes */
 unsigned device_game_wait(unsigned ms) { return ms; }
 
+/* Diatom is about to present: it cannot while this process holds master, nor
+ * while the boot splash does. Before this process's first present the splash
+ * may still be playing - a start straight back into a game sends the game
+ * before the launcher has drawn anything - and it lets go of master only when
+ * told. So it is told here as the first present tells it, and the game goes
+ * once it has let go (displayback_give). Without it Diatom's every frame was
+ * refused until the launcher's wait for the display back after PAUSED had run
+ * out, a second, and the in-game menu's first present told the splash: the
+ * first picture 1.3 s late (my R36S on 1.1.1-rc.10, 3.48 s; the Pixel 2 the
+ * same). */
 void device_display_release(void)
 {
-	if (drm_fd >= 0) ioctl(drm_fd, PX_DRM_IOCTL_DROP_MASTER, 0);
+	int err = 0;
+	int took = displayback_give(&px_splash, drm_fd, g_port_menu ? NULL : tell_splash,
+	                            SPLASH_TAKE_MS, &err);
+
+	if (took >= 0)
+		fprintf(stderr, "video: took the display from the splash in %d ms, for a game "
+		        "before the first frame\n", took);
+	else if (took == -1)
+		fprintf(stderr, "video: the splash kept the display past %d ms (%s); the game "
+		        "shows once it lets go\n", SPLASH_TAKE_MS, strerror(err));
 	display_held = false;
 }
 
