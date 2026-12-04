@@ -186,8 +186,8 @@ static void smartpro(void)
 	ck(near(p->screen.active_w_mm, 109.8f) && near(p->screen.active_h_mm, 61.8f),
 	   "smartpro: 109.8 x 61.8 mm of glass");
 	ck(p->chords.bright == DEV_BRIGHT_MENU_VOL && p->chords.menu_on_release &&
-	   p->chords.lr2_taps && p->chords.battery_chord,
-	   "smartpro: brightness on MENU+VOL, MENU on release, L2+R2 the battery on its LEDs (plastron's gauge)");
+	   p->chords.lr2_taps && p->chords.home_chord && p->chords.battery_chord,
+	   "smartpro: brightness on MENU+VOL, MENU on release, Home, L2+R2 the battery on its LEDs (plastron's gauge)");
 	ck(p->model == &td_model_smartpro && !p->model_borrowed && p->bluetooth && p->gpu_shaders && p->gpu_frames &&
 	   !p->speaker_mono && p->player2 && p->link_wifi && !p->link_cable && !p->usb_shared_port &&
 	   p->wifi == DEV_WIFI_BUILTIN,
@@ -518,8 +518,9 @@ static int sdl_button_of(const dev_input *in, int code)
 static void sdl_pads(void)
 {
 	const dev_sdl_pad *px = &device_profile_pixel2.sdl_pad, *br = &device_profile_brick.sdl_pad,
-	                  *r3 = &device_profile_r36s.sdl_pad;
-	const device_profile *each[] = { &device_profile_pixel2, &device_profile_brick, &device_profile_r36s };
+	                  *sp = &device_profile_smartpro.sdl_pad, *r3 = &device_profile_r36s.sdl_pad;
+	const device_profile *each[] = { &device_profile_pixel2, &device_profile_brick, &device_profile_smartpro,
+	                                 &device_profile_r36s };
 	size_t i;
 
 	for (i = 0; i < sizeof each / sizeof each[0]; i++) {
@@ -546,11 +547,13 @@ static void sdl_pads(void)
 	ck(!strcmp(br->name, "Brick Gamepad") && br->dpad == 13 && !strncmp(br->guid, "1900", 4) &&
 	   !strncmp(br->guid + 8, "427269636b2047616d6570", 22),
 	   "brick: Brick Gamepad on the host bus, named in its GUID (no vendor), its d-pad from b13");
+	ck(!strcmp(sp->name, "Smart Pro Gamepad") && sp->dpad == 11 && !strncmp(sp->guid, "0600", 4) &&
+	   !strncmp(sp->guid + 8, "536d6172742050726f2047", 22),
+	   "smartpro: sppad's Smart Pro Gamepad on the virtual bus, named in its GUID (no vendor), its d-pad from b11");
 	ck(!strcmp(r3->name, "r36s_Gamepad") && r3->dpad == 13 && r3->a == 1 && !strncmp(r3->guid, "1900", 4) &&
 	   !strncmp(r3->guid + 8, "0100000088110000880100", 22),
 	   "r36s: r36s_Gamepad on the host bus, its tree's vendor 1, product 0x1188 and version 0x188, "
 	   "its A cap b1 and its d-pad from b13");
-	ck(!device_profile_smartpro.sdl_pad.guid, "smartpro: no pad named (no PICO-8 of the player's there yet)");
 }
 
 static void builds(void)
@@ -599,9 +602,9 @@ static void builds(void)
 	   "smartpro: the Brick's platform layer and Diatom port");
 	ck(!strcmp(sp->table, "gpt") && sp->part_boot == 1 && sp->part_root_a == 2 && sp->part_root_b == 4 &&
 	   sp->part_games == 5, "smartpro: the Brick's card layout");
-	ck(sp->helpers == (DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER | DEV_HELPER_BTALSA | DEV_HELPER_SPPAD |
-	                   DEV_HELPER_P2D),
-	   "smartpro: the Brick's helpers, Player 2's p2d, and sppad");
+	ck(sp->helpers == (DEV_HELPER_PORTKEYS | DEV_HELPER_ZYHOME | DEV_HELPER_UPDATE | DEV_HELPER_BTPLAYER |
+	                   DEV_HELPER_BTALSA | DEV_HELPER_SPPAD | DEV_HELPER_P2D | DEV_HELPER_PORTS | DEV_HELPER_P8FX),
+	   "smartpro: the Brick's helpers (ports, PICO-8's library, Home, portkeys, Player 2's p2d), and sppad");
 
 	/* A device's card folder is its id: mk/cross.mk names the build's
 	 * .userdata folder by it (ZYPEROS_DEVICE_ID) for a platform layer two
@@ -719,8 +722,8 @@ static void menu_look(void)
 	   !strcmp(dev_role_keys(&device_profile_desktop.chords, DEV_ROLE_BRIGHTNESS), "F1/F2") &&
 	   !strcmp(dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_BRIGHTNESS), "MENU+VOL"),
 	   "brightness: MENU+VOL on the Pixel 2 and the Smart Pro, F1/F2 on the Brick and the host");
-	ck(!dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_HOME),
-	   "smartpro: no Home chord (no zyhome on its board)");
+	ck(!strcmp(dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_HOME), "MENU+START"),
+	   "smartpro: Home on MENU+START (zyhome in its payload)");
 	ck(!strcmp(dev_role_keys(&device_profile_pixel2.chords, DEV_ROLE_HOME), "MENU+START") &&
 	   !strcmp(dev_role_keys(&device_profile_brick.chords, DEV_ROLE_HOME), "MENU+START"),
 	   "home: MENU+START on the Pixel 2 and the Brick");

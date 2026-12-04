@@ -12,7 +12,8 @@ CHECKS += check-smartpro-board
 #| which the Brick's hands to the LED driver, and its LEDs held to 60 (`led_max_level`, TrimUI's
 #| limit); the gauge's board file is its own (`board/smartpro/rootfs-overlay/etc/default/gauge`):
 #| its card folder, its 23 LEDs as four lights, the centre light at the bottom and each ring round
-#| a stick in three runs; its boot loader's patch 0002 scans the DX delays (TPR11, TPR12) on
+#| a stick in three runs; its plastron flavor merges the Brick's fragments, the ports' part
+#| (`board/zyperos/ports.config`) with them; its boot loader's patch 0002 scans the DX delays (TPR11, TPR12) on
 #| each unit, the committed boot loader is built with it, and the start script logs the values
 #| U-Boot puts in `/dram`; and its device tree has uart3 and uart4 on, aliased `serial3` and
 #| `serial4`, the halves' ports sppad reads (`/dev/ttyS3`, `/dev/ttyS4`), and TrimUI's G2D node

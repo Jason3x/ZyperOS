@@ -506,12 +506,25 @@ bool plat_save_screen_hidden(const char *path)
 /* The host has no usbdrive to leave pictures for */
 bool plat_save_screen_hidden(const char *path) { (void)path; return false; }
 #endif
+/* The panel as it is seen, landscape (the Smart Pro's kernel turns its
+ * 720x1280 panel into a 1280x720 framebuffer): fb0's page, which the window
+ * fills and a port draws */
+static void panel_seen(int *w, int *h)
+{
+	const device_profile *p = plat_profile();
+
+	*w = p->screen.turn % 180 ? p->screen.panel_h : p->screen.panel_w;
+	*h = p->screen.turn % 180 ? p->screen.panel_w : p->screen.panel_h;
+}
+
 /* The still portkeys keeps under the in-game menu over a port
  * (src/portmenu.h, tools/pkfb.h): "ZPST", the width and the height, then the
- * panel's rows as fb0's page held them, XRGB8888. The Brick's panel is the
- * canvas and is not turned, so it is the picture as it is; its alpha, which
- * the page's bytes leave as the GPU wrote it, made opaque. A panel of another
- * size (the Smart Pro's, which has no ports) has none. */
+ * panel's rows as fb0's page held them, XRGB8888. A page is the panel as it
+ * is seen (panel_seen), landscape and never turned back: the Brick's is the
+ * canvas, the Smart Pro's 1280x720 under its 1368x768 canvas, which the menu
+ * draws it over whole (paused_backdrop) as it draws its own pages; its alpha,
+ * which the page's bytes leave as the GPU wrote it, made opaque. A still of
+ * another size is no page of this panel's and has none. */
 SDL_Texture *plat_load_screen(const char *path)
 {
 	FILE *f = fopen(path, "rb");
@@ -520,15 +533,15 @@ SDL_Texture *plat_load_screen(const char *path)
 	SDL_Surface *sf = NULL;
 	SDL_Texture *tex = NULL;
 	size_t i, n;
-	int w, h;
+	int w, h, pw, ph;
 
 	if (!f) return NULL;
 	if (fread(hdr, 1, sizeof hdr, f) != sizeof hdr || memcmp(hdr, PORT_MENU_MAGIC, 4)) goto done;
 	w = hdr[4] | hdr[5] << 8;
 	h = hdr[6] | hdr[7] << 8;
-	if (screen_tex || w != ZYPEROS_SCREEN_W || h != ZYPEROS_SCREEN_H) {
-		fprintf(stderr, "port menu: the still is %dx%d, the canvas %dx%d%s; none\n", w, h,
-		        ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H, screen_tex ? " on a panel of another size" : "");
+	panel_seen(&pw, &ph);
+	if (w != pw || h != ph) {
+		fprintf(stderr, "port menu: the still is %dx%d, the panel %dx%d; none\n", w, h, pw, ph);
 		goto done;
 	}
 	n = (size_t)w * (size_t)h;
@@ -593,13 +606,11 @@ bool plat_video_init(void)
 		return true;
 	}
 #endif
-	/* The panel as it is seen, landscape (the Smart Pro's kernel turns its
-	 * 720x1280 panel into a 1280x720 framebuffer): the canvas itself where
-	 * it is the panel's size, else the canvas scaled onto it (show_scaled).
-	 * A shot's hidden window is the canvas: the shot is the canvas's pixels. */
-	const device_profile *p = plat_profile();
-	int pw = p->screen.turn % 180 ? p->screen.panel_h : p->screen.panel_w;
-	int ph = p->screen.turn % 180 ? p->screen.panel_w : p->screen.panel_h;
+	/* The panel as it is seen (panel_seen): the canvas itself where it is
+	 * the panel's size, else the canvas scaled onto it (show_scaled). A
+	 * shot's hidden window is the canvas: the shot is the canvas's pixels. */
+	int pw, ph;
+	panel_seen(&pw, &ph);
 	bool scaled = !headless && (pw != ZYPEROS_SCREEN_W || ph != ZYPEROS_SCREEN_H);
 	int ww = scaled ? pw : ZYPEROS_SCREEN_W;
 	int wh = scaled ? ph : ZYPEROS_SCREEN_H;

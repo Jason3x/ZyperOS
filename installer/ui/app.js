@@ -31,7 +31,7 @@ const listen = TAURI ? TAURI.event.listen : demo().listen;
 const DEVICES = /* devices */[
 	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "note": "The system ZyperOS is made for", "boards": false, "ports": true},
 	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "note": "Brick and Brick Hammer", "boards": false, "ports": true},
-	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "note": "TG5040, not the Smart Pro S", "boards": false, "ports": false},
+	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "note": "TG5040, not the Smart Pro S", "boards": false, "ports": true},
 	{"id": "r36s", "name": "R36S", "the": "the R36S", "note": "Pick its board next", "boards": true, "ports": true}
 ]/* /devices */;
 const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));

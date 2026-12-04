@@ -11,10 +11,11 @@
 # libraries: libevdev.so.2", on 1.1.0-rc.6, and libudev.so.1 on 1.1.0. A
 # command missing stops a port where its script runs it: the GameMaker ports
 # did at "zip -r -0 game.port ./assets/" on 1.1.0. So, for each device with
-# HAS_PORTS=1 in its sd/<device>/device.sh (the Pixel 2 and the Brick), each
-# line's option is set in the device's Buildroot config (its defconfig with
-# the fragments plastron's scripts/build.sh merges over it: the Pixel 2's
-# board/zyperos/zyperos.config, and board/zyperos/ports.config on both), and
+# HAS_PORTS=1 in its sd/<device>/device.sh (the Pixel 2, the Brick and the
+# Smart Pro), each line's option is set in the device's Buildroot config (its
+# defconfig with the fragments plastron's scripts/build.sh merges over it: the
+# Pixel 2's board/zyperos/zyperos.config, and board/zyperos/ports.config on
+# all three), and
 # each line's package is in the device's package list
 # (board/<board>/third-party-packages.md, which plastron's make release holds
 # to the build's own manifest). The board's own list of libraries goes with
@@ -29,8 +30,8 @@
 # for it: the Brick's image had no pgrep and pkill on 1.1.1-rc.7 (PortMaster
 # stopped at its start, "No such file or directory: 'pgrep'"), because the
 # Pixel 2's fragment asked for them and the Brick's did not. The Smart Pro's
-# defconfig is the Brick's (make check-smartpro-board), and its fragments
-# are held the same way, though it runs no ports yet.
+# defconfig is the Brick's (make check-smartpro-board), and is held the same
+# way.
 #
 # Then plastron's scripts/ports-libs.sh, which scripts/release.sh runs over
 # the built image, over roots made here: every library there (files, and
@@ -180,16 +181,8 @@ echo "the image of each device that runs ports asks for every library they load 
 device pixel2 "$P/configs/px2_defconfig" "$P/board/zyperos/zyperos.config" "$P/board/zyperos/ports.config" -- \
 	"$P/board/px2/third-party-packages.md" "$P/board/px2/ports-libs.txt"
 device brick "$P/configs/brick_defconfig" "$P/board/zyperos/ports.config" -- "$P/board/brick/third-party-packages.md"
-
-# The Smart Pro runs no ports yet (sd/smartpro/device.sh), but its system is
-# the Brick's: its BusyBox has the ports' applets as the Brick's does
-applets smartpro "$P/configs/smartpro_defconfig" > "$D.sp"
-if [ -s "$D.sp" ]; then
-	cat "$D.sp"
-	fails=$((fails + $(wc -l < "$D.sp")))
-else
-	ok "smartpro: its BusyBox fragments ask for every applet the ports run, as the Brick's"
-fi
+device smartpro "$P/configs/smartpro_defconfig" "$P/board/zyperos/ports.config" -- \
+	"$P/board/smartpro/third-party-packages.md"
 
 # The fragments as 1.1.1-rc.7 had them: the Brick's alone, with no pgrep or
 # pkill, fails on those two and names them; the Pixel 2's had both
