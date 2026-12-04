@@ -1497,7 +1497,9 @@ static void eh_poll(bool force)
 		 * device's own (the Brick's): the profile says which */
 		s.shared_port = plat_profile()->usb_shared_port;
 		s.builtin_wifi = plat_profile()->wifi == DEV_WIFI_BUILTIN;
-		s.ok[EH_USB] = plat_cable_link(addr, sizeof addr);
+		/* the cable while it is the way, as MENU's row says, its link up
+		 * or on its way (plat_cable_way): the screen waits for it */
+		s.ok[EH_USB] = plat_cable_way(addr, sizeof addr);
 		if (addr[0]) snprintf(last_addr, sizeof last_addr, "%s", addr);
 		/* The Pixel 2 answers zyperos.local on the cable (mdns.h), a name
 		 * to type where 10.42.0.1 is numbers to copy */

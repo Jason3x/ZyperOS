@@ -11,8 +11,10 @@
  *
  * Nothing here is reached on the Pixel 2, the R36S, the Brick, the Smart Pro
  * or the host but plat_stick_gains, which a handheld's sticks file defines
- * (src/device/build.h, `sticks`) and the Pixel 2 and the Brick have none of:
- * their platform files define every other hook, so the link takes theirs.
+ * (src/device/build.h, `sticks`) and the Pixel 2 and the Brick have none of,
+ * and plat_cable_way, whose answer is their link on every one of them but
+ * the Brick's (and the Smart Pro's): their platform files define every
+ * other hook, so the link takes theirs.
  * These are for a handheld being brought up, and keep one answer per hook
  * instead of one copy in each new platform file. */
 #include "device.h"
@@ -111,6 +113,9 @@ PLAT_DEFAULT int plat_boot_theme(const char *text) { (void)text; return 0; }
 
 /* Files move over Wi-Fi: no network over the cable */
 PLAT_DEFAULT bool plat_cable_link(char *addr, size_t n) { (void)addr; (void)n; return false; }
+/* The way is the link: false with no cable network. The Pixel 2 and the
+ * R36S take this one, their link being the port's role. */
+PLAT_DEFAULT bool plat_cable_way(char *addr, size_t n) { return plat_cable_link(addr, n); }
 PLAT_DEFAULT void plat_cable_reconnect(void) { }
 /* The link is not the launcher's to bind, so it keeps its own */
 PLAT_DEFAULT usb_peer plat_usb_peer(void) { return USB_PEER_UNKNOWN; }

@@ -1502,10 +1502,15 @@ static bool xs_open(app *a, int way)
 	char        ip[64], path[512];
 	unsigned    t0 = plat_now_ms(), t_link, t_art, t_sys;
 	/* A phone's tethering (way 2, or whichever: the port a host with a
-	 * phone's network on it, which the cable cannot be then) */
-	const bool  phone = way == 2 || (way < 0 && !plat_cable_link(NULL, 0) &&
+	 * phone's network on it, which the cable cannot be then). Whichever is
+	 * the cable while it is the way (plat_cable_way: on the Brick, a
+	 * computer on it), its link up or not yet: the screen waits for the
+	 * link and says how far it is, where the link alone (plat_cable_link,
+	 * usb0's carrier on the Brick) opened it as Wi-Fi File Transfer with a
+	 * computer on the cable, and the page named and offered as Wi-Fi's. */
+	const bool  phone = way == 2 || (way < 0 && !plat_cable_way(NULL, 0) &&
 	                                 plat_phone_link(false, NULL, 0, ip, sizeof ip) && ip[0]);
-	const bool  cable = !phone && (way < 0 ? plat_cable_link(NULL, 0) : way == 1);
+	const bool  cable = !phone && (way < 0 ? plat_cable_way(NULL, 0) : way == 1);
 	const char *name  = cable || phone ? XFER_NAME_CABLE : XFER_NAME_WIFI;
 	const bool  hot   = !cable && !phone && xfer_wants_hotspot();
 	bool        due   = g_xs.rescan_due;
@@ -1716,6 +1721,12 @@ void xs_tick(app *a)
 		bool up = g_xs.cable ? plat_cable_link(ip, sizeof ip)
 		        : g_xs.phone ? plat_phone_link(false, NULL, 0, ip, sizeof ip) && ip[0]
 		        : wifi_status(ssid, sizeof ssid, ip, sizeof ip) == WIFI_CONNECTED && ip[0];
+		/* Over the cable with its link on its way: the cable still the way
+		 * (plat_cable_way, a computer on it) and its network not up yet.
+		 * The address the browser will open, as the Pixel 2 shows it then,
+		 * while the steps say how far the link is: not "Cable unplugged"
+		 * and not the link lost. Never true where the way is the link. */
+		bool coming = g_xs.cable && !up && plat_cable_way(ip, sizeof ip) && ip[0];
 
 		g_xs.addr_at = now;
 		/* On a phone's tethering, joined while the phone gives an address;
@@ -1729,7 +1740,7 @@ void xs_tick(app *a)
 			if (up) mdns_start("wlan0", ip, true);
 			else mdns_stop();
 		}
-		if (up) {
+		if (up || coming) {
 			/* Port 80 needs no colon, and the address is being copied by
 			 * hand off a three-inch screen - so it is only shown when it is
 			 * not the one everybody assumes. */
@@ -2104,8 +2115,9 @@ static bool xs_steps_shown(void)
 	return g_xs.cable ? g_xs.sensed : true;
 }
 
-/* The way the device has now: over the cable when it links, else over the
- * air, as MENU's row says - or the one already open */
+/* The way the device has now: over the cable when it is the way
+ * (plat_cable_way), else over the air, as MENU's row says - or the one
+ * already open */
 void xfer_screen(app *a)
 {
 	xfer_screen_way(a, -1);
