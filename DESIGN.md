@@ -6695,7 +6695,19 @@ again once, as the page closes on a change, from the saved library, keeping
 the player's place (`shelves_reload`). The setting is one word in the device
 database, `home.hidden`: the tags that are off ("PRT,RECENT"; Collections' is COLL, Screenshots' SHOT),
 so a new system is On without anyone saying so (src/homesys.h). Host shots:
-`--homesys-page ROW`.
+`--homesys-page ROW`. ZyperOS Installer's **Systems** step sets it for a card
+it erases, before there is a database: the tags it turned off go in
+`zyperos-home.txt` on the boot partition, launch.sh copies the file beside the
+database at the first start, and the launcher puts its `hidden=` line in
+`home.hidden` once, when the card has no setting of its own, and takes the copy
+away (`homesys_setup`; `make check-homesys-setup`). A home left with no game at
+all, every system the card has games for turned off and no group with a game
+of theirs (the installer's step can leave a card so, as can the one system on
+whose games leave the card), shows those systems all the same, each time the
+home is built, rather than the empty home, which would say the card has none;
+`home.hidden` stays as it is, and from the next start a favorite or a game
+played is a group with a game, which is then the home (`show_off_systems`;
+my OK, 2026-12-03; `make check-homesys-setup`).
 
 
 ### 11.49 Achievements for offline

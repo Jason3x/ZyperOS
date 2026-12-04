@@ -198,16 +198,23 @@ LOG=$LOGS_PATH/zyperos.log
 ) &
 device_log
 
-# Your PICO-8, from a fresh install: ZyperOS Installer puts the player's own
-# pico8_64 and pico8.dat (and its license and version.txt) in the image's boot
-# partition, pico8/, as a card that never started has no games partition yet
-# (installer/src-tauri/src/pico8.rs). Its first start copies them into
-# Bios/PICO-8, where the PICO-8 shelf looks (src/pico8.h). Only on that
-# start, and only with no PICO-8 there already: no other boot mounts anything.
-# The files stay in the boot partition; ZyperOS never ships PICO-8, and these
-# are this card's player's own.
-if [ -n "$FIRST_START" ] && [ ! -f "$BIOS_PATH/PICO-8/pico8_64" ] && device_boot_mount; then
-	if [ -f "$BOOT_DIR/pico8/pico8_64" ] && [ -f "$BOOT_DIR/pico8/pico8.dat" ]; then
+# What ZyperOS Installer left in the image's boot partition for a fresh
+# install's first start, as a card that never started has no games partition
+# yet. Read on that start only: no other boot mounts anything.
+#
+# Your PICO-8: the player's own pico8_64 and pico8.dat (and its license and
+# version.txt) in pico8/ (installer/src-tauri/src/pico8.rs), copied into
+# Bios/PICO-8, where the PICO-8 shelf looks (src/pico8.h), with no PICO-8
+# there already. The files stay in the boot partition; ZyperOS never ships
+# PICO-8, and these are this card's player's own.
+#
+# The home's systems: zyperos-home.txt, the tags the installer's Systems
+# step turned off (installer/src-tauri/src/home.rs), copied beside the
+# device database for the launcher, which sets MENU > Display > Home Systems
+# from it once and takes the copy away (src/homesys.h, homesys_setup).
+if [ -n "$FIRST_START" ] && device_boot_mount; then
+	if [ ! -f "$BIOS_PATH/PICO-8/pico8_64" ] &&
+	   [ -f "$BOOT_DIR/pico8/pico8_64" ] && [ -f "$BOOT_DIR/pico8/pico8.dat" ]; then
 		mkdir -p "$BIOS_PATH/PICO-8" &&
 			cp "$BOOT_DIR/pico8/"* "$BIOS_PATH/PICO-8/" &&
 			chmod +x "$BIOS_PATH/PICO-8/pico8_64" 2> /dev/null
@@ -215,6 +222,13 @@ if [ -n "$FIRST_START" ] && [ ! -f "$BIOS_PATH/PICO-8/pico8_64" ] && device_boot
 			echo "pico8: your PICO-8 copied from the boot partition into Bios/PICO-8" >> "$LOG"
 		else
 			echo "pico8: your PICO-8 is in the boot partition, and the copy into Bios/PICO-8 failed" >> "$LOG"
+		fi
+	fi
+	if [ -f "$BOOT_DIR/zyperos-home.txt" ]; then
+		if cp "$BOOT_DIR/zyperos-home.txt" "$USERDATA_PATH/home-setup.txt"; then
+			echo "home: the installer's Home Systems copied for the launcher" >> "$LOG"
+		else
+			echo "home: the installer's Home Systems is in the boot partition, and the copy failed" >> "$LOG"
 		fi
 	fi
 	device_boot_unmount
