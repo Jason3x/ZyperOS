@@ -1547,7 +1547,7 @@ void cheer_zyper(SDL_Renderer *r, float cx, float cy, float h, float alpha, void
 	zr_pose p = zr_pose_at(&c->z, c->now);
 
 	zyper_shadow_draw(r, cx, cy, h, p.tilt, alpha);
-	draw_zyper_pose(r, cx, cy, h, &p, zyper_brow_lift(p.tilt), 0.0f, (Uint8)(alpha * 255 + 0.5f));
+	draw_zyper_pose(r, cx, cy, h, &p, 0.0f, (Uint8)(alpha * 255 + 0.5f));
 }
 
 /* The first games are on the card: the home stands on the first shelf of
@@ -1905,7 +1905,7 @@ void song_popup_draw(app *a, unsigned now)
 	if (!look_zyper_off()) {
 		SDL_SetRenderDrawBlendMode(a->r, SDL_BLENDMODE_BLEND);
 		zyper_shadow_draw(a->r, zcx, zcy, SONG_ZYPER_H, p.tilt, k);
-		draw_zyper_pose(a->r, zcx, zcy, SONG_ZYPER_H, &p, zyper_brow_lift(p.tilt), 0.0f,
+		draw_zyper_pose(a->r, zcx, zcy, SONG_ZYPER_H, &p, 0.0f,
 		                (Uint8)(255 * k + 0.5f));
 	}
 	g_songpop_drawn = now;
@@ -2019,7 +2019,7 @@ void heatpop_draw(app *a, unsigned now)
 	zr_tick(&g_heatpop.rig, now);
 	p = zr_pose_at(&g_heatpop.rig, now);
 	zyper_shadow_draw(a->r, HEATPOP_ZYPER_X, cy, HEATPOP_ZYPER_H, p.tilt, up);
-	draw_zyper_pose(a->r, HEATPOP_ZYPER_X, cy, HEATPOP_ZYPER_H, &p, zyper_brow_lift(p.tilt),
+	draw_zyper_pose(a->r, HEATPOP_ZYPER_X, cy, HEATPOP_ZYPER_H, &p,
 	                0.0f, 255);
 
 	if (op > 0.0f) {

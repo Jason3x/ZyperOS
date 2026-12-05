@@ -25,7 +25,8 @@ elif ! cmp -s "$A" "$B"; then
 	fail=1
 fi
 for pair in "fonts/menu.ttf ui/fonts/menu.ttf" "fonts/title.ttf ui/fonts/title.ttf" "fonts/OFL.txt ui/fonts/OFL.txt" \
-	"web/mark.svg ui/mark.svg" "web/mark-light.svg ui/mark-light.svg" "web/zyper.svg ui/zyper.svg"; do
+	"web/mark.svg ui/mark.svg" "web/mark-light.svg ui/mark-light.svg" "web/zyper.svg ui/zyper.svg" \
+	"web/zyper-wrong.svg ui/zyper-wrong.svg" "web/zyper-land.svg ui/zyper-land.svg"; do
 	set -- $pair
 	if ! cmp -s "$RES/$1" "$2"; then
 		echo "check-design: $2 differs from res/$1: copy it over" >&2
