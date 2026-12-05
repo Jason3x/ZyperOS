@@ -41,9 +41,9 @@
  * this is the loop that reads the buttons, plays the sounds, turns the real
  * volume and brightness, and lends the drawing Zyper. */
 
-/* Zyper as the tutorial poses him, by the menu's draw_zyper_pose: the high
- * brow following his tilt (zyper_brow_lift) as the menu's does, and on Beard
- * his shadow first, where he stands, so a hop or a breath lifts him off it. */
+/* Zyper as the tutorial poses him, by the menu's draw_zyper_pose, and on
+ * Beard his shadow first, where he stands, so a hop or a breath lifts him
+ * off it; popping in, his cells a few at a time. */
 void tour_zyper_draw(void *ctx, float cx, float cy, float h, const tour_zyper *z)
 {
 	app *a = ctx;
@@ -51,8 +51,10 @@ void tour_zyper_draw(void *ctx, float cx, float cy, float h, const tour_zyper *z
 	SDL_SetRenderDrawBlendMode(a->r, SDL_BLENDMODE_BLEND);
 	if (z->shadow > 0.0f)
 		zyper_shadow_draw(a->r, cx, cy, h, z->pose.tilt, z->shadow * (1.0f - z->dim));
-	draw_zyper_pose(a->r, cx, cy, h, &z->pose, zyper_brow_lift(z->pose.tilt), z->dim,
-	                z->alpha);
+	if (z->scale != 1.0f)
+		draw_zyper_scaled(a->r, cx, cy, h, &z->pose, z->scale, z->dim, z->alpha);
+	else
+		draw_zyper_pose(a->r, cx, cy, h, &z->pose, z->dim, z->alpha);
 }
 
 /* The power step's stage plays the power-off's own frames, small. */

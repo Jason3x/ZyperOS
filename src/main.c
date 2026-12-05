@@ -2952,7 +2952,7 @@ void free_all_textures(app *a)
 	/* Anything in flight was asked for against the shelf as it was. */
 	texload_bump();
 	if (g_panel_tex) { SDL_DestroyTexture(g_panel_tex); g_panel_tex = NULL; }
-	zyper_shadows_free();
+	zyper_textures_free();
 	home_free(&a->home);
 	/* Now Playing's cover is a texture of this renderer too, and the fallback
 	 * that runs a game (launch) destroys the renderer after this: left,

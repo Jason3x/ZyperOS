@@ -796,9 +796,9 @@ beside a cubic one. One function each, in `src/design.h`.)*
 
 ### 8.3 Zyper's motion
 
-Zyper is drawn from triangles (src/zypermark.h) and has six moves, from the
-boot animation and the loading loop; their times are the **zyper-** tokens of
-8.2:
+Zyper is pixel art (10.1) and has six moves, from the boot animation and the
+loading loop; their times are the **zyper-** tokens of 8.2. On his cells they
+move by whole cells and frames (10.1's rig):
 
 | Move | What | Time |
 |---|---|---|
@@ -926,7 +926,9 @@ menus:
   the stage, the corner left empty until its reward.
 - **Power off**: the shutdown animation.
 - **The File Transfer page's PIN** (11.15): over the heading, with the
-  menus' breath, blink, tilt and hop, and his eyes shut while a PIN is typed.
+  menus' breath and blink and his eyes shut while a PIN is typed; at a wrong
+  PIN he looks the other way (-8 degrees) with his tongue in, and at the
+  right one he hops.
 - **The menus**: a small Zyper at the right of the ZyperOS menu's heading,
   64 units tall: the top panel MENU opens on the shelf, not the panels
   under it or a system's menu. He stands at the right end of the heading
@@ -960,10 +962,38 @@ Apart from that pop-up he is never on the shelf; he is over a game only in
 that notice, never more than one at a time, and his lime is the system's
 lime: he does not get a color of his own.
 
-In Beard his beard is the ground's own white, and drawn flat he loses his
-outline; there he casts the **focus-small** shadow (8 down, 20 blur, ink at
-18%), the way everything in Beard is lifted. In Salt & Pepper he needs
-nothing.
+In Beard his beard is the ground's own white; there he casts the
+**focus-small** shadow (8 down, 20 blur, ink at 18%), the way everything in
+Beard is lifted, under the cell round him below. In Salt & Pepper he needs
+nothing more.
+
+### 10.1 Pixel art
+
+Zyper is pixel art everywhere he is: the launcher, Try It, the loading loop,
+the boot, the File Transfer page, the installer, the site, the README and
+the icons. His head is the R36S video's: `tools/zyperdef.py`'s shapes put on
+a grid of square cells, the same frame for the same pose at the same size
+wherever it is made (`tools/zyperdef.py`'s `cells()` for the tools,
+`src/zyperhead.c` in the launcher, held cell for cell by `check-zyperhead`).
+`src/zyper.h` is the one module: his head in any pose and size, and his
+whole body from the side, Try It's hero (`src/zyperbody.c`); `src/zyperdraw.c`
+draws the cells. *(My picks in the pixel Zyper lab, 2026-12-05.)*
+
+- **The grid**: a cell is 2, 3 or 4 of the Pixel 2's pixels by his size, up
+  to 80 units, up to 160, past that; on another panel as many of its own
+  pixels as are nearest. Every cell is whole pixels.
+- **The line**: a cell of the outline (#2B2D2C) round him, on every ground,
+  and Beard's soft **focus-small** shadow under it.
+- **The rig** on the cells: the tilt in 2-degree steps, the tongue in
+  eighths (the mouth shuts as the tongue goes in), a pant is the tongue a
+  cell lower, a blink is one shut frame, a landing one frame squashed 6%,
+  and a hop or a breath moves him by whole cells.
+- **Try It's hero**: the side view on cells of 3.2 units with the cell round
+  him; lying down, his back legs go back, behind his tail.
+- **The loading loop and the boot**: the same story as before with the
+  pixel head, each handheld's head on whole pixels a cell.
+- **The lockup**: the pixel head beside the word, which stays the stroked
+  lettering; the favicon and the app icons are the head on lime.
 
 ---
 
@@ -1855,8 +1885,8 @@ he rests in the menus (10), in his own colors; on Beard with the
 **focus-small** shadow under him, since his beard is the slab's own white
 there, on Salt & Pepper with none. A count moving, the set's arrival and
 fast forward's word do not have him: he is for the achievement won. He is
-filled into the notice's pixels from the table the menus draw him from
-(src/zyperplace.c, src/noticeart.c), so he is the same dog; the slab may run
+filled into the notice's pixels from the cells the menus draw him from
+(src/zyperhead.c, src/noticeart.c), so he is the same dog; the slab may run
 a little wider with him (7/8 of the screen, not 5/6) so a long name keeps its
 room.
 
@@ -6660,7 +6690,7 @@ the tiles' style is read off a name.
 | A row's scale | `src/ds/scale.c`, `scale.h` | 11.3: the graded bar a row carries as its value (`ds_scale_value`, `ds_scale_parse`), drawn by `menu_draw` in the page's scales' column (`ds_scale_draw`, `DS_SCALE_MIN_W`, `ds_scale_num_w`); `check-scale` holds the value's round trip and range and the knob's place in both themes. |
 | A color chart | `src/ds/colorref.c`, `colorref.h` | 11.3: `ds_color_ref_draw`, the 24-patch chart, a grey ramp and the hues, tall in a column or wide in a list's picture. |
 | Status corner | `src/status.c` | 11.12. Its marks keep drawings of their own, by decision (2026-11-14, round 2 of the design system): at 24 units, 15 pixels on the panel, each shows a state - a signal's lit arcs, a charge, a sweep - and is drawn for that size as a distance field, where `ui_glyph`'s are 56 to 72-unit marks for a choice. They share their distances (`src/ds/sdf.h`), not their shapes. |
-| Zyper | `tools/zyperdef.py` → `src/zypermark.h`; `src/zyperdraw.c` | section 10 |
+| Zyper | `tools/zyperdef.py` → `src/zypermark.h`; `src/zyper.h` (`src/zyperhead.c`, `src/zyperbody.c`); `src/zyperdraw.c` | section 10 |
 | Art | `res/` | the table below |
 
 A page, as the Scraper's plan is built:
@@ -6689,7 +6719,7 @@ The art, where it comes from and what holds it:
 | Set | Source | Made by | Read by | Held by |
 |---|---|---|---|---|
 | `res/system-icons` | `res/system-art/original/animations` | `make system-art` (`tools/systemart.py`, which writes `src/systemart_data.h` too) | `src/home.c`, Storage, File Transfer's page | `check-systemart` |
-| Zyper's pictures | `tools/zyperdef.py` | `tools/genzyper.py`: `src/zypermark.h`, `res/readme/`, `res/web/*.svg` | `src/zyperdraw.c`, `src/noticeart.c` | `checkmark`, `check-zyper` |
+| Zyper's pictures | `tools/zyperdef.py` | `tools/genzyper.py`: `src/zypermark.h`, `res/readme/`, `res/web/*.svg`; `installer/tools/icons.sh`, `tools/site-art.sh` | `src/zyperhead.c`, `src/zyperdraw.c`, `src/noticeart.c` | `checkmark`, `check-zyperhead`, `check-zyper` |
 | `res/fonts` | Lexend; Noto Sans SC and JP | as they come; `make cjk-font` | `ui_init`, `ui_fonts_for` (`DS_FONT_*`) | |
 | `res/sounds` | `tools/designdef.py`'s voices | `make sounds` | `src/uisound_out.c` | `check-sounds` |
 | `res/loading` | `tools/zyperdef.py` | `tools/genloading.py` | plastron's splash, once Zyper's loop lands (14) | `check-genloading`, by hand |
