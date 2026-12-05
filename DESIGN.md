@@ -8352,9 +8352,14 @@ buttons stay the game's. Over your PICO-8 and the ports nothing changes
 yet: their keys are portkeys'.
 
 - **The screenshot** is the frame as it was drawn, before the volume bar
-  over it, 1024 x 768, read back as it is presented and written off the
-  frame's thread to `Screenshots/ZyperOS/ZyperOS 2026-11-22 10.04.31.png`,
-  named as the hotkey names a game's. The shutter as it is taken, then a
+  over it, 1024 x 768 (the Smart Pro's 1368 x 768), read back as it is
+  presented and written off the frame's thread to `Screenshots/ZyperOS/ZyperOS 2026-11-22 10.04.31.png`,
+  named as the hotkey names a game's. Over MP4's video the picture is in
+  it where the panel shows it, the controls over it as on the panel: where
+  the device puts the picture under the frame only at the panel (the Pixel
+  2, the R36S, the Smart Pro), the shot puts the two together for that one
+  frame, and a frame with no shot asked costs nothing more *(2026-12-05:
+  1.1.1-rc.11 saved MP4's player blank)*. The shutter as it is taken, then a
   game's notice over the screen at the foot: the picture small, "Screenshot
   saved", "Screenshots/ZyperOS", for 1.5 s. On the home's Screenshots
   group (11.68) as a game's: by its time, the newest first, named ZyperOS
