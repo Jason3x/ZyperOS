@@ -30,6 +30,7 @@ the boot loader and the closed parts.
 | libdrm | 2.4.131 | MIT | https://dri.freedesktop.org/libdrm |
 | libevdev | 1.13.5 | MIT | http://www.freedesktop.org/software/libevdev |
 | libffi | 3.4.8 | MIT | https://github.com/libffi/libffi/releases/download/v3.4.8 |
+| libmodplug | d1b97ed0020bc620a059d3675d1854b40bd2608d | Public Domain | https://github.com/Konstanty/libmodplug/archive/d1b97ed0020bc620a059d3675d1854b40bd2608d |
 | libnl | 3.11.0 | LGPL-2.1+ | https://github.com/thom311/libnl/releases/download/libnl3_11_0 |
 | libogg | 1.3.6 | BSD-3-Clause | http://downloads.xiph.org/releases/ogg |
 | libopenssl | 3.6.2 | Apache-2.0 | https://github.com/openssl/openssl/releases/download/openssl-3.6.2 |

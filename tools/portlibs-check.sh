@@ -384,19 +384,21 @@ fi
 
 # And what 1.1.1-rc.11's lacked on every handheld: libwebp, whose demux
 # library Blupimania loads ("bin/blupimania: error while loading shared
-# libraries: libwebpdemux.so.2"), and the three that come with it
+# libraries: libwebpdemux.so.2"), and the three that come with it; and
+# libmodplug.so.1, which Dodgin Diamonds 2D loads (since 1.1.0)
 cp -R "$D/full" "$D/rc11"
-for so in libwebpdemux.so.2 libwebp.so.7 libsharpyuv.so.0 libwebpmux.so.3; do
-	grep -q "^$so " "$D/names" || fail "$so is not in $LIST: libwebp's, which Blupimania loads"
+for so in libwebpdemux.so.2 libwebp.so.7 libsharpyuv.so.0 libwebpmux.so.3 libmodplug.so.1; do
+	grep -q "^$so " "$D/names" || fail "$so is not in $LIST: a port loads it (libwebp's for Blupimania, libmodplug for Dodgin Diamonds 2D)"
 	rm -f "$D/rc11/usr/lib/$so" "$D/rc11/usr/lib/$so.real"
 done
 out=$(sh "$LIBS" "$D/rc11" 2>&1)
 s=$?
-if [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c 'is not in the image')" -eq 4 ] &&
-	printf '%s\n' "$out" | grep -q 'libwebpdemux.so.2 is not in the image (webp, BR2_PACKAGE_WEBP_DEMUX): Blupimania'; then
-	ok "an image without libwebp (1.1.1-rc.11's): fails on its four, libwebpdemux.so.2 (Blupimania) among them"
+if [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c 'is not in the image')" -eq 5 ] &&
+	printf '%s\n' "$out" | grep -q 'libwebpdemux.so.2 is not in the image (webp, BR2_PACKAGE_WEBP_DEMUX): Blupimania' &&
+	printf '%s\n' "$out" | grep -q 'libmodplug.so.1 is not in the image (libmodplug, BR2_PACKAGE_LIBMODPLUG): Dodgin Diamonds 2D'; then
+	ok "an image without libwebp and libmodplug (1.1.1-rc.11's): fails on those five, libwebpdemux.so.2 (Blupimania) and libmodplug.so.1 (Dodgin Diamonds 2D) among them"
 else
-	fail "an image without libwebp: exit $s, $out"
+	fail "an image without libwebp and libmodplug: exit $s, $out"
 fi
 
 # A board's own list (the Pixel 2's GPU libraries) read after the shared
