@@ -1852,7 +1852,14 @@ static void launch_on(app *a)
 	 * (DESIGN.md 11.68): read again only after a game that took one */
 	if (shots_take_new()) refresh_shots_shelf(a);
 
+	/* The shelf's first frame, not a screen over it: px2-open's commands
+	 * wait for the shelf's own turn (ctl_shelf_turn) a moment later, as on
+	 * every pass of the shelf's loop. Asked here as a screen's, they had
+	 * "screen" for a status and busy for an open, for the 100 ms or so
+	 * after every game's end */
+	g_ctl_shelf_pass = true;
 	tick_theme(a);
+	g_ctl_shelf_pass = false;
 	render(a);
 	fprintf(stderr, "exit: back in %u ms\n", plat_now_ms() - t_back0);
 }
