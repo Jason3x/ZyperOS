@@ -333,32 +333,35 @@ static void word(void)
 
 /* ---- his drawing --------------------------------------------------------- */
 
-typedef struct { int top, bottom, left, right, n[SH_COLORS]; } box;
+typedef struct { int top, bottom, left, right, foot, n[ZY_COLORS]; } box;
 
 static box drawn(const sh_hero *h, uint32_t now)
 {
-	uint8_t c[SH_CH][SH_CW];
-	box b = { SH_CH, -1, SH_CW, -1, { 0 } };
+	uint8_t c[ZY_BODY_ROWS][ZY_BODY_COLS];
+	box b = { ZY_BODY_ROWS, -1, ZY_BODY_COLS, -1, ZY_BODY_COLS, { 0 } };
 	int x, y;
 
 	sh_cells(h, now, c);
-	for (y = 0; y < SH_CH; y++)
-		for (x = 0; x < SH_CW; x++) {
-			CHECK(c[y][x] < SH_COLORS, "a cell of no color");
-			b.n[c[y][x] < SH_COLORS ? c[y][x] : 0]++;
+	for (y = 0; y < ZY_BODY_ROWS; y++)
+		for (x = 0; x < ZY_BODY_COLS; x++) {
+			CHECK(c[y][x] < ZY_COLORS, "a cell of no color");
+			b.n[c[y][x] < ZY_COLORS ? c[y][x] : 0]++;
 			if (!c[y][x]) continue;
 			if (y < b.top) b.top = y;
 			if (y > b.bottom) b.bottom = y;
 			if (x < b.left) b.left = x;
 			if (x > b.right) b.right = x;
 		}
+	/* the back of his lowest row: where his hind paws are */
+	for (x = 0; b.bottom >= 0 && x < ZY_BODY_COLS; x++)
+		if (c[b.bottom][x]) { b.foot = x; break; }
 	return b;
 }
 
 static void whole(const char *what, const box *b)
 {
-	CHECK(b->top > 0 && b->left > 0 && b->right < SH_CW - 1, "%s: cut by the grid (top %d, %d to %d)", what, b->top, b->left, b->right);
-	CHECK(b->bottom <= SH_CH - 2, "%s: under the ground (row %d)", what, b->bottom);
+	CHECK(b->top > 0 && b->left > 0 && b->right < ZY_BODY_COLS - 1, "%s: cut by the grid (top %d, %d to %d)", what, b->top, b->left, b->right);
+	CHECK(b->bottom <= ZY_BODY_ROWS - 2, "%s: under the ground (row %d)", what, b->bottom);
 }
 
 static void drawing(void)
@@ -371,19 +374,19 @@ static void drawing(void)
 	sh_begin(&h);
 	stand = drawn(&h, 0);
 	whole("standing", &stand);
-	CHECK(stand.bottom == SH_CH - 2, "standing: his feet on row %d, not the ground's", stand.bottom);
+	CHECK(stand.bottom == ZY_BODY_ROWS - 2, "standing: his feet on row %d, not the ground's", stand.bottom);
 	/* 76 units of him, a cell 3.2 */
 	CHECK(stand.bottom - stand.top + 1 >= 22 && stand.bottom - stand.top + 1 <= 25, "standing: %d cells tall", stand.bottom - stand.top + 1);
-	for (c = SH_CAP; c <= SH_INK; c++) CHECK(stand.n[c] > 0, "standing: color %d not drawn", c);
-	CHECK(stand.n[SH_TONGUE] == 0, "his tongue out at rest");
-	CHECK(stand.n[SH_INK] >= 4, "standing: his eye and nose are %d cells", stand.n[SH_INK]);
+	for (c = ZY_COAT; c <= ZY_INK; c++) CHECK(stand.n[c] > 0, "standing: color %d not drawn", c);
+	CHECK(stand.n[ZY_TONGUE] == 0, "his tongue out at rest");
+	CHECK(stand.n[ZY_INK] >= 4, "standing: his eye and nose are %d cells", stand.n[ZY_INK]);
 	/* his head each way, whole */
 	for (y = -0.85f; y <= 0.86f; y += 0.17f) {
 		sh_begin(&h);
 		hold(&h, 0, 0.0f, y, 600);
 		b = drawn(&h, now_ms);
 		whole("his head turned", &b);
-		CHECK(b.bottom == SH_CH - 2, "his head turned: feet on row %d", b.bottom);
+		CHECK(b.bottom == ZY_BODY_ROWS - 2, "his head turned: feet on row %d", b.bottom);
 	}
 	sh_begin(&h);
 	hold(&h, 0, 0.0f, -0.85f, 600);
@@ -395,20 +398,24 @@ static void drawing(void)
 	CHECK(h.air && h.jy > SH_JUMP - 2.0f, "not at the jump's top (%.1f)", h.jy);
 	b = drawn(&h, 0);
 	whole("jumping", &b);
-	CHECK(b.bottom <= SH_CH - 2 - 8, "jumping: his feet on row %d", b.bottom);
+	CHECK(b.bottom <= ZY_BODY_ROWS - 2 - 8, "jumping: his feet on row %d", b.bottom);
 	/* lying: low and long */
 	sh_begin(&h);
 	hold(&h, 0, 0.0f, 1.0f, 600);
 	b = drawn(&h, 0);
 	whole("lying", &b);
 	CHECK(b.top >= stand.top + 5, "lying: his top on row %d, standing %d", b.top, stand.top);
+	/* ...with his back legs back, behind him, as a dog lies: the hind paws
+	 * past where they stand, not tucked forward under him */
+	CHECK(b.foot <= stand.foot - 4, "lying: his hind paws at column %d, standing at %d: not back",
+	      b.foot, stand.foot);
 	/* glad: his tongue */
 	sh_begin(&h);
 	hold(&h, 0, 0.0f, -1.0f, 32); hold(&h, 0, 0.0f, 1.0f, 32); hold(&h, 0, -1.0f, 0.0f, 32);
 	CHECK(hold(&h, 0, 1.0f, 0.0f, 600).glads == 1, "not glad");
 	b = drawn(&h, now_ms);
 	whole("glad", &b);
-	CHECK(b.n[SH_TONGUE] > 0, "glad: no tongue");
+	CHECK(b.n[ZY_TONGUE] > 0, "glad: no tongue");
 	/* running, each beat of his legs */
 	sh_begin(&h);
 	for (c = 0; c < 40; c++) {

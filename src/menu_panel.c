@@ -229,7 +229,7 @@ static void menu_zyper_draw(app *a, const SDL_Rect *panel, int pad)
 	p = zr_pose_at(g_menu_zyper, g_menu_zyper_at);
 	SDL_SetRenderDrawBlendMode(a->r, SDL_BLENDMODE_BLEND);
 	zyper_shadow_draw(a->r, cx, cy, MENU_ZYPER_H, p.tilt, 1.0f);
-	draw_zyper_pose(a->r, cx, cy, MENU_ZYPER_H, &p, zyper_brow_lift(p.tilt), 0.0f, 255);
+	draw_zyper_pose(a->r, cx, cy, MENU_ZYPER_H, &p, 0.0f, 255);
 }
 
 /* `fixed_w` is the content width to use, or 0 to size to these rows. The shelf

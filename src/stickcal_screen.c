@@ -66,12 +66,10 @@ static struct {
 	uint32_t     lean_t0;
 	int          lean_stick;
 	td_keep      keep;
-	/* Try It: the gains of before on, the stick read, the hero and the
-	 * texture his cells are put on */
+	/* Try It: the gains of before on, the stick read, the hero */
 	bool         before;
 	int          try_stick;
 	sh_hero      hero;
-	SDL_Texture *hero_tex;
 } g_sc;
 
 void stickcal_lines(const stickcal_run *r, const char **one, const char **two)
@@ -219,44 +217,14 @@ static void tri(SDL_Renderer *r, float x0, float y0, float x1, float y1, float x
 	SDL_RenderGeometry(r, NULL, v, 3, NULL, 0);
 }
 
-/* Zyper (src/stickhero.h), his cells each a whole number of the panel's
- * pixels (2 of the R36S's) and on its grid, his feet on `ground`, a shadow
- * under him that a jump makes smaller */
+/* Zyper (src/stickhero.h), drawn by the Zyper module: his cells each a
+ * whole number of the panel's pixels (2 of the R36S's) and on its grid, his
+ * feet on `ground`, a shadow under him that a jump makes smaller */
 static void hero(SDL_Renderer *r, const sh_hero *h, float cx, float ground, uint32_t now)
 {
-	uint8_t cells[SH_CH][SH_CW];
-	uint32_t px[SH_CH * SH_CW];
-	float sx = 1.0f, sy = 1.0f, cell, sw;
-	SDL_FRect d;
-	int x, y;
+	const zy_body_pose p = sh_body(h);
 
-	if (!g_sc.hero_tex) {
-		g_sc.hero_tex = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, SH_CW, SH_CH);
-		if (!g_sc.hero_tex) return;
-		SDL_SetTextureScaleMode(g_sc.hero_tex, SDL_ScaleModeNearest);
-		SDL_SetTextureBlendMode(g_sc.hero_tex, SDL_BLENDMODE_BLEND);
-	}
-	sh_cells(h, now, cells);
-	for (y = 0; y < SH_CH; y++)
-		for (x = 0; x < SH_CW; x++)
-			px[y * SH_CW + x] = cells[y][x] ? 0xFF000000u | sh_rgb[cells[y][x]] : 0;
-	SDL_UpdateTexture(g_sc.hero_tex, NULL, px, SH_CW * (int)sizeof px[0]);
-
-	SDL_RenderGetScale(r, &sx, &sy);
-	if (sx <= 0.0f) sx = 1.0f;
-	cell = roundf(SH_CELL * sx);
-	if (cell < 1.0f) cell = 1.0f;
-	cell /= sx;
-	d.w = SH_CW * cell;
-	d.h = SH_CH * cell;
-	d.x = roundf((cx - d.w / 2) * sx) / sx;
-	/* the ground is under the grid's last row but one */
-	d.y = roundf((ground - (SH_CH - 1) * cell) * sx) / sx;
-	sw = roundf((1.0f - 0.45f * h->jy / SH_JUMP) * 9.0f) * cell;
-	SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-	SDL_SetRenderDrawColor(r, 0, 0, 0, 61);
-	SDL_RenderFillRectF(r, &(SDL_FRect){ d.x + d.w / 2 - sw, d.y + (SH_CH - 1) * cell, 2 * sw, cell });
-	SDL_RenderCopyExF(r, g_sc.hero_tex, NULL, &d, 0.0, NULL, h->face < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+	draw_zyper_body(r, &p, h->face, cx, ground, 1.0f - 0.45f * h->jy / SH_JUMP, now);
 }
 
 static void strip(app *a, const SDL_Rect *q, const sh_hero *who, uint32_t now)
@@ -655,8 +623,6 @@ void stickcal_screen(app *a, const menu_style *over, void *ctx)
 	if (measure(a, &p) && a->running && !menu_closing()) try_it(a, &p);
 	plat_sticks_raw(false);
 	td_keep_free(&g_sc.keep);
-	if (g_sc.hero_tex) SDL_DestroyTexture(g_sc.hero_tex);
-	g_sc.hero_tex = NULL;
 }
 
 /* ---- the shots ------------------------------------------------------------------ */

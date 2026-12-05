@@ -1468,8 +1468,7 @@ build-native/cardgen-check: tools/cardgen-check.c src/cardgen.c src/cardgen.h \
 # in under a rect of any size cover it once and, under a big one, are that
 # rect's own shadow with no seam where a corner meets an edge, and the texture
 # made at half size and drawn back up with linear filtering is the shadow made
-# at full size; and a shape of triangles, Zyper's for his shadow, fills as the
-# union of them with no seam. No SDL.
+# at full size. No SDL.
 check-blur: build-native/blur-check
 	@./build-native/blur-check
 
@@ -2850,7 +2849,7 @@ check-badges:
 		  -DNET_TMP='"$(CURDIR)/build-native/badges-check-tmp"' \
 		  -DZYPEROS_VERSION='"check"' \
 		  -o build-native/rabadge-check tools/rabadge-check.c src/rabadge.c src/rapack.c src/noticeart.c \
-		  src/zyperplace.c src/blur.c src/cheevos.c src/atomic.c src/db.c \
+		  src/zyperhead.c src/blur.c src/cheevos.c src/atomic.c src/db.c \
 		  $$(pkg-config --libs sdl2 SDL2_image) -lsqlite3 -lz -lpthread -lm && \
 		SDL_VIDEODRIVER=dummy ./build-native/rabadge-check; \
 	else echo "skipped: no SDL2 and SDL2_image for the badge check"; fi
@@ -3192,10 +3191,24 @@ build-native/stickcal-sppad-check: tools/stickcal-sppad-check.c src/stickcal.c s
 check-stickhero: build-native/stickhero-check
 	@./build-native/stickhero-check
 
-build-native/stickhero-check: tools/stickhero-check.c src/stickhero.c src/stickhero.h src/design.h FORCE
+build-native/stickhero-check: tools/stickhero-check.c src/stickhero.c src/stickhero.h src/zyperbody.c \
+                              src/zyper.h src/design.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/stickhero-check.c src/stickhero.c -lm
+	      -o $@ tools/stickhero-check.c src/stickhero.c src/zyperbody.c -lm
+
+# Zyper's pixel head in C (src/zyperhead.c) against tools/zyperdef.py, the
+# definition: the definition's frames in, each made in C and compared cell
+# for cell; then the rig's poses on the cells, the grid's sizes, and a frame
+# made twice. No SDL.
+check-zyperhead: build-native/zyperhead-check
+	@python3 tools/zyperdef.py cells | ./build-native/zyperhead-check
+
+build-native/zyperhead-check: tools/zyperhead-check.c src/zyperhead.c src/zyper.h src/zypermark.h \
+                              src/zyperrig.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/zyperhead-check.c src/zyperhead.c -lm
 
 # MP4's settings under its own name (src/mp4keys.h): a handheld's "muse."
 # settings from before 1.1.0 moved under "mp4." at its first start, each
@@ -3647,7 +3660,7 @@ build-native/mp4art-check: tools/mp4art-check.c src/mp4art.c src/mp4art.h \
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/mp4art-check.c src/mp4art.c src/urlenc.c src/rajson.c $(I18N_SRC)
 
-# src/zypermark.h is Zyper as triangles, generated from tools/zyperdef.py
+# src/zypermark.h is Zyper's shapes, generated from tools/zyperdef.py
 # because C cannot import it; this proves it is current, and that the ground
 # he is drawn on is Salt & Pepper's in tools/designdef.py. Part of `make
 # check`, for the same reason payload.sh refuses a card whose systems.cfg names
