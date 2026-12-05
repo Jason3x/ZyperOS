@@ -294,7 +294,7 @@ int main(int argc, char **argv)
 	for (int i = 3; i < argc; i++) {
 		if (!strcmp(argv[i], "usb")) {
 			hare_set_cable(true);
-			hare_set_ssh("root@10.42.0.1");
+			hare_set_ssh("root@10.42.99.45");
 		} else if (!strncmp(argv[i], "space=", 6)) {
 			double f = 0, t = 0;
 

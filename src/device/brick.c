@@ -26,8 +26,8 @@
 #include "thermal.h"
 #include "wdog.h"
 #include "keymap.h"
-#include "spawn.h"     /* plat_wifi_radio: the Wi-Fi script */
-#include "stickcal.h"  /* plat_stick_tuning_here: the driver's gains */
+#include "spawn.h"     /* plat_wifi_radio_on: the Wi-Fi script */
+#include "stickcal.h"  /* plat_stick_gains: the host's stand-in reader */
 #ifdef ZYPEROS_DESK
 #include "desk.h"
 #include "deskcable.h"
@@ -55,6 +55,7 @@
 #include <sys/stat.h>
 #include "evcode_linux.h"   /* the profiles' codes, held to Linux's */
 #include <sys/ioctl.h>
+#include <sys/wait.h>
 #endif
 #include <signal.h>
 #include <stdio.h>
@@ -518,12 +519,25 @@ bool plat_save_screen_hidden(const char *path)
 /* The host has no usbdrive to leave pictures for */
 bool plat_save_screen_hidden(const char *path) { (void)path; return false; }
 #endif
+/* The panel as it is seen, landscape (the Smart Pro's kernel turns its
+ * 720x1280 panel into a 1280x720 framebuffer): fb0's page, which the window
+ * fills and a port draws */
+static void panel_seen(int *w, int *h)
+{
+	const device_profile *p = plat_profile();
+
+	*w = p->screen.turn % 180 ? p->screen.panel_h : p->screen.panel_w;
+	*h = p->screen.turn % 180 ? p->screen.panel_w : p->screen.panel_h;
+}
+
 /* The still portkeys keeps under the in-game menu over a port
  * (src/portmenu.h, tools/pkfb.h): "ZPST", the width and the height, then the
- * panel's rows as fb0's page held them, XRGB8888. The Brick's panel is the
- * canvas and is not turned, so it is the picture as it is; its alpha, which
- * the page's bytes leave as the GPU wrote it, made opaque. A panel of another
- * size (the Smart Pro's, which has no ports) has none. */
+ * panel's rows as fb0's page held them, XRGB8888. A page is the panel as it
+ * is seen (panel_seen), landscape and never turned back: the Brick's is the
+ * canvas, the Smart Pro's 1280x720 under its 1368x768 canvas, which the menu
+ * draws it over whole (paused_backdrop) as it draws its own pages; its alpha,
+ * which the page's bytes leave as the GPU wrote it, made opaque. A still of
+ * another size is no page of this panel's and has none. */
 SDL_Texture *plat_load_screen(const char *path)
 {
 	FILE *f = fopen(path, "rb");
@@ -532,15 +546,15 @@ SDL_Texture *plat_load_screen(const char *path)
 	SDL_Surface *sf = NULL;
 	SDL_Texture *tex = NULL;
 	size_t i, n;
-	int w, h;
+	int w, h, pw, ph;
 
 	if (!f) return NULL;
 	if (fread(hdr, 1, sizeof hdr, f) != sizeof hdr || memcmp(hdr, PORT_MENU_MAGIC, 4)) goto done;
 	w = hdr[4] | hdr[5] << 8;
 	h = hdr[6] | hdr[7] << 8;
-	if (screen_tex || w != ZYPEROS_SCREEN_W || h != ZYPEROS_SCREEN_H) {
-		fprintf(stderr, "port menu: the still is %dx%d, the canvas %dx%d%s; none\n", w, h,
-		        ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H, screen_tex ? " on a panel of another size" : "");
+	panel_seen(&pw, &ph);
+	if (w != pw || h != ph) {
+		fprintf(stderr, "port menu: the still is %dx%d, the panel %dx%d; none\n", w, h, pw, ph);
 		goto done;
 	}
 	n = (size_t)w * (size_t)h;
@@ -605,13 +619,11 @@ bool plat_video_init(void)
 		return true;
 	}
 #endif
-	/* The panel as it is seen, landscape (the Smart Pro's kernel turns its
-	 * 720x1280 panel into a 1280x720 framebuffer): the canvas itself where
-	 * it is the panel's size, else the canvas scaled onto it (show_scaled).
-	 * A shot's hidden window is the canvas: the shot is the canvas's pixels. */
-	const device_profile *p = plat_profile();
-	int pw = p->screen.turn % 180 ? p->screen.panel_h : p->screen.panel_w;
-	int ph = p->screen.turn % 180 ? p->screen.panel_w : p->screen.panel_h;
+	/* The panel as it is seen (panel_seen): the canvas itself where it is
+	 * the panel's size, else the canvas scaled onto it (show_scaled). A
+	 * shot's hidden window is the canvas: the shot is the canvas's pixels. */
+	int pw, ph;
+	panel_seen(&pw, &ph);
 	bool scaled = !headless && (pw != ZYPEROS_SCREEN_W || ph != ZYPEROS_SCREEN_H);
 	int ww = scaled ? pw : ZYPEROS_SCREEN_W;
 	int wh = scaled ? ph : ZYPEROS_SCREEN_H;
@@ -1027,7 +1039,7 @@ void plat_input_wait(unsigned ms)
 }
 
 /* L2 and R2 together flash the battery's level on the LEDs, where the
- * profile says so (battery_chord: the Brick's, not the Smart Pro's); the
+ * profile says so (battery_chord: the Brick's and the Smart Pro's); the
  * engine says when, outside a game only, as on the Pixel 2. The LEDs are
  * plastron's gauge's: SIGUSR1 asks it. */
 static void ask_gauge(void)
@@ -1424,16 +1436,30 @@ bool plat_headphones_present(void) { return jack_present() != 0; }
 bool plat_usb_audio_present(void) { return false; }
 
 /* Files over the USB cable while a computer has the Brick on it, Down To The
- * Wire as on the Pixel 2, and over Wi-Fi by Over The Hare otherwise. A
- * computer is one that has brought up the cable's network link (its carrier):
- * a charger powers the cable but never does. The controller's own state is no
+ * Wire as on the Pixel 2, and over Wi-Fi by Over The Hare otherwise.
+ *
+ * The cable's link (plat_cable_link: File Transfer's address, and whether
+ * the computer is still there) is the network the computer brought up: its
+ * carrier, which a charger never brings. The controller's own state is no
  * use here, as it says "configured" from the first computer on, through
  * unplugs and chargers; plastron's usbgadget drops the link whenever the
- * cable loses power. plastron gives usb0 this address. Two small reads,
- * asked as menus are built. */
-#define CABLE_ADDR "10.55.0.2"
-#define CABLE_PEER "10.55.0.1"      /* the computer, from udhcpd (usbgadget) */
+ * cable loses power. plastron gives usb0 this handheld's own address
+ * (plat_cable_id, cableid.h). Two small reads.
+ *
+ * The way (plat_cable_way: MENU's row and the screen it opens) is the
+ * computer, not that carrier: NCM's carrier comes on only when the
+ * computer's driver selects its data interface (f_ncm.c's ncm_set_alt), a
+ * while after the computer took the Brick (Windows installs its driver the
+ * first time), and never while usb0 is down. Picked by the carrier, File
+ * Transfer opened from MENU with a computer on the cable as Wi-Fi File
+ * Transfer, with no word about the cable, and its page offered no box art. */
+#define CABLE_ADDR (plat_cable_id()->addr)
+#define CABLE_PEER (plat_cable_id()->peer)   /* the computer, from udhcpd (usbgadget) */
 #define CABLE_UDC  "/sys/class/udc/5100000.udc-controller"
+
+/* usb0 up, its address and the computer's udhcpd, when the launcher binds
+ * the link; down when it lets go (brick_cablenet.c) */
+#include "brick_cablenet.c"
 
 static bool file_starts(const char *path, const char *word)
 {
@@ -1451,6 +1477,19 @@ bool plat_cable_link(char *addr, size_t n)
 	if (!file_starts("/sys/class/net/usb0/carrier", "1") ||
 	    !file_starts("/sys/class/power_supply/axp2202-usb/online", "1"))
 		return false;
+	if (addr && n) snprintf(addr, n, "%s", CABLE_ADDR);
+	return true;
+}
+
+/* A computer on the cable, as this plug's probe found it (plat_usb_peer):
+ * File Transfer opens over the cable and waits for its link there, its
+ * steps saying how far it is (plat_cable_sense) */
+bool plat_cable_way(char *addr, size_t n)
+{
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_link(addr, n);
+#endif
+	if (plat_usb_peer() != USB_PEER_COMPUTER) return false;
 	if (addr && n) snprintf(addr, n, "%s", CABLE_ADDR);
 	return true;
 }
@@ -1488,6 +1527,14 @@ static int plug_state = PLUG_OUT;
 static unsigned plug_t0;
 static bool link_on;          /* what usblink set: plat_usb_link's answer */
 
+/* A bind that ended (gadget.h): its network, when it is the link usblink
+ * asked for, and never for the probe's, whose bind is not the player's
+ * answer (usb0 stays down then, nothing on the handheld reachable) */
+static void after_bind(void)
+{
+	if (link_on) cablenet_ask(CN_UP);
+}
+
 /* The link's work in the background (gadget.h): the gadget's binds and
  * unbinds in hwput's child, never waited on */
 static void link_setup(void)
@@ -1497,7 +1544,7 @@ static void link_setup(void)
 	if (done) return;
 	done = true;
 	gadget_init(&(gadget_cfg){ CABLE_UDC, NULL, CABLE_GADGET, NULL, "usb0", CABLE_PEER, false,
-	                           NULL, plat_now_ms });
+	                           after_bind, plat_now_ms });
 }
 
 /* The gadget on the controller, or asked to be: true when it is bound or
@@ -1570,6 +1617,15 @@ bool plat_usb_link(int op)
 	link_setup();
 	if (op < 0) return link_on;
 	link_on = gadget_link(op);
+	/* Asked on and found on (the probe left the gadget bound for the
+	 * question), with no bind of its own for after_bind to finish, or with
+	 * some other job on its way: the network here, only what is missing.
+	 * A bind on its way asks again at its end (after_bind), and finds
+	 * nothing left to do; a usb0 not registered yet is its first bind's. */
+	if (op == 1 && link_on && cablenet_missing()) cablenet_ask(CN_UP);
+	/* Let go: usb0 down and the cable's udhcpd stopped, so the next plug's
+	 * probe finds no network of a past answer */
+	if (op == 0) cablenet_ask(CN_DOWN);
 	return link_on;
 }
 
@@ -1579,10 +1635,33 @@ int plat_usb_configured(void)
 	return -1;
 }
 
-bool plat_cable_sense(link_sense *out)
+/* File Transfer's steps over the cable (linksteps.h), from the Brick's own
+ * files: the computer this plug's probe found; the controller's state, read
+ * only then (CABLE_UDC's comment: through unplugs and chargers it says
+ * "configured" with no computer there); usb0's carrier, which comes on when
+ * the computer's network driver selects NCM's data interface; and the
+ * neighbour table. udhcpd gives the computer CABLE_PEER, and a datagram to
+ * it makes the kernel ask for it by ARP (cablenet_nudge). */
+bool plat_cable_sense(link_sense *o)
 {
-	(void)out;
-	return false;
+	static unsigned asked_at;
+	unsigned now;
+
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_sense(o);
+#endif
+	now = plat_now_ms();
+	memset(o, 0, sizeof *o);
+	o->computer = plat_usb_peer() == USB_PEER_COMPUTER;
+	o->configured = o->computer && file_starts(CABLE_UDC "/state", "configured");
+	o->carrier = o->configured && file_starts("/sys/class/net/usb0/carrier", "1");
+	if (!o->carrier) return true;
+	o->address = cablenet_peer_known();
+	if (!o->address && (!asked_at || now - asked_at >= 1000u)) {
+		asked_at = now ? now : 1;
+		cablenet_nudge();
+	}
+	return true;
 }
 bool plat_usb_power(usb_power *out) { (void)out; return false; }
 bool plat_usb_power_grant(unsigned plug) { (void)plug; return false; }
@@ -1760,6 +1839,9 @@ void plat_backlight(bool on, const char *why)
 	unsigned long a[4] = { 0, 0, 0, 0 };
 
 	(void)why;
+#ifdef ZYPEROS_DESK
+	desk_note_backlight(on);
+#endif
 	if (disp_fd < 0) return;
 	ioctl(disp_fd, on ? DISP_LCD_BACKLIGHT_ENABLE : DISP_LCD_BACKLIGHT_DISABLE, a);
 }
@@ -1768,6 +1850,9 @@ void plat_backlight_dim(bool dim)
 {
 	unsigned long a[4] = { 0, 0, 0, 0 };
 
+#ifdef ZYPEROS_DESK
+	desk_note_dim(dim);
+#endif
 	if (disp_fd < 0 || cur_bright < 0) return;
 	a[1] = bright_ladder[dim ? 0 : cur_bright];
 	ioctl(disp_fd, DISP_LCD_SET_BRIGHTNESS, a);
@@ -1841,14 +1926,6 @@ static int screen_saturation_on = 0;   /* the step on the knob now */
 bool plat_screen_saturation_here(void)
 {
 	return access(SCREEN_SATURATION_FILE, W_OK) == 0;
-}
-
-/* The sticks' gains in a joypad driver's sysfs (src/stickcal.h): the Brick
- * has no sticks, and the Smart Pro's come from its pad's own program
- * (tools/sppad.c), no driver with gains; said by what is there */
-bool plat_stick_tuning_here(void)
-{
-	return stickcal_dir()[0] != '\0';
 }
 
 static void screen_saturation_apply(int step)
@@ -2038,7 +2115,7 @@ bool plat_cable_link(char *addr, size_t n)
 	(void)addr; (void)n;
 	return false;
 }
-/* The Brick's address on its cable (the device's CABLE_ADDR), or desk
+/* The Brick's address on its cable (its own, plat_cable_id's), or desk
  * mode's stand-in for it */
 const char *plat_cable_addr(void)
 {
@@ -2047,7 +2124,7 @@ const char *plat_cable_addr(void)
 
 	if (deskcable_on() && deskcable_link(desk, sizeof desk)) return desk;
 #endif
-	return "10.55.0.2";
+	return plat_cable_id()->addr;
 }
 void plat_cable_reconnect(void)
 {
@@ -2097,8 +2174,23 @@ bool plat_usb_iphone(void) { return false; }
 void plat_cable_join(bool on) { (void)on; }
 static void jack_forget(void) { }
 static void mute_forget(void) { muted = -1; }
-void plat_backlight(bool on, const char *why) { (void)on; (void)why; }
-void plat_backlight_dim(bool dim) { (void)dim; }
+void plat_backlight(bool on, const char *why)
+{
+	(void)why;
+#ifdef ZYPEROS_DESK
+	desk_note_backlight(on);
+#else
+	(void)on;
+#endif
+}
+void plat_backlight_dim(bool dim)
+{
+#ifdef ZYPEROS_DESK
+	desk_note_dim(dim);
+#else
+	(void)dim;
+#endif
+}
 void plat_display_plain(void) { }
 /* No table on a computer: desk mode keeps what the panel's would hold, for
  * `tools/desk state` (src/device/desk.h) */
@@ -2117,10 +2209,19 @@ void plat_night_preview(int warmth) { (void)warmth; }
 bool plat_night_tick(void) { return false; }
 /* The host draws the Pixel 2's page whole, Saturation too, for the shots */
 bool plat_screen_saturation_here(void) { return true; }
-/* No driver here: the profile worn says (stick_gains, the R36S's), so the
- * shots and desk mode show the Sticks row and the tutorial's step where
- * that handheld shows them */
-bool plat_stick_tuning_here(void) { return plat_profile()->stick_gains; }
+/* No stick reader here: the profile worn says whether its sticks take gains
+ * (stick_gains: the R36S's, the Smart Pro's), so the shots and desk mode show
+ * the Sticks row and the tutorial's step where that handheld shows them;
+ * nothing is read or given */
+static bool desk_sticks_here(void) { return plat_profile()->stick_gains; }
+static int desk_sticks_none(void) { return 0; }
+static bool desk_sticks_read(int g[STICKCAL_DIRS]) { (void)g; return false; }
+static int desk_sticks_write(const int g[STICKCAL_DIRS]) { (void)g; return 0; }
+static const stickcal_gains desk_sticks = {
+	.here = desk_sticks_here, .measure = desk_sticks_none, .read = desk_sticks_read,
+	.write = desk_sticks_write, .own = desk_sticks_none,
+};
+const stickcal_gains *plat_stick_gains(void) { return &desk_sticks; }
 
 /* No settings database on the host, so the config defaults are all there is.
  * Taken anyway rather than ignored: a shelf rendered by --shot should show the
@@ -2206,39 +2307,87 @@ bool plat_has_wifi(void)      { return true; }
  * chip's modules and wlan0 up with no supplicant, and off its stop, the
  * chip off again. Off after every hotspot, also when Wi-Fi comes back after
  * it: the chip starts again from its firmware in station mode, as at a
- * Wi-Fi On, never as hostapd left it. On the host, no chip. */
+ * Wi-Fi On, never as hostapd left it. On the host, no chip.
+ *
+ * On is a child followed each frame and never waited on: the modules load
+ * the chip's firmware, a second or two the screen stood still for while
+ * the launcher waited (File Transfer's hotspot, 2026-12-03), where its
+ * loading bar moves now. RADIO_S is the bound the wait had (spawn_capture's
+ * 20 s): a script still going then is killed, as spawn_capture killed it. */
 #define WIFI_SCRIPT "/etc/init.d/wpa_supplicant"
-bool plat_wifi_radio(bool on)
+#define RADIO_S     20
+#ifdef BRICK_HW
+static long     g_radio_pid;   /* the script bringing the chip on, while it runs */
+static unsigned g_radio_t0;
+static int      g_radio_on;    /* its answer once it ended: 1 on, -1 not; 0 before */
+
+/* The script ended, or killed at its bound: the answer, and the log's line */
+static int radio_ended(int rc)
+{
+	g_radio_pid = 0;
+	if (rc != 0 || access("/sys/class/net/wlan0", F_OK) != 0) {
+		fprintf(stderr, "wifi: the radio did not come on for the hotspot (%d)\n", rc);
+		return g_radio_on = -1;
+	}
+	fprintf(stderr, "wifi: the radio on for the hotspot, no supplicant, in %u ms\n",
+	        plat_now_ms() - g_radio_t0);
+	return g_radio_on = 1;
+}
+#endif
+
+int plat_wifi_radio_on(void)
 {
 #ifdef BRICK_HW
-	char *argv[] = { (char *)WIFI_SCRIPT, (char *)(on ? "radio" : "stop"), NULL };
-	char out[256] = "";
-	int rc = spawn_capture(argv, out, sizeof out, 20);
+	char *argv[] = { (char *)WIFI_SCRIPT, (char *)"radio", NULL };
+	int rc = -1;
 
-	if (!on) return true;
-	if (rc != 0 || access("/sys/class/net/wlan0", F_OK) != 0) {
-		fprintf(stderr, "wifi: the radio did not come on for the hotspot (%d)%s%s\n", rc,
-		        out[0] ? ": " : "", out);
-		return false;
+	if (g_radio_on) return g_radio_on;
+	if (!g_radio_pid) {
+		g_radio_t0 = plat_now_ms();
+		g_radio_pid = spawn_child(argv);
+		if (g_radio_pid <= 0) return radio_ended(-1);
+		return 0;
 	}
-	fprintf(stderr, "wifi: the radio on for the hotspot, no supplicant\n");
-	return true;
+	if (spawn_ended(g_radio_pid, &rc)) return radio_ended(rc);
+	if (plat_now_ms() - g_radio_t0 < RADIO_S * 1000u) return 0;
+	kill((pid_t)g_radio_pid, SIGKILL);
+	waitpid((pid_t)g_radio_pid, NULL, 0);
+	return radio_ended(-2);
 #else
-	return !on;
+	return -1;
+#endif
+}
+
+void plat_wifi_radio_off(void)
+{
+#ifdef BRICK_HW
+	char *argv[] = { (char *)WIFI_SCRIPT, (char *)"stop", NULL };
+
+	/* An on still going (the hotspot closed as it started) ends first,
+	 * within its bound, as the wait for it did: modules half loaded are not
+	 * taken out under it. The close blocks anyway (hotspot_stop) */
+	while (g_radio_pid > 0 && g_radio_on == 0) {
+		struct timespec nap = { 0, 20 * 1000000L };
+
+		if (plat_wifi_radio_on() != 0) break;
+		nanosleep(&nap, NULL);
+	}
+	g_radio_on = 0;
+	spawn_capture(argv, NULL, 0, RADIO_S);
 #endif
 }
 /* Bluetooth, the GPU's shaders, two speakers, F1 and F2 for brightness, the
- * battery on its LEDs (the Brick's, not the Smart Pro's), and Player 2: its
- * profile's (src/device/brick_profile.c), or on the host desktop's. */
+ * battery on its LEDs, and Player 2: its profile's (src/device/brick_profile.c
+ * and smartpro_profile.c), or on the host desktop's. */
 
 /* MENU > Side Lights, on the Brick's LEDs: one line on the card, in the file
  * plastron's gauge reads at its start and again on SIGHUP (its board's
  * /etc/default/gauge names it; the line's words, src/sidelights.h), as on
  * the Pixel 2. Replaced whole (src/atomic.h), so the gauge never reads half
- * a line; a missing file is every part but Battery Level. On a Smart Pro no
- * gauge drives anything and the page is not offered (its profile has no
- * battery_chord), so the file is never written there. The host keeps the
- * stubs: it has no gauge, and its shots no card. */
+ * a line; a missing file is every part but Battery Level. The Smart Pro's
+ * gauge reads its own folder's (plastron's board/smartpro gauge file), which
+ * ZYPEROS_DEVICE_ID names here. The host keeps the stubs: it has no gauge,
+ * and its shots no card. */
 #ifndef ZYPEROS_DESK
 #define SIDE_LIGHTS_FILE "/mnt/SDCARD/.userdata/" ZYPEROS_DEVICE_ID "/side-lights"
 
@@ -2395,11 +2544,11 @@ void plat_charge_limit_set(int pct)
  * battery's current and voltage, its charge in mAh where the driver says,
  * the cable, and Full. The screen comes with POWER or Auto Off on the cable
  * (charge_instead, src/powerscreens.c), and at a start a charger made: the
- * cable plugged into a Brick that was off (plastron's U-Boot patch 0012 and
+ * cable plugged into a Brick or a Smart Pro that was off (plastron's U-Boot
+ * patch 0012, TRIMUI_CHARGER_STARTS in both boards' defconfigs, and
  * boot-prelude.cmd, zycharge=1), or plugged in during a power-off
  * (plastron's lastoff and launch.sh's off-pending), as on the Pixel 2. The
- * Smart Pro's boot loader still turns it off again for a charger, so there
- * only the second. The test file comes first, as on the Pixel 2, so a host
+ * test file comes first, as on the Pixel 2, so a host
  * shot or a check can draw the screen; the host has no gauge. */
 bool plat_charge_read(ch_reading *r)
 {

@@ -198,14 +198,16 @@ void plat_grab_next(void (*done)(SDL_Surface *frame));   /* shared: platform.c *
  * (src/stickcal_screen.h) */
 void plat_sticks_raw(bool on);   /* shared: platform.c */
 /* Where stick `stick` (DEV_STICK_L, DEV_STICK_R) is now, as the kernel last
- * reported its axes (-1800..1800 on the R36S); false where the handheld has
- * no such stick, or before it reported */
+ * reported its axes (-1800..1800, STICKCAL_FULL, where the sticks can be
+ * calibrated); false where the handheld has no such stick, or before it
+ * reported */
 bool plat_stick_at(int stick, int *x, int *y);   /* shared: platform.c */
-/* Whether the sticks can be calibrated here: the joypad's driver has the
- * gain of each direction in sysfs (src/stickcal.h, stickcal_dir), so the
- * Sticks row shows (MENU > System, a game's Controls tab) and the
- * tutorial has its sticks step. No sticks, or a driver without them: no. */
-bool plat_stick_tuning_here(void);   /* optional: false */
+/* Whether the sticks can be calibrated here: the handheld's stick reader
+ * (src/stickcal.h, plat_stick_gains, its own file) takes a gain for each
+ * direction now, so the Sticks row shows (MENU > System, a game's Controls
+ * tab) and the tutorial has its sticks step. No sticks, or a reader that
+ * takes none: no. */
+bool plat_stick_tuning_here(void);   /* shared: platform.c */
 
 bool plat_input_init(void);   /* required */
 /* The in-game menu over a stopped program (zyperos.elf --port-menu,
@@ -379,8 +381,10 @@ void plat_resident_on_quick(void (*fn)(int what, const char *path));   /* shared
  * wrote it, or "shader" or "display" (path NULL) for the next */
 void plat_resident_on_hotkey(void (*fn)(const char *key, const char *path));   /* shared: resident.c */
 /* What the PAUSED that made plat_resident_wait return RES_PAUSED was for:
- * "reset" (Reset Game's hotkey: ask first) or "quit" (Quit's: stop), ""
- * for MENU's, the menu */
+ * "reset" (Reset Game's hotkey: ask first) or "quit" (Quit's: stop),
+ * "lock" (MENU's lock chord), "link" (the other linked handheld's menu:
+ * held until Diatom says LINKBACK, src/link_screen.h's link_held), "" for
+ * MENU's, the menu */
 const char *plat_resident_paused_for(void);   /* shared: resident.c */
 
 /* Called from inside plat_resident_wait when Diatom reports an achievement's
@@ -584,8 +588,8 @@ int  plat_brightness_raw(int level);   /* optional: -1 */
 void plat_backlight(bool on, const char *why);   /* required */
 /* The light at the backlight's floor for now - the ladder's lowest rung up
  * to 1.0.5, and a rung under the floor (the Pixel 2's two gamma-table rungs)
- * stays as it is - or back at the level it has (2026-11-09: "wake up in the
- * lowest brightness" from the pocket lock). Saves nothing, so the level the
+ * stays as it is - or back at the level it has (2026-11-09: the pocket lock
+ * wakes up at the lowest brightness). Saves nothing, so the level the
  * rocker set is the one that comes back; nothing on the host. */
 void plat_backlight_dim(bool dim);   /* required */
 /* The display's own colors from now on, with no dimming table (the Pixel 2's
@@ -684,11 +688,26 @@ bool plat_usb_audio_present(void);   /* optional: false */
  * browser opens (addr may be NULL); false on a device that moves files over
  * Wi-Fi. */
 bool plat_cable_link(char *addr, size_t n);   /* optional: false, files over Wi-Fi */
+/* File Transfer's way: the cable, whether or not its link is up yet. What
+ * MENU's row says, what the empty home's USB tile offers and what the
+ * screen they open is (USB or Wi-Fi File Transfer, the page's name and its
+ * box art). True, with the address a browser will open (addr may be NULL),
+ * while files are to go over the cable; the screen then waits for the link
+ * and says how far it is (plat_cable_sense), and its address follows
+ * plat_cable_link. The Pixel 2's link is the way already (its port's
+ * role); the Brick's link is usb0's carrier, which comes some time after
+ * the computer, so its way is the computer on the cable. */
+bool plat_cable_way(char *addr, size_t n);   /* optional: plat_cable_link(addr, n) */
 /* The handheld's own address on that cable's network, a computer on it or
- * not: what a server for the computer binds (NES Player 2's p2d). The Pixel
- * 2's 10.42.0.1, the Brick's 10.55.0.2, as plastron's gadget scripts give
- * usb0. */
+ * not: what a server for the computer binds (NES Player 2's p2d). Its own,
+ * plat_cable_id's, as plastron's gadget scripts give usb0. */
 const char *plat_cable_addr(void);   /* required */
+/* This handheld's own place on its cable's network (cableid.h): its
+ * address, the computer's, usb0's two MAC addresses and its own .local
+ * name, made once from the SoC's serial (in desk mode, from
+ * ZYPEROS_DESK_SERIAL or cableid.h's test serial, for the worn device) */
+#include "cableid.h"
+const cable_id *plat_cable_id(void);   /* shared: platform.c */
 /* A fresh connection over that cable, as if it were plugged in again, when
  * the link needs one: the transfer screen asks as it opens, since a computer
  * can drop the link while the device goes on believing it is up. A link in
@@ -776,14 +795,18 @@ void plat_charge_limit_set(int pct);   /* optional: nothing */
  * is on. A radio that is off is the player's to turn on; a device without one
  * hides everything that needs it (src/sys_menu.h). */
 bool plat_has_wifi(void);   /* optional: false, no radio */
-/* The radio for the hotspot (src/hotspot.h), with no supplicant on it. On:
- * wlan0 there and up for hostapd, the supplicant stopped already; true when
- * it is. Off: the radio as Wi-Fi Off leaves it, after hostapd has gone. A
- * USB adapter's wlan0 stays as the supplicant goes, so on the Pixel 2 on is
- * only a look at wlan0 and off nothing; a chip whose driver Wi-Fi Off takes
- * out (the Brick's) is powered on and off here. On blocks while the chip
- * starts, a second or two. */
-bool plat_wifi_radio(bool on);   /* optional: true off, false on */
+/* The radio for the hotspot (src/hotspot.h), with no supplicant on it. On is
+ * never waited on, since the screen's loading bar moves while it comes: the
+ * supplicant stopped already, plat_wifi_radio_on asks for it and is asked
+ * again each frame, and says 1 once wlan0 is there and up for hostapd, 0
+ * while it is still coming, -1 when it did not come. Off: the radio as Wi-Fi
+ * Off leaves it, after hostapd has gone, an on still coming ended first; it
+ * blocks while the radio goes. A USB adapter's wlan0 stays as the supplicant
+ * goes, so on the Pixel 2 on is only a look at wlan0 and off nothing; a chip
+ * whose driver Wi-Fi Off takes out (the Brick's) is powered on and off here,
+ * its on a second or two of the chip's firmware loading. */
+int  plat_wifi_radio_on(void);   /* optional: -1, no radio */
+void plat_wifi_radio_off(void);   /* optional: nothing */
 /* plat_has_bluetooth, plat_gpu_shaders, plat_speaker_mono,
  * plat_brightness_on_volume, plat_battery_lights and plat_player2: facts
  * about the handheld, answered from its profile (src/device/profile.h). */

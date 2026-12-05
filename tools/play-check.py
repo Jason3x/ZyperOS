@@ -70,6 +70,26 @@ own: keydown, and Pointer Events of pointerType "touch". What it holds:
     still says so after p2d has gone and a retry would have come; a tab
     told the game is full says it is connecting once its retries no longer
     reach p2d
+  - no_pin_asked: the page opened with a PIN in its link (#4071) on a p2d
+    that asks for none (the hotspot's, the cable's) takes it out of the
+    address bar, plays, and sends no PIN
+
+Then a p2d with --pin, as on the network the handheld has joined:
+
+  - pin_from_the_link: the code's link (/play/#4071) plays at once; the PIN
+    went on the socket once, is out of the address bar and kept for the
+    tab, so a reload and a p2d stopped and started again play again by
+    themselves, each sending it again
+  - pin_typed: an address typed by hand gets the gate, File Transfer's
+    words, with its socket closed and no other opened while it waits; a
+    wrong PIN typed says the tries left, and the right one plays
+  - pin_locked: an old game's link and wrong PINs typed count down the
+    tries (4, 3, 2, 1 left), the fifth makes the address wait with File
+    Transfer's words, and the right PIN then is turned away too; a wrong
+    PIN is never kept
+  - pin_closed: p2d started again on a count of 9 wrong PINs for the code:
+    one more, and the page says no PIN is taken and to ask the host for a
+    new code, the right PIN then too; the count file says 10
 
 No device is touched and nothing is fetched from the internet. Chrome is
 needed; without it the check says so and fails. make check runs three
@@ -163,21 +183,32 @@ def wait_for(pred, seconds, step=0.05):
 
 
 def words(code):
-    """The play page's strings in `code`, as res/strings has them"""
+    """The play page's strings in `code`, as res/strings has them: its own
+    play.* and the PIN gate's web.gate.*, a plural's other form as its ID
+    and /other"""
     errors = []
-    return {s.id: i18n.get(s, code) for s in i18n.parse(errors) if s.id.startswith('play.')}
+    say = {}
+    for s in i18n.parse(errors):
+        if s.id.startswith(('play.', 'web.gate.')):
+            say[s.id] = i18n.get(s, code)
+            if isinstance(s.text.get(code, s.text['en']), tuple):
+                say[s.id + '/other'] = i18n.get(s, code, 1)
+    return say
 
 
 # ---- the share, the feed and p2d -----------------------------------------
 
 class Rig:
     """p2d-feed writing the fixture's frames into a share, and p2d serving it
-    and the page from `root`"""
+    and the page from `root`; with `pin`, asking for it (--pin) and counting
+    the wrong ones in tmp/wrong (--wrong)"""
 
-    def __init__(self, tmp, root, fixture):
+    def __init__(self, tmp, root, fixture, pin=None):
         self.share = tmp / 'share'
         self.log = tmp / 'p2d.log'
+        self.wrong = tmp / 'wrong'
         self.root = root
+        self.pin = pin
         self.feed = self.p2d = self.m = None
         try:
             self.start(fixture)
@@ -200,7 +231,8 @@ class Rig:
         with open(self.log, 'wb') as log:
             self.p2d = subprocess.Popen([str(P2D), '--root', str(self.root), '--share', str(self.share),
                                          '--addr', '127.0.0.1', '--port', port, '--lang', LANG,
-                                         '--theme', str(Path(self.root).parent / 'theme.css')],
+                                         '--theme', str(Path(self.root).parent / 'theme.css')] +
+                                        (['--pin', self.pin, '--wrong', str(self.wrong)] if self.pin else []),
                                         stdout=log, stderr=log)
         got = wait_for(lambda: re.search(r'p2d: http on port (\d+)', self.log.read_text(errors='replace')), 30)
         if not got:
@@ -843,6 +875,8 @@ window.__buzz = [];
 navigator.vibrate = (ms) => { window.__buzz.push(ms); return true; };
 window.__opens = 0;
 window.__closes = 0;
+window.__pins = [];
+window.__shut = 0;
 const RealWebSocket = WebSocket;
 window.WebSocket = function (...args) {
     const s = new RealWebSocket(...args);
@@ -867,7 +901,15 @@ WebSocket.prototype.send = function (data) {
         window.__asks++;
         window.__got.push('K');
     }
+    if (data instanceof Uint8Array && data[0] === 0x4e)
+        window.__pins.push(String.fromCharCode(...data.subarray(1)));
     return RealSend.call(this, data);
+};
+// The sockets the page closed itself, not p2d
+const RealClose = WebSocket.prototype.close;
+WebSocket.prototype.close = function (...args) {
+    window.__shut++;
+    return RealClose.apply(this, args);
 };
 """
 
@@ -1093,6 +1135,152 @@ def ended_message(tab, rig, fixture, say, browser, origin):
         full.close()
 
 
+def no_pin_asked(tab, rig, fixture, say):
+    """The page came up from /play/#PIN on a p2d with no --pin"""
+    check(tab.until(f"document.getElementById('state').textContent === {json.dumps(player(say, 2))}"),
+          f'a link with a PIN plays on a p2d that asks for none: {tab.state()!r}')
+    check(tab.js('location.hash') == '' and PIN not in tab.js('location.href'),
+          f"the PIN is out of the address bar: {tab.js('location.href')!r}")
+    check(tab.js('window.__pins') == [], f"and never went on the socket: {tab.js('window.__pins')!r}")
+    check(tab.js("document.getElementById('gate').hidden"), 'no gate')
+
+
+# ---- the PIN, on the network the handheld has joined ----------------------
+
+PIN = '4071'
+PIN_KEY = 'zyperos.p2.pin'
+GATE_UP = "!document.getElementById('gate').hidden && document.getElementById('game').hidden"
+GATE_MSG = "document.getElementById('gatemsg').textContent"
+
+
+def wrong_left(say, n):
+    return say['web.gate.wrong_left' if n == 1 else 'web.gate.wrong_left/other'].replace('%d', str(n))
+
+
+def kept(tab):
+    return tab.js(f'sessionStorage.getItem({json.dumps(PIN_KEY)})')
+
+
+def type_pin(tab, digits):
+    """The digits typed into the gate's boxes, one a box, as a phone's
+    keyboard does: each moves the cursor to the next box, the fourth sends"""
+    for i, d in enumerate(digits):
+        if not tab.until(f"document.activeElement === document.querySelectorAll('#boxes input')[{i}]", 10):
+            check(False, f'the cursor is in box {i + 1} for the digit typed')
+        tab.dt.call('Input.insertText', text=d)
+
+
+def says_gate(tab, msg, what):
+    check(tab.until(f'{GATE_UP} && {GATE_MSG} === {json.dumps(msg)}'),
+          f'{what}: {tab.js(GATE_MSG)!r}')
+
+
+def plays(tab, say, what):
+    check(tab.until(f"document.getElementById('gate').hidden && "
+                    f"document.getElementById('state').textContent === {json.dumps(player(say, 2))}"),
+          f'{what}: {tab.state()!r}')
+    frame = tab.js('window.p2.frame')
+    check(tab.until(f'window.p2.frame > {frame}'), 'and draws the game')
+
+
+def pin_from_the_link(browser, rig, say):
+    tab = browser.tab()
+    try:
+        check(tab.open(f'{rig.origin}/play/#{PIN}', before=RECORD), 'the page came up')
+        plays(tab, say, "the code's link plays at once")
+        check(tab.js('window.__pins') == [PIN], f"the PIN went on the socket once: {tab.js('window.__pins')!r}")
+        check(tab.js('location.hash') == '' and PIN not in tab.js('location.href'),
+              f"and is out of the address bar: {tab.js('location.href')!r}")
+        check(kept(tab) == PIN, f'and kept for the tab: {kept(tab)!r}')
+        # A reload: the address has no PIN now, the tab's has
+        tab.js('window.__before = true')
+        tab.dt.call('Page.reload')
+        check(tab.until("!window.__before && document.readyState === 'complete' && typeof window.p2 === 'object'"),
+              'reloaded')
+        plays(tab, say, 'reloaded, it plays again by itself')
+        check(tab.js('window.__pins') == [PIN], f"with the PIN kept: {tab.js('window.__pins')!r}")
+        # Player 2 stopped and started again: a new p2d, the same game's PIN
+        rig.p2d.send_signal(signal.SIGTERM)
+        check(tab.until(f"document.getElementById('state').textContent === {json.dumps(say['play.state.stopped'])}"),
+              f'p2d stopped: the page says multiplayer is off: {tab.state()!r}')
+        try:
+            code = rig.p2d.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            code = None
+        check(code == 0, f'p2d exited 0: {code}')
+        rig.serve(rig.port)
+        plays(tab, say, 'turned on again, it plays again by itself')
+        check(tab.js('window.__pins') == [PIN, PIN], f"sending the PIN again: {tab.js('window.__pins')!r}")
+    finally:
+        tab.close()
+
+
+def pin_typed(browser, rig, say):
+    tab = browser.tab()
+    try:
+        check(tab.open(f'{rig.origin}/play/', before=RECORD), 'the page came up')
+        says_gate(tab, '', 'an address typed by hand: the gate, saying nothing yet')
+        check(tab.js("document.querySelector('#gate [data-t=\"gate.sub\"]').textContent") == say['web.gate.sub'],
+              "in File Transfer's words")
+        check(tab.until('window.__opens === 1 && window.__closes === 1'),
+              f"its socket closed while the gate waits: {tab.js('[window.__opens, window.__closes]')}")
+        check(tab.js('window.__shut') == 1 and 'silent at the door' not in rig.log.read_text(errors='replace'),
+              f"by the page itself, not by p2d's 5 s at the door: {tab.js('window.__shut')} closed by the page")
+        time.sleep(3)                     # past the 2 s a closed link waits to try again
+        check(tab.js('window.__opens') == 1, f"and no other opened: {tab.js('window.__opens')}")
+        type_pin(tab, '1234')
+        says_gate(tab, wrong_left(say, 4), 'a wrong PIN typed: the gate says the tries left')
+        check(tab.js('window.__pins') == ['1234'], f"the PIN typed went on the socket: {tab.js('window.__pins')!r}")
+        check(kept(tab) is None, f'a wrong PIN is not kept: {kept(tab)!r}')
+        type_pin(tab, PIN)
+        plays(tab, say, 'the right PIN typed plays')
+        check(kept(tab) == PIN, f'and is kept for the tab: {kept(tab)!r}')
+    finally:
+        tab.close()
+
+
+def pin_locked(browser, rig, say):
+    tab = browser.tab()
+    try:
+        check(tab.open(f'{rig.origin}/play/#1111', before=RECORD), 'the page came up')
+        says_gate(tab, wrong_left(say, 4), "an old game's link: the gate says the tries left")
+        check(tab.js('location.hash') == '' and kept(tab) is None,
+              f"its PIN out of the address bar and not kept: {tab.js('location.href')!r} {kept(tab)!r}")
+        for n, digits in ((3, '2222'), (2, '3333'), (1, '5555')):
+            type_pin(tab, digits)
+            says_gate(tab, wrong_left(say, n), f'{digits} typed: {n} left')
+        type_pin(tab, '6666')
+        says_gate(tab, say['web.gate.locked'], 'the fifth wrong PIN makes the address wait')
+        type_pin(tab, PIN)
+        check(tab.until(f"window.__pins.length === 6 && {GATE_UP} && {GATE_MSG} === {json.dumps(say['web.gate.locked'])}"),
+              f"and the right one then is turned away too: {tab.js('window.__pins')!r} {tab.js(GATE_MSG)!r}")
+        check(kept(tab) is None, f'no PIN kept: {kept(tab)!r}')
+    finally:
+        tab.close()
+
+
+def pin_closed(browser, rig, say):
+    closed = say['play.pin_closed']
+    rig.p2d.send_signal(signal.SIGTERM)
+    try:
+        rig.p2d.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        check(False, 'p2d did not stop')
+    rig.wrong.write_text('9\n')
+    rig.serve(rig.port)
+    tab = browser.tab()
+    try:
+        check(tab.open(f'{rig.origin}/play/#1111', before=RECORD), 'the page came up')
+        says_gate(tab, closed, 'the tenth wrong PIN for the code: no PIN taken')
+        check(rig.wrong.read_text() == '10\n', f'the count file says {rig.wrong.read_text()!r}, wanted 10')
+        type_pin(tab, PIN)
+        check(tab.until(f"window.__pins.length === 2 && {GATE_UP} && {GATE_MSG} === {json.dumps(closed)}"),
+              f"and the right one then is turned away too: {tab.js('window.__pins')!r} {tab.js(GATE_MSG)!r}")
+        check(kept(tab) is None, f'no PIN kept: {kept(tab)!r}')
+    finally:
+        tab.close()
+
+
 # ---- the run -----------------------------------------------------------------
 
 def page_root(root):
@@ -1165,9 +1353,11 @@ def main():
         browser = Browser(args.chrome, tmp / 'chrome')
         tab = browser.tab()
         print('the page:', flush=True)
-        if check(tab.open(rig.origin + '/play/', before=RECORD), 'the page came up') and \
+        # With a PIN in its link, which this p2d never asks for (no_pin_asked)
+        if check(tab.open(f'{rig.origin}/play/#{PIN}', before=RECORD), 'the page came up') and \
            check(tab.js('document.documentElement.lang') == LANG, "in the handheld's language"):
             run('draws_the_frames', draws_the_frames, tab, rig, fixture, say)
+            run('no_pin_asked', no_pin_asked, tab, rig, fixture, say)
             run('keyboard_to_pad', keyboard_to_pad, tab, rig, fixture, say)
             run('touch_to_pad', touch_to_pad, tab, rig, fixture, say)
             run('haptics', haptics, tab, rig, fixture, say)
@@ -1182,6 +1372,15 @@ def main():
             tab = run('full_then_player', full_then_player, tab, rig, fixture, say, browser, rig.origin) or tab
             run('stopped_then_back', stopped_then_back, tab, rig, fixture, say, browser, rig.origin)
             run('ended_message', ended_message, tab, rig, fixture, say, browser, rig.origin)
+        # On the network the handheld has joined: a p2d that asks for the PIN
+        rig.close()
+        rig = None
+        (tmp / 'pin').mkdir()
+        rig = Rig(tmp / 'pin', tmp / 'web', fixture_file, pin=PIN)
+        run('pin_from_the_link', pin_from_the_link, browser, rig, say)
+        run('pin_typed', pin_typed, browser, rig, say)
+        run('pin_locked', pin_locked, browser, rig, say)
+        run('pin_closed', pin_closed, browser, rig, say)
     finally:
         if browser:
             browser.close()

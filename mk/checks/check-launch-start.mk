@@ -6,5 +6,6 @@ CHECKS += check-launch-start
 #| at once five times sets launch.sh aside, so the next start copies ZyperOS again, says so and
 #| powers off; a second time it is left as it is; a power-off asked for takes the marker away; and
 #| launch.sh with no device.sh beside it is set aside the same way, the launcher never started, and
-#| the handheld powers off; and on the Pixel 2 the kernel's line about the battery at the start is
-#| copied into the start's log once
+#| the handheld powers off; on the Pixel 2 the kernel's line about the battery at the start is
+#| copied into the start's log once; and a fresh install's first start copies what ZyperOS
+#| Installer left in the boot partition (your PICO-8, the home's systems), and no later start does

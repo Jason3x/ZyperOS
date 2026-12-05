@@ -20,7 +20,7 @@ the reasons behind them.
 
 ZyperOS 1.1.0 is out for the GKD Pixel 2 and the TrimUI Brick, released in November 2026. [The latest release](https://github.com/tarikbc/ZyperOS/releases/latest) on GitHub has the card images and [ZyperOS Installer](../installer/) for macOS, Windows and Linux. On the Brick, the installer also adds the closed files its graphics and Wi-Fi need, which ZyperOS does not pass on, so install the Brick with the installer, not an image writer.
 
-1. **Write the card.** Download ZyperOS Installer for your computer from [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest): the `.zip` for macOS, the `.exe` for Windows, the `.deb` or `.rpm` for Linux. Put the microSD card in the computer, pick the GKD Pixel 2 or the TrimUI Brick, the latest release and the card, then choose **Fresh install**, which erases the card. For the Pixel 2, you can also download the card image, `ZyperOS-v<version>-pixel2.img.xz`, and write it with any program that writes disk images, like Raspberry Pi Imager. The Brick needs the installer, which adds its closed files ([on the TrimUI Brick](#the-trimui-brick)).
+1. **Write the card.** Download ZyperOS Installer for your computer from [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest): the `.zip` for macOS, the `.exe` for Windows, the `.deb` or `.rpm` for Linux. Put the microSD card in the computer. The installer asks one thing at a time: pick the GKD Pixel 2 or the TrimUI Brick, then the card, then **Erase and install**, which erases the card; keep the latest release, and check the card's name and size on the last step before you start. For the Pixel 2, you can also download the card image, `ZyperOS-v<version>-pixel2.img.xz`, and write it with any program that writes disk images, like Raspberry Pi Imager. The Brick needs the installer, which adds its closed files ([on the TrimUI Brick](#the-trimui-brick)).
 2. **Put the card in the handheld and turn it on.** The first start sets the card up in about a minute, turning the rest of it into space for games, music and saves. Every boot after that comes straight up, and the first one ends with [the tutorial](#the-first-start). If it ever stops partway, the card's PX2BOOT drive has `zyperos-setup.txt`, a record of what it did: send it to me in [an issue](https://github.com/tarikbc/ZyperOS/issues).
 3. **The time zone sets itself.** **MENU > Date & Time** starts on **Auto**, which asks ipwho.is where you are each time the handheld gets internet ([how](#date--time)). To use your own zone, pick it there, which turns Auto off. Wi-Fi sets the time whenever it connects; without it, set the time there too, and it keeps it.
 4. **Add games** to the folders in `Roms/`. Put the card back in the computer, where it shows up as ZYPEROS, or send them over, with Wi-Fi or the USB cable: [a card with no games](#file-transfer) shows both ways. Windows may also ask to format two drives it can't read: those are ZyperOS's system, so choose **Cancel** ([the card in a computer](#the-card-in-a-computer)).
@@ -150,7 +150,7 @@ folders](#supported-systems)).
 
 From 1.0.6, ZyperOS runs on a second handheld, the TrimUI Brick (TG3040), drawn for its own 1024x768 screen and its keys. It runs from its own microSD card and never writes to the Brick's storage: take the card out, and the Brick starts its own system, as before.
 
-- **Install it with ZyperOS Installer.** Pick **TrimUI Brick**. The Brick's graphics and Wi-Fi need closed files made for its chips (Imagination's GPU driver and XRadio's Wi-Fi firmware), which ZyperOS does not pass on, so the installer downloads them from where they are published, Creality's Sonic Pad SDK on GitHub, checks each one, and puts them only on your card. An image writer gives the card none of them, so use the installer. If the Brick says the card is missing them, its ZYPEROS drive has `zyperos-no-start.txt`, what the Brick found at that start: send it on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm), then choose **Update card** in the installer, which puts them back.
+- **Install it with ZyperOS Installer.** Pick **TrimUI Brick**. The Brick's graphics and Wi-Fi need closed files made for its chips (Imagination's GPU driver and XRadio's Wi-Fi firmware), which ZyperOS does not pass on, so the installer downloads them from where they are published on GitHub (Creality's Sonic Pad SDK, and TrimUI's own Wi-Fi firmware as Knulli has it), checks each one, and puts them only on your card. An image writer gives the card none of them, so use the installer. If the Brick says the card is missing them, its ZYPEROS drive has `zyperos-no-start.txt`, what the Brick found at that start: send it on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm), then choose **Update card** in the installer, which puts them back.
 - **Wi-Fi is built in,** so File Transfer, box art, achievements and System Update need no adapter.
 - **There since 1.1.0:** the Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP and Saturn, whose cores draw with the Brick's graphics chip; the old-screen [shaders](#shaders), in games and on ZyperOS's own screens; Border's Blur; [Screen Colors and Night Mode](#screen-colors-and-night-mode); and [Flash Drive](#plugging-into-a-computer), with the question a computer's cable asks.
 - **New in 1.1.1:** Wi-Fi File Transfer makes the Brick [its own network](#wi-fi-file-transfer-with-no-network) for a phone when there is no Wi-Fi around, [NES Player 2](#player-2) works over that network or the USB cable, and the [Link Cable](#link-cable) links a Game Boy game with another Brick or a Pixel 2 over Wi-Fi.
@@ -247,7 +247,7 @@ J2ME games are the `.jar` files of the Java phones. They run on FreeJ2ME-Plus, w
 
 <img align="right" width="320" src="../res/readme/openbor.png" alt="The in-game menu over a paused OpenBOR game: the Game tab, with Continue and Quit">
 
-OpenBOR games are modules, one `.pak` file each, run by OpenBOR itself rather than a libretro core. A module that came as a folder has to be packed into a `.pak` first. On the Pixel 2 and the TrimUI Brick. Its buttons, and the in-game menu over it, are under [Controls and menus](#controls-and-menus).
+OpenBOR games are modules, one `.pak` file each, run by OpenBOR itself rather than a libretro core. A module that came as a folder has to be packed into a `.pak` first. On the Pixel 2, the TrimUI Brick and the R36S. Its buttons, and the in-game menu over it, are under [Controls and menus](#controls-and-menus).
 
 <br clear="right">
 
@@ -265,7 +265,7 @@ PICO-8 carts are `.p8` files or `.p8.png` images. Copy them into `Roms/PICO-8`. 
 
 There are two ways to add it:
 
-- **With ZyperOS Installer:** choose the zip in the installer's **PICO-8** group. **Update** and **Fresh install** add it with ZyperOS, and **Add PICO-8** adds it alone to a card that already has ZyperOS, with no password and no system write. The installer only reads the zip on your computer and copies two files to your card. It sends nothing anywhere and keeps no copy.
+- **With ZyperOS Installer:** choose the zip on the installer's **Extras** step. **Update card** and **Erase and install** add it with ZyperOS, and **Add PICO-8** (**Add PICO-8 or PortMaster** on the Pixel 2 and the Brick) adds it alone to a card that already has ZyperOS, with no password and no system write. The installer only reads the zip on your computer and copies two files to your card. It sends nothing anywhere and keeps no copy.
 - **By hand:** copy the zip as it comes, or its two files `pico8_64` and `pico8.dat`, into `Bios/PICO-8` on the card (with File Transfer, Computer Connected, or the card in a computer). At the next start, or after **Rescan**, ZyperOS takes the two files out of the zip and says so. Another zip there, such as the Windows one, gets a message that says it is not the Raspberry Pi zip.
 
 Once your PICO-8 is on the card:
@@ -337,7 +337,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **SELECT + a button you choose** (in game) | your own hotkeys: Fast Forward, Next Shader, Next Display, Reset Game and Quit, none until you set them in **Hotkeys** (below) |
 | **MENU** (inside any menu) | closes the whole menu, however deep in it you are. B goes back one screen |
 | **MENU+L1** | a screenshot of the screen, on any screen: the home, a shelf, a menu. It goes to Screenshots/ZyperOS on the card and shows on the home's Screenshots group, named ZyperOS, beside your games' screenshots. In a game it is the game's own picture, in Screenshots/ under the game's system. MENU opens the menu when it is let go, so a button pressed while it is held does not open it |
-| **MENU+L2** | locks the handheld, on any screen and in a game, as MP4's Lock Screen does: the screen goes dark and every button but the volume does nothing. Hold **SELECT+START** to unlock; a game goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
+| **MENU+L2** | locks the handheld, on any screen, in a game and over a port or your PICO-8, as MP4's Lock Screen does: the game or the port pauses, the screen goes dark and every button but the volume does nothing. Hold **SELECT+START** to unlock; the game or the port goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
 | **MENU+START**, held a second | the way out of anything: whatever runs ends (a game, saved as POWER saves it; a port; a screen that stopped answering) and the home comes back. Use it when a game or a port will not let you out |
 | **SELECT** | MP4, the music, audiobook and video player, from anywhere but a running game - the in-game menu included. Again to close it |
 | **POWER** | powers off. In a game, the game is saved first, and the next start goes straight back into it. After a crash or a power cut, the next start is the home instead. With **MENU > Power Button** on **Hold**, POWER has to be held for a second, and a press alone does nothing: a bar at the top of the screen fills while it is held, on the home, in a game and over a port |
@@ -488,7 +488,7 @@ each press.
 
 The screenshot is MENU's, not SELECT's: **Screenshot** (MENU+L1) and **Lock
 Screen** (MENU+L2), at the end of **MENU > System > Hotkeys** with **Hold to
-Unlock**, work on every screen and in a game. A game's Hotkeys list does not
+Unlock**, work on every screen, in a game and over a port. A game's Hotkeys list does not
 show them. A **screenshot** in a game is the game's own picture, saved as a PNG in
 `Screenshots/<system>/` on the card, named after the game and the time; a
 pop-up shows it small, and the home's **Screenshots** group has it (see
@@ -503,7 +503,8 @@ game's", then the last page, In a game: MENU, MENU then X (Quit), volume,
 brightness and POWER. Left and right change the page, B goes back, and MENU
 goes back to the game.
 
-**Sticks** (on a handheld whose sticks can be calibrated: the R36S). A
+**Sticks** (on a handheld whose sticks can be calibrated: the R36S and the
+TrimUI Smart Pro). A
 stick often reaches further one way than the other, so a game reads a full
 push on the short side as a part push: in Super Mario 64, Mario walks one way
 and runs the other. **Sticks**, under Hotkeys in **MENU > System** and in a
@@ -518,13 +519,35 @@ once too, after the power step; START skips it there.
    outline holds still for a second, the stick is done by itself.
 3. Do the same with the right stick. It saves by itself.
 
-Then **Try It** opens: a little dog walks under 90% of a push and runs past
-it, and the push shows as a way and a share ("Left 100%"). **Y** switches to
+Then **Try It** opens: Zyper walks under 90% of a push left or right and
+runs past it. Up and down, his head follows the stick under 90%; past it he
+jumps, or lies down. The push shows as a way and a share ("Left 100%") with
+what Zyper does under it (Still, Walk, Run, Look Up, Look Down, Jump, Lie
+Down), and
+each of the four ways lights its mark on the circle the first time the stick
+passes 90% that way: all four, and Zyper is glad. **Y** switches to
 how the sticks were before, to feel the difference, and Y again back. **A**
 or **B** leaves; the calibration is what stays. **B** during the measure
 cancels it and keeps what was there. With a calibration kept, **X** on the
 measure is **Reset**: it asks first, then puts the sticks back as the
 handheld came.
+
+**Left Stick as D-pad** (on a handheld with a left stick: the R36S, the
+Smart Pro). In a game of a system whose own controllers had a d-pad and no
+stick, the left stick moves as the d-pad too: the NES, the SNES, the Game
+Boy, the Genesis, Arcade and MAME, PICO-8 and the like. It is a row of the
+game's **Controls** tab, right under **Applies To**, **On** from the start:
+turn it **Off** for this game, or with Applies To on the system for every
+game of it, and the paused game takes it at once. It moves as the stick moves
+the launcher's lists: a direction from half the way out, let go under a
+third, and in eight ways, so diagonals work. The d-pad still works beside
+it. A system whose games read a stick keeps it as a stick: the Nintendo 64,
+the PlayStation, the PSP, the Dreamcast, the Saturn, Doom, J2ME and ScummVM.
+In an arcade game with a wheel or a dial, or an Atari 2600 paddle game, the
+stick turns it and presses the d-pad at once; turn it Off for those games.
+On your own PICO-8 the stick is PICO-8's left stick, which it reads as its
+directions: the menu over it has the same row, and a change holds from the
+cart's next start, so the menu asks to start the cart again.
 
 **OpenBOR has the in-game menu too**, though it runs as a program of its
 own rather than a libretro core. MENU stops the game where it is and opens
@@ -565,14 +588,14 @@ than any one console:
 | **Audio Channels** | `Auto`, `Stereo`, `Mono`, `Mono left` or `Mono right` - see **Audio** below. `Auto` on a new device and after an upgrade |
 | **Equalizer** | the preset of the output in use, `Off` on a new card; **A** opens its page: the speaker's or the headphones' preset and five bands - see [Equalizer](#equalizer) |
 | **Rumble** | `Off`, `Low`, `Medium` or `Full` for every game, each step felt as you choose it - see [Rumble](#rumble). `Full` on a new card |
-| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 with an adapter in, and on the Brick) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or always at `10.55.0.2` on the Brick and `10.42.0.1` on the Pixel 2 |
+| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or the address on the File Transfer page (each handheld's own, the same every time) |
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
 | **Auto Off** | how long without a button before the device powers itself down. It waits while a long job runs (a scraper run, a System Update download, PortMaster's install, Storage measuring the card, files moving over File Transfer) and counts again from the start when the job ends. On the charger it does not power down; on the shelf the screen goes off instead, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
 | **Screensaver** | `Off`, `30s`, `1m`, `2m`, `5m` or `10m` with nothing pressed on the shelf before the video snaps of random games play over the whole screen, each with its game's name and system. START boots the game on screen; any other button goes back. `1m` on a new device. It never starts in a game, a menu, MP4 or File Transfer, while music plays or a long job runs, or under 20% on battery; on battery it ends by itself after 10 minutes, and Auto Off still powers the device off at its own time. With no video snaps on the card it shows covers instead, and with neither, nothing - see **Screensaver** below |
 | **Side Lights** | the Pixel 2 and the Brick: a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
 | **System Order** | the home's systems `A to Z` by name, on a new device and after an upgrade, or by `Release Date`. Favorites stays first, then Recents, and Ports and MP4 stay last |
-| **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Screenshots (once you have one) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on |
+| **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Screenshots (once you have one) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on. On a card it erases, ZyperOS Installer's **Systems** step sets which systems are on before the card's first start |
 | **Game Names** | `Short`, as it ships, or `File Name`: how every game is named, on the shelves in every view, Favorites, Recents, Collections, Screenshots, Search, Play Time, a game's details and the in-game menu - see [the shelf](#the-shelf) |
 | **Appearance** | `Light`, `Dark` or `Auto`, which is dark in Night Mode's hours (**Night From** to **Until**, 9:00 PM to 7:00 AM to start) and light the rest of the day. `Light` on a new device. A handheld that had `Auto` in 1.0.5 keeps it, on the hours it had; one that 1.0.6 turned to `Light` or `Dark` keeps that - see [Light and dark](#light-and-dark) |
 | **Theme** | your look, in Display: **Accent** (ten colors, the same in both themes), **Light Background** and **Dark Background** (three tones each), **Folder Color**, **Corners** (`Rounded` or `Square`), **Highlight**, **Zyper** (`On` or `Off`) and **Reset to Default**. Left and right change a row at once; A opens its list, where the whole screen shows the choice under the cursor and B puts back what you had. **Folder Color** is the color of the folders of games on the shelves and of the consoles' folders on the File Transfer page: `System Colors`, each folder in its own system's color, or one of the ten accents for every folder. Its list shows three folders in the color under the cursor. **Highlight** is how the game or system in focus is marked on the home and the shelves: `Bar` (it grows a little, a short bar under it), `Border` (a ring in the accent round it), `Lift` (it rises on a soft shadow) or `None` (it grows, nothing else); in each, the others step back a little. Its list shows three of your systems marked that way. Menus keep their highlight bar whatever it says. `Lime`, `Warm`, `Black`, `System Colors`, `Rounded`, `Bar` and Zyper `On` on a new device and after an upgrade |
@@ -848,7 +871,7 @@ and Play Time need no network at all.
 
 ### Wi-Fi File Transfer with no network
 
-On the Pixel 2 with a Wi-Fi adapter in, or on the Brick, with no network
+On the Pixel 2 or the R36S with a Wi-Fi adapter in, or on the Brick, with no network
 joined - Wi-Fi off, or on with nothing in range - Wi-Fi File Transfer makes
 the handheld its own Wi-Fi network for as long as the screen is open. The
 row says `Hotspot`.
@@ -1066,7 +1089,7 @@ lines, and nothing more; `LCD Grid` has the band around each of its pixels,
 as on a Game Boy's screen. The CRT's lines are most even where the
 picture's height is a whole number of times the game's: Sharp Pixels, Tall draws
 a 224-line SNES game at twice its height. These four end on the
-handheld's GPU, on the Pixel 2 and the Brick alike.
+handheld's GPU, on the Pixel 2, the Brick and the R36S alike.
 
 `LCD No Backlight` is for the Game Boy, the Game Boy Color and the Game Boy
 Advance alone, and only their Shader rows offer it. Their screens had no
@@ -1095,7 +1118,7 @@ over it, as a white picture through that shader would show them; `CRT
 Curved` curves the whole screen too. While a game is on, its own shader is
 the one you see, its in-game menu included, and a video in the player plays
 as it is. It is `Off` to start with, and with `Off` the screen is drawn
-exactly as before. On the Pixel 2 and the Brick alike.
+exactly as before. On the Pixel 2, the Brick and the R36S alike.
 
 Under each Shader row, while the shader is one of the old screens, a
 **Strength** row says how strongly it is drawn: `100%` is the shader as it
@@ -1385,12 +1408,18 @@ In a game, **MENU > Core Settings** (on the Game tab, over Cheats) lists the opt
 row while a computer is on the USB cable) put the card's folders in a web
 browser: ROMs, Music, Audiobooks, Videos, Menu Music, BIOS, Saves and Save
 States. The screen
-shows the handheld's address, its name (`zyperos.local`) and a four-digit
-PIN, new each time it opens. Either opens the page; the name is the easier
-one to type, and the address works where the name does not. The address
-comes first, over the USB cable as over Wi-Fi, and the name under it
-(`http://zyperos.local` over the cable): Windows does not always find the
-name over the cable, and the address works on every computer. Over Wi-Fi
+shows the handheld's address, its name and a four-digit PIN, new each time
+it opens. The page is at `zyperos.local`, or the address on the File
+Transfer page. Over the USB cable the name shown is the handheld's own
+(`pixel2-4f2a.local`: the model and four characters that stay the same on
+that handheld), and every handheld answers to `zyperos.local` there too;
+with two handhelds on one computer, `zyperos.local` reaches only one of
+them, and the own name and the address reach each one. Over Wi-Fi the name
+is `zyperos.local`. The name is the easier one to type, and the address
+works where the name does not. The address comes first, over the USB cable
+as over Wi-Fi, and the name under it (`http://pixel2-4f2a.local` over the
+cable): Windows does not always find the name over the cable, and the
+address works on every computer. Over Wi-Fi
 anyone on the network could answer for a name, so the address on the
 handheld's own screen is the one to trust.
 The page asks for the PIN and opens as the fourth digit goes in. Five wrong
@@ -1406,7 +1435,10 @@ The address and the PIN stay at the top for the next browser.
 
 On the Pixel 2, an Android phone or handheld with USB tethering opens it too on the USB
 cable, with no adapter: answer **Phone** when the handheld asks what you
-plugged in, and turn on the phone's **USB tethering**. The phone shares its
+plugged in, and turn on the phone's **USB tethering**. The R36S powers the
+phone without asking, so turn the tethering on, and it asks **Use the
+Phone's Internet**: **Go Online** (Cancel leaves the phone charging, and
+asks again the next time its tethering comes on). The phone shares its
 network over the cable and gives the handheld an address there, and the
 handheld is online through the phone: two links of a chain show in the top
 corner, by the battery. File Transfer does not open by itself, as most
@@ -1471,8 +1503,8 @@ shows them, and Zyper cheers.
 
 The same thing over a cable, with no Wi-Fi, called USB File Transfer. It works with a Mac, Linux, or Windows 11; Windows 10 has no driver for this kind of connection.
 
-1. Plug the device into the computer with a USB cable, and choose **File Transfer**. Or open **MENU > USB File Transfer**, which takes Wi-Fi File Transfer's place while a computer is on the cable. While the computer connects, it shows a bar; then its address, `10.42.0.1` on the Pixel 2 and `10.55.0.2` on the Brick, in large type, its name, `http://zyperos.local`, under it, and a PIN.
-2. Open the address in a browser on that computer, `http://10.42.0.1` on the Pixel 2 or `http://10.55.0.2` on the Brick, or `http://zyperos.local`, and type the PIN. On Windows, use the address if the name does not open.
+1. Plug the device into the computer with a USB cable, and choose **File Transfer**. Or open **MENU > USB File Transfer**, which takes Wi-Fi File Transfer's place while a computer is on the cable. While the computer connects, it shows a bar; then the handheld's own address in large type (each handheld has its own, such as `10.42.99.45`), its own name (`http://pixel2-4f2a.local`) under it, and a PIN.
+2. Open `http://zyperos.local`, or the address on the File Transfer page, in a browser on that computer, and type the PIN. On Windows, use the address if the name does not open. With two handhelds on the computer, use each one's address or own name.
 3. Drag games into their console's folder, albums into `Music`, books into `Audiobooks` or films into `Videos`. They're on the shelf when you leave the screen, or, with the transfer behind the shelf, a moment after they arrive.
 
 ### Leaving the transfer screen
@@ -1530,18 +1562,21 @@ the step it is waiting on dimmed:
 | Step | Ticked when | If it waits too long |
 |---|---|---|
 | **Cable** (USB) | the computer took the handheld and opened its network | `Waiting` with a computer that didn't connect: after 5 seconds, unplug the cable and plug it back in, which can take a few tries, or use a USB-A to USB-C cable, which connects every time ([why](#plugging-something-in)). `Unplugged`: no computer is on the cable; after 5 seconds, the hint says some cables only charge. After 10 seconds with a computer that does not answer: try another USB port or cable. After 10 seconds with the computer answering and no network: it has no driver for the handheld; on Windows, look in Device Manager |
-| **Address** (USB) | the computer answers at the address the handheld gave it, `10.42.0.2` | after 10 seconds: check Network adapters in Windows' Device Manager |
+| **Address** (USB) | the computer answers at the address the handheld gave it, the one beside its own (`10.42.99.46` for `10.42.99.45`) | after 10 seconds: check Network adapters in Windows' Device Manager |
 | **Wi-Fi** (Wi-Fi) | the handheld is on a network | after 5 seconds: connect to Wi-Fi first |
-| **Browser** | a browser asked for the page | after 30 seconds: type `http://zyperos.local` or the address, and turn off any VPN or proxy |
+| **Browser** | a browser asked for the page | after 30 seconds: type `http://zyperos.local`, or the address on the File Transfer page, and turn off any VPN or proxy |
 
 A step that waits too long shows its hint under it, in place of the other
 steps. Once a browser opens the page the screen is the usual one, and if the
 cable comes out the steps come back.
 
-The USB cable is a network of two addresses, the handheld's `10.42.0.1` and
-the computer's `10.42.0.2` (a /30). That is narrower than any other network
-the computer is on, so the computer sends `10.42.0.1` down the cable even
-when its Wi-Fi, a VPN or an office network also uses `10.42.0.x`. On the
+The USB cable is a network of two addresses, the handheld's and the
+computer's beside it (a /30, such as `10.42.99.45` and `10.42.99.46`).
+Each handheld has its own, made from its serial, the same every time, so
+two handhelds on one computer are two networks. A /30 is narrower than any
+other network the computer is on, so the computer sends the handheld's
+address down the cable even when its Wi-Fi, a VPN or an office network also
+uses `10.42.x.x`. On the
 Pixel 2, if the handheld's address server has stopped, USB File Transfer
 starts it again.
 
@@ -1554,7 +1589,8 @@ computer on the cable can also open a shell on the handheld:
 ssh root@zyperos.local
 ```
 
-or `ssh root@10.42.0.1`. The password is the PIN on the screen. To skip it next time, give the
+or `ssh root@` and the address on the File Transfer page (or its own name,
+with two handhelds on the computer). The password is the PIN on the screen. To skip it next time, give the
 handheld your key once, with the PIN:
 
 ```
@@ -1571,7 +1607,7 @@ that is open. It does not start while a Wi-Fi adapter is in (`not with
 Wi-Fi`), which on the Pixel 2 cannot happen with the cable in its one port.
 On the Brick, whose Wi-Fi is built in, it does not start while Wi-Fi is on:
 turn Wi-Fi off first. Copying files with `scp` needs its `-O` flag, since the
-handheld has no SFTP server: `scp -O game.zip root@10.42.0.1:/roms/SNES/`.
+handheld has no SFTP server: `scp -O game.zip root@zyperos.local:/roms/SNES/`.
 
 A release image starts no SSH at boot and has no keys in it; this screen is
 the only way in. A development image already has SSH on every interface with
@@ -1581,8 +1617,14 @@ used.
 ### Plugging into a computer
 
 On the Pixel 2 and the TrimUI Brick the USB port only charges until you say
-otherwise: a computer sees no device at first (on the Brick, for up to 3
-seconds as the cable goes in, while it tells a computer from a charger). When a computer is plugged in, the shelf asks once
+otherwise. On the Brick, a computer sees no device at first (for up to 3
+seconds as the cable goes in, while it tells a computer from a charger). On
+the Pixel 2, it sees a network adapter, GKD Pixel 2, as soon as the cable
+goes in, with nothing on it until you choose File Transfer: that adapter is
+how another ZyperOS handheld that powers the Pixel 2 knows it
+([Link Cable](#link-cable)), so the Pixel 2 asks nothing then, and asks a
+computer once the computer has set the adapter up, about a second after the
+cable goes in. When a computer is plugged in, the shelf asks once
 (with MENU open, MENU closes and the question comes at once; during a game,
 it comes when you are back on the shelf),
 with three tiles (left and right to move, A to choose; it starts on Charge
@@ -1597,6 +1639,24 @@ Only):
 
 A wall charger is never asked about, and unplugging always goes back to
 charging only.
+
+**The R36S asks nothing.** Its OTG port powers whatever is plugged into it
+from the start (it charges from its other port), and its hardware cannot
+tell a computer on it then ([its page](devices/r36s.md#what-the-port-can-tell)
+says why). So open **USB File Transfer** first, with nothing in the port, and
+then plug the computer in with a USB-A to USB-C cable (a USB-C to USB-C one
+leaves the computer waiting for power); leaving the screen gives the port
+back. From a computer with only USB-C ports, put a USB-C to USB-A adapter
+on the computer, a USB-A to USB-C adapter into it, and a USB-C to USB-C
+cable from there to the R36S, in that order (that reached my Mac).
+
+**Flash Drive** on the R36S starts from that screen: once the computer has
+the link, and until someone signs in on the page, the screen's foot shows
+**Y** Flash Drive beside **B** Close. **Y** makes the card the computer's
+USB drive, as above: the same page, eject on the computer or with **B**,
+and POWER to stop and turn off safely. Pulling the cable ends it at once,
+and so does the computer going to sleep: the card comes back, checked if
+the computer left it unfinished, and ZyperOS starts again where it was.
 
 ### Plugging something in
 
@@ -1655,8 +1715,8 @@ Brick alike. It stays hidden until you unlock it: on the first page of
 **MENU > About ZyperOS**, hold **L2** and **R2** together for five seconds.
 **MENU > Developer Mode** then opens its page, whose switch turns it off
 again. While it is on and a computer is on the USB cable, the link stays up
-with no question, and SSH listens on the cable's address (`10.42.0.1` on the
-Pixel 2, `10.55.0.2` on the Brick) for as long as the cable is in, through a
+with no question, and SSH listens on the cable's address (the handheld's
+own, on the File Transfer page) for as long as the cable is in, through a
 game too. There are two ways in: a key you put in the card's `Developer`
 folder (a `.pub` file or `authorized_keys`), or the password the page
 shows, made new for each plug and kept nowhere. Five wrong passwords lock it
@@ -1669,7 +1729,9 @@ password over the cable.
 On a development image (one built with the developer's key, whose SSH
 starts at boot), **Developer Mode** (MENU, under Show Tutorial) keeps the
 link on whenever a computer is plugged in, with no question, so
-`ssh root@10.42.0.1` with the developer's key always works. It is on by
+`ssh root@` and the handheld's cable address, with the developer's key,
+always works (`tools/cable-host` prints the address of each handheld on the
+computer's cables). It is on by
 default, and kept on the card as `.userdata/pixel2/developer` (`brick` on the Brick), which the
 system reads at boot. A release image never turns the link on at boot,
 whatever that file says.
@@ -1700,6 +1762,8 @@ When a port runs, ZyperOS steps aside to give it the memory, puts its own PortMa
 
 If PortMaster closes with an error, ZyperOS says so when it comes back, with the line of PortMaster's log that tells what went wrong, and offers **Reinstall**. **Reinstall PortMaster** is also on PortMaster's details (**X** on its entry). It puts a fresh copy of PortMaster's latest stable release on the card: your ports, their saves, the runtimes and the themes you downloaded stay, and PortMaster's own settings start over. Before each start, ZyperOS also removes a PortMaster list or settings file that a cut-off write left half-written, so PortMaster makes it again instead of closing as it starts.
 
+A port that does not start usually says why in its own log, `log.txt` in its folder under **ROMs > Ports**: a library, a runtime or a screen size it lacks. [Download logs](#sending-the-logs) carries it for the ten ports that ran last, with PortMaster's own log, so you can send it without taking the card out.
+
 <img align="right" width="320" src="../res/readme/ports-controls.png" alt="Controls over a port: the d-pad, A, B, X, L1/R1 and START+SELECT as its README says them">
 
 **MENU** over a port, or over PortMaster, pauses it under the same in-game menu as in any game, with its **Game**, **Display** and **Controls** tabs: **Game** has **Continue** and **Quit**, back to the Ports shelf; **Display** has **Screen Colors**; **Controls** has **All Controls**. **X** quits from any tab, as in every in-game menu. The game stops where it is and nothing you press in the menu reaches it. **All Controls** reads the port's own files: what its README says each button does, the keyboard key each button types for it (its gptokeyb keymap), the buttons that work in every port (**MENU**, **MENU** then **X** to quit, the volume keys, **MENU + VOL** for brightness, **SELECT + START**, PortMaster's own way to end a port, and **POWER**), and, last, what its PortMaster entry says to copy where. Over PortMaster it lists PortMaster's own buttons: **Up/Down** move, **L1/R1** a page, **A** chooses, **B** goes back, **X** filters the list, **Y** uninstalls a port. **Quit** ends the port, its helpers and the runtime it mounted, then the shelf comes back. On the Pixel 2 and, from 1.1.1, the Brick.
@@ -1710,7 +1774,7 @@ If PortMaster closes with an error, ZyperOS says so when it comes back, with the
 
 A handheld with no Wi-Fi (or no adapter for it) installs PortMaster from a file on the card instead: PortMaster's own **full installer**, `Install.Full.PortMaster.sh` from [PortMaster's releases](https://github.com/PortsMaster/PortMaster-GUI/releases/latest), about 660 MB. It carries PortMaster and the runtimes most ports need (Mono, Godot, the JRE and others), so many ports start without a download too. Put it on the card in one of two ways:
 
-- **ZyperOS Installer:** turn on **PortMaster for use without Wi-Fi**, then **Update card** (or **Add PortMaster**, which writes no system). The installer downloads the file from PortMaster's latest release, checks it against GitHub's checksum, keeps it on your computer for the next card, and copies it to `Roms/Ports/PortMaster-offline` on the card, read back and compared. A new card has no place for it until its first start: after **Erase and install**, start the card in the handheld once, then put it back in the computer and choose **Add PortMaster**.
+- **ZyperOS Installer:** choose **Update card** (or **Add PICO-8 or PortMaster**, which writes no system), then turn on **PortMaster for use without Wi-Fi** on the **Extras** step. The installer downloads the file from PortMaster's latest release, checks it against GitHub's checksum, keeps it on your computer for the next card, and copies it to `Roms/Ports/PortMaster-offline` on the card, read back and compared. A new card has no place for it until its first start: after **Erase and install**, start the card in the handheld once, then put it back in the computer and choose **Add PICO-8 or PortMaster**.
 - **By hand:** download `Install.Full.PortMaster.sh` (not the `x86_64` one, which is for PCs) on a computer, and copy it, under that name, into a folder `PortMaster-offline` in `Roms/Ports`: with [File Transfer](#the-file-transfer-page) (**ROMs > Ports**, make the folder, upload the file) over the USB cable, or with the card in the computer. `Install.PortMaster.sh` (PortMaster alone, 24 MB) and `PortMaster.zip` (with its `PortMaster.zip.md5` beside it) work too.
 
 Then **Install** on PortMaster's page works with no network, and says it installs from the PortMaster file on the card. ZyperOS reads the file as data and never runs it: it checks the file is whole (its size and the MD5 its own header gives), takes PortMaster and the runtimes out of it, checks PortMaster again, unpacks it into `Roms/Ports` with ZyperOS's own settings for the handheld, and puts the runtimes in `PortMaster/libs`. A file that is cut short or damaged is refused with nothing installed: copy it again. While the file is in that folder, **Install** and **Reinstall** use it even with Wi-Fi on. It stays on the card after the install, so a **Reinstall** works with no network too; delete the `PortMaster-offline` folder (File Transfer can) to get the room back, about 660 MB, and **Install** downloads again. PortMaster itself needs a network for its catalog of ports and its own updates; ports you copy to the card yourself run without one.
@@ -1730,7 +1794,7 @@ and neither has a system whose emulator has no disc tray.
 
 ## Player 2
 
-On the Pixel 2 and the Brick, a friend can play an NES game with you as
+On the Pixel 2, the Brick and the R36S, a friend can play an NES game with you as
 player 2, on their phone or on a computer, with nothing to install. The handheld's own
 buttons stay player 1, and the sound stays on the handheld.
 
@@ -1752,9 +1816,18 @@ opens its page over the paused game:
 
 | | |
 |---|---|
-| **With Wi-Fi** (an adapter in, on the Pixel 2; always, on the Brick) | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
-| **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (`10.42.0.1/play` on the Pixel 2 and `10.55.0.2/play` on the Brick work too). Windows 10 has no driver for the link, as for USB File Transfer |
-| **With neither** (a Pixel 2 with no adapter in) | the page says to plug in a Wi-Fi adapter or a computer, and A does nothing until you do. The page sees one plugged in while it is open |
+| **On a Wi-Fi network** (the handheld joined your home Wi-Fi, say) | the page says a friend on that network plays on their phone or computer. **A** shows a QR code, the network's name and a four-digit PIN, with the address to open under them (`192.168.1.73/play`, say). The friend's phone or computer is on the same network: the phone's camera on the code opens the game at once, and a browser that opens the address asks for the PIN first. The handheld stays on its network, the internet too. The PIN is new for each game, and the same all game, so the friend's page comes back by itself after you stop and start Player 2 |
+| **With Wi-Fi** (an adapter in, on the Pixel 2 and the R36S; always, on the Brick) and no network joined | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
+| **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (the handheld's own address with `/play`, as the File Transfer page shows it, works too). Windows 10 has no driver for the link, as for USB File Transfer. The R36S's port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer: A holds the port, then plug the computer in |
+| **With neither** (a Pixel 2 with no adapter in, or an R36S with an accessory in its port that is no Wi-Fi adapter) | the page says to plug in a Wi-Fi adapter or a computer, and A does nothing until you do. The page sees one plugged in while it is open |
+
+On a hotel or guest network, phones often cannot reach each other, and the
+friend's page never opens: press **Y** (**Own Wi-Fi**) for the handheld's own
+Wi-Fi, and your friend scans that code instead. **Y** again, with your
+network's name beside it, goes back to the network; while Player 2 is on, Y
+stops the one and starts the other, and the way back waits a few seconds for
+the handheld to join the network again. Next time on that network the page
+opens on the way you last started there.
 
 Under that, a line for player 2: `Off`, `Waiting` or `Connected`. **B**
 closes the page and **Continue** goes back to the game with Player 2 on. A
@@ -1767,7 +1840,8 @@ seconds of silence, so its notice comes about ten seconds after it went.
 **A** on the page again stops Player 2, and A once more starts it again.
 The game's end stops it too, however it ends: quit, POWER, a crash. The
 handheld's network goes, and Wi-Fi comes back as it was. If it stops by
-itself (the handheld's network or the page's server went away), a notice
+itself (the handheld's network, the Wi-Fi network it was on or the page's
+server went away), a notice
 says **Player 2 stopped**, the page says Player 2 had a problem, and A
 starts it again.
 
@@ -1787,9 +1861,15 @@ its accent and corners, whatever the phone is set to. At the top it says
 2; it keeps trying, and takes the place when it is free), **The host
 turned multiplayer off** (you stopped Player 2 and the game goes on) or
 **The game ended**. After **The host turned multiplayer off** the page
-keeps trying: on the cable it plays again by itself when you turn Player 2
-on again. On the hotspot the network's password is new each time, so the
-friend scans the new code first.
+keeps trying: on the cable and on a Wi-Fi network it plays again by itself
+when you turn Player 2 on again. On the hotspot the network's password is
+new each time, so the friend scans the new code first. A browser that
+opened the address by hand on a Wi-Fi network shows four boxes for the PIN
+on the handheld's screen first; five wrong PINs in a row make that browser
+wait 30 seconds. After ten wrong PINs in all for one code, from anyone on
+the network, the handheld takes no PIN for it, and the friend's page says
+so: turn Player 2 off and on again for a new PIN, and the friend scans the
+new code. A friend who is already playing plays on.
 
 On a computer the keyboard is the pad, and the bar names the keys:
 
@@ -1861,25 +1941,43 @@ cable:
    **Join here first**; on the other it says `Needs Wi-Fi`, since it sees
    nothing on its port until it gets power.
 2. On the first one, choose **Join**. It gives the other one power for as
-   long as they are linked, so its battery goes down faster.
-3. On the other one, the row changes to `Off`: open **Link Cable** and choose
-   **Host**. The two link with no code.
+   long as they are linked, so its battery goes down faster. A Pixel 2 takes
+   450 mA from it, as from a computer's port in the Pixel 2's own firmware,
+   not the 1.5 A it takes from a computer: that much, on top of its own
+   game, made the one that gives the power restart.
+3. On the other one, the row changes to `Off` (a Pixel 2 asks no
+   **Computer Connected** for this power: it comes from a handheld, not a
+   computer): open **Link Cable** and choose **Host**. The two link with no
+   code.
 
 If both rows say `Needs Wi-Fi`, or the wrong choice only makes a sound, pull
 the cable out and put it back in. The port stays powering the other until
 you pull the cable out.
 
 The row says `Off`, `Waiting` (hosting, nobody yet), `Linked` or `Lost`.
-With no adapter in a Pixel 2, it says `Needs Wi-Fi`. The two games run in step, so
-while a menu is open on one, the other's game stands still at its next
-transfer on the link; after ten seconds it gives that transfer up, as if the
-cable were pulled out, and the link comes back once the menu closes. If the other one goes
-out of range or turns off, a notice says **Link lost** after six seconds and
-the game goes on alone; if it stops the link or quits its game, the notice
-says it left. If the code was typed wrong, the page says to check it; choose
-Join again. Choose Host or Join again to link once more. The game's end
-stops the link, however it ends, and each handheld's Wi-Fi comes back as it
-was. Nothing is saved to the Wi-Fi list.
+With no adapter in a Pixel 2, it says `Needs Wi-Fi`. The two games run in
+step, so while a menu is open on one, the other's game is paused too, a panel
+saying why, and it goes on when that one's does. (With an older ZyperOS on
+the other one, it stands still at its next transfer on the link until then.)
+
+If the other one goes (the cable comes out, it goes out of range or turns
+off, or its game ends), a notice says **Link lost**, or that it left, and the
+game here is held, before it reads anything from the missing link, with a
+question:
+
+- **Link Again** opens the page: Host on one and Join on the other, and the
+  game goes on where it was. **B** is Link Again.
+- **Keep Playing** lets the game go on without the other one, as a Game Boy
+  with no cable in. Some games stop or go wrong then: one that waits for the
+  other's next byte stands still, and one that sends gets nothing back.
+- **Quit** ends the game.
+
+On the cable the notice comes as the cable comes out. Over Wi-Fi it comes
+six seconds after the other one goes out of range or turns off, and at once
+when its game ends or it stops the link. If the code was typed wrong, the
+page says to check it; choose Join again. Choose Host or Join again to link
+once more. The game's end stops the link, however it ends, and each
+handheld's Wi-Fi comes back as it was. Nothing is saved to the Wi-Fi list.
 
 ## Audio
 
@@ -2526,7 +2624,7 @@ Battery saves are `.srm` files in `Saves/`, named after the game. Save states, t
 
 ### Sending the logs
 
-Open **MENU > Wi-Fi File Transfer** (**USB File Transfer** over the USB cable), open its address in a browser, and click **Download logs** under the folders (behind the ⋯ on a phone). You get one `.tar.gz` file holding the last ten boots' logs, on the Pixel 2 the USB port's last 50 plugs (`usb.log`: what was plugged in, what the handheld asked and did, and how long it stayed) and the Wi-Fi adapter's joins and drops, each drop with the reason the network or the adapter gave and the last signal seen (`wifi.log`), and a short summary of the device, ready to send to whoever is helping you. Wi-Fi network, headset and account names are masked in it, and the logs on the card are left as they are. The logs themselves are on the card, in `.userdata/brick/logs/` on the Brick and `.userdata/pixel2/logs/` on the Pixel 2.
+Open **MENU > Wi-Fi File Transfer** (**USB File Transfer** over the USB cable), open its address in a browser, and click **Download logs** under the folders (behind the ⋯ on a phone). You get one `.tar.gz` file holding the last ten boots' logs, on the Pixel 2 the USB port's last 50 plugs (`usb.log`: what was plugged in, what the handheld asked and did, and how long it stayed) and the Wi-Fi adapter's joins and drops, each drop with the reason the network or the adapter gave and the last signal seen (`wifi.log`), on a handheld that runs ports the logs of the ten ports that ran last and PortMaster's own (`ports/<port>/log.txt`: what each printed the last time it started, such as a library or runtime it could not find, the last 256 KB of a long one, with the time it was written), and a short summary of the device, ready to send to whoever is helping you. Wi-Fi network, headset and account names are masked in it, and the logs on the card are left as they are. The logs themselves are on the card, in `.userdata/brick/logs/` on the Brick and `.userdata/pixel2/logs/` on the Pixel 2.
 
 ### A start that takes too long, or a restart
 

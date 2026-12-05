@@ -461,14 +461,23 @@ build-native/powerhold-check: tools/powerhold-check.c src/powerhold.c src/powerh
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/powerhold-check.c src/powerhold.c
 
 # MENU > Display > Home Systems' setting (src/homesys.h): the word of the tags
-# that are off, read and written back, a hand edit's spaces and repeats, and
-# whole tags only when the word is cut.
+# that are off, read and written back, a hand edit's spaces and repeats,
+# whole tags only when the word is cut, and ZyperOS Installer's file read.
 check-homesys: build-native/homesys-check
 	@./build-native/homesys-check
 
 build-native/homesys-check: tools/homesys-check.c src/homesys.c src/homesys.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/homesys-check.c src/homesys.c
+
+# The cores Diatom maps ahead (src/premap.h): the home's, Recents' and
+# Favorites' first, never a port, a program or a system off the home
+check-premap-list: build-native/premap-check
+	@./build-native/premap-check
+
+build-native/premap-check: tools/premap-check.c src/premap.c src/premap.h src/homesys.c src/homesys.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g -o $@ tools/premap-check.c src/premap.c src/homesys.c
 
 # A screenshot's file name (src/shotname.h, DESIGN.md 11.68): read as the
 # Screenshot hotkey writes it, every other file left alone, its time kept by
@@ -947,8 +956,8 @@ check-pico8-display: native
 check-pico8-keys: native
 	@python3 tools/pico8-keys-check.py
 
-# MENU, then X over your PICO-8 ends it at once (1.1.0-rc.8, "has to be done
-# twice"): launch.sh's run_port with stand-ins, a script that execs its
+# MENU, then X over your PICO-8 ends it at once (1.1.0-rc.8, where it took
+# two tries): launch.sh's run_port with stand-ins, a script that execs its
 # program (PICO-8.sh, OpenBOR.sh) TERMed within a second of the menu's Quit
 # and of POWER, not 2 s later, and a script that runs its program as a child
 # left to go on after it, as before. Linux only (port_end reads /proc);
@@ -1157,7 +1166,10 @@ check-port-menu: native
 
 # The display taken back after a game, a crashed one too (src/displayback.h):
 # master asked for until a dying Diatom lets go, and a CRTC left with nothing
-# on it given a black picture, against a stand-in display and clock
+# on it given a black picture, against a stand-in display and clock; and the
+# display taken from the boot splash, by the first frame or by a game before
+# it, against a stand-in splash. It reads src/device/pixel2.c for its hooks,
+# from the top of the repository, as make runs it.
 check-displayback: build-native/displayback-check
 	@./build-native/displayback-check
 
@@ -1195,9 +1207,11 @@ build-native/boottheme-check: tools/boottheme-check.c src/boottheme.c src/bootth
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -o $@ tools/boottheme-check.c src/boottheme.c
 
 # The boot screens at the player's brightness (src/boottheme.h): the word
-# plastron's splash lights the panel at (package/splash/src/bright.h), and
-# its init's bright_keep, which sets the backlight from the card as soon as
-# the card is mounted, run on a scratch card and scratch backlights.
+# plastron's splash lights the panel at (package/splash/src/bright.h), on a
+# backlight or the Brick's and Smart Pro's display engine (splash-fb.c), set
+# by each splash before its first light; and its init's bright_keep, which
+# sets the backlight from the card as soon as the card is mounted, run on a
+# scratch card and scratch backlights.
 check-splashbright: build-native/splashbright-check
 	@./build-native/splashbright-check
 
@@ -1237,7 +1251,8 @@ check-zyhome: build-native/zyhome-check
 	@./build-native/zyhome-check
 
 build-native/zyhome-check: tools/zyhome-check.c tools/zychord.h src/device/devinput.h src/device/evcode.h \
-                           src/device/pixel2_input.h src/device/brick_input.h src/device/r36s_input.h
+                           src/device/pixel2_input.h src/device/brick_input.h src/device/r36s_input.h \
+                           src/device/smartpro_input.h
 	@mkdir -p build-native
 	@$(CC) -Wall -Wextra -Werror -std=gnu11 -o $@ tools/zyhome-check.c
 
@@ -1581,6 +1596,25 @@ build-native/captive-check: tools/captive-check.c src/captive.c src/captive.h FO
 check-mdns: build-native/mdns-check
 	@./build-native/mdns-check
 
+# Each handheld's own place on its USB cable's network (src/cableid.h): one
+# serial always the same address, MACs and name, two serials two of each,
+# every block a /30 in 10.42.2.0 to 10.42.255.255; with no serial one random
+# value kept on the card and in /run, two processes at once keeping one; and
+# the boot helper plastron's gadget scripts run saying what the launcher's
+# code says.
+check-cableid: build-native/cableid-check build-native/cableid
+	@./build-native/cableid-check build-native
+
+build-native/cableid-check: tools/cableid-check.c src/cableid.c src/cableid.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
+	      -o $@ tools/cableid-check.c src/cableid.c
+
+build-native/cableid: tools/cableid.c src/cableid.c src/cableid.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/cableid.c src/cableid.c
+
 build-native/mdns-check: tools/mdns-check.c src/mdns.c src/mdns.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
@@ -1609,12 +1643,26 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 	      -o $@ tools/linksteps-check.c src/linksteps.c
 
 # plastron's usbdrive (the card as a USB drive): never exported while
-# mounted or held, and how an export ends. Host compiler only, no device.
+# mounted or held, and how an export ends; and the drive the gadget's one
+# configuration (src/cfgaside.c, on a gadget made in a folder with configfs's
+# mkdir and rmdir); and a port that is a host by default (src/hostport.c, on
+# files in a folder): usbrole's request held and let go, the gadget's bus
+# suspended read, and the cable's end from it. Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
 		plastron/buildroot/package/usbdrive/src/drive.c plastron/buildroot/package/usbdrive/src/drivestat.c \
 		plastron/buildroot/package/usbdrive/src/atlas.c && build-native/usbdrive-check
+	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -O1 \
+		-o build-native/hostport-check plastron/buildroot/package/usbdrive/tests/hostport-check.c \
+		plastron/buildroot/package/usbdrive/src/hostport.c plastron/buildroot/package/usbdrive/src/drive.c && \
+		build-native/hostport-check
+	@rm -rf build-native/cfgaside-check && mkdir -p build-native/cfgaside-check/gadgets && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -Dmkdir=fake_mkdir -Drmdir=fake_rmdir -c \
+		-o build-native/cfgaside-check/cfgaside.o plastron/buildroot/package/usbdrive/src/cfgaside.c && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -o build-native/cfgaside-check/check \
+		plastron/buildroot/package/usbdrive/tests/cfgaside-check.c build-native/cfgaside-check/cfgaside.o && \
+		build-native/cfgaside-check/check "$(CURDIR)/build-native/cfgaside-check/gadgets"
 
 # plastron's gauge (the Pixel 2's side lights): every rule of what they
 # show, the battery's parts, the launcher's patterns and the wave while files
@@ -1640,6 +1688,28 @@ check-sppad:
 check-stickpad:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/stickpad-check tools/stickpad-check.c src/stickpad.c && build-native/stickpad-check
+
+# Left Stick as D-pad, a game's Controls tab's row (src/lstick.h): the
+# systems that get the left stick as the d-pad, the RUN key, where the row is
+# offered, what is kept for a game and its system (an old MENU > System Off
+# carried over), and Diatom's rule (diatom/src/stick.c) against the
+# launcher's (src/stickpad.c). Host compiler and SQLite only, no device.
+check-lstick:
+	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 $(MEDIA_SAN) \
+		-Isrc -Idiatom/src -Idiatom/include -o build-native/lstick-check tools/lstick-check.c \
+		src/lstick.c src/config.c src/stickpad.c src/p8pad.c src/remap.c diatom/src/stick.c \
+		src/db.c src/atomic.c -lsqlite3 && build-native/lstick-check
+
+# Left Stick as D-pad in the real launcher (tools/lstick-tab-check.py): desk
+# mode's dummy window as the R36S, the Smart Pro, the Pixel 2 and the Brick,
+# started back into a game against a Diatom of the check's own: the row in a
+# Game Boy game's Controls tab under Applies To where the handheld has a left
+# stick, none for the N64 or on the Pixel 2 and the Brick, a step kept for the
+# game or its system and sent at once (SETLSTICK); an old MENU > System Off
+# carried over; no row in MENU > System; and over your PICO-8, the row, the
+# question to start the cart again and the pads' lines written
+check-lstick-tab: native
+	@python3 tools/lstick-tab-check.py
 
 # The GKD Pixel 2's battery level at a start (plastron's kernel patch
 # 9-px2-rk817-start-soc.patch): the voltage at rest, with the current's drop
@@ -1995,6 +2065,12 @@ check-brick-closed:
 check-smartpro-board:
 	@sh tools/smartpro-board-check.sh
 
+# The Smart Pro's DX delays found once per unit and kept on its card (boot
+# loader patch 0003): the record's code from the patch, on the host with a
+# made-up unit and card, and failing when made to scan at every start
+check-smartpro-dxrec:
+	@sh tools/smartpro-dxrec-check.sh
+
 # The R36S's plastron board holds what its own firmware proves: the headphone
 # jack's line and its light as its stock tree and firmware have them
 check-r36s-board:
@@ -2188,7 +2264,7 @@ check-remap: build-native/remap-check
 	@./build-native/remap-check
 
 build-native/remap-check: tools/remap-check.c src/remap.c src/remap.h src/remapstore.c src/remapstore.h src/controls.c \
-                          src/p8pad.c src/p8pad.h \
+                          src/p8pad.c src/p8pad.h src/device/smartpro_input.h \
                           src/controls.h src/padglyph.h src/menu.h src/config.c src/config.h \
                           src/db.c src/db.h src/atomic.c config/systems.cfg \
                           $(I18N_SRC) FORCE
@@ -2350,7 +2426,9 @@ build-native/sshlink-check: tools/sshlink-check.c src/sshlink.c src/sshlink.h sr
 
 # USB charges only until asked (src/usblink.h): a computer is asked about once
 # per plug and a charger never, every choice ends with its screen or its cable,
-# and Developer Mode keeps the link, on by default only on a development image.
+# and Developer Mode keeps the link, on by default only on a development image;
+# and File Transfer's watch: a computer that comes after the open has its link
+# made fresh once if it did not take it, never in a loop.
 # The port and the link are stubs; the settings database is a real one in /tmp,
 # and the development image's marker is this tree's build-native/.
 check-usblink: build-native/usblink-check
@@ -2365,16 +2443,18 @@ build-native/usblink-check: tools/usblink-check.c src/usblink.c src/usblink.h sr
 
 # A port that is a USB host by default, held for a computer by File Transfer
 # (src/usbport.h): the launcher's code and usbrole's rule together, usbrole's
-# loop and the kernel's role switch played by the check (tools/usbhold-check.c)
+# loop and the kernel's role switch played by the check (tools/usbhold-check.c);
+# and Flash Drive's hand-over, with usbdrive's own hold (package/usbdrive's
+# hostport.c)
 check-usbhold: build-native/usbhold-check
 	@./build-native/usbhold-check
 
-build-native/usbhold-check: tools/usbhold-check.c src/usblink.c src/usblink.h src/usbpeer.h src/usbport.c src/usbport.h src/udcpeer.c src/udcpeer.h plastron/buildroot/package/usbrole/src/rule.c plastron/buildroot/package/usbrole/src/rule.h FORCE
+build-native/usbhold-check: tools/usbhold-check.c src/usblink.c src/usblink.h src/usbpeer.h src/usbport.c src/usbport.h src/udcpeer.c src/udcpeer.h plastron/buildroot/package/usbrole/src/rule.c plastron/buildroot/package/usbrole/src/rule.h plastron/buildroot/package/usbdrive/src/hostport.c plastron/buildroot/package/usbdrive/src/hostport.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -DDEV_SCRIPT='"$(CURDIR)/build-native/usbhold-check-no-dropbear"' \
 	      -o $@ tools/usbhold-check.c src/usblink.c src/usbport.c src/udcpeer.c \
-	      plastron/buildroot/package/usbrole/src/rule.c
+	      plastron/buildroot/package/usbrole/src/rule.c plastron/buildroot/package/usbdrive/src/hostport.c
 
 # The device profiles (src/device/profile.h): each one whole, today's answers
 # for the Pixel 2, the Brick and the host's desktop, and the choice of one by
@@ -2428,7 +2508,8 @@ build-native/devices-check: tools/devices-check.c src/profile.c src/canvas.c src
 
 # Every device file compiled, the Linux halves the Mac's build never sees (CI
 # job "devices", .github/workflows/check.yml): the launcher's device files
-# (the Smart Pro's are the Brick's platform layer with its own folder),
+# (the Smart Pro's are the Brick's platform layer with its own folder) with
+# each one's sticks' reader (ZYDEV_STICKS: src/device/<it>_sticks.c),
 # src/profile.c with each device's profile and model, the Smart Pro's pads
 # reader, Diatom's two ports, and portkeys whole (check-portkeys-flow
 # compiles its reader and loop alone). Syntax
@@ -2442,8 +2523,10 @@ check-device-compile:
 	S="$$(pkg-config --cflags sdl2)"; \
 	for d in $(DEVICE_IDS); do \
 		b=$$(sed -n 's/^ZYDEV_BACKEND = //p' config/device/$$d.mk); \
-		echo "  launcher: src/device/$$b.c and its hardware report, for $$d"; \
-		$(CC) $$F -Isrc $$S -DZYPEROS_DEVICE_ID=\"$$d\" src/device/$$b.c $$(ls src/device/$${b}_hw.c 2>/dev/null); \
+		k=$$(sed -n 's/^ZYDEV_STICKS = //p' config/device/$$d.mk); \
+		echo "  launcher: src/device/$$b.c, its hardware report and its sticks' reader, for $$d"; \
+		$(CC) $$F -Isrc $$S -DZYPEROS_DEVICE_ID=\"$$d\" src/device/$$b.c $$(ls src/device/$${b}_hw.c 2>/dev/null) \
+			$${k:+src/device/$${k}_sticks.c}; \
 		echo "  launcher: src/profile.c with src/device/$${d}_profile.c and its model"; \
 		$(CC) $$F -Isrc -DZYPEROS_PROFILE=device_profile_$$d src/profile.c src/device/$${d}_profile.c \
 			src/device/td_model.c $$(ls src/device/$${d}_model.c 2>/dev/null); \
@@ -2456,7 +2539,7 @@ check-device-compile:
 	echo "  launcher: a test kit's src/device/brick_kit.c and src/device/brick_hw.c (ZYPEROS_KIT_BUILD)"; \
 	$(CC) $$F -DZYPEROS_KIT_BUILD -Isrc $$S src/device/brick_kit.c src/device/brick_hw.c; \
 	echo "  sppad: the Smart Pro's pads reader (tools/sppad.c)"; \
-	$(CC) $$F tools/sppad.c tools/sppad_frame.c; \
+	$(CC) $$F tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c; \
 	echo "  diatom: port/pixel2.c"; \
 	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) \
 		diatom/port/pixel2.c diatom/port/rumble_evdev.c diatom/port/panelgamma.c; \
@@ -2510,7 +2593,8 @@ build-native/devmode-check: tools/devmode-check.c src/devmode.c src/devmode.h sr
 
 # The launcher's command channel (src/ctl.h), the one px2-open talks to: the
 # command lines, a game's path to its system and its shelf, everything not a
-# game under Roms turned away, and the socket in a folder in /tmp.
+# game under Roms turned away, and the socket in a folder in /tmp, never
+# refused to a client that connects the moment it is there.
 check-ctl: build-native/ctl-check
 	@./build-native/ctl-check
 
@@ -3061,17 +3145,49 @@ build-native/coreopts-page-check: tools/coreopts-page-check.c src/coreopt_defs.c
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
 	      -o $@ tools/coreopts-page-check.c src/coreopt_defs.c src/atomic.c
 
-# The sticks' calibration (src/stickcal.h): the gains from the reaches, the
-# device tree's from the joypad's of_node, and the measure's rules
+# The sticks' calibration (src/stickcal.h) on the R36S's stick reader
+# (src/device/rocknix_sticks.c): the gains from the reaches, the device
+# tree's from the joypad's of_node, and the measure's rules; and the shared
+# calibration naming no handheld and no reader
 check-stickcal: build-native/stickcal-check
 	@./build-native/stickcal-check
+	@python3 tools/stickcal-modular-check.py
 
 build-native/stickcal-check: tools/stickcal-check.c src/stickcal.c src/stickcal.h src/design.h src/db.c src/db.h \
+                             src/device/rocknix_sticks.c src/device/rocknix_sticks.h \
                              src/atomic.c src/strength.c FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/stickcal-check.c src/stickcal.c src/db.c src/atomic.c src/strength.c \
-	      -lsqlite3 -lpthread -lm
+	      -o $@ tools/stickcal-check.c src/stickcal.c src/device/rocknix_sticks.c src/db.c src/atomic.c \
+	      src/strength.c -lsqlite3 -lpthread -lm
+
+# The Smart Pro's sticks (src/device/sppad_sticks.c) and sppad's own side
+# (tools/sppad_frame.c, tools/sppad_ctl.c) over its socket, as the
+# calibration drives them: each direction kept, given and read back on the
+# way it names, the measure, a cancel, Try It and Reset, and sppad gone; the
+# socket its user's alone (its folder 0700, the socket 0600, another user's
+# peer closed, a late command dropped). No device.
+check-stickcal-sppad: build-native/stickcal-sppad-check
+	@./build-native/stickcal-sppad-check
+
+build-native/stickcal-sppad-check: tools/stickcal-sppad-check.c src/stickcal.c src/stickcal.h src/design.h \
+                                   src/device/sppad_sticks.c tools/sppad_frame.c tools/sppad_ctl.c tools/sppad.h \
+                                   src/db.c src/db.h src/atomic.c src/strength.c FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/stickcal-sppad-check.c src/stickcal.c src/device/sppad_sticks.c tools/sppad_frame.c \
+	      tools/sppad_ctl.c src/db.c src/atomic.c src/strength.c -lsqlite3 -lpthread -lm
+
+# Try It's stand-in game (src/stickhero.h, the stick calibration's): its
+# hills and its hero, Zyper, up and down and along, a stick's four ways and
+# his drawing on its grid. No SDL.
+check-stickhero: build-native/stickhero-check
+	@./build-native/stickhero-check
+
+build-native/stickhero-check: tools/stickhero-check.c src/stickhero.c src/stickhero.h src/design.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/stickhero-check.c src/stickhero.c -lm
 
 # MP4's settings under its own name (src/mp4keys.h): a handheld's "muse."
 # settings from before 1.1.0 moved under "mp4." at its first start, each
@@ -3252,7 +3368,8 @@ build-native/mp4lib-check: tools/mp4lib-check.c src/mp4lib.c src/mp4lib.h $(I18N
 	      -o $@ tools/mp4lib-check.c src/mp4lib.c $(I18N_SRC)
 
 # The logs pack: names and Bluetooth addresses masked, and a whole pack
-# unpacked with the same tar and read back.
+# unpacked with the same tar and read back; the ports' own logs, the newest
+# only, each its end, masked, none through a link.
 check-logpack: build-native/logpack-check
 	@./build-native/logpack-check
 
@@ -3451,10 +3568,22 @@ build-native/p2d-feed: tools/p2d-feed.c src/p2share.h
 # system's players turned away and told so, two players at once with their
 # own pads and frames, a KEY on the page's 'K', the end of the game however
 # it comes and "stopped" for a SIGTERM with the game going on, the page never
-# framed, --addr alone listened on, few wakeups with no guest, and the DNS
-# answer.
-check-p2d: build-native/p2d build-native/p2d-feed
+# framed, --addr alone listened on, few wakeups with no guest, the DNS
+# answer, and with --pin the door: the PIN asked first and nothing before the
+# right one, a wrong one counted, an address that waits after five in a row,
+# no PIN taken after ten for the PIN, and that count kept in --wrong's file
+# across p2d's starts. tools/p2door-check.c runs first, the door with several
+# addresses at once.
+check-p2d: build-native/p2d build-native/p2d-feed build-native/p2door-check
+	@./build-native/p2door-check
 	@python3 tools/p2d-check.py
+
+# p2d's door alone (src/p2d/door.c), several browsers' addresses at once,
+# which the host's loopback cannot give tools/p2d-check.py
+build-native/p2door-check: tools/p2door-check.c src/p2d/door.c src/p2d/door.h src/p2d/guest.h
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/p2door-check.c src/p2d/door.c
 
 # The play page (res/web/play), player 2's picture and pad, in headless Chrome
 # over build-native/p2d and a feed of the codec check's fixture frames
@@ -3463,7 +3592,8 @@ check-p2d: build-native/p2d build-native/p2d-feed
 # sent outside them, the picture in whole device pixels, Picture off and the
 # KEY asked for after it, a page left with Back freeing its place, a second
 # browser told the game is full and trying again, a browser too old for the
-# page, multiplayer turned off and on again, and the game's end. The fixtures go
+# page, multiplayer turned off and on again, the game's end, and on the
+# network the PIN from the code's link or typed on the gate. The fixtures go
 # into the check's own temp folder, never build-native's, which check-p2codec
 # may be writing at the same moment. Chrome is needed.
 check-play: build-native/p2d build-native/p2d-feed build-native/p2codec-check build-native/webtheme-check
@@ -3476,12 +3606,15 @@ check-play: build-native/p2d build-native/p2d-feed build-native/p2codec-check bu
 # cable, a refusal, the stop in the reverse order after any end of a game
 # (SIGKILL a second after a SIGTERM p2d ignores, and a second stop doing
 # nothing), a notice as each guest comes and goes, a failure the tick meets
-# without waiting, and a start after a stop or a failure that reads Diatom's
-# old answer away and takes its own.
+# without waiting, a start after a stop or a failure that reads Diatom's
+# old answer away and takes its own, and the Wi-Fi network the handheld has
+# joined: its start and stop, the game's PIN and p2d's count of wrong ones
+# for it (a new PIN once it reached ten), the way back from the hotspot and
+# its time limit, the address lost, and the way kept for each network.
 check-p2: build-native/p2-check
 	@./build-native/p2-check
 
-build-native/p2-check: tools/p2-check.c src/p2.c src/p2.h src/hotspot.h src/p2share.h \
+build-native/p2-check: tools/p2-check.c src/p2.c src/p2.h src/hotspot.h src/p2share.h src/p2d/door.h \
                        src/webtheme.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
@@ -3781,6 +3914,13 @@ check-favfirst: native
 .PHONY: check-homesys-groups
 check-homesys-groups: native
 	@'$(PYIMG)' tools/homesys-groups-check.py
+
+# ZyperOS Installer's Systems step on the host launcher: the tags its erase
+# left in the boot partition, copied by launch.sh at the first start, set
+# home.hidden once, and never over a card's own setting (src/homesys.h)
+.PHONY: check-homesys-setup
+check-homesys-setup: native
+	@python3 tools/homesys-setup-check.py
 
 # A program of its own (your PICO-8 and Splore, OpenBOR, a port) reaches
 # Recents and Played (src/stats.h): the session the launcher hands over with

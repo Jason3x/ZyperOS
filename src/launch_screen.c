@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "launch_screen.h"
 #include "loadstate.h"
+#include "lstick.h"
 #include "link_screen.h"
 
 #include "aout_route.h"
@@ -122,7 +123,7 @@ static void respawn_resident(app *a)
  * program that has no menu, and the system's Display row (its display.<TAG>
  * name, "integer" for Sharp Pixels), which launch.sh hands a "run:" script as
  * ZYPEROS_DISPLAY: your PICO-8 draws Sharp Pixels at 3x and every other mode
- * at the panel's full height (Tarik's pick, 2026-11-19). Empty fields stay
+ * at the panel's full height (my pick, 2026-11-19). Empty fields stay
  * fields: launch.sh splits the line by hand, not with read, which would run
  * two tabs together. A launch.sh from before 1.0.7 reads three fields and
  * gives the fourth to the tag, which no menu has: the old launch.sh is never
@@ -257,23 +258,41 @@ void p8_keys_save(const system_cfg *s, const char *file, const char *shots)
 	}
 }
 
-void p8_pad_save(const system_cfg *s, const char *file)
+bool p8_pad_text(const system_cfg *s, const char *file, char *text, size_t n)
 {
-	char line[600], vline[600], text[1220];
+	char line[600], vline[600];
 	rm_table t;
+	bool stick;
 
+	if (n) text[0] = '\0';
 	/* The table a Diatom game of the shelf would be sent (rms_sent); the
 	 * PICO-8 has no stick. For the joypad, and for the pad portkeys gives
 	 * PICO-8 while it holds the joypad for the hotkeys (tools/pkvpad.h) */
 	rms_sent(s, file, false, &t);
-	if (!p8_vpad_line(&t, vline, sizeof vline)) return;
+	if (!p8_vpad_line(&t, plat_profile()->sdl_pad.a, vline, sizeof vline)) return false;
 	/* The joypad's where the handheld's profile names its pad as SDL does;
 	 * portkeys's pad's alone where it does not (PICO-8.sh then leaves the
 	 * joypad to SDL's own mapping) */
-	if (p8_pad_line(&t, &plat_profile()->sdl_pad, line, sizeof line))
-		snprintf(text, sizeof text, "%s\n%s\n", line, vline);
-	else
-		snprintf(text, sizeof text, "%s\n", vline);
+	/* And Left Stick as D-pad, the cart's or its system's (src/lstick.h):
+	 * the left stick as PICO-8's left stick, which it reads as its
+	 * directions, on portkeys's pad and on the joypad where its stick is
+	 * SDL's first two axes */
+	stick = lstick_game(s, file, plat_profile());
+	if (stick) p8_line_stick(vline, sizeof vline);
+	if (p8_pad_line(&t, &plat_profile()->sdl_pad, line, sizeof line)) {
+		if (stick && p8_pad_stick(&plat_profile()->input.stick[DEV_STICK_L]))
+			p8_line_stick(line, sizeof line);
+		snprintf(text, n, "%s\n%s\n", line, vline);
+	} else
+		snprintf(text, n, "%s\n", vline);
+	return true;
+}
+
+void p8_pad_save(const system_cfg *s, const char *file)
+{
+	char text[P8_PAD_TEXT];
+
+	if (!p8_pad_text(s, file, text, sizeof text)) return;
 	if (!write_whole(plat_flag(P8_PAD_FILE), text))
 		fprintf(stderr, "port: couldn't write %s\n", P8_PAD_FILE);
 }
@@ -407,7 +426,7 @@ static void launch_port_core(app *a, const system_cfg *s, const char *file, cons
 	 * MENU, as a game's does after launch's gm_mem_reset */
 	unlink(plat_flag(PORT_MENU_MEM));
 	{
-		char shots[CFG_STR * 4], name[LIB_NAME], folder[CFG_STR * 2], unlock[160], keys[40];
+		char shots[CFG_STR * 4], name[LIB_NAME], folder[CFG_STR * 2];
 		const sysview *v = &a->view[a->sys_cursor];
 		const bool p8 = !strcmp(core, P8_CORE) && port_hotkeys(s->tag);
 		size_t i;
@@ -433,11 +452,8 @@ static void launch_port_core(app *a, const system_cfg *s, const char *file, cons
 		                 DS_LIGHT);
 		notice_render_ex(T(S_HOTKEYS_SHOT_SAVED), folder, NULL, NOTICE_SLOT, 0, 0, plat_flag(PORT_SHOT_DARK),
 		                 DS_DARK);
-		/* ...and MENU's lock over it, "Locked" and how to open it */
-		snprintf(keys, sizeof keys, "SELECT+START");
-		snprintf(unlock, sizeof unlock, T(S_MP4_HOLD_UNLOCK), keys);
-		notice_render(T(S_MP4_LOCKED), unlock, plat_flag(PORT_LOCK_LIGHT), DS_LIGHT);
-		notice_render(T(S_MP4_LOCKED), unlock, plat_flag(PORT_LOCK_DARK), DS_DARK);
+		/* MENU's lock over it needs nothing rendered now: portkeys starts
+		 * the launcher for it, and the lock is this one's (port_lock) */
 	}
 	/* Your PICO-8: the PICO-8 shelf's Shader, Strength and Border, for the
 	 * library its script loads before SDL (src/p8fx.h), Off and no border
@@ -563,7 +579,7 @@ static bool splore_join(app *a)
 
 /* A on Splore's entry: the page while your PICO-8 is not on the card; with
  * no way out to the internet and a radio to turn on, the question first
- * (Turn On Wi-Fi, Open Offline: Tarik's pick); then Splore, on your PICO-8
+ * (Turn On Wi-Fi, Open Offline: my pick); then Splore, on your PICO-8
  * (its script's -splore, for the entry's file) */
 static void splore_open(app *a, const system_cfg *s, const char *file)
 {
@@ -1091,6 +1107,16 @@ static void launch_on(app *a)
 		if (stick[0] && strlen(keys) + strlen(stick) + 2 <= sizeof keys)
 			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%s%s",
 			         keys[0] ? "\t" : "", stick);
+		/* The left stick as the d-pad too, for a system with no stick of
+		 * its own, while Left Stick as D-pad is on for the game: its own,
+		 * its system's, or the old MENU row's (src/lstick.h) */
+		{
+			const char *ls = lstick_run_key(s, lstick_here(plat_profile()), lstick_scope(s->tag, romfile));
+
+			if (ls[0] && strlen(keys) + strlen(ls) + 2 <= sizeof keys)
+				snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%s%s",
+				         keys[0] ? "\t" : "", ls);
+		}
 		/* Super Game Boy, the shelf's (src/sgbmode.h): Diatom reads the
 		 * game's header for it. Off sends nothing, as before. */
 		if (sgbm_shelf(s->tag, s->core) && sgbm_load(s) != SGBM_OFF &&
@@ -1337,8 +1363,8 @@ static void launch_on(app *a)
 	if (plat_resident_await(1000, &waited)) {
 		if (waited)
 			fprintf(stderr, "resident emulator answered after %u ms\n", waited);
-		/* The emulator is already up, holding its context and every core,
-		 * so this is ~200ms rather than ~1100. Nothing here is torn
+		/* The emulator is already up, holding its context and the home's
+		 * cores (DESIGN.md 11.75), so this is ~200ms rather than ~1100. Nothing here is torn
 		 * down -- this process keeps its own context through the whole game,
 		 * which is why coming back is a frame rather than a second and a
 		 * half. The two do overlap for the length of this animation, while
@@ -1489,6 +1515,11 @@ static void launch_on(app *a)
 					if (!strcmp(why, "quit")) gm_quit();
 					else if (!strcmp(why, "reset")) game_reset_ask(a);
 					else if (!strcmp(why, "lock")) game_lock(a);
+					/* The other linked handheld's menu: this game is
+					 * held until it goes on (DESIGN.md 11.72) */
+					else if (!strcmp(why, "link")) game_link_held(a);
+					/* ...and its game gone: held, and asked what next */
+					else if (!strcmp(why, "linklost")) game_link_lost(a);
 					else if (link_open) game_link_open(a);
 					else game_menu(a);
 					link_open = false;
@@ -1821,7 +1852,14 @@ static void launch_on(app *a)
 	 * (DESIGN.md 11.68): read again only after a game that took one */
 	if (shots_take_new()) refresh_shots_shelf(a);
 
+	/* The shelf's first frame, not a screen over it: px2-open's commands
+	 * wait for the shelf's own turn (ctl_shelf_turn) a moment later, as on
+	 * every pass of the shelf's loop. Asked here as a screen's, they had
+	 * "screen" for a status and busy for an open, for the 100 ms or so
+	 * after every game's end */
+	g_ctl_shelf_pass = true;
 	tick_theme(a);
+	g_ctl_shelf_pass = false;
 	render(a);
 	fprintf(stderr, "exit: back in %u ms\n", plat_now_ms() - t_back0);
 }

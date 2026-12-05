@@ -27,6 +27,10 @@
 #      Installer left in the boot partition's pico8/, into Bios/PICO-8; a
 #      later start never reads the boot partition, and a first start with
 #      no PICO-8 there makes nothing.
+#   8. the same first start copies zyperos-home.txt, the systems ZyperOS
+#      Installer's Systems step turned off, beside the device database as
+#      home-setup.txt for the launcher (src/homesys.h); a later start never
+#      copies it, and with none in the boot partition there is no copy.
 D=${TMPDIR:-/tmp}/zyperos-launch-check.$$
 trap 'rm -rf "$D"' EXIT
 fails=0
@@ -151,6 +155,7 @@ for dev in $(python3 tools/handhelds.py list); do
 	U=$D/card/.userdata/$dev
 	rm -rf "$U"
 	mkdir -p "$D/bootfs/pico8"
+	printf '# the installer\nhidden=N64,DC\n' > "$D/bootfs/zyperos-home.txt"
 	printf 'program' > "$D/bootfs/pico8/pico8_64"
 	printf 'data' > "$D/bootfs/pico8/pico8.dat"
 	echo 0.2.7 > "$D/bootfs/pico8/version.txt"
@@ -174,20 +179,27 @@ for dev in $(python3 tools/handhelds.py list); do
 	[ -x "$D/card/Bios/PICO-8/pico8_64" ] || fail "pico8_64 was copied not runnable"
 	grep -q 'pico8: your PICO-8 copied from the boot partition into Bios/PICO-8' "$LOG" ||
 		fail "the log does not say PICO-8 was copied"
+	[ "$(cat "$U/home-setup.txt" 2> /dev/null)" = "$(printf '# the installer\nhidden=N64,DC')" ] ||
+		fail "the first start did not copy zyperos-home.txt for the launcher: $(tail -n 3 "$D/out")"
+	grep -q "home: the installer's Home Systems copied for the launcher" "$LOG" ||
+		fail "the log does not say the home's systems were copied"
 	if [ "$dev" = pixel2 ]; then
 		grep -q umount "$D/calls" 2> /dev/null || fail "the boot partition was not let go of"
 	fi
 	# Any later start, the boot partition never read again
 	printf 'newer' > "$D/bootfs/pico8/pico8_64"
-	rm -f "$D/card/Bios/PICO-8/pico8_64"
+	rm -f "$D/card/Bios/PICO-8/pico8_64" "$U/home-setup.txt"
 	run
-	[ ! -f "$D/card/Bios/PICO-8/pico8_64" ] && ! grep -q -x mount "$D/calls" 2> /dev/null ||
+	[ ! -f "$D/card/Bios/PICO-8/pico8_64" ] && [ ! -f "$U/home-setup.txt" ] &&
+		! grep -q -x mount "$D/calls" 2> /dev/null ||
 		fail "a start after the first read the boot partition"
-	# A first start with no PICO-8 in the boot partition: nothing made
-	rm -rf "$U" "$D/bootfs/pico8" "$D/card/Bios/PICO-8"
+	# A first start with no PICO-8 in the boot partition: nothing made; and
+	# with no zyperos-home.txt, no copy of it
+	rm -rf "$U" "$D/bootfs/pico8" "$D/card/Bios/PICO-8" "$D/bootfs/zyperos-home.txt"
 	run
 	[ ! -d "$D/card/Bios/PICO-8" ] || fail "a first start with no PICO-8 made Bios/PICO-8"
+	[ ! -f "$U/home-setup.txt" ] || fail "a first start with no zyperos-home.txt made home-setup.txt"
 	rm -rf "$D/bootfs"
-	[ "$fails" = 0 ] && echo "ok $dev: a fresh install's PICO-8 copied from the boot partition at the first start only"
+	[ "$fails" = 0 ] && echo "ok $dev: a fresh install's PICO-8 and home's systems copied from the boot partition at the first start only"
 done
 [ "$fails" = 0 ] || exit 1

@@ -8,6 +8,7 @@ window.ZYPEROS_STRINGS = {
   "play.state.full": "La partie est complète",
   "play.state.stopped": "L'hôte a désactivé le multijoueur",
   "play.state.ended": "La partie est terminée",
+  "play.pin_closed": "Trop de PIN incorrects. Demandez à l'hôte de désactiver puis réactiver le multijoueur pour obtenir un nouveau code.",
   "play.old_browser": "Ce navigateur est trop ancien pour afficher le jeu. Mettez-le à jour ou ouvrez cette page dans un autre navigateur.",
   "play.picture_off": "Sans image",
   "play.dpad": "Croix",

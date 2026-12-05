@@ -148,7 +148,7 @@ def run(desk, tmp, name, bound, state, carrier, answers, expect, delay=DELAY_MS)
         m = wait_for(logf, r'xfer: opened in (\d+) ms', after=mark)
         opened = int(m.group(1)) if m else None
         f = wait_for(logf, r"xfer: the page's first frame (\d+) ms after it was asked for \(([^;]*); "
-                           r"drawn by (\d+) ms, its present (\d+) ms\)", after=mark)
+                           r"drawn by (\d+) ms, its present (\d+) ms[;)]", after=mark)
         first = int(f.group(1)) if f else None
         drawn = int(f.group(3)) if f else None
         times.setdefault(name, []).append((opened, drawn, first))
