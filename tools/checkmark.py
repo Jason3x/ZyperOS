@@ -52,6 +52,24 @@ def defines(text):
     return out
 
 
+# A number in the header: the shapes are written to the last bit (%r), so
+# the C makes the cells the definition does from the same points
+NUM = re.compile(r"-?[0-9]+\.[0-9]+(?:e[-+]?[0-9]+)?")
+
+
+def same_header(have, want):
+    """The header as the definition writes it here. Its points come from
+    math.cos and math.sin, whose last bit is the C library's: macOS's and
+    glibc's differ there (16 cos 126 degrees ends ...186 on one and ...193 on
+    the other), so a header written on one computer is the definition's on
+    the other to that bit. The text matches but for its numbers, and each
+    number to a billionth of itself."""
+    if have is None or NUM.sub("#", have) != NUM.sub("#", want):
+        return False
+    return all(abs(float(a) - float(b)) <= 1e-9 * max(1.0, abs(float(b)))
+               for a, b in zip(NUM.findall(have), NUM.findall(want)))
+
+
 def main():
     bad = []
 
@@ -60,7 +78,7 @@ def main():
         have = open(HDR).read()
     except OSError:
         have = None
-    if have != want:
+    if not same_header(have, want):
         bad.append("src/zypermark.h is not what tools/zyperdef.py draws: "
                    "run python3 tools/genzyper.py")
 
