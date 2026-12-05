@@ -370,11 +370,17 @@ void plat_menu_forget(void)
 	ie_forget(engine());
 }
 
+static bool g_menu_again;
+
+void plat_menu_again(void) { g_menu_again = true; }
+
 void plat_menu_after(in_state *st)
 {
 	in_button b = ie_due(engine());
 
-	if (b != IN_NONE && g_menu_run) g_menu_run(st, b);
+	if (b == IN_NONE && !g_menu_again) return;
+	g_menu_again = false;
+	if (g_menu_run) g_menu_run(st, b);
 }
 
 /* ---- a frame read back (plat_grab_next) ------------------------------------ */

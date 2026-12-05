@@ -188,6 +188,10 @@ SDL_Texture *plat_load_screen(const char *path);   /* optional: NULL */
  * down, and `run` carries it out once the poll is over, from inside
  * plat_input_poll on whatever screen is up. NULLs for none. */
 void plat_set_menu_keys(bool (*take)(in_button b), void (*run)(in_state *st, in_button b));   /* shared: platform.c */
+/* `run` once more at the next poll, given IN_NONE when no chord is due then:
+ * for a chord carried out over more than one poll (the lock, which waits for
+ * the frame it is over to be presented and read back, plat_grab_next) */
+void plat_menu_again(void);   /* shared: platform.c */
 /* The next frame presented, as it was drawn and before the volume bar over
  * it, given to `done` as an ARGB8888 surface at the drawing's size (the
  * caller's to free), on this thread; NULL to forget one asked for */
