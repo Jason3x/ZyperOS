@@ -691,13 +691,13 @@ for _k, _m in enumerate(_MONTHS):
         EXTRA.setdefault("slots-" + _m, ("demo", "PS1", _f))
 EXTRA.setdefault("slots-empty", ("demo", "PS1", ["--slots", "5"]))
 EXTRA.setdefault("slots-save", ("demo", "PS1", ["--slots", "1", "--slot-save"]))
-EXTRA.setdefault("hare-cable", ("demo", "PS1", ["--hare", "10.42.0.1", "1 signed in", "Tobu Tobu Girl.gb"]))
+EXTRA.setdefault("hare-cable", ("demo", "PS1", ["--hare", "cable", "1 signed in", "Tobu Tobu Girl.gb"]))
 # File Transfer's news on Flash Drive's page (DESIGN.md 11.23): the tiles in
 # each state, over Wi-Fi and over the cable (SSH beside the browsers)
 for _move in ("idle", "in", "out", "both", "closing", "finish", "gone", "paused"):
     EXTRA.setdefault("hare-move-" + _move, ("demo", "PS1", ["--hare", "http://192.168.1.42", "1 connected",
                                                            "Tobu Tobu Girl.gb", "--hare-move", _move]))
-    EXTRA.setdefault("hare-cable-move-" + _move, ("demo", "PS1", ["--hare", "10.42.0.1", "1 connected",
+    EXTRA.setdefault("hare-cable-move-" + _move, ("demo", "PS1", ["--hare", "cable", "1 connected",
                                                                  "Tobu Tobu Girl.gb", "--hare-move", _move]))
 # File Transfer's steps (src/linksteps.h) in every state, with each hint
 for _way, _states in (("usb", ("unplugged", "taking", "opening", "nocomputer", "noanswer", "nodriver", "address",
@@ -714,6 +714,12 @@ for _way, _states in (("usb", ("unplugged", "taking", "opening", "nocomputer", "
 # a host until File Transfer holds it (src/usbport.h, cable_hint)
 EXTRA.setdefault("steps-usb-cable-note", ("demo", "PS1", ["--hare-cable-note", "--hare-steps", "usb", "taking"]))
 EXTRA.setdefault("steps-usb-cable-note-unplugged", ("demo", "PS1", ["--hare-cable-note", "--hare-steps", "usb", "unplugged"]))
+# and Y for Flash Drive in its legend once a computer has the link (src/usbport.h,
+# usbport_drive_key): under the loading bar, on the way in, and under a stalled
+# step's hint
+for _state in ("taking", "browser", "noaddress"):
+    EXTRA.setdefault("steps-usb-drive-key-" + _state,
+                     ("demo", "PS1", ["--hare-drive-key", "--hare-cable-note", "--hare-steps", "usb", _state]))
 # the hotspot once someone came in: the news, network and PIN in the heading
 EXTRA.setdefault("hotspot-in", ("demo", "PS1", ["--hotspot", "ZyperOS-7A2B", "q7mx-3kpa", "1 signed in", "Tobu Tobu Girl.gb", "--hotspot-in"]))
 # What did you plug in? (DESIGN.md 11.36): each row focused, and the
@@ -1786,22 +1792,26 @@ EXTRA.setdefault("hotkeys-ff-capture", ("demo", "PS1", ["--hotkeys", "9", "--hk-
 # (--player2), the code on the hotspot with nobody yet and its address under
 # it, a player connected, the cable, before A on each link, with neither
 # plugged in, after a failure, the hotspot's start, and the stop on each
-# link; and the in-game menu on its row, which says connected
+# link; on the joined Wi-Fi network its code with the PIN, before A, coming
+# back from the hotspot, the hotspot with Y back to the network, and a long
+# network name; and the in-game menu on its row, which says connected
 for _kind in ("hotspot", "connected", "cable", "off", "off-cable", "none", "failed", "starting",
-              "closing", "closing-cable"):
+              "closing", "closing-cable", "network", "network-off", "joining", "network-own",
+              "network-long"):
     EXTRA.setdefault("player2-" + _kind, ("demo", "NES", ["--screen", "games", "--player2", _kind]))
 EXTRA.setdefault("gamemenu-player2", ("demo", "NES", ["--screen", "games", "--gamemenu", "4",
                                                        "--player2", "connected"]))
 # The Game Boy's Link Cable (src/link.h, DESIGN.md 11.72): its page over a
 # paused Game Boy game in every state (--link), Host and Join, the host's
 # network starting and waiting, the joiner looking and the hosts found, joining,
-# linked, after a lost link and each failure, the Wi-Fi coming back, and this
-# game held while the other one's menu is open; and the in-game menu on its
-# row on Gambatte, linked, waiting, lost and with no adapter in
+# linked, after a lost link and each failure, the Wi-Fi coming back, this
+# game held while the other one's menu is open, and the question over it once
+# the other one's game went; and the in-game menu on its row on Gambatte,
+# linked, waiting, lost and with no adapter in
 for _kind in ("tiles", "starting", "waiting", "looking", "found", "joining", "linked", "lost",
               "failed", "stopping", "failed-network", "failed-join", "failed-busy", "failed-game",
               "failed-code", "cable-tiles", "cable-waiting", "cable-joining", "failed-cable",
-              "cable-tiles-host", "failed-cable-join", "held"):
+              "cable-tiles-host", "failed-cable-join", "held", "lost-ask"):
     EXTRA.setdefault("link-" + _kind, ("demo", "GB", ["--screen", "games", "--link", _kind]))
 # ...and the joiner's keyboard asking for the code the host shows
 EXTRA.setdefault("keyboard-link", ("demo", "PS1", ["--keyboard", "0", "48", "--kb-link"]))

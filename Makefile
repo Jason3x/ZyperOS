@@ -1173,7 +1173,10 @@ check-port-menu: native
 
 # The display taken back after a game, a crashed one too (src/displayback.h):
 # master asked for until a dying Diatom lets go, and a CRTC left with nothing
-# on it given a black picture, against a stand-in display and clock
+# on it given a black picture, against a stand-in display and clock; and the
+# display taken from the boot splash, by the first frame or by a game before
+# it, against a stand-in splash. It reads src/device/pixel2.c for its hooks,
+# from the top of the repository, as make runs it.
 check-displayback: build-native/displayback-check
 	@./build-native/displayback-check
 
@@ -1600,6 +1603,25 @@ build-native/captive-check: tools/captive-check.c src/captive.c src/captive.h FO
 check-mdns: build-native/mdns-check
 	@./build-native/mdns-check
 
+# Each handheld's own place on its USB cable's network (src/cableid.h): one
+# serial always the same address, MACs and name, two serials two of each,
+# every block a /30 in 10.42.2.0 to 10.42.255.255; with no serial one random
+# value kept on the card and in /run, two processes at once keeping one; and
+# the boot helper plastron's gadget scripts run saying what the launcher's
+# code says.
+check-cableid: build-native/cableid-check build-native/cableid
+	@./build-native/cableid-check build-native
+
+build-native/cableid-check: tools/cableid-check.c src/cableid.c src/cableid.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
+	      -o $@ tools/cableid-check.c src/cableid.c
+
+build-native/cableid: tools/cableid.c src/cableid.c src/cableid.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/cableid.c src/cableid.c
+
 build-native/mdns-check: tools/mdns-check.c src/mdns.c src/mdns.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
@@ -1630,12 +1652,18 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 # plastron's usbdrive (the card as a USB drive): never exported while
 # mounted or held, and how an export ends; and the drive the gadget's one
 # configuration (src/cfgaside.c, on a gadget made in a folder with configfs's
-# mkdir and rmdir). Host compiler only, no device.
+# mkdir and rmdir); and a port that is a host by default (src/hostport.c, on
+# files in a folder): usbrole's request held and let go, the gadget's bus
+# suspended read, and the cable's end from it. Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
 		plastron/buildroot/package/usbdrive/src/drive.c plastron/buildroot/package/usbdrive/src/drivestat.c \
 		plastron/buildroot/package/usbdrive/src/atlas.c && build-native/usbdrive-check
+	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -O1 \
+		-o build-native/hostport-check plastron/buildroot/package/usbdrive/tests/hostport-check.c \
+		plastron/buildroot/package/usbdrive/src/hostport.c plastron/buildroot/package/usbdrive/src/drive.c && \
+		build-native/hostport-check
 	@rm -rf build-native/cfgaside-check && mkdir -p build-native/cfgaside-check/gadgets && \
 		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -Dmkdir=fake_mkdir -Drmdir=fake_rmdir -c \
 		-o build-native/cfgaside-check/cfgaside.o plastron/buildroot/package/usbdrive/src/cfgaside.c && \
@@ -2422,16 +2450,18 @@ build-native/usblink-check: tools/usblink-check.c src/usblink.c src/usblink.h sr
 
 # A port that is a USB host by default, held for a computer by File Transfer
 # (src/usbport.h): the launcher's code and usbrole's rule together, usbrole's
-# loop and the kernel's role switch played by the check (tools/usbhold-check.c)
+# loop and the kernel's role switch played by the check (tools/usbhold-check.c);
+# and Flash Drive's hand-over, with usbdrive's own hold (package/usbdrive's
+# hostport.c)
 check-usbhold: build-native/usbhold-check
 	@./build-native/usbhold-check
 
-build-native/usbhold-check: tools/usbhold-check.c src/usblink.c src/usblink.h src/usbpeer.h src/usbport.c src/usbport.h src/udcpeer.c src/udcpeer.h plastron/buildroot/package/usbrole/src/rule.c plastron/buildroot/package/usbrole/src/rule.h FORCE
+build-native/usbhold-check: tools/usbhold-check.c src/usblink.c src/usblink.h src/usbpeer.h src/usbport.c src/usbport.h src/udcpeer.c src/udcpeer.h plastron/buildroot/package/usbrole/src/rule.c plastron/buildroot/package/usbrole/src/rule.h plastron/buildroot/package/usbdrive/src/hostport.c plastron/buildroot/package/usbdrive/src/hostport.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -DDEV_SCRIPT='"$(CURDIR)/build-native/usbhold-check-no-dropbear"' \
 	      -o $@ tools/usbhold-check.c src/usblink.c src/usbport.c src/udcpeer.c \
-	      plastron/buildroot/package/usbrole/src/rule.c
+	      plastron/buildroot/package/usbrole/src/rule.c plastron/buildroot/package/usbdrive/src/hostport.c
 
 # The device profiles (src/device/profile.h): each one whole, today's answers
 # for the Pixel 2, the Brick and the host's desktop, and the choice of one by
@@ -3544,10 +3574,22 @@ build-native/p2d-feed: tools/p2d-feed.c src/p2share.h
 # system's players turned away and told so, two players at once with their
 # own pads and frames, a KEY on the page's 'K', the end of the game however
 # it comes and "stopped" for a SIGTERM with the game going on, the page never
-# framed, --addr alone listened on, few wakeups with no guest, and the DNS
-# answer.
-check-p2d: build-native/p2d build-native/p2d-feed
+# framed, --addr alone listened on, few wakeups with no guest, the DNS
+# answer, and with --pin the door: the PIN asked first and nothing before the
+# right one, a wrong one counted, an address that waits after five in a row,
+# no PIN taken after ten for the PIN, and that count kept in --wrong's file
+# across p2d's starts. tools/p2door-check.c runs first, the door with several
+# addresses at once.
+check-p2d: build-native/p2d build-native/p2d-feed build-native/p2door-check
+	@./build-native/p2door-check
 	@python3 tools/p2d-check.py
+
+# p2d's door alone (src/p2d/door.c), several browsers' addresses at once,
+# which the host's loopback cannot give tools/p2d-check.py
+build-native/p2door-check: tools/p2door-check.c src/p2d/door.c src/p2d/door.h src/p2d/guest.h
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/p2door-check.c src/p2d/door.c
 
 # The play page (res/web/play), player 2's picture and pad, in headless Chrome
 # over build-native/p2d and a feed of the codec check's fixture frames
@@ -3556,7 +3598,8 @@ check-p2d: build-native/p2d build-native/p2d-feed
 # sent outside them, the picture in whole device pixels, Picture off and the
 # KEY asked for after it, a page left with Back freeing its place, a second
 # browser told the game is full and trying again, a browser too old for the
-# page, multiplayer turned off and on again, and the game's end. The fixtures go
+# page, multiplayer turned off and on again, the game's end, and on the
+# network the PIN from the code's link or typed on the gate. The fixtures go
 # into the check's own temp folder, never build-native's, which check-p2codec
 # may be writing at the same moment. Chrome is needed.
 check-play: build-native/p2d build-native/p2d-feed build-native/p2codec-check build-native/webtheme-check
@@ -3569,12 +3612,15 @@ check-play: build-native/p2d build-native/p2d-feed build-native/p2codec-check bu
 # cable, a refusal, the stop in the reverse order after any end of a game
 # (SIGKILL a second after a SIGTERM p2d ignores, and a second stop doing
 # nothing), a notice as each guest comes and goes, a failure the tick meets
-# without waiting, and a start after a stop or a failure that reads Diatom's
-# old answer away and takes its own.
+# without waiting, a start after a stop or a failure that reads Diatom's
+# old answer away and takes its own, and the Wi-Fi network the handheld has
+# joined: its start and stop, the game's PIN and p2d's count of wrong ones
+# for it (a new PIN once it reached ten), the way back from the hotspot and
+# its time limit, the address lost, and the way kept for each network.
 check-p2: build-native/p2-check
 	@./build-native/p2-check
 
-build-native/p2-check: tools/p2-check.c src/p2.c src/p2.h src/hotspot.h src/p2share.h \
+build-native/p2-check: tools/p2-check.c src/p2.c src/p2.h src/hotspot.h src/p2share.h src/p2d/door.h \
                        src/webtheme.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \

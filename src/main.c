@@ -7717,6 +7717,7 @@ int main(int argc, char *argv[])
 			memset(v, 0, sizeof *v);
 			v->st = P2_WAITING;
 			v->link = P2_HOTSPOT;
+			v->other = P2_NO_LINK;          /* no Y: only the network's kinds have one */
 			v->players = 2;
 			v->ssid = "ZyperOS-7A2B";
 			v->pass = "q7mx-3kpa";
@@ -7735,6 +7736,28 @@ int main(int argc, char *argv[])
 				v->closing = true;
 				v->link = P2_CABLE;
 				v->url = "zyperos.local/play";
+			}
+			/* On the Wi-Fi network the handheld has joined: its code with
+			 * the PIN, before A, coming back from the handheld's own Wi-Fi,
+			 * the handheld's own with Y back to it, and a network's name of
+			 * 32 letters with a long address, for the fit */
+			else if (!strncmp(kind, "network", 7) || !strcmp(kind, "joining")) {
+				const bool lng = !strcmp(kind, "network-long");
+
+				v->link = P2_NETWORK;
+				v->other = P2_HOTSPOT;
+				v->net = lng ? "Apartment 4B Guest Network 5 GHz" : "MyHome";
+				v->pin = "4071";
+				v->url = lng ? "192.168.100.200/play" : "192.168.1.73/play";
+				v->qr = lng ? "http://192.168.100.200/play/#4071" : "http://192.168.1.73/play/#4071";
+				if (!strcmp(kind, "network-off")) v->st = P2_OFF;
+				else if (!strcmp(kind, "joining")) v->joining = true;
+				else if (!strcmp(kind, "network-own")) {
+					v->link = P2_HOTSPOT;
+					v->other = P2_NETWORK;
+					v->url = P2_HOTSPOT_ADDR "/play";
+					v->qr = qr;
+				}
 			}
 		}
 		/* --link KIND: the Link Cable's page over a paused Game Boy game
@@ -7762,6 +7785,10 @@ int main(int argc, char *argv[])
 		 * which cable, as on a port that is a host until File Transfer
 		 * (usbport.h, cable_hint) */
 		else if (!strcmp(argv[i], "--hare-cable-note")) shot_steps_cable_note = true;
+		/* --hare-drive-key: the way in over the cable with Y for Flash
+		 * Drive in its legend, as on a port that is a host by default once
+		 * a computer has the link (usb_drive_key) */
+		else if (!strcmp(argv[i], "--hare-drive-key")) shot_steps_drive_key = true;
 		else if (!strcmp(argv[i], "--hare-steps") && i + 2 < argc) {
 			shot_steps_way = argv[++i];
 			shot_steps_state = argv[++i];
@@ -8382,6 +8409,9 @@ int main(int argc, char *argv[])
 		dlq_on_step(downloads_stepped);
 		p2_setup();
 		link_setup();
+		/* This handheld's own name (cableid.h), answered beside
+		 * zyperos.local on the USB cable alone (mdns.h) */
+		mdns_use_own(plat_cable_id()->name);
 		heat_init(&g_heat);
 
 		/* Without this every HTTPS request fails verification, because the

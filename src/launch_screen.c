@@ -1518,6 +1518,8 @@ static void launch_on(app *a)
 					/* The other linked handheld's menu: this game is
 					 * held until it goes on (DESIGN.md 11.72) */
 					else if (!strcmp(why, "link")) game_link_held(a);
+					/* ...and its game gone: held, and asked what next */
+					else if (!strcmp(why, "linklost")) game_link_lost(a);
 					else if (link_open) game_link_open(a);
 					else game_menu(a);
 					link_open = false;
@@ -1850,7 +1852,14 @@ static void launch_on(app *a)
 	 * (DESIGN.md 11.68): read again only after a game that took one */
 	if (shots_take_new()) refresh_shots_shelf(a);
 
+	/* The shelf's first frame, not a screen over it: px2-open's commands
+	 * wait for the shelf's own turn (ctl_shelf_turn) a moment later, as on
+	 * every pass of the shelf's loop. Asked here as a screen's, they had
+	 * "screen" for a status and busy for an open, for the 100 ms or so
+	 * after every game's end */
+	g_ctl_shelf_pass = true;
 	tick_theme(a);
+	g_ctl_shelf_pass = false;
 	render(a);
 	fprintf(stderr, "exit: back in %u ms\n", plat_now_ms() - t_back0);
 }

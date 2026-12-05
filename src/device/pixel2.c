@@ -225,16 +225,18 @@ static Uint32        display_lost_at;
 
 SDL_Renderer *plat_renderer(void) { return ren; }
 
-/* DRM master, by its two ioctls from the kernel's drm.h rather than libdrm,
- * the same way the codec's controls are reached below: two numbers do not
- * need a library. */
+/* DRM master, by its ioctl from the kernel's drm.h rather than libdrm, the
+ * same way the codec's controls are reached below: a number does not need a
+ * library. Dropped through src/displayback.c (displayback_give). */
 #define PX_DRM_IOCTL_SET_MASTER  _IO('d', 0x1e)
-#define PX_DRM_IOCTL_DROP_MASTER _IO('d', 0x1f)
 
 /* The boot animation is plastron's splash, which holds the display while it
  * plays. ZyperOS starts alongside it and never waits for it: SDL builds
  * everything without the display (SDL_KMSDRM_REQUIRE_DRM_MASTER off), and the
- * first present tells the splash to stop and takes over from it. */
+ * first present tells the splash to stop and takes over from it - or, when a
+ * game comes first, the display let go for it (device_display_release): a
+ * start straight back into the game the power went in sends that game before
+ * this process has drawn anything. */
 static void signal_splash(int sig)
 {
 	DIR *proc = opendir("/proc");
@@ -255,9 +257,14 @@ static void signal_splash(int sig)
 }
 
 /* The splash stops on the frame it is showing and lets go of the display;
- * master being free again is the answer, so this tries until it is. A frame
- * and a flip at most, and bounded, so a stuck splash costs a log line and not
- * the launcher. */
+ * master being free again is the answer, so displayback_splash_take tries
+ * until it is (src/displayback.h). A frame and a flip at most, and bounded,
+ * so a stuck splash costs a log line and not the launcher. Told once, by the
+ * first present or by a game before it, whichever comes first. */
+#define SPLASH_TAKE_MS 300
+static displayback_splash px_splash;
+static void tell_splash(void) { signal_splash(SIGUSR1); }
+
 /* The port menu (src/main.c, port_menu_main): over a port still starting,
  * the loading screen splash --still holds must outlive the menu, which
  * portkeys puts back for Keep Waiting (tools/portkeys.c, menu_waiting).
@@ -274,14 +281,18 @@ static bool video_shown;
 
 static void take_from_splash(void)
 {
-	Uint32 t0 = SDL_GetTicks();
+	int told = px_splash.told, err = 0;
+	int took = displayback_splash_take(&px_splash, drm_fd, g_port_menu ? NULL : tell_splash,
+	                                   SPLASH_TAKE_MS, &err);
 
-	if (!g_port_menu) signal_splash(SIGUSR1);
-	while (drm_fd >= 0 && ioctl(drm_fd, PX_DRM_IOCTL_SET_MASTER, 0) != 0 &&
-	       SDL_GetTicks() - t0 < 300)
-		SDL_Delay(1);
-	fprintf(stderr, "video: took the display from the splash in %u ms\n",
-	        (unsigned)(SDL_GetTicks() - t0));
+	if (took < 0)
+		fprintf(stderr, "video: the display still not ours after %d ms (%s)\n",
+		        SPLASH_TAKE_MS, strerror(err));
+	else if (told)
+		fprintf(stderr, "video: the display ours for the first frame in %d ms (the splash "
+		        "let go for a game before it)\n", took);
+	else
+		fprintf(stderr, "video: took the display from the splash in %d ms\n", took);
 	/* Before the first frame: the gamma table as the backlight's value asks
 	 * (panelgamma.h) - the dimming one at the two rungs under the floor,
 	 * else none, which also empties the table a splash from a system image
@@ -710,13 +721,31 @@ void plat_video_quit(void)
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
-/* Diatom is about to present: it cannot while this process holds master. */
 /* Diatom draws on the panel itself: the launcher waits as long as it likes */
 unsigned device_game_wait(unsigned ms) { return ms; }
 
+/* Diatom is about to present: it cannot while this process holds master, nor
+ * while the boot splash does. Before this process's first present the splash
+ * may still be playing - a start straight back into a game sends the game
+ * before the launcher has drawn anything - and it lets go of master only when
+ * told. So it is told here as the first present tells it, and the game goes
+ * once it has let go (displayback_give). Without it Diatom's every frame was
+ * refused until the launcher's wait for the display back after PAUSED had run
+ * out, a second, and the in-game menu's first present told the splash: the
+ * first picture 1.3 s late (my R36S on 1.1.1-rc.10, 3.48 s; the Pixel 2 the
+ * same). */
 void device_display_release(void)
 {
-	if (drm_fd >= 0) ioctl(drm_fd, PX_DRM_IOCTL_DROP_MASTER, 0);
+	int err = 0;
+	int took = displayback_give(&px_splash, drm_fd, g_port_menu ? NULL : tell_splash,
+	                            SPLASH_TAKE_MS, &err);
+
+	if (took >= 0)
+		fprintf(stderr, "video: took the display from the splash in %d ms, for a game "
+		        "before the first frame\n", took);
+	else if (took == -1)
+		fprintf(stderr, "video: the splash kept the display past %d ms (%s); the game "
+		        "shows once it lets go\n", SPLASH_TAKE_MS, strerror(err));
 	display_held = false;
 }
 
@@ -1653,9 +1682,10 @@ bool plat_usb_audio_present(void)
 	return access("/proc/asound/card1/usbid", F_OK) == 0;
 }
 
-/* Files over the USB cable: plastron gives usb0 this address and hands the
- * computer one of its own (S40usbgadget), so the screen shows the same thing
- * every time, cable in or not. Whether a computer is there is left to the
+/* Files over the USB cable: plastron gives usb0 this handheld's own address
+ * (plat_cable_id, cableid.h) and hands the computer the one beside it
+ * (S40usbgadget), so the screen shows the same thing every time, cable in
+ * or not. Whether a computer is there is left to the
  * screen's browser row: the USB controller went on saying "configured" with
  * the cable pulled (2026-10-05), and the row already says it.
  *
@@ -1665,7 +1695,7 @@ bool plat_usb_audio_present(void)
  * read of the role switch, asked as menus are built. */
 #include "usbport.h"     /* the port's policy: plat_usb_port */
 
-#define CABLE_ADDR "10.42.0.1"
+#define CABLE_ADDR (plat_cable_id()->addr)
 #define USB_ROLE   "/sys/class/usb_role/ff300000.usb-role-switch/role"
 
 bool plat_cable_link(char *addr, size_t n)
@@ -1744,11 +1774,12 @@ usb_peer plat_usb_peer(void)
  * writing its name into UDC, and let go by writing nothing. S40usbgadget
  * binds it at boot only in Developer Mode (usblink.h). */
 #define GADGET_UDC "/sys/kernel/config/usb_gadget/px2/UDC"
-/* The computer's address on the link, the one udhcpd gives (udhcpd.conf) */
-#define CABLE_PEER "10.42.0.2"
+/* The computer's address on the link, the one udhcpd gives (cableid.h) */
+#define CABLE_PEER (plat_cable_id()->peer)
 /* The cable's udhcpd is the one started on this file (S40usbgadget's, or
- * cable_netdev_up's); the hotspot's runs on its own (src/hotspot.c) */
-#define CABLE_DHCPD_CONF "/etc/udhcpd.conf"
+ * cable_netdev_up's), which tools/cableid writes at boot; the hotspot's runs
+ * on its own (src/hotspot.c) */
+#define CABLE_DHCPD_CONF CABLEID_UDHCPD_CONF
 /* S40usbgadget's mark that it bound the gadget and set usb0 up itself, in
  * Developer Mode, at boot: that standing answer, the launcher's own request
  * aside, is the only one that lets the Link Cable's joiner put usb0's
@@ -1758,9 +1789,9 @@ usb_peer plat_usb_peer(void)
 static bool dhcpd_running(void);
 static pid_t cable_dhcpd_pid(void);
 
-/* usb0 up, with 10.42.0.1/30 and udhcpd, as S40usbgadget does at boot. The
- * kernel registers NCM's usb0 only when the gadget is first bound, so on a
- * release image, which binds nothing at boot, S40usbgadget's
+/* usb0 up, with its own address's /30 and udhcpd, as S40usbgadget does at
+ * boot. The kernel registers NCM's usb0 only when the gadget is first
+ * bound, so on a release image, which binds nothing at boot, S40usbgadget's
  * "ip link set usb0 up", address and udhcpd all failed: no usb0 yet. Bound
  * later for File Transfer, usb0 came up down, with no address, so NCM never
  * told the computer it was connected (a Mac's en8 "inactive", the steps'
@@ -1800,7 +1831,7 @@ static void cable_netdev_up(void)
 	int fd;
 	ssize_t got;
 
-	/* The Link Cable's joiner: the other one is 10.42.0.1 (plat_cable_join) */
+	/* The Link Cable's joiner: its own address left off (plat_cable_join) */
 	if (cable_joining()) {
 		fprintf(stderr, "usb: usb0's address left off: the Link Cable joins over the cable\n");
 		return;
@@ -1824,11 +1855,11 @@ static void cable_netdev_up(void)
 		has = ioctl(fd, SIOCGIFADDR, &ifr) == 0;
 		close(fd);
 		if (!has) {
-			char *argv[] = { "/sbin/ip", "addr", "add", "10.42.0.1/30", "brd", "+",
-			                 "dev", "usb0", NULL };
+			char cidr[32];
+			char *argv[] = { "/sbin/ip", "addr", "add", cidr, "brd", "+", "dev", "usb0", NULL };
 
-			fprintf(stderr, "usb: usb0 had no address, 10.42.0.1/30 (%d)\n",
-			        spawn_capture(argv, NULL, 0, 3));
+			snprintf(cidr, sizeof cidr, "%s/" CABLEID_PREFIX, CABLE_ADDR);
+			fprintf(stderr, "usb: usb0 had no address, %s (%d)\n", cidr, spawn_capture(argv, NULL, 0, 3));
 		}
 	}
 	if (!dhcpd_running() && access(CABLE_DHCPD_CONF, R_OK) == 0) {
@@ -1850,7 +1881,7 @@ static pthread_cond_t  net_cv = PTHREAD_COND_INITIALIZER;
 static unsigned        net_asked;
 static bool            net_thread;
 static bool            net_joining;   /* plat_cable_join's, under net_mx */
-static bool            net_dropped;   /* cable_addr_drop took 10.42.0.1 off, under net_mx */
+static bool            net_dropped;   /* cable_addr_drop took the address off, under net_mx */
 
 static bool cable_joining(void)
 {
@@ -1877,11 +1908,13 @@ static bool usb0_up(void)
 	return strtoul(buf, NULL, 16) & 1;
 }
 
-/* usb0's 10.42.0.1 taken off, for the Link Cable's joiner (plat_cable_join):
- * the gadget's netdev stays registered after any bind since the start, and
- * its address with it, link down or not, so the kernel keeps 10.42.0.1 a
- * local address and the joiner's hello to the other one's 10.42.0.1 would
- * be delivered here */
+/* usb0's own address taken off, for the Link Cable's joiner
+ * (plat_cable_join): the gadget's netdev stays registered after any bind
+ * since the start, and its address with it, link down or not, so the kernel
+ * keeps it a local address. Each handheld's is its own (cableid.h), so the
+ * other one's is a different one but for a shared block, about once in
+ * 16,256 pairs: then the joiner's hello to it would be delivered here. Off
+ * while it joins, either way: nothing on this end's gadget is for the join. */
 static void cable_addr_drop(void)
 {
 	struct ifreq ifr;
@@ -1906,9 +1939,11 @@ static void cable_addr_drop(void)
 		return;
 	}
 	{
-		char *argv[] = { "/sbin/ip", "addr", "del", CABLE_ADDR "/30", "dev", "usb0", NULL };
+		char cidr[32];
+		char *argv[] = { "/sbin/ip", "addr", "del", cidr, "dev", "usb0", NULL };
 		bool live = usb0_up();
 
+		snprintf(cidr, sizeof cidr, "%s/" CABLEID_PREFIX, CABLE_ADDR);
 		r = spawn_capture(argv, NULL, 0, 3);
 		fprintf(stderr, "usb: usb0's %s off while the Link Cable joins over the cable (%d)\n", CABLE_ADDR, r);
 		/* put back after (plat_cable_join): only a live link's (usb0 up
@@ -1919,7 +1954,7 @@ static void cable_addr_drop(void)
 	}
 }
 
-/* The cable's network undone: usb0 down, its 10.42.0.1 off and the cable's
+/* The cable's network undone: usb0 down, its address off and the cable's
  * udhcpd stopped, when the link is let go (plat_usb_link(0): the screen
  * closed, Charge Only, the cable out). usb0 stays registered after its
  * first bind, so without this the next computer's power, at which usbrole
@@ -1953,8 +1988,10 @@ static void cable_netdev_down(void)
 		close(fd);
 	}
 	if (!strcmp(have, CABLE_ADDR)) {
-		char *argv[] = { "/sbin/ip", "addr", "del", CABLE_ADDR "/30", "dev", "usb0", NULL };
+		char cidr[32];
+		char *argv[] = { "/sbin/ip", "addr", "del", cidr, "dev", "usb0", NULL };
 
+		snprintf(cidr, sizeof cidr, "%s/" CABLEID_PREFIX, CABLE_ADDR);
 		fprintf(stderr, "usb: usb0's %s off with the link (%d)\n", CABLE_ADDR, spawn_capture(argv, NULL, 0, 3));
 	}
 	if ((pid = cable_dhcpd_pid()) > 0 && kill(pid, SIGTERM) == 0)
@@ -2071,9 +2108,10 @@ int plat_usb_configured(void)
  * files: the controller's state, usb0's carrier, which comes on when the
  * computer's network driver selects NCM's data interface (a Windows computer
  * with no driver for it takes the device, "configured", and never does), and
- * the neighbour table. udhcpd gives the computer 10.42.0.2 (/etc/udhcpd.conf;
- * the computer's side of the link has a fixed MAC address, so it is the same
- * one every plug), and a datagram to it makes the kernel ask for it by ARP:
+ * the neighbour table. udhcpd gives the computer the address beside the
+ * handheld's (CABLE_PEER; the computer's side of the link has the
+ * handheld's own fixed MAC address, so it is the same one every plug), and a
+ * datagram to it makes the kernel ask for it by ARP:
  * a computer that took the address answers, whatever its firewall says. */
 
 /* udhcpd, which S40usbgadget starts at boot, is the computer's only way to
@@ -2338,7 +2376,7 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 	return true;
 }
 
-/* The Link Cable's joiner (usbpeer.h): usb0's 10.42.0.1 off, and kept off,
+/* The Link Cable's joiner (usbpeer.h): usb0's own address off, and kept off,
  * while it joins; back after only where the drop took it off a live link
  * (net_dropped) that has an answer behind it: the launcher's own request
  * (gadget_ours) or Developer Mode's boot bind (DEV_BIND_MARK). A gadget

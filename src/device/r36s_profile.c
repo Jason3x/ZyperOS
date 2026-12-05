@@ -111,8 +111,8 @@ const device_profile device_profile_r36s = {
 	 * lets a USB Wi-Fi adapter carry it, as the Pixel 2's) and one USB-C
 	 * cable with a Pixel 2 (link_cable). Its OTG port is a host from the
 	 * boot on (ROLE=host), so on the cable it always gives the power and
-	 * joins, and the Pixel 2 is the gadget that hosts at 10.42.0.1
-	 * (link.h). Tried with a Pixel 2 on the cable (2026-12-02: two
+	 * joins, and the Pixel 2 is the gadget that hosts at its own cable
+	 * address (link.h). Tried with a Pixel 2 on the cable (2026-12-02: two
 	 * games of 5 and 15 minutes); over an adapter's Wi-Fi not yet. Two
 	 * R36Ses have no cable link: neither port is ever the gadget. */
 	.link_wifi = true,

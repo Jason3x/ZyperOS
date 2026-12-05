@@ -31,7 +31,8 @@
 #     Mode bind, and the launcher (src/gadget.c's gadget_ours, replayed here
 #     on fake controller files, and src/device/pixel2.c) brings usb0 up only
 #     on its own request (File Transfer, Developer (SSH), the Link Cable's
-#     host end), puts usb0's address back after the Link Cable's join only
+#     host end) at the unit's own address and MACs (src/cableid.h, the boot
+#     helper's in S40usbgadget, set before any bind), puts usb0's address back after the Link Cable's join only
 #     with that or Developer Mode's boot bind behind it, and when it lets
 #     the link go takes usb0 down, its address off and the cable's udhcpd
 #     stopped, so no past answer's network can come back. Down, the
@@ -275,10 +276,25 @@ awk '/fed_follow\(strcmp\(want, "device"\) \? 0 : in\.vbus, ext\);/ { f = 1 } EN
 	bad "usbrole's fed_follow is not limited to a device port"
 # S40usbgadget: usb0's address and udhcpd only with its own Developer Mode bind
 awk '/^[[:space:]]*if \[ "\$dev" = 1 \]; then/ { d = 1; next } d && /^[[:space:]]*fi/ { d = 0 }
-     /ip link set usb0 up|ip addr add 10\.42\.0\.1|udhcpd \/etc\/udhcpd\.conf/ && !/^[[:space:]]*#/ { n++; if (!d) out++ }
+     /ip link set usb0 up|ip addr add "\$CABLE_ADDR\/\$CABLE_PREFIX"|udhcpd "\$CABLE_CONF"/ && !/^[[:space:]]*#/ { n++; if (!d) out++ }
      END { exit !(n == 3 && out == 0) }' "$G" &&
-	ok "S40usbgadget configures usb0 (up, 10.42.0.1, udhcpd) only with its Developer Mode bind" ||
+	ok "S40usbgadget configures usb0 (up, its own address, udhcpd) only with its Developer Mode bind" ||
 	bad "S40usbgadget brings usb0 up, addresses it or starts udhcpd outside its Developer Mode bind"
+# ...and its address, MACs and udhcpd file are the unit's own (src/cableid.h),
+# from the boot helper the image carries, the MACs on the gadget before
+# anything can bind it (this script in Developer Mode, usbrole at a
+# computer's power)
+H=$(sh_code "$G" | grep -n 'eval "$(/usr/lib/zyperos/cableid "$USERDATA" "/mnt/SDCARD/.userdata/$USERDATA" "$CABLE_CONF")"' | cut -d: -f1)
+M=$(sh_code "$G" | grep -n 'echo "$CABLE_DEV_MAC" > functions/ncm.usb0/dev_addr' | cut -d: -f1)
+W=$(sh_code "$G" | grep -n 'echo "$CABLE_HOST_MAC" > functions/ncm.usb0/host_addr' | cut -d: -f1)
+UB=$(sh_code "$G" | grep -n '> UDC' | head -n 1 | cut -d: -f1)
+[ -n "$H" ] && [ -n "$M" ] && [ -n "$W" ] && [ -n "$UB" ] && [ "$H" -lt "$M" ] && [ "$M" -lt "$UB" ] && [ "$W" -lt "$UB" ] &&
+	! sh_code "$G" | grep -q '02:70:78:32' &&
+	grep -q '^usr/lib/zyperos/cableid$' $B/board/px2/boot-order.txt &&
+	grep -q '$(TARGET_DIR)/usr/lib/zyperos/cableid' $B/package/zyperos/zyperos.mk &&
+	! [ -e $B/board/px2/rootfs-overlay/etc/udhcpd.conf ] &&
+	ok "S40usbgadget gives usb0 the unit's own MACs from the boot helper the image carries, before any bind, and no fixed ones" ||
+	bad "S40usbgadget does not set dev_addr and host_addr from /usr/lib/zyperos/cableid before the gadget can bind, or the image does not carry it"
 # pixel2.c: each bring-up of usb0 on the launcher's own request, and down when it lets go
 P=src/device/pixel2.c
 pfn() { awk -v f="$1" 'index($0, f) == 1 { on = 1 } on { print } on && /^}/ { exit }' $P; }
@@ -298,21 +314,25 @@ pfn 'static void cable_addr_drop(void)' | grep -q 'bool live = usb0_up();' &&
 pfn 'bool plat_usb_link(int op)' | grep -q 'net_ask(NET_DOWN);' &&
 	pfn 'bool plat_usb_link(int op)' | grep -q 'unlink(DEV_BIND_MARK);' &&
 	pfn 'static void cable_netdev_down(void)' | grep -q '"/sbin/ip", "link", "set", "usb0", "down"' &&
-	pfn 'static void cable_netdev_down(void)' | grep -q '"/sbin/ip", "addr", "del", CABLE_ADDR "/30", "dev", "usb0"' &&
+	pfn 'static void cable_netdev_down(void)' | grep -q '"/sbin/ip", "addr", "del", cidr, "dev", "usb0"' &&
+	pfn 'static void cable_netdev_down(void)' | grep -q 'snprintf(cidr, sizeof cidr, "%s/" CABLEID_PREFIX, CABLE_ADDR);' &&
+	grep -q '^#define CABLE_ADDR (plat_cable_id()->addr)$' $P &&
 	pfn 'static void cable_netdev_down(void)' | grep -q 'if ((pid = cable_dhcpd_pid()) > 0 && kill(pid, SIGTERM) == 0)' &&
-	ok "the link let go takes usb0 down, its 10.42.0.1 off and the cable's udhcpd stopped, and Developer Mode's mark with it" ||
+	ok "the link let go takes usb0 down, its own address (plat_cable_id) off and the cable's udhcpd stopped, and Developer Mode's mark with it" ||
 	bad "pixel2.c's plat_usb_link(0) does not undo the cable's network (usb0 down, address off, udhcpd stopped, the mark gone)"
 MARK=$(sed -n 's/^#define DEV_BIND_MARK "\(.*\)"$/\1/p' $P)
-CONF=$(sed -n 's/^#define CABLE_DHCPD_CONF "\(.*\)"$/\1/p' $P)
+CONF=
+grep -q '^#define CABLE_DHCPD_CONF CABLEID_UDHCPD_CONF$' $P &&
+	CONF=$(sed -n 's/^#define CABLEID_UDHCPD_CONF *"\(.*\)"$/\1/p' src/cableid.h)
 [ -n "$MARK" ] &&
 	awk -v m=": > $MARK" '/^[[:space:]]*if \[ "\$dev" = 1 \]; then/ { d = 1; next } d && /^[[:space:]]*fi/ { d = 0 }
 	     index($0, m) && !/^[[:space:]]*#/ { n++; if (!d) out++ } END { exit !(n == 1 && out == 0) }' "$G" &&
 	sh_code "$G" | grep -q "rm -f $MARK" &&
 	ok "S40usbgadget marks its Developer Mode bind ($MARK) only there, and its stop takes the mark off" ||
 	bad "S40usbgadget does not write pixel2.c's DEV_BIND_MARK '$MARK' only with its Developer Mode bind"
-[ -n "$CONF" ] && sh_code "$G" | grep -q "udhcpd $CONF\$" &&
-	ok "the cable's udhcpd, as the launcher stops it, is S40usbgadget's ($CONF)" ||
-	bad "pixel2.c's CABLE_DHCPD_CONF '$CONF' is not the file S40usbgadget starts udhcpd on"
+[ -n "$CONF" ] && sh_code "$G" | grep -q "^CABLE_CONF=$CONF\$" && sh_code "$G" | grep -q '^		udhcpd "$CABLE_CONF"$' &&
+	ok "the cable's udhcpd, as the launcher stops it, is S40usbgadget's ($CONF, cableid.h's, which the boot helper writes)" ||
+	bad "pixel2.c's CABLE_DHCPD_CONF '$CONF' (cableid.h's) is not the file S40usbgadget has the boot helper write and starts udhcpd on"
 # gadget.c's consent, run on fake controller files: a gadget bound by
 # another process (usbrole at a computer's power) is bound but not ours;
 # the player's answer (the launcher's 1) makes it ours with no second bind;

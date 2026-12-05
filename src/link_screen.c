@@ -64,7 +64,7 @@ static const char *const SHOT_NAMES[LINK_SHOT_KINDS] = {
 	"linked", "lost", "failed", "stopping",
 	"failed-network", "failed-join", "failed-busy", "failed-game", "failed-code",
 	"cable-tiles", "cable-waiting", "cable-joining", "failed-cable",
-	"cable-tiles-host", "failed-cable-join", "held",
+	"cable-tiles-host", "failed-cable-join", "held", "lost-ask",
 };
 
 bool link_shot_parse(const char *kind)
@@ -98,11 +98,12 @@ typedef struct {
 #ifdef ZYPEROS_DESK
 /* Desk mode as the cable's joiner, for a test with one Pixel 2: with
  * ZYPEROS_DESK_LINK_CABLE=1 this computer, on the Pixel 2's cable network
- * (USB File Transfer's 10.42.0.1, this end 10.42.0.2), is the other end of
- * the cable. Its port is no USB host and has no usbrole: the join takes
- * the address this computer has toward 10.42.0.1, and the rest is
- * src/link.c's own, the hello, the beat, the options to Diatom. It cannot
- * host (it has no gadget). */
+ * (USB File Transfer's, this end the lease beside the Pixel 2's address),
+ * is the other end of the cable. Its port is no USB host and has no
+ * usbrole: the join takes this computer's address on that network and the
+ * Pixel 2's as the other end of it, and the rest is src/link.c's own, the
+ * hello, the beat, the options to Diatom. It cannot host (it has no
+ * gadget). */
 static bool desk_cable(void)
 {
 	const char *e = getenv("ZYPEROS_DESK_LINK_CABLE");
@@ -110,12 +111,13 @@ static bool desk_cable(void)
 	return e && *e == '1';
 }
 
-/* The host it meets: 10.42.0.1, or ZYPEROS_DESK_LINK_HOST's stand-in */
+/* The host it meets: ZYPEROS_DESK_LINK_HOST (a stand-in, or one handheld
+ * of two), or NULL for the other end of this computer's cable network */
 static const char *desk_cable_host(void)
 {
 	const char *e = getenv("ZYPEROS_DESK_LINK_HOST");
 
-	return e && *e ? e : LINK_CABLE_ADDR;
+	return e && *e ? e : NULL;
 }
 
 /* The joiner's beat socket, on ZYPEROS_DESK_LINK_PORT instead of 56399 for
@@ -166,13 +168,16 @@ static bool lop_resident(const char *line)
 	return plat_resident_line("%s", line);
 }
 
-static int desk_cable_addr(char *addr, unsigned n)
+static int desk_cable_addr(char *addr, unsigned n, char *host, unsigned hn)
 {
 	struct sockaddr_in a, me;
 	socklen_t ml = sizeof me;
-	int s = socket(AF_INET, SOCK_DGRAM, 0), ok;
+	int s, ok;
 
-	if (s < 0) return -1;
+	/* No host named: the first /30 here is a handheld's cable network */
+	if (!desk_cable_host()) return cableid_if_peer(NULL, addr, n, host, hn) ? 1 : 0;
+	snprintf(host, hn, "%s", desk_cable_host());
+	if ((s = socket(AF_INET, SOCK_DGRAM, 0)) < 0) return -1;
 	memset(&a, 0, sizeof a);
 	a.sin_family = AF_INET;
 	a.sin_port = htons(LINK_BEAT_PORT);
@@ -189,7 +194,11 @@ static int desk_cable_addr(char *addr, unsigned n)
 #define lop_udp_send linknet_send
 static bool lop_resident(const char *line) { return plat_resident_line("%s", line); }
 static bool desk_cable(void) { return false; }
-static int desk_cable_addr(char *addr, unsigned n) { (void)addr; (void)n; return -1; }
+static int desk_cable_addr(char *addr, unsigned n, char *host, unsigned hn)
+{
+	(void)addr; (void)n; (void)host; (void)hn;
+	return -1;
+}
 #endif
 
 bool link_desk_holds_idle(void) { return desk_cable(); }
@@ -305,6 +314,7 @@ static void view_shot(link_view *v)
 		v->medium = LINK_CABLE; v->side = LINK_SIDE_GIVES; v->st = LINK_FAILED; v->why = LINK_FAIL_CABLE;
 		break;
 	case LINK_SHOT_HELD:     v->st = LINK_LINKED; v->held = true; break;
+	case LINK_SHOT_LOST_ASK: v->st = LINK_LOST; break;
 	default:                 v->st = LINK_OFF; break;
 	}
 }
@@ -496,13 +506,16 @@ static void show(app *a, const link_view *v, int sel)
 	}
 }
 
+static void lost_show(app *a, int sel);
+
 void link_shot_draw(app *a, SDL_Texture *bg)
 {
 	link_view v;
 
 	view_shot(&v);
 	paused_backdrop(a, bg, 1.0f);
-	show(a, &v, 0);
+	if (g_shot_link_kind == LINK_SHOT_LOST_ASK) lost_show(a, 0);
+	else show(a, &v, 0);
 }
 
 /* One frame of the page, shown before something that blocks: the
@@ -798,6 +811,133 @@ link_held_end link_held(app *a, SDL_Texture *bg)
 	return end;
 }
 
+/* ---- the other one's game went: what next ---------------------------------
+ *
+ * A question with three answers, as 11.36's list: a row a choice, its mark,
+ * its name and its small line. Link Again first, the cursor on it, and B's:
+ * the one that loses nothing (the page's own B comes back here); Keep
+ * Playing lets the game go on alone, where some games stop or go wrong, as
+ * on a Game Boy whose cable is pulled; Quit ends it. */
+enum { LOST_AGAIN, LOST_ALONE, LOST_QUIT, LOST_ROWS };
+static const int LOST_MARKS[LOST_ROWS] = { UI_GLYPH_BEACON, UI_GLYPH_PLAY, UI_GLYPH_CANCEL };
+
+static void lost_show(app *a, int sel)
+{
+	menu_row rows[LOST_ROWS + 1];
+
+	/* A row's value is the small line under its name (tiles_panel) */
+	rows[LOST_AGAIN] = (menu_row){ T(S_LINK_AGAIN), T(S_LINK_AGAIN_LINE), true };
+	rows[LOST_ALONE] = (menu_row){ T(S_LINK_ALONE), T(S_LINK_ALONE_LINE), true };
+	rows[LOST_QUIT] = (menu_row){ T(S_GAMEMENU_QUIT), T(S_LINK_QUIT_LINE), true };
+	rows[LOST_ROWS] = MENU_NOTE(list_hints(T(S_LINK_AGAIN)));
+	tiles_show(a, PANEL_LIST, T(S_LINK_LOST_HEADING), rows, LOST_ROWS + 1, LOST_MARKS, LOST_ROWS, sel);
+}
+
+link_lost_end link_lost_ask(app *a, SDL_Texture *bg)
+{
+	unsigned t0 = plat_now_ms();
+	int sel = LOST_AGAIN;
+
+	fprintf(stderr, "link: %s's game went (the link %s): this one is held, asking what next\n",
+	        link_peer_name(), link_state_now() == LINK_LOST ? "lost" : "still up here");
+	for (;;) {
+		usbpower_guard guard;
+		int choice = -1, lv;
+		float k;
+
+		plat_input_flush();
+		memset(&a->in, 0, sizeof a->in);
+		lv = panel_open();
+		ask_guard_start(a, &guard);
+		while (choice < 0) {
+			int v, h;
+
+			plat_input_poll(&a->in);
+			ask_settle(a, &guard);
+			ui_sounds_follow();
+			levels_keys(&a->in, BOOST_HIDE);
+			/* Power stops the game from here, as from the page */
+			if (a->in.pressed[IN_POWER] || idle_due(a)) {
+				plat_note_power_pressed();
+				choice = LOST_ROWS;
+				break;
+			}
+			if (want_quit) {
+				choice = LOST_ROWS;
+				break;
+			}
+			/* A list: Up and Down, and Left and Right as 11.36's */
+			v = in_repeat_axis(&a->in, IN_UP, IN_DOWN);
+			h = in_repeat_axis(&a->in, IN_LEFT, IN_RIGHT);
+			if (v || h) {
+				in_button b = v < 0 ? IN_UP : v > 0 ? IN_DOWN : h < 0 ? IN_LEFT : IN_RIGHT;
+
+				moved_sound(a, b);
+				sel = (sel + (b == IN_UP || b == IN_LEFT ? -1 : 1) + LOST_ROWS) % LOST_ROWS;
+			}
+			if (a->in.pressed[IN_ACCEPT]) {
+				uisound_play(DS_SOUND_ACCEPT);
+				choice = sel;
+			} else if (a->in.pressed[IN_BACK]) {
+				/* B gives the answer that loses nothing */
+				uisound_play(DS_SOUND_BACK);
+				choice = LOST_AGAIN;
+			} else if (a->in.pressed[IN_X]) {
+				/* X is Quit here too, as on the page and the menu's rows */
+				uisound_play(DS_SOUND_ACCEPT);
+				choice = LOST_QUIT;
+			}
+			if (choice >= 0 || !panel_frame(a, lv, &k)) continue;
+			/* The link's tick (link_tick) is in it: the beats, a bye */
+			tick_theme(a);
+			paused_backdrop(a, bg, k);
+			lost_show(a, sel);
+#ifdef ZYPEROS_DESK
+			desk_note_focus(T(S_LINK_LOST_HEADING), sel, "");
+#endif
+			plat_present();
+			ui_frame_rest(8);
+		}
+		g_tiles_hints = true;
+		panel_close(a, lv, false);
+		plat_input_flush();
+		memset(&a->in, 0, sizeof a->in);
+		if (choice == LOST_ROWS) {
+			fprintf(stderr, "link: the game stopped while held after %u ms\n", plat_now_ms() - t0);
+			plat_resident_line("STOP");
+			return LINK_LOST_STOPPED;
+		}
+		if (choice == LOST_QUIT) {
+			fprintf(stderr, "link: Quit after the link was lost\n");
+			return LINK_LOST_QUIT;
+		}
+		if (choice == LOST_ALONE) {
+			fprintf(stderr, "link: Keep Playing: the link off, the game goes on alone\n");
+			stop_shown(a, bg);
+			return LINK_LOST_ALONE;
+		}
+		/* Link Again: at once while the link is still up here (the other
+		 * one's game went, its launcher did not), else the page */
+		if (link_state_now() == LINK_LINKED) {
+			fprintf(stderr, "link: Link Again with the link up: the game goes on\n");
+			return LINK_LOST_LINKED;
+		}
+		fprintf(stderr, "link: Link Again: the page\n");
+		switch (link_page(a, bg)) {
+		case LINK_PAGE_LINKED:
+			return LINK_LOST_LINKED;
+		case LINK_PAGE_QUIT:
+			return LINK_LOST_QUIT;
+		default:
+			/* POWER on the page stopped the game (it said STOP) */
+			if (plat_run_power_pressed() || want_quit || !a->running) return LINK_LOST_STOPPED;
+			if (link_state_now() == LINK_LINKED) return LINK_LOST_LINKED;
+			break;
+		}
+		/* B on the page: the question again */
+	}
+}
+
 /* ---- on mGBA: the game again on Gambatte ----------------------------------
  *
  * My decision (2026-11-27): the row shows on a Game Boy or Game Boy
@@ -939,17 +1079,18 @@ static bool lop_cable_join_start(void)
 		ok = plat_usb_power_grant(p.plug);
 	}
 	/* This one's own cable address (USB File Transfer's, Developer Mode's)
-	 * goes while it joins: the host is 10.42.0.1, and with that address
-	 * its own the hello and the game's connection never leave it */
+	 * goes while it joins: should the host's cable network be the same
+	 * block as its own, the hello and the game's connection never leave it */
 	if (ok) plat_cable_join(true);
 	return ok;
 }
 
 /* The other one's network gadget, met as a phone's is (cdc_ncm,
- * plat_phone_link), and the address its udhcpd gives; asked twice a
+ * plat_phone_link), the address its udhcpd gives, and the host as the other
+ * end of that lease's /30 (each handheld's own, cableid.h); asked twice a
  * second. -1 once the port gives no power any more (the cable out): the
  * join waits without a limit otherwise. Each step said once in the log. */
-static int lop_cable_join_poll(char *addr, unsigned n)
+static int lop_cable_join_poll(char *addr, unsigned n, char *host, unsigned hn)
 {
 	static unsigned at;
 	static char said[64];
@@ -960,7 +1101,7 @@ static int lop_cable_join_poll(char *addr, unsigned n)
 
 	if (at && now - at < 500u) return 0;
 	at = now ? now : 1;
-	if (desk_cable()) return desk_cable_addr(addr, n);
+	if (desk_cable()) return desk_cable_addr(addr, n, host, hn);
 	if (plat_usb_power(&p) && p.known && !p.host && !(p.plug && p.ask)) {
 		fprintf(stderr, "link: the port no longer gives power (plug %u ask=%d pin=%d vbus=%d)\n", p.plug, p.ask,
 		        p.pin, p.vbus);
@@ -977,7 +1118,9 @@ static int lop_cable_join_poll(char *addr, unsigned n)
 		        ip[0] ? ip : "none yet");
 	}
 	if (!net || !ip[0]) return 0;
-	snprintf(addr, n, "%s", ip);
+	/* The lease's own address and its other end, from the interface: the
+	 * address alone can be the last network's while the new lease comes */
+	if (!cableid_if_peer(ifn, addr, n, host, hn)) return 0;
 	return 1;
 }
 
@@ -1070,6 +1213,8 @@ void link_setup(void)
 	/* "Pixel 2 7F2A", "Brick 0C11": the model the other one lists */
 	link_use_model(plat_profile()->short_name);
 	link_use(&g_link_ops, mac);
+	/* Its own address on the cable, where it hosts (plat_cable_id) */
+	link_use_cable_self(plat_cable_addr());
 #ifdef ZYPEROS_DESK
 	if (desk_cable()) link_use_cable_host(desk_cable_host());
 #endif

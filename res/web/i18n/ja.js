@@ -8,6 +8,7 @@ window.ZYPEROS_STRINGS = {
   "play.state.full": "このゲームは満員です",
   "play.state.stopped": "ホストがマルチプレイをオフにしました",
   "play.state.ended": "ゲームが終了しました",
+  "play.pin_closed": "PIN の誤りが多すぎます。新しいコードをもらうには、ホストにマルチプレイをオフにしてからオンにしてもらってください。",
   "play.old_browser": "このブラウザは古いため、ゲームを表示できません。ブラウザを更新するか、別のブラウザでこのページを開いてください。",
   "play.picture_off": "画面オフ",
   "play.dpad": "十字キー",

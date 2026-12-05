@@ -39,7 +39,7 @@
 /* What main.c uses of it; each is described where it is defined */
 extern const int XS_MARKS[2][3];
 const char *const *xs_words(int which);
-void hare_head(char *out, size_t n, bool cable, const char *name, const char *addr,
+void hare_head(char *out, size_t n, int room, const char *name, const char *addr,
                const char *pin);
 void xs_way_set(bool cable, bool phone, const char *name, const char *addr, const char *pin);
 /* The way in's rows; `cable_note`, a line under the Cable row while it
@@ -47,6 +47,8 @@ void xs_way_set(bool cable, bool phone, const char *name, const char *addr, cons
 int xs_way_rows(menu_row *out, const link_steps *s, bool cable, const char *cable_note,
                 const char *legend);
 bool xs_way_hint(int h);
+/* The way in's legend; `drive`, Y for Flash Drive in it (usb_drive_key) */
+const char *xs_way_legend(bool drive);
 void xs_way_draw(app *a, const menu_row *rows, int n);
 float xs_load_target(const link_steps *s, unsigned now);
 void xs_load_draw(app *a, const menu_row *rows, int n, float k);

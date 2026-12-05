@@ -147,14 +147,25 @@ static int f_udp_recv(int s, char *buf, unsigned n, char *from, unsigned fromn)
 static void f_udp_close(int s) { say("udp close %d", s); }
 /* The cable: the gadget, and the port asked to be the host */
 static bool g_cable_up_ok = true, g_cable_host_ok = true;
+/* Each handheld's own block on its cable (src/cableid.h): the test serial's
+ * host at its first address, its udhcpd's lease (the joiner's) at the
+ * second; and another unit's, for a host that is not that one */
+#define HOST_A  "10.42.99.45"
+#define LEASE_A "10.42.99.46"
+#define HOST_B  "10.42.68.77"
+#define LEASE_B "10.42.68.78"
 static int  g_cable_net;                     /* what cable_join_poll says */
-static const char *g_cable_addr = "10.42.0.2";
+static const char *g_cable_addr = LEASE_A;   /* the joiner's lease */
+static const char *g_cable_host = HOST_A;    /* its other end, as the interface says */
 static bool f_cable_host_up(void) { say("cable gadget"); return g_cable_up_ok; }
 static void f_cable_host_down(void) { say("cable gadget off"); }
 static bool f_cable_join_start(void) { say("cable port host"); return g_cable_host_ok; }
-static int  f_cable_join_poll(char *addr, unsigned n)
+static int  f_cable_join_poll(char *addr, unsigned n, char *host, unsigned hn)
 {
-	if (g_cable_net > 0) snprintf(addr, n, "%s", g_cable_addr);
+	if (g_cable_net > 0) {
+		snprintf(addr, n, "%s", g_cable_addr);
+		snprintf(host, hn, "%s", g_cable_host);
+	}
 	return g_cable_net;
 }
 static void f_cable_join_end(void) { say("cable port end"); }
@@ -197,10 +208,10 @@ static void arrive_w(link_msg kind, const char *name, const char *game, const ch
 	g_nin++;
 }
 
-/* ...from a ZyperOS whose hello and welcome say "pause" */
+/* ...from a ZyperOS whose hello and welcome say what this one's do */
 static void arrive(link_msg kind, const char *name, const char *game, const char *from)
 {
-	arrive_w(kind, name, game, kind == LINK_MSG_HELLO || kind == LINK_MSG_WELCOME ? "pause" : NULL, from);
+	arrive_w(kind, name, game, kind == LINK_MSG_HELLO || kind == LINK_MSG_WELCOME ? LINK_FEATURES : NULL, from);
 }
 
 /* Time on, `ms` in ticks of 100 */
@@ -351,8 +362,8 @@ static void options(void)
 	char l[16][LINK_LINE_MAX];
 	int n;
 
-	n = link_opt_lines(LINK_ROLE_CLIENT, "10.42.1.1", true, l, 16);
-	CHECK(n == 15);
+	n = link_opt_lines(LINK_ROLE_CLIENT, "10.42.1.1", true, true, l, 16);
+	CHECK(n == 16);
 	CHECK(!strcmp(l[0], "SETOPT\tkey=gambatte_gb_link_network_port\tvalue=56400"));
 	CHECK(!strcmp(l[1], "SETOPT\tkey=gambatte_gb_link_network_server_ip_1\tvalue=0"));
 	CHECK(!strcmp(l[2], "SETOPT\tkey=gambatte_gb_link_network_server_ip_2\tvalue=1"));
@@ -361,16 +372,23 @@ static void options(void)
 	CHECK(!strcmp(l[12], "SETOPT\tkey=gambatte_gb_link_network_server_ip_12\tvalue=1"));
 	/* HOLD and GO on, as the other one said it knows them, before the mode */
 	CHECK(!strcmp(l[13], "SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled"));
-	CHECK(!strcmp(l[14], "SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Client"));
-	n = link_opt_lines(LINK_ROLE_SERVER, "10.42.1.1", true, l, 16);
-	CHECK(n == 15 && !strcmp(l[14], "SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Server"));
-	/* ...and off for one that did not: its core is never sent HOLD */
-	n = link_opt_lines(LINK_ROLE_SERVER, "10.42.1.1", false, l, 16);
-	CHECK(n == 15 && !strcmp(l[13], "SETOPT\tkey=gambatte_gb_link_pause\tvalue=disabled"));
-	n = link_opt_lines(LINK_ROLE_OFF, NULL, true, l, 16);
+	/* Numbered transfers too, as it reads them */
+	CHECK(!strcmp(l[14], "SETOPT\tkey=gambatte_gb_link_numbers\tvalue=enabled"));
+	CHECK(!strcmp(l[15], "SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Client"));
+	n = link_opt_lines(LINK_ROLE_SERVER, "10.42.1.1", true, true, l, 16);
+	CHECK(n == 16 && !strcmp(l[15], "SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Server"));
+	/* ...and off for one that did not: its core is never sent HOLD, nor a
+	 * numbered transfer */
+	n = link_opt_lines(LINK_ROLE_SERVER, "10.42.1.1", false, false, l, 16);
+	CHECK(n == 16 && !strcmp(l[13], "SETOPT\tkey=gambatte_gb_link_pause\tvalue=disabled") &&
+	      !strcmp(l[14], "SETOPT\tkey=gambatte_gb_link_numbers\tvalue=disabled"));
+	n = link_opt_lines(LINK_ROLE_SERVER, "10.42.1.1", true, false, l, 16);
+	CHECK(n == 16 && !strcmp(l[13], "SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") &&
+	      !strcmp(l[14], "SETOPT\tkey=gambatte_gb_link_numbers\tvalue=disabled"));
+	n = link_opt_lines(LINK_ROLE_OFF, NULL, true, true, l, 16);
 	CHECK(n == 1 && !strcmp(l[0], "SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected"));
-	CHECK(link_opt_lines(LINK_ROLE_CLIENT, "10.42.1", true, l, 16) == 0);
-	CHECK(link_opt_lines(LINK_ROLE_CLIENT, "10.42.1.1", true, l, 14) == 0);
+	CHECK(link_opt_lines(LINK_ROLE_CLIENT, "10.42.1", true, true, l, 16) == 0);
+	CHECK(link_opt_lines(LINK_ROLE_CLIENT, "10.42.1.1", true, true, l, 15) == 0);
 }
 
 static void wire(void)
@@ -422,6 +440,10 @@ static void wire(void)
 	CHECK(link_word("pause", "pause") && link_word("x pause", "pause") && link_word("pause x", "pause"));
 	CHECK(!link_word("", "pause") && !link_word(NULL, "pause") && !link_word("pauses", "pause") &&
 	      !link_word("xpause", "pause") && !link_word("pause", ""));
+	/* This one's words, each read whole */
+	CHECK(!strcmp(LINK_FEATURES, "pause numbers"));
+	CHECK(link_word(LINK_FEATURES, LINK_FEATURE_PAUSE) && link_word(LINK_FEATURES, LINK_FEATURE_NUMBERS));
+	CHECK(!link_word("pause", LINK_FEATURE_NUMBERS));
 }
 
 /* ---- each side ------------------------------------------------------------- */
@@ -466,13 +488,15 @@ static void host_side(void)
 	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", "10.42.1.23");
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
-	CHECK(logged("resident SETOPT") == 15);
+	CHECK(logged("resident SETOPT") == 16);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Server") >= 0);
 	/* Its hello said "pause": this core says HOLD and GO, and the welcome
 	 * says this one knows them too */
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") >= 0);
 	CHECK(link_pauses_both());
-	CHECK(at("send 10.42.1.23:56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause") >= 0);
+	/* ...and "numbers": its transfers numbered */
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=enabled") >= 0);
+	CHECK(at("send 10.42.1.23:56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause numbers") >= 0);
 	CHECK(at("notice linked Pixel 2 0C11") >= 0);
 	CHECK(!strcmp(link_peer_name(), "Pixel 2 0C11"));
 	/* A beat every half second to the joiner, and beats keep it linked */
@@ -488,30 +512,32 @@ static void host_side(void)
 	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "", "10.42.1.23");
 	run(100);
 	CHECK(at("send 10.42.1.40:56399 ZLINK1\tbusy\tPixel 2 7F2A\tTetris") >= 0);
-	CHECK(at("send 10.42.1.23:56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause") >= 0);
+	CHECK(at("send 10.42.1.23:56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause numbers") >= 0);
 	CHECK(logged("resident") == 0 && logged("cut") == 0);
 	/* A beat from a stranger keeps nothing alive: six seconds with no
-	 * beat from the joiner is a lost link, said once, the core's link off,
-	 * and its socket cut after: a core waiting in its read on the joiner
-	 * is let go now, as it has no wait of its own */
+	 * beat from the joiner is a lost link, said once, and its socket cut:
+	 * a core waiting in its read on the joiner is let go now, as it has no
+	 * wait of its own. The core's link stays on: off, the game read 0xFF
+	 * from the joiner gone; on, the core holds its game at the link's end
+	 * and the player chooses what next (link_lost_ask) */
 	reset_log();
 	run(3000);
 	arrive(LINK_MSG_BEAT, "Pixel 2 9999", "", "10.42.1.40");
 	run(3100);
 	CHECK(link_state_now() == LINK_LOST);
-	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") >= 0);
+	CHECK(logged("resident") == 0);
 	CHECK(logged("notice lost Pixel 2 0C11") == 1);
-	CHECK(logged("cut") == 1 &&
-	      at("cut server 10.42.1.23") > at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected"));
+	CHECK(logged("cut") == 1 && at("cut server 10.42.1.23") >= 0);
 	CHECK(!link_pauses_both());
 	run(3000);
 	CHECK(logged("notice") == 1 && logged("cut") == 1);
-	CHECK(logged("resident") == 1);
-	/* The stop: the hotspot down, nothing more to the core */
+	CHECK(logged("resident") == 0);
+	/* The stop (Keep Playing, or the game's end): the hotspot down, and
+	 * the core's link off now, a Game Boy with no cable */
 	reset_log();
 	link_stop();
 	CHECK(at("hotspot stop") >= 0);
-	CHECK(logged("resident") == 0);
+	CHECK(logged("resident") == 1 && at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") >= 0);
 	CHECK(link_state_now() == LINK_OFF);
 	/* A second stop does nothing */
 	reset_log();
@@ -623,7 +649,7 @@ static void join_side(void)
 	/* The joiner's socket where the host's welcome and beats go: the
 	 * hello's address, on 56399 (an ephemeral port heard nothing) */
 	CHECK(at("udp 10.42.1.23 56399") >= 0 && logged("udp * ") == 0);
-	CHECK(at("send 10.42.1.1:56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause") >= 0);
+	CHECK(at("send 10.42.1.1:56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause numbers") >= 0);
 	/* Hello again every half second until the host answers */
 	run(1000);
 	CHECK(logged("send 10.42.1.1:56399 ZLINK1\thello") >= 3);
@@ -643,7 +669,7 @@ static void join_side(void)
 	arrive(LINK_MSG_BYE, "Pixel 2 6666", "", "10.42.1.66");
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
-	CHECK(logged("resident SETOPT") == 15);
+	CHECK(logged("resident SETOPT") == 16);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_network_server_ip_2\tvalue=1") >= 0);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") >= 0 && link_pauses_both());
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Client") >= 0);
@@ -652,16 +678,19 @@ static void join_side(void)
 	reset_log();
 	run(1000);
 	CHECK(logged("send 10.42.1.1:56399 ZLINK1\tbeat") >= 2 && logged("send 10.42.1.1:56399 ZLINK1\tbeat\tPixel 2 7F2A\tTetris DX\t") == 0);
-	/* The host's bye: it left, said once, the core's link off and cut */
+	/* The host's bye: it left, said once, and cut, the core's link on
+	 * (the core holds its game) until the stop turns it off */
+	reset_log();
 	arrive(LINK_MSG_BYE, "Pixel 2 0C11", "", "10.42.1.1");
 	run(100);
 	CHECK(link_state_now() == LINK_LOST);
 	CHECK(logged("notice left Pixel 2 0C11") == 1);
-	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") >= 0);
+	CHECK(logged("resident") == 0);
 	CHECK(logged("cut") == 1 && at("cut client 10.42.1.1") >= 0);
 	reset_log();
 	link_stop();
 	CHECK(at("join end") >= 0 && logged("hotspot") == 0);
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") >= 0);
 }
 
 static void join_failures(void)
@@ -765,8 +794,9 @@ static void game_end_is_quiet(void)
 
 /* A handheld on an older ZyperOS (1.1.0, 1.1.1-rc.9): its hello and its
  * welcome say no words, and it reads only four fields. It is linked as
- * before, with this one's core told to send no HOLD (its own would read
- * one as a game's byte), said in the log: the old behavior, no refusal. */
+ * before, with this one's core told to send no HOLD and no numbered
+ * transfer (its own would read either as a game's), said in the log: the
+ * old behavior, no refusal. */
 static void old_peer(void)
 {
 	/* Hosting for one */
@@ -778,9 +808,11 @@ static void old_peer(void)
 	arrive_w(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", NULL, "10.42.1.23");
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
-	CHECK(logged("resident SETOPT") == 15);
+	CHECK(logged("resident SETOPT") == 16);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=disabled") >= 0);
 	CHECK(logged("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") == 0);
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=disabled") >= 0);
+	CHECK(logged("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=enabled") == 0);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Server") >= 0);
 	CHECK(!link_pauses_both());
 	CHECK(logged("notice linked Pixel 2 0C11") == 1);
@@ -812,12 +844,27 @@ static void old_peer(void)
 	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", "10.42.1.23");
 	run(100);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") >= 0 && link_pauses_both());
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=enabled") >= 0);
+	link_stop();
+	/* One whose words are "pause" alone (its core says HOLD and GO, and
+	 * reads no numbers): paused both, its transfers plain */
+	link_host("Tetris");
+	run(100);
+	reset_log();
+	arrive_w(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", LINK_FEATURE_PAUSE, "10.42.1.23");
+	run(100);
+	CHECK(link_state_now() == LINK_LINKED);
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") >= 0 && link_pauses_both());
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=disabled") >= 0);
+	CHECK(logged("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=enabled") == 0);
 	link_stop();
 }
 
 /* The USB-C cable: no code, no hotspot, no scan; the host's gadget and the
- * beat on 10.42.0.1 alone, the joiner's port the host and its address on
- * the cable's network, then the same hello and options as over Wi-Fi */
+ * beat on its own cable address alone (link_use_cable_self: each unit's,
+ * src/cableid.h), the joiner's port the host, its lease on the host's
+ * network and the host as the other end of it, then the same hello and
+ * options as over Wi-Fi */
 static void cable(void)
 {
 	/* Which a start takes: the adapter holds the port, so it is the Wi-Fi */
@@ -844,17 +891,17 @@ static void cable(void)
 	g_codes = 0;
 	CHECK(link_host_cable("Tetris"));
 	CHECK(at("cable gadget") == 0);
-	CHECK(at("udp 10.42.0.1 56399") >= 0 && logged("udp * ") == 0);
+	CHECK(at("udp " HOST_A " 56399") >= 0 && logged("udp * ") == 0);
 	CHECK(logged("hotspot") == 0 && g_codes == 0 && !strcmp(link_code(), ""));
 	CHECK(link_state_now() == LINK_HOST_WAITING && link_medium_now() == LINK_CABLE);
 	CHECK(!link_holds_radio());
 	run(2000);
 	CHECK(logged("resident") == 0);
-	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", "10.42.0.2");
+	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", LEASE_A);
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Server") >= 0);
-	CHECK(at("send 10.42.0.2:56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause") >= 0);
+	CHECK(at("send " LEASE_A ":56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause numbers") >= 0);
 	/* No hotspot to lose on the cable: only the beat says it is lost */
 	g_hs = HOTSPOT_FAILED;
 	run(1000);
@@ -868,12 +915,13 @@ static void cable(void)
 	CHECK(link_medium_now() == LINK_NONE);
 
 	/* The cable out, read on the host's end: the link lost on the next
-	 * tick, not six seconds of no beat later, the core's link off and its
-	 * socket cut after it, one notice (2026-12-03: two cables pulled, each
-	 * core held in its read for ten seconds) */
+	 * tick, not six seconds of no beat later, its socket cut and the
+	 * core's link left on (the core holds its game), one notice
+	 * (2026-12-03: two cables pulled, each core held in its read for ten
+	 * seconds) */
 	reset_log();
 	CHECK(link_host_cable("Tetris"));
-	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", "10.42.0.2");
+	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", LEASE_A);
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED && logged("cable out") == 0);
 	reset_log();
@@ -881,8 +929,8 @@ static void cable(void)
 	run(100);
 	CHECK(link_state_now() == LINK_LOST);
 	CHECK(at("cable out host") == 0);
-	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected") > 0);
-	CHECK(at("cut server 10.42.0.2") > at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected"));
+	CHECK(logged("resident") == 0);
+	CHECK(at("cut server " LEASE_A) > 0);
 	CHECK(logged("notice lost Pixel 2 0C11") == 1);
 	run(1000);
 	CHECK(logged("notice") == 1 && logged("cut") == 1);
@@ -890,7 +938,7 @@ static void cable(void)
 	link_stop();
 	/* ...and a cut the kernel would not make is the link lost all the same */
 	CHECK(link_host_cable("Tetris"));
-	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", "10.42.0.2");
+	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", LEASE_A);
 	run(100);
 	reset_log();
 	g_cut_result = -1;
@@ -921,12 +969,12 @@ static void cable(void)
 	reset_log();
 	g_udp_fails = 3;
 	CHECK(link_host_cable("Tetris"));
-	CHECK(at("no udp 10.42.0.1 56399") >= 0);
+	CHECK(at("no udp " HOST_A " 56399") >= 0);
 	CHECK(link_state_now() == LINK_HOST_WAITING && link_failure_now() == LINK_FAIL_NONE);
 	run(2000);
-	CHECK(logged("no udp 10.42.0.1 56399") == 3 && at("udp 10.42.0.1 56399") >= 0);
+	CHECK(logged("no udp " HOST_A " 56399") == 3 && at("udp " HOST_A " 56399") >= 0);
 	CHECK(logged("udp ") == 1);
-	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", "10.42.0.2");
+	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", LEASE_A);
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
 	link_stop();
@@ -940,6 +988,19 @@ static void cable(void)
 	CHECK(link_failure_now() == LINK_FAIL_CABLE);
 	g_udp_fails = 0;
 	link_stop();
+	/* Another unit hosts on its own address, never one fixed for all; and
+	 * a handheld with none of its own cannot host on the cable */
+	link_use_cable_self(HOST_B);
+	reset_log();
+	CHECK(link_host_cable("Tetris"));
+	CHECK(at("udp " HOST_B " 56399") >= 0 && logged("udp * ") == 0 && logged("udp " HOST_A) == 0);
+	link_stop();
+	link_use_cable_self(NULL);
+	reset_log();
+	CHECK(!link_host_cable("Tetris") && link_failure_now() == LINK_FAIL_CABLE);
+	CHECK(logged("cable gadget") == 0 && logged("udp ") == 0);
+	link_stop();
+	link_use_cable_self(HOST_A);
 
 	/* Join */
 	reset_log();
@@ -949,35 +1010,73 @@ static void cable(void)
 	CHECK(link_state_now() == LINK_JOIN_JOINING && link_medium_now() == LINK_CABLE);
 	run(2000);
 	CHECK(logged("send") == 0);
-	/* An address that is not the cable's is none yet */
+	/* An address with no other end on the cable (no /30: the interface
+	 * names no host), or not on the host's network, is none yet */
 	g_cable_net = 1;
 	g_cable_addr = "192.168.1.9";
+	g_cable_host = "";
 	run(500);
-	CHECK(logged("send") == 0);
-	g_cable_addr = "10.42.0.2";
+	CHECK(logged("send") == 0 && link_state_now() == LINK_JOIN_JOINING);
+	g_cable_host = HOST_A;
+	run(500);
+	CHECK(logged("send") == 0 && link_state_now() == LINK_JOIN_JOINING);
+	g_cable_addr = LEASE_A;
 	run(100);
 	CHECK(link_state_now() == LINK_JOIN_ASKING);
-	CHECK(at("send 10.42.0.1:56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause") >= 0);
-	CHECK(at("udp 10.42.0.2 56399") >= 0 && logged("udp * ") == 0);
-	arrive(LINK_MSG_WELCOME, "Pixel 2 0C11", "Tetris", "10.42.0.1");
+	CHECK(at("send " HOST_A ":56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause numbers") >= 0);
+	CHECK(at("udp " LEASE_A " 56399") >= 0 && logged("udp * ") == 0);
+	arrive(LINK_MSG_WELCOME, "Pixel 2 0C11", "Tetris", HOST_A);
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
-	/* The client's address is the cable host's, 10.42.0.1 */
+	/* The client's address is the cable host's, 10.42.99.45 as Gambatte's
+	 * twelve digits (010 042 099 045) */
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_network_server_ip_6\tvalue=2") >= 0);
-	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_network_server_ip_9\tvalue=0") >= 0);
-	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_network_server_ip_12\tvalue=1") >= 0);
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_network_server_ip_8\tvalue=9") >= 0);
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_network_server_ip_11\tvalue=4") >= 0);
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_network_server_ip_12\tvalue=5") >= 0);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Client") >= 0);
-	/* The cable out on the joiner's end: lost at once, and cut */
+	/* The cable out on the joiner's end: lost at once, and cut, the
+	 * core's link left on */
 	reset_log();
 	g_cable_gone = true;
 	run(100);
 	CHECK(link_state_now() == LINK_LOST && at("cable out joiner") == 0 && logged("cut") == 1 &&
-	      at("cut client 10.42.0.1") >= 0);
+	      at("cut client " HOST_A) >= 0 && logged("resident") == 0);
 	CHECK(logged("notice lost Pixel 2 0C11") == 1);
 	g_cable_gone = false;
 	reset_log();
 	link_stop();
 	CHECK(at("cable port end") >= 0 && logged("cable gadget off") == 0);
+
+	/* Another unit's cable: the host its lease names, learned again at each
+	 * join, never the last one's nor one fixed for all */
+	g_cable_addr = LEASE_B;
+	g_cable_host = HOST_B;
+	reset_log();
+	CHECK(link_join_cable("Tetris DX"));
+	run(100);
+	CHECK(link_state_now() == LINK_JOIN_ASKING);
+	CHECK(at("send " HOST_B ":56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause numbers") >= 0);
+	CHECK(logged("send " HOST_A) == 0);
+	arrive(LINK_MSG_WELCOME, "Pixel 2 0C11", "Tetris", HOST_A);
+	run(100);
+	CHECK(link_state_now() == LINK_JOIN_ASKING);
+	arrive(LINK_MSG_WELCOME, "Pixel 2 0C11", "Tetris", HOST_B);
+	run(100);
+	CHECK(link_state_now() == LINK_LINKED);
+	link_stop();
+	/* Desk mode's stand-in host (link_use_cable_host) over the lease's, and
+	 * NULL the lease's again */
+	link_use_cable_host("127.0.0.1");
+	g_cable_addr = "127.0.0.1";
+	reset_log();
+	CHECK(link_join_cable("Tetris DX"));
+	run(100);
+	CHECK(logged("send 127.0.0.1:56399 ZLINK1\thello\t") >= 1 && logged("send " HOST_B) == 0);
+	link_stop();
+	link_use_cable_host(NULL);
+	g_cable_addr = LEASE_A;
+	g_cable_host = HOST_A;
 
 	/* Join first, as it must be on two Pixel 2s: no limit on the wait for
 	 * the other one's Host while the port gives power, and on the cable the
@@ -993,8 +1092,8 @@ static void cable(void)
 	g_nout = 0;
 	run(30000);
 	CHECK(link_state_now() == LINK_JOIN_ASKING && g_nout >= 55);
-	CHECK(!strcmp(g_out_to, "10.42.0.1:56399") && !strncmp(g_out, "ZLINK1\thello\t", 13));
-	arrive(LINK_MSG_WELCOME, "Pixel 2 0C11", "Tetris", "10.42.0.1");
+	CHECK(!strcmp(g_out_to, HOST_A ":56399") && !strncmp(g_out, "ZLINK1\thello\t", 13));
+	arrive(LINK_MSG_WELCOME, "Pixel 2 0C11", "Tetris", HOST_A);
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
 	link_stop();
@@ -1086,6 +1185,7 @@ int main(void)
 	if (!freopen("/dev/null", "w", stderr)) return 1;
 	link_use_model("Pixel 2");
 	link_use(&FAKE, "00:c0:ca:b1:7f:2a");
+	link_use_cable_self(HOST_A);
 	CHECK(!strcmp(link_self_name(), "Pixel 2 7F2A"));
 	offered();
 	names();

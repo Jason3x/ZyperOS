@@ -5,7 +5,9 @@
     python3 tools/gblink-desk.py pixel [--window]
         a Pixel 2 that hosts on the USB-C cable (MENU > Link Cable > Host,
         tools/gblink-rom.py's test ROM on Gambatte there too): this computer,
-        on the cable's 10.42.0.x, joins it as another Pixel 2 would
+        on that Pixel 2's own cable network (the other end of the first /30
+        here, src/cableid.h; ZYPEROS_DESK_LINK_HOST names another), joins it
+        as another Pixel 2 would
     python3 tools/gblink-desk.py standin
         a stand-in host on this computer instead (a Diatom of
         tools/gblink-diatom.py's as the server, and src/link.c's host word in
@@ -129,12 +131,14 @@ class StandIn:
             kind, who = gd.wire_read(b)
             if kind == "hello" and not self.peer:
                 self.hello_from = (who, frm)
-                # HOLD and GO when the hello says "pause", as link.c's
+                # HOLD and GO when the hello says "pause", numbered
+                # transfers when it says "numbers", as link.c's
                 if not self.d.link("server", STANDIN_HOST, self.game_port,
-                                   pause="pause" in gd.wire_words(b)):
+                                   pause="pause" in gd.wire_words(b),
+                                   numbers="numbers" in gd.wire_words(b)):
                     print("standin: its Diatom refused the server's options")
                 self.peer = frm
-                self.s.sendto(gd.wire("welcome", "Pixel 2 5TND", "test", "pause"), self.peer)
+                self.s.sendto(gd.wire("welcome", "Pixel 2 5TND", "test", "pause numbers"), self.peer)
             elif self.peer and frm == self.peer:
                 self.heard = time.time()
             r, _, _ = select.select([self.s], [], [], 0)

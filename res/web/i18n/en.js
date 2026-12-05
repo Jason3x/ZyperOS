@@ -8,6 +8,7 @@ window.ZYPEROS_STRINGS = {
   "play.state.full": "The game is full",
   "play.state.stopped": "The host turned multiplayer off",
   "play.state.ended": "The game ended",
+  "play.pin_closed": "Too many wrong PINs. Ask the host to turn multiplayer off and on again for a new code.",
   "play.old_browser": "This browser is too old to show the game. Update it, or open this page in another browser.",
   "play.picture_off": "Picture off",
   "play.dpad": "D-pad",

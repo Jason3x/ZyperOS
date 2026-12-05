@@ -218,14 +218,15 @@ bool link_same_net(const char *a, const char *b)
 	return link_ip_digits(a, da) && link_ip_digits(b, db) && !memcmp(da, db, 9);
 }
 
-int link_opt_lines(link_role role, const char *addr, bool pause, char lines[][LINK_LINE_MAX], int max)
+int link_opt_lines(link_role role, const char *addr, bool pause, bool numbers,
+                   char lines[][LINK_LINE_MAX], int max)
 {
 	static const char *const MODE[] = { "Not Connected", "Network Server", "Network Client" };
 	char d[12];
 	int n = 0, k;
 
 	if (max < 1) return 0;
-	if (role != LINK_ROLE_OFF && (max < 15 || !link_ip_digits(addr, d))) return 0;
+	if (role != LINK_ROLE_OFF && (max < 16 || !link_ip_digits(addr, d))) return 0;
 	/* The port and the address first and the mode last: the core reads
 	 * them all at once on its next frame (check_variables), so the order
 	 * is only for a person reading the log */
@@ -239,6 +240,10 @@ int link_opt_lines(link_role role, const char *addr, bool pause, char lines[][LI
 		 * so (LINK_FEATURE_PAUSE), else this one's core sends none */
 		snprintf(lines[n++], LINK_LINE_MAX, "SETOPT\tkey=gambatte_gb_link_pause\tvalue=%s",
 		         pause ? "enabled" : "disabled");
+		/* Numbered transfers only to a core that reads them
+		 * (LINK_FEATURE_NUMBERS), else plain ones, as before */
+		snprintf(lines[n++], LINK_LINE_MAX, "SETOPT\tkey=gambatte_gb_link_numbers\tvalue=%s",
+		         numbers ? "enabled" : "disabled");
 	}
 	snprintf(lines[n++], LINK_LINE_MAX, "SETOPT\tkey=gambatte_gb_link_mode\tvalue=%s", MODE[role]);
 	return n;
@@ -334,26 +339,36 @@ static struct {
 	bool looked;     /* the radio scanned for hosts: join_end is owed too */
 	bool opts;       /* the core's link was turned on: off is owed */
 	bool pause;      /* the other one's hello or welcome said "pause" */
+	bool numbers;    /* ...and "numbers" */
 	bool over;       /* the game is over (link_game_over) */
 	bool cable_host; /* the gadget was bound: cable_host_down is owed */
 	bool cable_join; /* the port was asked to be the host: cable_join_end is owed */
-	const char *host_addr;   /* LINK_HOST_ADDR, or LINK_CABLE_ADDR on the cable */
+	const char *host_addr;   /* LINK_HOST_ADDR, or the cable's host (its own, or the lease's) */
 	int  sock;
 	unsigned t0, sent_at, heard_at, scan_at;
 	unsigned tried_at, said_at;  /* the cable: the socket's last try, the last "still" */
 } g = { .sock = -1, .host_addr = LINK_HOST_ADDR };
 
-/* The cable's host as the joiner meets it: LINK_CABLE_ADDR, but for desk
- * mode's stand-in (link_use_cable_host) */
-static char g_cable_host_buf[LINK_ADDR_MAX] = LINK_CABLE_ADDR;
-static const char *g_cable_host = g_cable_host_buf;
+/* This handheld's own address on the cable, which its Host binds
+ * (link_use_cable_self); the cable's host as the joiner meets it, the one
+ * its lease names (g_cable_lease), but for desk mode's stand-in
+ * (link_use_cable_host) */
+static char g_cable_self[LINK_ADDR_MAX];
+static char g_cable_host[LINK_ADDR_MAX];
+static char g_cable_lease[LINK_ADDR_MAX];
+
+void link_use_cable_self(const char *addr)
+{
+	char d[12];
+
+	snprintf(g_cable_self, sizeof g_cable_self, "%s", addr && link_ip_digits(addr, d) ? addr : "");
+}
 
 void link_use_cable_host(const char *addr)
 {
 	char d[12];
 
-	snprintf(g_cable_host_buf, sizeof g_cable_host_buf, "%s",
-	         addr && link_ip_digits(addr, d) ? addr : LINK_CABLE_ADDR);
+	snprintf(g_cable_host, sizeof g_cable_host, "%s", addr && link_ip_digits(addr, d) ? addr : "");
 }
 
 /* This handheld's model (link_use_model); none until it is said */
@@ -395,7 +410,7 @@ static void fail(link_failure why, const char *what)
 static bool core_link(link_role role)
 {
 	char lines[16][LINK_LINE_MAX];
-	int n = link_opt_lines(role, g.host_addr, g.pause, lines, 16), i;
+	int n = link_opt_lines(role, g.host_addr, g.pause, g.numbers, lines, 16), i;
 
 	if (!n) return false;
 	for (i = 0; i < n; i++)
@@ -413,24 +428,26 @@ static void say(link_msg kind, const char *addr, int port)
 	char buf[192];
 	/* What this one knows, in the two that start a link */
 	bool words = kind == LINK_MSG_HELLO || kind == LINK_MSG_WELCOME;
-	unsigned len = link_wire(kind, g.self, g.game, words ? LINK_FEATURE_PAUSE : NULL, buf, sizeof buf);
+	unsigned len = link_wire(kind, g.self, g.game, words ? LINK_FEATURES : NULL, buf, sizeof buf);
 
 	if (len && g.sock >= 0) g_ops->udp_send(g.sock, addr, port, buf, len);
 }
 
-/* The other one went: the core's link off, and its socket cut so a core
- * waiting in its read on the other one is let go now (it has no wait of
- * its own: it would stand still until the next frame that never comes),
- * said once, and the rest for link_stop */
+/* The other one went: its socket cut so a core waiting in its read on the
+ * other one is let go now (it has no wait of its own: it would stand still
+ * until the next frame that never comes), said once, and the rest for
+ * link_stop. The core's link stays on: off, the game read 0xFF from the
+ * other one gone, as from a pulled cable, and read it as the other's bytes
+ * (a box of garbage and one tone on a Pixel 2 whose R36S quit Sargon Chess,
+ * 2026-12-04). On, the core holds its game as it reads the link's end
+ * (mk/patches/gambatte-link.patch), and the player chooses what next
+ * (link_lost_ask); Keep Playing turns it off (link_stop). */
 static void lost(link_news why)
 {
 	fprintf(stderr, "link: %s %s\n", g.peer, why == LINK_NEWS_LEFT ? "left" : "lost");
 	if (g.opts && !g.over) {
-		int cut;
+		int cut = g_ops->cut ? g_ops->cut(g.role == LINK_ROLE_SERVER, g.peer_addr) : -1;
 
-		core_link(LINK_ROLE_OFF);
-		g.opts = false;
-		cut = g_ops->cut ? g_ops->cut(g.role == LINK_ROLE_SERVER, g.peer_addr) : -1;
 		if (cut >= 0) fprintf(stderr, "link: the game's link cut (%d connection%s)\n", cut, cut == 1 ? "" : "s");
 	}
 	if (g.sock >= 0) {
@@ -494,8 +511,12 @@ bool link_host_cable(const char *game)
 	link_stop();
 	snprintf(g.game, sizeof g.game, "%s", game ? game : "");
 	g.role = LINK_ROLE_SERVER;
-	g.host_addr = LINK_CABLE_ADDR;
+	g.host_addr = g_cable_self;
 	g.cable_host = true;
+	if (!g_cable_self[0]) {
+		fail(LINK_FAIL_CABLE, "this handheld has no address of its own on the cable");
+		return false;
+	}
 	if (!g_ops->cable_host_up()) {
 		fail(LINK_FAIL_CABLE, "the cable's network did not come up");
 		return false;
@@ -504,13 +525,13 @@ bool link_host_cable(const char *game)
 	 * The address may not be on the gadget yet (CABLE_ADDR_MS): tried again
 	 * while it waits */
 	g.t0 = g.tried_at = now();
-	g.sock = g_ops->udp_open(LINK_CABLE_ADDR, LINK_BEAT_PORT);
+	g.sock = g_ops->udp_open(g_cable_self, LINK_BEAT_PORT);
 	g.st = LINK_HOST_WAITING;
 	if (g.sock < 0)
 		fprintf(stderr, "link: hosting on the cable, %s not on the gadget yet: the beat waits for it\n",
-		        LINK_CABLE_ADDR);
+		        g_cable_self);
 	else
-		fprintf(stderr, "link: hosting on the cable at %s\n", LINK_CABLE_ADDR);
+		fprintf(stderr, "link: hosting on the cable at %s\n", g_cable_self);
 	return true;
 }
 
@@ -520,7 +541,9 @@ bool link_join_cable(const char *game)
 	link_stop();
 	snprintf(g.game, sizeof g.game, "%s", game ? game : "");
 	g.role = LINK_ROLE_CLIENT;
-	g.host_addr = g_cable_host;
+	/* The host is known once the lease is (LINK_JOIN_JOINING) */
+	g_cable_lease[0] = '\0';
+	g.host_addr = g_cable_host[0] ? g_cable_host : g_cable_lease;
 	g.joining[0] = '\0';
 	g.cable_join = true;
 	if (!g_ops->cable_join_start()) {
@@ -602,13 +625,18 @@ static void take_hosts(void)
 }
 
 /* What the other one's hello or welcome says its link knows: a menu on one
- * pauses both only when both cores say HOLD and GO */
+ * pauses both only when both cores say HOLD and GO, and a core numbers its
+ * transfers only to one that reads them */
 static void take_words(const char *words)
 {
 	g.pause = link_word(words, LINK_FEATURE_PAUSE);
 	if (!g.pause)
 		fprintf(stderr, "link: %s says no \"%s\" (an older ZyperOS): a menu on one does not pause the other, "
 		        "and its core is sent no HOLD\n", g.peer, LINK_FEATURE_PAUSE);
+	g.numbers = link_word(words, LINK_FEATURE_NUMBERS);
+	if (!g.numbers)
+		fprintf(stderr, "link: %s says no \"%s\" (an older ZyperOS): its core is sent plain transfers\n",
+		        g.peer, LINK_FEATURE_NUMBERS);
 }
 
 /* Every datagram waiting, at most a handful a tick */
@@ -679,7 +707,7 @@ static void hear(unsigned t)
 void link_tick(unsigned now_ms)
 {
 	unsigned t = now_ms ? now_ms : 1;
-	char addr[LINK_ADDR_MAX];
+	char addr[LINK_ADDR_MAX], host[LINK_ADDR_MAX];
 	int r;
 
 	if (!g_ops || g.over) return;
@@ -701,10 +729,10 @@ void link_tick(unsigned now_ms)
 		if (g.cable_host && g.sock < 0) {
 			if (t - g.tried_at < CABLE_TRY_MS) break;
 			g.tried_at = t;
-			g.sock = g_ops->udp_open(LINK_CABLE_ADDR, LINK_BEAT_PORT);
+			g.sock = g_ops->udp_open(g_cable_self, LINK_BEAT_PORT);
 			if (g.sock >= 0)
 				fprintf(stderr, "link: hosting on the cable at %s, %u ms after the gadget was asked\n",
-				        LINK_CABLE_ADDR, t - g.t0);
+				        g_cable_self, t - g.t0);
 			else if (t - g.t0 >= CABLE_ADDR_MS)
 				fail(LINK_FAIL_CABLE, "the cable's address never came on the gadget (usb0)");
 			break;
@@ -722,9 +750,16 @@ void link_tick(unsigned now_ms)
 		}
 		break;
 	case LINK_JOIN_JOINING:
-		r = g.cable_join ? g_ops->cable_join_poll(addr, sizeof addr) : g_ops->join_poll(addr, sizeof addr);
-		/* An address on the host's network only: the one the last network
-		 * gave can still be on the adapter while the new lease comes */
+		host[0] = '\0';
+		r = g.cable_join ? g_ops->cable_join_poll(addr, sizeof addr, host, sizeof host)
+		                 : g_ops->join_poll(addr, sizeof addr);
+		/* On the cable the host is the other end of this end's lease, but
+		 * for desk mode's stand-in */
+		if (r > 0 && g.cable_join && !g_cable_host[0])
+			snprintf(g_cable_lease, sizeof g_cable_lease, "%s", host);
+		/* An address on the host's network only (none while no host is
+		 * known): the one the last network gave can still be on the
+		 * adapter while the new lease comes */
 		if (r > 0 && !link_same_net(addr, g.host_addr)) r = 0;
 		if (r > 0) {
 			/* On the port the host answers to (it says welcome and beat
@@ -754,7 +789,7 @@ void link_tick(unsigned now_ms)
 		break;
 	case LINK_JOIN_ASKING:
 		/* The cable out ends it; the address alone is no answer yet */
-		if (g.cable_join && g_ops->cable_join_poll(addr, sizeof addr) < 0) {
+		if (g.cable_join && g_ops->cable_join_poll(addr, sizeof addr, host, sizeof host) < 0) {
 			fail(LINK_FAIL_CABLE, "the port no longer gives power: the cable is out");
 			break;
 		}
@@ -826,7 +861,7 @@ void link_stop(void)
 	g.why = LINK_FAIL_NONE;
 	g.role = LINK_ROLE_OFF;
 	g.sock = -1;
-	g.hot = g.joined = g.looked = g.opts = g.over = g.scanning = g.scanned = g.pause = false;
+	g.hot = g.joined = g.looked = g.opts = g.over = g.scanning = g.scanned = g.pause = g.numbers = false;
 	g.cable_host = g.cable_join = false;
 	g.host_addr = LINK_HOST_ADDR;
 	g.nhosts = 0;

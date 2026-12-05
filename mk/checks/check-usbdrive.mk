@@ -20,4 +20,7 @@ CHECKS += check-usbdrive
 #| computer's (src/cfgaside.c on a gadget made in a folder, configfs's mkdir and rmdir faked): the
 #| Pixel 2's c.2 "Fed by a handheld" set aside and made again after with its string, MaxPower and
 #| link, the Brick's c.1 alone untouched, and one that will not go leaving every configuration as it
-#| was and no drive
+#| was and no drive; on a port with no power to read (the R36S's), the cable's end the gadget's bus
+#| suspended once the computer had it awake, at once, an earlier suspend never; and usbdrive's hold
+#| for usbrole (src/hostport.c) written whole, its owner's alone, never through a link, and let go,
+#| and the gadget's "suspended" read under the controller's device whatever its number

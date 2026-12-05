@@ -426,11 +426,11 @@ static bool env_cb(unsigned cmd, void *data)
 	}
 	/* ZyperOS's own, from its Gambatte (diatom.h): false where nothing
 	 * holds a game, and the core then waits in its read */
-	if (cmd == DIATOM_ENV_LINK_HOLD) {
+	if (cmd == DIATOM_ENV_LINK_HOLD || cmd == DIATOM_ENV_LINK_LOST) {
 		struct diatom_link_hold *h = data;
 		int r;
 
-		if (!h || !g_link_hold || (r = g_link_hold(h->fd)) < 0) return false;
+		if (!h || !g_link_hold || (r = g_link_hold(h->fd, cmd == DIATOM_ENV_LINK_LOST)) < 0) return false;
 		h->result = r;
 		return true;
 	}

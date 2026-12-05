@@ -3122,6 +3122,40 @@ void game_link_held(app *a)
 	if (c.bg) SDL_DestroyTexture(c.bg);
 }
 
+/* The other linked handheld's game went (DESIGN.md 11.72): Diatom holds this
+ * one, inside its frame or before it, rather than let it read 0xFF from a
+ * partner that is gone (PAUSED for=linklost); link_lost_ask asks what next
+ * over the paused frame. Linked again (the core's link as it was, or as the
+ * page set it) or alone (the core's link off), the game goes on as from the
+ * menu, and the core reads its link's options then */
+void game_link_lost(app *a)
+{
+	gm_ctx c = { 0 };
+	const char *pv = plat_resident_last_preview();
+	link_lost_end end;
+
+	c.a = a;
+	if (pv && *pv) {
+		SDL_Surface *sf = IMG_Load(pv);
+
+		if (sf) {
+			c.bg = SDL_CreateTextureFromSurface(a->r, sf);
+			SDL_FreeSurface(sf);
+		}
+	}
+	gm_preview_frame(c.bg);
+	end = link_lost_ask(a, c.bg);
+	gm_preview_frame(NULL);
+	if (end == LINK_LOST_QUIT) gm_quit();
+	if (end == LINK_LOST_QUIT || end == LINK_LOST_STOPPED || want_quit || !a->running) {
+		if (end != LINK_LOST_QUIT && end != LINK_LOST_STOPPED) plat_resident_line("STOP");
+		if (c.bg) SDL_DestroyTexture(c.bg);
+		return;
+	}
+	gm_resume(a, c.bg);
+	if (c.bg) SDL_DestroyTexture(c.bg);
+}
+
 /* MENU's lock chord in a game (src/menukeys.h): Diatom paused the game for
  * it (PAUSED for=lock), and the handheld locks as on every screen, the
  * screen dark until SELECT and START are held; then back to the game where

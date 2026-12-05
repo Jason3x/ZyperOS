@@ -147,8 +147,8 @@ lock_for() {
 		eval "$(sed -n "/^if \[ -n \"\${PX2_LOCK:-}\" \]; then LOCK=/,/^fi$/p" "$0")"
 		echo "$LOCK"' "$PX2"
 }
-check "the Pixel 2 on the cable takes /tmp/px2-lock ($(lock_for 10.42.0.1 22))" \
-	'[ "$(lock_for 10.42.0.1 22)" = /tmp/px2-lock ]'
+check "the Pixel 2 on the cable takes /tmp/px2-lock ($(lock_for 10.42.99.45 22))" \
+	'[ "$(lock_for 10.42.99.45 22)" = /tmp/px2-lock ]'
 check "and over Wi-Fi, by address or name ($(lock_for 192.168.1.23 22), $(lock_for zyperos.local 22))" \
 	'[ "$(lock_for 192.168.1.23 22)" = /tmp/px2-lock ] && [ "$(lock_for zyperos.local 22)" = /tmp/px2-lock ]'
 check "a VM takes its own ($(lock_for 127.0.0.1 2222))" \

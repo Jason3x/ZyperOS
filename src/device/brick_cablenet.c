@@ -6,7 +6,8 @@
  * and CABLE_PEER; tools/cableway-check.sh includes it too, with folders and
  * programs of its own.
  *
- * plastron's usbgadget sets usb0 up (10.55.0.2) and starts udhcpd at boot,
+ * plastron's usbgadget sets usb0 up (its own address, cableid.h) and starts
+ * udhcpd at boot,
  * but the kernel registers NCM's usb0 only at the gadget's first bind
  * (f_ncm.c's ncm_bind calls gether_register_netdev), and a release image
  * binds nothing at boot: its ifconfig and its udhcpd both failed, with no
@@ -38,6 +39,7 @@
 #include <sys/socket.h>
 #endif
 
+#include "cableid.h"
 #include "linksteps.h"
 #include "spawn.h"
 
@@ -55,12 +57,13 @@
 #define CABLENET_UDHCPD   "/usr/sbin/udhcpd"
 #endif
 /* The cable's udhcpd is the one started on this file, as usbgadget starts
- * it: it gives the computer CABLE_PEER (the hotspot's runs on its own) */
+ * it: it gives the computer CABLE_PEER (the hotspot's runs on its own).
+ * tools/cableid writes it at boot (cableid.h). */
 #ifndef CABLENET_CONF
-#define CABLENET_CONF     "/etc/udhcpd.conf"
+#define CABLENET_CONF     CABLEID_UDHCPD_CONF
 #endif
-/* usbgadget's netmask for CABLE_ADDR */
-#define CABLENET_MASK     "255.255.255.0"
+/* usbgadget's netmask for CABLE_ADDR: the link's two ends */
+#define CABLENET_MASK     CABLEID_MASK
 
 static bool cn_read(const char *path, char *buf, size_t n)
 {
@@ -172,8 +175,10 @@ static void cn_net_up(void)
 		fprintf(stderr, "usb: usb0 was down, up (%d)\n", spawn_capture(argv, NULL, 0, 3));
 	}
 	if (!cn_has_addr()) {
-		char *argv[] = { CABLENET_IFCONFIG, "usb0", CABLE_ADDR, "netmask", CABLENET_MASK, NULL };
+		char addr[16];
+		char *argv[] = { CABLENET_IFCONFIG, "usb0", addr, "netmask", CABLENET_MASK, NULL };
 
+		snprintf(addr, sizeof addr, "%s", CABLE_ADDR);
 		fprintf(stderr, "usb: usb0 had no address, %s (%d)\n", CABLE_ADDR, spawn_capture(argv, NULL, 0, 3));
 	}
 	if (cn_dhcpd_pid() == 0 && access(CABLENET_CONF, R_OK) == 0) {
