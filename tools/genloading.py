@@ -6,10 +6,6 @@
                                                 (make check-genloading)
     python3 tools/genloading.py --preview DIR   GIFs and contact sheets of every
                                                 loop in both themes, for choosing
-    python3 tools/genloading.py --layout LIGHT.png DARK.png
-                                                res/loading/layout.png, composed
-                                                from two 1024x768 shots of the
-                                                launcher's own loading screen
 
 A port or a standalone emulator can take most of a minute to start (Stardew
 Valley's Mono). port_loading_screen() in src/main.c draws the game's cover on
@@ -63,7 +59,7 @@ import shutil
 import sys
 import tempfile
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zyperdef as Z   # noqa: E402
@@ -71,9 +67,7 @@ import gendrift        # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "res", "loading")
-FONTS = os.path.join(ROOT, "res", "fonts")      # the captions of layout.png
 
-PANEL_W, PANEL_H = 640, 480
 PANEL_PER_UNIT = 640 / 1024.0           # DESIGN.md 2: 0.625 panel px to a unit
 
 # Where the launcher puts his frame, in its 1024x768 drawing space: the left
@@ -265,27 +259,6 @@ def frames(name, theme):
     return [_layers(fn, i / float(n), theme, cv)[0] for i in range(n)], fps
 
 
-# ---- the screen, as the launcher draws it -----------------------------------
-
-def compose_layout(light_png, dark_png, path):
-    """layout.png: the launcher's own loading screens, one shot per theme, each
-    1024x768 as it draws and brought to panel size by BOX, Beard on the left
-    and Salt & Pepper on the right with a name under each. The shots are
-    `--portload` of the launcher, which has Zyper's first frame at the corner."""
-    gap, strip = 16, 28
-    sheet = Image.new("RGB", (PANEL_W * 2 + gap, PANEL_H + strip), (128, 128, 128))
-    d = ImageDraw.Draw(sheet)
-    lf = ImageFont.truetype(os.path.join(FONTS, "menu.ttf"), 16)
-    for i, (th, shot) in enumerate(zip(THEMES, (light_png, dark_png))):
-        im = Image.open(shot).convert("RGB")
-        if im.size != (1024, 768):
-            sys.exit("%s is %dx%d, not 1024x768" % (shot, im.width, im.height))
-        sheet.paste(im.resize((PANEL_W, PANEL_H), Image.BOX), (i * (PANEL_W + gap), 0))
-        d.text((i * (PANEL_W + gap) + PANEL_W / 2, PANEL_H + strip / 2),
-               "%s (%s)" % (th[1], th[0]), font=lf, fill=(24, 24, 24), anchor="mm")
-    sheet.save(path)
-
-
 def gif(name, theme, path, scale=2):
     fr, fps = frames(name, theme)
     g = THEME[theme]["ground"]
@@ -378,8 +351,7 @@ def write(out):
 
 
 def check():
-    """res/loading against a fresh drawing of it. layout.png is not this
-    mode's: it is composed from shots of the launcher (--layout)."""
+    """res/loading against a fresh drawing of it"""
     tmp = tempfile.mkdtemp(prefix="genloading-")
     try:
         write(tmp)
@@ -399,12 +371,7 @@ def check():
 def main():
     if "--check" in sys.argv:
         sys.exit(check())
-    layout = arg("--layout", 2)
     pd = arg("--preview")
-    if layout:
-        compose_layout(layout[0], layout[1], os.path.join(OUT, "layout.png"))
-        print("  res/loading/layout.png")
-        return
     if pd:
         pd = pd[0]
         os.makedirs(pd, exist_ok=True)

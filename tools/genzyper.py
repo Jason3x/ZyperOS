@@ -8,10 +8,13 @@ Writes, from tools/zyperdef.py alone:
   res/readme/lockup.png    the head beside the word, transparent, for the README
   res/readme/lockup-light.png  the same with the word dark, for a light page
   res/readme/zyper.png     the head alone, transparent
+  res/readme/icon.svg      the same head, square, a cell a unit: the big
+                           icons' (tools/site-art.sh, installer/tools/icons.sh)
   res/readme/wordmark.png  the word alone, transparent
   res/web/mark.svg         the lockup, Over The Hare's logo
   res/web/mark-light.svg   the same with the word dark, for the page in Beard
-  res/web/icon.svg         the head, square, the favicon
+  res/web/icon.svg         the head on fewer cells, square, the favicon and
+                           the small icons'
   res/web/zyper.svg        the head, on the PIN gate and beside the name
   res/web/zyper-shut.svg   the same with the eyes shut, laid over it while a
                            PIN is typed and for a blink
@@ -54,10 +57,12 @@ SS = 4
 README_N, README_CPX = 32, 10       # lockup.png: 400 px tall...
 LOCKUP_W = 1405                     # ...and this wide, the size the site's header,
                                     # the blog and the videos lay it out at
-HEAD_N = 32                         # zyper.png: the biggest whole cell in 512
+HEAD_N = 32                         # zyper.png: the biggest whole cell in 512,
+                                    # and readme/icon.svg, the big icons
 WEB_N, WEB_CPX = 26, 3              # zyper*.svg on the PIN gate
 MARK_N, MARK_CPX = 16, 2            # mark.svg in the web page's sidebar
-ICON_N = 16                         # icon.svg, the favicon
+ICON_N = 16                         # web/icon.svg, the favicon and the icons
+                                    # too small for HEAD_N's cells
 
 
 # ---- the cells ------------------------------------------------------------------
@@ -295,7 +300,8 @@ def main():
     png_lockup(on_dark=False).save(os.path.join(rd, "lockup-light.png"), dpi=(144, 144))
     png_head(512, HEAD_N).save(os.path.join(rd, "zyper.png"), dpi=(144, 144))
     png_word(320).save(os.path.join(rd, "wordmark.png"), dpi=(144, 144))
-    print("  res/readme/lockup.png lockup-light.png zyper.png wordmark.png")
+    open(os.path.join(rd, "icon.svg"), "w").write(svg_icon(HEAD_N))
+    print("  res/readme/lockup.png lockup-light.png zyper.png wordmark.png icon.svg")
     # Two lockups for Over The Hare as for the README: the page wears Beard
     # or Salt & Pepper as the browser asks, and picks the one for its ground.
     box, heads = web_heads()
