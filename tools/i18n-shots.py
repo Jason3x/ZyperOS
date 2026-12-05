@@ -1786,9 +1786,12 @@ EXTRA.setdefault("hotkeys-ff-capture", ("demo", "PS1", ["--hotkeys", "9", "--hk-
 # (--player2), the code on the hotspot with nobody yet and its address under
 # it, a player connected, the cable, before A on each link, with neither
 # plugged in, after a failure, the hotspot's start, and the stop on each
-# link; and the in-game menu on its row, which says connected
+# link; on the joined Wi-Fi network its code with the PIN, before A, coming
+# back from the hotspot, the hotspot with Y back to the network, and a long
+# network name; and the in-game menu on its row, which says connected
 for _kind in ("hotspot", "connected", "cable", "off", "off-cable", "none", "failed", "starting",
-              "closing", "closing-cable"):
+              "closing", "closing-cable", "network", "network-off", "joining", "network-own",
+              "network-long"):
     EXTRA.setdefault("player2-" + _kind, ("demo", "NES", ["--screen", "games", "--player2", _kind]))
 EXTRA.setdefault("gamemenu-player2", ("demo", "NES", ["--screen", "games", "--gamemenu", "4",
                                                        "--player2", "connected"]))

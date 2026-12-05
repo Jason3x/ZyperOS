@@ -3566,10 +3566,22 @@ build-native/p2d-feed: tools/p2d-feed.c src/p2share.h
 # system's players turned away and told so, two players at once with their
 # own pads and frames, a KEY on the page's 'K', the end of the game however
 # it comes and "stopped" for a SIGTERM with the game going on, the page never
-# framed, --addr alone listened on, few wakeups with no guest, and the DNS
-# answer.
-check-p2d: build-native/p2d build-native/p2d-feed
+# framed, --addr alone listened on, few wakeups with no guest, the DNS
+# answer, and with --pin the door: the PIN asked first and nothing before the
+# right one, a wrong one counted, an address that waits after five in a row,
+# no PIN taken after ten for the PIN, and that count kept in --wrong's file
+# across p2d's starts. tools/p2door-check.c runs first, the door with several
+# addresses at once.
+check-p2d: build-native/p2d build-native/p2d-feed build-native/p2door-check
+	@./build-native/p2door-check
 	@python3 tools/p2d-check.py
+
+# p2d's door alone (src/p2d/door.c), several browsers' addresses at once,
+# which the host's loopback cannot give tools/p2d-check.py
+build-native/p2door-check: tools/p2door-check.c src/p2d/door.c src/p2d/door.h src/p2d/guest.h
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/p2door-check.c src/p2d/door.c
 
 # The play page (res/web/play), player 2's picture and pad, in headless Chrome
 # over build-native/p2d and a feed of the codec check's fixture frames
@@ -3578,7 +3590,8 @@ check-p2d: build-native/p2d build-native/p2d-feed
 # sent outside them, the picture in whole device pixels, Picture off and the
 # KEY asked for after it, a page left with Back freeing its place, a second
 # browser told the game is full and trying again, a browser too old for the
-# page, multiplayer turned off and on again, and the game's end. The fixtures go
+# page, multiplayer turned off and on again, the game's end, and on the
+# network the PIN from the code's link or typed on the gate. The fixtures go
 # into the check's own temp folder, never build-native's, which check-p2codec
 # may be writing at the same moment. Chrome is needed.
 check-play: build-native/p2d build-native/p2d-feed build-native/p2codec-check build-native/webtheme-check
@@ -3591,12 +3604,15 @@ check-play: build-native/p2d build-native/p2d-feed build-native/p2codec-check bu
 # cable, a refusal, the stop in the reverse order after any end of a game
 # (SIGKILL a second after a SIGTERM p2d ignores, and a second stop doing
 # nothing), a notice as each guest comes and goes, a failure the tick meets
-# without waiting, and a start after a stop or a failure that reads Diatom's
-# old answer away and takes its own.
+# without waiting, a start after a stop or a failure that reads Diatom's
+# old answer away and takes its own, and the Wi-Fi network the handheld has
+# joined: its start and stop, the game's PIN and p2d's count of wrong ones
+# for it (a new PIN once it reached ten), the way back from the hotspot and
+# its time limit, the address lost, and the way kept for each network.
 check-p2: build-native/p2-check
 	@./build-native/p2-check
 
-build-native/p2-check: tools/p2-check.c src/p2.c src/p2.h src/hotspot.h src/p2share.h \
+build-native/p2-check: tools/p2-check.c src/p2.c src/p2.h src/hotspot.h src/p2share.h src/p2d/door.h \
                        src/webtheme.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \

@@ -1008,8 +1008,11 @@ static void shot_draw_gamemenu(app *a)
  * hotspot, its code with nobody yet; connected, player 2 playing; cable, a
  * computer on the cable; off and off-cable, before A on each link; none,
  * neither plugged in; failed; starting, the hotspot's start; closing and
- * closing-cable, the stop on each link. With --gamemenu the in-game menu
- * instead, its Player 2 row saying that state. */
+ * closing-cable, the stop on each link; network, network-off, joining,
+ * network-own and network-long, the Wi-Fi network the handheld has joined
+ * (its code with the PIN, before A, the way back from the handheld's own
+ * Wi-Fi, the handheld's own with Y back, a long name). With --gamemenu the
+ * in-game menu instead, its Player 2 row saying that state. */
 static void shot_draw_player2(app *a)
 {
 	SDL_Texture *bg = shot_backdrop ? IMG_LoadTexture(a->r, shot_backdrop)

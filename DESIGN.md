@@ -5712,7 +5712,8 @@ of Night Mode's settings in Night Mode's row.)*
 
 ### 11.43 Player 2
 A friend plays an NES game's second controller in a browser, with nothing
-to install: a phone on the handheld's own Wi-Fi (its radio makes it, as
+to install: a phone or a computer on the Wi-Fi network the handheld has
+joined, a phone on the handheld's own Wi-Fi (its radio makes it, as
 11.16's), or a computer on the USB cable. The handheld's own buttons stay
 player 1. The Pixel 2 and, from 1.1.1, the Brick (`plat_player2`: the
 hotspot and the cable link Player 2 is built on; on the cable p2d binds the
@@ -5728,7 +5729,8 @@ game, a panel as the in-game menu's (11.3): **Player 2** in **label**
 **text-soft** over a rule in **edge**, a line that says what to do,
 a line for each player a friend can be ("Player 2" in **text-soft**, its
 state at the right in **text-dim**), a second rule and the key legend
-(11.4): A to turn it on or stop it, B to close the page. X is Quit, as
+(11.4): A to turn it on or stop it, Y for the other Wi-Fi way on a network
+(below), B to close the page. X is Quit, as
 from any row of the in-game menu the page opened from (11.28's **X is
 Quit**, as on Core Settings, 11.65): the page closes and the game ends as
 Quit ends it, which stops Player 2. Continue goes back
@@ -5753,6 +5755,42 @@ player N back after T ms" for each one, which shows how long they last. A
 page that goes quiet is let go by p2d after its own 5 s, so its "left"
 comes some 10 s after it went. src/p2panel.c draws the page; src/main.c's
 `player2_page` runs it.
+
+**On the network the handheld has joined.** On a Wi-Fi network the handheld
+has joined, Player 2 plays there, as File Transfer does (11.35): p2d listens
+on `wlan0`'s address alone, and the radio stays as it is, the internet with
+it. The page is the hotspot's page with the network's name and a PIN where
+the network and its password are (the PIN at **title**, as 11.16's), and
+"Or open 192.168.1.73/play" under them; a value wider than the column
+slides, and the address, which a friend may type, takes a second line
+instead ("Oder öffne" over "192.168.100.200/play"). The code's link carries the PIN after `#`
+(`http://192.168.1.73/play/#4071`), so a scan plays at once: the play page
+reads it, takes it out of the address bar, keeps it for the tab
+(`sessionStorage`) and sends it on its socket when p2d asks, never in a
+request. A typed address asks for it on the play page, four boxes as File
+Transfer's gate (11.15), with the gate's words: "Wrong PIN. 4 tries left.",
+and "Too many wrong PINs. Wait 30 seconds, then try again." The PIN is the
+game's: four digits from the kernel's randomness, made at the first start
+on a network in a game and the same until the game is over, so a friend's
+page that comes back after a stop and a start plays again by itself, as on
+the cable; the next game has its own. The one exception is a PIN that had
+10 wrong ones (below): the next start makes a new one, and the code shows
+it, so the friend scans again; the play page said "Too many wrong PINs. Ask
+the host to turn multiplayer off and on again for a new code." **Y** "Own Wi-Fi" takes the handheld's
+own Wi-Fi instead, for a network that keeps phones apart (a hotel's, a guest
+network: the handheld cannot tell that from a friend who did not scan yet,
+so it never switches by itself), and on the handheld's own Wi-Fi **Y** with
+the network's name, cut past 14 letters, goes back. Off, Y only shows the
+other way, which A then starts; on, it stops the one and starts the other.
+The way back waits for the network's address ("Joining MyHome...", the
+players' line "Starting"), 30 s at most (src/p2.c's `JOIN_MS`, as a Link
+Cable game's join), then says "Player 2 had a problem and stopped." The page
+opens on the way last started on that network (db_dev's `p2.way`: at most 8
+networks by name, the oldest out first), on the network the first time. The
+cable stays first, and the hotspot stays for when no network is joined.
+Once on, the network's address is looked at once a second (getifaddrs, no
+fork); gone, or another one, Player 2 stops and says so: p2d bound the old
+one, and a friend's page cannot follow it to a new one.
 
 **On the friend's screen** (res/web/play), the File Transfer page's clothes
 (11.15): the same token block, Lexend from the card. The picture is the
@@ -5781,9 +5819,10 @@ SELECT, Enter for START, by the key printed on them on any layout. The
 status says "Connecting", "Player 2", "The game is full", "The host turned
 multiplayer off" or "The game ended". "The host turned multiplayer off" is
 the handheld stopping Player 2 while the game goes on: the page stays on it
-and keeps trying every 2 seconds, so on the cable it plays again by itself
-when Player 2 is turned on again (on the hotspot, once the phone is on the
-new network: its password is new each time). "The game ended" is final.
+and keeps trying every 2 seconds, so on the cable and on the network it
+plays again by itself when Player 2 is turned on again (on the network with
+the PIN the tab kept; on the hotspot, once the phone is on the new network:
+its password is new each time). "The game ended" is final.
 Picture off switched off, or the tab shown again, the picture is back at
 once: the page asks for a KEY (`'K'`, below) rather than wait for the next.
 A page left for another (Back, a link) closes its socket as it goes, so its
@@ -5815,7 +5854,8 @@ handheld's language, and the page wears the handheld's theme (below).
   (`/i18n.js`) and the theme (`/play/theme.css`) over plain HTTP, runs one
   WebSocket a browser on `/p2ws`, and on the hotspot answers DNS as the
   handheld's own network does (every name the handheld's), so a phone's
-  internet check is sent to the page and its sign-in sheet opens it. It ends
+  internet check is sent to the page and its sign-in sheet opens it; on the
+  network it asks for the game's PIN first (`--pin`, below). It ends
   by itself when the share goes, and tells its guests "ended". On SIGTERM
   with the share still there (the handheld's A stopped Player 2, the game
   goes on) it tells them "stopped" instead. With no guest and no browser on
@@ -5837,6 +5877,13 @@ handheld's language, and the page wears the handheld's theme (below).
   start that took it for its own answer failed once, with Diatom on. At the
   game's end the stop removes the share's file before p2d's SIGTERM, so a
   Diatom killed before it could still has its guests told "ended".
+  On the network the start is the PIN (before Diatom is asked: with no
+  randomness nothing starts; a PIN whose count of wrong ones reached 10
+  gets a new one, and every new PIN takes the old count away first, or
+  nothing starts), zyperos.local probed for on `wlan0`, as File
+  Transfer's (another ZyperOS may have the name), and p2d with `--pin` and
+  `--wrong /tmp/zyperos-p2-wrong` on the network's address, at once or once
+  the Wi-Fi has joined again; its stop leaves the Wi-Fi as it is.
 
 **The wire.** One WebSocket, little-endian:
 
@@ -5851,7 +5898,11 @@ handheld's language, and the page wears the handheld's theme (below).
 - *Status, to the page*, text: `S` and a line of JSON,
   `{"state":"playing","player":2,"buttons":509}`, `{"state":"taken"}`,
   `{"state":"stopped"}` (Player 2 turned off, the game going on: the page
-  keeps trying) or `{"state":"ended"}` (the game's end: the page stops).
+  keeps trying) or `{"state":"ended"}` (the game's end: the page stops). On
+  the network, first, `{"state":"pin"}` (the PIN asked for), and after a
+  PIN `{"state":"wrong","left":4}`, `{"state":"locked"}` (this address
+  waits 30 s) or `{"state":"closed"}` (no PIN taken for this code), each
+  closed.
 - *From the page*, binary only: `'A'` and a frame's number once that frame
   is drawn (or skipped, with Picture off or the tab hidden), `'P'` and the
   RetroPad bits held, on every change and every 100 ms while any is held,
@@ -5859,7 +5910,9 @@ handheld's language, and the page wears the handheld's theme (below).
   a while and has no frame to add a delta to, sent as it draws again (and
   at the first delta it cannot use). p2d resets that guest's encoder and
   sends the newest frame again, as KEY with PAL, at once, even while the
-  game's frames stand still. Anything else closes the socket. p2d sends a
+  game's frames stand still. `'N'` and the PIN's digits, 1 to 8, when p2d
+  asks for it (no other message is read before; with no `--pin` it is
+  nothing). Anything else closes the socket. p2d sends a
   frame only while fewer than two wait for their ack, so a slow link gets
   fewer frames, never a queue.
 
@@ -5888,6 +5941,35 @@ handheld's language, and the page wears the handheld's theme (below).
   handheld's address or `zyperos.local`, on p2d's port): on the cable the
   computer has the internet, and a site in another tab could otherwise take
   player 2 or watch the game.
+- On the network anyone on it could open the page, so p2d asks a browser
+  for the game's PIN before anything else: nothing goes to it (no frame, no
+  player's place, no bit in `guests`) and nothing it sends is read until it
+  sends the right one. A wrong one is told the tries left and closed. Wrong
+  PINs are counted two ways (src/p2d/door.h). By address, the browser's
+  without its port: the fifth wrong one in a row from an address makes that
+  address wait 30 s, the right PIN then too told it is locked and not
+  counted; another address plays, and has its own five. And for the PIN:
+  after 10 wrong ones in all, from any addresses, p2d takes no PIN
+  (`closed`), 30 s later too. A machine on the network can take as many
+  addresses as it likes, so only the count for the PIN bounds a search of
+  the 10,000 PINs: 10 guesses, one chance in a thousand. That count lives
+  as long as the PIN, which outlives p2d (the PIN is the game's, through
+  Player 2 stopped and started): p2d reads it from `--wrong`'s file at its
+  start and writes it there whole (by a rename) at each wrong PIN, so a
+  stop and a start gives a guesser no new count. The price is that a
+  stranger who sends 10 wrong PINs keeps out a friend who has not come in
+  yet, or whose link drops; a friend who plays plays on. The way out is on
+  the handheld: Player 2 off and on again (A twice) makes a new PIN, as the
+  count reached 10, with a new count, and the code on the screen is the new
+  one; with a stranger who keeps at it, **Y** takes the handheld's own
+  Wi-Fi, where only people in the room are. A restart with fewer than 10
+  keeps the PIN and its count, so a friend's page comes back by itself.
+  File Transfer's gate (src/hare.c) counts five wrong in a row for every
+  address at once (one browser makes everyone wait 30 s) and has no bound
+  in all; its PIN is new at each start of File Transfer, so a stop and a
+  start costs a guesser the PIN they were after. A browser silent at the
+  door for 5 s is closed, so a few sockets that never knock cannot hold
+  every slot. No PIN is in a request line or in a log.
 - The page is never drawn inside another site's page: every reply says
   `Content-Security-Policy: frame-ancestors 'none'` and
   `X-Frame-Options: DENY`, so a site in another tab cannot hold it in a
@@ -5896,7 +5978,8 @@ handheld's language, and the page wears the handheld's theme (below).
   `httpd_start_on`), never on every address: on the cable the handheld's
   Wi-Fi may still be on a home or public network, and a client there,
   browser or not, cannot reach it at the address the handheld has on that
-  network. Its DNS binds the same address.
+  network. Its DNS binds the same address. On the network it is `wlan0`'s
+  address, never the cable's or the hotspot's, and there is no DNS.
 
 **Made to grow.** The NES is the first system, not the only shape:
 
