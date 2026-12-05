@@ -13,7 +13,10 @@
  * clock) and counts, the client's waits for one (the slave, external clock)
  * and counts, each keeping what it got at $C000 and its count at $C001, and
  * its transfers in all at $C002 (16 bits: the count goes round four times a
- * second). The
+ * second). What it got less its count, the difference each phase holds
+ * steady, it keeps at $C004 in one store, between the two above: a frame
+ * can end between two stores, and $C000 less $C001 read there is one off
+ * (a torn sample, said as such), never $C004. The
  * core options are the ones the launcher sends (link_opt_lines): the
  * server's "Network Server", the client's "Network Client", the digits of
  * 127.0.0.1, and gambatte_gb_link_pause enabled (both say "pause"). Each
@@ -58,7 +61,11 @@
  *       0xFF at every transfer and the client's waiting for a clock that
  *       never comes, no frame past half a second and no hold again
  *   F   both turn the link on again (link_opt_lines' mode): the client's
- *       game goes on, the bytes whole both ways
+ *       game goes on, the bytes whole both ways, within two of the core's
+ *       LINK_RETRY_MS (a client on before the server listens is refused
+ *       and tries again a second later; the server's accept, on the same
+ *       throttle, can look a moment before that connect and see it only a
+ *       second after)
  *   D   the client unloads its game: the server's, in its read, is held at
  *       once (no frame between) and answers Link Again; with no other game
  *       to link with it is held again a second later (the reconnect's
@@ -117,6 +124,12 @@ struct link_hold {
 #define T_B_CONT    32000
 #define T_E_CUT     38000   /* the server's link cut between frames */
 #define T_F_ON      43000   /* both links on again */
+/* The core's own retry (mk/patches/gambatte-link.patch): a connection
+ * refused or lost is tried again every LINK_RETRY_MS, the server's accept
+ * on the same throttle. F's samples start once two of them and a second of
+ * transfers are past: the link can take both (F above) */
+#define LINK_RETRY_MS 1000
+#define T_F_UP      (T_F_ON + 2 * LINK_RETRY_MS + 1000)
 #define T_D_UNLOAD  49000   /* the client's game unloaded */
 #define T_END_C     51000
 #define T_END_S     53000
@@ -273,7 +286,7 @@ static bool env(unsigned cmd, void *data)
 		if (k < LOSTS) {
 			g_sh->lost_at[me()][k] = in;
 			g_sh->lost_gap[me()][k] = gap;
-			g_sh->lost_diff[me()][k] = g_wram ? (g_wram[0] - g_wram[1]) & 0xFF : -1;
+			g_sh->lost_diff[me()][k] = g_wram ? g_wram[4] : -1;
 			g_sh->lost_ans[me()][k] = ans;
 		}
 		g_sh->losts[me()]++;
@@ -357,14 +370,16 @@ static void make_rom(unsigned char *rom, size_t n, bool master)
 		0x20, 0xFA,             /* 162 jr nz,wait */
 		0xF0, 0x01,             /* 164 ldh a,(SB) */
 		0xEA, 0x00, 0xC0,       /* 166 ld ($C000),a */
-		0x78,                   /* 169 ld a,b */
-		0xEA, 0x01, 0xC0,       /* 16A ld ($C001),a */
-		0x21, 0x02, 0xC0,       /* 16D ld hl,$C002 */
-		0x34,                   /* 170 inc (hl) */
-		0x20, 0x02,             /* 171 jr nz,+2 */
-		0x23,                   /* 173 inc hl */
+		0x90,                   /* 169 sub b */
+		0xEA, 0x04, 0xC0,       /* 16A ld ($C004),a */
+		0x78,                   /* 16D ld a,b */
+		0xEA, 0x01, 0xC0,       /* 16E ld ($C001),a */
+		0x21, 0x02, 0xC0,       /* 171 ld hl,$C002 */
 		0x34,                   /* 174 inc (hl) */
-		0x18, 0xDF,             /* 175 jr loop */
+		0x20, 0x02,             /* 175 jr nz,+2 */
+		0x23,                   /* 177 inc hl */
+		0x34,                   /* 178 inc (hl) */
+		0x18, 0xDB,             /* 179 jr loop */
 	};
 	unsigned char x = 0;
 	int i;
@@ -547,19 +562,25 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 			wram = unloaded ? NULL : mem(RETRO_MEMORY_SYSTEM_RAM);
 			{
 				long long st = now_ms() - t0;
-				int diff = wram ? (wram[0] - wram[1]) & 0xFF : -1;
+				int diff = wram ? wram[4] : -1;
 				long total = wram ? wram[2] | wram[3] << 8 : -1;
 				bool moved = wram && last_total >= 0 && total != last_total;
 
 				printf("%s %5lld frames=%lu longest=%lld count=%u in=0x%02X transfers=%ld\n", g_role, st,
 				       frames, longest, wram ? wram[1] : 0, wram ? wram[0] : 0, total);
+				/* The frame ended between the ROM's stores of what came in
+				 * and of its count: that pair is torn, $C004 is not */
+				if (wram && total > 0 && ((wram[0] - wram[1]) & 0xFF) != diff)
+					printf("%s %5lld torn: in and count read between the game's two stores "
+					       "(their difference %d, the game's own %d)\n", g_role, st,
+					       (wram[0] - wram[1]) & 0xFF, diff);
 				if (wram && moved && diff == last_diff) {
 					if (st >= 1500 && st < T_H1_PAUSE) { same_a++; d_a = diff; }
 					if (st >= T_H1_GO + 1000 && st < T_H2_PAUSE) { same_h1++; d_h1 = diff; }
 					if (st >= T_H2_GO + 1000 && st < T_H3_OFF) { same_h2++; d_h2 = diff; }
 					if (st >= T_H3_GO + 1000 && st < T_B_STOP) same_h3++;
 					if (st >= T_B_CONT + 2000 && st < T_E_CUT) { same_c++; d_c = diff; }
-					if (st >= T_F_ON + 2000 && st < T_D_UNLOAD) same_f++;
+					if (st >= T_F_UP && st < T_D_UNLOAD) same_f++;
 				}
 				/* E, Keep Playing: a Game Boy with no cable */
 				if (st >= T_E_CUT + 2000 && st < T_F_ON && wram) {
@@ -568,7 +589,7 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 						alone_e++;
 					if (longest > e_longest) e_longest = longest;
 				}
-				if (st >= T_F_ON + 2000 && st < T_D_UNLOAD && wram && !server) {
+				if (st >= T_F_UP && st < T_D_UNLOAD && wram && !server) {
 					samples_f++;
 					if (moved) moved_f++;
 				}
