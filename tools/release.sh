@@ -407,7 +407,8 @@ stop_tree() {
 }
 cleanup() {
 	# A lane still building (this stopped before the lanes ended): stopped,
-	# before its source goes
+	# before its source goes. Its container ends with its docker run
+	# (plastron's Makefile runs them with --init)
 	for p in $LANE_PIDS; do stop_tree "$p"; done
 	for p in $LANE_PIDS; do wait "$p" 2>/dev/null || true; done
 	git worktree remove --force "$SRC" 2>/dev/null || true
