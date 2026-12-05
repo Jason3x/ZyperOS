@@ -275,7 +275,7 @@ button:disabled { cursor: default; }
 	padding: 28px var(--pad) 8px;
 }
 picture { display: contents; }
-.logo { height: 34px; width: auto; display: block; }
+.logo { height: 40px; width: auto; display: block; }
 .product {
 	font-size: var(--label);
 	color: var(--text-dim);
@@ -806,22 +806,38 @@ h1 { margin: 0 0 4px; font-size: var(--title); font-weight: 600; }
 .lead.bad { color: var(--warning); }
 
 /* Zyper for the moment that matters: he hops in, once (DESIGN.md 8.3 and
- * 10). In Beard he casts focus-small, as everything there is lifted */
+ * 10), or looks the other way with his tongue in when it failed. Pixel art
+ * on cells of 4 px, the File Transfer page's stills laid over each other,
+ * one shown at a time; he moves by whole cells, so the hop steps (step-end):
+ * 16 px up, 4 cells, on a sine, then the landing's still. In Beard he casts
+ * focus-small, as everything there is lifted */
 .zyper {
-	width: 112px;
-	height: auto;
+	position: relative;
+	width: 120px;
+	height: 116px;
 	margin-bottom: 14px;
+}
+.zyper img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	visibility: hidden;
 	filter: drop-shadow(0 8px 10px rgba(var(--ink-rgb), 0.18));
 }
-@media (prefers-color-scheme: dark) { .zyper { filter: none; } }
-.zyper.hop { animation: hop var(--zyper-hop) var(--out) 2; }
-.zyper.tilt { transform: rotate(-10deg); transition: transform 160ms var(--out); }
+@media (prefers-color-scheme: dark) { .zyper img { filter: none; } }
+.zyper .rest, .zyper.tilt .wrong { visibility: visible; }
+.zyper.tilt .rest { visibility: hidden; }
+.zyper.hop { animation: hop var(--zyper-hop) step-end 2; }
+.zyper.hop .rest { animation: hop-rest var(--zyper-hop) step-end 2; }
+.zyper.hop .land { animation: hop-land var(--zyper-hop) step-end 2; }
 @keyframes hop {
-	0% { transform: translateY(0) scaleY(1); }
-	45% { transform: translateY(-16px) scaleY(1); }
-	85% { transform: translateY(0) scaleY(0.94); }
-	100% { transform: translateY(0) scaleY(1); }
+	2.9% { translate: 0 -4px; } 8.8% { translate: 0 -8px; } 15.5% { translate: 0 -12px; }
+	24.4% { translate: 0 -16px; } 47.6% { translate: 0 -12px; } 56.5% { translate: 0 -8px; }
+	63.2% { translate: 0 -4px; } 69.1% { translate: 0 0; }
 }
+@keyframes hop-rest { 74.3% { visibility: hidden; } 97.8% { visibility: visible; } }
+@keyframes hop-land { 74.3% { visibility: visible; } 97.8% { visibility: hidden; } }
 
 /* ---- the review's card ------------------------------------------------- */
 
