@@ -290,7 +290,7 @@ W=$(sh_code "$G" | grep -n 'echo "$CABLE_HOST_MAC" > functions/ncm.usb0/host_add
 UB=$(sh_code "$G" | grep -n '> UDC' | head -n 1 | cut -d: -f1)
 [ -n "$H" ] && [ -n "$M" ] && [ -n "$W" ] && [ -n "$UB" ] && [ "$H" -lt "$M" ] && [ "$M" -lt "$UB" ] && [ "$W" -lt "$UB" ] &&
 	! sh_code "$G" | grep -q '02:70:78:32' &&
-	grep -q '^usr/lib/zyperos/cableid[[:space:]]' $B/board/px2/squashfs-sort.txt &&
+	grep -q '^usr/lib/zyperos/cableid$' $B/board/px2/boot-order.txt &&
 	grep -q '$(TARGET_DIR)/usr/lib/zyperos/cableid' $B/package/zyperos/zyperos.mk &&
 	! [ -e $B/board/px2/rootfs-overlay/etc/udhcpd.conf ] &&
 	ok "S40usbgadget gives usb0 the unit's own MACs from the boot helper the image carries, before any bind, and no fixed ones" ||
