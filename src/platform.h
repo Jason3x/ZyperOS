@@ -62,7 +62,8 @@
  * its red and blue bars, and its yellow and cyan, changed over, and has not
  * since.
  * MP4's player was right all along: its picture goes under the screen,
- * straight onto the panel (plat_video_under), in no target at all.
+ * straight onto the panel (plat_video_under), in no target at all; a shot
+ * of it puts it in a target of this format (src/platform.c, grab_under).
  *
  * The Mac's Metal renderer and the Brick's OpenGL one hold both formats as
  * they are, so there it changes nothing. tools/targets-check.py holds every
@@ -190,7 +191,9 @@ SDL_Texture *plat_load_screen(const char *path);   /* optional: NULL */
 void plat_set_menu_keys(bool (*take)(in_button b), void (*run)(in_state *st, in_button b));   /* shared: platform.c */
 /* The next frame presented, as it was drawn and before the volume bar over
  * it, given to `done` as an ARGB8888 surface at the drawing's size (the
- * caller's to free), on this thread; NULL to forget one asked for */
+ * caller's to free), on this thread; NULL to forget one asked for. A video
+ * under it (plat_video_under) is in it, where the panel shows it, with the
+ * frame over it as on the panel. */
 void plat_grab_next(void (*done)(SDL_Surface *frame));   /* shared: platform.c */
 
 /* The sticks read as they are (src/inengine.h, ie_sticks_raw): while on,

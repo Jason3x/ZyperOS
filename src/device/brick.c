@@ -376,7 +376,11 @@ void plat_present(void)
 	static bool shown;
 	Uint8 r, g, b, a;
 
-	plat_grab_frame(ren);
+	/* A video under a scaled canvas goes under it on the panel alone
+	 * (show_scaled), so a shot of it is put together as the panel shows it;
+	 * on the Brick's own panel and under the curve the picture is in the
+	 * frame already */
+	plat_grab_frame(ren, under.on ? &(plat_under){ under.tex, under.src, under.dst, under.bg } : NULL);
 	wdog_feed();                    /* the loop came round (wdog.h) */
 	plat_overlay_present(ren);
 	plat_screen_finish();
