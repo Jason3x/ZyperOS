@@ -3231,6 +3231,37 @@ both ways idle. Host shots: `--usb-ask N [plain] drive`, `--usb-drive N
 `--usb-drive 3` for the question, `--usb-drive 0 bright` with the bar,
 and `--usb-drive 4` for the atlas, which prints where everything is.
 
+**On a port that is a host from the start** (src/usbport.h: the R36S's,
+2026-12-04) no plug asks Computer Connected, so Flash Drive is a key on File
+Transfer's way in over the cable (11.35): **Y** "Flash Drive", first in the
+legend, beside B "Close", once the computer has taken the link and until
+someone comes in (a browser's PIN or SSH, which the drive would cut off).
+Y, as a screen's own second action (Wi-Fi's Rescan, Cheats' Search): A and
+B keep their meaning, X deletes where a screen has it, and START switches a
+view; the R36S prints Y on a face key, as B. Its word is the tile's. With
+no computer on the link the key is not there: the drive would wait for one
+in vain. Pressed,
+the same pages as the tile's are saved and ZyperOS leaves; File Transfer's
+close lets its link go and then, in place of letting the port go, hands its
+hold to launch.sh (`usbport_hand_over`: usbrole's request written again
+with launch.sh's id), and launch.sh becomes usbdrive in the same process,
+so usbrole keeps the port a device all the way. usbdrive writes the request
+again with its own id and lets it go once its drive is unbound, as File
+Transfer's close does: then the port is a host again, its 5 V on, and
+ZyperOS starts where it was. Such a port reads no power coming in, and while
+it is a device its controller's B session is the driver's override (dwc2's
+role switch), so a cable pulled out never ends the session: the gadget
+controller's state stays "configured". A pull leaves the bus idle, and 3 ms
+later the controller suspends the gadget, whose "suspended" (gadget.N under
+the controller's device) turns 1 and stays 1 until a bus reset or an unbind.
+usbdrive ends the drive at that look, once the computer has had the bus
+awake (package/usbdrive's drive.h, `drv_wait_bus`; hostport.h): no timer. A
+computer that goes to sleep suspends the bus too, and the card comes back to
+the handheld then as well. The image says it has this usbdrive (`has
+usbdrive-hold` in /etc/zyperos/system): with an image from before it, whose
+usbdrive has another handheld's facts, the key is never there. Host shot:
+`--hare-drive-key` with `--hare-steps usb taking`.
+
 MENU > **Developer Mode** (on or off, between Show Tutorial and System
 Update) is a development image's only: on, the link is always up and nothing
 is asked.
@@ -4784,7 +4815,10 @@ beside the PIN). With no name the address is alone. Under the header one live ro
 says where the link is (**Cable** "unplugged" or "waiting", **Wi-Fi** "not
 connected", **Address** "waiting", **Browser** "waiting", or **PIN**
 "waiting" once a browser has the page), then the rule and the key legend
-(11.4), "B: Close".
+(11.4), "B: Close". On a port that is a host from the start (the R36S),
+over the cable, once the computer has taken the link, the legend is "Y Flash
+Drive   B Close" under the loading bar, the way in and a stalled step's hint
+alike, until someone comes in (11.18).
 
 **Connecting** (2026-11-12: USB File Transfer takes a while to start, so it
 shows that it is loading). Over the cable the address and the PIN cannot work

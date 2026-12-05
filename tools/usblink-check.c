@@ -62,8 +62,9 @@ usb_peer plat_usb_peer(void) { return g_policy->peer ? usbport_peer() : g_port; 
 static char g_request[300];
 static bool g_held_at_bind, g_request_at_bind;
 /* At each unbind: whether the hold's request was still there (the link off
- * first, then the hold let go) */
+ * first, then the hold let go), and whose it was */
 static bool g_request_at_unbind;
+static long g_request_pid_at_unbind;
 
 /* The controller's say on the link: -1 cannot tell (the Brick), 0, 1 */
 static int g_configured = -1;
@@ -104,7 +105,14 @@ bool plat_usb_link(int op)
 		g_request_at_bind = access(g_request, F_OK) == 0;
 	}
 	if (op == 0) {
-		if (g_bound) g_request_at_unbind = access(g_request, F_OK) == 0;
+		if (g_bound) {
+			FILE *f = fopen(g_request, "r");
+			char line[32];
+
+			g_request_at_unbind = f != NULL;
+			g_request_pid_at_unbind = f && fgets(line, sizeof line, f) ? atol(line) : 0;
+			if (f) fclose(f);
+		}
 		g_bound = false;
 	}
 	return g_bound;
@@ -660,6 +668,47 @@ int main(void)
 		CHECK(g_request_at_unbind, "the hold went before the link did");
 		CHECK(plat_usb_peer() == USB_PEER_UNKNOWN, "a let-go host port still read a peer");
 		CHECK(!step() && !g_bound, "Developer Mode bound the link again after File Transfer closed");
+		/* Flash Drive from File Transfer's way in (usbport_hand_over): the
+		 * close lets the link go first, its own hold still there, then
+		 * hands the hold on to the process that started this launcher
+		 * (launch.sh, which becomes usbdrive), so the port stays a device */
+		usblink_for_transfer();
+		usbport_hand_over();
+		g_request_pid_at_unbind = 0;
+		usblink_after_transfer(db_dev());
+		CHECK(!g_bound, "the link stayed bound after File Transfer handed the port on");
+		CHECK(g_request_pid_at_unbind == (long)getpid(),
+		      "the link went after the hold was handed on, or with none (%ld at the unbind)",
+		      g_request_pid_at_unbind);
+		rf = fopen(g_request, "r");
+		line[0] = '\0';
+		CHECK(rf && fgets(line, sizeof line, rf) && atol(line) == (long)getppid(),
+		      "the hold not handed on to the launcher's parent (it reads \"%s\")", line);
+		if (rf) fclose(rf);
+		CHECK(!usbport_held(), "this launcher still holds the port after handing it on");
+		/* once: the next close lets go as before */
+		usblink_for_transfer();
+		usblink_after_transfer(db_dev());
+		CHECK(access(g_request, F_OK) != 0, "a second close handed the hold on again");
+		/* asked with nothing held: nothing to hand on at the next close */
+		usbport_hand_over();
+		usblink_for_transfer();
+		usblink_after_transfer(db_dev());
+		CHECK(access(g_request, F_OK) != 0, "a hand-over asked with nothing held kept the next hold");
+		/* a launcher that hands on and stays (no usbdrive to go to): its
+		 * start drops it, as a crash's */
+		usblink_for_transfer();
+		usbport_hand_over();
+		usblink_after_transfer(db_dev());
+		CHECK(usbport_reset() && access(g_request, F_OK) != 0, "a hold handed on was not dropped");
+		/* Flash Drive's key on the way in: over the cable, with usbdrive's
+		 * hold in the image, once a computer configured the link, before
+		 * anyone came in */
+		CHECK(usbport_drive_key(true, true, false, true), "Flash Drive's key not offered");
+		CHECK(!usbport_drive_key(false, true, false, true), "offered with no usbdrive that holds the port");
+		CHECK(!usbport_drive_key(true, false, false, true), "offered over the air");
+		CHECK(!usbport_drive_key(true, true, true, true), "offered after someone came in");
+		CHECK(!usbport_drive_key(true, true, false, false), "offered before a computer had the link");
 		/* the next launcher's start: a hold and a link a crash left, dropped */
 		rf = fopen(g_request, "w");
 		if (rf) { fputs("1\n", rf); fclose(rf); }
@@ -688,6 +737,11 @@ int main(void)
 		g_policy = &k_default;
 		usbport_hold(true);
 		CHECK(!usbport_held() && access(g_request, F_OK) != 0, "the default port was held");
+		usbport_hand_over();
+		usbport_hold(false);
+		CHECK(access(g_request, F_OK) != 0, "the default port's hold was handed on");
+		CHECK(!usbport_drive_key(true, true, false, true),
+		      "the default port offered Flash Drive's key (its plug question does)");
 		g_bound = true;
 		usblink_port_start();
 		CHECK(g_bound, "the default port's start let its link go");
@@ -713,8 +767,10 @@ int main(void)
 	       "and a charger and a ZyperOS handheld that feeds this one never; every choice ends "
 	       "with its screen or its cable; Developer Mode keeps the link, by default only on a "
 	       "development image, and its file says so for the next boot; a port that is a host by "
-	       "default is never asked about, held before File Transfer binds, its link off and then let go at its close, and dropped at the next launcher's start; "
+	       "default is never asked about, held before File Transfer binds, its link off and then let go at its close, "
+	       "or handed on to the launcher's parent for Flash Drive, once, and dropped at the next launcher's start; "
 	       "File Transfer's watch makes the link of a computer that comes after the open fresh once if it did not take it in 3 s, "
-	       "leaves a link it took alone, once per plug and never in a loop\n");
+	       "leaves a link it took alone, once per plug and never in a loop; "
+	       "Flash Drive's key only there, over the cable, once a computer has the link and before anyone came in\n");
 	return 0;
 }

@@ -16,11 +16,12 @@ HAS_PORTKEYS=1     # portkeys in this payload: its FN from its profile, its hard
 HAS_PORT_STILL=1   # the loading screen held by plastron's splash, at the panel's own 640x480
 HAS_PORT_TURN=0    # its panel is not turned
 HAS_ZYHOME=1       # MENU+START held: zyhome reads its FN from src/device/r36s_input.h
-# Flash Drive: off. Its OTG port is a host from the boot on, so nothing asks
-# Computer Connected at a plug (src/device/r36s.c), and usbdrive would need
-# the port held for a computer past the launcher's end, and a cable it can
-# see go out (its VBUS_IN is the RK817's input, the DC side here)
-HAS_USBDRIVE=0
+# Flash Drive: the image's usbdrive with the R36S's facts (plastron's
+# board/r36s/usbdrive.h). Its OTG port is a host from the boot on, so nothing
+# asks Computer Connected at a plug (src/device/r36s.c): File Transfer's way
+# in over the cable has Y for it, hands the port's hold on to this script,
+# which becomes usbdrive, and usbdrive reads the cable's end from the bus
+HAS_USBDRIVE=1
 HAS_OFF_PENDING=1  # its power-off has the Pixel 2's last step (plastron's lastoff)
 # Your PICO-8 (ZyperOS/pico8/PICO-8.sh): the joypad as SDL knows it, for the
 # mapping line that puts O and X where fake08 has them (src/p8pad.h): its

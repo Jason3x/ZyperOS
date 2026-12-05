@@ -1646,7 +1646,17 @@ tell a computer on it then ([its page](devices/r36s.md#what-the-port-can-tell)
 says why). So open **USB File Transfer** first, with nothing in the port, and
 then plug the computer in with a USB-A to USB-C cable (a USB-C to USB-C one
 leaves the computer waiting for power); leaving the screen gives the port
-back. It has no Flash Drive yet.
+back. From a computer with only USB-C ports, put a USB-C to USB-A adapter
+on the computer, a USB-A to USB-C adapter into it, and a USB-C to USB-C
+cable from there to the R36S, in that order (that reached my Mac).
+
+**Flash Drive** on the R36S starts from that screen: once the computer has
+the link, and until someone signs in on the page, the screen's foot shows
+**Y** Flash Drive beside **B** Close. **Y** makes the card the computer's
+USB drive, as above: the same page, eject on the computer or with **B**,
+and POWER to stop and turn off safely. Pulling the cable ends it at once,
+and so does the computer going to sleep: the card comes back, checked if
+the computer left it unfinished, and ZyperOS starts again where it was.
 
 ### Plugging something in
 

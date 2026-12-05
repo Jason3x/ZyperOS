@@ -14,6 +14,10 @@
 # mode's from its test serial: a Pixel 2 at 10.42.99.45, pixel2-4f2a.local
 # (tools/cableid-check.c holds the scheme). Over Wi-Fi the name is
 # zyperos.local, never the own one (src/mdns.h).
+# And Flash Drive's key (src/usbport.h, usbport_drive_key): Y "Flash Drive"
+# in the legend over the cable where the port offers it (--hare-drive-key),
+# under the loading bar, the way in and a stalled step's hint, before B
+# "Close"; never without it, and never over Wi-Fi.
 # Needs the launcher built, which needs SDL2, and skips cleanly without it.
 set -u
 CABLE=10.42.99.45
@@ -97,6 +101,36 @@ want "USB: the address over the PIN and the own name" "$CABLE" "PIN 4071 · $OWN
 NAME=$WIFI
 want "Wi-Fi: the same, with $WIFI" "192.168.1.42" "PIN 4071 · $WIFI" wifi noaddress
 
+# key WHAT 1|0 WAY STATE [options]: "Flash Drive" drawn (1) and before
+# "Close", or not drawn at all (0)
+key() {
+	what=$1
+	want=$2
+	shift 2
+	lines=$(drawn "$@")
+	f=$(printf '%s\n' "$lines" | grep -n -F -x "Flash Drive" | head -n 1 | cut -d: -f1)
+	c=$(printf '%s\n' "$lines" | grep -n -F -x "Close" | head -n 1 | cut -d: -f1)
+	if [ -z "$c" ]; then
+		echo "  FAIL $what: no \"Close\" in the legend"
+		fails=$((fails + 1))
+	elif [ "$want" = 1 ] && { [ -z "$f" ] || [ "$f" -gt "$c" ]; }; then
+		echo "  FAIL $what: \"Flash Drive\" not drawn before \"Close\""
+		fails=$((fails + 1))
+	elif [ "$want" = 0 ] && [ -n "$f" ]; then
+		echo "  FAIL $what: \"Flash Drive\" drawn"
+		fails=$((fails + 1))
+	else
+		echo "  ok   $what"
+	fi
+}
+
+echo "Flash Drive's key"
+key "USB, the loading bar: Y Flash Drive, then B Close" 1 usb taking --hare-drive-key
+key "USB, the way in: the same" 1 usb browser --hare-drive-key
+key "USB, a stalled step's hint: the same" 1 usb noaddress --hare-drive-key
+key "USB on a port that does not offer it: B Close alone" 0 usb browser
+key "Wi-Fi: never" 0 wifi browser --hare-drive-key
+
 rm -rf "$D"
-[ "$fails" = 0 ] && echo "ok: the address first and the name second, over the cable as over Wi-Fi" && exit 0
+[ "$fails" = 0 ] && echo "ok: the address first and the name second, over the cable as over Wi-Fi; Flash Drive's key only where offered" && exit 0
 exit 1

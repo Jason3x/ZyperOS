@@ -56,6 +56,21 @@ bool usb_drive_offered(void)
 	return shot_usb_drive || plat_system_has("usbdrive");
 }
 
+/* File Transfer's Y over the cable to Flash Drive (usbport_drive_key):
+ * only with an image whose usbdrive holds the port after the launcher and
+ * reads the cable's end from the bus ("has usbdrive-hold", package/usbdrive's
+ * hostport.h). An image from before it has a usbdrive with another
+ * handheld's facts. Read once: the screen asks every pass, and the image
+ * does not change under it. --hare-drive-key's shots say it has. */
+bool shot_drive_key;
+bool usb_drive_key(bool cable, bool met, bool configured)
+{
+	static int has = -1;
+
+	if (has < 0) has = shot_drive_key || plat_system_has("usbdrive-hold");
+	return usbport_drive_key(has == 1, cable, met, configured);
+}
+
 int usb_ask_tiles(menu_row tiles[4], int what[4], int marks[4], bool dev)
 {
 	int n = 0;
@@ -76,8 +91,6 @@ int usb_ask_tiles(menu_row tiles[4], int what[4], int marks[4], bool dev)
 	}
 	return n;
 }
-
-static void usb_drive(app *a);
 
 /* ---------- USB Drive (plastron's usbdrive, DESIGN.md 11.18) -----------
  *
@@ -494,7 +507,7 @@ static bool usb_drive_bright(const char *txt, const char *raw)
 	return fclose(f) == 0;
 }
 
-static void usb_drive(app *a)
+void usb_drive(app *a)
 {
 	static const char *const NAME[UD_FRAMES] = { "connected.raw", "finishing.raw", "failed.raw", "confirm.raw" };
 	char path[256], txt[256];
@@ -538,12 +551,20 @@ static void usb_drive(app *a)
 		fprintf(stderr, "usb: USB Drive: no brightness for its page\n");
 		unlink(txt);
 	}
-	/* What it was doing comes back after, as from a power-off */
+	/* What it was doing comes back after, as from a power-off. From File
+	 * Transfer over the cable on a port that is a host by default, its
+	 * close hands the port's hold on to launch.sh, which becomes usbdrive,
+	 * so the port stays the computer's device (usbport_hand_over) */
+	usbport_hand_over();
 	xs_end();
 	snap_off();
 	remember_place(a);
 	book_keep(true);
-	if (!(f = fopen(USB_DRIVE_ASK, "w"))) return;
+	if (!(f = fopen(USB_DRIVE_ASK, "w"))) {
+		/* no usbdrive after all: the hold handed on is let go */
+		usbport_reset();
+		return;
+	}
 	fclose(f);
 	/* usbdrive steps the backlight on these rungs but sets no gamma table:
 	 * the light at the two under the floor is the floor's there, and the

@@ -1652,12 +1652,18 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 # plastron's usbdrive (the card as a USB drive): never exported while
 # mounted or held, and how an export ends; and the drive the gadget's one
 # configuration (src/cfgaside.c, on a gadget made in a folder with configfs's
-# mkdir and rmdir). Host compiler only, no device.
+# mkdir and rmdir); and a port that is a host by default (src/hostport.c, on
+# files in a folder): usbrole's request held and let go, the gadget's bus
+# suspended read, and the cable's end from it. Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
 		plastron/buildroot/package/usbdrive/src/drive.c plastron/buildroot/package/usbdrive/src/drivestat.c \
 		plastron/buildroot/package/usbdrive/src/atlas.c && build-native/usbdrive-check
+	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -O1 \
+		-o build-native/hostport-check plastron/buildroot/package/usbdrive/tests/hostport-check.c \
+		plastron/buildroot/package/usbdrive/src/hostport.c plastron/buildroot/package/usbdrive/src/drive.c && \
+		build-native/hostport-check
 	@rm -rf build-native/cfgaside-check && mkdir -p build-native/cfgaside-check/gadgets && \
 		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -Dmkdir=fake_mkdir -Drmdir=fake_rmdir -c \
 		-o build-native/cfgaside-check/cfgaside.o plastron/buildroot/package/usbdrive/src/cfgaside.c && \
@@ -2444,16 +2450,18 @@ build-native/usblink-check: tools/usblink-check.c src/usblink.c src/usblink.h sr
 
 # A port that is a USB host by default, held for a computer by File Transfer
 # (src/usbport.h): the launcher's code and usbrole's rule together, usbrole's
-# loop and the kernel's role switch played by the check (tools/usbhold-check.c)
+# loop and the kernel's role switch played by the check (tools/usbhold-check.c);
+# and Flash Drive's hand-over, with usbdrive's own hold (package/usbdrive's
+# hostport.c)
 check-usbhold: build-native/usbhold-check
 	@./build-native/usbhold-check
 
-build-native/usbhold-check: tools/usbhold-check.c src/usblink.c src/usblink.h src/usbpeer.h src/usbport.c src/usbport.h src/udcpeer.c src/udcpeer.h plastron/buildroot/package/usbrole/src/rule.c plastron/buildroot/package/usbrole/src/rule.h FORCE
+build-native/usbhold-check: tools/usbhold-check.c src/usblink.c src/usblink.h src/usbpeer.h src/usbport.c src/usbport.h src/udcpeer.c src/udcpeer.h plastron/buildroot/package/usbrole/src/rule.c plastron/buildroot/package/usbrole/src/rule.h plastron/buildroot/package/usbdrive/src/hostport.c plastron/buildroot/package/usbdrive/src/hostport.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -DDEV_SCRIPT='"$(CURDIR)/build-native/usbhold-check-no-dropbear"' \
 	      -o $@ tools/usbhold-check.c src/usblink.c src/usbport.c src/udcpeer.c \
-	      plastron/buildroot/package/usbrole/src/rule.c
+	      plastron/buildroot/package/usbrole/src/rule.c plastron/buildroot/package/usbdrive/src/hostport.c
 
 # The device profiles (src/device/profile.h): each one whole, today's answers
 # for the Pixel 2, the Brick and the host's desktop, and the choice of one by

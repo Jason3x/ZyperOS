@@ -371,6 +371,7 @@ const char *shot_hare_move;                         /* --hare-move: the tiles' s
 const char *shot_steps_way, *shot_steps_state, *shot_steps_addr;
 bool shot_steps_noname;      /* ... noname: as when mDNS could not start */
 bool shot_steps_cable_note;  /* --hare-cable-note: the line about which cable */
+bool shot_steps_drive_key;   /* --hare-drive-key: Y for Flash Drive in the legend */
 const char *shot_wait, *shot_wait_msg;   /* NULL: library.scanning's */
 int shot_osd_kind, shot_osd_val; /* --osd volume|brightness|power LEVEL */
 int shot_osd_boost;              /* ... +CELLS: the boost open past the top */
@@ -2318,13 +2319,13 @@ static void shot_compose_once(app *a)
 		 * while one before the browser stalls */
 		if (xs_way_hint(h)) {
 			n = xs_step_rows(a, rows, lines, hint, sizeof hint, &st, h, cable,
-			                 b_legend(S_KEYHINT_CLOSE));
+			                 xs_way_legend(cable && shot_steps_drive_key));
 			xs_view_draw(a, XS_VIEW_STEPS, head, rows, n, 0.0f);
 		} else {
 			xs_way_set(cable, phone, name, shot_steps_addr ? shot_steps_addr : addr, "4071");
 			n = xs_way_rows(rows, &st, cable || phone,
 			                cable && shot_steps_cable_note ? T(S_XFER_CABLE_A_TO_C) : NULL,
-			                b_legend(S_KEYHINT_CLOSE));
+			                xs_way_legend(cable && shot_steps_drive_key));
 			/* over the cable, before the address: the loading bar, its
 			 * step waited on for a second and a half */
 			if (cable && st.step < LS_BROWSER)

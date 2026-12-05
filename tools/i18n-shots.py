@@ -714,6 +714,12 @@ for _way, _states in (("usb", ("unplugged", "taking", "opening", "nocomputer", "
 # a host until File Transfer holds it (src/usbport.h, cable_hint)
 EXTRA.setdefault("steps-usb-cable-note", ("demo", "PS1", ["--hare-cable-note", "--hare-steps", "usb", "taking"]))
 EXTRA.setdefault("steps-usb-cable-note-unplugged", ("demo", "PS1", ["--hare-cable-note", "--hare-steps", "usb", "unplugged"]))
+# and Y for Flash Drive in its legend once a computer has the link (src/usbport.h,
+# usbport_drive_key): under the loading bar, on the way in, and under a stalled
+# step's hint
+for _state in ("taking", "browser", "noaddress"):
+    EXTRA.setdefault("steps-usb-drive-key-" + _state,
+                     ("demo", "PS1", ["--hare-drive-key", "--hare-cable-note", "--hare-steps", "usb", _state]))
 # the hotspot once someone came in: the news, network and PIN in the heading
 EXTRA.setdefault("hotspot-in", ("demo", "PS1", ["--hotspot", "ZyperOS-7A2B", "q7mx-3kpa", "1 signed in", "Tobu Tobu Girl.gb", "--hotspot-in"]))
 # What did you plug in? (DESIGN.md 11.36): each row focused, and the

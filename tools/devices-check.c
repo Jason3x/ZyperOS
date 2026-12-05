@@ -365,10 +365,20 @@ static void system_has(void)
 	ck(plat_system_has("usbdrive") && plat_system_has("hostapd"), "the image says usbdrive and hostapd: both");
 	ck(!plat_system_has("teleporter") && !plat_system_has("") && !plat_system_has(NULL),
 	   "and nothing it does not name");
+	/* A usbdrive that holds a port that is a host by default after the
+	 * launcher (File Transfer's Flash Drive key, usb_drive_key): only where
+	 * the image names it, never from usbdrive alone or from the files */
+	ck(!plat_system_has("usbdrive-hold"), "an image whose usbdrive has another handheld's facts: a hold read");
+	if ((f = fopen(path, "w"))) {
+		fputs("version 1.1.1\nupdate 1\ndevice r36s\nhas usbdrive usbdrive-hold\n", f);
+		fclose(f);
+	}
+	ck(plat_system_has("usbdrive") && plat_system_has("usbdrive-hold"), "usbdrive and its hold: not both read");
 	if ((f = fopen(path, "w"))) { fputs("version 1.0.6\ndevice brick\nhas\n", f); fclose(f); }
 	ck(!plat_system_has("usbdrive") && !plat_system_has("hostapd"), "an empty has line: none");
 	if ((f = fopen(path, "w"))) { fputs("version 1.0.5\nupdate 1\ndevice pixel2\nhashes x\n", f); fclose(f); }
 	ck(!plat_system_has("usbdrive"), "an image from before the line: the files, none here");
+	ck(!plat_system_has("usbdrive-hold"), "an image from before the line: a hold read");
 	unlink(path);
 	ck(!plat_system_has("usbdrive"), "no system file: the files, none here");
 	unsetenv("ZYPEROS_SYSTEM_FILE");
