@@ -285,8 +285,11 @@ host. So:
    (Channels, above).
 2. When it is newer, the page names the files this handheld needs - the list
    and the pack, and on a card with slots the system's list and pack when the
-   release has them - and its button downloads exactly those to the computer
-   (each an attachment, so the page stays).
+   release has them - with a link for each that downloads it to the computer
+   (an attachment, so the page stays). One click a file: a browser ignores a
+   link's `download` on another site and opens it as a page in the tab, so
+   links the page clicked itself all at once cancelled one another, and only
+   the last file came.
 3. They are dropped on the page, or chosen. A browser's "name (1).zpk" for a
    second copy is taken as the name; a file with another name is refused.
 4. The page checks the card's room and sends them (`PUT

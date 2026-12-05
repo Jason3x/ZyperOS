@@ -2946,9 +2946,13 @@ block. *(My picks in the File Transfer lab, 2026-11-05:
   switch: **track**, **accent** when on, the knob **surface**), and Help (the
   logs). Each shows only where it works here.
 - **Update ZyperOS** *(pick: "Download, then drop")*: "ZyperOS 0.4.1 is out.
-  You have 0.4.0." in **text-soft**, then two numbered steps (30 circles in
+  You have 0.4.0." in **text-soft** ("The handheld's system is 0.4.0." when
+  only the system is behind its folder), then two numbered steps (30 circles in
   **raised**, the done one **accent**): download the update's files from
-  GitHub, a button; drop them on a dashed **edge** zone, or choose them, the
+  GitHub, a button for each file, its name on it (GitHub is another site, so
+  a browser opens its links as pages, and links clicked for the person at
+  once cancel one another: one click a file, as on GitHub's release page);
+  drop them on a dashed **edge** zone, or choose them, the
   names it waits for ticked in **accent-ink** as they come. Then one bar
   with what is left and the time, the handheld's own count while it checks
   and installs, and "Restart the handheld". An image with no release key
