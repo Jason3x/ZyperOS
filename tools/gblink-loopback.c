@@ -5,6 +5,7 @@
  *
  *     cc -O2 -o gblink-loopback tools/gblink-loopback.c -Idiatom/src -ldl -lpthread
  *     ./gblink-loopback path/to/gambatte_libretro.{so,dylib}
+ *     ./gblink-loopback --reply-lost path/to/gambatte_libretro.{so,dylib}
  *
  * The core is the pinned gambatte-libretro with the patch, built for the
  * computer (`make platform=osx` or `platform=unix` in its tree). Two
@@ -19,7 +20,8 @@
  * (a torn sample, said as such), never $C004. The
  * core options are the ones the launcher sends (link_opt_lines): the
  * server's "Network Server", the client's "Network Client", the digits of
- * 127.0.0.1, and gambatte_gb_link_pause enabled (both say "pause"). Each
+ * 127.0.0.1, and gambatte_gb_link_pause and gambatte_gb_link_numbers
+ * enabled (both say "pause numbers"). Each
  * side answers the core's hold (RETRO_ENVIRONMENT_PRIVATE | 0x5A4C) as
  * Diatom does: the game held until the link's socket has something. And
  * its hold for a link lost (RETRO_ENVIRONMENT_PRIVATE | 0x5A4D) as the
@@ -71,12 +73,29 @@
  *       to link with it is held again a second later (the reconnect's
  *       wait), still with no 0xFF, and answers Quit
  *
+ * With --reply-lost, a run of its own, the client's port a stand-in cable
+ * to the server's (what one writes the other reads, unit by unit, as
+ * Gambatte's link through a USB-C cable):
+ *
+ *   A   both run, as above
+ *   R   the cable drops the next reply the client sends and is pulled (both
+ *       ends cut): the slave read the master's request and its game took
+ *       the transfer, and its answer never came, as when the cable comes
+ *       out at that moment. Both are held for the link lost and answer
+ *       Link Again; the cable back in, the server makes that transfer
+ *       again, and the client sends its answer again with its game taking
+ *       nothing (the transfer numbered, gambatte_gb_link_numbers). Both
+ *       games go on where they were: each one's in less its count A's. A
+ *       transfer taken twice moves both by one, the two games' bytes one
+ *       off each other's from there
+ *
  * Exit 0 when every phase holds. make check-gblink runs it once
  * tools/gblink-core.sh has built the core for the computer (the release
  * does not), and skips without it. */
 #include <arpa/inet.h>
 #include <dlfcn.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <poll.h>
 #include <pthread.h>
 #include <signal.h>
@@ -96,6 +115,7 @@
 
 static const char *g_role;          /* "server" or "client" */
 static bool g_server;
+static bool g_r;                    /* --reply-lost: R's run */
 static const char *g_opts[20][2];
 static int g_nopts;
 static bool g_update;               /* an option changed: said once */
@@ -134,6 +154,13 @@ struct link_hold {
 #define T_END_C     51000
 #define T_END_S     53000
 
+/* R's run (--reply-lost) */
+#define T_R_DROP     5000   /* the cable drops the next reply, and is pulled */
+#define T_R_UP      (T_R_DROP + 2 * LINK_RETRY_MS + 1000)  /* as F's */
+#define T_R_LAST    12000   /* a hold from here on is the run's end: Quit */
+#define T_R_END_C   12500
+#define T_R_END_S   13500
+
 /* A side's holds for a link lost, at most */
 #define LOSTS 8
 
@@ -162,6 +189,11 @@ typedef struct {
 	int lost_diff[2][LOSTS];           /* its in less its count then: its last transfer's */
 	char lost_ans[2][LOSTS];
 	int before_frame[2];               /* the core saw the other gone before a frame */
+	/* R: the replies the cable dropped (the first's value, when), and
+	 * each core's answers sent again for a transfer made again */
+	int dropped, drop_value;
+	long long drop_at, drop_us;
+	int resent[2];
 } shared;
 static shared *g_sh;
 
@@ -214,6 +246,7 @@ static void core_log(enum retro_log_level level, const char *fmt, ...)
 	va_end(ap);
 	if (strstr(line, "connected to")) g_sh->conns[me()]++;
 	if (strstr(line, "seen before a frame")) g_sh->before_frame[me()]++;
+	if (strstr(line, "its reply sent again")) g_sh->resent[me()]++;
 	if (level < RETRO_LOG_INFO) return;
 	if (!strstr(line, "GameLink") && !strstr(line, "socket") && !strstr(line, "server")) return;
 	fprintf(stderr, "  [%s core %5lld] %s", g_role, now_ms() - g_t0, line);
@@ -277,10 +310,12 @@ static bool env(unsigned cmd, void *data)
 		char ans;
 
 		/* The cut or unload it is for: D's unload, E's cut, B's cut (the
-		 * server) or the client's SIGCONT (it was stopped) */
-		gap = frames_since(in >= T_D_UNLOAD ? g_sh->unload_us : in >= T_E_CUT ? g_sh->e_cut_us :
-		                   g_server ? g_sh->cut_us : g_sh->cont_us);
-		if (in < T_E_CUT) ans = 'A';
+		 * server) or the client's SIGCONT (it was stopped); R's cable
+		 * pulled. R answers Link Again, and Quit at its end. */
+		gap = frames_since(g_r ? g_sh->drop_us : in >= T_D_UNLOAD ? g_sh->unload_us :
+		                   in >= T_E_CUT ? g_sh->e_cut_us : g_server ? g_sh->cut_us : g_sh->cont_us);
+		if (g_r) ans = in < T_R_LAST ? 'A' : 'Q';
+		else if (in < T_E_CUT) ans = 'A';
 		else if (in < T_D_UNLOAD) ans = 'K';
 		else ans = k > 0 && g_sh->lost_ans[me()][k - 1] == 'A' && g_sh->lost_at[me()][k - 1] >= T_D_UNLOAD ? 'Q' : 'A';
 		if (k < LOSTS) {
@@ -343,6 +378,75 @@ static void *cut_later(void *arg)
 	printf("------ %5lld the server's link cut (%s)\n", now_ms() - g_t0,
 	       fd >= 0 ? "its socket" : "no socket found");
 	return NULL;
+}
+
+/* R: the stand-in cable, listening on `lfd` for the client and connecting
+ * it to the server's game port: the server's units (requests) to the client
+ * as they come, the client's (replies) to the server one whole unit at a
+ * time, so that from T_R_DROP the next reply is dropped, and the cable
+ * pulled (both ends cut) with it. Each connection the client makes after
+ * (Link Again) it carries whole. */
+static void cable(int lfd, long long t0)
+{
+	struct sockaddr_in a;
+	int one = 1;
+
+	memset(&a, 0, sizeof a);
+	a.sin_family = AF_INET;
+	a.sin_port = htons((unsigned short)g_port);
+	a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	while (now_ms() - t0 < T_R_END_S) {
+		struct pollfd l = { lfd, POLLIN, 0 };
+		unsigned char unit[2];
+		int c, s = -1, nunit = 0;
+		bool over = false;            /* this connection's end, or the pull */
+
+		if (poll(&l, 1, 100) <= 0 || (c = accept(lfd, NULL, NULL)) < 0) continue;
+		while (now_ms() - t0 < T_R_END_S) {
+			if ((s = socket(AF_INET, SOCK_STREAM, 0)) < 0) break;
+			if (connect(s, (struct sockaddr *)&a, sizeof a) == 0) break;
+			close(s);
+			s = -1;
+			usleep(20000);
+		}
+		if (s < 0) { close(c); continue; }
+		/* Two bytes each way a transfer, at once: no Nagle on either */
+		setsockopt(c, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
+		setsockopt(s, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
+		while (!over && now_ms() - t0 < T_R_END_S) {
+			struct pollfd q[2] = { { c, POLLIN, 0 }, { s, POLLIN, 0 } };
+			unsigned char b[64];
+			ssize_t n, i;
+
+			if (poll(q, 2, 100) < 0) break;
+			if (q[1].revents) {
+				if ((n = read(s, b, sizeof b)) <= 0 || write(c, b, (size_t)n) != n) break;
+			}
+			if (!q[0].revents) continue;
+			if ((n = read(c, b, sizeof b)) <= 0) break;
+			for (i = 0; i < n && !over; i++) {
+				unit[nunit++] = b[i];
+				if (nunit < 2) continue;
+				nunit = 0;
+				if (unit[1] == 128 && !g_sh->dropped && now_ms() - t0 >= T_R_DROP) {
+					/* Its times before the cut: the holds come at once */
+					g_sh->drop_us = now_us();
+					g_sh->drop_at = now_ms() - t0;
+					g_sh->drop_value = unit[0];
+					g_sh->dropped++;
+					shutdown(c, SHUT_RDWR);
+					shutdown(s, SHUT_RDWR);
+					over = true;
+					printf("------ %5lld the cable dropped the client's reply (0x%02X) and was pulled\n",
+					       g_sh->drop_at, unit[0]);
+				} else if (write(s, unit, 2) != 2) {
+					over = true;
+				}
+			}
+		}
+		close(c);
+		close(s);
+	}
 }
 
 static void video(const void *d, unsigned w, unsigned h, size_t p) { (void)d; (void)w; (void)h; (void)p; }
@@ -424,6 +528,10 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 	/* E: samples, the server's 0xFF ones with its transfers going on, the
 	 * client's with none; F: the client's transfers going on */
 	int samples_e = 0, alone_e = 0, samples_f = 0, moved_f = 0;
+	/* R: steady samples after the cable is back in, and their difference */
+	int same_r = 0, d_r = -1;
+	/* The long timeline's own steps: not in R's run */
+	bool tl = !g_r;
 
 	if (!h) { fprintf(stderr, "%s\n", dlerror()); return 2; }
 	*(void **)&set_env = dlsym(h, "retro_set_environment");
@@ -452,7 +560,7 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 	gi.size = sizeof rom;
 	if (!load(&gi)) { fprintf(stderr, "%s: load failed\n", g_role); return 2; }
 	g_wram = mem(RETRO_MEMORY_SYSTEM_RAM);
-	if (server) pthread_create(&cutter, NULL, cut_later, NULL);
+	if (server && tl) pthread_create(&cutter, NULL, cut_later, NULL);
 	for (;;) {
 		long long a = now_ms(), took, t = a - t0;
 		const unsigned char *wram;
@@ -475,7 +583,7 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 		 * out inside link_pause, and the other side's hold, stamped as
 		 * it reads them, came before a stamp taken after (H1 failed on a
 		 * busy computer, the server held at 4506 by a pause stamped 4507) */
-		if (!server && !h1 && t >= T_H1_PAUSE) {
+		if (tl && !server && !h1 && t >= T_H1_PAUSE) {
 			int fd = link_fd(), avail = 0;
 			long long w0 = now_ms();
 
@@ -496,13 +604,13 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 			printf("%s %5lld goes on\n", g_role, g_sh->go_at[1]);
 		}
 		/* H2 and H3: the server's menu; before H3, its option off */
-		if (server && !h2 && t >= T_H2_PAUSE) {
+		if (tl && server && !h2 && t >= T_H2_PAUSE) {
 			g_sh->pause_at[0] = now_ms() - t0;
 			link_pause(true);
 			paused = h2 = true;
 			printf("%s %5lld paused (its menu)\n", g_role, g_sh->pause_at[0]);
 		}
-		if (server && !h3_off && t >= T_H3_OFF) {
+		if (tl && server && !h3_off && t >= T_H3_OFF) {
 			int i;
 
 			for (i = 0; i < g_nopts; i++)
@@ -511,7 +619,7 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 			printf("%s %5lld gambatte_gb_link_pause disabled (an older ZyperOS on the other end)\n",
 			       g_role, t);
 		}
-		if (server && !h3 && t >= T_H3_PAUSE) {
+		if (tl && server && !h3 && t >= T_H3_PAUSE) {
 			link_pause(true);
 			paused = h3 = true;
 			printf("%s %5lld paused (its menu), HOLD not said\n", g_role, t);
@@ -528,7 +636,7 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 		if (t >= T_B_STOP - 500 && !g_sh->conns_b[me()]) g_sh->conns_b[me()] = g_sh->conns[me()];
 		/* E: the server's launcher cuts its link between two frames, its
 		 * game off the link */
-		if (server && !e_cut && t >= T_E_CUT) {
+		if (tl && server && !e_cut && t >= T_E_CUT) {
 			int fd = link_fd();
 
 			g_sh->e_cut_us = now_us();
@@ -538,7 +646,7 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 			       fd >= 0 ? "its socket" : "no socket found");
 		}
 		/* F: the link on again on both, its mode as link_opt_lines sends it */
-		if (!f_on && t >= T_F_ON) {
+		if (tl && !f_on && t >= T_F_ON) {
 			int i;
 
 			for (i = 0; i < g_nopts; i++)
@@ -581,6 +689,7 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 					if (st >= T_H3_GO + 1000 && st < T_B_STOP) same_h3++;
 					if (st >= T_B_CONT + 2000 && st < T_E_CUT) { same_c++; d_c = diff; }
 					if (st >= T_F_UP && st < T_D_UNLOAD) same_f++;
+					if (g_r && st >= T_R_UP && st < T_R_LAST) { same_r++; d_r = diff; }
 				}
 				/* E, Keep Playing: a Game Boy with no cable */
 				if (st >= T_E_CUT + 2000 && st < T_F_ON && wram) {
@@ -602,7 +711,15 @@ static int side(const char *core, bool server, long long t0, long long unload_ms
 			longest = 0;
 		}
 	}
-	if (server) pthread_join(cutter, NULL);
+	if (server && tl) pthread_join(cutter, NULL);
+	if (g_r) {
+		/* R: the games went on where they were, A's difference on each */
+		bool ok_a = same_a >= 1, ok_r = same_r >= 3 && d_r == d_a;
+
+		printf("%s: A %s (%d steady, difference %d)  R %s (%d steady, difference %d)\n", g_role,
+		       ok_a ? "ok" : "FAIL", same_a, d_a, ok_r ? "ok" : "FAIL", same_r, d_r);
+		return ok_a && ok_r ? 0 : 1;
+	}
 	{
 		/* Each phase's steady stretch, and the same difference as A's
 		 * after each hold and after the link made again: no byte of the
@@ -723,6 +840,39 @@ static bool losts_ok(void)
 	return one_conn && !early && ok_b && ok_c && ok_e && ok_d;
 }
 
+/* R, from what both sides saw: one reply dropped; no hold before it; then
+ * each side held within half a second, the server once (twice if the
+ * client was not back on the link within its reconnect's second), the
+ * client once, all Link Again; and the client's core sent that answer again
+ * once, for the transfer the server made again, the server's never */
+static bool reply_lost_ok(void)
+{
+	const shared *x = g_sh;
+	int i, k, early = 0, n[2] = { 0, 0 }, again[2] = { 0, 0 };
+	long long first[2] = { -1, -1 };
+	bool ok;
+
+	for (i = 0; i < 2; i++)
+		for (k = 0; k < x->losts[i] && k < LOSTS; k++) {
+			long long at = x->lost_at[i][k];
+
+			if (at < x->drop_at) early++;
+			else if (at < T_R_LAST) {
+				if (first[i] < 0) first[i] = at;
+				n[i]++;
+				if (x->lost_ans[i][k] == 'A') again[i]++;
+			}
+		}
+	ok = x->dropped == 1 && !early && n[0] >= 1 && n[0] <= 2 && n[1] == 1 && again[0] == n[0] &&
+	     again[1] == n[1] && first[0] <= x->drop_at + 500 && first[1] <= x->drop_at + 500 &&
+	     x->resent[1] == 1 && x->resent[0] == 0;
+	printf("R %s: the cable dropped %d replies, the first (0x%02X) at %lld; holds before it %d; "
+	       "the server held %d times, first at %lld, the client %d, first at %lld, Link Again; "
+	       "answers sent again: client %d, server %d\n", ok ? "ok" : "FAIL", x->dropped, x->drop_value,
+	       x->drop_at, early, n[0], first[0], n[1], first[1], x->resent[1], x->resent[0]);
+	return ok;
+}
+
 /* A game port free on 127.0.0.1 now, for this run's server: one of the 21
  * Gambatte offers (56400 to 56420, its option's values), tried from a
  * random one on. Gambatte's server listens on the port it is given and
@@ -757,12 +907,16 @@ int main(int argc, char **argv)
 {
 	static const char *digits[12] = { "1", "2", "7", "0", "0", "0", "0", "0", "0", "0", "0", "1" };
 	static char keys[12][48];
+	static char cport[8];
+	const char *core;
 	long long t0;
 	pid_t client;
-	int i, st;
+	int i, st, lfd = -1;
 
-	if (argc < 2) {
-		fprintf(stderr, "usage: %s gambatte_libretro.so\n", argv[0]);
+	g_r = argc > 2 && !strcmp(argv[1], "--reply-lost");
+	core = argv[g_r ? 2 : 1];
+	if (argc < 2 || (argc > 2 && !g_r)) {
+		fprintf(stderr, "usage: %s [--reply-lost] gambatte_libretro.so\n", argv[0]);
 		return 2;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
@@ -776,21 +930,61 @@ int main(int argc, char **argv)
 		g_opts[g_nopts][0] = keys[i];
 		g_opts[g_nopts++][1] = digits[i];
 	}
-	/* Both launchers said "pause" (src/link.c): HOLD and GO said */
+	/* Both launchers said "pause numbers" (src/link.c): HOLD and GO said,
+	 * and the transfers numbered */
 	g_opts[g_nopts][0] = "gambatte_gb_link_pause"; g_opts[g_nopts++][1] = "enabled";
+	g_opts[g_nopts][0] = "gambatte_gb_link_numbers"; g_opts[g_nopts++][1] = "enabled";
 	g_opts[g_nopts][0] = "gambatte_gb_link_mode";
+	if (g_r) {
+		/* R: the client's port the cable's, on one of its own */
+		struct sockaddr_in a;
+		socklen_t al = sizeof a;
+
+		memset(&a, 0, sizeof a);
+		a.sin_family = AF_INET;
+		a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+		if ((lfd = socket(AF_INET, SOCK_STREAM, 0)) < 0 || bind(lfd, (struct sockaddr *)&a, sizeof a) < 0 ||
+		    listen(lfd, 4) < 0 || getsockname(lfd, (struct sockaddr *)&a, &al) < 0) {
+			perror("the cable");
+			return 2;
+		}
+		snprintf(cport, sizeof cport, "%d", ntohs(a.sin_port));
+	}
 	t0 = g_t0 = now_ms();
 	client = fork();
 	if (client == 0) {
 		g_role = "client";
 		g_opts[g_nopts++][1] = "Network Client";
+		if (g_r) {
+			close(lfd);
+			g_opts[0][1] = cport;
+			g_port = atoi(cport);
+		}
 		usleep(300000);               /* the server listens first, as the host does */
-		/* A to F, then D: the client's game unloads */
-		_exit(side(argv[1], false, t0, T_D_UNLOAD, T_END_C));
+		/* A to F, then D: the client's game unloads; or A and R */
+		_exit(g_r ? side(core, false, t0, 0, T_R_END_C) : side(core, false, t0, T_D_UNLOAD, T_END_C));
 	}
 	g_role = "server";
 	g_server = true;
 	g_opts[g_nopts++][1] = "Network Server";
+	if (g_r) {
+		if (fork() == 0) {
+			cable(lfd, t0);
+			_exit(0);
+		}
+		close(lfd);
+		st = side(core, true, t0, 0, T_R_END_S);
+		{
+			int cst = 0;
+
+			waitpid(client, &cst, 0);
+			wait(NULL);
+			if (!WIFEXITED(cst) || WEXITSTATUS(cst)) st = 1;
+		}
+		if (!reply_lost_ok()) st = 1;
+		printf("gblink-loopback --reply-lost: %s\n", st ? "FAILED" : "every phase holds");
+		return st;
+	}
 	if (fork() == 0) {
 		/* B: the client stopped, then on again after the cut */
 		usleep(T_B_STOP * 1000);
@@ -802,7 +996,7 @@ int main(int argc, char **argv)
 		printf("------ %5lld client on again\n", now_ms() - t0);
 		_exit(0);
 	}
-	st = side(argv[1], true, t0, 0, T_END_S);
+	st = side(core, true, t0, 0, T_END_S);
 	{
 		int cst = 0;
 

@@ -218,14 +218,15 @@ bool link_same_net(const char *a, const char *b)
 	return link_ip_digits(a, da) && link_ip_digits(b, db) && !memcmp(da, db, 9);
 }
 
-int link_opt_lines(link_role role, const char *addr, bool pause, char lines[][LINK_LINE_MAX], int max)
+int link_opt_lines(link_role role, const char *addr, bool pause, bool numbers,
+                   char lines[][LINK_LINE_MAX], int max)
 {
 	static const char *const MODE[] = { "Not Connected", "Network Server", "Network Client" };
 	char d[12];
 	int n = 0, k;
 
 	if (max < 1) return 0;
-	if (role != LINK_ROLE_OFF && (max < 15 || !link_ip_digits(addr, d))) return 0;
+	if (role != LINK_ROLE_OFF && (max < 16 || !link_ip_digits(addr, d))) return 0;
 	/* The port and the address first and the mode last: the core reads
 	 * them all at once on its next frame (check_variables), so the order
 	 * is only for a person reading the log */
@@ -239,6 +240,10 @@ int link_opt_lines(link_role role, const char *addr, bool pause, char lines[][LI
 		 * so (LINK_FEATURE_PAUSE), else this one's core sends none */
 		snprintf(lines[n++], LINK_LINE_MAX, "SETOPT\tkey=gambatte_gb_link_pause\tvalue=%s",
 		         pause ? "enabled" : "disabled");
+		/* Numbered transfers only to a core that reads them
+		 * (LINK_FEATURE_NUMBERS), else plain ones, as before */
+		snprintf(lines[n++], LINK_LINE_MAX, "SETOPT\tkey=gambatte_gb_link_numbers\tvalue=%s",
+		         numbers ? "enabled" : "disabled");
 	}
 	snprintf(lines[n++], LINK_LINE_MAX, "SETOPT\tkey=gambatte_gb_link_mode\tvalue=%s", MODE[role]);
 	return n;
@@ -334,6 +339,7 @@ static struct {
 	bool looked;     /* the radio scanned for hosts: join_end is owed too */
 	bool opts;       /* the core's link was turned on: off is owed */
 	bool pause;      /* the other one's hello or welcome said "pause" */
+	bool numbers;    /* ...and "numbers" */
 	bool over;       /* the game is over (link_game_over) */
 	bool cable_host; /* the gadget was bound: cable_host_down is owed */
 	bool cable_join; /* the port was asked to be the host: cable_join_end is owed */
@@ -404,7 +410,7 @@ static void fail(link_failure why, const char *what)
 static bool core_link(link_role role)
 {
 	char lines[16][LINK_LINE_MAX];
-	int n = link_opt_lines(role, g.host_addr, g.pause, lines, 16), i;
+	int n = link_opt_lines(role, g.host_addr, g.pause, g.numbers, lines, 16), i;
 
 	if (!n) return false;
 	for (i = 0; i < n; i++)
@@ -422,7 +428,7 @@ static void say(link_msg kind, const char *addr, int port)
 	char buf[192];
 	/* What this one knows, in the two that start a link */
 	bool words = kind == LINK_MSG_HELLO || kind == LINK_MSG_WELCOME;
-	unsigned len = link_wire(kind, g.self, g.game, words ? LINK_FEATURE_PAUSE : NULL, buf, sizeof buf);
+	unsigned len = link_wire(kind, g.self, g.game, words ? LINK_FEATURES : NULL, buf, sizeof buf);
 
 	if (len && g.sock >= 0) g_ops->udp_send(g.sock, addr, port, buf, len);
 }
@@ -619,13 +625,18 @@ static void take_hosts(void)
 }
 
 /* What the other one's hello or welcome says its link knows: a menu on one
- * pauses both only when both cores say HOLD and GO */
+ * pauses both only when both cores say HOLD and GO, and a core numbers its
+ * transfers only to one that reads them */
 static void take_words(const char *words)
 {
 	g.pause = link_word(words, LINK_FEATURE_PAUSE);
 	if (!g.pause)
 		fprintf(stderr, "link: %s says no \"%s\" (an older ZyperOS): a menu on one does not pause the other, "
 		        "and its core is sent no HOLD\n", g.peer, LINK_FEATURE_PAUSE);
+	g.numbers = link_word(words, LINK_FEATURE_NUMBERS);
+	if (!g.numbers)
+		fprintf(stderr, "link: %s says no \"%s\" (an older ZyperOS): its core is sent plain transfers\n",
+		        g.peer, LINK_FEATURE_NUMBERS);
 }
 
 /* Every datagram waiting, at most a handful a tick */
@@ -850,7 +861,7 @@ void link_stop(void)
 	g.why = LINK_FAIL_NONE;
 	g.role = LINK_ROLE_OFF;
 	g.sock = -1;
-	g.hot = g.joined = g.looked = g.opts = g.over = g.scanning = g.scanned = g.pause = false;
+	g.hot = g.joined = g.looked = g.opts = g.over = g.scanning = g.scanned = g.pause = g.numbers = false;
 	g.cable_host = g.cable_join = false;
 	g.host_addr = LINK_HOST_ADDR;
 	g.nhosts = 0;

@@ -26,7 +26,9 @@
 #                the Link Cable (src/link.h): the bytes cross whole, a menu
 #                on either handheld holds both games (HOLD and GO in the
 #                link's own stream), a lost link the launcher cuts frees the
-#                game at once, and the link ends with its game.
+#                game at once, a transfer made again after Link Again is
+#                never taken twice (numbered, when both cores know it), and
+#                the link ends with its game.
 #   prboom       Doom (libretro-prboom), the commit ROCKNIX's prboom-lr pins,
 #                with prboom.wad, the engine's own data, compiled into the core
 #                (src/d_main.c at the pin), so no file of it goes in Bios/.

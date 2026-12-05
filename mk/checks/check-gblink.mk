@@ -10,8 +10,11 @@ CHECKS += check-gblink
 #| or read as 0xFF; a cut between frames held before the next frame, the other within its own, and
 #| Keep Playing a Game Boy with no cable (0xFF to the side that clocks, the other waiting, no frame
 #| past half a second, no hold again), the link on again after; an unloaded game holding the other at
-#| once, held again a second after Link Again with nobody to link with, then Quit); then two of
-#| Diatom's desktop build, each told its side as the launcher tells it (link_opt_lines' fifteen
+#| once, held again a second after Link Again with nobody to link with, then Quit); and, a run of its
+#| own (--reply-lost), a stand-in cable that drops the slave's answer as it is pulled, its game
+#| having taken the transfer: both held, Link Again, the master's transfer made again answered again
+#| with the slave's game taking nothing (numbered transfers), both games where they were; then two of
+#| Diatom's desktop build, each told its side as the launcher tells it (link_opt_lines' sixteen
 #| SETOPT lines over the paused game), running tools/gblink-rom.py's test ROM, read off each one's
 #| screen (tools/gblink-diatom.py): bytes in sequence both ways on the internal and the external
 #| clock, each side's count the other's; a menu open on one for 3 s holding the other (PAUSED
@@ -39,6 +42,7 @@ check-gblink: native
 		mkdir -p build-native && \
 		$(CC) -O2 -o build-native/gblink-loopback tools/gblink-loopback.c -Idiatom/src -ldl -lpthread && \
 		./build-native/gblink-loopback $(GBLINK_CORE_FILE) && \
+		./build-native/gblink-loopback --reply-lost $(GBLINK_CORE_FILE) && \
 		$(MAKE) --no-print-directory -C diatom $(NATIVE_J) BUILD=build/gblink all > /dev/null && \
 		GBLINK_CORE=$(GBLINK_CORE_FILE) python3 tools/gblink-diatom.py check && \
 		GBLINK_CORE=$(GBLINK_CORE_FILE) python3 tools/gblink-desk.py standin --no-build; \

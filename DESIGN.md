@@ -9401,26 +9401,29 @@ answer returns at once and holds its game. On the cable, the cable out is the li
 lost at once, not 6 s later: the host's port has no power (VBUS), or the
 joiner's port gives none or its network is gone (`cable_out`). The hello
 and the welcome carry a fifth field, the words this ZyperOS knows
-(`LINK_FEATURE_PAUSE`, "pause"); an older one sends four fields and reads
+(`LINK_FEATURES`, "pause numbers"); an older one sends four fields and reads
 only four, so it ignores the fifth, and a peer that sends none is an older
-ZyperOS: its game is never sent HOLD (below), and the log says so.
+ZyperOS: its game is never sent HOLD nor a numbered transfer (below), and
+the log says so. One that says "pause" alone gets HOLD and plain
+transfers.
 
 **Gambatte.** Its link is two bytes each way a transfer over TCP, the side
 that clocks a transfer waiting for the other's answer, so the two games run
 in step. The core options (`gambatte_gb_link_mode`,
 `gambatte_gb_link_network_port`, the server's address as twelve digits,
-`gambatte_gb_link_network_server_ip_1` to `_12`, and
-`gambatte_gb_link_pause`, enabled when both launchers said "pause") go to
-Diatom as SETOPT while the game is paused, fifteen in all, and the core
-reads them on its next frame. mk/patches/gambatte-link.patch makes the link
+`gambatte_gb_link_network_server_ip_1` to `_12`,
+`gambatte_gb_link_pause`, enabled when both launchers said "pause", and
+`gambatte_gb_link_numbers`, enabled when both said "numbers") go to Diatom
+as SETOPT while the game is paused, sixteen in all, and the core reads them
+on its next frame. mk/patches/gambatte-link.patch makes the link
 safe to lose and to pause:
 
 - **A menu pauses both.** As Diatom opens a menu it calls the core's
   `retro_zyperos_link_pause(true)`, and `false` as the game goes on; the
   core says HOLD `{0, 'H'}` and GO `{0, 'G'}` to the other core on the
   link. Every unit on it is two bytes, written and read whole, by the
-  game's thread alone on each side: a request `{value, 0 or 1}`, a reply
-  `{value, 128}`, HOLD or GO. The second byte tells them apart, and no
+  game's thread alone on each side: a request `{value, 0 to 15}` (fastCgb,
+  and the transfer's number, below), a reply `{value, 128}`, HOLD or GO. The second byte tells them apart, and no
   game's unit has 'H' or 'G' there, so wherever one comes (before a
   request, between a request and its reply) it is read as itself, never as
   a game byte. The side that reads HOLD where it waits on the other (the
@@ -9450,11 +9453,27 @@ safe to lose and to pause:
   `LINK_RETRY_MS`) and holds the game again with none. The mode off is a
   Game Boy with no cable. A unit still to read from a peer that closed is
   a transfer the other one never had the answer to and makes again, so it
-  is dropped, never the game's twice. The one case this cannot mend is an
-  answer lost on its way as the cable comes out: the slave's game had that
-  transfer, and the master makes it again (the hold comes all the same). A
-  frontend that does not know the call (RetroArch) reads 0xFF and connects
-  again, as before.
+  is dropped, never the game's twice. A frontend that does not know the
+  call (RetroArch) reads 0xFF and connects again, as before.
+- **A transfer is never taken twice.** An answer lost on its way as the
+  cable comes out left the slave's game with a transfer the master made
+  again on the new connection, and the slave's game took it twice: from
+  there each game's bytes were one off the other's (tools/gblink-loopback.c
+  --reply-lost drops that answer on a stand-in cable to show it). So the
+  master numbers its requests, three bits beside fastCgb in the second
+  byte: numbered, the number (one bit, the other one for each new
+  transfer, the same for one made again) and again (made again on a new
+  connection: its request went, its answer never came). The slave keeps
+  its answer to the last numbered request its game took, and a request
+  made again with that number gets that answer again while the game takes
+  nothing; any other request is the game's. A master numbers only when the
+  option says the other core reads numbers (`gambatte_gb_link_numbers`),
+  and a slave reads fastCgb as the low bit, so a core that knows nothing
+  of it (an older ZyperOS, RetroArch's) links as before. The numbers go on
+  across Link Again, Host or Join either way, and start again with the
+  link's next start after the game went on alone or ended. Upstream
+  Gambatte has no such thing: its master reads 0xFF from a lost link and
+  connects again, the transfer gone.
 - **An option set keeps the link.** Any option set (a menu's, or the link's
   own sent again as the link is made again) started the link again,
   closing its connection, and the other handheld read its partner gone.
@@ -9487,7 +9506,11 @@ frames holding the game before its next frame and the other within its own,
 Keep Playing a Game Boy with no cable on each (0xFF to the side that
 clocks, the other waiting, no frame past half a second, no hold again) and the
 link on again after; and an unloaded game holding the other at once, held
-again after a Link Again with nobody to link with, then Quit.
+again after a Link Again with nobody to link with, then Quit. With
+--reply-lost, a stand-in cable between the two drops the slave's answer as
+it is pulled, its game having taken the transfer: both held, Link Again, and
+the master's transfer made again answered again with the slave's game
+taking nothing, both games where they were.
 tools/gblink-diatom.py holds Diatom's part (PAUSED for=link, LINKBACK; a
 cable pulled holding both games, PAUSED for=linklost, and Link Again with
 no byte bad; a game ended, and Keep Playing) and tools/linkcut-check.c the

@@ -4,7 +4,8 @@
 mk/patches/gambatte-link.patch, built for this computer, each Diatom told
 its side as the launcher tells it (src/link.c's link_opt_lines: the port,
 the server's twelve digits, the pause (both say "pause", so a menu on one
-pauses both) and the mode, as SETOPT over the paused game),
+pauses both), the numbers (both say "numbers", so a transfer made again is
+never taken twice) and the mode, as SETOPT over the paused game),
 and tools/gblink-rom.py's test ROM in both. What crossed is read off each
 game's own screen (SAVE's preview=, the frame as Diatom has it).
 
@@ -36,8 +37,9 @@ game's own screen (SAVE's preview=, the frame as Diatom has it).
     python3 tools/gblink-diatom.py join HOST [--core C] [--diatom D]
         this computer as the joiner of a Pixel 2 that hosts (Link Cable,
         Host): the launchers' hello on port 56399 (src/link.h), saying
-        "pause", Diatom the client of HOST's Gambatte once welcomed (the
-        pause on if the welcome says "pause" too), a beat every half
+        "pause numbers", Diatom the client of HOST's Gambatte once welcomed
+        (the pause on if the welcome says "pause" too, the numbers if it
+        says "numbers"), a beat every half
         second, bye at the end; a menu on the Pixel 2 holds the game here
         until it goes on (PAUSED for=link, LINKBACK, RESUME); the Pixel 2's
         game gone holds it too (PAUSED for=linklost), and it goes on alone
@@ -83,10 +85,11 @@ def free_port(but=None):
     raise SystemExit("gblink: no game port free in 56400 to 56420")
 
 
-def opt_lines(role, addr, port=GAME_PORT, pause=True):
+def opt_lines(role, addr, port=GAME_PORT, pause=True, numbers=True):
     """src/link.c's link_opt_lines: the port, the address's twelve digits,
-    the pause (HOLD and GO, when both launchers say "pause") and the mode
-    last; off is the mode alone"""
+    the pause (HOLD and GO, when both launchers say "pause"), the numbers
+    (numbered transfers, when both say "numbers") and the mode last; off is
+    the mode alone"""
     out = []
     if role != "off":
         octs = [int(x) for x in addr.split(".")]
@@ -96,6 +99,7 @@ def opt_lines(role, addr, port=GAME_PORT, pause=True):
         out += [f"SETOPT\tkey=gambatte_gb_link_network_server_ip_{k + 1}\tvalue={d}"
                 for k, d in enumerate(digits)]
         out.append(f"SETOPT\tkey=gambatte_gb_link_pause\tvalue={'enabled' if pause else 'disabled'}")
+        out.append(f"SETOPT\tkey=gambatte_gb_link_numbers\tvalue={'enabled' if numbers else 'disabled'}")
     out.append(f"SETOPT\tkey=gambatte_gb_link_mode\tvalue={MODE[role]}")
     return out
 
@@ -208,12 +212,12 @@ class Diatom:
             out.append(l.decode(errors="replace"))
         return out
 
-    def link(self, role, addr, port=GAME_PORT, pause=True):
+    def link(self, role, addr, port=GAME_PORT, pause=True, numbers=True):
         """As the launcher does it: over the paused game"""
         self.send("PAUSE")
         if not self.wait("PAUSED", 5): return False
         ok = True
-        for l in opt_lines(role, addr, port, pause):
+        for l in opt_lines(role, addr, port, pause, numbers):
             self.send(l)
             ok = ok and (self.wait("OPTSET", 3) or "").endswith(l.split("\t")[1][4:])
         self.send("RESUME")
@@ -354,9 +358,9 @@ def check(args):
         port = free_port()
         cport = free_port(but=port)
         cable = Cable(cport, port)
-        ck(srv.link("server", "127.0.0.1", port), f"the server's 15 options taken (Network Server, 127.0.0.1:{port})")
+        ck(srv.link("server", "127.0.0.1", port), f"the server's 16 options taken (Network Server, 127.0.0.1:{port})")
         ck(cli.link("client", "127.0.0.1", cport),
-           f"the client's 15 options taken (Network Client, 127.0.0.1:{cport}, the cable to {port})")
+           f"the client's 16 options taken (Network Client, 127.0.0.1:{cport}, the cable to {port})")
 
         # A
         end, vs, vc = time.time() + 30, None, None
@@ -429,7 +433,7 @@ def check(args):
                 ok = ok and (d.wait("OPTSET", 3) or "").endswith(l.split("\t")[1][4:])
             d.send("RESUME")
             ck(ok and d.wait("RUNNING", 3) is not None,
-               f"D  Link Again on the {role}: its 15 options again, and it goes on")
+               f"D  Link Again on the {role}: its 16 options again, and it goes on")
         time.sleep(3)
         again = [d.wait("PAUSED", 0.1) for d in sides]
         ck(not any(again), "D  neither is held again", again)
@@ -480,8 +484,8 @@ def check(args):
 
 
 def wire(kind, name, game, words=None):
-    """src/link.c's link_wire: a fifth field, the words (LINK_FEATURE_PAUSE),
-    on hello and welcome"""
+    """src/link.c's link_wire: a fifth field, the words (LINK_FEATURES), on
+    hello and welcome"""
     flat = lambda s: s.replace("\t", " ").replace("\n", " ").replace("\r", " ")
     tail = f"\t{flat(words)}" if words is not None else ""
     return f"ZLINK1\t{kind}\t{flat(name)}\t{flat(game)}{tail}".encode()
@@ -533,7 +537,7 @@ def join(args):
         while not stop:
             now = time.time()
             if not linked and now - sent >= 0.5:
-                s.sendto(wire("hello", name, game, "pause"), (host, BEAT_PORT)); sent = now
+                s.sendto(wire("hello", name, game, "pause numbers"), (host, BEAT_PORT)); sent = now
                 if now - t0 > 30: print("gblink: the host did not answer in 30 s"); break
             if linked and now - sent >= 0.5:
                 s.sendto(wire("beat", name, game), (host, BEAT_PORT)); sent = now
@@ -547,7 +551,8 @@ def join(args):
                 if not linked and kind == "welcome":
                     peer, linked, heard = who, True, now
                     pause = "pause" in wire_words(b)
-                    ok = d.link("client", host, pause=pause)
+                    numbers = "numbers" in wire_words(b)
+                    ok = d.link("client", host, pause=pause, numbers=numbers)
                     print(f"gblink: {who} welcomes us; Diatom the client of {host}:{GAME_PORT}: "
                           f"{'options taken' if ok else 'OPTIONS REFUSED'}"
                           f"{'' if pause else '; an older ZyperOS: a menu there pauses nothing here'}")

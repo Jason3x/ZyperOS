@@ -208,10 +208,10 @@ static void arrive_w(link_msg kind, const char *name, const char *game, const ch
 	g_nin++;
 }
 
-/* ...from a ZyperOS whose hello and welcome say "pause" */
+/* ...from a ZyperOS whose hello and welcome say what this one's do */
 static void arrive(link_msg kind, const char *name, const char *game, const char *from)
 {
-	arrive_w(kind, name, game, kind == LINK_MSG_HELLO || kind == LINK_MSG_WELCOME ? "pause" : NULL, from);
+	arrive_w(kind, name, game, kind == LINK_MSG_HELLO || kind == LINK_MSG_WELCOME ? LINK_FEATURES : NULL, from);
 }
 
 /* Time on, `ms` in ticks of 100 */
@@ -362,8 +362,8 @@ static void options(void)
 	char l[16][LINK_LINE_MAX];
 	int n;
 
-	n = link_opt_lines(LINK_ROLE_CLIENT, "10.42.1.1", true, l, 16);
-	CHECK(n == 15);
+	n = link_opt_lines(LINK_ROLE_CLIENT, "10.42.1.1", true, true, l, 16);
+	CHECK(n == 16);
 	CHECK(!strcmp(l[0], "SETOPT\tkey=gambatte_gb_link_network_port\tvalue=56400"));
 	CHECK(!strcmp(l[1], "SETOPT\tkey=gambatte_gb_link_network_server_ip_1\tvalue=0"));
 	CHECK(!strcmp(l[2], "SETOPT\tkey=gambatte_gb_link_network_server_ip_2\tvalue=1"));
@@ -372,16 +372,23 @@ static void options(void)
 	CHECK(!strcmp(l[12], "SETOPT\tkey=gambatte_gb_link_network_server_ip_12\tvalue=1"));
 	/* HOLD and GO on, as the other one said it knows them, before the mode */
 	CHECK(!strcmp(l[13], "SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled"));
-	CHECK(!strcmp(l[14], "SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Client"));
-	n = link_opt_lines(LINK_ROLE_SERVER, "10.42.1.1", true, l, 16);
-	CHECK(n == 15 && !strcmp(l[14], "SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Server"));
-	/* ...and off for one that did not: its core is never sent HOLD */
-	n = link_opt_lines(LINK_ROLE_SERVER, "10.42.1.1", false, l, 16);
-	CHECK(n == 15 && !strcmp(l[13], "SETOPT\tkey=gambatte_gb_link_pause\tvalue=disabled"));
-	n = link_opt_lines(LINK_ROLE_OFF, NULL, true, l, 16);
+	/* Numbered transfers too, as it reads them */
+	CHECK(!strcmp(l[14], "SETOPT\tkey=gambatte_gb_link_numbers\tvalue=enabled"));
+	CHECK(!strcmp(l[15], "SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Client"));
+	n = link_opt_lines(LINK_ROLE_SERVER, "10.42.1.1", true, true, l, 16);
+	CHECK(n == 16 && !strcmp(l[15], "SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Server"));
+	/* ...and off for one that did not: its core is never sent HOLD, nor a
+	 * numbered transfer */
+	n = link_opt_lines(LINK_ROLE_SERVER, "10.42.1.1", false, false, l, 16);
+	CHECK(n == 16 && !strcmp(l[13], "SETOPT\tkey=gambatte_gb_link_pause\tvalue=disabled") &&
+	      !strcmp(l[14], "SETOPT\tkey=gambatte_gb_link_numbers\tvalue=disabled"));
+	n = link_opt_lines(LINK_ROLE_SERVER, "10.42.1.1", true, false, l, 16);
+	CHECK(n == 16 && !strcmp(l[13], "SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") &&
+	      !strcmp(l[14], "SETOPT\tkey=gambatte_gb_link_numbers\tvalue=disabled"));
+	n = link_opt_lines(LINK_ROLE_OFF, NULL, true, true, l, 16);
 	CHECK(n == 1 && !strcmp(l[0], "SETOPT\tkey=gambatte_gb_link_mode\tvalue=Not Connected"));
-	CHECK(link_opt_lines(LINK_ROLE_CLIENT, "10.42.1", true, l, 16) == 0);
-	CHECK(link_opt_lines(LINK_ROLE_CLIENT, "10.42.1.1", true, l, 14) == 0);
+	CHECK(link_opt_lines(LINK_ROLE_CLIENT, "10.42.1", true, true, l, 16) == 0);
+	CHECK(link_opt_lines(LINK_ROLE_CLIENT, "10.42.1.1", true, true, l, 15) == 0);
 }
 
 static void wire(void)
@@ -433,6 +440,10 @@ static void wire(void)
 	CHECK(link_word("pause", "pause") && link_word("x pause", "pause") && link_word("pause x", "pause"));
 	CHECK(!link_word("", "pause") && !link_word(NULL, "pause") && !link_word("pauses", "pause") &&
 	      !link_word("xpause", "pause") && !link_word("pause", ""));
+	/* This one's words, each read whole */
+	CHECK(!strcmp(LINK_FEATURES, "pause numbers"));
+	CHECK(link_word(LINK_FEATURES, LINK_FEATURE_PAUSE) && link_word(LINK_FEATURES, LINK_FEATURE_NUMBERS));
+	CHECK(!link_word("pause", LINK_FEATURE_NUMBERS));
 }
 
 /* ---- each side ------------------------------------------------------------- */
@@ -477,13 +488,15 @@ static void host_side(void)
 	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", "10.42.1.23");
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
-	CHECK(logged("resident SETOPT") == 15);
+	CHECK(logged("resident SETOPT") == 16);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Server") >= 0);
 	/* Its hello said "pause": this core says HOLD and GO, and the welcome
 	 * says this one knows them too */
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") >= 0);
 	CHECK(link_pauses_both());
-	CHECK(at("send 10.42.1.23:56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause") >= 0);
+	/* ...and "numbers": its transfers numbered */
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=enabled") >= 0);
+	CHECK(at("send 10.42.1.23:56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause numbers") >= 0);
 	CHECK(at("notice linked Pixel 2 0C11") >= 0);
 	CHECK(!strcmp(link_peer_name(), "Pixel 2 0C11"));
 	/* A beat every half second to the joiner, and beats keep it linked */
@@ -499,7 +512,7 @@ static void host_side(void)
 	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "", "10.42.1.23");
 	run(100);
 	CHECK(at("send 10.42.1.40:56399 ZLINK1\tbusy\tPixel 2 7F2A\tTetris") >= 0);
-	CHECK(at("send 10.42.1.23:56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause") >= 0);
+	CHECK(at("send 10.42.1.23:56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause numbers") >= 0);
 	CHECK(logged("resident") == 0 && logged("cut") == 0);
 	/* A beat from a stranger keeps nothing alive: six seconds with no
 	 * beat from the joiner is a lost link, said once, and its socket cut:
@@ -636,7 +649,7 @@ static void join_side(void)
 	/* The joiner's socket where the host's welcome and beats go: the
 	 * hello's address, on 56399 (an ephemeral port heard nothing) */
 	CHECK(at("udp 10.42.1.23 56399") >= 0 && logged("udp * ") == 0);
-	CHECK(at("send 10.42.1.1:56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause") >= 0);
+	CHECK(at("send 10.42.1.1:56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause numbers") >= 0);
 	/* Hello again every half second until the host answers */
 	run(1000);
 	CHECK(logged("send 10.42.1.1:56399 ZLINK1\thello") >= 3);
@@ -656,7 +669,7 @@ static void join_side(void)
 	arrive(LINK_MSG_BYE, "Pixel 2 6666", "", "10.42.1.66");
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
-	CHECK(logged("resident SETOPT") == 15);
+	CHECK(logged("resident SETOPT") == 16);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_network_server_ip_2\tvalue=1") >= 0);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") >= 0 && link_pauses_both());
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Client") >= 0);
@@ -781,8 +794,9 @@ static void game_end_is_quiet(void)
 
 /* A handheld on an older ZyperOS (1.1.0, 1.1.1-rc.9): its hello and its
  * welcome say no words, and it reads only four fields. It is linked as
- * before, with this one's core told to send no HOLD (its own would read
- * one as a game's byte), said in the log: the old behavior, no refusal. */
+ * before, with this one's core told to send no HOLD and no numbered
+ * transfer (its own would read either as a game's), said in the log: the
+ * old behavior, no refusal. */
 static void old_peer(void)
 {
 	/* Hosting for one */
@@ -794,9 +808,11 @@ static void old_peer(void)
 	arrive_w(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", NULL, "10.42.1.23");
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
-	CHECK(logged("resident SETOPT") == 15);
+	CHECK(logged("resident SETOPT") == 16);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=disabled") >= 0);
 	CHECK(logged("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") == 0);
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=disabled") >= 0);
+	CHECK(logged("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=enabled") == 0);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Server") >= 0);
 	CHECK(!link_pauses_both());
 	CHECK(logged("notice linked Pixel 2 0C11") == 1);
@@ -828,6 +844,19 @@ static void old_peer(void)
 	arrive(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", "10.42.1.23");
 	run(100);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") >= 0 && link_pauses_both());
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=enabled") >= 0);
+	link_stop();
+	/* One whose words are "pause" alone (its core says HOLD and GO, and
+	 * reads no numbers): paused both, its transfers plain */
+	link_host("Tetris");
+	run(100);
+	reset_log();
+	arrive_w(LINK_MSG_HELLO, "Pixel 2 0C11", "Tetris", LINK_FEATURE_PAUSE, "10.42.1.23");
+	run(100);
+	CHECK(link_state_now() == LINK_LINKED);
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_pause\tvalue=enabled") >= 0 && link_pauses_both());
+	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=disabled") >= 0);
+	CHECK(logged("resident SETOPT\tkey=gambatte_gb_link_numbers\tvalue=enabled") == 0);
 	link_stop();
 }
 
@@ -872,7 +901,7 @@ static void cable(void)
 	run(100);
 	CHECK(link_state_now() == LINK_LINKED);
 	CHECK(at("resident SETOPT\tkey=gambatte_gb_link_mode\tvalue=Network Server") >= 0);
-	CHECK(at("send " LEASE_A ":56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause") >= 0);
+	CHECK(at("send " LEASE_A ":56399 ZLINK1\twelcome\tPixel 2 7F2A\tTetris\tpause numbers") >= 0);
 	/* No hotspot to lose on the cable: only the beat says it is lost */
 	g_hs = HOTSPOT_FAILED;
 	run(1000);
@@ -994,7 +1023,7 @@ static void cable(void)
 	g_cable_addr = LEASE_A;
 	run(100);
 	CHECK(link_state_now() == LINK_JOIN_ASKING);
-	CHECK(at("send " HOST_A ":56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause") >= 0);
+	CHECK(at("send " HOST_A ":56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause numbers") >= 0);
 	CHECK(at("udp " LEASE_A " 56399") >= 0 && logged("udp * ") == 0);
 	arrive(LINK_MSG_WELCOME, "Pixel 2 0C11", "Tetris", HOST_A);
 	run(100);
@@ -1027,7 +1056,7 @@ static void cable(void)
 	CHECK(link_join_cable("Tetris DX"));
 	run(100);
 	CHECK(link_state_now() == LINK_JOIN_ASKING);
-	CHECK(at("send " HOST_B ":56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause") >= 0);
+	CHECK(at("send " HOST_B ":56399 ZLINK1\thello\tPixel 2 7F2A\tTetris DX\tpause numbers") >= 0);
 	CHECK(logged("send " HOST_A) == 0);
 	arrive(LINK_MSG_WELCOME, "Pixel 2 0C11", "Tetris", HOST_A);
 	run(100);
