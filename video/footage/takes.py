@@ -622,6 +622,301 @@ TAKES['bi-update-bg'] = {**TAKES['update-bg'], 'device': 'brick', 'card': 'bi',
                          'segments': TAKES['update-bg']['segments'][1:]}
 
 
+# R36S launch video
+# Every take on the R36S's profile (--device r36s: its 640x480 screen drawn at
+# the host's 1024x768, FN for MENU, its drawn handheld), on 1.1's card (the
+# fuller card, BIOS stand-ins so PlayStation shows no "Needs ... in Bios"
+# line, Collections, Screenshots, Recents), as 1.1.1 has it on the R36S.
+# r36-snap plays Symphony of the Night's ScreenScraper snap, in a run of its own:
+#   SNAP_SOURCE=~/Documents/ZyperOS/video/snaps/sotn.mp4 SNAP_START=2 \
+#   SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py r36-snap
+R36 = 'r36s'
+# Cards the R36S takes add (main builds one when a take named asks for it)
+EXTRA_CARDS = {}
+
+
+# The home on the PlayStation, still, after Zyper's song pop-up (the poster)
+live('r36-home', PS1, [6000], card=V11, device=R36)
+# 45 systems in pixel art: the home from the Dreamcast along to the SNES,
+# each console's own start as it comes into focus
+live('r36-systems', ('DC', 'Crazy Taxi (USA).chd'), [700] + ['right', 290] * 11 + [1400], card=V11, device=R36)
+
+# USB File Transfer over the cable: the computer taking the handheld, the
+# loading bar, the address and the unit's own name (r36s-4f2a.local) with Y
+# for Flash Drive once the computer has the link (usbport_drive_key: not on
+# the cable's own steps), the browser, then the page with Super Metroid coming in
+R36_USB = [(PS1, ['--hare-steps', 'usb', st] + (['--hare-drive-key'] if key else []), ms)
+           for st, ms, key in (('taking', 700, False), ('opening', 700, False), ('address', 900, True),
+                               ('browser', 1100, True))]
+shots('r36-usb', R36_USB +
+      [(PS1, ['--hare', 'cable', '1 connected', 'Super Metroid (USA).sfc', '--hare-move', mv], ms)
+       for mv, ms in (('in', 1600), ('both', 1200), ('idle', 1400))], card=V11, device=R36)
+# Flash Drive: Y on USB File Transfer's way in (the R36S asks nothing at a
+# plug: its port is a host until File Transfer holds it), then the card on
+# the computer as a drive, idle, one way, both ways
+shots('r36-drive', [(PS1, ['--hare-steps', 'usb', 'browser', '--hare-drive-key'], 1300)] +
+      [(PS1, ['--usb-drive', '0', v], ms) for v, ms in (('idle', 900), ('in', 1500), ('both', 1800))],
+      card=V11, device=R36)
+
+# Link Cable with a GKD Pixel 2: Pokémon Red's in-game menu down to Link
+# Cable, its page on the cable (the R36S gives the power and joins), joining,
+# linked with "Pixel 2 0C11", and MENU on the Pixel 2 pausing the game on
+# both (rc.11). The cable out ("lost") is left out: the game does not go on.
+PKMN = ('GB', 'Pokemon - Red Version (USA, Europe).gb')
+PKMN_GM = ['--screen', 'games', '--backdrop',
+           '{art}/Nintendo_-_Game_Boy/Named_Snaps/Pokemon - Red Version (USA, Europe) (SGB Enhanced).png']
+shots('r36-link', [(PKMN, PKMN_GM + ['--gamemenu', str(r), '--link', 'cable-tiles'], ms)
+                   for r, ms in ((0, 500), (1, 220), (2, 220), (3, 220), (4, 900))] +
+      [(PKMN, PKMN_GM + ['--link', k], ms)
+       for k, ms in (('cable-tiles', 1300), ('cable-joining', 1400), ('linked', 2200), ('held', 1800))],
+      card=V11, device=R36)
+
+# NES Player 2 over Super Mario Bros. 3: the in-game menu down to Player 2,
+# the page (a phone joins the handheld's own Wi-Fi, which on the R36S a USB
+# Wi-Fi adapter makes), its start, the code waiting, and the friend's phone
+# in. The strip at the foot of the paused game is Super Mario Bros. 3's own
+# status bar.
+R36_P2 = [(NES, ['--screen', 'games', '--gamemenu', str(r), '--player2', 'off', '--backdrop', NES_SNAP], ms)
+          for r, ms in ((0, 500), (1, 220), (2, 220), (3, 220), (4, 800))]
+shots('r36-p2', R36_P2 + [(NES, ['--screen', 'games', '--player2', k, '--backdrop', NES_SNAP], ms)
+                          for k, ms in (('off', 1100), ('starting', 700), ('hotspot', 1700), ('connected', 2400))],
+      card=V11, device=R36)
+
+# MENU > System > Sticks: let go, the left stick spun round its edge, the
+# right one, saved; then Try It, Zyper walking, running, jumping and lying
+# down with the left stick (--stickcal-push STICK X% Y%)
+shots('r36-sticks', [(PS1, ['--stickcal', str(k)], ms) for k, ms in ((0, 700), (1, 1300), (2, 900), (3, 1300), (4, 1000))] +
+      [(PS1, ['--stickcal', '5', '--stickcal-push', '0', x, y], ms)
+       for x, y, ms in (('40', '0', 900), ('100', '0', 1000), ('-100', '0', 1000), ('0', '-100', 1100), ('0', '100', 1400))],
+      card=V11, device=R36)
+
+# The first start: Zyper's hello, then each button on the drawn R36S, FN
+# among them, each step's own motion
+shots('r36-tour', [(PS1, ['--tour', st, '{t}'], motion(0, ms))
+                   for st, ms in (('welcome', 2200), ('move', 1500), ('a', 1300), ('menu', 2300),
+                                  ('select', 1300), ('bright', 1500), ('power', 1400), ('finish', 2000))],
+      card=V11, device=R36)
+
+# Off mid-game, on and back in it (rc.11: a start back into the game skips
+# the boot animation's wait): Super Mario World's picture as the R36S shows
+# it (the game's libretro screenshot, full screen; --picture), POWER's
+# power-off, its dimmed head held, black, the game's loading picture
+# (Resuming., Zyper over the game's last frame) and the same game again
+SMW = ('SFC', 'Super Mario World (USA).sfc')
+SMW_SNAP = '{art}/Nintendo_-_Super_Nintendo_Entertainment_System/Named_Snaps/Super Mario World (USA).png'
+shots('r36-resume', [(SMW, ['--picture', SMW_SNAP], 1600),
+                     (SMW, ['--screen', 'games', '--poweroff', '--shot-at', '{t}'], motion(0, 900)),
+                     (SMW, ['--screen', 'games', '--poweroff', '--shot-at', '900'], 500),
+                     (SMW, ['--picture', 'black'], 700),
+                     (SMW, ['--loadstate', 'continue', '--backdrop', SMW_SNAP, '--shot-at', '{t}'], motion(0, 900)),
+                     (SMW, ['--picture', SMW_SNAP], 1800)], card=V11, device=R36)
+
+# Real box art: the SNES shelf in Covers, along it, START for the Grid
+live('r36-shelf', SFC, ['a', 1300, 'right', 650, 'right', 650, 'right', 650, 'right', 1000, 'start', 1500,
+                        'right', 500, 'down', 1300], card=V11, device=R36)
+# ...and a video snap: the bar under the resting cover, then the snap in its
+# place (rec/snapsub.c gives it SNAP_SOURCE's frames; see above), the snap
+# playing 4.7 s, for two bars of it
+shots('r36-snap', [(SNAP_GAME, ['--screen', 'games', '--snap-wait', '0'], 600),
+                   (SNAP_GAME, ['--screen', 'games', '--snap-wait', '{t}'], [f'{t / 1000:.4f}' for t in motion(0, 1000)]),
+                   (SNAP_GAME, ['--screen', 'games', '--snap', '{t}', '--snap-frame', '{i}'], [f'{t / 300:.4f}' for t in motion(0, 300)]),
+                   (SNAP_GAME, ['--screen', 'games', '--snap', '1', '--snap-frame', '{i}'], motion(300, 5000))],
+      card='snaps', env=SNAP_ENV, device=R36)
+
+
+# Six save slots and Undo Load, over Metal Gear Solid: the Game tab down to
+# Undo Load, then Quick Slot's list, each slot's picture (three saved, three
+# empty: stand-in states with the game's screenshots, the Spanish subtitles
+# of two of them under black)
+def mgs_slots(card):
+    d = card / 'shared/.zyperos/PlayStation'
+    d.mkdir(parents=True, exist_ok=True)
+    pics = ['Named_Snaps/Metal Gear Solid (USA)', 'Named_Snaps/Metal Gear Solid (USA) (Disc 2)',
+            'Named_Snaps/Metal Gear Solid (USA) (Disc 1)']
+    # Each slot's time (its state's mtime) before the take's 10:08: this
+    # morning twice, then last night, in the launcher's zone (env_for's TZ)
+    import datetime
+    from zoneinfo import ZoneInfo
+    today = datetime.datetime.now(ZoneInfo(cardlib.env_for(card)['TZ'])).replace(microsecond=0)
+    whens = [today.replace(hour=9, minute=52, second=14), today.replace(hour=8, minute=37, second=5),
+             today.replace(hour=23, minute=18, second=40) - datetime.timedelta(days=1)]
+    for k, pic in enumerate(pics, 1):
+        bmp = d / f'{MGS}.{k}.bmp'
+        state = d / f'{MGS}.{k}.state'
+        if not bmp.is_file():
+            state.write_text('state')
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', str(cardlib.ART_CACHE / 'Sony_-_PlayStation' / (pic + '.png')),
+                            '-vf', 'drawbox=y=ih*0.835:w=iw:h=ih*0.165:color=black:t=fill', '-pix_fmt', 'bgr24', str(bmp)],
+                           check=True)
+        os.utime(state, (whens[k - 1].timestamp(),) * 2)
+
+
+SLOTS = {'prep': mgs_slots}
+shots('r36-ingame', [(PS1, MGS_GM + ['--gamemenu', str(r), '--gm-undo'], ms, SLOTS)
+                     for r, ms in ((0, 450), (1, 260), (2, 260), (3, 1500), (4, 600))] +
+      [(PS1, MGS_GM + ['--gamemenu', '4', '--gm-undo', '--gm-choose', '--pick-at', str(k)], ms, SLOTS)
+       for k, ms in ((0, 700), (1, 650), (2, 650), (3, 450), (4, 350), (5, 900))], card=V11, device=R36)
+
+
+
+# Coming from ArkOS or ROCKNIX: their roms folders copied into Roms as they
+# are (psx, snes, gba, n64, nes, megadrive, gb), with the covers and names
+# their scraper left (images/<game>-image.png, gamelist.xml): no ZyperOS
+# folder has a game, so each shelf reads its ES folder (docs/guide.md,
+# "Coming from EmulationStation")
+ES_FOLDERS = {'PlayStation': 'psx', 'SNES': 'snes', 'Game Boy Advance': 'gba', 'Nintendo 64': 'n64', 'NES': 'nes',
+              'Genesis': 'megadrive', 'Game Boy': 'gb', 'Dreamcast': 'dreamcast', 'PSP': 'psp'}
+
+
+def es_card(card):
+    from xml.sax.saxutils import escape
+    if card.exists():
+        shutil.rmtree(card)
+    cardlib.rs.card_dirs(card)
+    cardlib.rs.stand_in_bios(card)
+    for folder, es in ES_FOLDERS.items():
+        d = card / 'Roms' / es
+        (d / 'images').mkdir(parents=True, exist_ok=True)
+        rows = []
+        for file, lr in cardlib.LIBRARY.get(folder, []) + cardlib.MORE.get(folder, []):
+            if '/' in file or not lr:
+                continue
+            (d / file).touch()
+            stem = Path(file).stem
+            shutil.copyfile(cardlib.art_file(cardlib.ART_CACHE, cardlib.LR_REPO[folder], 'Named_Boxarts', lr),
+                            d / 'images' / f'{stem}-image.png')
+            name = stem.split(' (')[0]
+            fav = '<favorite>true</favorite>' if file == 'Chrono Trigger (USA).sfc' else ''
+            rows.append(f'\t<game>\n\t\t<path>./{escape(file)}</path>\n\t\t<name>{escape(name)}</name>\n'
+                        f'\t\t<image>./images/{escape(stem)}-image.png</image>{fav}\n\t</game>\n')
+        (d / 'gamelist.xml').write_text('<?xml version="1.0"?>\n<gameList>\n' + ''.join(rows) + '</gameList>\n')
+    (card / 'ZyperOS/res').mkdir(parents=True, exist_ok=True)
+    return card
+
+
+EXTRA_CARDS['es'] = es_card
+# The home on that card, along the systems, into the SNES shelf (roms/snes)
+live('r36-import', ('SFC', 'Chrono Trigger (USA).sfc'),
+     ['left', 600, 'left', 600, 'left', 900, 'right', 500, 'right', 500, 'right', 900, 'a', 1300, 'right', 650,
+      'right', 650, 'right', 1200], card='es', device=R36)
+
+# Shaders, borders and Screen Colors: a SNES game's Display tab, its Shader
+# list with each look's picture (rc.11: the R36S's own pictures), a Game Boy
+# game's Border list with my drawing of the Game Boy, and Screen Colors' looks
+SMW_GM = ['--screen', 'games', '--backdrop', SMW_SNAP]
+shots('r36-looks', [(SMW, SMW_GM + ['--gamemenu', str(r), '--gm-tab', '1'], ms) for r, ms in ((0, 500), (1, 600))] +
+      [(SMW, SMW_GM + ['--gamemenu', '1', '--gm-tab', '1', '--gm-choose', '--pick-at', str(k)], ms)
+       for k, ms in ((0, 500), (1, 650), (2, 650), (3, 650), (4, 650), (5, 900))] +
+      [(GB, ['--gamemenu', '1', '--gm-tab', '1', '--gm-choose', '--pick-en', w] + GB_GM, ms, {'settings': GB_KEPT})
+       for w, ms in (('Off', 400), ('Blur', 600), ('Handheld', 1400))] +
+      [(PS1, ['--look-page', 'screen-looks', '0', '--pick-at', str(k)], 420 if k < 4 else 900) for k in range(5)],
+      card=V11, device=R36)
+
+# Change any button: a SNES game's Controls tab, the R36S coming in beside
+# its rows, down them with the handheld leaning toward each button, Left
+# twice on Y (it swaps with the button that had it); then MENU > System >
+# Hotkeys, down to Screenshot and its capture
+SMW_REMAP = SMW_GM + ['--gm-tab', '2']
+shots('r36-buttons', [(SMW, SMW_REMAP + ['--gamemenu', '0', '--gm-tab-from', '1', '--shot-at', '{t}'], motion(0, 700), REMAP)] +
+      [(SMW, SMW_REMAP + ['--gamemenu', str(r), '--gm-press', 'down', '--shot-at', '{t}'], motion(0, 340), REMAP)
+       for r in range(5)] +
+      [(SMW, SMW_REMAP + ['--gamemenu', '5', '--gm-press', press, '--shot-at', '{t}'], motion(0, ms), REMAP)
+       for press, ms in (('left', 650), ('left,left', 900))] +
+      [(SMW, SMW_REMAP + ['--gamemenu', '5', '--gm-press', 'left,left', '--shot-at', '2000'], 700, REMAP)] +
+      [(PS1, ['--hotkeys', str(r)], ms) for r, ms in ((0, 600), (1, 250), (2, 250), (3, 250), (4, 700))] +
+      [(PS1, ['--hotkeys', '4', '--hk-capture', '1'], 600), (PS1, ['--hotkeys', '4', '--hk-capture', '2', '--hk-key', '3'], 1400)],
+      card=V11, device=R36)
+
+# RetroAchievements: an unlock's notice with Zyper, then the in-game menu's
+# Achievements tab over Metal Gear Solid, two unlocks waiting to be sent
+# (earned offline), down to one counting its progress
+shots('r36-cheevos', [(PS1, ['--screen', 'games', '--notice-kind', 'unlock', '--notice', 'Violated Heavens',
+                             'Unlocked · 10 points', '--notice-badge', '{card}/Roms/PlayStation/.cheevos/badges/b3.png'], 2600)] +
+      [(PS1, MGS_GM + ['--gamemenu', '0', '--gm-tab', '3', '--gm-tab-from', '2', '--shot-at', '{t}'] + ACH, motion(0, 600), REMAP)] +
+      [(PS1, MGS_GM + ['--gamemenu', str(r), '--gm-tab', '3'] + ACH, ms) for r, ms in ((1, 400), (2, 400), (3, 400), (4, 1800))],
+      card=V11, device=R36)
+
+# PortMaster's ports: the Ports shelf (made-up ports), PortMaster's page
+# installing from the file on the card (no Wi-Fi on the R36S), A on a port
+# and its loading screen
+STAR = ('PRT', 'Star Farm.sh')
+shots('r36-ports', [(('PRT', 'PortMaster.sh'), ['--screen', 'games'], 1200), (STAR, ['--portmaster', 'card'], 1600),
+                    (STAR, ['--screen', 'games'], 1100),
+                    (STAR, ['--portload', 'Star Farm', '--shot-at', '{t}'], motion(0, 2200)),
+                    (STAR, ['--portload-later', '--portload', 'Star Farm'], 1400)], card='portdocs', device=R36)
+
+# Collections, Recents, Search: the home on Collections, in, a list, along it
+live('r36-collections', ('COLL', 'Couch Co-op'), ['a', 1200, 'right', 900, 'a', 1200, 'right', 600, 'right', 600, 'right', 1200],
+     card=V11, device=R36)
+# Recents with each game's last screen, the cursor along four of them (long
+# enough for two bars)
+shots('r36-recents', [(('RECENT', f), ['--screen', 'games'], ms, {'settings': {'recents.picture': 'screen'}})
+                      for f, ms in (('Super Metroid (USA).sfc', 1500), ('Metroid Fusion (USA).gba', 1100),
+                                    ('Castlevania - Symphony of the Night (USA).chd', 1100),
+                                    ('Super Mario 64 (USA).z64', 1700))], card=V11, device=R36)
+# MENU > Search Games: "son" and its four games, held on the list (the V11
+# card's games are empty files, so A on one says so)
+live('r36-search', PS1,
+     [800, 'menu', 700, 'a', 900, 'down', 'right', 'a', 'up'] + ['right'] * 7 +
+     ['a', 'down', 'down', 'left', 'left', 'left', 'a', 700, 'start', 1300, 'down', 450, 'down', 1600],
+     gap=240, card=V11, device=R36)
+
+# MENU > Games > Downloads, MENU > Storage
+TAKES['r36-downloads'] = {**TAKES['v11-dl'], 'device': R36}
+TAKES['r36-storage'] = {**TAKES['storage'], 'device': R36, 'card': V11}
+# The second round, 1.1's takes on the R36S: your PICO-8 and Splore, the
+# Screenshots group, the home's layouts to the Grid, and the screensaver (run
+# it with the default SNAP_* settings: Spyro's libretro snap clip)
+TAKES['r36-p8'] = {**TAKES['v11-p8'], 'device': R36}
+TAKES['r36-shots'] = {**TAKES['v11-shots'], 'device': R36}
+TAKES['r36-homegrid'] = {**TAKES['homegrid'], 'device': R36, 'card': V11}
+TAKES['r36-saver'] = {**TAKES['saver'], 'device': R36}
+# ...and more for it: cheats, Rename with the keyboard, the Equalizer, and the
+# Display list over a game
+for name in ('v11-cheats', 'rename', 'v11-eq', 'dmode'):
+    TAKES['r36-' + name.removeprefix('v11-')] = {**TAKES[name], 'device': R36}
+
+# MP4: its shelf, the Player Looks playing, and the volume past the top over
+# Now Playing: the R36S's four boost cells
+R36_BOOST = [(17, 0, 450), (18, 0, 350), (19, 0, 350), (20, 0, 600)] + [(20, b, 450) for b in range(1, 4)] + [(20, 4, 1400)]
+shots('r36-media', [(('MP4', ''), ['--screen', 'games'], 1400)] +
+      [(('MP4', ''), ['--nowplaying', '0', '0', '{t}', '--np-look', look], [f'{83 + t / 1000:.3f}' for t in motion(a, a + ms)])
+       for look, a, ms in (('cassette', 0, 1400), ('vinyl', 1400, 1400), ('spectrum', 2800, 1200))] +
+      [(('MP4', ''), NP_SPEC + ['--osd', 'volume', str(v)] + (['+%d' % b] if b else []),
+        [f'{90 + t / 1000:.3f}' for t in motion(a, a + ms)])
+       for (v, b, ms), a in zip(R36_BOOST, [sum(x[2] for x in R36_BOOST[:k]) for k in range(len(R36_BOOST))])],
+      card=V11, device=R36)
+
+
+# System Update: an R36S on rc.11 offered 1.1.1 (System and ZyperOS, the
+# size of rc.11's r36s-system.zpk), installed and checked, then 1.1.1 up to
+# date with Y to roll back
+def update_state(installed, status):
+    def prep(card):
+        (card / 'ZyperOS/VERSION').write_text(installed + '\n')
+        (card / 'userdata/update/status').write_text(status)
+    return {'prep': prep}
+
+
+UP_RC = 'installed 1.1.1-rc.11\nversion 1.1.1\nkind system\n'
+shots('r36-update', [(PS1, ['--update'], 2000, update_state('1.1.1-rc.11', 'state available\ndownload 339819888\n' + UP_RC)),
+                     (PS1, ['--update'], 1700, update_state('1.1.1-rc.11', 'state ready\n' + UP_RC)),
+                     (PS1, ['--update'], 2200, update_state('1.1.1', 'state uptodate\ninstalled 1.1.1\nother 1.1.1-rc.11\nkind system\n'))],
+      card=V11, device=R36)
+
+# Light, dark, ten accents, eight languages: Theme's Accent list repainting
+# the whole screen, the dark background's list showing the dark theme, then
+# MENU in each language
+shots('r36-look', [(PS1, ['--look-page', 'theme', '0'], 500)] +
+      [(PS1, ['--look-page', 'theme-list', '0', '--pick-at', str(k)], 330) for k in range(1, 10)] +
+      [(PS1, ['--look-page', 'theme-list', '2', '--pick-at', str(k)], 500) for k in range(0, 3)] +
+      [(PS1, ['--lang', code, '--menu', 'Language'], 450 if code != 'it' else 900)
+       for code in ['en', 'pt-BR', 'es', 'fr', 'de', 'it']] +
+      [(PS1, ['--lang', code, '--menu', 'Language', '--theme', 'dark'], 450 if code != 'zh-Hans' else 1000)
+       for code in ['ja', 'zh-Hans']],
+      card=V11, device=R36)
+
+
 # ---- running them --------------------------------------------------------------
 def write_last(card, tag, game):
     (card / 'ZyperOS/.last').write_text(f'{tag}\n{game}\n')
@@ -677,6 +972,9 @@ def set_kept(card, pre):
         with sqlite3.connect(card / 'userdata/zyperos.db') as db:
             for k, v in pre['settings'].items():
                 db.execute('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)', (k, str(v)))
+    # Files a segment puts on the card first (the R36S takes' save slots, System Update's status)
+    if pre.get('prep'):
+        pre['prep'](card)
 
 
 def run_shots(name, spec, cards):
@@ -719,6 +1017,19 @@ def run_shots(name, spec, cards):
                 del env['SNAP_FRAME']
             status = [] if '--status' in a or '--tour' in a or '--charging' in a else ['--status', SHOT_STATUS]
             png = frames / f'{n:05d}.png'
+            # --picture PNG|black: no launcher, a picture at the screen's
+            # size (a game's own frame, as Diatom fills the screen with it).
+            # RGBA as the launcher's shots: the concat below mixes them, and a
+            # PNG of another pixel format there puts frames out of order
+            if a and a[0] == '--picture':
+                src = ['-f', 'lavfi', '-i', 'color=black:s=1024x768'] if a[1] == 'black' else ['-i', a[1]]
+                subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', *src, '-vf', 'scale=1024:768:flags=neighbor',
+                                '-pix_fmt', 'rgba', '-frames:v', '1', str(png)], check=True)
+                ms = 1000 / FPS if t is not None else when
+                listing.append((png, ms))
+                total += ms
+                n += 1
+                continue
             theme = [] if '--theme' in a else ['--theme', 'light']
             device = [] if '--device' in a else ['--device', spec['device']]
             r = subprocess.run([str(BINARY), '--shot', str(png), *theme, '--fn-volume', *status, *device, *a],
@@ -817,6 +1128,11 @@ def main():
             shutil.rmtree(cards[extra])
         make(cards[extra])
         cardlib.device_settings(cards[extra], BINARY, **{'tour.done': 1, 'clock': '24h'})
+    # The R36S takes' own cards (EXTRA_CARDS), when a take named asks for one
+    for key, make in EXTRA_CARDS.items():
+        if not only or any(spec_card(t) == key for t in only):
+            cards[key] = make(WORK / f'card-{key}')
+            cardlib.device_settings(cards[key], BINARY, **{'tour.done': 1, 'clock': '24h'})
     for name, spec in TAKES.items():
         if only and name not in only:
             continue
