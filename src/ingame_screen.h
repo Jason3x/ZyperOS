@@ -173,5 +173,10 @@ void game_link_open(app *a);
  * (PAUSED for=link): link_held over the paused frame, then the game goes
  * on, or X quits it */
 void game_link_held(app *a);
+/* The other linked handheld's game went (DESIGN.md 11.72): Diatom holds this
+ * one rather than let it read bytes from nobody (PAUSED for=linklost), and
+ * link_lost_ask asks what next over the paused frame; linked again or alone,
+ * the game goes on as from the menu, and Quit ends it as the menu's Quit */
+void game_link_lost(app *a);
 
 #endif

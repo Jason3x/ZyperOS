@@ -25,6 +25,8 @@ typedef enum {
 	LINK_SHOT_CABLE_TILES_HOST, LINK_SHOT_FAILED_CABLE_JOIN,
 	/* the panel over this game while the other one's menu is open */
 	LINK_SHOT_HELD,
+	/* the question over this game once the other one's went */
+	LINK_SHOT_LOST_ASK,
 	LINK_SHOT_KINDS
 } link_shot;
 
@@ -50,6 +52,20 @@ link_page_end link_page(app *a, SDL_Texture *bg);
  * game. */
 typedef enum { LINK_HELD_ON, LINK_HELD_QUIT, LINK_HELD_STOPPED } link_held_end;
 link_held_end link_held(app *a, SDL_Texture *bg);
+
+/* The other handheld's game went while linked (the cable out, its game
+ * ended, the link lost), and Diatom holds this one rather than let it read
+ * bytes from nobody (PAUSED for=linklost, DESIGN.md 11.72): a question over
+ * the paused game `bg`, Link Again, Keep Playing and Quit, as a question
+ * that came by itself takes a press (ask_settle). Link Again opens the
+ * page (link_page) over it, or is linked at once while the link is still
+ * up: LINK_LOST_LINKED, and the game goes on with its link; B on the page
+ * comes back to the question. Keep Playing ends the link (link_stop: the
+ * core's link off, the game alone as a Game Boy with no cable). Quit, and
+ * X as on the page, end the game as the menu's Quit does; POWER stops it
+ * (STOP said here, as the page says it). */
+typedef enum { LINK_LOST_LINKED, LINK_LOST_ALONE, LINK_LOST_QUIT, LINK_LOST_STOPPED } link_lost_end;
+link_lost_end link_lost_ask(app *a, SDL_Texture *bg);
 
 /* What the row says: the state, and whether the link can start: a Wi-Fi
  * adapter in, or another device on the USB-C cable (the row is quiet with

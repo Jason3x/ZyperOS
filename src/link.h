@@ -36,12 +36,16 @@
  *               LINK_BEAT_PORT: hello and welcome, a beat every half second
  *               while linked, and bye. The beat is how a lost link is told:
  *               no beat for LINK_LOST_MS is the other one gone (out of
- *               range, off), said once over the game, the core's link
- *               turned off and its socket cut (link_ops's cut), so a core
- *               waiting on the other in its read is let go at once. The
- *               launchers keep beating while their game is paused, so a
- *               menu is never a lost link. On the cable, the cable out is
- *               the link lost at once (link_ops's cable_out).
+ *               range, off), said once over the game and its socket cut
+ *               (link_ops's cut), so a core waiting on the other in its
+ *               read is let go at once. The core's link stays on: the core
+ *               holds its game as it reads the link's end (PAUSED
+ *               for=linklost), and the player chooses Link Again, Keep
+ *               Playing or Quit (link_lost_ask, src/link_screen.h); Keep
+ *               Playing ends the link (link_stop). The launchers keep
+ *               beating while their game is paused, so a menu is never a
+ *               lost link. On the cable, the cable out is the link lost at
+ *               once (link_ops's cable_out).
  *
  * A menu on one pauses both games (DESIGN.md 11.72): Gambatte's link waits
  * for the other's answer inside the game's frame, so a game whose other one
@@ -205,26 +209,38 @@ bool link_cable_choice_ok(link_side side, bool host);
 
 /* The SETOPT lines to Diatom for `role`, into `lines`: the mode, and for the
  * server and the client the port, the twelve digits of `addr` (the
- * server's own, the client's host's) and whether the core says HOLD and GO
- * (`pause`: the other one's hello or welcome said LINK_FEATURE_PAUSE),
- * fifteen in all; off is the mode alone ("Not Connected"). Their count, or
- * 0 when `addr` is no address or `max` is too few. */
-int link_opt_lines(link_role role, const char *addr, bool pause, char lines[][LINK_LINE_MAX], int max);
+ * server's own, the client's host's), whether the core says HOLD and GO
+ * (`pause`: the other one's hello or welcome said LINK_FEATURE_PAUSE) and
+ * whether it numbers its transfers (`numbers`: it said
+ * LINK_FEATURE_NUMBERS), sixteen in all; off is the mode alone ("Not
+ * Connected"). Their count, or 0 when `addr` is no address or `max` is too
+ * few. */
+int link_opt_lines(link_role role, const char *addr, bool pause, bool numbers,
+                   char lines[][LINK_LINE_MAX], int max);
 
 /* The launchers' datagrams, one line of tab-separated words:
  * "ZLINK1\t<kind>\t<name>\t<game>", and a hello and a welcome from
  * 1.1.1-rc.10 on a fifth, what this one's link knows, words with a space
- * between ("pause"). The game is the title the other one plays (the host's
- * in its welcome, the joiner's in its hello), for the log; tabs and line
- * ends in it and in the words become spaces. An older launcher reads the
- * fourth field up to its tab and never sees the fifth, and sends none, so
- * a link with one has no words: the old behavior, never a HOLD. */
+ * between ("pause numbers"). The game is the title the other one plays
+ * (the host's in its welcome, the joiner's in its hello), for the log; tabs
+ * and line ends in it and in the words become spaces. An older launcher
+ * reads the fourth field up to its tab and never sees the fifth, and sends
+ * none, so a link with one has no words: the old behavior, never a HOLD
+ * and never a numbered transfer; one that says "pause" alone gets HOLD and
+ * GO and plain transfers. */
 typedef enum { LINK_MSG_NONE, LINK_MSG_HELLO, LINK_MSG_WELCOME, LINK_MSG_BUSY,
                LINK_MSG_BEAT, LINK_MSG_BYE } link_msg;
 /* What this one's link knows, in its hello and welcome: its Gambatte says
  * HOLD when its game pauses and GO when it goes on, and waits on the
  * other's (mk/patches/gambatte-link.patch) */
 #define LINK_FEATURE_PAUSE "pause"
+/* ...and its Gambatte numbers a transfer, and reads the other's numbers: a
+ * transfer made again on a link made again (Link Again) is never taken
+ * twice (mk/patches/gambatte-link.patch). The core of one that does not
+ * say it (an older ZyperOS) is sent plain transfers, as before. */
+#define LINK_FEATURE_NUMBERS "numbers"
+/* All of them, as a hello and a welcome say them */
+#define LINK_FEATURES LINK_FEATURE_PAUSE " " LINK_FEATURE_NUMBERS
 /* The datagram into `out`, `words` its fifth field (NULL for none); its
  * length, 0 when it does not fit */
 unsigned link_wire(link_msg kind, const char *name, const char *game, const char *words,

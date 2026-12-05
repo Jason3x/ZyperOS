@@ -1518,6 +1518,8 @@ static void launch_on(app *a)
 					/* The other linked handheld's menu: this game is
 					 * held until it goes on (DESIGN.md 11.72) */
 					else if (!strcmp(why, "link")) game_link_held(a);
+					/* ...and its game gone: held, and asked what next */
+					else if (!strcmp(why, "linklost")) game_link_lost(a);
 					else if (link_open) game_link_open(a);
 					else game_menu(a);
 					link_open = false;

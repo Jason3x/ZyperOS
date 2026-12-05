@@ -1955,16 +1955,29 @@ the cable out and put it back in. The port stays powering the other until
 you pull the cable out.
 
 The row says `Off`, `Waiting` (hosting, nobody yet), `Linked` or `Lost`.
-With no adapter in a Pixel 2, it says `Needs Wi-Fi`. The two games run in step, so
-while a menu is open on one, the other's game stands still at its next
-transfer on the link; after ten seconds it gives that transfer up, as if the
-cable were pulled out, and the link comes back once the menu closes. If the other one goes
-out of range or turns off, a notice says **Link lost** after six seconds and
-the game goes on alone; if it stops the link or quits its game, the notice
-says it left. If the code was typed wrong, the page says to check it; choose
-Join again. Choose Host or Join again to link once more. The game's end
-stops the link, however it ends, and each handheld's Wi-Fi comes back as it
-was. Nothing is saved to the Wi-Fi list.
+With no adapter in a Pixel 2, it says `Needs Wi-Fi`. The two games run in
+step, so while a menu is open on one, the other's game is paused too, a panel
+saying why, and it goes on when that one's does. (With an older ZyperOS on
+the other one, it stands still at its next transfer on the link until then.)
+
+If the other one goes (the cable comes out, it goes out of range or turns
+off, or its game ends), a notice says **Link lost**, or that it left, and the
+game here is held, before it reads anything from the missing link, with a
+question:
+
+- **Link Again** opens the page: Host on one and Join on the other, and the
+  game goes on where it was. **B** is Link Again.
+- **Keep Playing** lets the game go on without the other one, as a Game Boy
+  with no cable in. Some games stop or go wrong then: one that waits for the
+  other's next byte stands still, and one that sends gets nothing back.
+- **Quit** ends the game.
+
+On the cable the notice comes as the cable comes out. Over Wi-Fi it comes
+six seconds after the other one goes out of range or turns off, and at once
+when its game ends or it stops the link. If the code was typed wrong, the
+page says to check it; choose Join again. Choose Host or Join again to link
+once more. The game's end stops the link, however it ends, and each
+handheld's Wi-Fi comes back as it was. Nothing is saved to the Wi-Fi list.
 
 ## Audio
 

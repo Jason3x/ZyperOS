@@ -64,7 +64,7 @@ static const char *const SHOT_NAMES[LINK_SHOT_KINDS] = {
 	"linked", "lost", "failed", "stopping",
 	"failed-network", "failed-join", "failed-busy", "failed-game", "failed-code",
 	"cable-tiles", "cable-waiting", "cable-joining", "failed-cable",
-	"cable-tiles-host", "failed-cable-join", "held",
+	"cable-tiles-host", "failed-cable-join", "held", "lost-ask",
 };
 
 bool link_shot_parse(const char *kind)
@@ -314,6 +314,7 @@ static void view_shot(link_view *v)
 		v->medium = LINK_CABLE; v->side = LINK_SIDE_GIVES; v->st = LINK_FAILED; v->why = LINK_FAIL_CABLE;
 		break;
 	case LINK_SHOT_HELD:     v->st = LINK_LINKED; v->held = true; break;
+	case LINK_SHOT_LOST_ASK: v->st = LINK_LOST; break;
 	default:                 v->st = LINK_OFF; break;
 	}
 }
@@ -505,13 +506,16 @@ static void show(app *a, const link_view *v, int sel)
 	}
 }
 
+static void lost_show(app *a, int sel);
+
 void link_shot_draw(app *a, SDL_Texture *bg)
 {
 	link_view v;
 
 	view_shot(&v);
 	paused_backdrop(a, bg, 1.0f);
-	show(a, &v, 0);
+	if (g_shot_link_kind == LINK_SHOT_LOST_ASK) lost_show(a, 0);
+	else show(a, &v, 0);
 }
 
 /* One frame of the page, shown before something that blocks: the
@@ -805,6 +809,133 @@ link_held_end link_held(app *a, SDL_Texture *bg)
 	memset(&a->in, 0, sizeof a->in);
 	if (end == LINK_HELD_QUIT) fprintf(stderr, "link: X while held, Quit\n");
 	return end;
+}
+
+/* ---- the other one's game went: what next ---------------------------------
+ *
+ * A question with three answers, as 11.36's list: a row a choice, its mark,
+ * its name and its small line. Link Again first, the cursor on it, and B's:
+ * the one that loses nothing (the page's own B comes back here); Keep
+ * Playing lets the game go on alone, where some games stop or go wrong, as
+ * on a Game Boy whose cable is pulled; Quit ends it. */
+enum { LOST_AGAIN, LOST_ALONE, LOST_QUIT, LOST_ROWS };
+static const int LOST_MARKS[LOST_ROWS] = { UI_GLYPH_BEACON, UI_GLYPH_PLAY, UI_GLYPH_CANCEL };
+
+static void lost_show(app *a, int sel)
+{
+	menu_row rows[LOST_ROWS + 1];
+
+	/* A row's value is the small line under its name (tiles_panel) */
+	rows[LOST_AGAIN] = (menu_row){ T(S_LINK_AGAIN), T(S_LINK_AGAIN_LINE), true };
+	rows[LOST_ALONE] = (menu_row){ T(S_LINK_ALONE), T(S_LINK_ALONE_LINE), true };
+	rows[LOST_QUIT] = (menu_row){ T(S_GAMEMENU_QUIT), T(S_LINK_QUIT_LINE), true };
+	rows[LOST_ROWS] = MENU_NOTE(list_hints(T(S_LINK_AGAIN)));
+	tiles_show(a, PANEL_LIST, T(S_LINK_LOST_HEADING), rows, LOST_ROWS + 1, LOST_MARKS, LOST_ROWS, sel);
+}
+
+link_lost_end link_lost_ask(app *a, SDL_Texture *bg)
+{
+	unsigned t0 = plat_now_ms();
+	int sel = LOST_AGAIN;
+
+	fprintf(stderr, "link: %s's game went (the link %s): this one is held, asking what next\n",
+	        link_peer_name(), link_state_now() == LINK_LOST ? "lost" : "still up here");
+	for (;;) {
+		usbpower_guard guard;
+		int choice = -1, lv;
+		float k;
+
+		plat_input_flush();
+		memset(&a->in, 0, sizeof a->in);
+		lv = panel_open();
+		ask_guard_start(a, &guard);
+		while (choice < 0) {
+			int v, h;
+
+			plat_input_poll(&a->in);
+			ask_settle(a, &guard);
+			ui_sounds_follow();
+			levels_keys(&a->in, BOOST_HIDE);
+			/* Power stops the game from here, as from the page */
+			if (a->in.pressed[IN_POWER] || idle_due(a)) {
+				plat_note_power_pressed();
+				choice = LOST_ROWS;
+				break;
+			}
+			if (want_quit) {
+				choice = LOST_ROWS;
+				break;
+			}
+			/* A list: Up and Down, and Left and Right as 11.36's */
+			v = in_repeat_axis(&a->in, IN_UP, IN_DOWN);
+			h = in_repeat_axis(&a->in, IN_LEFT, IN_RIGHT);
+			if (v || h) {
+				in_button b = v < 0 ? IN_UP : v > 0 ? IN_DOWN : h < 0 ? IN_LEFT : IN_RIGHT;
+
+				moved_sound(a, b);
+				sel = (sel + (b == IN_UP || b == IN_LEFT ? -1 : 1) + LOST_ROWS) % LOST_ROWS;
+			}
+			if (a->in.pressed[IN_ACCEPT]) {
+				uisound_play(DS_SOUND_ACCEPT);
+				choice = sel;
+			} else if (a->in.pressed[IN_BACK]) {
+				/* B gives the answer that loses nothing */
+				uisound_play(DS_SOUND_BACK);
+				choice = LOST_AGAIN;
+			} else if (a->in.pressed[IN_X]) {
+				/* X is Quit here too, as on the page and the menu's rows */
+				uisound_play(DS_SOUND_ACCEPT);
+				choice = LOST_QUIT;
+			}
+			if (choice >= 0 || !panel_frame(a, lv, &k)) continue;
+			/* The link's tick (link_tick) is in it: the beats, a bye */
+			tick_theme(a);
+			paused_backdrop(a, bg, k);
+			lost_show(a, sel);
+#ifdef ZYPEROS_DESK
+			desk_note_focus(T(S_LINK_LOST_HEADING), sel, "");
+#endif
+			plat_present();
+			ui_frame_rest(8);
+		}
+		g_tiles_hints = true;
+		panel_close(a, lv, false);
+		plat_input_flush();
+		memset(&a->in, 0, sizeof a->in);
+		if (choice == LOST_ROWS) {
+			fprintf(stderr, "link: the game stopped while held after %u ms\n", plat_now_ms() - t0);
+			plat_resident_line("STOP");
+			return LINK_LOST_STOPPED;
+		}
+		if (choice == LOST_QUIT) {
+			fprintf(stderr, "link: Quit after the link was lost\n");
+			return LINK_LOST_QUIT;
+		}
+		if (choice == LOST_ALONE) {
+			fprintf(stderr, "link: Keep Playing: the link off, the game goes on alone\n");
+			stop_shown(a, bg);
+			return LINK_LOST_ALONE;
+		}
+		/* Link Again: at once while the link is still up here (the other
+		 * one's game went, its launcher did not), else the page */
+		if (link_state_now() == LINK_LINKED) {
+			fprintf(stderr, "link: Link Again with the link up: the game goes on\n");
+			return LINK_LOST_LINKED;
+		}
+		fprintf(stderr, "link: Link Again: the page\n");
+		switch (link_page(a, bg)) {
+		case LINK_PAGE_LINKED:
+			return LINK_LOST_LINKED;
+		case LINK_PAGE_QUIT:
+			return LINK_LOST_QUIT;
+		default:
+			/* POWER on the page stopped the game (it said STOP) */
+			if (plat_run_power_pressed() || want_quit || !a->running) return LINK_LOST_STOPPED;
+			if (link_state_now() == LINK_LINKED) return LINK_LOST_LINKED;
+			break;
+		}
+		/* B on the page: the question again */
+	}
 }
 
 /* ---- on mGBA: the game again on Gambatte ----------------------------------

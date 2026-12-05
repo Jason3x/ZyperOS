@@ -624,6 +624,15 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * SAVE, LOAD and RESET are refused (inside a frame). Additive, so
 		 * proto stays 14: an old launcher says no "pause" in its hello or
 		 * welcome, so neither linked core sends HOLD (src/link.c). */
+		/* PAUSED for=linklost, the Link Cable's other hold (main.c's
+		 * link_hold): the other handheld's game went (the cable out, its
+		 * game ended), and Gambatte asked this one's to be held rather
+		 * than read 0xFF from it. Paused as for MENU, PREVIEW first, no
+		 * socket watched; the launcher asks the player, sets the link's
+		 * options for the answer and resumes (RESUMING, RESUME), or ends
+		 * the game (STOP, QUIT). SAVE, LOAD and RESET are refused, as in
+		 * the other hold. Additive, so proto stays 14: an old launcher
+		 * shows its menu for a pause it does not know. */
 		diatom_proto_send("READY\tproto=14\tstate=%s", running ? "running" : "idle");
 		/* A displaced launcher is a vanished one, and every loop already
 		 * knows what that means - the in-game menu resumes the game. Said
