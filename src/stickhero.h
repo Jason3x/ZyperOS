@@ -5,13 +5,14 @@
 /* Try It's stand-in game (src/stickcal_screen.h, DESIGN.md 11.74), the part
  * of it that is plain C with no SDL, so tools/stickhero-check.c holds it to
  * its rules: its hills, and its hero, Zyper, who moves by what a game gets
- * from a stick and is drawn on a grid of cells. */
+ * from a stick and is drawn by the Zyper module, on a grid of cells. */
 
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "design.h"   /* zyper-hop, zyper-pant, zyper-follow, quick, press */
+#include "zyper.h"
 
 /* ---- the hills ------------------------------------------------------------
  *
@@ -98,20 +99,10 @@ unsigned sh_step(sh_hero *h, int stick, float x, float y, unsigned dt, uint32_t 
 
 /* ---- his drawing ------------------------------------------------------------
  *
- * The side view in the mark's flat shapes and six colors (tools/zyperdef.py's
- * cap, coat, beard, pink, ink and tongue), put on SH_CW x SH_CH cells: a
- * cell takes a shape's color when two of its four quarter points are in it.
- * He faces right, his middle between columns SH_CW/2 - 1 and SH_CW/2, the
- * ground under row SH_CH - 2; a cell is SH_CELL units of his 76, which is 2
- * pixels of a 640 x 480 panel. Room for a whole jump. */
-#define SH_CW   48
-#define SH_CH   42
-#define SH_CELL 3.2f
-
-enum { SH_NONE, SH_CAP, SH_COAT, SH_BEARD, SH_PINK, SH_INK, SH_TONGUE, SH_COLORS };
-/* Each color as 0xRRGGBB (SH_NONE's is not drawn) */
-extern const unsigned sh_rgb[SH_COLORS];
-
-void sh_cells(const sh_hero *h, uint32_t now, uint8_t cells[SH_CH][SH_CW]);
+ * Zyper's whole body from the side, the Zyper module's (src/zyper.h): the
+ * pose he is in, and its cells, ZY_BODY_COLS x ZY_BODY_ROWS of them, without the
+ * cell round him. */
+zy_body_pose sh_body(const sh_hero *h);
+void sh_cells(const sh_hero *h, uint32_t now, uint8_t cells[ZY_BODY_ROWS][ZY_BODY_COLS]);
 
 #endif
