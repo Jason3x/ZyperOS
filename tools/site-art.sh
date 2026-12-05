@@ -33,14 +33,19 @@ shot() { # shot <html> <png> <width> <height>
 	[ -s "$2" ] || { echo "site-art: Chrome drew nothing for $1" >&2; exit 1; }
 }
 
-# The head's own viewBox and drawing, set inside a 512 tile at 360 px: the
-# ears reach the corners of icon.svg's square, about 0.68 of a side from its
-# centre, so 360 keeps them 11 px inside the circle a 512 tile holds.
+# The head's own viewBox and drawing, set inside a 512 tile at up to 360 px:
+# the ears reach the corners of icon.svg's square, about 0.68 of a side from
+# its centre, so 360 keeps them inside the circle a 512 tile holds. icon.svg
+# is pixel art, a cell a unit, so the side is the most whole pixels a cell
+# that fit, in the middle on a whole pixel.
 icon=$(cat "$ROOT/res/web/icon.svg")
 vb=$(printf '%s' "$icon" | sed -n 's/.*viewBox="\([^"]*\)".*/\1/p')
+cells=$(printf '%s' "$vb" | awk '{ print $3 }')
+side=$(( 360 / cells * cells ))
+at=$(( (512 - side) / 2 ))
 inner=$(printf '%s' "$icon" | sed 's/^<svg[^>]*>//; s/<\/svg>[[:space:]]*$//')
 cat >"$ROOT/site/favicon.svg" <<EOF
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="$TILE"/><svg x="76" y="76" width="360" height="360" viewBox="$vb">$inner</svg></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="$TILE"/><svg x="$at" y="$at" width="$side" height="$side" viewBox="$vb" shape-rendering="crispEdges">$inner</svg></svg>
 EOF
 
 cat >"$TMP/icon.html" <<EOF
