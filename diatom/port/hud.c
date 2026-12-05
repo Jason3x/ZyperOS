@@ -45,7 +45,8 @@ static const float PAD_Y[HUD_SIZES] = { 10, 8 };
  * from the top and right edges of the 640-pixel panel, 0.625 px to the
  * unit) */
 #define GAP 8
-#define BAR_W 452
+#define BAR_L ((1024 - 452) / 2)
+#define BAR_R (BAR_L + 452)
 #define BAR_B (22 + 64)
 #define DISC_IN 54   /* 34 / 0.625 */
 #define DISC_R  15   /* 9 / 0.625, rounded up */
@@ -350,8 +351,10 @@ void hud_place(const hud_style *st, float scale, int w, int h, int sw, int sh, i
 	if (top) {
 		/* The level bar is where Diatom and the launcher draw it: in the
 		 * middle of the screen's units, 1024 of them on 4:3 and 1365 on
-		 * the Smart Pro's 1280x720 */
-		const float bl = (SW - BAR_W) / 2 - GAP, br = (SW + BAR_W) / 2 + GAP;
+		 * the Smart Pro's 1280x720, so its 4:3 edges move by half the
+		 * extra width */
+		const float mid = (SW - (BAR_L + BAR_R)) / 2.0f;
+		const float bl = BAR_L + mid - GAP, br = BAR_R + mid + GAP;
 		const float dl = SW - DISC_IN - DISC_R - GAP, db = DISC_IN + DISC_R + GAP;
 
 		/* Left of the disc, in the top right */
