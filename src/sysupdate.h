@@ -42,6 +42,8 @@ typedef struct {
 	bool wifi;                /* a network to look with */
 	bool metered;             /* and it is a phone's mobile data, likely */
 	char installed[32];       /* ZyperOS/VERSION */
+	char system[32];          /* /etc/zyperos/system's version, the system that
+	                           * runs; "" where there is none */
 	char prev[32];            /* the version Roll Back goes to; "" for none */
 	char result[80];          /* update/result: "updated A B", "failed V", "rolled-back V" */
 	bool notes;               /* the release has a What's New */

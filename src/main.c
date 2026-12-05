@@ -4965,6 +4965,7 @@ const su_view *up_view(bool now)
 	up_first_line(p, g_up.prev, sizeof g_up.prev);
 	up_read("/etc/zyperos/system", text, sizeof text);
 	sscanf(text, "version %63s", sysv);
+	snprintf(g_up.system, sizeof g_up.system, "%s", sysv);
 	if (g_up.prev[0] && sysv[0] && su_version_cmp(g_up.prev, sysv) < 0) g_up.prev[0] = 0;
 	/* On a card with two system slots, Roll Back goes to the system in the
 	 * other slot (zyperos-update rollback decides; it says which) */
