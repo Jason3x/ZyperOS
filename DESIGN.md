@@ -2792,7 +2792,10 @@ keyed by the file, not the tag, and keep their names.
   as a book does, per file; none is kept in its first or last minute.
 - **Lock screen.** X on any MP4 screen while something plays, **SELECT** and
   **START** pressed together there (2026-11-09: one gesture locks and
-  unlocks), or MENU > Lock Screen. SELECT alone still closes MP4, as it is
+  unlocks), or MENU > Lock Screen; and MENU+L2 (11.61) on any MP4 screen
+  while something is playing or paused, the same lock over the same picture
+  drawn live. It is the system's one lock (11.61), MP4's picture under it.
+  SELECT alone still closes MP4, as it is
   let go rather than pressed, since it may be the first of the pair. Every
   button is blocked, POWER too, but the volume keys; **SELECT** and **START**
   held together for **hold-unlock** unlock. The lock screen - Now Playing
@@ -2808,8 +2811,9 @@ keyed by the file, not the tag, and keep their names.
   the volume and show the bar of 11.6 as anywhere; with music they light the
   lock screen with the bar over it for the bar's life (**hold-bar** after
   the last press, then **fade-out**), a key held keeping it lit, and then it
-  is dark again. A video stays in sight, and the bar comes over the picture
-  with no panel.
+  is dark again. A video playing stays in sight, and the bar comes over the
+  picture with no panel; a video paused is a still picture, and the screen
+  goes dark between as with music.
 - **Shuffle All.** MENU on the music shelf: every song on the card, the mode
   set to shuffle and kept.
 - **Player Look.** MENU on the music shelf, under Shuffle All: how Now
@@ -8262,8 +8266,9 @@ portkeys starts the launcher for the lock alone (`--port-menu TAG GAME
 --lock`). The panel and how to open it as it locks, for **hold-lock-lit**,
 and again at each press, the screen dark between, the volume keys through,
 POWER blocked, and SELECT and START held for Hold to Unlock with the bar
-filling (11.14's lock, the same code), over the frame the program stopped
-on: under **scrim.game**, the corner's clock and marks over it, as the
+filling (11.61's one lock, the same code), over the frame the program
+stopped on, blurred as every still under the lock is (11.61): under
+**scrim.game**, the corner's clock and marks over it, as the
 in-game menu over it has it (`paused_backdrop`) and as the lock over a game
 has it (below), not on the theme's ground *(2026-12-04, my R36S on
 1.1.1-rc.10: over a port and over PICO-8 the lock was a blank page, where
@@ -8368,7 +8373,8 @@ Screenshot hotkey takes it (below); it needs no SELECT hotkey set. MENU+L2
 pauses the game as MENU does (`PAUSED for=lock`) and the launcher locks the
 handheld over it, as on any screen, then the game goes on where it was.
 The lock is over the paused frame, the preview Diatom writes before PAUSED
-as for its menu: under **scrim.game**, the corner's clock and marks over
+as for its menu, blurred as every still under the lock is (below): under
+**scrim.game**, the corner's clock and marks over
 it, as the in-game menu has it (`paused_backdrop`), the panel over that
 and the screen dark between, not on the theme's ground *(2026-12-04, my
 R36S on 1.1.1-rc.10: the lock over a game, a port and PICO-8 was to show
@@ -8397,11 +8403,36 @@ yet: their keys are portkeys'.
   opening it whole, X deleting it; the group is read again on the shelf's
   next pass after it is written *(2026-11-23: in the home's
   Screenshots group too, as game screenshots are)*.
-- **The lock** is MP4's (11.14): the screen dark, every button blocked but
-  the volume keys, a press showing the panel and how to open it, SELECT and
-  START held to unlock with the bar filling; over the ground, as no screen is
-  under it (over a game or a program of its own, the frame it stopped on,
-  as above). Auto Off still turns the handheld off.
+- **The lock** is one for the whole system (`lock_run` in
+  src/menukeys_screen.c): MENU+L2 on every screen, MP4's own keys (11.14),
+  over a game and over a program of its own (above). The same panel, the
+  same keys and the same light everywhere, MP4's rules (src/mp4lock.h): the
+  screen dark, every button blocked but the volume keys, a press showing the
+  panel and how to open it for **hold-lock-lit**, SELECT and START held to
+  unlock with the bar filling. Only what is under the panel changes, picked
+  as it locks:
+  - **Live**, where the screen goes on drawing itself: on any MP4 screen
+    with something playing or paused, Now Playing or the video, drawn as it
+    moves under the menu's scrim, whichever key locked it. Over a video
+    playing the screen stays lit, the panel over it only as it locks and
+    while the pair is held.
+  - **The screen as it was, blurred**, everywhere else: on a screen of the
+    launcher's, the next frame it presents, read back as the screenshot
+    reads it (`plat_grab_next`, on every handheld alike), so the lock comes
+    as soon as that frame is out; over a game or a program of its own, the
+    frame it stopped on. Blurred once, as it locks, as the port's loading
+    backdrop blurs its cover (`back_read`: a 16-unit grid, src/blur.c's
+    three box passes, the texture's linear filtering), under the menu's
+    scrim, or under **scrim.game** with the corner's clock and marks over a
+    game's frame.
+  - **The theme's ground** only with no picture to show: a game with no
+    preview, a program with no frame kept.
+  Auto Off while it is locked turns the handheld off (over MP4's picture by
+  MP4's rule, over a game or a program by stopping it first). *(2026-12-05,
+  1.1.1-rc.11: MENU+L2 in MP4 locked over a blank page while the video went
+  on, not MP4's own lock, and on the home over the theme's plain color. One
+  lock code for the whole OS: the picture under it, live, where the screen
+  can draw it, else the screen as it was, blurred.)*
 - **MENU > System > Hotkeys** ends with them, under a rule, the footer saying
   "On every screen, in a game too." while the cursor is on them: Screenshot
   and Lock Screen with their chords (A captures: MENU held, then a button,
@@ -8420,7 +8451,9 @@ yet: their keys are portkeys'.
 
 Host shots: `hotkeys-menu-keys`, `hotkeys-menu-capture`,
 `hotkeys-menu-capture-keys`, `menu-locked` (`--menu-lock K`) and
-`menu-shot-notice`; `make check-menukeys` presses them in desk mode.
+`menu-shot-notice`; `make check-menukeys` presses them in desk mode, and
+`make check-lockground` looks at what is under the lock on the home, on Now
+Playing and over a video.
 
 ### 11.62 Two cores on a shelf: Gambatte
 *(DoctorIssa on the Discord asked for Gambatte. mGBA

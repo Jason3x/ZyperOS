@@ -19,8 +19,9 @@ RUN carries menukeys= to Diatom, and its PAUSED for=lock locks the
 handheld over the paused game until SELECT+START opens it (RESUME): over
 the paused frame Diatom's PREVIEW names (a green one here), as the in-game
 menu is, the frame round the pop-up as it locks and when a press lights it
-again, the pop-up over it; with no preview, and on the launcher's own
-screens, the theme's ground.
+again, the pop-up over it; with no preview, the theme's ground. On the
+launcher's own screens the lock is over the screen as it was, blurred
+(tools/lockground-check.py looks at that picture).
 build-native/zyperos must be built (make native)."""
 import json
 import os
@@ -442,8 +443,9 @@ def main():
         ask(sock, 'release menu')
         locked = until(lambda: 'lock: locked' in logfile.read_text(), lambda x: x, 4.0)
         check(locked, 'MENU+L2 locks')
-        check('lock: over the frame' not in logfile.read_text(),
-              'on the launcher\'s own screen, over the theme\'s ground (no frame under it)')
+        check('lock: over the screen as it was, blurred' in logfile.read_text()
+              and 'lock: over the frame' not in logfile.read_text(),
+              'on the launcher\'s own screen, over the screen as it was, blurred (no game\'s frame under it)')
         if keep:
             shutil.copy(frames(sock, tmp, 'locked'), Path(keep) / 'locked.png')
         time.sleep(0.5)
