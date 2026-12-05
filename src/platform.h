@@ -699,10 +699,15 @@ bool plat_cable_link(char *addr, size_t n);   /* optional: false, files over Wi-
  * the computer, so its way is the computer on the cable. */
 bool plat_cable_way(char *addr, size_t n);   /* optional: plat_cable_link(addr, n) */
 /* The handheld's own address on that cable's network, a computer on it or
- * not: what a server for the computer binds (NES Player 2's p2d). The Pixel
- * 2's 10.42.0.1, the Brick's 10.55.0.2, as plastron's gadget scripts give
- * usb0. */
+ * not: what a server for the computer binds (NES Player 2's p2d). Its own,
+ * plat_cable_id's, as plastron's gadget scripts give usb0. */
 const char *plat_cable_addr(void);   /* required */
+/* This handheld's own place on its cable's network (cableid.h): its
+ * address, the computer's, usb0's two MAC addresses and its own .local
+ * name, made once from the SoC's serial (in desk mode, from
+ * ZYPEROS_DESK_SERIAL or cableid.h's test serial, for the worn device) */
+#include "cableid.h"
+const cable_id *plat_cable_id(void);   /* shared: platform.c */
 /* A fresh connection over that cable, as if it were plugged in again, when
  * the link needs one: the transfer screen asks as it opens, since a computer
  * can drop the link while the device goes on believing it is up. A link in

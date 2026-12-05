@@ -61,11 +61,12 @@ bool plat_usb_iphone(void);   /* optional: false */
  * a phone */
 bool plat_usb_handheld(void);   /* optional: false */
 /* The Link Cable's joiner on the USB-C cable (src/link.h): while `on`, this
- * handheld's own cable address (10.42.0.1, USB File Transfer's gadget's,
- * which a development image's Developer Mode binds at boot and which stays
- * on usb0 after any File Transfer) is taken off and not put back, since the
- * other one's gadget is 10.42.0.1 and a joiner with that address its own
- * sends its hello and its game's connection to itself. Off puts it back
+ * handheld's own cable address (plat_cable_addr, USB File Transfer's
+ * gadget's, which a development image's Developer Mode binds at boot and
+ * which stays on usb0 after any File Transfer) is taken off and not put
+ * back, since should the other one's gadget have the same block (cableid.h:
+ * about one pair in 16,256), a joiner with that address its own sends its
+ * hello and its game's connection to itself. Off puts it back
  * where the gadget is bound. Nothing on a device with no such address. */
 void plat_cable_join(bool on);   /* optional: nothing */
 

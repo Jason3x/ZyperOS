@@ -253,6 +253,13 @@ $(BUILD)/sppad: $(SPPAD_SRC) tools/sppad.h
 	mkdir -p $(BUILD)
 	$(CC) -O2 $(MCPU) -Wall -Wextra -Werror -std=gnu11 -D_GNU_SOURCE $(LDFLAGS) -o $@ $(SPPAD_SRC)
 
+# This handheld's own place on its USB cable's network (src/cableid.h), for
+# plastron's gadget scripts at boot: every device's, part of the system as
+# sppad is (plastron's package/zyperos), since they run it before ZyperOS
+$(BUILD)/cableid: tools/cableid.c src/cableid.c src/cableid.h
+	mkdir -p $(BUILD)
+	$(CC) -O2 $(MCPU) -Wall -Wextra -Werror -std=gnu11 -D_GNU_SOURCE $(LDFLAGS) -o $@ tools/cableid.c src/cableid.c
+
 $(BUILD)/btplayer: tools/btplayer.c
 	mkdir -p $(BUILD)
 	$(CC) -O2 $(MCPU) -Wall -Wextra -std=gnu11 \
@@ -273,8 +280,9 @@ $(BUILD)/zyperos-update: $(UPDATE_SRC) update/update.h
 	      -DZYPEROS_VERSION='"$(VERSION)"' -I$(SYSROOT)/usr/include \
 	      $(LDFLAGS) -o $@ $(UPDATE_SRC) -lcurl -lcrypto -lz
 
-# The device's programs: the launcher, MP4, and its helpers' (ZYDEV_HELPERS;
-# ports and Bluetooth sound are files, no program; p8fx is a library)
+# The device's programs: the launcher, MP4, cableid, and its helpers'
+# (ZYDEV_HELPERS; ports and Bluetooth sound are files, no program; p8fx is a
+# library)
 HELPER_ELF_portkeys := $(BUILD)/portkeys
 HELPER_ELF_zyhome := $(BUILD)/zyhome
 HELPER_ELF_update := $(BUILD)/zyperos-update
@@ -283,4 +291,4 @@ HELPER_ELF_btplayer := $(BUILD)/btplayer
 HELPER_ELF_p8fx := $(BUILD)/p8fx.so
 HELPER_ELF_sppad := $(BUILD)/sppad
 .PHONY: device-programs
-device-programs: $(BUILD)/zyperos.elf $(BUILD)/mp4d $(foreach h,$(ZYDEV_HELPERS),$(HELPER_ELF_$(h)))
+device-programs: $(BUILD)/zyperos.elf $(BUILD)/mp4d $(BUILD)/cableid $(foreach h,$(ZYDEV_HELPERS),$(HELPER_ELF_$(h)))
