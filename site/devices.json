@@ -189,7 +189,7 @@
         "summary-connections": "File Transfer and system updates, over a USB Wi-Fi adapter.",
         "p2-adapter": "Phone play needs a USB Wi-Fi adapter that can make a hotspot. A computer on the USB cable does not work on the R36S yet.",
         "p2-ways": "A friend joins an NES game from a phone browser, over the hotspot of a USB Wi-Fi adapter in the R36S.",
-        "xfer-ways": "Use PIN-protected File Transfer over Wi-Fi, with a USB Wi-Fi adapter. Over the USB cable, not on the R36S yet.",
+        "xfer-ways": "Use PIN-protected File Transfer over Wi-Fi with a USB Wi-Fi adapter, or over the USB cable.",
         "update-usb": "With no Wi-Fi, ZyperOS Installer's Update puts a new version on its card.",
         "hotspot": "An R36S with a USB Wi-Fi adapter makes its own hotspot, if the adapter can make one. Scan its QR code from your phone.",
         "link-cable": "an R36S with a Pixel 2 over one USB-C cable.",
