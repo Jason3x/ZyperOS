@@ -8,7 +8,7 @@
 The real launcher in desk mode's dummy window on tools/desk's sample card,
 with Diatom's desktop build as the resident and Diatom's stub core standing
 in for the NES's (FCEUmm), its load and its reset as slow as asked
-(STUBCORE_LOAD_MS, STUBCORE_RESET_MS). As the Pixel 2 and as the Brick:
+(STUBCORE_LOAD_MS, STUBCORE_RESET_UNTIL). As the Pixel 2 and as the Brick:
 
   - a start inside hold-load: A on a game, and it runs; the launcher, asked
     as the load starts, stops at the load's RUNNING and writes nothing, and
@@ -18,9 +18,10 @@ in for the NES's (FCEUmm), its load and its reset as slow as asked
     the hold, Diatom shows it at the hold (the panel is neither the game's
     frame nor black while it loads, and changes from the shelf toward the
     picture), and the game's frame follows the load;
-  - Reset from the in-game menu past the hold (1.5 s): RESUMING, the
-    resume's picture with Zyper, the panel dimmer than the paused game while
-    it is up, and the game after.
+  - Reset from the in-game menu past the hold (the stub's reset going on
+    until the check has its shot): RESUMING, the resume's picture with
+    Zyper, the panel dimmer than the paused game while it is up, and the
+    game after.
 
 Each step reads the launcher's and Diatom's own log lines and the panel's
 pixels (`tools/desk shot`). Skips without SDL2 or a built launcher.
@@ -29,6 +30,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import re
 import shutil
 import socket
 import struct
@@ -44,6 +46,17 @@ BINARY = ROOT / 'build-native/zyperos'
 DIATOM = ROOT / 'diatom/build/desktop/diatom'
 STUB = ROOT / 'diatom/build/desktop/stubcore.so'
 fails = []
+
+
+def src_define(path, name):
+    return int(re.search(rf'#define\s+{name}\s+(\d+)', (ROOT / path).read_text()).group(1))
+
+
+# The frames Diatom draws its picture's come-in over and one: its loading
+# frames come at least LOADING_FRAME_US apart (diatom/src/loading.c), and the
+# picture is whole once the launcher's DS_MS_LOAD_IN (src/design.h) is past
+IN_FRAMES = -(-src_define('src/design.h', 'DS_MS_LOAD_IN') * 1000
+              // src_define('diatom/src/loading.c', 'LOADING_FRAME_US')) + 1
 
 
 def check(ok, what):
@@ -123,6 +136,34 @@ def desk_module():
     return mod
 
 
+def fb_frames(fb):
+    """The frames Diatom has copied into the desk frame file (diatom_deskfb.h)"""
+    with open(fb, 'rb') as f:
+        head = f.read(32)
+    return struct.unpack_from('<I', head, 28)[0] if len(head) == 32 else 0
+
+
+def frames_more(fb, n, timeout=15):
+    """Waits for Diatom to copy n frames more than it has now"""
+    want = fb_frames(fb) + n
+    end = time.time() + timeout
+    while fb_frames(fb) < want and time.time() < end:
+        time.sleep(0.01)
+    return fb_frames(fb) >= want
+
+
+def focus_until(sock, ok, timeout=15):
+    """Waits for ok() of the row under the menu's cursor (desk's `state`,
+    src/menu_runner.c) with no key held, a tap's let go come; the row it is
+    at the end"""
+    end = time.time() + timeout
+    st = ask(sock, 'state')
+    while not (ok(st.get('focus')) and not st.get('held')) and time.time() < end:
+        time.sleep(0.02)
+        st = ask(sock, 'state')
+    return st.get('focus')
+
+
 def wait_log(path, text, timeout=15, count=1):
     end = time.time() + timeout
     while time.time() < end:
@@ -149,10 +190,11 @@ def run(desk, tmp, device):
     (card / 'ZyperOS/cores').symlink_to(cores)
     w, h = desk.PANEL[device]
     fb, dsock = tmp / device / 'fb', Path(tempfile.gettempdir()) / f'zls-{os.getpid()}-{device}.sock'
+    go = tmp / device / 'reset-go'      # the reset's load ends once it is there
     sock = Path(tempfile.gettempdir()) / f'zyperos-loadstate-{os.getpid()}-{device}.sock'
     env = desk.card_env(card, None)
     env.update(ZYPEROS_DIATOM_SOCKET=str(dsock), ZYPEROS_DESK_FB=str(fb), DIATOM_DESKFB=str(fb),
-               DIATOM_SURFACE=f'{w}x{h}', SDL_AUDIODRIVER='dummy', STUBCORE_RESET_MS='1500')
+               DIATOM_SURFACE=f'{w}x{h}', SDL_AUDIODRIVER='dummy', STUBCORE_RESET_UNTIL=str(go))
     dlog_path, llog_path = tmp / device / 'diatom.log', tmp / device / 'launcher.log'
     dlog = open(dlog_path, 'w')
     dp = subprocess.Popen([str(DIATOM), '--socket', str(dsock), '--cores', str(cores),
@@ -205,25 +247,34 @@ def run(desk, tmp, device):
         check('its picture up' in dl, f'{device}: Diatom says what the picture cost '
               f'({[l for l in dl.splitlines() if "picture up" in l][:1]})')
 
-        # Reset past the hold: Up twice from Continue, round to Reset
+        # Reset past the hold: Up twice from Continue, round to Reset, each
+        # key once the menu has drawn the last and let it go (a tap while
+        # the last is still down is no press), not at fixed times, which a
+        # slow menu can come after
         ask(sock, 'tap menu')
-        time.sleep(1.5)
+        at = focus_until(sock, lambda f: f == 'Continue')
         for _ in range(2):
+            was = at
             ask(sock, 'tap up')
-            time.sleep(0.3)
+            at = focus_until(sock, lambda f: f != was)
+        check(at == 'Reset', f'{device}: the in-game menu, Up twice to Reset ({at})')
         paused = shot('menu.png')
-        t1 = time.monotonic()
         ask(sock, 'tap a')
         check(wait_log(dlog_path, 'picture shown', 5, count=2),
-              f'{device}: a 1.5 s reset asks for its picture, and it comes')
+              f'{device}: a slow reset asks for its picture, and it comes')
         check(wait_log(llog_path, 'loading: the resume\'s picture', 5) and
               'and Zyper' in llog_path.read_text(errors='replace'),
               f'{device}: the launcher draws the resume\'s picture, with Zyper')
-        while time.monotonic() - t1 < 1.4:
-            time.sleep(0.01)
+        # Shot once the picture has come in whole, the reset going on until
+        # then (STUBCORE_RESET_UNTIL); and once the reset has ended, the
+        # picture down, at a frame after it. Shot at fixed times into a 1.5 s
+        # reset, a loaded runner had the menu still up at the first shot
+        # (mean 52) or the picture still up at the second (mean 28).
+        check(frames_more(fb, IN_FRAMES), f'{device}: the picture comes in, {IN_FRAMES} frames')
         dim = shot('reset.png')
-        while time.monotonic() - t1 < 2.8:
-            time.sleep(0.05)
+        go.touch()
+        check(wait_log(dlog_path, 'its picture up', 10, count=2), f'{device}: the reset ends, its picture down')
+        check(frames_more(fb, 1), f'{device}: the game\'s frame after it')
         after = shot('after.png')
         check(mean(dim) < mean(after) - 5, f'{device}: the paused game dims under it '
               f'(mean {mean(dim):.0f}, the game after {mean(after):.0f})')
