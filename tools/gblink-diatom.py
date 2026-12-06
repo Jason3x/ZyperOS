@@ -375,14 +375,21 @@ def check(args):
         ck(passed(vs) and passed(vc), "A  both screens say PASS: bytes cross both ways on both clocks",
            (vs, vc))
 
-        # B
-        if vs and vc and None not in vs.values() and None not in vc.values():
-            ck(abs(vs["INT TX"] - vc["EXT TX"]) <= 3 and abs(vs["EXT TX"] - vc["INT TX"]) <= 3,
+        # B: the client's counts, read between two of the server's, lie
+        # between them. The games run on between the looks, and a look
+        # waits for the last one's save: read one after the other and taken
+        # for the same moment, the client had gone 4 transfers on by its
+        # look on a loaded Mac (its INT TX 31, the server's EXT TX 27). A
+        # game held for the link cannot be read (its frame is half run).
+        vs2, _ = srv.look()
+        if all(v and None not in v.values() for v in (vs, vc, vs2)):
+            ck(vs["INT TX"] - 3 <= vc["EXT TX"] <= vs2["INT TX"] + 3
+               and vs["EXT TX"] - 3 <= vc["INT TX"] <= vs2["EXT TX"] + 3,
                "B  the server's INT TX is the client's EXT TX and back (the same transfers)",
-               (vs["INT TX"], vc["EXT TX"], vs["EXT TX"], vc["INT TX"]))
-            ck(vs["BAD"] == 0 and vc["BAD"] == 0, "B  no byte out of sequence on either side")
+               ((vs["INT TX"], vc["EXT TX"], vs2["INT TX"]), (vs["EXT TX"], vc["INT TX"], vs2["EXT TX"])))
+            ck(vs["BAD"] == 0 and vc["BAD"] == 0 and vs2["BAD"] == 0, "B  no byte out of sequence on either side")
         else:
-            ck(False, "B  the screens read", (vs, vc))
+            ck(False, "B  the screens read", (vs, vc, vs2))
 
         # C: the client's menu holds the server's game; this script is the
         # server's launcher (src/launch_screen.c's PAUSED for=link)
