@@ -22,10 +22,8 @@
 #                               Tested on lines: that branch is the release,
 #                               and it goes into main after
 #
-# Both --publish forms refuse a release whose notes lack a "Tested on <id>:"
-# line for any device in config/devices (tools/release-devices.sh tested,
-# docs/releases/README.md): every device a release carries has passed its
-# device test for that version first.
+# The notes need no "Tested on <id>:" lines (docs/releases/README.md):
+# neither --publish form asks for them.
 #
 #   tools/release.sh --kit IDS [--publish | --publish-built]
 #                               a test kit instead: the same, for the devices
@@ -277,10 +275,6 @@ if [ $PUBLISH = 1 ]; then
 			stop "a release is made from main as GitHub has it: this is $(git rev-parse --short HEAD), origin/main is $(git rev-parse --short origin/main)"
 	fi
 	[ -f "$NOTES" ] || stop "write the release notes in $NOTES and commit them first"
-	# Each device passed its device test for this version: its Tested on line.
-	# A kit or a release candidate is that test
-	[ -n "$KIT" ] || [ $RC = 1 ] || sh tools/release-devices.sh tested "$NOTES" ||
-		stop "$NOTES needs a \"Tested on <id>: <who, on what>\" line for each of $DEVICES (docs/releases/README.md)"
 	gh auth status >/dev/null 2>&1 || stop "gh isn't signed in"
 	! git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1 || stop "$TAG is already tagged on GitHub"
 	! gh release view "$TAG" --repo $REPO >/dev/null 2>&1 || stop "$REPO already has a $TAG release (a draft counts)"

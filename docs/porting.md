@@ -388,9 +388,8 @@ LZ4-compressed too, `docs/updates.md`, "The kernel's form"), and
 `IMAGE_NEEDS` for the programs the image
 must carry; a `board/<board>/release-sources.sh` that lists what is built
 outside Buildroot (even nothing; `release.sh` refuses a released board
-without one); a `release-<id>` target in `plastron/Makefile`; and a
-`Tested on <id>: <who, on what>` line in the release notes
-(`docs/releases/README.md`). `third-party.py` takes its name from the
+without one); and a `release-<id>` target in `plastron/Makefile`.
+`third-party.py` takes its name from the
 flavor's `NAME`. A handheld that
 needs closed files (the Brick's GPU and Wi-Fi) has them fetched by the
 installer onto the player's card, never in the image or the release.

@@ -142,9 +142,9 @@ check-discord-release:
 	@python3 tools/discord-release.py --check
 
 # The devices a release carries (config/devices) and the release notes'
-# "Tested on <id>:" lines tools/release.sh publishes nothing without: the
-# reader on sample notes and lists, then each listed device's profile and
-# res/update/min-system-<id>, which tools/update-pack.py reads
+# optional "Tested on <id>:" lines: the reader on sample notes and lists,
+# then each listed device's profile and res/update/min-system-<id>, which
+# tools/update-pack.py reads
 check-release-devices:
 	@sh tools/release-devices.sh check
 
