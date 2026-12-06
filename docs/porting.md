@@ -141,8 +141,8 @@ in a comment.
 
 **The platform layer.** `src/device/<backend>.c` (and its `_hw.c`) is what
 the launcher asks the handheld. Every hook in `src/platform.h`,
-`src/device.h`, `src/usbpeer.h`, `src/usbport.h` and `src/hwreport.h` ends
-in one mark:
+`src/device.h`, `src/usbpeer.h`, `src/usbport.h`, `src/hwreport.h` and
+`src/stickcal.h` ends in one mark:
 
 - `/* required */`: the platform file defines it (the display and its
   present, input, the levels, the backlight, the battery, the cable's
@@ -156,6 +156,17 @@ in one mark:
 Start with the required ones and add the rest part by part.
 `make check-platform-hooks` finds each backend from `config/device/*.mk`
 and fails on a required hook it lacks.
+
+**Sticks to calibrate.** What reads the sticks is a file of its own,
+`src/device/<name>_sticks.c`, which answers `plat_stick_gains` with a
+reader (`src/stickcal.h`: here, measure, read, write, own); the build names
+it (`sticks` in `src/device/<id>_build.c`, `ZYDEV_STICKS`). The R36S's is
+`rocknix_sticks.c` (its joypad driver's gain files), the Smart Pro's
+`sppad_sticks.c` (its pad program's socket). A handheld whose sticks read
+the same way names that file; one of another kind adds its own. Nothing
+shared changes: the Sticks row, the measure, Try It and the tutorial step
+come with the reader (DESIGN.md 11.74). Checks: `make check-stickcal`, `make
+check-platform-hooks`.
 
 Checks: `make check-devicegen`, `make check-platform-hooks`, `make
 check-plastron-flavors`, `make check-inmodel`, and on Linux `make
@@ -372,12 +383,13 @@ the games partition; File Transfer's **Download logs** gets them too.
 it joins `config/devices` then, never before, and stays. It needs its
 `res/update/min-system-<id>` for System Update; in its flavor file
 `RELEASE=1`, `SYSTEM_BOOT` for the boot files System Update's system pack
-carries beside the kernel, and `IMAGE_NEEDS` for the programs the image
+carries beside the kernel (and `SYSTEM_BOOT_LZ4` for the ones it carries
+LZ4-compressed too, `docs/updates.md`, "The kernel's form"), and
+`IMAGE_NEEDS` for the programs the image
 must carry; a `board/<board>/release-sources.sh` that lists what is built
 outside Buildroot (even nothing; `release.sh` refuses a released board
-without one); a `release-<id>` target in `plastron/Makefile`; and a
-`Tested on <id>: <who, on what>` line in the release notes
-(`docs/releases/README.md`). `third-party.py` takes its name from the
+without one); and a `release-<id>` target in `plastron/Makefile`.
+`third-party.py` takes its name from the
 flavor's `NAME`. A handheld that
 needs closed files (the Brick's GPU and Wi-Fi) has them fetched by the
 installer onto the player's card, never in the image or the release.

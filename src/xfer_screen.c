@@ -16,6 +16,7 @@
 #include "hare.h"
 #include "hareart.h"
 #include "hotpanel.h"
+#include "keyhints.h"
 #include "logpack.h"
 #include "look.h"
 #include "mdns.h"
@@ -80,29 +81,41 @@
  * it contains a newline, which is exactly two things worth copying.
  *
  * Everything else is status and belongs below the rule. */
-/* With the handheld's name (zyperos.local, mdns.h): the address first, over
- * the cable as over Wi-Fi, and the name beside the PIN. Over the cable the
- * name went first until 2026-11-23, but Windows does not resolve it there
+/* With the handheld's name (mdns.h: over the cable its own,
+ * pixel2-4f2a.local, which zyperos.local reaches too but only for one of
+ * two handhelds on one computer; over Wi-Fi zyperos.local): the address
+ * first, over the cable as over Wi-Fi, and the name beside the PIN. Over
+ * the cable the name went first until 2026-11-23, but Windows does not resolve it there
  * (Discord: Edge, Chrome and Firefox could not open http://zyperos.local
  * over the cable, the address could), and the address works on every
  * computer. The name is written bare here, as Wi-Fi's is: with http:// it
  * no longer fit beside the PIN in a heading's line, and slid; the way in,
  * which has the room, writes it with http:// over the cable (xs_way_set).
  * With no name (mDNS could not start, gave the name up, or the link is down
- * and `addr` says so), the address over the PIN. */
-void hare_head(char *out, size_t n, bool cable, const char *name, const char *addr,
+ * and `addr` says so), the address over the PIN. Where the PIN and the name
+ * do not fit one line of a heading `room` wide (**label**; the steps' panel
+ * in Chinese, with the cable's own name), the PIN moves up beside the
+ * address and the name has the second line, so neither slides, as
+ * hot_head does; `room` 0 for a heading that has the room. */
+void hare_head(char *out, size_t n, int room, const char *name, const char *addr,
                const char *pin)
 {
 	/* A fixture's "http://192.168.1.42" is the address the screen shows */
 	if (name && name[0] && !strncmp(addr, "http://", 7)) addr += 7;
-	(void)cable;
-	if (name && name[0]) snprintf(out, n, "%s\nPIN %s · %s", addr, pin, name);
-	else snprintf(out, n, "%s\nPIN %s", addr, pin);
+	if (!name || !name[0]) {
+		snprintf(out, n, "%s\nPIN %s", addr, pin);
+		return;
+	}
+	snprintf(out, n, "PIN %s · %s", pin, name);
+	if (room <= 0 || ui_text_width(ui_font(UI_F_LABEL), out) <= room)
+		snprintf(out, n, "%s\nPIN %s · %s", addr, pin, name);
+	else
+		snprintf(out, n, "%s · PIN %s\n%s", addr, pin, name);
 }
 
-/* THE WAY IN (DESIGN.md 11.35, 2026-11-12: "while nobody inputted the PIN
- * yet ... show the URL/IP/PIN full size in the popup; only after someone
- * connected we show the stats"). Until someone has signed in, the panel is
+/* THE WAY IN (DESIGN.md 11.35, 2026-11-12: until someone gives the PIN,
+ * the address and the PIN at full size in the panel; the stats only once
+ * someone has come in). Until someone has signed in, the panel is
  * the screen's name, the first thing to type as large as it fits whole, the
  * other way to reach it under that, and the PIN as four keys; under them the
  * step the link is on, the rule and the legend. The steps and their hint
@@ -216,8 +229,8 @@ void xs_way_draw(app *a, const menu_row *rows, int n)
 	g_menu_header_h = 0;
 }
 
-/* THE CABLE'S LOADING BAR (DESIGN.md 11.35, 2026-11-12: "usb file transfer
- * takes a while to start, we need a loading state"). Over the cable the
+/* THE CABLE'S LOADING BAR (DESIGN.md 11.35, 2026-11-12: USB File Transfer
+ * takes a while to start, so it shows that it is loading). Over the cable the
  * address and the PIN cannot work until the computer has taken the handheld,
  * opened its network on it and taken its address, a few seconds and more the
  * first time Windows sees it. Until then the way in's panel says so, in the
@@ -230,8 +243,8 @@ void xs_way_draw(app *a, const menu_row *rows, int n)
  * still takes the whole panel (xs_step_rows). g_load_k is what the header
  * draws.
  *
- * The hotspot's start has the same (2026-12-03: "make it the same as the
- * cable case"): "Starting the hotspot..." over the bar, a third for each of
+ * The hotspot's start has the same (2026-12-03: as the cable
+ * does): "Starting the hotspot..." over the bar, a third for each of
  * its steps (hotspot_step: the Wi-Fi going off, the radio coming on, hostapd
  * coming up), and "Network: Starting" under the rule. Up, the bar runs to
  * its end and the hotspot's screen takes its place, its code shown only
@@ -839,9 +852,8 @@ static void xfer_stop(bool cable)
 	if (cable) usblink_after_transfer(db_dev());
 }
 
-/* FILE TRANSFER'S TWO WAYS (DESIGN.md 11.35; 2026-11-13: "can't we use the
- * same upload/download popup design system in wifi file transfer as we do
- * for flash drive mode?"). Once someone came in, File Transfer's news is
+/* FILE TRANSFER'S TWO WAYS (DESIGN.md 11.35; 2026-11-13: the same upload
+ * and download news in Wi-Fi File Transfer as in Flash Drive). Once someone came in, File Transfer's news is
  * Flash Drive's page with its two tiles, drawn by ud_tile: Download, to the
  * card (a browser's upload), and Upload, from it (a browser's download),
  * each with its speed, once a second, and its total since the screen
@@ -978,7 +990,7 @@ void hare_preview(app *a, const char *name, const char *addr, const char *pin,
 	char head[192];
 	int n = xs_page_rows(rows, who, ssh, now, word);
 
-	hare_head(head, sizeof head, !strcmp(addr, "10.42.0.1"), name, addr, pin);
+	hare_head(head, sizeof head, 0, name, addr, pin);
 	draw_shelf(a);
 	ui_scrim(a->r, 0);
 	xs_page_show(a, head, rows, n);
@@ -1049,9 +1061,9 @@ static char *xfer_sgdb(int op, const char *body, size_t n, size_t *len,
 
 /* ---- File Transfer, open or behind the shelf ----------------------------
  *
- * 2026-11-06: "maybe instead of closing the channel it should
- * minimize? so transfer continues while we can operate the zyperOS? if gaming
- * affects it, prohibit gaming while transfering." So the server is a session
+ * 2026-11-06: File Transfer goes behind the shelf rather than closing, so
+ * files keep moving while ZyperOS is used, and no game runs while it would
+ * get in their way. So the server is a session
  * of its own and its screen is a view of it (DESIGN.md 11.14, my picks
  * in the lab, 2026-11-06): B closes it when nothing moves, and while files
  * move it asks - keep going behind the shelf, stop after the file on its way,
@@ -1076,6 +1088,24 @@ static char *xfer_sgdb(int op, const char *body, size_t n, size_t *len,
 #define XS_LEGEND_END b_legend(S_KEYHINT_HIDE)
 
 xfer_sess g_xs;
+
+/* The way in's legend: B Close, and with `drive` Y for Flash Drive first
+ * (DESIGN.md 11.35): on a port that is a host by default no plug question
+ * offers it, so File Transfer's way in over the cable does, once a computer
+ * has the link and before anyone came in (usb_drive_key). Y as a key that
+ * opens another page, beside B's close; its word the tile's, as Computer
+ * Connected names it on the other handhelds. */
+const char *xs_way_legend(bool drive)
+{
+	if (!drive) return XS_LEGEND;
+	return keyhints_legend((key_hint[]){ { "Y", T(S_XFER_TILE_USB_DRIVE) }, { "B", T(S_KEYHINT_CLOSE) } }, 2);
+}
+
+/* That key, now */
+static bool xs_drive_key(void)
+{
+	return usb_drive_key(g_xs.cable, g_xs.met, g_xs.sensed && g_xs.sense.configured);
+}
 
 static void xs_stop(app *a, bool panels);
 
@@ -1490,8 +1520,8 @@ static void xs_cable_services(const char *ip)
 	snprintf(keys, sizeof keys, "%s/ssh", P_USERDATA);
 	snprintf(g_xs.login, sizeof g_xs.login, "root@%s", ip);
 	if (!sshlink_repin(ip, g_xs.pin)) sshlink_start(ip, g_xs.pin, keys);
-	/* zyperos.local on the cable: only the computer is on this link, so
-	 * the name is ours at once, with no probing (mdns.h) */
+	/* zyperos.local and the own name on the cable: only the computer is on
+	 * this link, so the names are ours at once, with no probing (mdns.h) */
 	if (!mdns_start("usb0", ip, false)) fprintf(stderr, "xfer: no zyperos.local on the cable\n");
 	g_xs.services = true;
 	fprintf(stderr, "xfer: the cable's SSH and name in %u ms\n", plat_now_ms() - t0);
@@ -1502,10 +1532,15 @@ static bool xs_open(app *a, int way)
 	char        ip[64], path[512];
 	unsigned    t0 = plat_now_ms(), t_link, t_art, t_sys;
 	/* A phone's tethering (way 2, or whichever: the port a host with a
-	 * phone's network on it, which the cable cannot be then) */
-	const bool  phone = way == 2 || (way < 0 && !plat_cable_link(NULL, 0) &&
+	 * phone's network on it, which the cable cannot be then). Whichever is
+	 * the cable while it is the way (plat_cable_way: on the Brick, a
+	 * computer on it), its link up or not yet: the screen waits for the
+	 * link and says how far it is, where the link alone (plat_cable_link,
+	 * usb0's carrier on the Brick) opened it as Wi-Fi File Transfer with a
+	 * computer on the cable, and the page named and offered as Wi-Fi's. */
+	const bool  phone = way == 2 || (way < 0 && !plat_cable_way(NULL, 0) &&
 	                                 plat_phone_link(false, NULL, 0, ip, sizeof ip) && ip[0]);
-	const bool  cable = !phone && (way < 0 ? plat_cable_link(NULL, 0) : way == 1);
+	const bool  cable = !phone && (way < 0 ? plat_cable_way(NULL, 0) : way == 1);
 	const char *name  = cable || phone ? XFER_NAME_CABLE : XFER_NAME_WIFI;
 	const bool  hot   = !cable && !phone && xfer_wants_hotspot();
 	bool        due   = g_xs.rescan_due;
@@ -1522,7 +1557,9 @@ static bool xs_open(app *a, int way)
 	 * fresh one when it needs it, since a computer can drop it while the
 	 * device believes it is still up: not whole, or the computer not
 	 * answering over it (plat_cable_reconnect, cablefresh.h). Neither waits
-	 * on the controller for long (hwput.h). */
+	 * on the controller for long (hwput.h). That fresh link is for the
+	 * cable as the screen finds it; a computer that comes after the open
+	 * has its own look, in xs_tick (usblink_transfer_watch). */
 	if (cable) {
 		usblink_for_transfer();
 		plat_cable_reconnect();
@@ -1642,8 +1679,12 @@ void xs_tick(app *a)
 	if (g_xs.cable && g_xs.drawn && !g_xs.services && sshlink_if_addr("usb0", ip, sizeof ip))
 		xs_cable_services(ip);
 	/* The link, step by step (linksteps.h): the cable's facts five times a
-	 * second; Wi-Fi's from the address check below */
+	 * second; Wi-Fi's from the address check below. The steps only say
+	 * where the link is; a computer that comes onto the cable after the
+	 * open has its link looked at, and made fresh once if it did not take
+	 * it, by the watch (usblink_transfer_watch) */
 	if (g_xs.cable) {
+		usblink_transfer_watch(now);
 		if (!g_xs.sense_at || now - g_xs.sense_at >= 200u) {
 			int was = g_xs.steps.step, sub = g_xs.steps.sub;
 
@@ -1716,6 +1757,12 @@ void xs_tick(app *a)
 		bool up = g_xs.cable ? plat_cable_link(ip, sizeof ip)
 		        : g_xs.phone ? plat_phone_link(false, NULL, 0, ip, sizeof ip) && ip[0]
 		        : wifi_status(ssid, sizeof ssid, ip, sizeof ip) == WIFI_CONNECTED && ip[0];
+		/* Over the cable with its link on its way: the cable still the way
+		 * (plat_cable_way, a computer on it) and its network not up yet.
+		 * The address the browser will open, as the Pixel 2 shows it then,
+		 * while the steps say how far the link is: not "Cable unplugged"
+		 * and not the link lost. Never true where the way is the link. */
+		bool coming = g_xs.cable && !up && plat_cable_way(ip, sizeof ip) && ip[0];
 
 		g_xs.addr_at = now;
 		/* On a phone's tethering, joined while the phone gives an address;
@@ -1729,7 +1776,7 @@ void xs_tick(app *a)
 			if (up) mdns_start("wlan0", ip, true);
 			else mdns_stop();
 		}
-		if (up) {
+		if (up || coming) {
 			/* Port 80 needs no colon, and the address is being copied by
 			 * hand off a three-inch screen - so it is only shown when it is
 			 * not the one everybody assumes. */
@@ -2030,8 +2077,8 @@ static int xs_stop_ask(app *a)
 	return xs_ask(a, T(S_XFER_STILL_MOVING), XS_STOP_L, XS_STOP_M, XS_STOP_W, 3, XS_STOP_LEGEND);
 }
 
-/* A game asked for while File Transfer is on (My note: "if gaming affects it,
- * prohibit gaming while transfering"; it does - the game takes the loop that
+/* A game asked for while File Transfer is on (My note: no game while it would get
+ * in the way of the files; it does - the game takes the loop that
  * moves the files, and a port restarts the launcher). With nothing moving,
  * it closes for the game and says so; with files on their way, the player
  * says: not now, after the file on its way, or cancel and play. True when
@@ -2104,8 +2151,9 @@ static bool xs_steps_shown(void)
 	return g_xs.cable ? g_xs.sensed : true;
 }
 
-/* The way the device has now: over the cable when it links, else over the
- * air, as MENU's row says - or the one already open */
+/* The way the device has now: over the cable when it is the way
+ * (plat_cable_way), else over the air, as MENU's row says - or the one
+ * already open */
 void xfer_screen(app *a)
 {
 	xfer_screen_way(a, -1);
@@ -2208,7 +2256,7 @@ void xfer_screen_way(app *a, int way)
 			if (hare_port() == 80) snprintf(name, sizeof name, "%s", mdns_name());
 			else snprintf(name, sizeof name, "%s:%d", mdns_name(), hare_port());
 		}
-		hare_head(head, sizeof head, g_xs.cable, name, g_xs.addr, g_xs.pin);
+		hare_head(head, sizeof head, 0, name, g_xs.addr, g_xs.pin);
 		/* Until someone comes in, the way in, or the steps while one before
 		 * the browser stalls; after, the news, whoever leaves (DESIGN.md
 		 * 11.35). The hotspot's way in is its own screen (hot_show). */
@@ -2217,14 +2265,17 @@ void xfer_screen_way(app *a, int way)
 			int h = link_steps_hint(&g_xs.steps, now);
 
 			view = xs_steps_shown() && xs_way_hint(h) ? WAY_STEPS : WAY_IN;
-			if (view == WAY_STEPS)
+			if (view == WAY_STEPS) {
+				/* a menu's panel, narrower than the page's */
+				hare_head(head, sizeof head, menu_std_width(a), name, g_xs.addr, g_xs.pin);
 				nrows = xs_step_rows(a, rows, lines, hint, sizeof hint, &g_xs.steps, h,
-				                     g_xs.cable, XS_LEGEND);
-			else {
+				                     g_xs.cable, xs_way_legend(xs_drive_key()));
+			} else {
 				xs_way_set(g_xs.cable, g_xs.phone, name, g_xs.addr, g_xs.pin);
 				nrows = xs_way_rows(rows, &g_xs.steps, g_xs.cable || g_xs.phone,
 				                    g_xs.cable && plat_usb_port()->cable_hint
-				                    ? T(plat_usb_port()->cable_hint) : NULL, XS_LEGEND);
+				                    ? T(plat_usb_port()->cable_hint) : NULL,
+				                    xs_way_legend(xs_drive_key()));
 				/* Over a cable the device can read, the loading bar until
 				 * the computer has its address and the bar its end */
 				if (g_xs.cable && g_xs.sensed
@@ -2296,6 +2347,15 @@ void xfer_screen_way(app *a, int way)
 			xs_end();
 			power_off(a);
 			return;
+		}
+		/* Y on the way in, where its legend says so: Flash Drive in File
+		 * Transfer's place. ZyperOS leaves, and File Transfer's close hands
+		 * the port on to usbdrive (usb_drive) */
+		if (a->in.pressed[IN_Y] && view != WAY_NEWS && xs_drive_key()) {
+			uisound_play(DS_SOUND_ACCEPT);
+			usb_drive(a);
+			if (!a->running) return;
+			continue;
 		}
 		/* The files the question let finish are in: closed */
 		if (hare_closing() && hare_inflight() == 0) { stop = true; done = true; }

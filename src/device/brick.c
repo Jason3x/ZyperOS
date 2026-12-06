@@ -27,7 +27,7 @@
 #include "wdog.h"
 #include "keymap.h"
 #include "spawn.h"     /* plat_wifi_radio_on: the Wi-Fi script */
-#include "stickcal.h"  /* plat_stick_tuning_here: the driver's gains */
+#include "stickcal.h"  /* plat_stick_gains: the host's stand-in reader */
 #ifdef ZYPEROS_DESK
 #include "desk.h"
 #include "deskcable.h"
@@ -376,7 +376,11 @@ void plat_present(void)
 	static bool shown;
 	Uint8 r, g, b, a;
 
-	plat_grab_frame(ren);
+	/* A video under a scaled canvas goes under it on the panel alone
+	 * (show_scaled), so a shot of it is put together as the panel shows it;
+	 * on the Brick's own panel and under the curve the picture is in the
+	 * frame already */
+	plat_grab_frame(ren, under.on ? &(plat_under){ under.tex, under.src, under.dst, under.bg } : NULL);
 	wdog_feed();                    /* the loop came round (wdog.h) */
 	plat_overlay_present(ren);
 	plat_screen_finish();
@@ -1424,16 +1428,30 @@ bool plat_headphones_present(void) { return jack_present() != 0; }
 bool plat_usb_audio_present(void) { return false; }
 
 /* Files over the USB cable while a computer has the Brick on it, Down To The
- * Wire as on the Pixel 2, and over Wi-Fi by Over The Hare otherwise. A
- * computer is one that has brought up the cable's network link (its carrier):
- * a charger powers the cable but never does. The controller's own state is no
+ * Wire as on the Pixel 2, and over Wi-Fi by Over The Hare otherwise.
+ *
+ * The cable's link (plat_cable_link: File Transfer's address, and whether
+ * the computer is still there) is the network the computer brought up: its
+ * carrier, which a charger never brings. The controller's own state is no
  * use here, as it says "configured" from the first computer on, through
  * unplugs and chargers; plastron's usbgadget drops the link whenever the
- * cable loses power. plastron gives usb0 this address. Two small reads,
- * asked as menus are built. */
-#define CABLE_ADDR "10.55.0.2"
-#define CABLE_PEER "10.55.0.1"      /* the computer, from udhcpd (usbgadget) */
+ * cable loses power. plastron gives usb0 this handheld's own address
+ * (plat_cable_id, cableid.h). Two small reads.
+ *
+ * The way (plat_cable_way: MENU's row and the screen it opens) is the
+ * computer, not that carrier: NCM's carrier comes on only when the
+ * computer's driver selects its data interface (f_ncm.c's ncm_set_alt), a
+ * while after the computer took the Brick (Windows installs its driver the
+ * first time), and never while usb0 is down. Picked by the carrier, File
+ * Transfer opened from MENU with a computer on the cable as Wi-Fi File
+ * Transfer, with no word about the cable, and its page offered no box art. */
+#define CABLE_ADDR (plat_cable_id()->addr)
+#define CABLE_PEER (plat_cable_id()->peer)   /* the computer, from udhcpd (usbgadget) */
 #define CABLE_UDC  "/sys/class/udc/5100000.udc-controller"
+
+/* usb0 up, its address and the computer's udhcpd, when the launcher binds
+ * the link; down when it lets go (brick_cablenet.c) */
+#include "brick_cablenet.c"
 
 static bool file_starts(const char *path, const char *word)
 {
@@ -1454,6 +1472,19 @@ bool plat_cable_link(char *addr, size_t n)
 	if (!file_starts("/sys/class/net/usb0/carrier", "1") ||
 	    !file_starts("/sys/class/power_supply/axp2202-usb/online", "1"))
 		return false;
+	if (addr && n) snprintf(addr, n, "%s", CABLE_ADDR);
+	return true;
+}
+
+/* A computer on the cable, as this plug's probe found it (plat_usb_peer):
+ * File Transfer opens over the cable and waits for its link there, its
+ * steps saying how far it is (plat_cable_sense) */
+bool plat_cable_way(char *addr, size_t n)
+{
+#ifdef ZYPEROS_DESK
+	if (deskcable_on()) return deskcable_link(addr, n);
+#endif
+	if (plat_usb_peer() != USB_PEER_COMPUTER) return false;
 	if (addr && n) snprintf(addr, n, "%s", CABLE_ADDR);
 	return true;
 }
@@ -1496,6 +1527,14 @@ static int plug_state = PLUG_OUT;
 static unsigned plug_t0;
 static bool link_on;          /* what usblink set: plat_usb_link's answer */
 
+/* A bind that ended (gadget.h): its network, when it is the link usblink
+ * asked for, and never for the probe's, whose bind is not the player's
+ * answer (usb0 stays down then, nothing on the handheld reachable) */
+static void after_bind(void)
+{
+	if (link_on) cablenet_ask(CN_UP);
+}
+
 /* The link's work in the background (gadget.h): the gadget's binds and
  * unbinds in hwput's child, never waited on */
 static void link_setup(void)
@@ -1505,7 +1544,7 @@ static void link_setup(void)
 	if (done) return;
 	done = true;
 	gadget_init(&(gadget_cfg){ CABLE_UDC, NULL, CABLE_GADGET, NULL, "usb0", CABLE_PEER, false,
-	                           NULL, plat_now_ms });
+	                           after_bind, plat_now_ms });
 }
 
 /* The gadget on the controller, or asked to be: true when it is bound or
@@ -1584,6 +1623,15 @@ bool plat_usb_link(int op)
 	link_setup();
 	if (op < 0) return link_on;
 	link_on = gadget_link(op);
+	/* Asked on and found on (the probe left the gadget bound for the
+	 * question), with no bind of its own for after_bind to finish, or with
+	 * some other job on its way: the network here, only what is missing.
+	 * A bind on its way asks again at its end (after_bind), and finds
+	 * nothing left to do; a usb0 not registered yet is its first bind's. */
+	if (op == 1 && link_on && cablenet_missing()) cablenet_ask(CN_UP);
+	/* Let go: usb0 down and the cable's udhcpd stopped, so the next plug's
+	 * probe finds no network of a past answer */
+	if (op == 0) cablenet_ask(CN_DOWN);
 	return link_on;
 }
 
@@ -1596,13 +1644,33 @@ int plat_usb_configured(void)
 	return -1;
 }
 
-bool plat_cable_sense(link_sense *out)
+/* File Transfer's steps over the cable (linksteps.h), from the Brick's own
+ * files: the computer this plug's probe found; the controller's state, read
+ * only then (CABLE_UDC's comment: through unplugs and chargers it says
+ * "configured" with no computer there); usb0's carrier, which comes on when
+ * the computer's network driver selects NCM's data interface; and the
+ * neighbour table. udhcpd gives the computer CABLE_PEER, and a datagram to
+ * it makes the kernel ask for it by ARP (cablenet_nudge). */
+bool plat_cable_sense(link_sense *o)
 {
+	static unsigned asked_at;
+	unsigned now;
+
 #ifdef ZYPEROS_DESK
-	if (deskcable_on()) return deskcable_sense(out);
+	if (deskcable_on()) return deskcable_sense(o);
 #endif
-	(void)out;
-	return false;
+	now = plat_now_ms();
+	memset(o, 0, sizeof *o);
+	o->computer = plat_usb_peer() == USB_PEER_COMPUTER;
+	o->configured = o->computer && file_starts(CABLE_UDC "/state", "configured");
+	o->carrier = o->configured && file_starts("/sys/class/net/usb0/carrier", "1");
+	if (!o->carrier) return true;
+	o->address = cablenet_peer_known();
+	if (!o->address && (!asked_at || now - asked_at >= 1000u)) {
+		asked_at = now ? now : 1;
+		cablenet_nudge();
+	}
+	return true;
 }
 bool plat_usb_power(usb_power *out) { (void)out; return false; }
 bool plat_usb_power_grant(unsigned plug) { (void)plug; return false; }
@@ -1872,14 +1940,6 @@ bool plat_screen_saturation_here(void)
 	return access(SCREEN_SATURATION_FILE, W_OK) == 0;
 }
 
-/* The sticks' gains in a joypad driver's sysfs (src/stickcal.h): the Brick
- * has no sticks, and the Smart Pro's come from its pad's own program
- * (tools/sppad.c), no driver with gains; said by what is there */
-bool plat_stick_tuning_here(void)
-{
-	return stickcal_dir()[0] != '\0';
-}
-
 static void screen_saturation_apply(int step)
 {
 	char text[8];
@@ -2071,7 +2131,7 @@ bool plat_cable_link(char *addr, size_t n)
 	(void)addr; (void)n;
 	return false;
 }
-/* The Brick's address on its cable (the device's CABLE_ADDR), or desk
+/* The Brick's address on its cable (its own, plat_cable_id's), or desk
  * mode's stand-in for it */
 const char *plat_cable_addr(void)
 {
@@ -2080,7 +2140,7 @@ const char *plat_cable_addr(void)
 
 	if (deskcable_on() && deskcable_link(desk, sizeof desk)) return desk;
 #endif
-	return "10.55.0.2";
+	return plat_cable_id()->addr;
 }
 void plat_cable_reconnect(void)
 {
@@ -2165,10 +2225,19 @@ void plat_night_preview(int warmth) { (void)warmth; }
 bool plat_night_tick(void) { return false; }
 /* The host draws the Pixel 2's page whole, Saturation too, for the shots */
 bool plat_screen_saturation_here(void) { return true; }
-/* No driver here: the profile worn says (stick_gains, the R36S's), so the
- * shots and desk mode show the Sticks row and the tutorial's step where
- * that handheld shows them */
-bool plat_stick_tuning_here(void) { return plat_profile()->stick_gains; }
+/* No stick reader here: the profile worn says whether its sticks take gains
+ * (stick_gains: the R36S's, the Smart Pro's), so the shots and desk mode show
+ * the Sticks row and the tutorial's step where that handheld shows them;
+ * nothing is read or given */
+static bool desk_sticks_here(void) { return plat_profile()->stick_gains; }
+static int desk_sticks_none(void) { return 0; }
+static bool desk_sticks_read(int g[STICKCAL_DIRS]) { (void)g; return false; }
+static int desk_sticks_write(const int g[STICKCAL_DIRS]) { (void)g; return 0; }
+static const stickcal_gains desk_sticks = {
+	.here = desk_sticks_here, .measure = desk_sticks_none, .read = desk_sticks_read,
+	.write = desk_sticks_write, .own = desk_sticks_none,
+};
+const stickcal_gains *plat_stick_gains(void) { return &desk_sticks; }
 
 /* No settings database on the host, so the config defaults are all there is.
  * Taken anyway rather than ignored: a shelf rendered by --shot should show the

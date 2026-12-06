@@ -323,7 +323,7 @@ def crumb_graph(trail):
 # --- The pages --------------------------------------------------------------
 
 ZBOX = """<aside class="zbox" aria-label="ZyperOS guides">
-  <img src="/img/zyper.svg" width="76" height="80" alt="">
+  <img src="/img/zyper.svg" width="90" height="87" alt="">
   <div>
     <p><b>Your Pixel 2, made yours.</b> Find the next step in the ZyperOS guide.</p>
     <span class="row"><a class="btn go" href="/blog/zyperos-guide/">Open the guide</a><a class="btn alt" href="/">Explore ZyperOS</a></span>
@@ -331,7 +331,7 @@ ZBOX = """<aside class="zbox" aria-label="ZyperOS guides">
 </aside>"""
 
 ZMINI = """<div class="zmini">
-  <img src="/img/zyper.svg" width="56" height="59" alt="">
+  <img src="/img/zyper.svg" width="60" height="58" alt="">
   <b>ZyperOS</b>
   <p>Ready to start? Install ZyperOS on your {short}.</p>
   <a class="btn go" href="/blog/{install}">Installation guide</a>

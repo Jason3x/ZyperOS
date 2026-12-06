@@ -46,7 +46,6 @@
 #include "lights_screen.h"   /* Language's page and what its cursor shows */
 #include "nightkeep.h"
 #include "panelgamma.h"
-#include "lstick.h"
 #include "powerhold.h"
 #include "powerscreens.h"
 #include "radl_screen.h"
@@ -1158,8 +1157,6 @@ int menu_build(app *a, screen_id screen, int sys,
 	u.no_rumble = !plat_has_rumble();
 	u.no_sticks = !plat_stick_tuning_here();
 	u.sticks = stickcal_row_value();
-	u.no_lstick = !lstick_here(plat_profile());
-	u.lstick_off = !lstick_on();
 	u.no_screen_colors = !plat_screen_colors_here();
 	u.no_charge_limit = !charge_limit_offered();
 	u.charge_limit = g_charge_limit;
@@ -1417,7 +1414,7 @@ static void time_of_day(int m, char *out, size_t n)
  * display has a table (plat_night_here). night_keep saves a change and puts
  * it on the display at once, with one frame's blink as every table change;
  * Night Warmth's list shows the warmth under its cursor on the whole screen,
- * as the Look list does, and B puts back what was set. Tarik's move,
+ * as the Look list does, and B puts back what was set. My move,
  * approved on the sheet 2026-11-16. */
 #define NM_STEP NIGHT_HOURS_STEP
 
@@ -1515,8 +1512,8 @@ int night_row_widest(menu_row *out)
 	return 1;
 }
 
-/* MENU > Display > Night Mode's page (DESIGN.md 11.42; Tarik's for 1.0.6,
- * "the night mode settings all in the night mode row"): Night Mode, Night
+/* MENU > Display > Night Mode's page (DESIGN.md 11.42; my call for 1.0.6:
+ * all of Night Mode's settings in Night Mode's row): Night Mode, Night
  * Warmth, Night From and Until on one page, as Screen Colors has its own.
  * Each is an option row (DESIGN.md 9): A opens its list, Left and Right
  * step it, and a change is kept and on the display at once. Night Warmth's
@@ -1643,7 +1640,7 @@ enum { SC_LOOK, SC_TEMP, SC_TINT, SC_CONTRAST, SC_SAT, SC_GAMMA, SC_ROWS };
 
 /* The looks, by their place in the list and on Left and Right; the values in
  * platform.h's order: temp, tint, contrast, saturation, gamma (the ranges
- * sheet Tarik approved, 2026-11-16) */
+ * sheet I approved, 2026-11-16) */
 typedef struct { int name, note; screen_colors c; } sc_look_def;
 static const sc_look_def SC_LOOKS[] = {
 	{ S_SCREEN_STANDARD, S_SCREEN_STANDARD_NOTE, {  0, 0,  0,  0,  0 } },
@@ -2781,8 +2778,7 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		               .no_shader = !plat_gpu_shaders(),
 		               .no_night = !plat_night_here(),
 		               .no_rumble = !plat_has_rumble(),
-		               .no_sticks = !plat_stick_tuning_here(),
-		               .no_lstick = !lstick_here(plat_profile()) };
+		               .no_sticks = !plat_stick_tuning_here() };
 		pm_row ids[PM_ROWS];
 		int n = sys_menu_tab_rows(&dev, (pm_tab)g_tabs.at, ids);
 
@@ -2823,15 +2819,6 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	/* Power Button, Press or Hold (src/powerhold.h): two choices, so A
 	 * switches it as Left and Right do. Saved as its word, which portkeys
 	 * reads from the same database as a port starts. */
-	/* Left Stick as D-pad, On or Off (src/lstick.h): two choices, so A
-	 * switches it as Left and Right do. Saved as "off" or "on" in the
-	 * handheld's database; the next game started takes it. */
-	if (sel == PM_LSTICK && (d || key == IN_ACCEPT)) {
-		lstick_set(!lstick_on());
-		db_set_str(db_dev(), LSTICK_KEY, lstick_on() ? "on" : "off");
-		redraw_now();
-		return MENU_CHANGED;
-	}
 	if (sel == PM_POWER && (d || key == IN_ACCEPT)) {
 		powerhold_set_mode(!powerhold_mode());
 		db_set_str(db_dev(), POWERHOLD_KEY, powerhold_mode() ? "hold" : "press");
@@ -3121,8 +3108,7 @@ void zyperos_menu_for(app *a, int screen)
 		               .no_shader = !plat_gpu_shaders(),
 		               .no_night = !plat_night_here(),
 		               .no_rumble = !plat_has_rumble(),
-		               .no_sticks = !plat_stick_tuning_here(),
-		               .no_lstick = !lstick_here(plat_profile()) };
+		               .no_sticks = !plat_stick_tuning_here() };
 		pm_row ids[PM_ROWS];
 		int n, k;
 
@@ -3235,16 +3221,6 @@ void sysmenu_rows_report(app *a)
 	menu_rows_print("theme", rows, n, LOOK_SOUND, g_lk_choice);
 	n = night_page_build(&nv, rows, MENU_MAX_ROWS, &h);
 	menu_rows_print("night", rows, n, NIGHT_SOUND, g_np_choice);
-}
-
-/* MENU > Left Stick as D-pad as saved: "off" is Off, anything else On, the
- * default (src/lstick.h). Once, as the launcher starts. */
-void lstick_load(void)
-{
-	char v[8];
-
-	db_get_str(db_dev(), LSTICK_KEY, v, sizeof v, "on");
-	lstick_set(strcmp(v, "off") != 0);
 }
 
 /* MENU > Power Button as saved: "hold" is Hold, anything else Press, the

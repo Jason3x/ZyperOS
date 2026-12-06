@@ -197,7 +197,7 @@ exit 0
         if stuck is not None:
             # What it was doing at the limit, for the cause: alone it runs
             # in about 1.5 s, and once in a merge train's gate it passed 40 s
-            # with every step right (2026-12-01; the T-07 list)
+            # with every step right (2026-12-01)
             print('    what launch.sh was running at 40 s (pid ppid age state command):')
             for row in stuck or ['(nothing: launch.sh itself)']:
                 print(f'      {row}')
@@ -311,6 +311,10 @@ def defaults(tmp):
         """a cart opened as px2-open opens it: the request's Display"""
         if dsock.exists():
             dsock.unlink()
+        # ...and the channel's, which a launcher ended by the kill below
+        # leaves: the wait for ctl.sock is then for this launcher's, which
+        # is there only once it listens (src/ctl.c)
+        (cdir / 'ctl.sock').unlink(missing_ok=True)
         request.unlink(missing_ok=True)
         shelf('PICO8', 'celeste.p8')
         log = open(tmp / 'open.log', 'w')

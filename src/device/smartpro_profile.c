@@ -103,9 +103,12 @@ const device_profile device_profile_smartpro = {
 	 * it (2026-11-30), and its log shows bldo3 on at 3.3 V and gpio227
 	 * pulsed. TrimUI's own firmware, NextUI and Knulli drive the same pin */
 	.rumble = true,
+	/* sppad's gain for each stick direction (tools/sppad.h), given by the
+	 * calibration (src/device/sppad_sticks.c) */
+	.stick_gains = true,
 	/* NES Player 2 on its own radio's hotspot (hostapd on its XR829,
 	 * plastron's shared defconfig) and on the USB cable to a computer
-	 * (usb0, 10.55.0.2), the Brick's system's. Not yet tried on a Smart Pro */
+	 * (usb0, its own address, src/cableid.h), the Brick's system's. Not yet tried on a Smart Pro */
 	.player2 = true,
 	/* The Link Cable over its own Wi-Fi, the same hotspot as Player 2's. Not
 	 * on the USB cable: its kernel is the Brick's, which has no USB host

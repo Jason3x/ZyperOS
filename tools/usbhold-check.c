@@ -30,6 +30,11 @@
  *   - a crash with no computer: a host again at once; a crash with the
  *     computer's session on: a device until the next launcher's start lets
  *     the link go, then a host;
+ *   - Flash Drive from File Transfer's way in: the link off, the hold handed
+ *     on to launch.sh, the launcher gone, launch.sh become usbdrive (exec,
+ *     the same process), its drive bound and taken, the cable out, the drive
+ *     unbound and the hold let go (package/usbdrive's hostport.c, the real
+ *     one): a device all the way through, then a host and its 5 V on;
  *   - a hold whose launcher lives survives usbrole's own restart.
  */
 #include <errno.h>
@@ -47,6 +52,7 @@
 #include "../src/usbpeer.h"
 #include "../src/usbport.h"
 #include "../plastron/buildroot/package/usbrole/src/rule.h"
+#include "../plastron/buildroot/package/usbdrive/src/hostport.h"
 
 static int failures;
 
@@ -453,6 +459,74 @@ int main(void)
 		      at("5V on", from) > at("role host", from), "not unbind, host, 5 V on after the restart");
 	}
 
+	printf("  Flash Drive from File Transfer: a device from the launcher through usbdrive, then a host:\n");
+	{
+		pid_t sh;
+		int st = 0;
+
+		from = log_end();
+		g_want = -1;
+		sh = fork();
+		if (sh == 0) {
+			/* launch.sh: the launcher its child, run and waited for */
+			pid_t l = fork();
+			char hold[32];
+			int bad = 0;
+
+			if (l == 0) {
+				/* File Transfer open, the computer has the link, Y */
+				usblink_for_transfer();
+				plat_usb_peer();
+				computer_takes();
+				usbport_hand_over();
+				usblink_after_transfer(NULL);
+				plat_usb_peer();      /* the unbind done */
+				say("launcher gone");
+				_exit(0);
+			}
+			waitpid(l, NULL, 0);
+			/* exec usbdrive: this process still. The hold names it */
+			ms(60);
+			get(g_hold, hold, sizeof hold);
+			if (atol(hold) != (long)getpid()) bad |= 1;
+			if (!role_is("device", 0)) bad |= 2;
+			/* usbdrive's hold written again with its id, its drive bound,
+			 * the computer takes it */
+			if (!hostport_hold(g_hold, (long)getpid())) bad |= 4;
+			put(g_bound, "1\n");
+			say("bind drive");
+			computer_takes();
+			ms(30);
+			/* the cable out: the state stays "configured" (the B session
+			 * the driver's override) and the drive ends on the bus's
+			 * suspend (check-usbdrive); its unbind, then the hold let go */
+			say("cable out");
+			if (!role_is("device", 0)) bad |= 8;
+			put(g_bound, "0\n");
+			put(g_state, "not attached\n");
+			say("unbind drive");
+			hostport_let_go(g_hold);
+			say("drive let go");
+			_exit(bad);
+		}
+		waitpid(sh, &st, 0);
+		CHECK(WIFEXITED(st) && !(WEXITSTATUS(st) & 1), "the hold not handed on to launch.sh, which becomes usbdrive");
+		CHECK(WIFEXITED(st) && !(WEXITSTATUS(st) & 2), "a host after the launcher left, before usbdrive's drive");
+		CHECK(WIFEXITED(st) && !(WEXITSTATUS(st) & 4), "usbdrive could not write its hold again");
+		CHECK(WIFEXITED(st) && !(WEXITSTATUS(st) & 8), "a host while usbdrive's drive was the computer's");
+		CHECK(role_is("host", 500), "not a host after usbdrive let go");
+		CHECK(logged("5V on", from, 500), "the 5 V not on again after usbdrive let go");
+		a = at("launcher gone", from);
+		b = at("unbind drive", from);
+		c = at("role host", from);
+		CHECK(at("unbind asked", from) >= 0 && at("unbind", from) > at("unbind asked", from) &&
+		      at("unbind", from) < a, "File Transfer's link not let go before the launcher left");
+		CHECK(a >= 0 && at("bind drive", from) > a && b > at("bind drive", from) && c > b &&
+		      at("5V on", from) > c,
+		      "not the launcher gone, the drive bound, unbound, then host and 5 V on (%d %d %d)", a, b, c);
+		CHECK(at("5V on", from) == at("5V on", b), "the 5 V on before usbdrive let go");
+	}
+
 	printf("  usbrole restarted while File Transfer holds the port: still held:\n");
 	usblink_for_transfer();
 	plat_usb_peer();
@@ -477,7 +551,8 @@ int main(void)
 	}
 	printf("usbhold: a host-by-default port is a host at boot with no question; File Transfer turns its 5 V off, "
 	       "then makes it a device, then binds; its close unbinds, then lets go, then the port is a host and its "
-	       "5 V on; a crash comes back to host (at once, or at the next launcher's start with a computer on); a "
+	       "5 V on; a crash comes back to host (at once, or at the next launcher's start with a computer on); "
+	       "Flash Drive's hand-over keeps it a device from the launcher through usbdrive, then a host and its 5 V on; a "
 	       "usbrole restart keeps the hold; the R36S's tree gives dwc2 its 5 V to turn off\n");
 	return 0;
 }

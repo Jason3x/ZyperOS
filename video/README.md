@@ -82,7 +82,7 @@ cd video && npx remotion render ZyperOSTour out/zyperos-tour-raw.mp4 --crf=6 && 
 `SNAP_GAME` is the system's tag and the file on the card (`video/footage/card.py`
 lists them), `SNAP_START` where in the clip to start, in seconds. The snap plays
 from the moment the cover turns, at its own rate. The tour as published uses
-Symphony of the Night's ScreenScraper snap from Tarik's card, from 2 s in; the
+Symphony of the Night's ScreenScraper snap from my card, from 2 s in; the
 clip itself stays outside the repository.
 
 ## Layout
@@ -257,7 +257,7 @@ script refuses to make a file while one is left.
 make native
 python3 video/footage/takes.py bi-poweroff bi-homegrid ...   # every bi- take but bi-vview,
                                      # and v11-brick-home v11-brick-grid v11-brick-gpu v11-brick
-SNAP_SOURCE=~/Documents/ZyperOS/video/snaps/sotn.mp4 SNAP_START=2 python3 video/footage/takes.py bi-vview   # its own run:
+SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=2 python3 video/footage/takes.py bi-vview   # its own run:
                                      # the snap file is made once a run, from SNAP_SOURCE
 cd video && npm run stills:brick-intro
 npx remotion render BrickIntro out/brick-intro/zyperos-brick-raw.mp4 --crf=6 --concurrency=4
@@ -273,4 +273,40 @@ What the host cannot draw: the volume boost opens over MP4, games and ports,
 not over the menus alone, so its scene shows it over MP4 playing, from the
 launcher's own `--osd` pictures; a Border round a game is drawn by Diatom, so
 its scene shows the Border list's own picture of it.
+
+
+## The R36S launch video, for r/R36S
+
+`src/r36s/`, `R36Launch`: ZyperOS introduced to R36S owners, 4:5, 141 s, on
+Zane Little Music's "Interstellar Fleet 1" (130 BPM, `music.ts`) in a longer cut
+that plays its bars 30 to 49 twice, to its own ending, on ZyperOS's biggest
+features. Pixel art: a small room
+at night, one art pixel a millimetre of the R36S (`pixel.ts` draws the R36S,
+the GKD Pixel 2, the laptop, a friend's phone, the props, and Zyper as
+`src/zyperbody.c` draws Try It's hero; `world.ts` the room, the camera's four
+places and the captions in Pixelify Sans). The screens are the launcher's own
+frames: the R36S's are `footage/takes.py`'s `r36-*` takes, on the R36S's
+profile; the laptop's is the File Transfer page (`res/readme/portal.png`), the
+phone's NES Player 2's play page (`res/readme/play-phone.png`), the Pixel 2's
+Pokemon Red's libretro screenshot. Player 2's scene stands a USB Wi-Fi adapter
+on the desk, on a short cable to the R36S's port (the R36S has no Wi-Fi of its
+own). The keys on the drawn R36S go down where the take shows the press
+(`takeB`).
+
+```sh
+make native
+python3 video/footage/takes.py r36-home r36-systems r36-shelf r36-usb r36-drive r36-p2 r36-link r36-resume \
+  r36-ingame r36-cheevos r36-import r36-media r36-tour r36-looks r36-look r36-buttons r36-ports \
+  r36-downloads r36-collections r36-recents r36-storage r36-update r36-p8 r36-search r36-shots \
+  r36-homegrid r36-sticks r36-cheats r36-rename r36-eq r36-dmode
+SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=2 \
+  SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py r36-snap
+SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=14 \
+  SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py r36-saver
+sh video/scripts/prepare-assets.sh         # the track and its long cut, Pixelify Sans, Pokemon Red's screenshot
+cd video && npm run stills:r36             # out/r36s/contact-sheet.jpg
+npx remotion still R36Launch out/r36s/frame0.png --frame=0
+npx remotion render R36Launch out/r36s/zyperos-r36s-raw.mp4 --crf=6 --concurrency=4
+sh scripts/finish-r36s.sh                  # the master and the Reddit file, outside the repository
+```
 

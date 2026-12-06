@@ -285,8 +285,11 @@ host. So:
    (Channels, above).
 2. When it is newer, the page names the files this handheld needs - the list
    and the pack, and on a card with slots the system's list and pack when the
-   release has them - and its button downloads exactly those to the computer
-   (each an attachment, so the page stays).
+   release has them - with a link for each that downloads it to the computer
+   (an attachment, so the page stays). One click a file: a browser ignores a
+   link's `download` on another site and opens it as a page in the tab, so
+   links the page clicked itself all at once cancelled one another, and only
+   the last file came.
 3. They are dropped on the page, or chosen. A browser's "name (1).zpk" for a
    second copy is taken as the name; a file with another name is refused.
 4. The page checks the card's room and sends them (`PUT
@@ -389,24 +392,39 @@ the page looks again.
 
 - A second signed list per release, `ZyperOS-pixel2-system.txt` (`kind
   system`, layer 1's format), with its pack `ZyperOS-v<ver>-pixel2-system.zpk`:
-  `root.squashfs`, `boot/Image`, `boot/<dtb>`. plastron's `release.sh` packs
-  them; ZyperOS's `release.sh` signs the list with the same key. A list
-  whose `kind` is not the one asked for is refused.
+  `root.squashfs`, `boot/Image`, `boot/<dtb>`, and on the Pixel 2
+  `boot/lz4/Image` (below). plastron's `release.sh` packs them; ZyperOS's
+  `release.sh` signs the list with the same key. A list whose `kind` is not
+  the one asked for is refused.
+- **The kernel's form.** The Pixel 2's pack carries the kernel twice: plain
+  as `boot/Image`, and LZ4-compressed as `boot/lz4/Image` (its flavor's
+  `SYSTEM_BOOT_LZ4`). The slot gets one of them, always under the name
+  `Image`, which the boot script loads; U-Boot's `booti` tells the two by
+  their first bytes. The LZ4 one goes in only where the running U-Boot says
+  in the device tree it gives the kernel that it unpacks LZ4 at speed,
+  `/chosen/zyperos,fast-lz4` (plastron's `board/px2/u-boot` patches 0007 and
+  0008): there U-Boot's part of the start is 0.17 s shorter, the kernel
+  read in 0.35 s instead of 0.63. A U-Boot from before unpacks LZ4 too, but
+  slower than it reads the plain kernel, and System Update never writes the
+  loader, so a card whose loader came before 1.1.1 keeps the plain kernel
+  until the ZyperOS Installer updates it (the installer's update writes the
+  loader too). A pack without `boot/lz4/Image` gives the plain one
+  everywhere, and a zyperos-update from before skips `boot/`'s folders.
 - `check` on a card with slots looks at the system's list first: a newer
   system is offered as "System and ZyperOS", since the image carries its own
   ZyperOS folder. A release with no system list, or none newer, leaves the
   folder's check to say what there is.
-- `download` stages the three files in `.zyperos-system/` on the games
+- `download` stages the files in `.zyperos-system/` on the games
   partition with layer 1's code (ranges, resume, every file checked). Before
   it writes, bootstate gives the other slot's version as `-` and names the
   running slot to start next (a Roll Back waiting for a restart is off), and
   `ZyperOS.prev` goes if it is the folder of the system being overwritten:
   a cut write leaves nothing to roll back to there. Then it writes the root
   over the other slot's partition and reads it back off the card, copies
-  the kernel and device tree into the other slot's folder on p1, and sets
-  `slot=<other> trial=1 try=0` and that slot's version. The running slot is
-  never written. A staged system whose install stopped is offered again,
-  and Download installs it without fetching.
+  the kernel (in its form) and device tree into the other slot's folder on
+  p1, and sets `slot=<other> trial=1 try=0` and that slot's version. The
+  running slot is never written. A staged system whose install stopped is
+  offered again, and Download installs it without fetching.
 - At the new system's first start, the image's init puts its newer ZyperOS
   folder in through layer 1's switch (staged, `ZyperOS.prev` kept, on
   trial), not by copying over the card's: a system that falls back gets the

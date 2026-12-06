@@ -1,5 +1,5 @@
 CHECKS += check-usbfed
-#| a GKD Pixel 2 fed by another ZyperOS handheld's port (the Link Cable, T-82) takes the stock
+#| a GKD Pixel 2 fed by another ZyperOS handheld's port (the Link Cable) takes the stock
 #| 450 mA, a computer's port keeps its 1.5 A: S40usbgadget's configuration 2, "Fed by a handheld",
 #| the same NCM function at 450 mA after configuration 1 (a computer's), usbrole's
 #| `UR_FED_CONFIG` and the Pixel 2's `FED_INPUT_UA` matching it; the kernel's gadget
@@ -12,7 +12,8 @@ CHECKS += check-usbfed
 #| `gadget_ours` (run on fake controller files) is the launcher's own request alone, and pixel2.c
 #| brings usb0 up only on it (File Transfer, Developer (SSH), the Link Cable's host end) or after
 #| the Link Cable's join with it or Developer Mode's boot bind (S40usbgadget's mark) behind it, and
-#| when the link is let go takes usb0 down, its 10.42.0.1 off and the cable's udhcpd stopped; and
+#| when the link is let go takes usb0 down, its own address off and the cable's udhcpd stopped,
+#| S40usbgadget giving usb0 the unit's own MACs from the boot helper before any bind; and
 #| Computer Connected not for a handheld: usbrole's `fed=` written at each change of the UDC's
 #| state, in the launcher's words, and the launcher waiting for it and taking "handheld" as answered;
 #| and USB Drive offering the drive alone: usbdrive sets the other configurations (the Pixel 2's

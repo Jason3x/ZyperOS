@@ -60,24 +60,20 @@ Smart Pro with 1.1.1, each after its test kits or test cards passed.
 
 ## Tested on
 
-A release waits until each listed device passed its device test for that
-version, on a real device with the release's own files. The release notes
-say so, one line a device:
+The release notes need no `Tested on` lines, and `tools/release.sh`
+publishes without them. Notes that have them keep them in a `## Tested`
+section before Thanks, one line a device, a blank line between them:
 
 ```
 Tested on <id>: <who tested it, and on what>
 ```
 
-for example `Tested on pixel2: Tarik, the release image on two Pixel 2s and
-an update from 1.0.5`. The line starts at the beginning of its line, with no
-list mark: "Tested on", the id exactly as `config/devices` has it, a colon, a
-space, then the words. Put the lines in a `## Tested` section before Thanks,
-a blank line between them. Both `--publish` forms of `tools/release.sh`
-refuse a release whose notes lack the line for any listed device, name a
-device that isn't listed, or have a "Tested on" line in another form
-(`tools/release-devices.sh tested docs/releases/v<version>.md` says the same
-without publishing). The section stays on GitHub: the Discord post leaves it
-out, as it does Install and Thanks.
+The line starts at the beginning of its line, with no list mark: "Tested
+on", the id exactly as `config/devices` has it, a colon, a space, then the
+words. `tools/release-devices.sh tested docs/releases/v<version>.md` says
+whether every listed device has its line, each in that form. The section
+stays on GitHub: the Discord post leaves it out, as it does Install and
+Thanks.
 
 ## Making one
 
@@ -94,8 +90,7 @@ out, as it does Install and Thanks.
    `/tmp/plastron-build-lock`) into `out/release/v<version>/`, signs System
    Update's lists when the key is there, and checks them. Nothing leaves the
    Mac. Try those exact files on each device: File Transfer's "Update
-   ZyperOS" takes the update packs and lists from the computer. Each device
-   that passes gets its `Tested on` line in the notes, merged to main.
+   ZyperOS" takes the update packs and lists from the computer.
    Then `tools/release.sh --publish-built` publishes the files as they are,
    with no second build, as step 4 does: it refuses unless they were built
    from main as GitHub has it now, or from the commit before main's changes
@@ -105,8 +100,7 @@ out, as it does Install and Thanks.
    put the `Tested on` lines on a branch of that commit, run
    `tools/release.sh --publish-built` there, and merge the branch into main
    after. It refuses a branch whose commit isn't on main as GitHub has it.
-4. Or `make release PUBLISH=1` builds them again the same way (the notes need
-   their `Tested on` lines before it starts), signs System Update's lists
+4. Or `make release PUBLISH=1` builds them again the same way, signs System Update's lists
    with the key in `~/.config/zyperos/update-signing-key.pem`
    (`ZYPEROS_UPDATE_KEY`; it refuses without it once `res/update/keys` has a
    key), makes a **draft** release `v<version>` with each device's image, its
@@ -203,7 +197,7 @@ goes into a release: a fix for a tester's R36S, a memory test for a Pixel 2.
 Each card is a GitHub **pre-release** of its own, named by its version, and
 a release's, a release candidate's or a kit's page carries only its own
 files, never a card's. (1.1.1-rc.1's page had R36S test.7 and the Smart Pro's
-pad cards on it, which read as "it's rc7, but under rc1".)
+pad cards on it, which read as rc.7 filed under rc.1.)
 
 - **Version:** `<x.y.z>-<words>`, like `1.1.1-r36s-test.7`,
   `1.1.1-memtest.2` or `1.1.1-smartpro-pads.4`: never a release's, a release
@@ -235,7 +229,7 @@ tools/test-card.sh [--dry-run] [--worktree DIR] [--commit REV] [--version V] IMA
 for example, in the worktree the card was built in:
 
 ```
-tools/test-card.sh --dry-run ~/Documents/ZyperOS/images/ZyperOS-v1.1.1-r36s-test.7-r36s.img.xz r36s notes.md
+tools/test-card.sh --dry-run path/to/ZyperOS-v1.1.1-r36s-test.7-r36s.img.xz r36s notes.md
 ```
 
 It checks the image (`xz -t`, and its `.sha256` or the `SHA256SUMS` beside

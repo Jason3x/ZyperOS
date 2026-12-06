@@ -134,7 +134,7 @@ int usbpower_follow(usbpower_follow_state *f, const usb_power *p, unsigned now_m
 bool usbpower_resume(const usb_power *p, bool kept, unsigned since_start_ms);
 
 /* The same Wi-Fi adapter plugged in day after day was asked about every
- * time (my ask of 2026-11-13: "cant zyper remember?"). So the player's USB
+ * time (until 2026-11-13, when Zyper learned to remember). So the player's USB
  * Accessory answers are counted, and at the USBPOWER_OFFER_AT-th, while the
  * setting is Ask and the offer was never answered, the shelf offers
  * Automatic once the accessory has its power (DESIGN.md 11.36): Automatic

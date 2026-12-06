@@ -102,6 +102,10 @@ typedef struct {
 	 * still runs (cheats.c) */
 	void   (*cheat_reset)(void);
 	void   (*cheat_set)(unsigned, bool, const char *);
+	/* Gambatte's own for the Link Cable (mk/patches/gambatte-link.patch):
+	 * this game paused (true) or going on (false), said to the other
+	 * handheld's core. NULL for every other core. */
+	void   (*link_pause)(bool);
 } diatom_core;
 
 /* zip.c - launcher libraries arrive zipped, one ROM per archive */
@@ -185,6 +189,25 @@ void diatom_env_suppress(uint32_t mask);
  * set per game. */
 typedef uint32_t (*diatom_poll_hook)(uint32_t pad, uint32_t pressed, uint32_t *give);
 void diatom_env_poll_hook(diatom_poll_hook fn);
+
+/* The Link Cable's hold (mk/patches/gambatte-link.patch): the core asks for
+ * it inside retro_run with the frontend's own environment call
+ * DIATOM_ENV_LINK_HOLD, when the other handheld's game paused while this
+ * one's waits on the link. `fn` holds the game until the link's socket `fd`
+ * has something to read, then 1, or 0 when the game ends meanwhile, or -1
+ * when it cannot hold one (the core then waits in its read). And with
+ * DIATOM_ENV_LINK_LOST (`lost`, `fd` -1), when the other one's game went:
+ * held until the launcher says what next (it sets the link's options for
+ * Link Again or Keep Playing first), then 1, or 0 when the game ends, or -1
+ * (the core then gives the game 0xFF, as before). NULL for none. */
+#define DIATOM_ENV_LINK_HOLD (RETRO_ENVIRONMENT_PRIVATE | 0x5A4C)
+#define DIATOM_ENV_LINK_LOST (RETRO_ENVIRONMENT_PRIVATE | 0x5A4D)
+struct diatom_link_hold {
+	int fd;       /* in */
+	int result;   /* out */
+};
+typedef int (*diatom_link_hold_fn)(int fd, bool lost);
+void diatom_env_link_hold(diatom_link_hold_fn fn);
 /* What went down at the core's polls since the last call, a tap let go
  * again too, gathered over all of a turn's frames (a fast turn runs several):
  * the frame loop's own keys, read once a turn. Each call starts it again. */
@@ -318,6 +341,8 @@ typedef enum {
 	 * chord.h's chord_keys_parse form, and `ffspeed`; answered HOTKEYS ok=1|0 */
 	DIATOM_MSG_SETSTICK,   /* the d-pad as the stick: `dmode` (sent as `mode=`)
 	 * = dpad | plain | toggle | toggle-stick | off; answered STICK on=1|0 */
+	DIATOM_MSG_SETLSTICK,  /* the left stick as the d-pad too, from now:
+	 * `lstick` = dpad, or anything else for off (RUN's key); no answer */
 	/* Guest players, NES player 2 first (player2.h): the frames out and
 	 * the guests' buttons in, through a file p2d maps too. Only while a
 	 * game is loaded. */
@@ -422,10 +447,10 @@ typedef struct {
 	 * as the stick (the PSP's, whose games play with one or the other);
 	 * empty or anything else, the joypad's d-pad as ever. */
 	char stick[16];
-	/* RUN: "dpad" makes the handheld's left stick the d-pad too (stick.h's
-	 * stick_dpad_of), for a system whose controllers had no stick
-	 * (config/systems.cfg's pad| lines) while the player's Left Stick as
-	 * D-pad is on; empty or anything else, the stick as ever. */
+	/* RUN and SETLSTICK: "dpad" makes the handheld's left stick the d-pad
+	 * too (stick.h's stick_dpad_of), for a system whose controllers had no
+	 * stick (config/systems.cfg's lstick| lines) while the player's Left
+	 * Stick as D-pad is on; empty or anything else, the stick as ever. */
 	char lstick[8];
 	/* RUN hotkeys= and SETHOTKEYS keys=: which button SELECT is held with for
 	 * each hotkey, "save:r1,load:l1,shot:y" or "none" (chord.h); absent on
@@ -514,7 +539,8 @@ void diatom_input_stick_hold(bool held);
 uint32_t diatom_input_stick_keys(uint32_t *hold);
 /* RUN lstick=dpad: the handheld's left stick is the d-pad too (stick.h's
  * stick_dpad_of), for a system whose controllers had no stick; off at every
- * RUN that does not say so */
+ * RUN that does not say so. SETLSTICK says it again over a game that runs
+ * or is paused: the in-game menu's Controls tab's row. */
 void diatom_input_set_lstick(bool on);
 /* The pad read now, and the pad as it is, with the left stick's d-pad in
  * both where RUN lstick=dpad says so: what Diatom reads the pad with, for
@@ -565,6 +591,15 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
  *
  * -1 to unregister. */
 void diatom_proto_wake_fd(int fd);
+
+/* An fd polled alongside the socket for its owner, unlike the wake fd: once
+ * it has something to read (or its end), the poll that sees it returns as
+ * for the launcher's line or nothing, diatom_proto_watch_ready says true
+ * from then on, the fd is no longer polled, and its bytes are left alone.
+ * The Link Cable's hold (main.c, link_hold) waits on the game's link with
+ * it. -1 to unregister; each call starts it again. */
+void diatom_proto_watch_fd(int fd);
+bool diatom_proto_watch_ready(void);
 
 /* Async-signal-safe, for the crash handler. `line` must be a complete constant
  * with its own newline: nothing that formats a string is callable from there. */
