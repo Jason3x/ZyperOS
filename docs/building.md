@@ -84,16 +84,20 @@ On a fresh Ubuntu 24.04 machine (a container, a VM, a cloud workspace),
 `tools/ubuntu-setup.sh` installs what CI's Linux jobs install, with the
 GitHub runner's own tools a plain Ubuntu lacks; it installs only what is
 missing, so it can run at every start, and a cloud workspace can take the file
-whole as its setup script. Then, from a git checkout (`check-np-footer` reads
-`HEAD`), `make native`, `make check` and `make check-device-compile` run there
+whole as its setup script. Its Pillow is Ubuntu's own (`python3-pil`, 10.2),
+where CI pip-installs PyPI's newest: the checks in the suite pass with either,
+and those that hold a picture to one Pillow's bytes are out of it. Then, from
+a git checkout (`check-np-footer` reads `HEAD`), `make native`, `make check`
+and `make check-device-compile` run there
 as on CI, `check-portal` and `check-play` too: the runner has Google's Chrome
 on the PATH, which is x86_64 only, and Ubuntu's Chromium is a snap, which a
 container cannot run, so the script installs Playwright's (Google's Chrome
 for Testing, pinned) as `google-chrome` on the PATH when there is no Chrome.
-In a container, Chrome's sandbox needs user namespaces, which Docker's
-default seccomp profile refuses: run it with `--security-opt
-seccomp=unconfined` (the runner's VM has no such filter either), as
-`tools/merge-train.py` does. In an `ubuntu:24.04` container
+In a container, Chrome's sandbox needs user namespaces, which the runner's VM
+allows and Docker's default seccomp profile refuses: `tools/merge-train.py`
+runs the container under that profile (`tools/vendor/moby-seccomp`, the one
+Docker Engine has built in) with the one rule Playwright's Docker guide adds
+for them, and with `--init`. In an `ubuntu:24.04` container
 on 4 cores the first setup took 2 minutes and a second one a tenth of a
 second, and the checks that passed on Linux then passed: 238 checks in 250 s,
 two at a time; on a 4-core x86_64 cloud VM, as root, 238 in 211 s. The
