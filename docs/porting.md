@@ -208,7 +208,24 @@ has. Look at it on the computer:
 
     build-native/zyperos --shot /tmp/tour.png --device <id> --tour menu 2000
 
-Checks: `make check-devices`, `make check-inmodel`.
+**The Shader list's pictures.** The in-game menu's Shader and Strength
+lists show a scene through each filter at the panel's own pixels, read
+from `res/shaderdemo/<W>x<H>/`, where W x H is the panel as the launcher
+reads it (`dmode_surface`: the profile's panel, turned, which is Diatom's
+surface too). A panel no handheld had before needs its own set, or the
+list shows a black picture: add its row to `DEV` in `tools/shaderdemo.c`
+(the 4:3 picture on the panel, the close-up at its pixels, Sharp-Shimmerless
+on the CPU or the GPU as its Diatom port draws it), set `.shaderdemo =
+"<W>x<H>"` in `src/device/<id>_build.c` (none carries 1024x768) and run
+`make device-files`, then `make shaderdemo`, look at them, and
+`python3 tools/shaderdemo-check.py --write`. Look at the list on the
+computer:
+
+    python3 tools/i18n-shots.py --lang en --device <id> --keep /tmp/shots gamemenu-shader-list-crt
+
+Checks: `make check-devices`, `make check-inmodel`, `make check-shaderdemo`
+(it fails on a listed handheld whose panel has no set, or whose build
+carries another panel's).
 
 ## 3. Diatom
 
@@ -412,6 +429,7 @@ in [docs/building.md](building.md)). For a new handheld:
 | `check-inmodel` | every key, stick, chord and tutorial lesson |
 | `check-model`, `check-handhelds` | the drawing and the Simulator's copy |
 | `check-tour-shots`, `check-tour-chords` | the tutorial on it |
+| `check-shaderdemo` | the Shader list's pictures for its panel, and its payload carrying them |
 | `check-controls`, `check-controls-shots`, `check-capture-glyphs` | Controls and Hotkeys in its glyphs |
 | `check-i18n-shots`, `check-about-shots`, `check-confirm` | every string fits |
 | `check-site-devices` | the site with its entry |
