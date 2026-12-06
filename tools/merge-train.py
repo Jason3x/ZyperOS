@@ -49,7 +49,10 @@ on this Mac, and the Linux job's own commands (read from
 and the devices job's make check-device-compile) in ubuntu:24.04 set up by
 tools/ubuntu-setup.sh, the image built once and kept (zyperos-ubuntu-ci,
 tagged by that script's hash), on a copy of the tree, as a user that is not
-root as on CI's runner. arm64 on an Apple Mac, where CI is x86_64. It takes
+root as on CI's runner, and with no syscall filter, as the runner's VM has
+none: Chrome's sandbox, for check-portal and check-play, makes user
+namespaces, which Docker's default seccomp profile refuses a container.
+arm64 on an Apple Mac, where CI is x86_64. It takes
 one of the check slots first (/tmp/zyperos-check-1 or -2, an owner file,
 looking every two minutes while both are taken), and lets it go when it
 ends. CHECK_JOBS goes to both as it is (Docker: 4 unless it is set).
@@ -472,7 +475,12 @@ def linux_half(tree, tmp, log):
         t0 = time.time()
         print("merge train: %s in %s: %s" % (job, tag, line if len(line) < 90 else line[:87] + "..."),
               flush=True)
+        # seccomp=unconfined: Chrome's sandboxes (its own, and the setuid one)
+        # both make namespaces, which Docker's default profile refuses a
+        # container without CAP_SYS_ADMIN ("No usable sandbox!"); the runner
+        # is a VM, with no such filter
         r = subprocess.run(["docker", "run", "--rm", "-u", "ci", "-e", "CHECK_JOBS=" + jobs,
+                            "--security-opt", "seccomp=unconfined",
                             "-v", "%s:/in:ro" % tar.parent, tag, "bash", "-c", script],
                            stdout=log, stderr=subprocess.STDOUT)
         results.append((job, line, r.returncode, time.time() - t0))
