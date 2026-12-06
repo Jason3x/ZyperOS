@@ -47,7 +47,9 @@ picture (`src/loadstate.c`) or to Diatom's (`diatom/src/loading.c`).
    (a game under `/mnt/SDCARD/Roms`), `tools/px2 status` until it says
    `state=running`, and `tools/px2 quit`.
 4. `tools/loading-hold.py --px2` reads this boot's log over the cable
-   (`tools/px2 log`) and says each load.
+   (`tools/px2 log`) and says each load. On a card other than the 32 GB
+   test card, `--real-card` as well, as `tools/px2` asks: the log is only
+   read.
 5. Every load `ok`: the target holds. A `LATE` one: compare the launcher's
    "written in N ms" with the hold. The launcher's drawing is the usual
    cause (DESIGN.md 11.73, "Who draws it"); find it before the release.

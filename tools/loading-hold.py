@@ -3,8 +3,10 @@
 """loading-hold: whether each game's loading picture was ready at the hold,
 read from a handheld's own log (DESIGN.md 11.73, docs/device-test-loading.md).
 
-    tools/loading-hold.py --px2              the Pixel 2 on this computer's cable
-                                             (tools/px2 log: its lock, its card)
+    tools/loading-hold.py --px2 [--real-card]
+                                             the Pixel 2 on this computer's cable
+                                             (tools/px2 log: its lock, its card;
+                                             --real-card on a card not the test one)
     tools/loading-hold.py FILE...            zyperos.log, its older .1 to .9, or
                                              File Transfer's Download logs .tar.gz
     tools/loading-hold.py -                  a log on standard input
@@ -73,8 +75,9 @@ def logs_of(arg):
     return [(str(p), p.read_text(errors='replace'))]
 
 
-def px2_log():
-    r = subprocess.run([str(HERE / 'px2'), 'log'], capture_output=True, text=True, errors='replace')
+def px2_log(real_card):
+    r = subprocess.run([str(HERE / 'px2')] + (['--real-card'] if real_card else []) + ['log'],
+                       capture_output=True, text=True, errors='replace')
     if r.returncode != 0:
         sys.stderr.write(r.stderr)
         sys.exit(f'loading-hold: tools/px2 log failed ({r.returncode})')
@@ -179,14 +182,15 @@ def say(c):
 
 
 def main(argv):
-    as_json = '--json' in argv
-    args = [a for a in argv if a != '--json']
-    if not args or any(a.startswith('-') and a not in ('-', '--px2') for a in args):
+    as_json, real_card = '--json' in argv, '--real-card' in argv
+    args = [a for a in argv if a not in ('--json', '--real-card')]
+    if not args or any(a.startswith('-') and a not in ('-', '--px2') for a in args) or \
+            real_card and '--px2' not in args:
         print(__doc__.split('\n\n')[1], file=sys.stderr)
         return 64
     texts = []
     for a in args:
-        texts += px2_log() if a == '--px2' else logs_of(a)
+        texts += px2_log(real_card) if a == '--px2' else logs_of(a)
     found = []
     for source, text in texts:
         found += loads(text, source)
