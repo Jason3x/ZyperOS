@@ -26,6 +26,11 @@ protocol. What it holds, each a thing added on 2026-11-06:
     rest stay on the computer and the panel says so
   - Settings: the update over the cable, off on an image with no release key,
     and with one, the files dropped, sent, checked and installed
+  - a Brick whose system is behind its folder (2026-12-05: of its four files
+    from GitHub only the last came): the heading names the system's version,
+    each file has a link of its own, and each clicked brings its file to the
+    computer from another address, as GitHub's are, the page staying; then
+    chosen, ticked as they come, they go and install
   - the page in the handheld's language (MENU > Language, 2026-11-07): every
     word from its strings, the name the cable's, sizes the language's way
   - a row dragged onto a folder's row or a crumb above moves there on the
@@ -80,6 +85,7 @@ check says so and fails, as a check that cannot run is not a pass.
 import argparse
 import base64
 import contextlib
+import http.server
 import importlib.util
 import json
 import os
@@ -402,6 +408,51 @@ def _rel(tag, draft=False, pre=True, list_=True):
     return {'tag_name': tag, 'draft': draft, 'prerelease': pre, 'assets': assets}
 
 
+# A Brick's: the folder's list and pack, then the system's (app.js needed())
+BRICK_FILES = ['ZyperOS-brick-update.txt', 'ZyperOS-v0.4.1-brick-update.zpk',
+               'ZyperOS-brick-system.txt', 'ZyperOS-v0.4.1-brick-system.zpk']
+
+
+class Downloads:
+    """GitHub's release downloads, on another address than the page's as
+    github.com is: /download/NAME sends on to /assets/NAME, which answers
+    the file (its name, as its bytes) as an attachment, as GitHub does"""
+
+    def __init__(self):
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(h):
+                kind, name = h.path.split('/')[1:3]
+                if kind == 'download':
+                    h.send_response(302)
+                    h.send_header('Location', '/assets/' + name)
+                    h.send_header('Content-Length', '0')
+                    h.end_headers()
+                    return
+                body = name.encode()
+                h.send_response(200)
+                h.send_header('Content-Type', 'application/octet-stream')
+                h.send_header('Content-Disposition', 'attachment; filename=' + name)
+                h.send_header('Content-Length', str(len(body)))
+                h.end_headers()
+                h.wfile.write(body)
+
+            def log_message(h, *args):
+                pass
+
+        self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.origin = f'http://127.0.0.1:{self.httpd.server_address[1]}'
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def release(self):
+        return {'tag_name': 'v0.4.1', 'assets': [
+            {'name': n, 'size': 9000000 if n.endswith('.zpk') else 18000,
+             'browser_download_url': f'{self.origin}/download/{n}'} for n in BRICK_FILES]}
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
 # The release list on the Test channel (docs/updates.md, "Channels"): rc.9
 # before rc.10, so only the number decides; a test card, a draft, a kit and
 # a candidate without the list, all newer, passed by
@@ -691,6 +742,75 @@ def main():
                       ('Test: the newest release candidate, no test card, draft or kit' if chan == 'test'
                        else 'Stable: the latest release, the list not read') + ': ' +
                       str(page.js("document.getElementById('updbody').innerText.split('\\n')[0]")))
+                server.stop()
+
+            # A Brick on 0.4.1 whose system is still 0.4.0: four files, the
+            # folder's and the system's. GitHub is another site, so a browser
+            # ignores a link's download there and opens each as a page in the
+            # tab, and links clicked for the person at once cancelled one
+            # another: only the last came. Each control in step 1 is clicked
+            # as a person does, the next once the file before is on the
+            # computer.
+            server = Server(card, web, 'usb', 'update=system')
+            github = Downloads()
+            got = base / 'downloads'
+            got.mkdir()
+            page.dt.call('Page.setDownloadBehavior', behavior='allow', downloadPath=str(got))
+
+            def landed():
+                return sorted(f.name for f in got.iterdir() if not f.name.endswith('.crdownload'))
+
+            def until_landed(n, seconds=30):
+                end = time.time() + seconds
+                while time.time() < end and len(landed()) < n:
+                    time.sleep(0.1)
+                return len(landed()) >= n
+
+            try:
+                fresh(page, f'{server.origin}/#settings')
+                page.until("document.readyState === 'complete' && typeof sendPin === 'function'")
+                page.js("window.ZYPEROS_RELEASES = 'data:application/json,' + encodeURIComponent(" +
+                        json.dumps(json.dumps(github.release())) + ")")
+                page.js(f"sendPin({json.dumps(server.pin)})")
+                check(page.until("/0\\.4\\.1 is out\\. The handheld's system is 0\\.4\\.0\\./"
+                                 ".test(document.getElementById('updbody').textContent)"),
+                      'a system behind its folder: the heading names the system\'s version: ' +
+                      str(page.js("document.getElementById('updbody').innerText.split('\\n')[0]")))
+                step1 = "document.querySelectorAll('#updbody .steps > li:first-child .i-down')"
+                links = page.js(f"[...{step1}].map((a) => [a.textContent, a.href || ''])") or []
+                check(links == [[n, f'{github.origin}/download/{n}'] for n in BRICK_FILES],
+                      f'step 1 has a link of its own for each of the four files, in order: {links}')
+                here = page.js("location.href")
+                for i in range(len(links)):
+                    page.js(f"{step1}[{i}].scrollIntoView({{ block: 'center' }})")
+                    x, y = page.js(f"(() => {{ const b = {step1}[{i}].getBoundingClientRect();"
+                                   " return [b.left + b.width / 2, b.top + b.height / 2]; })()")
+                    page.dt.call('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y)
+                    page.dt.call('Input.dispatchMouseEvent', type='mousePressed', x=x, y=y, button='left', clickCount=1)
+                    page.dt.call('Input.dispatchMouseEvent', type='mouseReleased', x=x, y=y, button='left', clickCount=1)
+                    until_landed(i + 1)
+                until_landed(len(BRICK_FILES), 5)
+                check(landed() == sorted(BRICK_FILES) and
+                      all((got / n).read_bytes() == n.encode() for n in landed()),
+                      f'each link clicked brought its own file to the computer, all four: {landed()}')
+                check(page.js("location.href") == here and page.js("!!document.querySelector('#updbody .steps')"),
+                      'and the page stayed where it was')
+                if landed() == sorted(BRICK_FILES):
+                    picker = page.dt.call('Runtime.evaluate', expression="document.getElementById('updpicker')")
+                    page.dt.call('DOM.setFileInputFiles', objectId=picker['result']['objectId'],
+                                 files=[str(got / n) for n in BRICK_FILES[:3]])
+                    check(page.until("document.querySelectorAll('#updbody .dz .have').length === 3") and
+                          not (card / '.userdata/brick/update/cable').exists(),
+                          'three chosen: the zone ticks them and waits for the fourth')
+                    page.dt.call('DOM.setFileInputFiles', objectId=picker['result']['objectId'],
+                                 files=[str(got / BRICK_FILES[3])])
+                    check(page.until("/is ready/.test(document.getElementById('updbody').textContent)", 30),
+                          'the fourth chosen: sent, checked and installed')
+                    cable = card / '.userdata/brick/update/cable'
+                    check(all((cable / n).is_file() and (cable / n).read_bytes() == n.encode() for n in BRICK_FILES),
+                          'the four files landed on the card under their own names')
+            finally:
+                github.close()
                 server.stop()
 
             print('dragging moves files on the card, by mouse and by finger:')

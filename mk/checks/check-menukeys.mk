@@ -7,5 +7,5 @@ CHECKS += check-menukeys
 #| tutorial pressed through: its lock lesson locks only the stage, its unlock lesson opens it with
 #| SELECT+START held, and Music takes SELECT alone; and in a game, Diatom's PAUSED for=lock locking
 #| over the paused frame its PREVIEW names (a green one), the frame round the pop-up as it locks
-#| and when a press lights it again, the pop-up over it, over the theme's ground with no preview
-#| and on the launcher's own screens
+#| and when a press lights it again, the pop-up over it, over the theme's ground with no preview;
+#| on the launcher's own screens over the screen as it was, blurred

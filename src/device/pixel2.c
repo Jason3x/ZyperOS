@@ -484,7 +484,9 @@ void plat_present(void)
 
 	wdog_feed();                    /* the loop came round (wdog.h) */
 	SDL_GetRenderDrawColor(ren, &r, &g, &b, &a);
-	plat_grab_frame(ren);
+	/* A video goes under the frame on the panel alone (show_screen), so a
+	 * shot of it is put together as the panel shows it */
+	plat_grab_frame(ren, under.on ? &(plat_under){ under.tex, under.src, under.dst, under.bg } : NULL);
 	plat_overlay_present(ren);
 	if (!video_shown) {
 		take_from_splash();
@@ -2648,6 +2650,40 @@ static long ram_switches(void)
 	return n;
 }
 
+/* With the DDR held for the sound (below), a USB DAC still twirled a
+ * little, more while MP4's lock is dark: #559's lines showed the DDR still
+ * in every dark spell and the CPU at 600 MHz, switching about every second
+ * and a half under ondemand. So while the launcher's sound plays on a USB
+ * DAC the CPU's floor is held at 1008 MHz, its middle step (ondemand still
+ * rises above it), and goes back with the DDR's hold. With it the twirl
+ * all but went (test builds 1.1.1-dac.1 and dac.2). Diatom writes only the
+ * ceiling (scaling_max_freq), so a game's profiles are untouched, and the
+ * battery it costs is only while music plays on a USB DAC. */
+#define CPU_FLOOR_FOR_SOUND "1008000"
+static char cpu_floor_was[16];
+
+static void cpu_floor_for_sound(bool hold)
+{
+	char buf[16];
+	int cur;
+
+	if (hold) {
+		if (!cpu_floor_was[0] && file_head(CPUFREQ "scaling_min_freq", buf, sizeof buf) > 0) {
+			buf[strcspn(buf, "\n")] = '\0';
+			snprintf(cpu_floor_was, sizeof cpu_floor_was, "%s", buf);
+		}
+		write_file(CPUFREQ "scaling_min_freq", CPU_FLOOR_FOR_SOUND);
+	} else if (cpu_floor_was[0]) {
+		write_file(CPUFREQ "scaling_min_freq", cpu_floor_was);
+	}
+	cur = read_int(CPUFREQ "scaling_cur_freq");
+	fprintf(stderr, "clocks: the CPU's floor %s, %s kHz (the CPU at %d MHz, %s CPU switches so far)\n",
+	        hold ? "held while sound plays on the USB DAC" : "back",
+	        hold ? CPU_FLOOR_FOR_SOUND : (cpu_floor_was[0] ? cpu_floor_was : "?"),
+	        cur > 0 ? cur / 1000 : -1,
+	        file_head(CPUFREQ "stats/total_trans", buf, sizeof buf) > 0 ? strtok(buf, "\n") : "?");
+}
+
 /* MP4's music and the menu's on a USB DAC crackled where every game played
  * clean through the same DAC, worse "when I do anything with the console"
  * (Nindzusek on 1.1.0 with three DACs, faintly on headphones too; r00zxx on
@@ -2681,6 +2717,7 @@ void plat_sound_clocks(bool playing)
 	             : "free to slow again, no sound on a USB DAC",
 	        ram_switches());
 	ram_apply();
+	cpu_floor_for_sound(hold);
 }
 
 /* ---- the chip's temperature ---- */

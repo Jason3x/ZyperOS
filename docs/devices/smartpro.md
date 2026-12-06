@@ -11,8 +11,6 @@ From 1.1.1 the Smart Pro is in `config/devices`: `tools/release.sh` builds,
 signs and checks its image and System Update's packs, ZyperOS Installer
 offers it from the start, and the release candidates carry it from rc.10.
 Its oldest system for a System Update is `res/update/min-system-smartpro`.
-A release is published only with a `Tested on smartpro:` line in its notes
-([releases/README.md](../releases/README.md)).
 
 ## What the Smart Pro has
 

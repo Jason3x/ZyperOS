@@ -2661,8 +2661,8 @@ $('sgdbdel').addEventListener('click', delSgdb);
  * it sends to, release-assets.githubusercontent.com, give no CORS header, so
  * the browser keeps their bytes from any page (checked 2026-11-06). So the
  * page reads which release is newest and which files this handheld needs,
- * its button downloads exactly those to the computer, and they are dropped
- * here, or chosen, to go to the handheld. An image with no release key takes
+ * a link for each downloads exactly those to the computer, and they are
+ * dropped here, or chosen, to go to the handheld. An image with no release key takes
  * no update at all, and the page says so (/api/update's "on" and "why"). */
 const RELEASES = 'https://api.github.com/repos/tarikbc/ZyperOS/releases/latest';
 /* On the handheld's Test channel (/api/update's "channel", docs/updates.md
@@ -2850,13 +2850,15 @@ async function drawUpdate() {
 		return;
 	}
 	const size = want.reduce((n, f) => n + rel.assets[f].size, 0);
-	nodes[0] = el('p', 'now', t('update.out', rel.version, d.installed));
+	/* Only the system behind, its folder on the newest already: the
+	 * system's version is the one that is old */
+	nodes[0] = el('p', 'now', vcmp(rel.version, d.installed) > 0 || !d.system
+		? t('update.out', rel.version, d.installed) : t('update.out_system', rel.version, d.system));
 	const have = want.filter((n) => upFiles.has(n)).length;
 	const steps = el('ol', 'steps');
 	const one = el('li'), t1 = el('div', 't');
 	one.append(el('span', 'n' + (have === want.length ? ' ok' : ''), '1'), t1);
-	t1.append(el('span', '', t('update.download_text', want.length, human(size))),
-	          btn(have ? t('update.download_again') : t('act.download'), 'i i-down', () => upDownload(want)));
+	t1.append(el('span', '', t('update.download_text', want.length, human(size))), upLinks(want));
 	const two = el('li'), t2 = el('div', 't');
 	two.append(el('span', 'n', '2'), t2);
 	t2.append(el('span', '', t('update.drop')), dropZone(want));
@@ -2865,18 +2867,21 @@ async function drawUpdate() {
 	body.replaceChildren(...nodes);
 }
 
-/* Downloads to the computer: a link each, opened as GitHub's own download
- * (an attachment, so the page stays) */
-function upDownload(want) {
+/* Downloads to the computer: a link for each file, opened as GitHub's own
+ * download (an attachment, so the page stays), as on the release's page.
+ * One click a file: GitHub is another site, so a browser ignores the
+ * links' download and opens each as a page in this tab, and links clicked
+ * for the person all at once cancelled one another, so of a Brick's four
+ * files only the last came. */
+function upLinks(want) {
+	const box = el('div', 'dl');
 	for (const n of want) {
-		const a = document.createElement('a');
+		const a = el('a', 'btn i i-down', n);
 		a.href = rel.assets[n].url;
-		a.rel = 'noopener';
 		a.download = n;
-		document.body.append(a);
-		a.click();
-		a.remove();
+		box.append(a);
 	}
+	return box;
 }
 
 /* Where the files go: the names it waits for, ticked as they come */

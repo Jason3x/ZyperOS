@@ -74,6 +74,25 @@ fitted for every tempo):
   sha256 `894d706b...7ee548`), the Reddit cut's (`src/reddit110/music.ts`):
   exactly 130 BPM, the first downbeat 0.0263 s in, 39 bars of 1.846 s; three
   quiet bars of build, the band from bar 3. -12.9 LUFS, so it plays at 0.62.
+- **Interstellar Fleet 1**
+  (<https://opengameart.org/content/interstellar-fleet-1>,
+  <https://opengameart.org/sites/default/files/interstellar_fleet_1.mp3>,
+  sha256 `42cb344c...40beb0`), the R36S launch video's (`src/r36s/music.ts`):
+  exactly 130 BPM, the first downbeat 0.0268 s in (the first onset, and the
+  bar's strongest accent on its beat 1), 56 bars of 1.846 s and a real ending,
+  its last hit on beat 4 of bar 56. The video plays a longer cut of it
+  (`scripts/prepare-assets.sh`): bars 0 to 49, then bar 30 to its ending, joined
+  with a 12 ms crossfade where bar 49 repeats bar 29 (a sample correlation of
+  0.97), 76.5 bars in all.
+  -11.5 LUFS, so it plays at 0.53. CC0 on OpenGameArt; credited as CC BY 4.0,
+  as his Bandcamp asks, like the other Zane Little Music tracks here.
+
+## Fonts
+
+`public/fonts/pixelify-sans-latin.woff2` is Pixelify Sans by Stefie Justprince,
+under the SIL Open Font License 1.1, Google Fonts' Latin file (sha256
+`0f2216c1...a053a0`), fetched once by `scripts/prepare-assets.sh`. The R36S
+launch video (`src/r36s`) sets its captions in it. It is not committed.
 
 ## Sound effects
 

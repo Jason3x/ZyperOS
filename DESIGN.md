@@ -796,9 +796,9 @@ beside a cubic one. One function each, in `src/design.h`.)*
 
 ### 8.3 Zyper's motion
 
-Zyper is drawn from triangles (src/zypermark.h) and has six moves, from the
-boot animation and the loading loop; their times are the **zyper-** tokens of
-8.2:
+Zyper is pixel art (10.1) and has six moves, from the boot animation and the
+loading loop; their times are the **zyper-** tokens of 8.2. On his cells they
+move by whole cells and frames (10.1's rig):
 
 | Move | What | Time |
 |---|---|---|
@@ -926,7 +926,9 @@ menus:
   the stage, the corner left empty until its reward.
 - **Power off**: the shutdown animation.
 - **The File Transfer page's PIN** (11.15): over the heading, with the
-  menus' breath, blink, tilt and hop, and his eyes shut while a PIN is typed.
+  menus' breath and blink and his eyes shut while a PIN is typed; at a wrong
+  PIN he looks the other way (-8 degrees) with his tongue in, and at the
+  right one he hops.
 - **The menus**: a small Zyper at the right of the ZyperOS menu's heading,
   64 units tall: the top panel MENU opens on the shelf, not the panels
   under it or a system's menu. He stands at the right end of the heading
@@ -960,10 +962,38 @@ Apart from that pop-up he is never on the shelf; he is over a game only in
 that notice, never more than one at a time, and his lime is the system's
 lime: he does not get a color of his own.
 
-In Beard his beard is the ground's own white, and drawn flat he loses his
-outline; there he casts the **focus-small** shadow (8 down, 20 blur, ink at
-18%), the way everything in Beard is lifted. In Salt & Pepper he needs
-nothing.
+In Beard his beard is the ground's own white; there he casts the
+**focus-small** shadow (8 down, 20 blur, ink at 18%), the way everything in
+Beard is lifted, under the cell round him below. In Salt & Pepper he needs
+nothing more.
+
+### 10.1 Pixel art
+
+Zyper is pixel art everywhere he is: the launcher, Try It, the loading loop,
+the boot, the File Transfer page, the installer, the site, the README and
+the icons. His head is the R36S video's: `tools/zyperdef.py`'s shapes put on
+a grid of square cells, the same frame for the same pose at the same size
+wherever it is made (`tools/zyperdef.py`'s `cells()` for the tools,
+`src/zyperhead.c` in the launcher, held cell for cell by `check-zyperhead`).
+`src/zyper.h` is the one module: his head in any pose and size, and his
+whole body from the side, Try It's hero (`src/zyperbody.c`); `src/zyperdraw.c`
+draws the cells. *(My picks in the pixel Zyper lab, 2026-12-05.)*
+
+- **The grid**: a cell is 2, 3 or 4 of the Pixel 2's pixels by his size, up
+  to 80 units, up to 160, past that; on another panel as many of its own
+  pixels as are nearest. Every cell is whole pixels.
+- **The line**: a cell of the outline (#2B2D2C) round him, on every ground,
+  and Beard's soft **focus-small** shadow under it.
+- **The rig** on the cells: the tilt in 2-degree steps, the tongue in
+  eighths (the mouth shuts as the tongue goes in), a pant is the tongue a
+  cell lower, a blink is one shut frame, a landing one frame squashed 6%,
+  and a hop or a breath moves him by whole cells.
+- **Try It's hero**: the side view on cells of 3.2 units with the cell round
+  him; lying down, his back legs go back, behind his tail.
+- **The loading loop and the boot**: the same story as before with the
+  pixel head, each handheld's head on whole pixels a cell.
+- **The lockup**: the pixel head beside the word, which stays the stroked
+  lettering; the favicon and the app icons are the head on lime.
 
 ---
 
@@ -1855,8 +1885,8 @@ he rests in the menus (10), in his own colors; on Beard with the
 **focus-small** shadow under him, since his beard is the slab's own white
 there, on Salt & Pepper with none. A count moving, the set's arrival and
 fast forward's word do not have him: he is for the achievement won. He is
-filled into the notice's pixels from the table the menus draw him from
-(src/zyperplace.c, src/noticeart.c), so he is the same dog; the slab may run
+filled into the notice's pixels from the cells the menus draw him from
+(src/zyperhead.c, src/noticeart.c), so he is the same dog; the slab may run
 a little wider with him (7/8 of the screen, not 5/6) so a long name keeps its
 room.
 
@@ -2762,7 +2792,10 @@ keyed by the file, not the tag, and keep their names.
   as a book does, per file; none is kept in its first or last minute.
 - **Lock screen.** X on any MP4 screen while something plays, **SELECT** and
   **START** pressed together there (2026-11-09: one gesture locks and
-  unlocks), or MENU > Lock Screen. SELECT alone still closes MP4, as it is
+  unlocks), or MENU > Lock Screen; and MENU+L2 (11.61) on any MP4 screen
+  while something is playing or paused, the same lock over the same picture
+  drawn live. It is the system's one lock (11.61), MP4's picture under it.
+  SELECT alone still closes MP4, as it is
   let go rather than pressed, since it may be the first of the pair. Every
   button is blocked, POWER too, but the volume keys; **SELECT** and **START**
   held together for **hold-unlock** unlock. The lock screen - Now Playing
@@ -2778,8 +2811,9 @@ keyed by the file, not the tag, and keep their names.
   the volume and show the bar of 11.6 as anywhere; with music they light the
   lock screen with the bar over it for the bar's life (**hold-bar** after
   the last press, then **fade-out**), a key held keeping it lit, and then it
-  is dark again. A video stays in sight, and the bar comes over the picture
-  with no panel.
+  is dark again. A video playing stays in sight, and the bar comes over the
+  picture with no panel; a video paused is a still picture, and the screen
+  goes dark between as with music.
 - **Shuffle All.** MENU on the music shelf: every song on the card, the mode
   set to shuffle and kept.
 - **Player Look.** MENU on the music shelf, under Shuffle All: how Now
@@ -2912,9 +2946,13 @@ block. *(My picks in the File Transfer lab, 2026-11-05:
   switch: **track**, **accent** when on, the knob **surface**), and Help (the
   logs). Each shows only where it works here.
 - **Update ZyperOS** *(pick: "Download, then drop")*: "ZyperOS 0.4.1 is out.
-  You have 0.4.0." in **text-soft**, then two numbered steps (30 circles in
+  You have 0.4.0." in **text-soft** ("The handheld's system is 0.4.0." when
+  only the system is behind its folder), then two numbered steps (30 circles in
   **raised**, the done one **accent**): download the update's files from
-  GitHub, a button; drop them on a dashed **edge** zone, or choose them, the
+  GitHub, a button for each file, its name on it (GitHub is another site, so
+  a browser opens its links as pages, and links clicked for the person at
+  once cancel one another: one click a file, as on GitHub's release page);
+  drop them on a dashed **edge** zone, or choose them, the
   names it waits for ticked in **accent-ink** as they come. Then one bar
   with what is left and the time, the handheld's own count while it checks
   and installs, and "Restart the handheld". An image with no release key
@@ -6660,7 +6698,7 @@ the tiles' style is read off a name.
 | A row's scale | `src/ds/scale.c`, `scale.h` | 11.3: the graded bar a row carries as its value (`ds_scale_value`, `ds_scale_parse`), drawn by `menu_draw` in the page's scales' column (`ds_scale_draw`, `DS_SCALE_MIN_W`, `ds_scale_num_w`); `check-scale` holds the value's round trip and range and the knob's place in both themes. |
 | A color chart | `src/ds/colorref.c`, `colorref.h` | 11.3: `ds_color_ref_draw`, the 24-patch chart, a grey ramp and the hues, tall in a column or wide in a list's picture. |
 | Status corner | `src/status.c` | 11.12. Its marks keep drawings of their own, by decision (2026-11-14, round 2 of the design system): at 24 units, 15 pixels on the panel, each shows a state - a signal's lit arcs, a charge, a sweep - and is drawn for that size as a distance field, where `ui_glyph`'s are 56 to 72-unit marks for a choice. They share their distances (`src/ds/sdf.h`), not their shapes. |
-| Zyper | `tools/zyperdef.py` → `src/zypermark.h`; `src/zyperdraw.c` | section 10 |
+| Zyper | `tools/zyperdef.py` → `src/zypermark.h`; `src/zyper.h` (`src/zyperhead.c`, `src/zyperbody.c`); `src/zyperdraw.c` | section 10 |
 | Art | `res/` | the table below |
 
 A page, as the Scraper's plan is built:
@@ -6689,7 +6727,7 @@ The art, where it comes from and what holds it:
 | Set | Source | Made by | Read by | Held by |
 |---|---|---|---|---|
 | `res/system-icons` | `res/system-art/original/animations` | `make system-art` (`tools/systemart.py`, which writes `src/systemart_data.h` too) | `src/home.c`, Storage, File Transfer's page | `check-systemart` |
-| Zyper's pictures | `tools/zyperdef.py` | `tools/genzyper.py`: `src/zypermark.h`, `res/readme/`, `res/web/*.svg` | `src/zyperdraw.c`, `src/noticeart.c` | `checkmark`, `check-zyper` |
+| Zyper's pictures | `tools/zyperdef.py` | `tools/genzyper.py`: `src/zypermark.h`, `res/readme/`, `res/web/*.svg`; `installer/tools/icons.sh`, `tools/site-art.sh` | `src/zyperhead.c`, `src/zyperdraw.c`, `src/noticeart.c` | `checkmark`, `check-zyperhead`, `check-zyper` |
 | `res/fonts` | Lexend; Noto Sans SC and JP | as they come; `make cjk-font` | `ui_init`, `ui_fonts_for` (`DS_FONT_*`) | |
 | `res/sounds` | `tools/designdef.py`'s voices | `make sounds` | `src/uisound_out.c` | `check-sounds` |
 | `res/loading` | `tools/zyperdef.py` | `tools/genloading.py` | plastron's splash, once Zyper's loop lands (14) | `check-genloading`, by hand |
@@ -8232,8 +8270,9 @@ portkeys starts the launcher for the lock alone (`--port-menu TAG GAME
 --lock`). The panel and how to open it as it locks, for **hold-lock-lit**,
 and again at each press, the screen dark between, the volume keys through,
 POWER blocked, and SELECT and START held for Hold to Unlock with the bar
-filling (11.14's lock, the same code), over the frame the program stopped
-on: under **scrim.game**, the corner's clock and marks over it, as the
+filling (11.61's one lock, the same code), over the frame the program
+stopped on, blurred as every still under the lock is (11.61): under
+**scrim.game**, the corner's clock and marks over it, as the
 in-game menu over it has it (`paused_backdrop`) and as the lock over a game
 has it (below), not on the theme's ground *(2026-12-04, my R36S on
 1.1.1-rc.10: over a port and over PICO-8 the lock was a blank page, where
@@ -8338,7 +8377,8 @@ Screenshot hotkey takes it (below); it needs no SELECT hotkey set. MENU+L2
 pauses the game as MENU does (`PAUSED for=lock`) and the launcher locks the
 handheld over it, as on any screen, then the game goes on where it was.
 The lock is over the paused frame, the preview Diatom writes before PAUSED
-as for its menu: under **scrim.game**, the corner's clock and marks over
+as for its menu, blurred as every still under the lock is (below): under
+**scrim.game**, the corner's clock and marks over
 it, as the in-game menu has it (`paused_backdrop`), the panel over that
 and the screen dark between, not on the theme's ground *(2026-12-04, my
 R36S on 1.1.1-rc.10: the lock over a game, a port and PICO-8 was to show
@@ -8352,9 +8392,14 @@ buttons stay the game's. Over your PICO-8 and the ports nothing changes
 yet: their keys are portkeys'.
 
 - **The screenshot** is the frame as it was drawn, before the volume bar
-  over it, 1024 x 768, read back as it is presented and written off the
-  frame's thread to `Screenshots/ZyperOS/ZyperOS 2026-11-22 10.04.31.png`,
-  named as the hotkey names a game's. The shutter as it is taken, then a
+  over it, 1024 x 768 (the Smart Pro's 1368 x 768), read back as it is
+  presented and written off the frame's thread to `Screenshots/ZyperOS/ZyperOS 2026-11-22 10.04.31.png`,
+  named as the hotkey names a game's. Over MP4's video the picture is in
+  it where the panel shows it, the controls over it as on the panel: where
+  the device puts the picture under the frame only at the panel (the Pixel
+  2, the R36S, the Smart Pro), the shot puts the two together for that one
+  frame, and a frame with no shot asked costs nothing more *(2026-12-05:
+  1.1.1-rc.11 saved MP4's player blank)*. The shutter as it is taken, then a
   game's notice over the screen at the foot: the picture small, "Screenshot
   saved", "Screenshots/ZyperOS", for 1.5 s. On the home's Screenshots
   group (11.68) as a game's: by its time, the newest first, named ZyperOS
@@ -8362,11 +8407,36 @@ yet: their keys are portkeys'.
   opening it whole, X deleting it; the group is read again on the shelf's
   next pass after it is written *(2026-11-23: in the home's
   Screenshots group too, as game screenshots are)*.
-- **The lock** is MP4's (11.14): the screen dark, every button blocked but
-  the volume keys, a press showing the panel and how to open it, SELECT and
-  START held to unlock with the bar filling; over the ground, as no screen is
-  under it (over a game or a program of its own, the frame it stopped on,
-  as above). Auto Off still turns the handheld off.
+- **The lock** is one for the whole system (`lock_run` in
+  src/menukeys_screen.c): MENU+L2 on every screen, MP4's own keys (11.14),
+  over a game and over a program of its own (above). The same panel, the
+  same keys and the same light everywhere, MP4's rules (src/mp4lock.h): the
+  screen dark, every button blocked but the volume keys, a press showing the
+  panel and how to open it for **hold-lock-lit**, SELECT and START held to
+  unlock with the bar filling. Only what is under the panel changes, picked
+  as it locks:
+  - **Live**, where the screen goes on drawing itself: on any MP4 screen
+    with something playing or paused, Now Playing or the video, drawn as it
+    moves under the menu's scrim, whichever key locked it. Over a video
+    playing the screen stays lit, the panel over it only as it locks and
+    while the pair is held.
+  - **The screen as it was, blurred**, everywhere else: on a screen of the
+    launcher's, the next frame it presents, read back as the screenshot
+    reads it (`plat_grab_next`, on every handheld alike), so the lock comes
+    as soon as that frame is out; over a game or a program of its own, the
+    frame it stopped on. Blurred once, as it locks, as the port's loading
+    backdrop blurs its cover (`back_read`: a 16-unit grid, src/blur.c's
+    three box passes, the texture's linear filtering), under the menu's
+    scrim, or under **scrim.game** with the corner's clock and marks over a
+    game's frame.
+  - **The theme's ground** only with no picture to show: a game with no
+    preview, a program with no frame kept.
+  Auto Off while it is locked turns the handheld off (over MP4's picture by
+  MP4's rule, over a game or a program by stopping it first). *(2026-12-05,
+  1.1.1-rc.11: MENU+L2 in MP4 locked over a blank page while the video went
+  on, not MP4's own lock, and on the home over the theme's plain color. One
+  lock code for the whole OS: the picture under it, live, where the screen
+  can draw it, else the screen as it was, blurred.)*
 - **MENU > System > Hotkeys** ends with them, under a rule, the footer saying
   "On every screen, in a game too." while the cursor is on them: Screenshot
   and Lock Screen with their chords (A captures: MENU held, then a button,
@@ -8385,7 +8455,9 @@ yet: their keys are portkeys'.
 
 Host shots: `hotkeys-menu-keys`, `hotkeys-menu-capture`,
 `hotkeys-menu-capture-keys`, `menu-locked` (`--menu-lock K`) and
-`menu-shot-notice`; `make check-menukeys` presses them in desk mode.
+`menu-shot-notice`; `make check-menukeys` presses them in desk mode, and
+`make check-lockground` looks at what is under the lock on the home, on Now
+Playing and over a video.
 
 ### 11.62 Two cores on a shelf: Gambatte
 *(DoctorIssa on the Discord asked for Gambatte. mGBA

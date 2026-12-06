@@ -144,7 +144,13 @@ from the next. `make CLEAN=1` empties the kept output first, with or without
 (a development build says so), when a file was removed from an overlay or a
 package (an incremental build never empties `target/`), and for anything that
 ships: `make release` (ZyperOS's `tools/release.sh`) always builds clean, in
-an output of its own, never as a development build.
+an output of its own, never as a development build. A release build compiles
+through a ccache of the releases' own (`board/zyperos/release-ccache.config`,
+the cache in `/work/ccache-release`, 20 GB at most): it still builds every
+package from its source, and a file compiled before with the same compiler,
+flags and inputs comes from the cache, so the next release, and the second
+handheld of a chip (the R36S after the Pixel 2, the Smart Pro after the
+Brick), take most of their objects from it.
 
 The Brick's build needs its two closed parts, which plastron doesn't include:
 Imagination's GPU libraries, in `BRICK_GPU`, and XRadio's XR829 firmware, in
