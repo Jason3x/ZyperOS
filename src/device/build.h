@@ -52,9 +52,11 @@ typedef struct {
 	 * NULL where the sticks take no gains or there are none */
 	const char *sticks;
 	/* The Shader and Strength lists' pictures its payload carries
-	 * (res/shaderdemo/<this>/, src/shaderdemo.h): the size the launcher
-	 * draws at on its panel, "640x480" on the Pixel 2 and the R36S. NULL for
-	 * the 1024x768 ones, the Brick's (and the Smart Pro's, on its board) */
+	 * (res/shaderdemo/<this>/, src/shaderdemo.h): its panel's size as the
+	 * launcher reads it (dmode_surface: the profile's panel, turned, which
+	 * is Diatom's surface too), "640x480" on the Pixel 2 and the R36S,
+	 * "1280x720" on the Smart Pro. NULL for 1024x768, the Brick's.
+	 * tools/shaderdemo-check.py holds it to the profile */
 	const char *shaderdemo;
 } dev_build;
 

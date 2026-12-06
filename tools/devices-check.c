@@ -635,13 +635,14 @@ static void builds(void)
 		   "r36s: the Pixel 2's helpers: portkeys, zyhome, System Update, Player 2, ports, your PICO-8's "
 		   "shader library");
 	}
-	/* The Shader list's pictures each payload carries: the launcher's
-	 * drawing size on its panel, the panel's landscape size where the
-	 * launcher draws at the panel's own pixels (the Pixel 2 turned, the
-	 * R36S as it scans); the 1024x768 ones where none is said */
+	/* The Shader list's pictures each payload carries: the panel's
+	 * landscape size, which the launcher reads them by (the Pixel 2 and
+	 * the Smart Pro turned, the R36S as it scans); the 1024x768 ones where
+	 * none is said */
 	{
 		const struct { const device_profile *p; const dev_build *b; } dev[] = {
 			{ &device_profile_pixel2, &device_build_pixel2 }, { &device_profile_r36s, &device_build_r36s },
+			{ &device_profile_smartpro, &device_build_smartpro },
 		};
 		int i;
 
@@ -654,7 +655,7 @@ static void builds(void)
 			snprintf(what, sizeof what, "%s: the Shader list's pictures for its panel, %s", dev[i].b->id, want);
 			ck(dev[i].b->shaderdemo && !strcmp(dev[i].b->shaderdemo, want), what);
 		}
-		ck(!br->shaderdemo && !sp->shaderdemo, "brick, smartpro: the 1024x768 pictures (none said)");
+		ck(!br->shaderdemo, "brick: the 1024x768 pictures (none said)");
 	}
 }
 

@@ -37,4 +37,6 @@ const dev_build device_build_smartpro = {
 	           DEV_HELPER_SPPAD | DEV_HELPER_P2D | DEV_HELPER_PORTS | DEV_HELPER_P8FX,
 	/* sppad's gain for each direction, on its socket (tools/sppad.h) */
 	.sticks = "sppad",
+	/* Its 720x1280 panel, turned: fb0 and Diatom's surface are 1280x720 */
+	.shaderdemo = "1280x720",
 };
