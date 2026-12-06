@@ -16,7 +16,7 @@ SUDO=
 # check-linux's packages, the devices job's headers, and the tools the
 # GitHub runner image has that a plain Ubuntu 24.04 does not
 PKGS="build-essential pkg-config git file zip unzip xz-utils curl ca-certificates
-lsof sqlite3 python3 python3-pip
+lsof sqlite3 python3 python3-pip python3-venv
 libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsqlite3-dev liblzma-dev zlib1g-dev
 libasound2-dev libcurl4-openssl-dev libssl-dev busybox
 libegl-dev libgles-dev libgbm-dev libdrm-dev"
@@ -47,6 +47,8 @@ fi
 # is a snap, which a container cannot run; Playwright's, pinned, is Google's
 # Chrome for Testing for either architecture, with the libraries it needs,
 # and goes on the PATH as google-chrome, the runner's name for its own.
+# Playwright goes in a venv of its own beside the browser: Ubuntu's Python
+# takes no pip install of its own (PEP 668).
 PLAYWRIGHT=1.65.3
 BROWSERS=/opt/ms-playwright
 chrome=
@@ -55,11 +57,11 @@ for name in google-chrome google-chrome-stable chromium chromium-browser; do
 done
 if [ -z "$chrome" ]; then
   echo "ubuntu-setup: installing Playwright $PLAYWRIGHT's Chrome for Testing"
-  python3 -m pip install -q "playwright==$PLAYWRIGHT" 2>/dev/null ||
-    $SUDO python3 -m pip install -q --break-system-packages "playwright==$PLAYWRIGHT"
-  $SUDO env PLAYWRIGHT_BROWSERS_PATH=$BROWSERS python3 -m playwright install --with-deps --no-shell chromium
+  $SUDO python3 -m venv $BROWSERS/venv
+  $SUDO $BROWSERS/venv/bin/pip install -q "playwright==$PLAYWRIGHT"
+  $SUDO env PLAYWRIGHT_BROWSERS_PATH=$BROWSERS $BROWSERS/venv/bin/playwright install --with-deps --no-shell chromium
   $SUDO chmod -R a+rX $BROWSERS
-  exe=$(PLAYWRIGHT_BROWSERS_PATH=$BROWSERS python3 -c '
+  exe=$(PLAYWRIGHT_BROWSERS_PATH=$BROWSERS $BROWSERS/venv/bin/python -c '
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p: print(p.chromium.executable_path)')
   $SUDO ln -sf "$exe" /usr/local/bin/google-chrome
