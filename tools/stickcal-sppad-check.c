@@ -95,6 +95,16 @@ static void stop_answering(void)
 	pthread_mutex_unlock(&lock);
 }
 
+/* Only user `uid`'s commands taken from here on: set under the lock
+ * sp_serve runs under, which takes the user once a call and goes on taking
+ * every peer waiting, so the serve under way, if one is, ends first */
+static void set_allowed(unsigned uid)
+{
+	pthread_mutex_lock(&lock);
+	allowed = uid;
+	pthread_mutex_unlock(&lock);
+}
+
 /* The files in folder `dir`, . and .. not counted */
 static int files_in(const char *dir)
 {
@@ -219,10 +229,10 @@ int main(void)
 	CHECK(stickcal_here(), "sppad there, and the sticks not said calibrated here");
 
 	/* A peer of another user: closed unanswered, its command not done */
-	allowed = (unsigned)geteuid() + 1;
+	set_allowed((unsigned)geteuid() + 1);
 	CHECK(stickcal_measure() == 0 && !stickcal_read(g), "another user's peer answered");
 	CHECK(!ax[0].measure && !ax[3].measure, "another user's command done");
-	allowed = (unsigned)geteuid();
+	set_allowed((unsigned)geteuid());
 
 	/* Before any calibration: learning, each way read as minus the gain its
 	 * first reach comes to */
