@@ -84,8 +84,11 @@ On a fresh Ubuntu 24.04 machine (a container, a VM, a cloud workspace),
 `tools/ubuntu-setup.sh` installs what CI's Linux jobs install, with the
 GitHub runner's own tools a plain Ubuntu lacks; it installs only what is
 missing, so it can run at every start, and a cloud workspace can take the file
-whole as its setup script. Then, from a git checkout (`check-np-footer` reads
-`HEAD`), `make native`, `make check` and `make check-device-compile` run there
+whole as its setup script. Its Pillow is Ubuntu's own (`python3-pil`, 10.2),
+where CI pip-installs PyPI's newest: the checks in the suite pass with either,
+and those that hold a picture to one Pillow's bytes are out of it. Then, from
+a git checkout (`check-np-footer` reads `HEAD`), `make native`, `make check`
+and `make check-device-compile` run there
 as on CI, `check-portal` and `check-play` too: the runner has Google's Chrome
 on the PATH, which is x86_64 only, and Ubuntu's Chromium is a snap, which a
 container cannot run, so the script installs Playwright's (Google's Chrome

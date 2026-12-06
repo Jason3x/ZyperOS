@@ -14,9 +14,13 @@ SUDO=
 [ "$(id -u)" -eq 0 ] || SUDO=sudo
 
 # check-linux's packages, the devices job's headers, and the tools the
-# GitHub runner image has that a plain Ubuntu 24.04 does not
+# GitHub runner image has that a plain Ubuntu 24.04 does not. Pillow for the
+# image checks is Ubuntu's, python3-pil (10.2), where CI pip-installs PyPI's
+# newest: the checks in the suite hold pictures by what they show, not by one
+# Pillow's bytes (those that do, check-genhudglyphs and the like, are out of
+# it), and need 9.1 or newer; Ubuntu's Python takes no pip install (PEP 668)
 PKGS="build-essential pkg-config git file zip unzip xz-utils curl ca-certificates
-lsof sqlite3 python3 python3-pip python3-venv
+lsof sqlite3 python3 python3-pip python3-venv python3-pil
 libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsqlite3-dev liblzma-dev zlib1g-dev
 libasound2-dev libcurl4-openssl-dev libssl-dev busybox
 libegl-dev libgles-dev libgbm-dev libdrm-dev"
@@ -32,13 +36,6 @@ if [ -n "$missing" ]; then
   $SUDO apt-get update -qq
   # shellcheck disable=SC2086
   $SUDO apt-get install -y -qq $missing
-fi
-
-# Pillow for the image checks (CI: pip install Pillow). Ubuntu's own Python
-# refuses a plain pip install (PEP 668), hence the second try.
-if ! python3 -c 'import PIL' 2>/dev/null; then
-  python3 -m pip install -q Pillow 2>/dev/null ||
-    $SUDO python3 -m pip install -q --break-system-packages Pillow
 fi
 
 # A Chrome for check-portal and check-play, found as the runner's is:
