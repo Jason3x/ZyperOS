@@ -508,7 +508,8 @@ static bool lock_run(app *a, lock_over over, const mk_live *live, SDL_Texture *f
 	if (still) SDL_DestroyTexture(still);
 	plat_backlight_dim(false);
 	plat_backlight(true, "unlock");
-	fprintf(stderr, "lock: unlocked\n");
+	/* with the hold it took, which check-menukeys reads */
+	fprintf(stderr, "lock: unlocked (Hold to Unlock %u ms)\n", l.hold_ms);
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);
 	g_locked = false;
