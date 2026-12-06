@@ -58,6 +58,7 @@ static const char *const SERIALS[] = { "/sys/firmware/devicetree/base/serial-num
  * --gamemenu */
 bool      g_shot_link;
 link_shot g_shot_link_kind;
+const char *g_shot_link_peer;
 
 static const char *const SHOT_NAMES[LINK_SHOT_KINDS] = {
 	"tiles", "no-adapter", "starting", "waiting", "looking", "found", "joining",
@@ -275,23 +276,31 @@ static void view_now(link_view *v, bool stopping)
 	v->side = v->medium == LINK_CABLE ? cable_side() : LINK_SIDE_NONE;
 }
 
+/* The shot's names as link_setup makes them: this handheld by its profile's
+ * model ("Brick 7F2A"), the other one and the two hosts by --link-peer's
+ * model, else by this one's too ("Smart Pro 0C11", "Smart Pro B3E4") */
 static void view_shot(link_view *v)
 {
-	static const char *const HOSTS[] = { "Pixel 2 0C11", "Pixel 2 B3E4" };
+	static char self[LINK_NAME_MAX], hosts[2][LINK_NAME_MAX];
+	const char *own = plat_profile()->short_name;
+	const char *peer = g_shot_link_peer ? g_shot_link_peer : own;
 
+	link_name(own, "7F2A", self, sizeof self);
+	link_name(peer, "0C11", hosts[0], sizeof hosts[0]);
+	link_name(peer, "B3E4", hosts[1], sizeof hosts[1]);
 	memset(v, 0, sizeof *v);
 	v->medium = LINK_WIFI;
-	v->self = "Pixel 2 7F2A";
+	v->self = self;
 	v->code = "4821";
-	v->peer = v->joining = "Pixel 2 0C11";
+	v->peer = v->joining = hosts[0];
 	switch (g_shot_link_kind) {
 	case LINK_SHOT_STARTING: v->st = LINK_HOST_STARTING; break;
 	case LINK_SHOT_WAITING:  v->st = LINK_HOST_WAITING; break;
 	case LINK_SHOT_LOOKING:  v->st = LINK_JOIN_LOOKING; break;
 	case LINK_SHOT_FOUND:
 		v->st = LINK_JOIN_LOOKING;
-		v->hosts[0] = HOSTS[0];
-		v->hosts[1] = HOSTS[1];
+		v->hosts[0] = hosts[0];
+		v->hosts[1] = hosts[1];
 		v->nhosts = 2;
 		v->scanned = true;
 		break;

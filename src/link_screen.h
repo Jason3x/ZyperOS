@@ -32,6 +32,10 @@ typedef enum {
 
 extern bool      g_shot_link;
 extern link_shot g_shot_link_kind;
+/* --link-peer MODEL: the other handheld's model in the shot's names ("Smart
+ * Pro" names the hosts "Smart Pro 0C11" and "Smart Pro B3E4"); NULL for the
+ * drawn handheld's own (its profile's short_name) */
+extern const char *g_shot_link_peer;
 /* --link KIND's name to its kind; false for none */
 bool link_shot_parse(const char *kind);
 

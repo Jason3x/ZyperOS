@@ -7739,9 +7739,10 @@ int main(int argc, char *argv[])
 				v->url = "zyperos.local/play";
 			}
 			/* On the Wi-Fi network the handheld has joined: its code with
-			 * the PIN, before A, coming back from the handheld's own Wi-Fi,
-			 * the handheld's own with Y back to it, and a network's name of
-			 * 32 letters with a long address, for the fit */
+			 * the PIN, before A, once a phone is in, coming back from the
+			 * handheld's own Wi-Fi, the handheld's own with Y back to it,
+			 * and a network's name of 32 letters with a long address, for
+			 * the fit */
 			else if (!strncmp(kind, "network", 7) || !strcmp(kind, "joining")) {
 				const bool lng = !strcmp(kind, "network-long");
 
@@ -7752,6 +7753,7 @@ int main(int argc, char *argv[])
 				v->url = lng ? "192.168.100.200/play" : "192.168.1.73/play";
 				v->qr = lng ? "http://192.168.100.200/play/#4071" : "http://192.168.1.73/play/#4071";
 				if (!strcmp(kind, "network-off")) v->st = P2_OFF;
+				else if (!strcmp(kind, "network-connected")) { v->st = P2_CONNECTED; v->guests = 1; }
 				else if (!strcmp(kind, "joining")) v->joining = true;
 				else if (!strcmp(kind, "network-own")) {
 					v->link = P2_HOTSPOT;
@@ -7764,13 +7766,16 @@ int main(int argc, char *argv[])
 		/* --link KIND: the Link Cable's page over a paused Game Boy game
 		 * (src/link_screen.h's kinds: tiles, no-adapter, starting,
 		 * waiting, looking, found, joining, linked, lost, failed,
-		 * stopping, failed-network, -join, -busy, -game, -code); with --gamemenu the in-game menu, its row saying it */
+		 * stopping, failed-network, -join, -busy, -game, -code); with --gamemenu the in-game menu, its row saying it;
+		 * this handheld named by its profile ("Brick 7F2A"), the other one
+		 * by --link-peer MODEL ("Smart Pro 0C11"), else by this one's model */
 		else if (!strcmp(argv[i], "--link") && i + 1 < argc) {
 			if (!link_shot_parse(argv[++i])) {
 				fprintf(stderr, "--link: no such kind %s\n", argv[i]);
 				return 2;
 			}
 		}
+		else if (!strcmp(argv[i], "--link-peer") && i + 1 < argc) g_shot_link_peer = argv[++i];
 		else if (!strcmp(argv[i], "--hotspot")) {
 			shot_hot = 1;
 			if (i + 1 < argc && argv[i + 1][0] != '-') shot_hot_ssid   = argv[++i];
