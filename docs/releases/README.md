@@ -90,7 +90,10 @@ Thanks.
    `/tmp/plastron-build-lock`) into `out/release/v<version>/`, signs System
    Update's lists when the key is there, and checks them. Nothing leaves the
    Mac. Try those exact files on each device: File Transfer's "Update
-   ZyperOS" takes the update packs and lists from the computer.
+   ZyperOS" takes the update packs and lists from the computer. On the
+   Pixel 2, measure the loading picture with them
+   ([device-test-loading.md](../device-test-loading.md)): `tools/loading-hold.py
+   --px2` must say every picture was ready at the hold.
    Then `tools/release.sh --publish-built` publishes the files as they are,
    with no second build, as step 4 does: it refuses unless they were built
    from main as GitHub has it now, or from the commit before main's changes
@@ -174,6 +177,7 @@ candidate without them is passed by, as every one put up by hand before
    `out/release/v<version>/`, signed with the System Update key, and no QEMU
    image (fetch reads the latest). Try those files on the devices: File
    Transfer's "Update ZyperOS" takes the packs and lists from the computer.
+   On the Pixel 2, the loading picture's hold as step 3 says.
 3. `tools/release.sh --rc --publish-built` publishes those files as they
    are, also after a change to only the installer, the workflows, this
    script or the docs other than its notes (which are in its lists: a change
