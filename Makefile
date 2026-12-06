@@ -3670,7 +3670,8 @@ clean:
 # step for each panel. After make shaderdemo, look at them, then record what
 # they were made from (tools/shaderdemo-check.py --write). check-shaderdemo
 # fails where they are not what the tool makes, where an offered filter has
-# none, and where Diatom's filters changed since they were made.
+# none, and where Diatom's filters changed since they were made. Zyper in
+# the scene is the launcher's own cells (src/zyper.h).
 #
 # -ffp-contract=off: each multiply and add rounded on its own, so the
 # pictures are the same on every computer. A fused multiply-add rounds once
@@ -3680,10 +3681,11 @@ clean:
 # apart in a few pixels on Ubuntu's x86_64 (2026-11-18); made again unfused,
 # eleven moved one level in at most 184 pixels, and arm64 Linux makes them
 # the same (2026-12-03).
-build-native/shaderdemo: tools/shaderdemo.c FORCE
+ZYPER_CELLS = src/zyperhead.c src/zyperbody.c
+build-native/shaderdemo: tools/shaderdemo.c $(ZYPER_CELLS) src/zyper.h src/zypermark.h FORCE
 	@mkdir -p build-native
-	$(CC) -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra $$(pkg-config --cflags sdl2 SDL2_image) \
-	  -o $@ tools/shaderdemo.c $$(pkg-config --libs sdl2 SDL2_image) -lm
+	$(CC) -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -Isrc $$(pkg-config --cflags sdl2 SDL2_image) \
+	  -o $@ tools/shaderdemo.c $(ZYPER_CELLS) $$(pkg-config --libs sdl2 SDL2_image) -lm
 
 .PHONY: shaderdemo check-shaderdemo
 shaderdemo: build-native/shaderdemo
@@ -3697,10 +3699,11 @@ check-shaderdemo: build-native/shaderdemo
 # every pixel, what the Pixel 2 shows of each old screen, and the masks
 # kept and used again (src/screenfx_draw.c) on SDL's software renderer.
 build-native/screenfx-check: tools/screenfx-check.c tools/shaderdemo.c src/screenfx.c src/screenfx.h \
-                             src/screenfx_draw.c src/screenfx_draw.h
+                             src/screenfx_draw.c src/screenfx_draw.h $(ZYPER_CELLS)
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $$(pkg-config --cflags sdl2 SDL2_image) \
-	  -o $@ tools/screenfx-check.c src/screenfx.c src/screenfx_draw.c $$(pkg-config --libs sdl2 SDL2_image) -lm
+	  -o $@ tools/screenfx-check.c src/screenfx.c src/screenfx_draw.c $(ZYPER_CELLS) \
+	  $$(pkg-config --libs sdl2 SDL2_image) -lm
 
 .PHONY: check-screenfx
 check-screenfx: build-native/screenfx-check

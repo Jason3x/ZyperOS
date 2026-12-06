@@ -15,6 +15,8 @@ import { BrickIntro, BrickIntroProps, H as BRICK_INTRO_H, W as BRICK_INTRO_W } f
 import { BRICK_INTRO } from "./brick-intro/timeline";
 import { H as R36_H, R36Launch, R36LaunchProps, W as R36_W } from "./r36s/R36Launch";
 import { R36 } from "./r36s/timeline";
+import { H as TU_H, TrimUILaunch, TrimUILaunchProps, W as TU_W } from "./trimui/TrimUILaunch";
+import { TU, TU2 } from "./trimui/timeline";
 
 /** The footage index (video/footage/takes.py) and the device's screen rect (video/device) */
 const load = async () => {
@@ -78,6 +80,14 @@ const r36Meta: CalculateMetadataFunction<R36LaunchProps> = async () => {
   check(props.footage, R36.clips);
   return { props: { footage: props.footage } };
 };
+/** The TrimUI launch video's: the Brick and the Smart Pro (drawn in pixel art), every clip inside its take
+ * (draft: no check, for style frames before the footage is all there) */
+const tuMeta: CalculateMetadataFunction<TrimUILaunchProps> = async ({ props: given }) => {
+  const props = await load();
+  const clips = [...TU.clips, ...TU2.clips];
+  if (!given.draft) check(props.footage, clips);
+  return { props: { footage: props.footage, draft: given.draft } };
+};
 const posterMeta: CalculateMetadataFunction<PosterProps> = async ({ props }) => ({ props: { ...props, ...(await load()) } });
 
 const empty = { footage: {}, device: { image: "", width: 2000, height: 2400, screen: { x: 0, y: 0, w: 1, h: 1 } } };
@@ -109,5 +119,8 @@ export const Root: React.FC = () => (
     {/* ZyperOS introduced to R36S owners, a pixel room at night, 4:5 for r/R36S (src/r36s) */}
     <Composition id="R36Launch" component={R36Launch} durationInFrames={R36.total} fps={FPS} width={R36_W}
       height={R36_H} defaultProps={{ footage: {} } as R36LaunchProps} calculateMetadata={r36Meta} />
+    {/* ZyperOS on the TrimUI Brick and Smart Pro, the same pixel room, wider, 4:5 for r/trimui (src/trimui) */}
+    <Composition id="TrimUILaunch" component={TrimUILaunch} durationInFrames={TU.total} fps={FPS} width={TU_W}
+      height={TU_H} defaultProps={{ footage: {} } as TrimUILaunchProps} calculateMetadata={tuMeta} />
   </>
 );
