@@ -559,6 +559,13 @@ static void shot_to_desktop(void)
 static void fb_buttons(void);
 static uint32_t diatom_buttons(Uint32 held);
 static uint32_t g_game_press;    /* a press in a game: Diatom's bit, until a frame used it */
+/* A tap in a game is let go only once Diatom has read it: a frame it made
+ * after the press, made with it (`polled`). Let go at its time alone, a
+ * Diatom that polls less often than that (a busy computer's) never saw it:
+ * MENU tapped, and no menu came. g_tap_unread: taps not read yet, each with
+ * the frame count at its press; g_tap_due: those whose time is up. */
+static Uint32 g_tap_unread, g_tap_due;
+static uint32_t g_tap_at[IN_COUNT];
 
 static void set_btn(in_state *st, in_button b, bool down)
 {
@@ -1106,7 +1113,11 @@ static void ctl_event(const SDL_Event *e, in_state *st)
 	}
 	if (e->user.code == CTL_RELEASE) {
 		Uint32 m = (Uint32)(uintptr_t)e->user.data1;
-		for (int b = 0; b < IN_COUNT; b++) if (m >> b & 1) set_btn(st, (in_button)b, false);
+		for (int b = 0; b < IN_COUNT; b++) {
+			if (!(m >> b & 1)) continue;
+			if (g_game && (g_tap_unread >> b & 1)) g_tap_due |= 1u << b;   /* once Diatom has it */
+			else set_btn(st, (in_button)b, false);
+		}
 		return;
 	}
 	char *line = e->user.data1, verb[32] = "", a1[512] = "", a2[64] = "";
@@ -1137,8 +1148,15 @@ static void ctl_event(const SDL_Event *e, in_state *st)
 			bool down = strcmp(verb, "release") != 0;
 			if (!strcmp(verb, "latency")) g_press_t0 = -1;    /* this press is the one timed */
 			for (int b = 0; b < IN_COUNT; b++) if (m >> b & 1) set_btn(st, (in_button)b, down);
-			if (!strcmp(verb, "tap") || !strcmp(verb, "latency"))
+			if (!strcmp(verb, "tap") || !strcmp(verb, "latency")) {
+				for (int b = 0; b < IN_COUNT; b++)
+					if (g_game && g_fb && (m >> b & 1) && diatom_buttons(1u << b)) {
+						g_tap_unread |= 1u << b;
+						g_tap_due &= ~(1u << b);
+						g_tap_at[b] = __atomic_load_n(&g_fb->frames, __ATOMIC_ACQUIRE);
+					}
 				SDL_AddTimer((Uint32)ms, release_timer, (void *)(uintptr_t)m);
+			}
 			if (!strcmp(verb, "latency") && g_nwaits < 8)
 				g_waits[g_nwaits++] = (ctl_wait){ fd, 0, true };
 			else
@@ -1281,11 +1299,33 @@ void desk_game_begin(void)
 	fb_buttons();
 }
 
+/* A frame from Diatom made with `polled`, `frames` in all: the taps it read
+ * are read, and those whose time is up let go */
+static void taps_read(uint32_t polled, uint32_t frames)
+{
+	static in_state none;    /* the launcher reads no buttons in a game */
+
+	for (int b = 0; b < IN_COUNT; b++) {
+		if (!(g_tap_unread >> b & 1) || (int32_t)(frames - g_tap_at[b]) <= 0 ||
+		    !(polled & diatom_buttons(1u << b)))
+			continue;
+		g_tap_unread &= ~(1u << b);
+		if (g_tap_due >> b & 1) {
+			g_tap_due &= ~(1u << b);
+			set_btn(&none, (in_button)b, false);
+		}
+	}
+}
+
 void desk_game_end(void)
 {
 	if (!g_game) return;
 	g_game = false;
 	g_game_press = 0;
+	/* Taps the game took away without a frame (MENU's pause): let go here,
+	 * the launcher having never had them down */
+	g_held &= ~g_tap_due;
+	g_tap_unread = g_tap_due = 0;
 	fb_buttons();
 	g_dirty = true;
 }
@@ -1328,6 +1368,7 @@ unsigned desk_game_wait(unsigned ms)
 			g_press_read = true;
 			g_game_press = 0;
 		}
+		if (g_tap_unread) taps_read(g_fb->polled, g_fb->frames);
 		g_fb_seq = seq;
 		compose(g_ren, true);
 		return 0;
