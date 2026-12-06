@@ -538,7 +538,13 @@ static void check_wdog(void)
 	s = wdog_done();
 	CHECK(s.darks == 0 && g_lights_seen == 0, "a loop that feeds put out (%u)", s.darks);
 	/* The file is the count, ten digits and a line end, written whole each
-	 * time: the thread may have gone on since */
+	 * time: the thread may have gone on since. A beat counts first and
+	 * writes after (src/wdog.c, beat), so the count read here may be one
+	 * whose write has not landed yet (a gate's Linux half, 2026-12-06: the
+	 * heartbeat 27, its file 26): wait for that write. The 5 s only end a
+	 * watchdog that never writes it */
+	for (t0 = ms_now(); ms_now() - t0 < 5000 && strtoul(slurp(beat), NULL, 10) < s.beats;)
+		nap(1);
 	snprintf(want, sizeof want, "%s", slurp(beat));
 	b1 = (unsigned)strtoul(want, NULL, 10);
 	CHECK(s.beats >= 10 && strlen(want) == 11 && want[10] == '\n' && b1 >= s.beats &&
