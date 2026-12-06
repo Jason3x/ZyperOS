@@ -310,3 +310,45 @@ npx remotion render R36Launch out/r36s/zyperos-r36s-raw.mp4 --crf=6 --concurrenc
 sh scripts/finish-r36s.sh                  # the master and the Reddit file, outside the repository
 ```
 
+
+## The TrimUI launch video, for r/trimui
+
+`src/trimui/`, `TrimUILaunch`: ZyperOS on the TrimUI Brick and the TrimUI Smart
+Pro, 4:5, 141 s, on the R36S video's song and pace (`music.ts`). The same pixel
+room at night, wider (360 x 450 art pixels, still one a millimetre), with both
+handhelds standing side by side on the desk: `pixel.ts` draws the graphite
+Brick (`src/device/brick_model.c`'s millimetres; its shoulders are on the back,
+so the front shows none) and the white Smart Pro (`src/device/smartpro_model.c`
+and `src/tourdevice.c`'s; L and R wrap round its top corners), the laptop, the
+props and Zyper, drawn at two room pixels a pixel of his. `world.ts` has the
+room, the camera's seven places (the room, the desk, the laptop with the
+Brick, each screen, each handheld whole) and the captions. Each scene plays on
+one handheld (`dev` in `timeline.ts`), or on both: `TU` lays out the scenes'
+own steps, `TU2` the other handheld's where a scene gives them, and a handheld
+with nothing to play rests on its home (`public/img/tu/`, a frame of
+`brick-poster` and `sp-home`). The screens are `footage/takes.py`'s `brick-*`
+takes (`--device brick`) and `sp-*` takes (`--device smartpro`); the link's
+names come from `--link-peer "Smart Pro"`. Before every take exists,
+`--props='{"draft":true}'` (`STILLS_PROPS` for `npm run stills:tu`) skips the
+check that each clip is inside its take.
+
+```sh
+make native
+python3 video/footage/takes.py brick-poster brick-systems brick-shelf brick-ingame brick-import brick-tour \
+  brick-look brick-collections brick-storage brick-shots brick-eq brick-downloads brick-wifi brick-drive \
+  brick-link brick-ports brick-rumble brick-update \
+  sp-home sp-gpu sp-cheevos sp-media sp-looks sp-buttons sp-p8 sp-homegrid sp-recents sp-cheats sp-dmode \
+  sp-sticks sp-p2 sp-lights sp-resume
+SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=2 \
+  SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py brick-snap
+SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=14 \
+  SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py sp-saver
+mkdir -p video/public/img/tu               # the homes a resting handheld shows
+ffmpeg -ss 3.2 -i video/public/footage/brick-poster.mp4 -frames:v 1 video/public/img/tu/brick-home.png
+ffmpeg -ss 3.2 -i video/public/footage/sp-home.mp4 -frames:v 1 video/public/img/tu/sp-home.png
+sh video/scripts/prepare-assets.sh         # the track and its long cut, Pixelify Sans, Pokemon Red's screenshot
+cd video && npm run stills:tu              # out/trimui/contact-sheet.jpg
+npx remotion still TrimUILaunch out/trimui/frame0.png --frame=0
+npx remotion render TrimUILaunch out/trimui/zyperos-trimui-raw.mp4 --crf=6 --concurrency=4
+sh scripts/finish-trimui.sh                # the master and the Reddit file, outside the repository
+```

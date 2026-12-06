@@ -24,6 +24,7 @@ import os
 from pathlib import Path
 import shutil
 import sqlite3
+import struct
 import subprocess
 import sys
 import tempfile
@@ -628,7 +629,7 @@ TAKES['bi-update-bg'] = {**TAKES['update-bg'], 'device': 'brick', 'card': 'bi',
 # fuller card, BIOS stand-ins so PlayStation shows no "Needs ... in Bios"
 # line, Collections, Screenshots, Recents), as 1.1.1 has it on the R36S.
 # r36-snap plays Symphony of the Night's ScreenScraper snap, in a run of its own:
-#   SNAP_SOURCE=~/Documents/ZyperOS/video/snaps/sotn.mp4 SNAP_START=2 \
+#   SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=2 \
 #   SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py r36-snap
 R36 = 'r36s'
 # Cards the R36S takes add (main builds one when a take named asks for it)
@@ -665,9 +666,9 @@ shots('r36-drive', [(PS1, ['--hare-steps', 'usb', 'browser', '--hare-drive-key']
 PKMN = ('GB', 'Pokemon - Red Version (USA, Europe).gb')
 PKMN_GM = ['--screen', 'games', '--backdrop',
            '{art}/Nintendo_-_Game_Boy/Named_Snaps/Pokemon - Red Version (USA, Europe) (SGB Enhanced).png']
-shots('r36-link', [(PKMN, PKMN_GM + ['--gamemenu', str(r), '--link', 'cable-tiles'], ms)
+shots('r36-link', [(PKMN, PKMN_GM + ['--gamemenu', str(r), '--link', 'cable-tiles', '--link-peer', 'Pixel 2'], ms)
                    for r, ms in ((0, 500), (1, 220), (2, 220), (3, 220), (4, 900))] +
-      [(PKMN, PKMN_GM + ['--link', k], ms)
+      [(PKMN, PKMN_GM + ['--link', k, '--link-peer', 'Pixel 2'], ms)
        for k, ms in (('cable-tiles', 1300), ('cable-joining', 1400), ('linked', 2200), ('held', 1800))],
       card=V11, device=R36)
 
@@ -917,6 +918,138 @@ shots('r36-look', [(PS1, ['--look-page', 'theme', '0'], 500)] +
       card=V11, device=R36)
 
 
+# TrimUI launch video
+# The R36S video's takes on the two TrimUI handhelds, as 1.1.1 has them on
+# each: brick-* on the Brick (--device brick, 1024x768, no sticks) and sp-* on
+# the Smart Pro (--device smartpro, its 16:9 canvas, 1368x768 on the host, two
+# sticks). Both have Wi-Fi built in, so File Transfer, Player 2, the Link
+# Cable, PortMaster and System Update go over Wi-Fi, and neither links on a
+# USB cable. A copy keeps the R36S take's presses and holds, so its windows
+# in the video still fit. The snap takes run on their own, as r36-snap does:
+#   SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=2 \
+#   SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py brick-snap
+#   SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=14 \
+#   SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py sp-saver
+BRICK = 'brick'
+SP = 'smartpro'
+
+# The home on the PlayStation, still, after Zyper's song pop-up (the poster).
+# brick-home is 1.0.6's moving home, which src/v106 plays, so this one is
+# brick-poster
+TAKES['brick-poster'] = {**TAKES['r36-home'], 'device': BRICK}
+TAKES['sp-home'] = {**TAKES['r36-home'], 'device': SP}
+for _src in ('systems', 'shelf', 'snap', 'ingame', 'import', 'tour', 'look', 'collections', 'storage',
+             'shots', 'eq', 'downloads'):
+    TAKES['brick-' + _src] = {**TAKES['r36-' + _src], 'device': BRICK}
+for _src in ('resume', 'cheevos', 'looks', 'buttons', 'p8', 'homegrid', 'recents', 'saver', 'cheats', 'dmode',
+             'sticks'):
+    TAKES['sp-' + _src] = {**TAKES['r36-' + _src], 'device': SP}
+# MP4 as r36-media, with the Smart Pro's six boost cells over the top, quicker
+# a cell than the R36S's four, so the take keeps its length and its moments
+SP_BOOST = [(17, 0, 450), (18, 0, 350), (19, 0, 350), (20, 0, 600)] + [(20, b, 270) for b in range(1, 6)] + [(20, 6, 1390)]
+shots('sp-media', TAKES['r36-media']['segments'][:4] +
+      [(('MP4', ''), NP_SPEC + ['--osd', 'volume', str(v)] + (['+%d' % b] if b else []),
+        [f'{90 + t / 1000:.3f}' for t in motion(a, a + ms)])
+       for (v, b, ms), a in zip(SP_BOOST, [sum(x[2] for x in SP_BOOST[:k]) for k in range(len(SP_BOOST))])],
+      card=V11, device=SP)
+
+# Wi-Fi File Transfer on the Brick: the way in on the network it joined (its
+# address, zyperos.local and the PIN at full size), a browser waiting, then
+# the PIN waiting once one has the page, then the page with Super Metroid
+# coming in, as r36-usb's cable steps and page
+shots('brick-wifi', [(PS1, ['--hare-steps', 'wifi', st], ms) for st, ms in (('browser', 2300), ('pin', 1100))] +
+      [(PS1, ['--hare', 'http://192.168.1.42', '1 connected', 'Super Metroid (USA).sfc', '--hare-move', mv], ms)
+       for mv, ms in (('in', 1600), ('both', 1200), ('idle', 1400))], card=V11, device=BRICK)
+# Flash Drive on the Brick: a computer's cable in, the shelf asks what it is
+# for (Charge Only, File Transfer, Flash Drive), Right twice and A, then the
+# card on the computer as a drive, idle, one way, both ways (r36-drive's)
+shots('brick-drive', [(PS1, ['--usb-ask', str(k), 'plain', 'drive'], ms) for k, ms in ((0, 450), (1, 400), (2, 450))] +
+      [(PS1, ['--usb-drive', '0', v], ms) for v, ms in (('idle', 900), ('in', 1500), ('both', 1800))],
+      card=V11, device=BRICK)
+
+# The Link Cable over Wi-Fi with a Smart Pro: Pokémon Red's in-game menu
+# down to Link Cable, Join looking for a host and finding two ("Smart Pro
+# 0C11" and "Smart Pro B3E4"), joining one, linked, and MENU on the Smart Pro
+# pausing the game on both. The Host or Join tiles are left out: the shot
+# draws them with Host in focus
+LINK_SP = ['--link-peer', 'Smart Pro']
+shots('brick-link', [(PKMN, PKMN_GM + ['--gamemenu', str(r), '--link', 'tiles'] + LINK_SP, ms)
+                     for r, ms in ((0, 500), (1, 220), (2, 220), (3, 220), (4, 900))] +
+      [(PKMN, PKMN_GM + ['--link', k] + LINK_SP, ms)
+       for k, ms in (('looking', 600), ('found', 700), ('joining', 1400), ('linked', 2200), ('held', 1800))],
+      card=V11, device=BRICK)
+
+# PortMaster's ports: the Ports shelf, PortMaster's page installing it over
+# Wi-Fi, A on a port and its loading screen (r36-ports, which installs from
+# the card)
+shots('brick-ports', [(('PRT', 'PortMaster.sh'), ['--screen', 'games'], 1200), (STAR, ['--portmaster', 'running'], 1600),
+                      (STAR, ['--screen', 'games'], 1100),
+                      (STAR, ['--portload', 'Star Farm', '--shot-at', '{t}'], motion(0, 2200)),
+                      (STAR, ['--portload-later', '--portload', 'Star Farm'], 1400)], card='portdocs', device=BRICK)
+
+# MENU > Sound > Rumble on the Brick, set to Off: its list, Off, Low,
+# Medium, Full, then the row on Full (the last segment puts the default back)
+RUMBLE_OFF = {'settings': {'rumble': 'off'}}
+shots('brick-rumble', [(PS1, ['--menu', 'Rumble'], 600, RUMBLE_OFF)] +
+      [(PS1, ['--menu', 'Rumble', '--press', 'a', '--pick-at', str(k)], ms, RUMBLE_OFF)
+       for k, ms in ((0, 700), (1, 700), (2, 700), (3, 900))] +
+      [(PS1, ['--menu', 'Rumble'], 700, {'settings': {'rumble': 'full'}})], card=V11, device=BRICK)
+
+# System Update over Wi-Fi: a Brick on rc.11 offered 1.1.1 (System and
+# ZyperOS, the size of rc.11's brick-system.zpk), installed and checked,
+# then 1.1.1 up to date with Y to roll back (r36-update's)
+BRICK_UP = 'state available\ndownload 342024523\n' + UP_RC
+shots('brick-update', [(PS1, ['--update'], 2000, update_state('1.1.1-rc.11', BRICK_UP)),
+                       (PS1, ['--update'], 1700, update_state('1.1.1-rc.11', 'state ready\n' + UP_RC)),
+                       (PS1, ['--update'], 2200, update_state('1.1.1', 'state uptodate\ninstalled 1.1.1\nother 1.1.1-rc.11\nkind system\n'))],
+      card=V11, device=BRICK)
+
+# NES Player 2 on the Wi-Fi the Smart Pro has joined (1.1.1): the in-game
+# menu down to Player 2, its page on the network before A, then A and the
+# code with the PIN, waiting, and the friend's phone in (r36-p2 makes a
+# hotspot; its code and the phone come at the same moments)
+shots('sp-p2', [(NES, ['--screen', 'games', '--gamemenu', str(r), '--player2', 'network-off', '--backdrop', NES_SNAP], ms)
+                for r, ms in ((0, 500), (1, 220), (2, 220), (3, 220), (4, 800))] +
+      [(NES, ['--screen', 'games', '--player2', k, '--backdrop', NES_SNAP], ms)
+       for k, ms in (('network-off', 1800), ('network', 1700), ('network-connected', 2400))],
+      card=V11, device=SP)
+
+# MENU > Side Lights on the Smart Pro: MENU on its row, A, then down its six rows
+shots('sp-lights', [(PS1, ['--menu', 'Side Lights'], 600)] +
+      [(PS1, ['--lights-page', str(r)], ms) for r, ms in ((0, 700), (1, 650), (2, 650), (3, 650), (4, 650), (5, 1100))],
+      card=V11, device=SP)
+
+
+# The consoles the Smart Pro's graphics chip draws: 1.1's card has the
+# Dreamcast, Nintendo 64 and PSP; this one adds a game each for the Saturn,
+# NAOMI and Atomiswave (empty files with no art, the Saturn's BIOS files as
+# stand-ins at the sizes config/systems.cfg asks), so each is on the home
+GPU_GAMES = {'Saturn': 'Nights into Dreams (USA).chd', 'NAOMI': 'mvsc2.zip', 'Atomiswave': 'mslug6.zip'}
+
+
+def gpu_card(card):
+    cardlib.v110(cardlib.build(card, more=True))
+    sizes = {f[1]: int(f[2].split(',')[0]) for f in (line.split('|') for line in
+                                                     (ROOT / 'config/systems.cfg').read_text().splitlines())
+             if f[0] == 'firmware' and len(f) > 2}
+    for folder, game in GPU_GAMES.items():
+        (card / 'Roms' / folder).mkdir(parents=True, exist_ok=True)
+        (card / 'Roms' / folder / game).touch()
+    for name in ('saturn_bios.bin', 'sega_101.bin', 'mpr-17933.bin'):
+        with open(card / 'Bios' / name, 'wb') as out:
+            out.truncate(sizes[name])
+    return card
+
+
+EXTRA_CARDS['gpu'] = gpu_card
+# The home from Screenshots along the GPU consoles, each one's own start as
+# it comes into focus: Atomiswave, Dreamcast, NAOMI, Nintendo 64, PSP and
+# Saturn, then back to the PSP and A into its shelf
+live('sp-gpu', ('SHOT', ''),
+     [150, 'right', 480] + ['right'] * 3 + [480] + ['right'] * 4 + [480] + ['right'] * 2 + [480] +
+     ['right'] * 4 + [480, 'right', 600, 'left', 200, 'a', 800], tail=300, gap=150, card='gpu', device=SP)
+
+
 # ---- running them --------------------------------------------------------------
 def write_last(card, tag, game):
     (card / 'ZyperOS/.last').write_text(f'{tag}\n{game}\n')
@@ -977,6 +1110,20 @@ def set_kept(card, pre):
         pre['prep'](card)
 
 
+def screen_size(device, env):
+    """A handheld's screen as the host build draws it (1024x768 for the
+    Brick and the R36S, 1368x768 for the Smart Pro): one shot's size"""
+    if device not in SCREEN_SIZES:
+        png = WORK / f'screen-{device}.png'
+        subprocess.run([str(BINARY), '--shot', str(png), '--theme', 'light', '--device', device],
+                       cwd=ROOT, env=env, capture_output=True, check=True)
+        SCREEN_SIZES[device] = struct.unpack('>II', png.read_bytes()[16:24])
+    return SCREEN_SIZES[device]
+
+
+SCREEN_SIZES = {}
+
+
 def run_shots(name, spec, cards):
     card = cards[spec['card']]
     # A live take before may have left another language or theme on the card
@@ -1017,13 +1164,16 @@ def run_shots(name, spec, cards):
                 del env['SNAP_FRAME']
             status = [] if '--status' in a or '--tour' in a or '--charging' in a else ['--status', SHOT_STATUS]
             png = frames / f'{n:05d}.png'
-            # --picture PNG|black: no launcher, a picture at the screen's
-            # size (a game's own frame, as Diatom fills the screen with it).
-            # RGBA as the launcher's shots: the concat below mixes them, and a
-            # PNG of another pixel format there puts frames out of order
+            # --picture PNG|black: no launcher, a picture at the handheld's
+            # screen size (a game's own frame, as Diatom fills the screen with
+            # it at Full Screen, the default: the Smart Pro's 16:9 too, as the
+            # launcher draws the game behind its pages). RGBA as the
+            # launcher's shots: the concat below mixes them, and a PNG of
+            # another pixel format or size there puts frames out of order
             if a and a[0] == '--picture':
-                src = ['-f', 'lavfi', '-i', 'color=black:s=1024x768'] if a[1] == 'black' else ['-i', a[1]]
-                subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', *src, '-vf', 'scale=1024:768:flags=neighbor',
+                w, h = screen_size(spec['device'], env)
+                src = ['-f', 'lavfi', '-i', f'color=black:s={w}x{h}'] if a[1] == 'black' else ['-i', a[1]]
+                subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', *src, '-vf', f'scale={w}:{h}:flags=neighbor',
                                 '-pix_fmt', 'rgba', '-frames:v', '1', str(png)], check=True)
                 ms = 1000 / FPS if t is not None else when
                 listing.append((png, ms))
