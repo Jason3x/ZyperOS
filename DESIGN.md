@@ -9834,9 +9834,15 @@ request, the frames, a resume's, and that a fast start does no picture
 work past its request (counted from Diatom's log, not timed);
 `check-resident` that an ERROR after a LOADING stops the drawing as a
 RUNNING does; `check-loadstate` the launcher and Diatom together in desk
-mode, as the Pixel 2 and the Brick: a 2 s start, a 1.5 s Reset, and a fast
-start whose drawing stops at its RUNNING or never begins, nothing
-written or shown.
+mode, as the Pixel 2 and the Brick: a start and a Reset whose loads go on
+until the check ends them, each step taken at its event (no picture before
+the hold, the panel the launcher's picture once its file is complete, the
+game's first frame after the picture), and a fast start whose drawing stops
+at its RUNNING or never begins, nothing written or shown. The target itself,
+each picture ready at the hold, is a handheld's to measure, not a shared
+runner's: Diatom says at each hold whether the file was complete and at
+which look the picture came, and `tools/loading-hold.py` reads it from a
+Pixel 2's log before each release (docs/device-test-loading.md).
 
 ### 11.74 Stick calibration
 

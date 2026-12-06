@@ -61,6 +61,15 @@ def ask(sock, line, timeout=10):
     return json.loads(out.decode() or '{}')
 
 
+def put(sock, line):
+    """`line` sent, its answer not waited for: one the launcher reads only
+    after a game it went back to, at the next lock"""
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.connect(str(sock))
+    s.sendall((line + '\n').encode())
+    s.close()
+
+
 def until(get, ok, secs=5.0):
     end = time.time() + secs
     got = get()
@@ -68,6 +77,17 @@ def until(get, ok, secs=5.0):
         time.sleep(0.1)
         got = get()
     return got
+
+
+def went(sock, key, field):
+    """`key` tapped, then a wait for what it does: the state's `field` (the
+    panel drawn last, src/menu_runner.c) other than it was. A state read a
+    fixed time after a tap can come before the frame that takes it, and a
+    walk counted on it tapped again and went past its row (on a slow CI
+    runner System > Hotkeys landed on About, a tab further on)"""
+    was = ask(sock, 'state').get(field)
+    ask(sock, f'tap {key} 40')
+    return until(lambda: ask(sock, 'state').get(field), lambda v: v != was, 10.0)
 
 
 def png_size(path):
@@ -180,10 +200,14 @@ def tour(tmp, env):
         time.sleep(0.6)
         check(step() == 'unlock' and 'tour: tour.done' in logfile.read_text(),
               'SELECT+START let go after 1 s: still locked')
+        # Held until Music comes, then let go, as a player watching the bar
+        # does: the launcher times the hold by its own frames, and a fixed
+        # 2.4 s seen through frames 470 ms apart came out short of 2 s. The
+        # same 6.4 s in all as before.
         ask(sock, 'press select+start')
-        time.sleep(2.4)
+        got = to('select', 6.4)
         ask(sock, 'release select+start')
-        check(to('select') == 'select', f'held past Hold to Unlock: the unlock lesson\'s press, and Music comes ({step()})')
+        check(got == 'select', f'held past Hold to Unlock: the unlock lesson\'s press, and Music comes ({got})')
         # a line of the lock's own, not the clock's ("clock: auto zone ...")
         check(not any(l.startswith('lock: ') for l in logfile.read_text().splitlines()),
               'and the launcher was never locked or unlocked')
@@ -303,12 +327,24 @@ def in_game(tmp):
         time.sleep(0.4)
         check(diatom.words().count('RESUME') == 1 and 'lock: unlocked' not in logfile.read_text(),
               'SELECT+START held 1 s: still locked, the game still paused')
-        # held 2.6 s and let go by the launcher's own timer: once the game
-        # goes on the launcher waits on it, and desk mode's socket with it,
-        # so a let-go sent then is read and answered only at the next lock,
-        # and the ask for it waits for nothing
-        ask(sock, 'tap select+start 2600')
-        back = until(lambda: diatom.words().count('RESUME'), lambda n: n >= 2, 5.0)
+
+        def hold_open(opens):
+            """SELECT+START held until the lock opens (its `opens`th "lock:
+            unlocked"), then let go, as a player watching the bar does; then
+            the wait for the game to go on. The lock times the hold by its
+            own frames (src/mp4lock.c), and a fixed 2.6 s seen through frames
+            880 ms apart came out at 1.8 s, short of Hold to Unlock's 2 s.
+            Once the game goes on the launcher waits on it, and desk mode's
+            socket with it, so the let-go is read only at the next lock and
+            is not waited for. The same 5 s in all as before."""
+            end = time.time() + 5.0
+            ask(sock, 'press select+start')
+            until(lambda: logfile.read_text().count('lock: unlocked'), lambda n: n >= opens, end - time.time())
+            put(sock, 'release select+start')
+            return until(lambda: diatom.words().count('RESUME'), lambda n: n >= opens + 1,
+                         max(0.0, end - time.time()))
+
+        back = hold_open(1)
         check('lock: unlocked' in logfile.read_text() and back >= 2,
               'held past Hold to Unlock: open, and the game goes on (RESUME)')
         # Locked again, Diatom's preview written before PAUSED as for its
@@ -330,8 +366,7 @@ def in_game(tmp):
         woke = until(lambda: ask(sock, 'state'), lambda s: s.get('lit') is True and s.get('dim') is True, 3.0)
         check(woke.get('lit') is True and over_frame(frames(sock, tmp, 'game-lock-again')),
               'a press while dark: the pop-up again at the lowest rung, over the same frame')
-        ask(sock, 'tap select+start 2600')
-        back = until(lambda: diatom.words().count('RESUME'), lambda n: n >= 3, 5.0)
+        back = hold_open(2)
         check(back >= 3, 'held past Hold to Unlock: open again, and the game goes on (RESUME)')
         check(diatom.words().count('STOP') == 0, 'and the game was never stopped')
     finally:
@@ -443,9 +478,13 @@ def main():
         ask(sock, 'release menu')
         locked = until(lambda: 'lock: locked' in logfile.read_text(), lambda x: x, 4.0)
         check(locked, 'MENU+L2 locks')
-        check('lock: over the screen as it was, blurred' in logfile.read_text()
-              and 'lock: over the frame' not in logfile.read_text(),
-              'on the launcher\'s own screen, over the screen as it was, blurred (no game\'s frame under it)')
+        # What it is over is said once the picture under it is blurred,
+        # after "locked" (src/menukeys_screen.c lock_run): waited for, as a
+        # slow runner blurs it well after the lock came
+        over = until(lambda: [l for l in logfile.read_text().splitlines() if l.startswith('lock: over ')],
+                     lambda l: l, 10.0)
+        check(over == ['lock: over the screen as it was, blurred'],
+              f'on the launcher\'s own screen, over the screen as it was, blurred (no game\'s frame under it) ({over})')
         if keep:
             shutil.copy(frames(sock, tmp, 'locked'), Path(keep) / 'locked.png')
         time.sleep(0.5)
@@ -454,11 +493,15 @@ def main():
         ask(sock, 'release select+start')
         time.sleep(0.5)
         check('lock: unlocked' not in logfile.read_text(), 'SELECT+START held 1 s keeps it locked (Hold to Unlock 2 s)')
+        # Held until it opens, then let go, as a player watching the bar
+        # does: the lock times the hold by its own frames (src/mp4lock.c),
+        # and a fixed hold seen through late frames comes out short. The
+        # same 5.6 s in all as before.
         ask(sock, 'press select+start')
-        time.sleep(2.6)
+        unlocked = until(lambda: 'lock: unlocked' in logfile.read_text(), lambda x: x, 5.6)
         ask(sock, 'release select+start')
-        unlocked = until(lambda: 'lock: unlocked' in logfile.read_text(), lambda x: x, 3.0)
-        check(unlocked, 'SELECT+START held past 2 s unlocks')
+        check(unlocked and 'lock: unlocked (Hold to Unlock 2000 ms)' in logfile.read_text(),
+              'SELECT+START held unlocks, at Hold to Unlock\'s 2 s')
         ask(sock, 'tap right 40')
         moved = until(lambda: ask(sock, 'state').get('cursor'), lambda c: c == 1, 4.0)
         check(moved == 1, f'and the shelf takes presses again (cursor {moved})')
@@ -502,15 +545,12 @@ def main():
         for _ in range(8):
             if ask(sock, 'state').get('screen') == 'System':
                 break
-            ask(sock, 'tap r1 40')
-            time.sleep(0.4)
+            went(sock, 'r1', 'screen')
         for _ in range(16):
             if ask(sock, 'state').get('focus') == 'Hotkeys':
                 break
-            ask(sock, 'tap down 40')
-            time.sleep(0.3)
-        ask(sock, 'tap a 40')
-        time.sleep(1.0)
+            went(sock, 'down', 'cursor')
+        went(sock, 'a', 'screen')
 
         def footer():
             said = [l for l in logfile.read_text().splitlines() if l.startswith("hotkeys: the footer says '")]
@@ -522,8 +562,7 @@ def main():
             if rows and st.get('cursor') == rows[0][0]:
                 break
             rows.append((st.get('cursor'), st.get('focus'), footer()))
-            ask(sock, 'tap down 40')
-            time.sleep(0.35)
+            went(sock, 'down', 'cursor')
         game = 'In a game, with SELECT held.'
         names = [r[1] for r in rows]
         check(names[:2] == ['Quick Save', 'Quick Load'] and names[-3:] == ['Screenshot', 'Lock Screen', 'Hold to Unlock'],
@@ -540,10 +579,8 @@ def main():
         for _ in range(16):
             if ask(sock, 'state').get('focus') == 'Lock Screen':
                 break
-            ask(sock, 'tap down 40')
-            time.sleep(0.3)
-        ask(sock, 'tap up 40')
-        time.sleep(0.4)
+            went(sock, 'down', 'cursor')
+        went(sock, 'up', 'cursor')
         mark = len(logfile.read_text().splitlines())
         ask(sock, 'tap a 40')
         time.sleep(0.8)
@@ -562,8 +599,7 @@ def main():
         for _ in range(4):
             if ask(sock, 'state').get('focus') == 'Hold to Unlock':
                 break
-            ask(sock, 'tap down 40')
-            time.sleep(0.3)
+            went(sock, 'down', 'cursor')
         ask(sock, 'tap left 40')
         time.sleep(0.3)
         ask(sock, 'tap left 40')
@@ -578,11 +614,13 @@ def main():
         time.sleep(0.2)
         ask(sock, 'release menu')
         time.sleep(0.6)
+        # Held until it opens, as above; the hold it took is the one set
+        # here. The same 2.8 s in all as before.
         ask(sock, 'press select+start')
-        time.sleep(0.8)
+        opened = until(lambda: logfile.read_text().count('lock: unlocked'), lambda x: x > n0, 2.8)
         ask(sock, 'release select+start')
-        opened = until(lambda: logfile.read_text().count('lock: unlocked'), lambda x: x > n0, 2.0)
-        check(opened > n0, 'Hold to Unlock at 0.5 s: SELECT+START held 0.8 s opens the lock')
+        check(opened > n0 and logfile.read_text().count('lock: unlocked (Hold to Unlock 500 ms)') == 1,
+              'Hold to Unlock at 0.5 s: SELECT+START held opens the lock, at 0.5 s')
     finally:
         try:
             ask(sock, 'quit')

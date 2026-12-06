@@ -419,6 +419,7 @@ $left" ;; esac
 	done
 }
 port_power() {
+	PORT_WOKE=1
 	echo "port: powering off (POWER or the battery), ending it" >> "$LOG"
 	: > /tmp/zyperos_poweroff
 	port_end
@@ -437,8 +438,11 @@ port_power() {
 # that is no mode's is no start again.
 PORT_RESTART_FILE=/tmp/zyperos_port_restart
 PORT_AGAIN=
+# Set by both traps: run_port's wait for the port woken by one
+PORT_WOKE=
 port_quit() {
 	local w=
+	PORT_WOKE=1
 	[ -f "$PORT_RESTART_FILE" ] && read -r w < "$PORT_RESTART_FILE"
 	rm -f "$PORT_RESTART_FILE"
 	case $w in *[!a-z-]*) w= ;; esac
@@ -658,12 +662,17 @@ run_port() {
 		  fi &&
 		  ZYPEROS_DISPLAY=$disp SDL_RENDER_DRIVER=opengles2 exec setsid /bin/bash "$1" ${2:+"$2"} ) >> "$LOG" 2>&1 &
 		PORT_PID=$!
-		# A USR1 (POWER) ends the wait early; the port has ended once its
-		# process is gone
+		# A USR1 (POWER) or USR2 (Quit) ends the wait early, with 128 and
+		# the signal, and its trap ends the port: waited for again, as the
+		# port may have ended meanwhile, its status then the shell's, which
+		# took it in and keeps it for this wait. Asked of /proc, a port gone
+		# by the trap's end left the trap's 140 or 138 for its status (a
+		# loaded runner's "port: ended, 140" for one TERMed in 0.05 s).
 		while :; do
+			PORT_WOKE=
 			wait "$PORT_PID"
 			rc=$?
-			[ -d "/proc/$PORT_PID" ] || break
+			[ -n "$PORT_WOKE" ] && [ "$rc" -gt 128 ] || break
 		done
 		echo "port: ended, $rc" >> "$LOG"
 		# What the script left running in its group when it ended, a helper

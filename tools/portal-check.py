@@ -137,6 +137,9 @@ class Page:
 
     def __init__(self, chrome, base):
         self.profile = base / 'chrome'
+        # Chrome's own lines kept, for a Chrome that never comes up
+        self.err = base / 'chrome-stderr.txt'
+        err = open(self.err, 'wb')
         self.browser = subprocess.Popen(
             [chrome, '--headless=new', '--remote-debugging-port=0', f'--user-data-dir={self.profile}',
              '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
@@ -146,7 +149,8 @@ class Page:
              # its renderer down, and the page's timed steps came late
              '--disable-renderer-backgrounding', '--disable-background-timer-throttling',
              '--disable-backgrounding-occluded-windows', 'about:blank'],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=err)
+        err.close()
         # Chrome writes its port once it is up: a minute at most, as a
         # loaded machine starts it slowly (2026-11-24: 10 s, under make
         # check's parallel run, left DevToolsActivePort unwritten)
@@ -156,7 +160,14 @@ class Page:
             if port.is_file() and port.read_text().strip():
                 break
             time.sleep(0.1)
-        debug = (self.profile / 'DevToolsActivePort').read_text().split()[0]
+        port = self.profile / 'DevToolsActivePort'
+        if not (port.is_file() and port.read_text().strip()):
+            code = self.browser.poll()
+            if code is None:
+                self.browser.kill()
+                self.browser.wait()
+            raise RuntimeError(rs.chrome_failed(self.err, code))
+        debug = port.read_text().split()[0]
         target = next(t for t in json.load(urllib.request.urlopen(f'http://127.0.0.1:{debug}/json/list'))
                       if t['type'] == 'page')
         self.dt = rs.DevTools(target['webSocketDebuggerUrl'])

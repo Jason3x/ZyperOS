@@ -63,7 +63,10 @@ static volatile int serving = 1, answering = 1;
 static volatile unsigned allowed;   /* the user whose commands are taken */
 
 /* The stand-in sppad: tools/sppad.c's loop, sppad's own sp_serve on the
- * check's socket; while not answering, nobody is taken */
+ * check's socket; while not answering, nobody is taken. One sp_serve takes
+ * every peer waiting, one that comes while it runs too, so answering is
+ * read under the lock sp_serve runs under: once stop_answering() returns,
+ * no serve is under way and none begins */
 static void *serve(void *fdp)
 {
 	const int fd = *(int *)fdp;
@@ -75,14 +78,31 @@ static void *serve(void *fdp)
 			usleep(20 * 1000);
 			continue;
 		}
-		/* Asked again after the wait: a peer that came as it stopped
-		 * answering stays waiting */
-		if (poll(&p, 1, 20) <= 0 || !answering) continue;
+		if (poll(&p, 1, 20) <= 0) continue;
 		pthread_mutex_lock(&lock);
-		sp_serve(fd, axes, allowed);
+		if (answering) sp_serve(fd, axes, allowed);
 		pthread_mutex_unlock(&lock);
 	}
 	return NULL;
+}
+
+/* sppad gone from here on: the serve under way, if one is, ends before
+ * this returns, and none begins after it */
+static void stop_answering(void)
+{
+	pthread_mutex_lock(&lock);
+	answering = 0;
+	pthread_mutex_unlock(&lock);
+}
+
+/* Only user `uid`'s commands taken from here on: set under the lock
+ * sp_serve runs under, which takes the user once a call and goes on taking
+ * every peer waiting, so the serve under way, if one is, ends first */
+static void set_allowed(unsigned uid)
+{
+	pthread_mutex_lock(&lock);
+	allowed = uid;
+	pthread_mutex_unlock(&lock);
 }
 
 /* The files in folder `dir`, . and .. not counted */
@@ -209,10 +229,10 @@ int main(void)
 	CHECK(stickcal_here(), "sppad there, and the sticks not said calibrated here");
 
 	/* A peer of another user: closed unanswered, its command not done */
-	allowed = (unsigned)geteuid() + 1;
+	set_allowed((unsigned)geteuid() + 1);
 	CHECK(stickcal_measure() == 0 && !stickcal_read(g), "another user's peer answered");
 	CHECK(!ax[0].measure && !ax[3].measure, "another user's command done");
-	allowed = (unsigned)geteuid();
+	set_allowed((unsigned)geteuid());
 
 	/* Before any calibration: learning, each way read as minus the gain its
 	 * first reach comes to */
@@ -291,7 +311,7 @@ int main(void)
 
 	/* sppad gone: its socket there, no answer; nothing taken, and the wait
 	 * no longer than sppad_sticks.c's own (300 ms each) */
-	answering = 0;
+	stop_answering();
 	{
 		const unsigned long t0 = ms();
 

@@ -47,8 +47,8 @@ Game Boy Advance shelves open onto nothing. Restore the fetch and delete the
 script the day that fork syncs.
 
 `make check` runs before every commit, and GitHub runs it on every pull
-request (`.github/workflows/check.yml`, on macOS, and on Linux without the checks
-its `CHECKS_SKIP` names, which do not pass there yet). It builds the host launcher
+request (`.github/workflows/check.yml`, on Linux, and on macOS the two checks that
+need a Mac: `check-simulator` and `check-qemu-image`). It builds the host launcher
 once, then runs every check at once, as many at a time as there are cores
 (`CHECK_JOBS=1 make check` for one after another): a line as each ends, each
 one's output in `build-native/check-logs/CHECK.log`, and the whole log of any
@@ -65,14 +65,18 @@ that is a link, is refused). Five runs at once had put the load past 30 and desk
 presses were lost (2026-11-20). `python3 tools/check-run.py check-i18n-shots`
 runs one heavy check under a slot too.
 
-On CI the macOS suite is four jobs, `check 1/4` to `check 4/4`, one runner
-each (`make check CHECK_SHARD=I/4`), and `check` is green when all four are.
+On CI the suite is four jobs on Ubuntu 24.04, `check 1/4` to `check 4/4`, one
+runner each (`make check` with `CHECK_SHARD=I/4`), beside `check-macos`
+(`make check-simulator check-qemu-image`: the simulator's Swift tests draw
+with CoreGraphics, and `tools/qemu-run.sh start` is a Mac's), and `check` is
+green when all five are. Until 2026-12-03 the four parts ran on macOS, whose
+runners often waited longer in GitHub's queue than the suite takes.
 `tools/check-run.py --shard` deals the checks out by CI's own times
 (`tools/check-times.tsv`, longest first, each to the part with the least), and
 `check-i18n-shots` shoots its own part of the languages and handhelds in each
 (`--part`: dealt by cost, a Brick run counting as two and a half Pixel 2
 runs, each part with English on the handhelds it has, and the first with
-English on both for the strings no shot draws). One runner took 32 to 39 minutes, 26 of them `check-i18n-shots`.
+English on both for the strings no shot draws). One macOS runner took 32 to 39 minutes, 26 of them `check-i18n-shots`.
 After a check is added or gets much slower, write the table again from a
 green run: `gh run view RUN --log | python3 tools/check-run.py --times-from -`.
 
@@ -80,19 +84,30 @@ On a fresh Ubuntu 24.04 machine (a container, a VM, a cloud workspace),
 `tools/ubuntu-setup.sh` installs what CI's Linux jobs install, with the
 GitHub runner's own tools a plain Ubuntu lacks; it installs only what is
 missing, so it can run at every start, and a cloud workspace can take the file
-whole as its setup script. Then, from a git checkout (`check-np-footer` reads
-`HEAD`), `make native`, `make check-linux` (check-linux's list) and
-`make check-device-compile` run there as on CI. In an `ubuntu:24.04` container
+whole as its setup script. Its Pillow is Ubuntu's own (`python3-pil`, 10.2),
+where CI pip-installs PyPI's newest: the checks in the suite pass with either,
+and those that hold a picture to one Pillow's bytes are out of it. Then, from
+a git checkout (`check-np-footer` reads `HEAD`), `make native`, `make check`
+and `make check-device-compile` run there
+as on CI, `check-portal` and `check-play` too: the runner has Google's Chrome
+on the PATH, which is x86_64 only, and Ubuntu's Chromium is a snap, which a
+container cannot run, so the script installs Playwright's (Google's Chrome
+for Testing, pinned) as `google-chrome` on the PATH when there is no Chrome.
+In a container, Chrome's sandbox needs user namespaces, which the runner's VM
+allows and Docker's default seccomp profile refuses: `tools/merge-train.py`
+runs the container under that profile (`tools/vendor/moby-seccomp`, the one
+Docker Engine has built in) with the one rule Playwright's Docker guide adds
+for them, and with `--init`. In an `ubuntu:24.04` container
 on 4 cores the first setup took 2 minutes and a second one a tenth of a
-second, and the Linux list passed: 238 checks in 250 s, two at a time; on a
-4-core x86_64 cloud VM, as root, 238 in 211 s. The
+second, and the checks that passed on Linux then passed: 238 checks in 250 s,
+two at a time; on a 4-core x86_64 cloud VM, as root, 238 in 211 s. The
 card image (plastron in Docker, the device SDKs) and anything that talks to a
 handheld stay on the Mac.
 
 Each check registers itself in a file of its own, `mk/checks/NAME.mk`:
-`CHECKS += NAME`, `CHECKS_LINUX_SKIP += NAME` while it does not pass on
-Linux yet (CI's check-linux job, `make check-linux`, leaves those out), and
-its row of the table below as lines that start `#|`. `make building-doc`
+`CHECKS += NAME`, and its row of the table below as lines that start `#|`.
+Every check runs on Linux and on a Mac; one that needs what a computer lacks
+says it skipped there (the simulator's off a Mac, the GL ones off Linux). `make building-doc`
 writes the table from those files, in the names' order, and
 `check-building-doc` fails while it is not current, or a check has no rule.
 Two pull requests that each add a check add a file each and merge without a
@@ -264,7 +279,7 @@ something once broke in a way nothing noticed:
 | `check-link-cut` | the Link Cable's cut, which lets a core waiting in its read go the moment the link is lost (the cable out, a bye, no beat; `src/linknet.c`'s `linknet_cut`, SOCK_DESTROY): every Link Cable handheld's kernel has `INET_DIAG`, `INET_TCP_DIAG` and `INET_DIAG_DESTROY` (the Pixel 2's `linux.config` and its fragment, the R36S's, `brick_defconfig` and `smartpro_defconfig` as their patches leave them, and each profile with `link_wifi` or `link_cable` has its row, the Smart Pro's too); and on Linux a stand-in core blocked in `recv` on a loopback connection with no timeout, the host's and then the joiner's, let go by the cut with ECONNABORTED within half a second (the last link's connection still in TIME_WAIT beside it, which the Brick's 4.9 would refuse to destroy), that connection alone: one from another address to the same listening socket, an outgoing one whose own port is the game's, one to the joiner on another port and one to another machine listening on the game's port all stay, and the listening socket takes the next one (`tools/linkcut-check.c`, as root through `sudo -n` or in a namespace of its own; it says it skipped on a Mac, without the right, or on a kernel without the option) |
 | `check-linksteps` | File Transfer's link steps (src/linksteps.c): the cable, the address and the browser, each hint at its time, a replug, Wi-Fi, and the device's /proc/net/arp and UDC state; and File Transfer's fresh link only when a link is not whole or the computer does not answer over it (the Brick's too), and the ARP request and answer byte for byte |
 | `check-listbox` | the List view's boxes (11.39): eight rows of 56 from 200, the media's box as tall beside them, square at 448 on the 4:3 canvas and 600 wide on the Smart Pro's, every shape whole in it with its foot on the box's foot, the details inset over the picture; and every line of the details at 4.5:1 over any picture, in every theme, tone and accent, on the least ground it needs |
-| `check-loadstate` | A game's loading picture (DESIGN.md 11.73), the launcher and Diatom together: the real launcher in desk mode's dummy window with Diatom's desktop build and its stub core as the NES's, as the Pixel 2 and as the Brick. A 2 s load asks for its picture as it starts, the launcher draws and writes it, the panel is the picture from the hold while it loads and the game's frame after; Reset from the in-game menu taking 1.5 s gets the resume's picture with Zyper, the paused game dimmed under it; a start inside the hold has the launcher stop at its RUNNING, nothing written and nothing shown |
+| `check-loadstate` | A game's loading picture (DESIGN.md 11.73), the launcher and Diatom together: the real launcher in desk mode's dummy window with Diatom's desktop build and its stub core as the NES's, as the Pixel 2 and as the Brick. A load going on until the check ends it asks for its picture as it starts and the launcher draws and writes it; then in order, each step at its event, not at a time: no picture before the hold, the panel the launcher's picture once its file is complete (not the shelf, not black), the load's end, then the game's first frame. Reset from the in-game menu, its load going on until the check has its shot, gets the resume's picture with Zyper, the paused game dimmed under it; a start inside the hold has the launcher stop at its RUNNING, nothing written and nothing shown |
 | `check-lockground` | One lock for the whole system, its background picked by what is under it (DESIGN.md 11.61): the real launcher in desk mode's dummy window on the README's media card as a Pixel 2 against a stand-in daemon (check-pico8-mp4's, which answers STOP and can show a video). MENU+L2 on the home gives the lock over the home's own picture blurred (round the panel the locked shot follows the home shot smoothed, and is no flat ground); MENU+L2 on Now Playing with a song playing gives the lock over Now Playing drawn live (the song's new title drawn under the panel while locked), as X on Now Playing does; MENU+L2 on a video playing keeps the screen lit after the panel goes and the daemon showing its picture, and over the video paused the screen goes dark and the daemon is told nobody sees it (VIDEO show=0). Each lock opens with SELECT+START. Every wait is for an event (a log line, a string drawn, the daemon sent a command, the screen lit or dark), never a time |
 | `check-logcap` | Each zyperos.log held to about 2 MB (src/logcap.h): a 5 MB log as its boot's first 256 KB, a marker with the count of lines dropped and its newest 1.5 MB, every line whole; trimmed again, the count adds up |
 | `check-logpack` | the logs pack: names and Bluetooth addresses masked, and a whole pack unpacked with the same tar and read back; the ports' own logs: PortMaster's and the newest ten, each its end, masked, none through a link |
@@ -664,8 +679,8 @@ The gate is the CI the PRs would have had, here and once for all, under a
 check slot (`/tmp/zyperos-check-1` or `-2`, as every full check takes one;
 it waits while both are taken): the fresh worktree's `make check`, then the
 Linux jobs' own commands from `.github/workflows/check.yml` (check-linux's
-`make check` with its `CHECKS_SKIP`, the devices job's `make
-check-device-compile`) in `ubuntu:24.04` set up by `tools/ubuntu-setup.sh`,
+`make check`, whole, as no `CHECK_SHARD` is set there, and the devices job's
+`make check-device-compile`) in `ubuntu:24.04` set up by `tools/ubuntu-setup.sh`,
 on a copy of the tree, as a user that is not root, as on the runner. The
 image is built once a version of that script (`zyperos-ubuntu-ci`, a few
 minutes) and kept; it is arm64 on a Mac, where CI is x86_64. `--no-docker`
