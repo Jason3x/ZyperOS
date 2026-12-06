@@ -84,7 +84,9 @@ typedef struct {
 } store_view;
 
 /* MENU's row: the room left, asked of the card at most every 2 s, as About
- * asks it */
+ * asks it; in a shot once, as a shot is one moment (shot_time's clock): a
+ * page read twice 2 s apart read another room left, the computer's other
+ * work writing to the same disk (check-hover-sweep on a loaded runner) */
 static char     g_store_val[48];
 static unsigned g_store_val_at;
 
@@ -93,7 +95,7 @@ const char *storage_menu_value(void)
 	struct statvfs vf;
 	unsigned now = plat_now_ms();
 
-	if (g_store_val_at && now - g_store_val_at < 2000) return g_store_val;
+	if (g_store_val_at && (shot_st.shot || now - g_store_val_at < 2000)) return g_store_val;
 	g_store_val_at = now | 1;
 	if (statvfs(P_CARD, &vf) == 0) {
 		char sz[24];
