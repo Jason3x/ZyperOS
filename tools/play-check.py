@@ -286,16 +286,22 @@ class Browser:
         # dropped it as silent with a frame not acked - a second tab told it
         # is player 2, not that the game is full. Not throttled, the page
         # keeps up: CHROME_FLAGS.
-        self.p = subprocess.Popen(
-            [chrome, '--headless=new', '--remote-debugging-port=0', f'--user-data-dir={profile}',
-             '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
-             '--disable-background-networking', '--disable-component-update', '--disable-sync',
-             '--no-pings', MOUSE] + CHROME_FLAGS + ['about:blank'],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Chrome's own lines kept beside its profile, for a Chrome that
+        # never comes up: what it said and how it ended (chrome_failed)
+        self.err = profile.parent / f'{profile.name}-stderr.txt'
+        with open(self.err, 'wb') as err:
+            self.p = subprocess.Popen(
+                [chrome, '--headless=new', '--remote-debugging-port=0', f'--user-data-dir={profile}',
+                 '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
+                 '--disable-background-networking', '--disable-component-update', '--disable-sync',
+                 '--no-pings', MOUSE] + CHROME_FLAGS + ['about:blank'],
+                stdout=subprocess.DEVNULL, stderr=err)
         port = profile / 'DevToolsActivePort'
-        if not wait_for(lambda: port.is_file() and port.read_text().strip(), 30, 0.1):
+        if not wait_for(lambda: (port.is_file() and port.read_text().strip()) or self.p.poll() is not None,
+                        30, 0.1) or not port.is_file():
+            code = self.p.poll()
             self.close()
-            raise RuntimeError('Chrome never opened its DevTools port')
+            raise RuntimeError(rs.chrome_failed(self.err, code))
         self.port = port.read_text().split()[0]
 
     def tab(self, width=390, height=844, scale=2, phone=True):
