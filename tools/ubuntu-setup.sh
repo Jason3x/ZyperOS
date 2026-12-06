@@ -5,9 +5,9 @@
 # check-device-compile run there as on CI, check-portal and check-play with
 # them: a Chrome on the PATH as the runner has, Playwright's when there is
 # none (below). In a container, Chrome's sandbox needs the user namespaces
-# Docker's default seccomp profile refuses: tools/merge-train.py runs it with
-# --security-opt seccomp=unconfined, a syscall filter the runner's VM does
-# not have either. Safe to run again: it installs only what is missing.
+# Docker's default seccomp profile refuses: tools/merge-train.py runs it under
+# that profile with Playwright's rule for them added. Safe to run again: it
+# installs only what is missing.
 set -euo pipefail
 
 SUDO=

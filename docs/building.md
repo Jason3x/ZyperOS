@@ -90,10 +90,11 @@ as on CI, `check-portal` and `check-play` too: the runner has Google's Chrome
 on the PATH, which is x86_64 only, and Ubuntu's Chromium is a snap, which a
 container cannot run, so the script installs Playwright's (Google's Chrome
 for Testing, pinned) as `google-chrome` on the PATH when there is no Chrome.
-In a container, Chrome's sandbox needs user namespaces, which Docker's
-default seccomp profile refuses: run it with `--security-opt
-seccomp=unconfined` (the runner's VM has no such filter either), as
-`tools/merge-train.py` does. In an `ubuntu:24.04` container
+In a container, Chrome's sandbox needs user namespaces, which the runner's VM
+allows and Docker's default seccomp profile refuses: `tools/merge-train.py`
+runs the container under that profile (`tools/vendor/moby-seccomp`, the one
+Docker Engine has built in) with the one rule Playwright's Docker guide adds
+for them, and with `--init`. In an `ubuntu:24.04` container
 on 4 cores the first setup took 2 minutes and a second one a tenth of a
 second, and the checks that passed on Linux then passed: 238 checks in 250 s,
 two at a time; on a 4-core x86_64 cloud VM, as root, 238 in 211 s. The
