@@ -3510,7 +3510,7 @@ static void rumble_row(void)
 	ck(!found, "no motor: no row");
 }
 
-/* MENU > Side Lights (src/sidelights.h): on a device with lights of its own,
+/* MENU > LED Lights (src/sidelights.h): on a device with lights of its own,
  * under Charge Limit, saying how many parts are on, opening the page of five
  * switches; on one without, not there at all. The setting's words are
  * tools/sidelights-check.c's. */
@@ -3807,7 +3807,7 @@ static void lights_row(void)
 	char buf[16];
 	int n, k, i, found = 0;
 
-	printf("the Side Lights row:\n");
+	printf("the LED Lights row:\n");
 	ck(PM_CHARGE == PM_SLEEP + 1 && PM_LIGHTS == PM_CHARGE + 1,
 	   "sits under Charge Limit, under Auto Off");
 
@@ -3818,7 +3818,7 @@ static void lights_row(void)
 	u.cable_xfer = true;
 	n = sys_menu_build(&u, rows, &b, &heading);
 	for (i = 0; i < n; i++)
-		if (rows[i].label && !strcmp(rows[i].label, "Side Lights")) {
+		if (rows[i].label && !strcmp(rows[i].label, "LED Lights")) {
 			found++;
 			ck(rows[i].live, "is live on the Pixel 2");
 			ck(!strcmp(val(&rows[i]), "All on"), "and with no setting reads All on, the default");
@@ -3830,13 +3830,13 @@ static void lights_row(void)
 	ck(found == 1, "is there once");
 	u.lights = side_lights_value(1u << LP_LOW, LIGHTS_ALL, buf, sizeof buf);
 	n = sys_menu_build(&u, rows, &b, &heading);
-	ck(!strcmp(val_of(rows, n, "Side Lights"), "1 on"), "the row counts the parts on");
+	ck(!strcmp(val_of(rows, n, "LED Lights"), "1 on"), "the row counts the parts on");
 
 	/* The Brick: no lights, no row, and the list agrees with the build */
 	u.no_lights = true;
 	n = sys_menu_build(&u, rows, &b, &heading);
 	k = sys_menu_zyperos_rows(&u, pm);
-	ck(n == k && !has_label(rows, n, "Side Lights"), "a device without lights has no row");
+	ck(n == k && !has_label(rows, n, "LED Lights"), "a device without lights has no row");
 	for (i = 0; i < k; i++) ck(pm[i] != PM_LIGHTS, "and the list does not name it");
 
 	/* The page: the five parts, as I picked them in the side lights lab, and
