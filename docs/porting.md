@@ -179,7 +179,9 @@ and the log come back (step 10).
 never guesses, each with where it came from.
 
 - **Name:** `name` as people call it, `short_name` as one handheld names
-  another, `kernel` for About's thanks.
+  another and About's thanks name its kernel ("The G350 kernel": it fits
+  beside the maker in every language, where a long full name does not),
+  `kernel` who made that kernel.
 - **Folders:** `userdata` (the id) and `boot_label`.
 - **Screen:** the panel's pixels as it scans, its `turn`, the lit area in
   millimetres, the aspect. The canvas follows from it (`src/canvas.h`):

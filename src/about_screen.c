@@ -250,12 +250,13 @@ void about_pages(app *a, about_view *v)
 		const about_thanks *t = &ABOUT_THANKS[i];
 
 		/* Its kernel is the handheld's: ROCKNIX's for the Pixel 2,
-		 * Allwinner's for the Brick (the profile's `kernel`) */
+		 * Allwinner's for the Brick (the profile's `kernel`), named by
+		 * its short name, which fits beside it in every language */
 		if (t->what_s == S_ABOUT_THANKS_KERNEL) {
 			const device_profile *d = plat_profile();
 
-			snprintf(v->kernel, sizeof v->kernel, T(S_ABOUT_THANKS_KERNEL), d->kernel.of);
-			v->thanks[n++] = (menu_row){ d->kernel.by, v->kernel, false };
+			snprintf(v->kernel, sizeof v->kernel, T(S_ABOUT_THANKS_KERNEL), d->short_name);
+			v->thanks[n++] = (menu_row){ d->kernel, v->kernel, false };
 			continue;
 		}
 		v->thanks[n++] = (menu_row){ t->who ? t->who : T(t->who_s),

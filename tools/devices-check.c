@@ -47,9 +47,8 @@ static void whole(const device_profile *p)
 	snprintf(what, sizeof what, "%s: named, its folders and its controls", p->id ? p->id : "?");
 	ck(p->id && *p->id && p->name && *p->name && p->userdata && *p->userdata &&
 	   p->boot_label && *p->boot_label && p->buttons && p->n_buttons > 0, what);
-	snprintf(what, sizeof what, "%s: About thanks who made its kernel, and for which handheld", p->id);
-	ck(p->kernel.by && *p->kernel.by && p->kernel.of && *p->kernel.of &&
-	   strlen(p->kernel.of) < 24, what);
+	snprintf(what, sizeof what, "%s: About thanks who made its kernel", p->id);
+	ck(p->kernel && *p->kernel, what);
 	/* The model as another handheld names it (the Link Cable's names):
 	 * within src/link.h's LINK_MODEL_MAX (14) and printable, or the link
 	 * names it ZyperOS */
@@ -803,16 +802,13 @@ static void menu_look(void)
 	   !dev_role_keys(&device_profile_desktop.chords, DEV_ROLE_BATTERY), "battery: L2+R2 where it has lights");
 	ck(!dev_role_keys(NULL, DEV_ROLE_BRIGHTNESS), "no chords: no buttons");
 	/* About's kernel thanks: ROCKNIX's on the Pixel 2 and on the host's shots,
-	 * Allwinner's on the Brick */
-	ck(!strcmp(device_profile_pixel2.kernel.by, "ROCKNIX") &&
-	   !strcmp(device_profile_pixel2.kernel.of, "Pixel 2"), "pixel2: ROCKNIX's kernel");
-	ck(!strcmp(device_profile_desktop.kernel.by, "ROCKNIX"), "desktop: the Pixel 2's kernel thanks");
-	ck(!strcmp(device_profile_brick.kernel.by, "Allwinner") &&
-	   !strcmp(device_profile_brick.kernel.of, "Brick"), "brick: Allwinner's kernel");
-	ck(!strcmp(device_profile_smartpro.kernel.by, "Allwinner") &&
-	   !strcmp(device_profile_smartpro.kernel.of, "Smart Pro"), "smartpro: Allwinner's kernel");
-	ck(!strcmp(device_profile_g350.kernel.by, "ROCKNIX") &&
-	   !strcmp(device_profile_g350.kernel.of, "G350"), "g350: ROCKNIX's kernel");
+	 * Allwinner's on the Brick, each named by its short name */
+	ck(!strcmp(device_profile_pixel2.kernel, "ROCKNIX"), "pixel2: ROCKNIX's kernel");
+	ck(!strcmp(device_profile_desktop.kernel, "ROCKNIX"), "desktop: the Pixel 2's kernel thanks");
+	ck(!strcmp(device_profile_brick.kernel, "Allwinner"), "brick: Allwinner's kernel");
+	ck(!strcmp(device_profile_smartpro.kernel, "Allwinner"), "smartpro: Allwinner's kernel");
+	ck(!strcmp(device_profile_g350.kernel, "ROCKNIX") && !strcmp(device_profile_g350.short_name, "G350"),
+	   "g350: ROCKNIX's kernel, \"The G350 kernel\"");
 }
 
 static void choosing(void)

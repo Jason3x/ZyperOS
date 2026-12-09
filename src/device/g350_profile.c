@@ -54,8 +54,8 @@ const device_profile device_profile_g350 = {
 	.name = "BatleXP G350",
 	.short_name = "G350",
 	/* ROCKNIX's RK3326 patches and BatleXP G350 device tree, plus stock
-	 * G350 panel overlays (short name for About's "the %s kernel") */
-	.kernel = { "ROCKNIX", "G350" },
+	 * G350 panel overlays */
+	.kernel = "ROCKNIX",
 	.userdata = "g350",
 	.boot_label = "G350BOOT",
 	.screen = {
