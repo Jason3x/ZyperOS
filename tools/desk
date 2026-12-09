@@ -189,27 +189,19 @@ def short_sock(name):
 
 def extract_tar(tgz, dest):
     """Extract a verified source archive into dest. PEP 706's filter='data'
-    came in Python 3.9.17 / 3.12; macOS's Command Line Tools ships 3.9.6."""
+    came in Python 3.9.17 / 3.12; macOS's Command Line Tools ships 3.9.6.
+    Without it, only plain files and folders whose names stay in dest: a
+    link checked before the links it goes through exist can still lead out
+    (d -> ., then e -> d/.., then e/file), and no pinned archive has one."""
     with tarfile.open(tgz) as t:
         if hasattr(tarfile, 'data_filter'):
             t.extractall(dest, filter='data')
             return
-        root = dest.resolve()
         for m in t.getmembers():
-            if not (m.isfile() or m.isdir() or m.issym() or m.islnk()):
-                die(f'{tgz.name}: refuses special member {m.name}')
+            if not (m.isfile() or m.isdir()):
+                die(f'{tgz.name}: refuses {m.name}, not a plain file or folder')
             if m.name.startswith('/') or '..' in Path(m.name).parts:
                 die(f'{tgz.name}: member escapes destination: {m.name}')
-            target = (root / m.name).resolve()
-            if target != root and root not in target.parents:
-                die(f'{tgz.name}: member escapes destination: {m.name}')
-            if m.issym() or m.islnk():
-                if m.linkname.startswith('/'):
-                    die(f'{tgz.name}: link escapes destination: {m.name} -> {m.linkname}')
-                link_base = target.parent if m.issym() else root
-                link_target = (link_base / m.linkname).resolve()
-                if link_target != root and root not in link_target.parents:
-                    die(f'{tgz.name}: link escapes destination: {m.name} -> {m.linkname}')
         t.extractall(dest)
 
 
