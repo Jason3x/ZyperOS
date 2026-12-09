@@ -401,6 +401,44 @@ else
 	fail "an image without libwebp and libmodplug: exit $s, $out"
 fi
 
+# And what 1.1.1's lacked: what the libraries ports carry from Debian and
+# Ubuntu load from the system. Yatka stopped at its start on the R36S
+# ("./yatka: error while loading shared libraries: libzstd.so.1": its
+# libtiff.so.5's), and past that the system's loader stops it at
+# libpulse-simple.so.0, GLib's three, libsndfile.so.1 and libdbus-1.so.3
+# (its FluidSynth's and MikMod's) on the Pixel 2 and the R36S; the Brick
+# and the Smart Pro had GLib and D-Bus from their Bluetooth
+cp -R "$D/full" "$D/v111"
+yatka="libzstd.so.1 libpulse-simple.so.0 libpulse.so.0 libsndfile.so.1 libglib-2.0.so.0 libgobject-2.0.so.0 libgmodule-2.0.so.0 libdbus-1.so.3"
+for so in $yatka; do
+	grep -q "^$so " "$D/names" || fail "$so is not in $LIST: the libraries Yatka and other ports carry load it"
+	rm -f "$D/v111/usr/lib/$so" "$D/v111/usr/lib/$so.real"
+done
+out=$(sh "$LIBS" "$D/v111" 2>&1)
+s=$?
+if [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c 'is not in the image')" -eq 8 ] &&
+	printf '%s\n' "$out" | grep -q 'libzstd.so.1 is not in the image (zstd, BR2_PACKAGE_ZSTD): the libtiff.so.5 ports carry' &&
+	printf '%s\n' "$out" | grep -q 'libpulse-simple.so.0 is not in the image (libpulse, BR2_PACKAGE_LIBPULSE)' &&
+	printf '%s\n' "$out" | grep -q 'libdbus-1.so.3 is not in the image (dbus, BR2_PACKAGE_DBUS)'; then
+	ok "an image without what Yatka's libraries load (1.1.1's): fails on those eight, libzstd.so.1 (its libtiff.so.5), libpulse-simple.so.0 and libdbus-1.so.3 among them"
+else
+	fail "an image without what Yatka's libraries load: exit $s, $out"
+fi
+# The Brick's and the Smart Pro's 1.1.1: GLib and D-Bus there, the other
+# four not
+cp -R "$D/full" "$D/v111a133"
+for so in libzstd.so.1 libpulse-simple.so.0 libpulse.so.0 libsndfile.so.1; do
+	rm -f "$D/v111a133/usr/lib/$so" "$D/v111a133/usr/lib/$so.real"
+done
+out=$(sh "$LIBS" "$D/v111a133" 2>&1)
+s=$?
+if [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c 'is not in the image')" -eq 4 ] &&
+	! printf '%s\n' "$out" | grep -q 'libglib-2.0.so.0 is not in the image'; then
+	ok "the Brick's 1.1.1 (GLib and D-Bus there): fails on the other four"
+else
+	fail "the Brick's 1.1.1 without zstd, libpulse and libsndfile: exit $s, $out"
+fi
+
 # A board's own list (the Pixel 2's GPU libraries) read after the shared
 # one: all there passes, counting both; one of its own gone fails and names it
 BL=$P/board/px2/ports-libs.txt
