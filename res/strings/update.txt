@@ -552,6 +552,28 @@ de = Sonst geht es beim nächsten Start zurück.
 ja = または次回起動時に戻ります。
 it = Oppure torna indietro al prossimo avvio.
 
+[update.rollback_stays]
+note = The problem, said in full, while a Roll Back to the system in the other slot waits for the restart: %s is this ZyperOS folder's version, which stays as it is, as it runs on that system too (the player may expect it to go back with the system)
+en = ZyperOS %s stays: it runs on that system too.
+zh-Hans = ZyperOS %s 保持不变：它也能在该系统上运行。
+es = ZyperOS %s se queda: también funciona con ese sistema.
+pt-BR = O ZyperOS %s continua: ele também roda nesse sistema.
+fr = ZyperOS %s reste : il fonctionne aussi sur ce système.
+de = ZyperOS %s bleibt: Es läuft auch auf diesem System.
+ja = ZyperOS %s はそのまま残ります。そのシステムでも動作します。
+it = ZyperOS %s resta: funziona anche su quel sistema.
+
+[update.no_rollback]
+note = The problem, said in full, when Roll Back to the system in the other slot is refused: the first %s is this ZyperOS folder's version, the second the other slot's system, which it does not run on (it needs a newer one)
+en = ZyperOS %s does not run on system %s, so there is no Roll Back to it.
+zh-Hans = ZyperOS %s 无法在系统 %s 上运行，因此不能回退到该系统。
+es = ZyperOS %s no funciona con el sistema %s, así que no se puede revertir a él.
+pt-BR = O ZyperOS %s não roda no sistema %s, então não dá para reverter para ele.
+fr = ZyperOS %s ne fonctionne pas sur le système %s, il n'est donc pas possible d'y revenir.
+de = ZyperOS %s läuft nicht auf System %s, daher ist kein Zurückstufen darauf möglich.
+ja = ZyperOS %s はシステム %s では動作しないため、そこへは戻せません。
+it = ZyperOS %s non funziona sul sistema %s, quindi non si può tornare a quello.
+
 [update.back_on]
 note = The line under the version: a new version did not start, and %s is the version it is on again
 en = Back on %s
