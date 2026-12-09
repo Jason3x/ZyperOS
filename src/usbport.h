@@ -82,6 +82,14 @@ void usbport_hand_over(void);
  * off), once a computer configured the link (`configured`: with none, the
  * drive would wait for one that never comes) */
 bool usbport_drive_key(bool drive, bool cable, bool met, bool configured);
+/* Whether MENU > USB File Transfer asks Web Portal or Flash Drive first
+ * (DESIGN.md 11.18): on a port that tells a computer by itself (its plug
+ * question offers Flash Drive too; on a port that is a host by default the
+ * way in's key does), with usbdrive in the image (`drive`), a computer on
+ * the cable (`computer`: not a charger, nothing, or a phone's tethering),
+ * and File Transfer not on behind the shelf (`xfer_on`: its row opens it
+ * again, as it always did). Otherwise the row opens File Transfer. */
+bool usbport_drive_ask(bool drive, bool computer, bool xfer_on);
 /* At the launcher's start: a hold a launcher before this one left (a crash)
  * removed. Whether there was one. */
 bool usbport_reset(void);

@@ -110,6 +110,7 @@ extern int shot_datetime, shot_datetime_mon;
 extern int shot_dev;
 extern bool shot_usb_dev;
 extern int shot_power;
+extern int shot_usb_mode;
 extern int shot_usbdrive;
 extern int shot_xfer_ask;
 extern bool shot_xfer_game;

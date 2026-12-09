@@ -3300,6 +3300,27 @@ usbdrive-hold` in /etc/zyperos/system): with an image from before it, whose
 usbdrive has another handheld's facts, the key is never there. Host shot:
 `--hare-drive-key` with `--hare-steps usb taking`.
 
+**MENU > USB File Transfer asks first** (2026-12-09) where Flash Drive can
+take the card from there: a port that is a device first (not the R36S's,
+whose Y key above stays the way), a computer on the cable (`usbpeer`, never
+a charger or a phone), usbdrive in the image, and File Transfer not already
+on behind the shelf (`usbport_drive_ask`, src/usb_mode_screen.c). Anywhere
+else the row opens File Transfer at once, as it always did. A closes the
+menu, and the question is up over the shelf, as What did you plug in?
+(11.36) is: a list panel headed with the row's name, two rows, each with
+its mark, its name in **menu** and a small line under it in **meta**:
+**Web Portal**, a globe (UI_GLYPH_GLOBE), "files in a browser, with the
+PIN", and **Flash Drive**, the tile's USB mark and word, "the card as a
+flash drive". It starts on Web Portal, so A, A is the page as before and
+the card never leaves on one quick press; Up and Down move round. Web
+Portal opens File Transfer; Flash Drive is the tile's (`usb_drive`, which
+ends File Transfer first). B, MENU, or the computer going close it back to
+the shelf with nothing opened. Asked on every press of the row, nothing
+remembered. Host shots: `--usb-mode 0` and `--usb-mode 1`. *(My picks in
+the USB mode lab, 2026-12-08: Web Portal and Flash Drive, the portal with
+ZyperOS's globe, starting on Web Portal, B back to the shelf, asked every
+time.)*
+
 MENU > **Developer Mode** (on or off, between Show Tutorial and System
 Update) is a development image's only: on, the link is always up and nothing
 is asked.

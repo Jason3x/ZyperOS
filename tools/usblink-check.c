@@ -709,6 +709,11 @@ int main(void)
 		CHECK(!usbport_drive_key(true, false, false, true), "offered over the air");
 		CHECK(!usbport_drive_key(true, true, true, true), "offered after someone came in");
 		CHECK(!usbport_drive_key(true, true, false, false), "offered before a computer had the link");
+		/* MENU > USB File Transfer opens File Transfer here, as before: the
+		 * way in's key is this port's Flash Drive, and before the hold no
+		 * computer can be seen on it */
+		CHECK(!usbport_drive_ask(true, true, false),
+		      "a port that is a host by default asked Web Portal or Flash Drive (its way in's key offers it)");
 		/* the next launcher's start: a hold and a link a crash left, dropped */
 		rf = fopen(g_request, "w");
 		if (rf) { fputs("1\n", rf); fclose(rf); }
@@ -742,6 +747,17 @@ int main(void)
 		CHECK(access(g_request, F_OK) != 0, "the default port's hold was handed on");
 		CHECK(!usbport_drive_key(true, true, false, true),
 		      "the default port offered Flash Drive's key (its plug question does)");
+		/* MENU > USB File Transfer on it: Web Portal or Flash Drive first,
+		 * only with a computer on the cable, usbdrive in the image and File
+		 * Transfer not on behind the shelf; otherwise the row opens File
+		 * Transfer, as it always did */
+		CHECK(usbport_drive_ask(true, true, false),
+		      "a computer on the cable, usbdrive in the image: File Transfer's row did not ask");
+		CHECK(!usbport_drive_ask(false, true, false), "asked on an image with no usbdrive");
+		CHECK(!usbport_drive_ask(true, false, false),
+		      "asked with no computer on the cable (Wi-Fi, the hotspot, a charger, a phone's tethering)");
+		CHECK(!usbport_drive_ask(true, true, true),
+		      "asked with File Transfer on behind the shelf (its row opens it again)");
 		g_bound = true;
 		usblink_port_start();
 		CHECK(g_bound, "the default port's start let its link go");

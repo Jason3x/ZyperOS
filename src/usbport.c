@@ -151,6 +151,11 @@ bool usbport_drive_key(bool drive, bool cable, bool met, bool configured)
 	return plat_usb_port()->host_default && drive && cable && !met && configured;
 }
 
+bool usbport_drive_ask(bool drive, bool computer, bool xfer_on)
+{
+	return !plat_usb_port()->host_default && drive && computer && !xfer_on;
+}
+
 bool usbport_held(void)
 {
 	return g_held;

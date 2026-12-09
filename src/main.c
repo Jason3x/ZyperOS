@@ -7691,6 +7691,11 @@ int main(int argc, char *argv[])
 		}
 		/* Zyper's offer of Automatic after a second USB Accessory */
 		else if (!strcmp(argv[i], "--usb-offer")) shot_usb_offer = true;
+		/* --usb-mode [N]: MENU > USB File Transfer's question, row N */
+		else if (!strcmp(argv[i], "--usb-mode")) {
+			shot_usb_mode = 0;
+			if (i + 1 < argc && (argv[i + 1][0] == '0' || argv[i + 1][0] == '1')) shot_usb_mode = atoi(argv[++i]);
+		}
 		else if (!strcmp(argv[i], "--usb-power")) {
 			shot_power = UP_COMPUTER;
 			if (i + 1 < argc && !strcmp(argv[i + 1], "said")) { shot_power = UP_TILES; i++; }

@@ -36,10 +36,9 @@ static void g_line(g_shape *s, float x0, float y0, float x1, float y1, float w)
 	s->seg[s->nseg++] = (g_seg){ x0, y0, x1, y1 };
 }
 
-/* An arc as six strokes, from angle a0 to a1 (radians, y down). Up to a
- * quarter turn it reads round; a longer one shows its corners, and a whole
- * turn in one call is a hexagon: a circle is four calls (CLOCK, CANCEL). */
-static void g_arc(g_shape *s, float cx, float cy, float r, float a0, float a1)
+/* An oval's arc as six strokes, from angle a0 to a1 (radians, y down), rx
+ * across and ry down from (cx, cy) */
+static void g_oval(g_shape *s, float cx, float cy, float rx, float ry, float a0, float a1)
 {
 	int i;
 
@@ -47,9 +46,17 @@ static void g_arc(g_shape *s, float cx, float cy, float r, float a0, float a1)
 		float t0 = a0 + (a1 - a0) * (float)i / 6.0f;
 		float t1 = a0 + (a1 - a0) * (float)(i + 1) / 6.0f;
 
-		g_line(s, cx + r * cosf(t0), cy + r * sinf(t0),
-		       cx + r * cosf(t1), cy + r * sinf(t1), G_W);
+		g_line(s, cx + rx * cosf(t0), cy + ry * sinf(t0),
+		       cx + rx * cosf(t1), cy + ry * sinf(t1), G_W);
 	}
+}
+
+/* An arc as six strokes, from angle a0 to a1 (radians, y down). Up to a
+ * quarter turn it reads round; a longer one shows its corners, and a whole
+ * turn in one call is a hexagon: a circle is four calls (CLOCK, CANCEL). */
+static void g_arc(g_shape *s, float cx, float cy, float r, float a0, float a1)
+{
+	g_oval(s, cx, cy, r, r, a0, a1);
 }
 
 /* A filled triangle, as many as G_TRI a mark */
@@ -309,6 +316,21 @@ static void g_build(ui_glyph g, g_shape *s)
 		g_arc(s, 0.50f, 0.56f, 0.28f, -0.24f * pi, 0.24f * pi);
 		g_arc(s, 0.50f, 0.56f, 0.47f, -0.22f * pi, 0.22f * pi);
 		g_line(s, 0.50f, 0.56f, 0.50f, 0.56f, 0.16f);
+		return;
+	}
+	if (g == UI_GLYPH_GLOBE) {
+		/* A globe: its face, one meridian and the equator - USB File
+		 * Transfer's Web Portal, the page in the computer's browser. The
+		 * face in three thirds (20 degrees a stroke, round at every size a
+		 * mark is drawn), so the meridian's two halves fit in a mark's
+		 * strokes: 18, 12 and 1 */
+		int q;
+
+		for (q = 0; q < 3; q++)
+			g_arc(s, 0.50f, 0.50f, 0.38f, (float)q * 2.0f / 3.0f * pi, (float)(q + 1) * 2.0f / 3.0f * pi);
+		g_oval(s, 0.50f, 0.50f, 0.16f, 0.38f, -0.5f * pi, 0.5f * pi);
+		g_oval(s, 0.50f, 0.50f, 0.16f, 0.38f, 0.5f * pi, 1.5f * pi);
+		g_line(s, 0.12f, 0.50f, 0.88f, 0.50f, G_W);
 		return;
 	}
 	if (g == UI_GLYPH_SEARCH) {
