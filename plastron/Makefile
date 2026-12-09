@@ -50,7 +50,7 @@ STAMP += -e PLASTRON_CLEAN=$(CLEAN) -e PLASTRON_DEV=$(filter 0 1,$(DEV))
 # on, and the build goes on with nothing waiting for it
 DOCKER_RUN := docker run --rm -t --init $(STAMP) -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE)
 
-.PHONY: gauge-check charge-limit-check start-soc-check push all builder volume cores image base qemu sdk brick brick-fetch brick-inputs brick-kernel smartpro smartpro-kernel brick-bootloader smartpro-bootloader brick-probe r36s r36s-kernel bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick release-qemu third-party
+.PHONY: gauge-check charge-limit-check start-soc-check push all builder volume cores image base qemu sdk brick brick-fetch brick-inputs brick-kernel smartpro smartpro-kernel brick-bootloader smartpro-bootloader brick-probe r36s r36s-kernel kernel-config kernel-config-check bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick release-qemu third-party
 
 all: image
 
@@ -156,6 +156,18 @@ r36s-kernel: builder volume
 		-v $(VOLUME):/work $(IMAGE) sh /src/scripts/build-r36s-kernel.sh
 	rm -rf out/r36s-kernel && mkdir -p out/r36s-kernel
 	docker run --rm -v $(VOLUME):/work:ro $(IMAGE) tar -C /work/r36s-kernel/images -cf - . | tar -C out/r36s-kernel -xf -
+
+# board/px2/linux.config, which the Pixel 2's and the R36S's kernels are
+# built from, made again from linux.config.rocknix and linux-px2.config by
+# scripts/kernel-config.sh: after a change to either, or to a kernel patch's
+# Kconfig. kernel-config-check makes it in the container alone and fails,
+# with the difference, unless it is the committed one. Both unpack the
+# kernel into the container's memory (a tmpfs), not into the volume.
+KERNEL_CONFIG_RUN := docker run --rm --tmpfs /tmp:exec,size=4g -v $(VOLUME):/work:ro
+kernel-config: builder volume
+	$(KERNEL_CONFIG_RUN) -v $(CURDIR):/src $(IMAGE) sh /src/scripts/kernel-config.sh
+kernel-config-check: builder volume
+	$(KERNEL_CONFIG_RUN) -v $(CURDIR):/src:ro $(IMAGE) sh /src/scripts/kernel-config.sh --check
 
 # The TrimUI Brick's kernel and the modules it loads: Allwinner's Linux 4.9
 # with board/brick/linux/patches, built by scripts/build-brick-kernel.sh in

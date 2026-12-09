@@ -97,6 +97,7 @@ make                # out/sdcard.img: ZyperOS on the Pixel 2's base system (DEV=
 make base           # out/sdcard-base.img: the Pixel 2's base system alone
 make qemu           # out/qemu/: ZyperOS on QEMU's virt machine, standing in for the Pixel 2
 make linux-rebuild  # just the Pixel 2's kernel, after changing its config or patches (DEV=1 finds that anyway)
+make kernel-config  # buildroot/board/px2/linux.config made again, after a change to linux-px2.config (kernel-config-check: compare only)
 make bootloader     # U-Boot -> buildroot/board/px2/bootloader/u-boot-px2.bin
 make brick-kernel   # the Brick's kernel and modules, from all its patches
 make brick          # out/brick-sdcard.img: ZyperOS on the Brick's system
@@ -285,8 +286,11 @@ buildroot/                  a Buildroot external tree (BR2_EXTERNAL)
   package/                  our packages (splash, Panfrost, jackswitch, the
                             Brick's GPU, firmware and kernel modules, ...)
   board/px2/
-    linux.config            kernel config, derived from ROCKNIX's RK3326
-                            one by scripts/kernel-config.sh
+    linux-px2.config        our changes to ROCKNIX's RK3326 kernel config
+                            (linux.config.rocknix)
+    linux.config            the kernel config made from those two by
+                            scripts/kernel-config.sh (make kernel-config);
+                            never edited by hand
     patches/linux/          kernel patches, numbered in the order they apply
     dts/                    the Pixel 2 device tree (ROCKNIX's)
     bootloader/             the bootloader written at sector 64: ROCKNIX's,
