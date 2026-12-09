@@ -636,6 +636,29 @@ cmp -s "$SL/boot/closed/$OLDFW" "$SL/have/fw_xr829.bin" && ok "  ...the running 
 ls "$SL/boot/closed" | grep -q '\.new$' && bad "  ...a .new is left" || ok "  ...nothing half written left"
 [ -d "$CARD/.zyperos-system" ] && bad "  ...the staging is left" || ok "  ...the staging is gone"
 
+# The update ZyperOS Installer puts on the card over Flash Drive: the release's
+# files and, in the folder's closed/ by their names on the card, the closed
+# files the computer fetched (docs/updates.md, "Over Flash Drive"). The
+# handheld has no internet: they are read from there, and checked all the
+# same; one that is not the list's bytes stops it, as a fetched one does.
+mkdir -p "$T/rel7/closed"
+cp "$T/rel5/ZyperOS-pixel2-system.txt" "$T/rel5/"*.zpk "$T/rel7/"
+cp "$PUB/fw_xr829.bin" "$T/rel7/closed/$FW"
+mv "$PUB/fw_xr829.bin" "$SL/fw.away"     # not to be had where it is published
+closedcard
+run check --source "file://$T/rel7/" > /dev/null
+run download --source "file://$T/rel7/"
+expect "closed: from the source folder's closed/, nothing published" "$?:$(state):$(bootstate slot):$(bootstate b)" "0:ready:b:0.5.0"
+cmp -s "$SL/boot/closed/$FW" "$SL/fw.away" && ok "  ...the folder's closed file in closed/" ||
+	bad "  ...closed/$FW is not the folder's file"
+noise 4000 "$T/rel7/closed/$FW"
+closedcard
+run check --source "file://$T/rel7/" > /dev/null
+run download --source "file://$T/rel7/"
+expect "closed: a wrong file in the source folder's closed/ stops it" "$?:$(state)" "2:error"
+untouched "a wrong file in the folder"
+mv "$SL/fw.away" "$PUB/fw_xr829.bin"
+
 # The running system's lists out of reach: nothing in closed/ goes
 closedcard
 (export ZYPEROS_UPDATE_CLOSED_LISTS=$SL/nothing; run check --source "file://$T/rel5/"; run download --source "file://$T/rel5/")
