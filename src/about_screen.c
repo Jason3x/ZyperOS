@@ -94,6 +94,8 @@ static const struct { const char *who, *handheld; } ABOUT_HANDHELD_THANKS[] = {
 	         * first rumble, the Smart Pro boot report, the R36S model tips */
 	{ "Sylver", "R36S" },                     /* every R36S card, darkOSRE side by side; the splash (#461), the rtw8822BU Wi-Fi (#457) */
 	{ "Ben-Igel", "TrimUI Smart Pro" },       /* the first Smart Pro tester */
+	{ "vibeveloper", "BatleXP G350" },        /* the G350 port, tried on their unit (#695) */
+	{ "nbsimmons", "BatleXP G350" },          /* the G350's rumble pin and speaker findings (#693, #694) */
 	{ NULL, NULL }
 };
 

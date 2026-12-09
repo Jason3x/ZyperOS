@@ -208,7 +208,7 @@ To run it on your computer first, see [Try it on your Mac](#try-it-on-your-mac).
 ZyperOS stands on other people's work:
 
 - **Eric Reinsmidt**, for [TortOS](https://github.com/ericreinsmidt/TortOS), [TortOS Installer](https://github.com/ericreinsmidt/TortOS-Installer), [plastron](https://github.com/ericreinsmidt/plastron) and [Diatom](https://github.com/ericreinsmidt/diatom), where ZyperOS's launcher, installer, Linux and emulator started. His code in ZyperOS keeps his copyright and notices.
-- **[ROCKNIX](https://github.com/ROCKNIX/distribution)**, for the RK3326 kernel patches, the Pixel 2's and the R36S's device trees, the U-Boot setup and the DDR clock driver.
+- **[ROCKNIX](https://github.com/ROCKNIX/distribution)**, for the RK3326 kernel patches, the Pixel 2's, the R36S's and the BatleXP G350's device trees, the U-Boot setup and the DDR clock driver.
 - **Allwinner**, through **Creality**'s [Sonic Pad SDK](https://github.com/CrealityTech/sonic_pad_os), for the A133's Linux and its drivers, which the TrimUI Brick and the Smart Pro run on, and **[Knulli](https://github.com/knulli-cfw/knulli-linux)**, for the copy of TrimUI's Wi-Fi firmware that ZyperOS Installer puts on their cards.
 - **[PortMaster](https://portmaster.games)**, for the ports and the runtimes they run on.
 - **[plorpOS](https://github.com/thwonp/plorpOS)** by Thwonp, for the DSperate libretro wrapper and the FAKE-08 patches.
