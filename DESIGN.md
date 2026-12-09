@@ -2062,7 +2062,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 
 | Step | Glyph | The demonstration | Done when |
 |---|---|---|---|
-| Language (11.30) | A on the focused row | Zyper says hello in the language under the cursor, which steps a language a second until a press | A on a language; START keeps the one moved to |
+| Language (11.30) | A on the focused row | Zyper says hello in the language under the cursor, which starts on the language that was on and moves only with UP and DOWN | A on a language; START keeps the one under the cursor |
 | Welcome | A | Zyper pops in and says "Hi! I'm Zyper." in his bubble | A |
 | Move Around | D-pad, and L1/R1 lit on the handheld (and the left stick, where there is one) | the little shelf steps one card right and back; "L1/R1 jump 3 systems." under the line | two moves, LEFT or RIGHT, the d-pad's or the left stick's; the little shelf follows them as far as it has cards. L1/R1 jump it 3 cards as on the home, as far as it has cards (edge at its end), and are neither a wrong press nor a move. The player's first move or jump ends the step-right-and-back, which stops where it is, and the shelf goes on from there (tour_move_shelf_pos). UP, DOWN, the right stick and every other button are wrong presses: "That's Up. Try LEFT or RIGHT.", "That's Left on the right stick. Try LEFT or RIGHT." (pt-BR "Moveu o analógico direito à esquerda.", as a stick is moved) |
 | Open a Game | A | the focused card grows into a playing game | A |
@@ -4306,14 +4306,16 @@ in French what it cost in English.
 - **The first start** asks before anything else: Zyper as on the welcome,
   his bubble saying hello in the language under the cursor, the languages
   beside him in **menu** rows of 75 with an A on the focused one, five shown
-  and the panel's marks (11.3) where there are more. Until the first press
-  the cursor steps to the next language every second, so the screen greets
-  in each in turn *(My note)*; a press stops it, UP and DOWN look, the
-  screen speaks the focused language at once, and A keeps it and goes on to
-  the welcome in it, Zyper already there. START skips the rest, as it skips
-  every step, keeping the language UP or DOWN moved to, or else the one that
-  was on: the cursor going round alone chooses nothing. MENU > Show Tutorial
-  starts here too.
+  and the panel's marks (11.3) where there are more. The cursor starts on
+  the language that was on and holds still until the player moves it: UP
+  and DOWN look, the screen and Zyper's hello speak the focused language at
+  once, and A keeps it and goes on to the welcome in it, Zyper already
+  there. START skips the rest, as it skips every step, keeping the language
+  under the cursor. *(2026-12-09: until the first press the cursor used to
+  step to the next language every second, so the screen greeted in each in
+  turn; a press meant for one language could land on the next, and a
+  tester picked the wrong one that way. Nothing moves it now.)* MENU > Show
+  Tutorial starts here too.
 - **Capitals** are each language's own (12): Title Case is English's.
 - **The File Transfer page** speaks the handheld's language, served as a
   file a language with the page.
