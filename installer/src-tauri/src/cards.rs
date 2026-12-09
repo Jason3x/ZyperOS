@@ -1405,7 +1405,7 @@ mod tests {
             .map(|d| {
                 let s = d.spec();
                 serde_json::json!({ "id": s.id, "name": s.name, "the": s.the, "boards": !s.boards.is_empty(),
-                                    "ports": s.ports })
+                                    "ports": s.ports, "closed": s.brick_system })
             })
             .collect();
         assert_eq!(page, serde_json::Value::from(want), "app.js's DEVICES is not cards.rs's DEVICES");
