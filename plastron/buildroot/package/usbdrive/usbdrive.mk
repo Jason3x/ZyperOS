@@ -13,10 +13,10 @@ USBDRIVE_LICENSE_FILES = LICENSE
 # rows can say what moves (src/panel.h)
 # The handheld's facts (src/device.h) and its panel: the Pixel 2's DRM
 # (panel.c, libdrm), or the framebuffer of a handheld on the TrimUI Brick's
-# board (panel_fb.c): the Brick's, and the Smart Pro's with its own name
+# board (panel_fb.c): the Brick's, and the Smart Pro's, which is its board
 ifeq ($(ZYDEV_BACKEND),brick)
 USBDRIVE_DEPENDENCIES =
-USBDRIVE_DEVICE_FLAGS = -DUSBDRIVE_BRICK $(if $(filter smartpro,$(ZYDEV_ID)),-DUSBDRIVE_SMARTPRO)
+USBDRIVE_DEVICE_FLAGS = -DUSBDRIVE_BRICK
 USBDRIVE_PANEL = panel_fb.c
 USBDRIVE_PANEL_LIBS =
 else
