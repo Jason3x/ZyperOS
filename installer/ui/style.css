@@ -389,6 +389,8 @@ picture { display: contents; }
 	font-weight: 400;
 	color: var(--text-dim);
 }
+/* A group's own note, between its heading and its list (the clone boards') */
+.group .group-hint { margin: -4px 2px 8px; }
 
 /* A list of rows: one is on, as an accent fill, the way a focused row is
  * on the handheld */

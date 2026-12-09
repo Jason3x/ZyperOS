@@ -29,9 +29,11 @@ endif
 define R36S_LINUX_ADD_DTS
 	cp $(BR2_EXTERNAL_PX2_PATH)/board/px2/dts/rk3326.dtsi $(BR2_EXTERNAL_PX2_PATH)/board/r36s/dts/* \
 		$(@D)/arch/arm64/boot/dts/rockchip/
-	grep -q rk3326-gameconsole-r36s-zyperos $(@D)/arch/arm64/boot/dts/rockchip/Makefile || \
+	grep -q rk3326-gameconsole-r36s-clone-zyperos $(@D)/arch/arm64/boot/dts/rockchip/Makefile || \
 		printf '%s\n' 'dtb-$$(CONFIG_ARCH_ROCKCHIP) += rk3326-gameconsole-r36s.dtb rk3326-gameconsole-r36s-zyperos.dtb' \
+		'dtb-$$(CONFIG_ARCH_ROCKCHIP) += rk3326-gameconsole-r36s-clone-zyperos.dtb' \
 		'DTC_FLAGS_rk3326-gameconsole-r36s := -@' 'DTC_FLAGS_rk3326-gameconsole-r36s-zyperos := -@' \
+		'DTC_FLAGS_rk3326-gameconsole-r36s-clone-zyperos := -@' \
 		>> $(@D)/arch/arm64/boot/dts/rockchip/Makefile
 endef
 ifneq ($(findstring r36s,$(BR2_LINUX_KERNEL_INTREE_DTS_NAME)),)
