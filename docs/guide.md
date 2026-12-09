@@ -947,10 +947,10 @@ to plug in. Opening the screen takes a few seconds more than on the Pixel
 once more as the screen closes.
 
 On the Pixel 2 the adapter needs a driver that can be an access point. The TL-WN725N v2/v3
-(RTL8188EUS) can, with Realtek's own driver, which plastron gives it. AC1200
-USB adapters on the kernel's rtw88 (8822BU, such as Edimax EW-7822ULC /
-`7392:b822`) use the same hostapd path; try Wi-Fi File Transfer with no
-network joined. An adapter that cannot shows **Could not start the hotspot.**
+(RTL8188EUS) can, with Realtek's own driver, which plastron gives it. USB
+adapters on the kernel's rtw88 (the AC1200 8822BU, such as Edimax
+EW-7822ULC / `7392:b822`, and the AC600 8821CU) use the same hostapd path;
+try Wi-Fi File Transfer with no network joined. An adapter that cannot shows **Could not start the hotspot.**
 
 On a network, that driver's power saving is off: with it on, this chip is
 known to drop off some routers over and over. Each join and each drop, with

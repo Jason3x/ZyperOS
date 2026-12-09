@@ -4,7 +4,7 @@ summary: The Pixel 2 has no Wi-Fi. A Realtek USB adapter in the USB-C port adds 
 crumb: Wi-Fi adapter
 topic: guide
 published: 2026-11-07
-updated: 2026-12-07
+updated: 2026-12-09
 image: hotspot
 image_alt: Wi-Fi File Transfer as the handheld's own network: a QR code, the network's name, its password and the PIN
 related: add-games-gkd-pixel-2, box-art-gkd-pixel-2, retroachievements-gkd-pixel-2
@@ -29,13 +29,14 @@ weight: 25
   <thead><tr><th scope="col">Driver</th><th scope="col">Chips</th><th scope="col">On ZyperOS</th></tr></thead>
   <tbody>
     <tr><th scope="row">Realtek's own 8188eu</th><td>RTL8188EU and RTL8188EUS, such as the TL-WN725N v2 and v3</td><td>[yes: Tested with the TL-WN725N] Joins networks, and can be the handheld's own network</td></tr>
-    <tr><th scope="row">The kernel's rtl8xxxu</th><td>Other Realtek 802.11n chips it drives, such as the RTL8188FU, RTL8192EU, RTL8723BU and RTL8192FU</td><td>[yes: Should work; not tested by me] Joins networks; not tested by me</td></tr>
+    <tr><th scope="row">The kernel's rtl8xxxu</th><td>Other Realtek 802.11n chips it drives, such as the RTL8188FU, RTL8192EU and RTL8723BU (<code>0bda:b720</code>)</td><td>[unk: Not tested yet] Its driver and the chip's firmware are in ZyperOS</td></tr>
     <tr><th scope="row">The kernel's rtw88 (8822BU)</th><td>RTL8822BU / RTL8812BU USB, such as Edimax EW-7822ULC (<code>7392:b822</code>) and many AC1200 dongles</td><td>[yes: Joins networks] Joins networks; hotspot uses the same hostapd path as 8188eu (try it; say if it fails)</td></tr>
-    <tr><th scope="row">None</th><td>Other Realtek 802.11ac chips not built in (8812AU, 8821CU, …), and MediaTek, Atheros and Intel chips</td><td>[no: No driver in ZyperOS's kernel] No driver</td></tr>
+    <tr><th scope="row">The kernel's rtw88 (8821CU)</th><td>RTL8821CU / RTL8811CU USB, such as many AC600 dongles. Some first show up as a CD drive with a Windows driver on it (<code>0bda:1a2b</code>); ZyperOS does not switch those to Wi-Fi</td><td>[unk: Not tested yet] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">None</th><td>Other Realtek 802.11ac chips not built in (8812AU, 8821AU, …), and MediaTek, Atheros and Intel chips</td><td>[no: No driver in ZyperOS's kernel] No driver</td></tr>
   </tbody>
 </table>
 </div>
-<p>The TL-WN725N's chip goes to Realtek's own driver, not the kernel's rtl8xxxu, because rtl8xxxu can only join a network. Realtek's 8188eu can also be an access point. Wi-Fi File Transfer's hotspot is generic hostapd over nl80211, so an rtw88 adapter that can be an AP uses that same path.</p>
+<p>The TL-WN725N's chip goes to Realtek's own driver, not the kernel's rtl8xxxu, because rtl8xxxu drives that chip as a client only. Realtek's 8188eu can also be an access point. Wi-Fi File Transfer's hotspot is generic hostapd over nl80211, so an rtw88 adapter that can be an AP uses that same path.</p>
 <p class="note">TP-Link has sold several hardware versions of the TL-WN725N. Its support page lists V1 to V4.60, and offers Linux drivers for V3 but only a Windows driver for V4.60. I tested V2 and V3. If the box says another version, it may carry another chip.</p>
 
 <h2>Plug it in</h2>
@@ -78,7 +79,7 @@ weight: 25
 
 <h2>Sources</h2>
 <ol class="sources">
-  <li>plastron at <a href="https://github.com/tarikbc/ZyperOS/tree/04f83e1/plastron">04f83e1</a>: <code>buildroot/board/px2/linux.config</code> (rtl8xxxu on, rtw88 off), <code>buildroot/board/zyperos/rootfs-overlay/etc/modprobe.d/rtl8188eu.conf</code> (RTL8188EU adapters to Realtek's 8188eu, for the access point).</li>
+  <li><a href="https://github.com/tarikbc/ZyperOS/tree/main/plastron">plastron</a>: <code>buildroot/board/px2/linux-px2.config</code> (the Wi-Fi drivers its kernel builds: rtl8xxxu, and rtw88's 8822BU and 8821CU), <code>buildroot/configs/px2_defconfig</code> (their firmware) and <code>buildroot/board/zyperos/rootfs-overlay/etc/modprobe.d/rtl8188eu.conf</code> (RTL8188EU adapters to Realtek's 8188eu, for the access point).</li>
   <li>Linux kernel, <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/realtek/rtl8xxxu/Kconfig">rtl8xxxu's Kconfig</a> and <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/realtek/rtl8xxxu/core.c#L8015-L8106">its tested device table</a> and <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/realtek/rtw88/Kconfig">rtw88's Kconfig</a>: which chips each driver covers.</li>
   <li>TP-Link: <a href="https://www.tp-link.com/us/home-networking/adapter/tl-wn725n/">the TL-WN725N's specifications</a> (2.4 GHz, up to 150 Mbps) and <a href="https://www.tp-link.com/us/support/download/tl-wn725n/">its support page</a> (hardware versions and their drivers), read 7 November 2026.</li>
 </ol>
