@@ -37,7 +37,8 @@ const DEVICES = /* devices */[
 	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true},
 	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true},
 	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true},
-	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true}
+	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true},
+	{"id": "g350", "name": "BatleXP G350", "the": "the BatleXP G350", "boards": false, "ports": true}
 ]/* /devices */;
 const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));
 const PORTS = Object.fromEntries(DEVICES.map((d) => [d.id, d.ports]));

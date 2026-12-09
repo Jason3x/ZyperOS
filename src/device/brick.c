@@ -2399,10 +2399,11 @@ void plat_wifi_radio_off(void)
 side_lights plat_side_lights(void)
 {
 	char text[128] = "";
-	int fd = open(SIDE_LIGHTS_FILE, O_RDONLY | O_CLOEXEC);
+	int fd;
 	ssize_t n;
 
-	if (fd < 0) return LIGHTS_DEFAULT;
+	if (!plat_side_light_parts()) return 0;
+	if ((fd = open(SIDE_LIGHTS_FILE, O_RDONLY | O_CLOEXEC)) < 0) return LIGHTS_DEFAULT;
 	n = read(fd, text, sizeof text - 1);
 	close(fd);
 	text[n > 0 ? n : 0] = '\0';
@@ -2412,9 +2413,10 @@ side_lights plat_side_lights(void)
 void plat_side_lights_set(side_lights on)
 {
 	char line[96];
-	FILE *f = atomic_open(SIDE_LIGHTS_FILE, 0644);
+	FILE *f;
 
-	if (!f) return;
+	if (!plat_side_light_parts()) return;
+	if (!(f = atomic_open(SIDE_LIGHTS_FILE, 0644))) return;
 	side_lights_line(on, line, sizeof line);
 	fprintf(f, "%s\n", line);
 	if (atomic_commit(f, SIDE_LIGHTS_FILE)) signal_named("gauge", SIGHUP);
@@ -2422,7 +2424,11 @@ void plat_side_lights_set(side_lights on)
 
 /* The gauge's FIFO, which it makes at its start (src/sidelights.h); nothing
  * when no gauge is there to read it */
-void plat_side_lights_say(const char *line) { side_lights_say_to(SIDE_LIGHTS_FIFO, line); }
+void plat_side_lights_say(const char *line)
+{
+	if (!plat_side_light_parts()) return;
+	side_lights_say_to(SIDE_LIGHTS_FIFO, line);
+}
 #else
 side_lights plat_side_lights(void) { return LIGHTS_DEFAULT; }
 void plat_side_lights_set(side_lights on) { (void)on; }

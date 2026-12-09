@@ -38,6 +38,21 @@ ifneq ($(findstring r36s,$(BR2_LINUX_KERNEL_INTREE_DTS_NAME)),)
 LINUX_PRE_BUILD_HOOKS += R36S_LINUX_ADD_DTS
 endif
 
+# The BatleXP G350's device trees (board/g350/dts: ROCKNIX's and ZyperOS's
+# over it), on the Pixel 2's rk3326.dtsi, built with symbols (-@) so boot.scr
+# can apply panel-0.dtbo / panel-1.dtbo / mipi-panel.dtbo overlays.
+define G350_LINUX_ADD_DTS
+	cp $(BR2_EXTERNAL_PX2_PATH)/board/px2/dts/rk3326.dtsi $(BR2_EXTERNAL_PX2_PATH)/board/g350/dts/* \
+		$(@D)/arch/arm64/boot/dts/rockchip/
+	grep -q rk3326-batlexp-g350-zyperos $(@D)/arch/arm64/boot/dts/rockchip/Makefile || \
+		printf '%s\n' 'dtb-$$(CONFIG_ARCH_ROCKCHIP) += rk3326-batlexp-g350.dtb rk3326-batlexp-g350-zyperos.dtb' \
+		'DTC_FLAGS_rk3326-batlexp-g350 := -@' 'DTC_FLAGS_rk3326-batlexp-g350-zyperos := -@' \
+		>> $(@D)/arch/arm64/boot/dts/rockchip/Makefile
+endef
+ifneq ($(findstring batlexp-g350,$(BR2_LINUX_KERNEL_INTREE_DTS_NAME)),)
+LINUX_PRE_BUILD_HOOKS += G350_LINUX_ADD_DTS
+endif
+
 # The Brick's SDL2 draws through Imagination's EGL on the framebuffer, with
 # the video driver board/brick/patches/sdl2 adds (it is off unless asked for)
 ifeq ($(BR2_PACKAGE_PVR_GE8300),y)

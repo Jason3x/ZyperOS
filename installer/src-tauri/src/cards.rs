@@ -55,7 +55,7 @@ pub struct Spec {
 /// Every handheld this installer knows, in the order the page shows them.
 /// A test handheld is here too: it is offered only for an image file that
 /// is for it, until a release carries its image (config/devices).
-pub static DEVICES: [Spec; 4] = [
+pub static DEVICES: [Spec; 5] = [
     Spec {
         id: "pixel2",
         name: "GKD Pixel 2",
@@ -100,6 +100,18 @@ pub static DEVICES: [Spec; 4] = [
         image_var: "ZYPEROS_R36S_IMAGE",
         brick_system: false,
         boards: &crate::r36s::BOARDS,
+        ports: true,
+    },
+    // The BatleXP G350, on the RK3326 card layout with its own boot partition
+    // (plastron's board/g350) and PortMaster support
+    Spec {
+        id: "g350",
+        name: "BatleXP G350",
+        the: "the BatleXP G350",
+        boot_label: "G350BOOT",
+        image_var: "ZYPEROS_G350_IMAGE",
+        brick_system: false,
+        boards: &[],
         ports: true,
     },
 ];
@@ -1061,6 +1073,7 @@ mod tests {
         assert_eq!(system_of("BRICKBOOT"), Some(dev("brick")));
         assert_eq!(system_of("SMARTBOOT"), Some(dev("smartpro")));
         assert_eq!(system_of("R36SBOOT"), Some(dev("r36s")));
+        assert_eq!(system_of("G350BOOT"), Some(dev("g350")));
         assert_eq!(system_of("EMUELEC"), None);
     }
 
@@ -1126,6 +1139,7 @@ mod tests {
                 ("brick", "TrimUI Brick", "the TrimUI Brick", "BRICKBOOT", "ZYPEROS_BRICK_IMAGE", true, false),
                 ("smartpro", "TrimUI Smart Pro", "the TrimUI Smart Pro", "SMARTBOOT", "ZYPEROS_SMARTPRO_IMAGE", true, false),
                 ("r36s", "R36S", "the R36S", "R36SBOOT", "ZYPEROS_R36S_IMAGE", false, true),
+                ("g350", "BatleXP G350", "the BatleXP G350", "G350BOOT", "ZYPEROS_G350_IMAGE", false, false),
             ]
         );
         assert_eq!(dev("r36s").spec().boards, &crate::r36s::BOARDS[..]);
