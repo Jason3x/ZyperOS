@@ -64,6 +64,14 @@
  * adapter's, whose driver and wireless stack are modules so a boot without
  * one starts none of it. Everything else here is built in, and modprobe
  * finds nothing to load for it.
+ *
+ * And it runs usb_modeswitch for a device that starts in a mode of no use
+ * here, as usb_modeswitch_data's udev rule (40-usb_modeswitch.rules) has udev
+ * do it: a Wi-Fi adapter that shows a CD drive with its Windows driver first
+ * (0bda:1a2b, an RTL8821CU's), which the dispatcher ejects so that it comes
+ * back as the Wi-Fi device, whose driver the alias above then loads. The
+ * same program the rule runs (/lib/udev/usb_modeswitch), for a device whose
+ * id the dispatcher has a config for, in the dispatcher's own folders.
  */
 #include <dirent.h>
 #include <errno.h>
@@ -1024,6 +1032,28 @@ static void load_driver(const char *alias)
 	_exit(127);
 }
 
+/* usb_modeswitch_dispatcher's configs: its override folder, then the data's
+ * (usb_modeswitch_dispatcher.tcl's setup(dbdir_etc) and setup(dbdir)) */
+static const char *const switch_dirs[] = { "/etc/usb_modeswitch.d", "/usr/share/usb_modeswitch", NULL };
+
+/* The device name ("1-1") to usb_modeswitch's own udev program, as the rule
+ * gives it ('/%k'), when the dispatcher has a config for its id
+ * ("0bda:1a2b"); the program starts the dispatcher and returns. Not waited
+ * for. udev runs its programs with every signal at its default, and so does
+ * this: the dispatcher waits for usb_modeswitch to read how it went, which
+ * an ignored SIGCHLD (ours, inherited) would lose. */
+static void switch_mode(const char *name, const char *id)
+{
+	char arg[64];
+
+	if (!ur_switch_config(switch_dirs, id) || fork() != 0)
+		return;
+	signal(SIGCHLD, SIG_DFL);
+	snprintf(arg, sizeof arg, "/%s", name);
+	execl("/lib/udev/usb_modeswitch", "usb_modeswitch", arg, (char *)NULL);
+	_exit(127);
+}
+
 /* Devices plugged in before this started: the boot's own events came before
  * there was anyone to hear them */
 static void load_present(void)
@@ -1041,6 +1071,20 @@ static void load_present(void)
 		snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/modalias", e->d_name);
 		if (read_line(path, alias, sizeof alias) == 0)
 			load_driver(alias);
+		/* A whole device ("1-1", an interface is "1-1:1.0"), switched as
+		 * its bind's event would have it */
+		if (!strchr(e->d_name, ':')) {
+			char vendor[8], product[8], id[24];
+
+			snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/idVendor", e->d_name);
+			if (read_line(path, vendor, sizeof vendor) < 0)
+				continue;
+			snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/idProduct", e->d_name);
+			if (read_line(path, product, sizeof product) < 0)
+				continue;
+			snprintf(id, sizeof id, "%s:%s", vendor, product);
+			switch_mode(e->d_name, id);
+		}
 	}
 	closedir(d);
 }
@@ -1141,5 +1185,13 @@ int main(void)
 			for (const char *f = msg + strlen(msg) + 1; f < msg + got; f += strlen(f) + 1)
 				if (!strncmp(f, "MODALIAS=", 9))
 					load_driver(f + 9);
+		/* A whole device bound, its interfaces made: usb_modeswitch, if its
+		 * id has a config */
+		{
+			char name[64], id[16];
+
+			if (ur_switch_event(msg, (unsigned long)got, name, sizeof name, id, sizeof id))
+				switch_mode(name, id);
+		}
 	}
 }

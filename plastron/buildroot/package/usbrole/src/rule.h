@@ -207,4 +207,26 @@ const char *ur_fed_word(int told, int data, int configuration);
  * a register not read. Into out, cut at n - 1. */
 void ur_usb2phy_line(long status, long control, char *out, unsigned long n);
 
+/* usb_modeswitch for a device that starts in a mode of no use here (a Wi-Fi
+ * adapter that shows a CD drive with its Windows driver first, 0bda:1a2b),
+ * as usb_modeswitch_data's udev rule has it run: for a whole USB device whose
+ * id the dispatcher has a config for.
+ *
+ * The kernel's event for a whole device bound, msg its len bytes as recv()
+ * gave them ("bind@<devpath>" and its 0-ended KEY=value fields): 1 for
+ * SUBSYSTEM=usb and DEVTYPE=usb_device with a PRODUCT, its name (the
+ * devpath's last part, "1-1") into name and its id from PRODUCT
+ * ("bda/1a2b/200") as "0bda:1a2b" into id; else 0. The bind and not the add:
+ * the kernel sends it once the device's interfaces are made, which the
+ * dispatcher reads first (the class of the first one). */
+int ur_switch_event(const char *msg, unsigned long len, char *name, unsigned long name_n,
+                    char *id, unsigned long id_n);
+
+/* 1 when one of dirs (NULL-ended) has a config for id ("0bda:1a2b"): a file
+ * whose name starts with it, a plain one ("0bda:1a2b") or one with an
+ * attribute to match ("05c6:1000:uMa=Option"), as usb_modeswitch_dispatcher
+ * looks them up (ConfigGet, "<id>*" in /etc/usb_modeswitch.d and then
+ * /usr/share/usb_modeswitch). */
+int ur_switch_config(const char *const *dirs, const char *id);
+
 #endif

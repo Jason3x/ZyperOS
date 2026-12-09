@@ -2,6 +2,7 @@
 /* See rule.h. */
 #include "rule.h"
 
+#include <dirent.h>
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
@@ -348,4 +349,65 @@ const char *ur_fed_word(int told, int data, int configuration)
 	if (configuration <= 0)
 		return "wait";
 	return configuration == UR_FED_CONFIG ? "handheld" : "computer";
+}
+
+int ur_switch_event(const char *msg, unsigned long len, char *name, unsigned long name_n,
+                    char *id, unsigned long id_n)
+{
+	const char *end = msg + len, *last, *product = NULL;
+	int usb = 0, device = 0;
+	unsigned long vendor, prod, k;
+	char *stop;
+
+	if (!name_n || !id_n || len < 6 || strncmp(msg, "bind@", 5) || !memchr(msg, '\0', len))
+		return 0;
+	last = strrchr(msg, '/');
+	if (!last || !last[1])
+		return 0;
+	for (const char *f = msg + strlen(msg) + 1; f < end; f += strnlen(f, (size_t)(end - f)) + 1) {
+		if (!memchr(f, '\0', (size_t)(end - f)))
+			break;
+		if (!strcmp(f, "SUBSYSTEM=usb"))
+			usb = 1;
+		else if (!strcmp(f, "DEVTYPE=usb_device"))
+			device = 1;
+		else if (!strncmp(f, "PRODUCT=", 8))
+			product = f + 8;
+	}
+	if (!usb || !device || !product)
+		return 0;
+	vendor = strtoul(product, &stop, 16);
+	if (stop == product || *stop != '/' || vendor > 0xffff)
+		return 0;
+	product = stop + 1;
+	prod = strtoul(product, &stop, 16);
+	if (stop == product || *stop != '/' || prod > 0xffff)
+		return 0;
+	k = strlen(last + 1);
+	if (k + 1 > name_n || (unsigned long)snprintf(id, id_n, "%04lx:%04lx", vendor, prod) + 1 > id_n)
+		return 0;
+	memcpy(name, last + 1, k + 1);
+	return 1;
+}
+
+int ur_switch_config(const char *const *dirs, const char *id)
+{
+	size_t len = strlen(id);
+
+	if (!len)
+		return 0;
+	for (; *dirs; dirs++) {
+		DIR *d = opendir(*dirs);
+		struct dirent *e;
+		int found = 0;
+
+		if (!d)
+			continue;
+		while (!found && (e = readdir(d)))
+			found = !strncmp(e->d_name, id, len);
+		closedir(d);
+		if (found)
+			return 1;
+	}
+	return 0;
 }
