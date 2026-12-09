@@ -1710,6 +1710,14 @@ check-lstick:
 check-lstick-tab: native
 	@python3 tools/lstick-tab-check.py
 
+# A kind of download that needs an account (Videos, Names and Details,
+# Achievements) sends the player to MENU > Connections, the cursor on the
+# account's row (DESIGN.md 11.53): from MENU's Downloads, a console's and the
+# Achievements page, in desk mode's dummy window; B closes onto the shelf;
+# the row's sign-in is one keyboard, the user name then the password
+check-accounts-redirect: native
+	@python3 tools/accounts-redirect-check.py
+
 # The GKD Pixel 2's battery level at a start (plastron's kernel patch
 # 9-px2-rk817-start-soc.patch): the voltage at rest, with the current's drop
 # taken out, and where a start's level comes from, as plastron's own `make
