@@ -2,6 +2,7 @@
 #include "lastboot.h"
 #include "ds/hover.h"
 #include "shots.h"
+#include "usb_mode_screen.h"
 #include "cheats_screen.h"
 #include "aout_route.h"
 #include "eq.h"
@@ -351,6 +352,9 @@ bool shot_usb_dev = true;   /* --usb-ask N plain: without the development image'
  * Computer; --usb-power phone: the message after Phone; --usb-power
  * iphone: an iPhone's */
 int shot_power = -1;
+/* --usb-mode [N]: MENU > USB File Transfer's question, row N focused (0,
+ * Web Portal, where it starts; 1, Flash Drive) */
+int shot_usb_mode = -1;
 int shot_usbdrive = -1;   /* --usb-drive N */
 /* --xfer-ask [N] [game]: File Transfer's question while files move, tile N
  * focused; with "game", the one a game asked for gets */
@@ -2153,6 +2157,10 @@ static void shot_compose_once(app *a)
 			             : shot_power == UP_TILES + 1 ? USBPOWER_SAY_PHONE : USBPOWER_SAY_IPHONE;
 			replug_draw_at(a->r);
 		}
+	}
+	if (shot_usb_mode >= 0) {
+		ui_scrim(a->r, 0);
+		usb_mode_draw(a, shot_usb_mode % 2);
 	}
 	if (shot_usb_said) {
 		/* USB Accessories turned to Automatic: its message, as

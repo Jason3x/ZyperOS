@@ -496,6 +496,10 @@ EXTRA = {
     "usb-ask-drive": ("demo", "PS1", ["--usb-ask", "2", "plain", "drive"]),
     "usb-ask-drive-0": ("demo", "PS1", ["--usb-ask", "0", "plain", "drive"]),
     "usb-ask-drive-dev": ("demo", "PS1", ["--usb-ask", "3", "drive"]),
+    # MENU > USB File Transfer's question with a computer on the cable: Web
+    # Portal, where it starts, and Flash Drive
+    "usb-mode": ("demo", "PS1", ["--usb-mode", "0"]),
+    "usb-mode-drive": ("demo", "PS1", ["--usb-mode", "1"]),
     "usb-drive-0": ("demo", "PS1", ["--usb-drive", "0"]),
     "usb-drive-1": ("demo", "PS1", ["--usb-drive", "1"]),
     "usb-drive-2": ("demo", "PS1", ["--usb-drive", "2"]),

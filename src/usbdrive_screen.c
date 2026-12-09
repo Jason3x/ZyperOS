@@ -18,6 +18,9 @@
 #include "usbport.h"
 #include "zyperdraw.h"
 #include "zypermark.h"
+#ifdef ZYPEROS_DESK
+#include "device/desk.h"
+#endif
 
 #include <SDL.h>
 #include <SDL_image.h>
@@ -626,6 +629,11 @@ void usb_ask(app *a)
 		draw_shelf(a);
 		ui_scrim_k(a->r, 0, k);
 		tiles_show(a, PANEL_TILES_GRID, T(S_XFER_COMPUTER_CONNECTED), tiles, n, marks, n, sel);
+#ifdef ZYPEROS_DESK
+		/* For a check's walk: the question up and taking buttons (its hints
+		 * shown, ask_settle), the tile under the cursor */
+		if (g_tiles_hints) desk_note_focus(T(S_XFER_COMPUTER_CONNECTED), sel, tiles[sel].label);
+#endif
 		plat_draw_osd(a->r);
 		plat_present();
 		ui_frame_rest(8);
