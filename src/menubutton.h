@@ -58,6 +58,8 @@ mb_choice mb_step(const device_profile *p, mb_choice c, int dir);
 /* The choice's word, as kept, as RUN menu= and Home's file say it: "menu",
  * "r3", "l3", "select" */
 const char *mb_word(mb_choice c);
+/* The choice a word names, whatever handheld: false for no word of these */
+bool mb_of_word(const char *word, mb_choice *out);
 /* A word read back for `p`: its choice where `p` offers it, else `p`'s first
  * (an empty word, a card moved to a handheld without that stick) */
 mb_choice mb_parse(const device_profile *p, const char *word);
