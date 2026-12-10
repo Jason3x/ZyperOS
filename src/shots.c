@@ -8,6 +8,7 @@
 
 #include "about_screen.h"
 #include "app.h"
+#include "card2_shelf.h"
 #include "bgm.h"
 #include "bgm_screen.h"
 #include "clock.h"
@@ -478,6 +479,11 @@ bool shot_status_parse(const char *spec)
 		else if (!strcmp(w, "muted")) shot_st.m.muted = true;
 		/* online through a phone's USB tethering: the link mark */
 		else if (!strcmp(w, "tether=on")) shot_st.m.tether = true;
+		/* the second card being read: its mark, card2=STEP of its pulse */
+		else if (!strncmp(w, "card2=", 6) && w[6] >= '0' && w[6] <= '9') {
+			shot_st.m.card2 = true;
+			shot_st.m.card2_step = atoi(w + 6);
+		}
 		else if (!strncmp(w, "xfer=", 5) && w[5] >= '0' && w[5] <= '9') {
 			shot_st.m.xfer = shot_st.m.xfer_moving = true;
 			shot_st.m.xfer_pct = atoi(w + 5);
@@ -1143,6 +1149,8 @@ static void shot_ask_text(cq_id q, const char *item, char *out, size_t n)
 	case CQ_DL_SYS_SETS: cq_text(q, out, n, item ? item : "Game Boy", mb38); break;
 	case CQ_DL_SYS_CHEATS: cq_text(q, out, n, item ? item : "Game Boy"); break;
 	case CQ_BT_FORGET: cq_text(q, out, n, item ? item : "WH-1000XM4 Wireless Headphones"); break;
+	/* the second card lab's card: 256 GB, exFAT, ROCKNIX's roms/ */
+	case CQ_CARD2_ASK: card2_ask_text(256000000000ull - 130000000ull, "exFAT", 1019, "roms", out, n); break;
 	default: cq_text(q, out, n); break;
 	}
 }
@@ -2414,7 +2422,7 @@ static void shot_compose_once(app *a)
 		game_meta m;
 
 		if (v->list.count > 0 &&
-		    db_game_get(db_lib(), s->folder, v->list.items[v->cursor].file, &m) &&
+		    db_game_get(db_lib(), game_folder(s, &v->list.items[v->cursor]), v->list.items[v->cursor].file, &m) &&
 		    m.synopsis[0]) {
 			char lines[SYN_WRAP_LINES][CHV_WRAP_COLS];
 			menu_row rows[SYN_ROWS];

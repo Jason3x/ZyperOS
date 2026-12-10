@@ -2036,8 +2036,8 @@ static void what_scrolls(void)
  * of the card's has none, and the rows below are such an entry's until
  * info_file_rows. */
 /* Every row of a scraped game but Rename, Buttons, Add to Collection, Core,
- * File and Discs: GI_MAX less those six */
-#define INFO_FULL (GI_MAX - 6)
+ * File, Discs and Card: GI_MAX less those seven */
+#define INFO_FULL (GI_MAX - 7)
 
 static void info_rows(void)
 {
@@ -2186,12 +2186,25 @@ static void info_rows(void)
 		snprintf(rg.genre, sizeof rg.genre, "Platform");
 		snprintf(rg.file, sizeof rg.file, "Final Fantasy VII (USA)/Final Fantasy VII (USA) (Disc 1)");
 		snprintf(rg.discs, sizeof rg.discs, "3");
+		menu_glyph_value(30, "Second Card (out)", rg.card, sizeof rg.card);
 		rn = gi_rows(rr, &rg, true);
 		printf("game info, a game that can be renamed:\n");
 		ck(rn == GI_MAX, "every row at once fits GI_MAX");
 		for (j = 0; j < rn && strcmp(rr[j].label, "Rename"); j++) {}
 		ck(j == rn - 2 && rr[j].live && !rr[j].value, "Rename, live, just above Delete Game");
 		ck(!strcmp(rr[rn - 1].label, "Delete Game"), "and Delete Game still last");
+		/* Which card it is on (a handheld with two slots, DESIGN.md "A
+		 * second card"): a fact after the file and its discs, the card's
+		 * mark before its name, never a stop */
+		for (j = 0; j < rn && strcmp(rr[j].label, "Card"); j++) {}
+		ck(j < rn && j > 1 && !strcmp(rr[j - 1].label, "Discs") && !strcmp(rr[j - 2].label, "File") &&
+		   !rr[j].live && menu_glyph_is(rr[j].value) && menu_glyph_of(rr[j].value) == 30 &&
+		   !strcmp(menu_glyph_words(rr[j].value), "Second Card (out)"),
+		   "the Card row after File and Discs, a fact, its mark and its name");
+		rg.card[0] = '\0';
+		rn = gi_rows(rr, &rg, true);
+		for (j = 0; j < rn && strcmp(rr[j].label, "Card"); j++) {}
+		ck(rn == GI_MAX - 1 && j == rn, "no Card row where it has no card to say");
 		for (j = 0; j < rn && strcmp(rr[j].label, "Favorite"); j++) {}
 		ck(j + 1 < rn && !strcmp(rr[j + 1].label, "Add to Collection") && rr[j + 1].live &&
 		   !strcmp(val(&rr[j + 1]), "In 2"), "Add to Collection right after Favorite, live, its count");

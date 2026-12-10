@@ -310,13 +310,13 @@ static void note(const char *fmt, ...)
  * its next listing, not after the next rescan. Anything else in the folder
  * leaves the index be: a batch of games does not have the list read again
  * for each. */
-static void es_wrote(const char *rel)
+static void es_wrote(const char *root, const char *rel)
 {
 	char folder[XFER_NAME_MAX + 1], first[XFER_NAME_MAX + 1];
 	const char *slash = strchr(rel, '/'), *in, *end;
 
 	if (!slash) {
-		es_forget_folder(rel);
+		es_forget_folder(root, rel);
 		return;
 	}
 	if ((size_t)(slash - rel) >= sizeof folder) return;
@@ -327,7 +327,7 @@ static void es_wrote(const char *rel)
 	if ((size_t)(end - in) >= sizeof first) return;
 	snprintf(first, sizeof first, "%.*s", (int)(end - in), in);
 	if ((!*end && !strcasecmp(first, "gamelist.xml")) || lib_es_media_dir(first))
-		es_forget_folder(folder);
+		es_forget_folder(root, folder);
 }
 
 /* Did that write land somewhere the shelf reads?
@@ -353,7 +353,7 @@ static void note_write(const char *abs)
 		n = strlen(rt->path);
 		if (!strncmp(abs, rt->path, n) && (abs[n] == '/' || abs[n] == '\0')) {
 			g_shelf_changed = true;
-			if (!strcmp(rt->name, "roms") && abs[n] == '/') es_wrote(abs + n + 1);
+			if (!strcmp(rt->name, "roms") && abs[n] == '/') es_wrote(rt->path, abs + n + 1);
 		}
 	}
 }

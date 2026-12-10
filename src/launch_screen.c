@@ -6,6 +6,7 @@
 
 #include "aout_route.h"
 #include "app.h"
+#include "card2_shelf.h"
 #include "bgm.h"
 #include "biosfile.h"
 #include "gamefile.h"
@@ -299,14 +300,19 @@ void p8_pad_save(const system_cfg *s, const char *file)
 
 /* `core` in place of the shelf's own: Splore runs on your PICO-8 whichever
  * core the shelf plays its carts on */
-static void launch_port_core(app *a, const system_cfg *s, const char *file, const char *core);
+static void launch_port_core(app *a, const system_cfg *s, const char *file, const char *core,
+                             const char *roms, const char *folder);
 
+/* A port, or a game of a shelf run as one: in `roms`/`folder`, its own
+ * card's (a second card's game of a system run as a program keeps its file
+ * there); Ports and PortMaster are the system card's */
 static void launch_port(app *a, const system_cfg *s, const char *file)
 {
-	launch_port_core(a, s, file, s->core);
+	launch_port_core(a, s, file, s->core, P_ROMS, s->folder);
 }
 
-static void launch_port_core(app *a, const system_cfg *s, const char *file, const char *core)
+static void launch_port_core(app *a, const system_cfg *s, const char *file, const char *core,
+                             const char *roms, const char *folder)
 {
 	char path[LIB_PATH * 2], missing[CFG_STR];
 	const char *dmode = DMODES[0].name;
@@ -346,7 +352,7 @@ static void launch_port_core(app *a, const system_cfg *s, const char *file, cons
 			dmode = DMODES[k >= 0 && k < DMODE_COUNT ? k : 0].name;
 		}
 	}
-	snprintf(path, sizeof path, "%s/%s/%s", P_ROMS, s->folder, file);
+	snprintf(path, sizeof path, "%s/%s/%s", roms, folder, file);
 	/* PortMaster itself: its cached lists and settings as it can start on */
 	if (!strcmp(s->core, PORT_CORE) && !strcasecmp(file, PM_SCRIPT)) pm_heal_config(s->folder);
 	/* Written whole, then renamed into place: launch.sh reads it the moment
@@ -599,7 +605,7 @@ static void splore_open(app *a, const system_cfg *s, const char *file)
 			return;
 		}
 	}
-	launch_port_core(a, s, file, P8_CORE);
+	launch_port_core(a, s, file, P8_CORE, P_ROMS, s->folder);
 }
 
 /* ---------- Install PortMaster (src/pminstall.h, DESIGN.md 11.32) --------
@@ -945,6 +951,9 @@ void launch(app *a)
 		launch_on(a);
 		return;
 	}
+	/* A second card's game while its card is out: nothing starts, and the
+	 * pop-up says where the card goes (DESIGN.md "A second card") */
+	if (card2_shelf_deny(&v->list.items[v->cursor])) return;
 	s = &a->sys.systems[shelf_owner(a, a->sys_cursor, v->cursor)];
 	swap = !g_launch_core_named && core_game_get(s, v->list.items[v->cursor].file, own, sizeof own) &&
 	       strcmp(own, s->core);
@@ -1019,13 +1028,17 @@ static void launch_on(app *a)
 		return;
 	}
 	if (is_port(s)) {
-		launch_port(a, s, romfile);
+		launch_port_core(a, s, romfile, s->core, game_roms_root(s, &v->list.items[v->cursor]),
+		                 game_folder(s, &v->list.items[v->cursor]));
 		return;
 	}
 
 	/* A new game: its in-game menu starts on the Game tab again */
 	gm_mem_reset();
-	snprintf(rom, sizeof rom, "%s/%s/%s", P_ROMS, s->folder, romfile);
+	/* The game on its own card (src/card2_shelf.h); its saves on the
+	 * system card's, as every game's (DESIGN.md "A second card") */
+	snprintf(rom, sizeof rom, "%s/%s/%s", game_roms_root(s, &v->list.items[v->cursor]),
+	         game_folder(s, &v->list.items[v->cursor]), romfile);
 	snprintf(save, sizeof save, "%s/Saves", P_CARD);
 	snprintf(bios, sizeof bios, "%s/Bios", P_CARD);
 
@@ -1241,14 +1254,15 @@ static void launch_on(app *a)
 	pause_preview_path(pv, sizeof pv);
 	/* and the frame its card will show once played (src/cardart.h) */
 	card_frame_path(a, o, &v->list.items[v->cursor], cf, sizeof cf);
-	persist_dir_ensure(a, o);
+	persist_dir_ensure(a, o, &v->list.items[v->cursor]);
 
 	/* Achievements, if this game has any. Most of a library does not, and that
 	 * is not a failure: chv_load says so by returning false and everything
 	 * below carries on with console 0 and no set, which is what Diatom reads
 	 * as "this game has none". */
 	{
-		chv_path(P_ROMS, s->folder, v->list.items[v->cursor].name,
+		chv_path(game_roms_root(s, &v->list.items[v->cursor]), game_folder(s, &v->list.items[v->cursor]),
+		         v->list.items[v->cursor].name,
 		         set, sizeof set);
 		/* Every launch, not just a first play: this is what a late fetch is
 		 * checked against, and it has to name the game on screen now rather
@@ -1781,7 +1795,8 @@ static void launch_on(app *a)
 		int went = 0;
 		unsigned long long freed;
 
-		if (snprintf(romdir, sizeof romdir, "%s/%s", P_ROMS, s->folder) < (int)sizeof romdir &&
+		if (snprintf(romdir, sizeof romdir, "%s/%s", game_roms_root(s, &v->list.items[v->cursor]),
+		             game_folder(s, &v->list.items[v->cursor])) < (int)sizeof romdir &&
 		    dsc_dir(romdir, romfile, dir, sizeof dir) &&
 		    dsc_image(romdir, romfile, keep, sizeof keep) &&
 		    (freed = dsc_trim(dir, DSC_CAP, keep, &went)) > 0)
@@ -1805,7 +1820,8 @@ static void launch_on(app *a)
 		game_entry *g = &v->list.items[v->cursor];
 		int o = shelf_owner(a, a->sys_cursor, v->cursor);
 
-		if (v->tex[v->cursor] && !has_box_art(a->sys.systems[o].folder, g->name)) {
+		if (v->tex[v->cursor] && !has_box_art(game_roms_root(&a->sys.systems[o], g),
+		                                      game_folder(&a->sys.systems[o], g), g->name)) {
 			SDL_DestroyTexture(v->tex[v->cursor]);
 			v->tex[v->cursor] = NULL;
 		}

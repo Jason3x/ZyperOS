@@ -15,9 +15,10 @@
  * Bluetooth rune, the battery's outline, fill and the air between, low in
  * **warning**, critical with its fill gone for the blink's second off, and
  * charging, the fill and bolt in **accent-ink** and the outline cut away
- * around the bolt; the mute switch's crossed speaker, and the two links of
- * being online through a phone. And where the marks stand: 12 apart, the
- * battery last.
+ * around the bolt; the mute switch's crossed speaker, the two links of
+ * being online through a phone, and the second card being read, filled, its
+ * corner cut and its notch, at its pulse's steps. And where the marks
+ * stand: 12 apart, the battery last.
  *
  *   status-check                checks
  *   status-check --pam DIR      also writes the marks it drew as PAM images
@@ -292,6 +293,31 @@ static void marks(int theme)
 	CK(is(at(36 + 12, 4, 12), th->text_soft), "the link 12 after the fan");
 	m = (status_marks){ .wifi = STATUS_WIFI_NONE, .batt = 82 };
 	CK(status_marks_width(&m) == 44, "not online through a phone: no mark and no room");
+
+	/* the second card being read: a card, filled, 20 wide, in text-soft
+	 * at its pulse's step, between the mute switch and the battery */
+	m = (status_marks){ .wifi = STATUS_WIFI_NONE, .batt = 82, .card2 = true };
+	draw(&m, theme, theme ? "dark-card2" : "light-card2");
+	CK(status_marks_width(&m) == 20 + 12 + 44, "the card and the battery are 76 wide");
+	CK(is(at(0, 8, 12), th->text_soft), "the card filled, in text-soft");
+	CK(is(at(0, 5, 3), th->text_soft) && is(at(0, 5, 21), th->text_soft), "from its top to its foot");
+	CK(clear(at(0, 17.5f, 2.5f)), "its top right corner cut");
+	CK(clear(at(0, 17.5f, 12)), "the notch in its right side");
+	CK(is(at(0, 16, 18), th->text_soft) && is(at(0, 16, 7), th->text_soft), "and its side above and under the notch");
+	CK(clear(at(0, 26, 12.5)), "nothing in the gap");
+	CK(is(at(20 + 12, 1.5, 12.5), th->text_soft), "the battery 12 after it");
+	m.card2_step = 2;
+	draw(&m, theme, "scratch");
+	CK((at(0, 8, 12) >> 24) < 120 && (at(0, 8, 12) >> 24) > 60, "its pulse at a third at step 2");
+	m.card2_step = 4;
+	draw(&m, theme, "scratch");
+	CK(is(at(0, 8, 12), th->text_soft), "and full again after four steps");
+	m = (status_marks){ .wifi = STATUS_WIFI_NONE, .batt = 82, .muted = true, .card2 = true };
+	draw(&m, theme, "scratch");
+	CK(is(at(26 + 12, 8, 12), th->text_soft),
+	   "the card 12 after the mute switch");
+	m = (status_marks){ .wifi = STATUS_WIFI_NONE, .batt = 82 };
+	CK(status_marks_width(&m) == 44, "no second card read: no mark and no room");
 }
 
 static void layout(void)

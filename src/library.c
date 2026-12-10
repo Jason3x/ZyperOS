@@ -908,6 +908,29 @@ void lib_scan_finish(const char *folder, game_list *l)
 	qsort(l->items, (size_t)l->count, sizeof *l->items, game_cmp);
 }
 
+bool lib_list_join(game_list *l, game_list *more)
+{
+	game_entry *bigger;
+
+	if (!more->items || more->count <= 0) {
+		lib_free(more);
+		return true;
+	}
+	bigger = realloc(l->items, (size_t)(l->count + more->count) * sizeof *bigger);
+	if (!bigger) {
+		lib_free(more);
+		return false;
+	}
+	memcpy(bigger + l->count, more->items, (size_t)more->count * sizeof *bigger);
+	l->items = bigger;
+	l->count += more->count;
+	l->scanned = true;
+	lib_free(more);
+	lib_titles_apart(l);
+	qsort(l->items, (size_t)l->count, sizeof *l->items, game_cmp);
+	return true;
+}
+
 /* Folders that hold a shelf's pictures by another frontend's habit, never its
  * games: EmulationStation's (lib_es_media_dir) and MinUI's Imgs. Never a
  * folder of games, and never left out either: nobody put games there. Most
@@ -1192,13 +1215,19 @@ uint64_t lib_listing_digest(const game_list *l)
 	uint64_t sum = 0;
 	int i;
 
+	int n = 0;
+
 	/* A sum of the entries' hashes, so the order they came in does not count;
 	 * then the counts beside it. The folder a game is in counts: a disc set
 	 * at the top and a disc loose in a folder of the same name are two
-	 * listings. */
-	for (i = 0; i < l->count; i++)
+	 * listings. A second card's games are not the card's listing: they
+	 * joined the shelf from another (src/card2lib.h). */
+	for (i = 0; i < l->count; i++) {
+		if (l->items[i].card) continue;
 		sum += fnv(fnv(14695981039346656037ULL ^ l->items[i].dir, l->items[i].file),
 		           l->items[i].name);
+		n++;
+	}
 	return sum * 1099511628211ULL ^
-	       ((uint64_t)(unsigned)l->count << 32 | (uint64_t)(unsigned)l->skipped);
+	       ((uint64_t)(unsigned)n << 32 | (uint64_t)(unsigned)l->skipped);
 }

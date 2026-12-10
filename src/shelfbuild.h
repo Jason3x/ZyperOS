@@ -13,6 +13,12 @@
 
 /* Every shelf read from the card again, keeping the system */
 void rescan_all(app *a);
+/* Every shelf built again with the second card's games as the library now
+ * holds them (src/card2_shelf.h): joined, gone, or grey no more. Nothing
+ * of the system card is read again: its games are the shelves', taken as
+ * they are, and a check of the card running meanwhile still counts. Each
+ * shelf's cursor stays on its game. */
+void shelves_card2_rebuild(app *a);
 /* MP4's card alone, at the end of `a`'s systems: for a process with no other
  * shelf (src/mp4hand.h) */
 void mp4_shelf_alone(app *a);
