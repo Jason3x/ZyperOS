@@ -79,7 +79,7 @@ static int ended(pid_t pid)
 int main(int argc, char **argv)
 {
 	sc_state s, held;
-	char out[128], word[32];
+	char out[128], word[32], path[PATH_MAX + 32];
 	int rd, fd;
 	pid_t pid;
 
@@ -174,8 +174,8 @@ int main(int argc, char **argv)
 
 	printf("the words on a stand-in FIFO\n");
 	snprintf(dir, sizeof dir, "%s", argv[1]);
-	snprintf(out, sizeof out, "rm -rf '%s'", dir);
-	if (system(out)) { /* made below either way */ }
+	snprintf(path, sizeof path, "rm -rf '%s'", dir);
+	if (system(path)) { /* made below either way */ }
 	mkdir(dir, 0700);
 	snprintf(state, sizeof state, "%s/state", dir);
 	snprintf(ctl, sizeof ctl, "%s/ctl", dir);
@@ -238,8 +238,8 @@ int main(int argc, char **argv)
 	write_state("seq 4\nstate mounted\ndisk mmcblk1\ndev /dev/mmcblk1p1\n");
 	CHECK(!sc_hold(ctl, state, &held), "held with no cardslot");
 	/* One slot: no folder, no file */
-	snprintf(out, sizeof out, "%s/none/state", dir);
-	CHECK(!sc_hold(ctl, out, &held), "held with no state file");
+	snprintf(path, sizeof path, "%s/none/state", dir);
+	CHECK(!sc_hold(ctl, path, &held), "held with no state file");
 
 	if (fails) {
 		printf("second-check: %d failed\n", fails);
