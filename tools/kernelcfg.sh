@@ -3,8 +3,10 @@
 # flavor (plastron/buildroot/board/<board>/*.flavor with its DEVICE) as
 # plastron's scripts find it, for the checks that read a kernel option of
 # every handheld (check-sysrq, check-linkcut, check-portkernel,
-# check-udc-pullup). Sourced from the repository's top, after
-# plastron/scripts/flavor.sh with PLASTRON_BOARDS=plastron/buildroot/board.
+# check-udc-pullup), and the image each handheld runs (check-portlibs): its
+# own, or the one config/handhelds says carries it (a line "id image").
+# Sourced from the repository's top, after plastron/scripts/flavor.sh with
+# PLASTRON_BOARDS=plastron/buildroot/board.
 #
 # - SOC=a133: <board>_defconfig as the A133's kernel patches leave it, the
 #   Brick's and then the board's own (scripts/build-brick-kernel.sh applies
@@ -61,15 +63,20 @@ kernel_buildroot() {
 }
 
 # kernel_configs DEVICE DIR: the config files DEVICE's kernel is built from,
-# in their order, in KCFG (one a line; the last word on an option wins), and
-# what they are in KWHAT; or a non-zero return with why in KWHY. DIR is a
-# scratch folder of the caller's, for the A133's patched defconfig.
+# its image's (handheld_image: a handheld another's image carries runs that
+# image's kernel), in their order, in KCFG (one a line; the last word on an
+# option wins), and what they are in KWHAT; or a non-zero return with why in
+# KWHY. DIR is a scratch folder of the caller's, for the A133's patched
+# defconfig.
 kernel_configs() {
 	KCFG= KWHAT= KWHY=
-	_k_fl=$(flavor_of_device "$1")
+	_k_img=$(handheld_image "$1")
+	_k_img=${_k_img:-$1}
+	_k_fl=$(flavor_of_device "$_k_img")
 	_k_n=$(printf '%s\n' "$_k_fl" | grep -c .)
 	if [ "$_k_n" != 1 ]; then
-		KWHY="$_k_n of plastron's flavors say DEVICE=$1 (plastron/buildroot/board/*/*.flavor): no one kernel to read"
+		KWHY="$_k_n of plastron's flavors say DEVICE=$_k_img (plastron/buildroot/board/*/*.flavor): no one kernel to read"
+		[ "$_k_img" = "$1" ] || KWHY="it runs the image of $_k_img (config/handhelds), and $KWHY"
 		return 1
 	fi
 	_k_board=${_k_fl%/*}
@@ -88,6 +95,7 @@ kernel_configs() {
 		fi
 		KWHAT=$(printf '%s\n' "$KCFG" | sed "s#^$KB/##" | tr '\n' ' ' | sed 's/ $//')
 	fi
+	[ "$_k_img" = "$1" ] || KWHAT="the image of $_k_img: $KWHAT"
 	return 0
 }
 
@@ -104,7 +112,16 @@ kernel_unset() {
 	return 0
 }
 
-# kernel_handhelds: every handheld in config/handhelds, one a line
+# kernel_handhelds: every handheld in config/handhelds, one a line: the
+# first word of each line, as a line "id image" there is a handheld whose
+# image is another's
 kernel_handhelds() {
-	sed -e 's/#.*//' -e '/^[[:space:]]*$/d' -e 's/[[:space:]]//g' config/handhelds
+	awk '{ sub(/#.*/, "") } NF { print $1 }' config/handhelds
+}
+
+# handheld_image ID: the handheld whose image carries ID, as config/handhelds
+# says it: the second word of ID's line, or ID itself where it has an image
+# of its own. Nothing where ID is not listed.
+handheld_image() {
+	awk -v id="$1" '{ sub(/#.*/, "") } NF && $1 == id { print $NF; exit }' config/handhelds
 }

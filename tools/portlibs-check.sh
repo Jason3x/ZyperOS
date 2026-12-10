@@ -181,18 +181,23 @@ echo "the image of each device that runs ports asks for every library they load 
 # release reads it (plastron/scripts/release.sh): its defconfig with the
 # fragments over it in the flavor's order, its board's package list, and its
 # board's own list of libraries where the board has one (the Pixel 2's; the
-# R36S's board has none, so its release reads none). A handheld that runs
-# ports and has no one flavor fails.
+# R36S's board has none, so its release reads none). A handheld another's
+# image carries (a line "id image" there) is held to that image's. A
+# handheld that runs ports and has no one flavor fails.
 PLASTRON_BOARDS=$P/board
 . plastron/scripts/flavor.sh
-for name in $(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' config/handhelds); do
-	if ! grep -Eq '^HAS_PORTS=1([[:space:]]|$)' "sd/$name/device.sh" 2>/dev/null; then
-		ok "$name runs no ports (sd/$name/device.sh), so its image is not held to the list"
+. tools/kernelcfg.sh
+for name in $(kernel_handhelds); do
+	img=$(handheld_image "$name")
+	of=
+	[ "$img" = "$name" ] || of=" (the image of $img, config/handhelds)"
+	if ! grep -Eq '^HAS_PORTS=1([[:space:]]|$)' "sd/$img/device.sh" 2>/dev/null; then
+		ok "$name runs no ports (sd/$img/device.sh), so its image is not held to the list"
 		continue
 	fi
-	fl=$(flavor_of_device "$name")
+	fl=$(flavor_of_device "$img")
 	if [ "$(printf '%s\n' "$fl" | grep -c .)" != 1 ]; then
-		fail "$name runs ports, and not one of plastron's flavors says DEVICE=$name: no image to read"
+		fail "$name runs ports$of, and not one of plastron's flavors says DEVICE=$img: no image to read"
 		continue
 	fi
 	board=${fl%/*}

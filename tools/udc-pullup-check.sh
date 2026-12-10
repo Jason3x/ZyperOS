@@ -24,16 +24,18 @@ B=$P/buildroot
 PLASTRON_BOARDS=$B/board
 . $P/scripts/flavor.sh
 . tools/kernelcfg.sh
-# The A133's handhelds, and the boards whose patches go over the Brick's
+# The A133's handhelds (each by the flavor of the image it runs, its own or
+# the one config/handhelds says carries it), and the boards whose patches go
+# over the Brick's, each once
 A133=
 BOARDS=
 for d in $(kernel_handhelds); do
-	fl=$(flavor_of_device "$d")
+	fl=$(flavor_of_device "$(handheld_image "$d")")
 	[ -n "$fl" ] && [ "$(flavor_get "$fl" SOC)" = a133 ] || continue
 	A133="$A133 $d"
 	b=${fl%/*}
 	b=${b##*/}
-	[ "$b" = brick ] || BOARDS="$BOARDS $b"
+	case " brick$BOARDS " in *" $b "*) ;; *) BOARDS="$BOARDS $b" ;; esac
 done
 fails=0
 ok() { echo "  ok   $1"; }

@@ -29,8 +29,8 @@ SV_CFLAGS = -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-function 
 # its handhelds and fails one it has no case for. A handheld on another
 # file is held by neither and fails here.
 check-shotvideo: $(SV_DIR)/pixel2-check $(SV_DIR)/brick-check
-	@px=; br=; for d in $(DEVICE_IDS); do \
-		b=$$(sed -n 's/^ZYDEV_BACKEND = //p' config/device/$$d.mk); \
+	@px=; br=; for row in $$(awk '{ sub(/#.*/, "") } NF { print $$1 ":" $$NF }' config/handhelds); do \
+		d=$${row%%:*}; b=$$(sed -n 's/^ZYDEV_BACKEND = //p' config/device/$${row#*:}.mk); \
 		if [ "$$b" = pixel2 ] || grep -q '^#include "pixel2.c"' src/device/$$b.c 2>/dev/null; then px="$$px $$d"; \
 		elif [ "$$b" = brick ] || grep -q '^#include "brick.c"' src/device/$$b.c 2>/dev/null; then br="$$br $$d"; \
 		else echo "  FAIL check-shotvideo: $$d's platform layer (src/device/$$b.c) runs neither src/device/pixel2.c's nor src/device/brick.c's present code: give it its cut and its build here"; exit 1; fi; \
