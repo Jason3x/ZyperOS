@@ -9,8 +9,8 @@
  * So everything here is the R36S's (src/device/r36s_profile.c says why each
  * is so) but its names and its screen, and tools/devices-check.c holds the
  * rest to the R36S's. A square panel makes its canvas 1024 x 1024 units
- * (src/canvas.h): the 4:3 block's width, and more rows. It has no 3D
- * drawing of its own yet: nobody has measured one. */
+ * (src/canvas.h): the 4:3 block's width, and more rows. Its 3D drawing is
+ * its own (r36splus_model.c), from photos of real ones. */
 #include "profile.h"
 #include "r36s_buttons.h"
 #include "r36s_input.h"
@@ -48,7 +48,7 @@ const device_profile device_profile_r36splus = {
 	.sdl_pad = R36S_SDL_PAD,
 	.buttons = r36s_buttons,
 	.n_buttons = (int)(sizeof r36s_buttons / sizeof r36s_buttons[0]),
-	.model = NULL,
+	.model = &td_model_r36splus,
 	.bluetooth = false,
 	.gpu_shaders = true,
 	.gpu_frames = true,

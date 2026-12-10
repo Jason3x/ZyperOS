@@ -2009,9 +2009,10 @@ strings:
 # The device profiles' data (src/device/profile.h), for checks that pose a
 # device; src/profile.c is linked only where one is chosen (check-devices).
 # Each handheld's in config/handhelds (DEVICE_IDS and DEVICE_CARRIED), the
-# host's, then the models and core options the handhelds have
+# host's, then the models (a carried handheld's too) and core options the
+# handhelds have
 DEVICE_PROFILES := $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_profile.c) src/device/desktop_profile.c \
-                   src/device/td_model.c $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c)) \
+                   src/device/td_model.c $(wildcard $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_model.c)) \
                    $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_coreopts.c))
 # Each device's build and card (src/device/build.h): the generator and the
 # checks link them; the launcher never does
@@ -2590,11 +2591,12 @@ check-device-compile:
 
 # The handhelds' models (src/device/td_model.h): every key once, the GKD
 # Pixel 2's places, views and kept boxes as the drawing had them, and the
-# TrimUI Brick's and the R36S's as measured, their shoulders on the back ledge. No SDL.
+# TrimUI Brick's, the R36S's and the R36S Plus's as measured, their shoulders on
+# the back ledge. No SDL.
 check-model: build-native/model-check
 	@./build-native/model-check
 
-DEVICE_MODELS := $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c))
+DEVICE_MODELS := $(wildcard $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_model.c))
 build-native/model-check: tools/model-check.c src/device/td_model.h src/device/td_model.c \
                           $(DEVICE_MODELS) src/tdkey.h FORCE
 	@mkdir -p build-native

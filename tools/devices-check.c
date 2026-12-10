@@ -265,7 +265,8 @@ static void r36splus(void)
 	   p->screen.aspect_h == 1 && near(p->screen.active_w_mm, 71.8f) && near(p->screen.active_h_mm, 71.8f) &&
 	   p->screen.still,
 	   "r36splus: a 720x720 panel, not turned, 4.0 in of glass at 1:1");
-	ck(!p->model && !p->model_borrowed, "r36splus: no 3D drawing of its own yet, and not the R36S's");
+	ck(p->model == &td_model_r36splus && !p->model_borrowed && p->model->art == TD_ART_R36SPLUS,
+	   "r36splus: its own 3D drawing (r36splus_model.c), not the R36S's");
 	ck(!strcmp(p->kernel.by, r->kernel.by) && !strcmp(p->kernel.of, r->kernel.of) &&
 	   !strcmp(p->userdata, r->userdata) && !strcmp(p->boot_label, r->boot_label),
 	   "r36splus: the R36S's kernel, card folder and boot label: the R36S's image");
