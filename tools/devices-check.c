@@ -47,9 +47,8 @@ static void whole(const device_profile *p)
 	snprintf(what, sizeof what, "%s: named, its folders and its controls", p->id ? p->id : "?");
 	ck(p->id && *p->id && p->name && *p->name && p->userdata && *p->userdata &&
 	   p->boot_label && *p->boot_label && p->buttons && p->n_buttons > 0, what);
-	snprintf(what, sizeof what, "%s: About thanks who made its kernel, and for which handheld", p->id);
-	ck(p->kernel.by && *p->kernel.by && p->kernel.of && *p->kernel.of &&
-	   strlen(p->kernel.of) < 24, what);
+	snprintf(what, sizeof what, "%s: About thanks who made its kernel", p->id);
+	ck(p->kernel && *p->kernel, what);
 	/* The model as another handheld names it (the Link Cable's names):
 	 * within src/link.h's LINK_MODEL_MAX (14) and printable, or the link
 	 * names it ZyperOS */
@@ -267,7 +266,7 @@ static void r36splus(void)
 	   "r36splus: a 720x720 panel, not turned, 4.0 in of glass at 1:1");
 	ck(p->model == &td_model_r36splus && !p->model_borrowed && p->model->art == TD_ART_R36SPLUS,
 	   "r36splus: its own 3D drawing (r36splus_model.c), not the R36S's");
-	ck(!strcmp(p->kernel.by, r->kernel.by) && !strcmp(p->kernel.of, r->kernel.of) &&
+	ck(!strcmp(p->kernel, r->kernel) &&
 	   !strcmp(p->userdata, r->userdata) && !strcmp(p->boot_label, r->boot_label),
 	   "r36splus: the R36S's kernel, card folder and boot label: the R36S's image");
 	for (i = 0; keys && i < p->n_buttons; i++)
@@ -313,7 +312,7 @@ static void r36h(void)
 	   "r36h: its id and names");
 	ck(!memcmp(&p->screen, &r->screen, sizeof p->screen), "r36h: the R36S's panels, so its screen");
 	ck(p->model == &td_model_r36h && !p->model_borrowed, "r36h: its own 3D drawing, a landscape one");
-	ck(!strcmp(p->kernel.by, r->kernel.by) && !strcmp(p->kernel.of, r->kernel.of) &&
+	ck(!strcmp(p->kernel, r->kernel) &&
 	   !strcmp(p->userdata, r->userdata) && !strcmp(p->boot_label, r->boot_label),
 	   "r36h: the R36S's kernel, card folder and boot label: the R36S's image");
 	ck(!dev_button_of(p, IN_MENU), "r36h: no MENU key: its case has no FN");
@@ -367,6 +366,45 @@ static void menu_drawn(void)
 		snprintf(what, sizeof what, "%s: a MENU key in its drawing as in its buttons", at->id);
 		ck(!dev_button_of(at, IN_MENU) == !td_part_of(at->model, TD_MENU), what);
 	}
+}
+
+/* The BatleXP G350 (docs/devices/g350.md): RK3326, 640x480 landscape panel,
+ * M (MENU) cap, PWM0 rumble, dual sticks, external charger IC (dc-charger)
+ * with no charge limit, and single USB-C port in device mode */
+static void g350(void)
+{
+	const device_profile *p = &device_profile_g350;
+	const dev_button *menu = dev_button_of(p, IN_MENU);
+
+	ck(!strcmp(p->id, "g350") && !strcmp(p->userdata, "g350") && !strcmp(p->boot_label, "G350BOOT"),
+	   "g350: its id, folder and boot label");
+	ck(p->screen.panel_w == 640 && p->screen.panel_h == 480 && p->screen.turn == 0,
+	   "g350: a 640x480 panel, not turned");
+	ck(near(p->screen.active_w_mm, 70.0f) && near(p->screen.active_h_mm, 52.5f), "g350: 3.5 in of glass at 4:3");
+	ck(p->chords.bright == DEV_BRIGHT_MENU_VOL && p->chords.menu_on_release && !p->chords.lr2_taps &&
+	   p->chords.home_chord && !p->chords.battery_chord && p->chords.stick_dpad,
+	   "g350: brightness on M+VOL, M on release, Home, left stick as d-pad, L2/R2 plain keys");
+	ck(p->side_lights == 0, "g350: no side LEDs, so MENU hides Side Lights");
+	ck(menu && !strcmp(menu->label, "M") && menu->cap == DEV_CAP_ROUND && menu->icon == DEV_ICON_NONE,
+	   "g350: MENU is the round key printed M");
+	ck(!dev_button_of(p, IN_BRIGHTUP) && !dev_button_of(p, IN_BRIGHTDN), "g350: no brightness keys of its own");
+	ck(p->model == &td_model_g350 && !p->model_borrowed && !p->bluetooth && p->rumble && p->speaker_mono &&
+	   p->stick_gains && p->no_charge_limit && !p->player2 && !p->link_wifi && !p->link_cable &&
+	   p->wifi == DEV_WIFI_NONE,
+	   "g350: its own model, PWM0 rumble, stick gains, mono speaker, external charger IC (no charge limit), "
+	   "no Bluetooth or Wi-Fi/host features in ROLE=device");
+	{
+		bool rumble = false, any = false;
+		int i;
+
+		for (i = 0; p->coreopts && p->coreopts[i].key; i++) {
+			any = true;
+			if (strstr(p->coreopts[i].key, "pak1") || strstr(p->coreopts[i].key, "rumble")) rumble = true;
+		}
+		ck(any && rumble, "g350: RK3326 core options with N64/PrBoom rumble enabled");
+	}
+	ck(p->batt_empty_mv == 0, "g350: no voltage rule until its cutoff is measured");
+	ck(!strcmp(dev_menu_word(p), "M"), "g350: MENU key's word is M");
 }
 
 static void desktop(void)
@@ -648,9 +686,10 @@ static int sdl_button_of(const dev_input *in, int code)
 static void sdl_pads(void)
 {
 	const dev_sdl_pad *px = &device_profile_pixel2.sdl_pad, *br = &device_profile_brick.sdl_pad,
-	                  *sp = &device_profile_smartpro.sdl_pad, *r3 = &device_profile_r36s.sdl_pad;
+	                  *sp = &device_profile_smartpro.sdl_pad, *r3 = &device_profile_r36s.sdl_pad,
+	                  *g3 = &device_profile_g350.sdl_pad;
 	const device_profile *each[] = { &device_profile_pixel2, &device_profile_brick, &device_profile_smartpro,
-	                                 &device_profile_r36s };
+	                                 &device_profile_r36s, &device_profile_g350 };
 	size_t i;
 
 	for (i = 0; i < sizeof each / sizeof each[0]; i++) {
@@ -683,6 +722,10 @@ static void sdl_pads(void)
 	ck(!strcmp(r3->name, "r36s_Gamepad") && r3->dpad == 13 && r3->a == 1 && !strncmp(r3->guid, "1900", 4) &&
 	   !strncmp(r3->guid + 8, "0100000088110000880100", 22),
 	   "r36s: r36s_Gamepad on the host bus, its tree's vendor 1, product 0x1188 and version 0x188, "
+	   "its A cap b1 and its d-pad from b13");
+	ck(!strcmp(g3->name, "retrogame_joypad") && g3->dpad == 13 && g3->a == 1 && !strncmp(g3->guid, "1900", 4) &&
+	   !strncmp(g3->guid + 8, "4b48000001110000000100", 22),
+	   "g350: retrogame_joypad on the host bus, vendor 0x484b, product 0x1101 and version 0x0100, "
 	   "its A cap b1 and its d-pad from b13");
 }
 
@@ -730,6 +773,7 @@ static void builds(void)
 		const struct { const device_profile *p; const dev_build *b; } dev[] = {
 			{ &device_profile_pixel2, &device_build_pixel2 }, { &device_profile_brick, &device_build_brick },
 			{ &device_profile_smartpro, &device_build_smartpro }, { &device_profile_r36s, &device_build_r36s },
+			{ &device_profile_g350, &device_build_g350 },
 		};
 		int i, same = 0;
 
@@ -757,7 +801,8 @@ static void builds(void)
 	 * .userdata folder by it (ZYPEROS_DEVICE_ID) for a platform layer two
 	 * devices share */
 	ck(!strcmp(device_profile_pixel2.userdata, px->id) && !strcmp(device_profile_brick.userdata, br->id) &&
-	   !strcmp(device_profile_smartpro.userdata, sp->id) && !strcmp(device_profile_r36s.userdata, "r36s"),
+	   !strcmp(device_profile_smartpro.userdata, sp->id) && !strcmp(device_profile_r36s.userdata, "r36s") &&
+	   !strcmp(device_profile_g350.userdata, "g350"),
 	   "each device's .userdata folder is its id");
 	{
 		const dev_build *r = &device_build_r36s;
@@ -772,9 +817,22 @@ static void builds(void)
 		   "r36s: the Pixel 2's helpers: portkeys, zyhome, System Update, Player 2, ports, your PICO-8's "
 		   "shader library");
 	}
+	{
+		const dev_build *g = &device_build_g350;
+
+		ck(!strcmp(g->id, device_profile_g350.id) && !strcmp(g->arch, "aarch64") &&
+		   !strcmp(g->mcpu, "cortex-a53") && !strcmp(g->cpu, "cortex-a35") && !strcmp(g->backend, "g350") &&
+		   !strcmp(g->diatom_port, "g350"),
+		   "g350: the Pixel 2's chip and baseline, its own platform layer and Diatom port");
+		ck(!strcmp(g->table, px->table) && g->part_boot == px->part_boot && g->part_root_a == px->part_root_a &&
+		   g->part_root_b == px->part_root_b && g->part_games == px->part_games, "g350: the Pixel 2's card");
+		ck(g->helpers == px->helpers,
+		   "g350: the Pixel 2's helpers: portkeys, zyhome, System Update, Player 2, ports, your PICO-8's "
+		   "shader library");
+	}
 	/* The Shader list's pictures each payload carries: the panel's
 	 * landscape size, which the launcher reads them by (the Pixel 2 and
-	 * the Smart Pro turned, the R36S as it scans), then each panel of the
+	 * the Smart Pro turned, the R36S and the G350 as they scan), then each panel of the
 	 * handhelds its image carries (src/device/handhelds.h's ZY_CARRIED_BY:
 	 * the R36S Plus's 720x720 on the R36S's), each panel once; the 1024x768
 	 * ones where none is said, the Brick's */
@@ -877,14 +935,13 @@ static void menu_look(void)
 	   !dev_role_keys(&device_profile_desktop.chords, DEV_ROLE_BATTERY), "battery: L2+R2 where it has lights");
 	ck(!dev_role_keys(NULL, DEV_ROLE_BRIGHTNESS), "no chords: no buttons");
 	/* About's kernel thanks: ROCKNIX's on the Pixel 2 and on the host's shots,
-	 * Allwinner's on the Brick */
-	ck(!strcmp(device_profile_pixel2.kernel.by, "ROCKNIX") &&
-	   !strcmp(device_profile_pixel2.kernel.of, "Pixel 2"), "pixel2: ROCKNIX's kernel");
-	ck(!strcmp(device_profile_desktop.kernel.by, "ROCKNIX"), "desktop: the Pixel 2's kernel thanks");
-	ck(!strcmp(device_profile_brick.kernel.by, "Allwinner") &&
-	   !strcmp(device_profile_brick.kernel.of, "Brick"), "brick: Allwinner's kernel");
-	ck(!strcmp(device_profile_smartpro.kernel.by, "Allwinner") &&
-	   !strcmp(device_profile_smartpro.kernel.of, "Smart Pro"), "smartpro: Allwinner's kernel");
+	 * Allwinner's on the Brick, each named by its short name */
+	ck(!strcmp(device_profile_pixel2.kernel, "ROCKNIX"), "pixel2: ROCKNIX's kernel");
+	ck(!strcmp(device_profile_desktop.kernel, "ROCKNIX"), "desktop: the Pixel 2's kernel thanks");
+	ck(!strcmp(device_profile_brick.kernel, "Allwinner"), "brick: Allwinner's kernel");
+	ck(!strcmp(device_profile_smartpro.kernel, "Allwinner"), "smartpro: Allwinner's kernel");
+	ck(!strcmp(device_profile_g350.kernel, "ROCKNIX") && !strcmp(device_profile_g350.short_name, "G350"),
+	   "g350: ROCKNIX's kernel, \"The G350 kernel\"");
 }
 
 static void choosing(void)
@@ -991,6 +1048,7 @@ int main(void)
 	smartpro();
 	r36s();
 	r36splus();
+	g350();
 	r36h();
 	menu_drawn();
 	desktop();

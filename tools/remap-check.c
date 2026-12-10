@@ -19,6 +19,7 @@
 #include "../src/device/brick_input.h"
 #include "../src/device/pixel2_input.h"
 #include "../src/device/r36s_input.h"
+#include "../src/device/g350_input.h"
 #include "../src/device/smartpro_input.h"
 #include "../src/padglyph.h"
 #include "../src/remap.h"
@@ -818,12 +819,13 @@ static int store_checks(void)
                  "start:b9,leftshoulder:b4,rightshoulder:b5,dpup:b10,dpdown:b11,dpleft:b12," \
                  "dpright:b13,lefttrigger:b6,righttrigger:b7,crc:d243,platform:Linux,"
 static const dev_sdl_pad PX2_PAD = PIXEL2_SDL_PAD, BRICK_PAD = BRICK_SDL_PAD, SP_PAD = SMARTPRO_SDL_PAD,
-                         R36S_PAD = R36S_SDL_PAD;
+                         R36S_PAD = R36S_SDL_PAD, G350_PAD = G350_SDL_PAD;
 #define BRICK_HEAD "19001eec427269636b2047616d657000,Brick Gamepad,a:b1,b:b0,x:b2,y:b3,"
 #define SP_HEAD    "06002fd7536d6172742050726f204700,Smart Pro Gamepad,a:b1,b:b0,x:b2,y:b3,"
 /* The R36S's A cap sends BTN_EAST, b1, and its B cap BTN_SOUTH, b0: O on the
  * B cap at the bottom and X on the A cap at the right, as on the Pixel 2 */
 #define R36S_HEAD "19003982010000008811000088010000,r36s_Gamepad,a:b0,b:b1,x:b2,y:b3,"
+#define G350_HEAD "19009b4d4b4800000111000000010000,retrogame_joypad,a:b0,b:b1,x:b2,y:b3,"
 
 static void pico8_pad_line(void)
 {
@@ -885,6 +887,11 @@ static void pico8_pad_line(void)
 	t = parsed("a:b,b:a");
 	p8_pad_line(&t, &R36S_PAD, line, sizeof line);
 	report(strstr(line, ",a:b1,b:b0,x:b2,") != NULL, "pico8 pad: on the R36S, A and B swapped: O on the A cap (b1)");
+	rm_identity(&t);
+	report(p8_pad_line(&t, &G350_PAD, line, sizeof line) &&
+	       !strncmp(line, G350_HEAD, sizeof G350_HEAD - 1) &&
+	       strstr(line, ",dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,") && strstr(line, ",crc:4d9b,platform:Linux,"),
+	       "pico8 pad: the G350's line, O on its B cap (b0) and X on its A cap (b1), its d-pad from b13");
 	rm_identity(&t);
 	/* portkeys's pad (tools/pkvpad.h): its GUID and name, the Pixel 2's
 	 * joypad's body, no checksum */
