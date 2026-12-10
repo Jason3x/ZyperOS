@@ -146,7 +146,29 @@ Diatom's.
   ArkOS's kernel (https://github.com/christianhaitian/linux, branch rg351,
   `rk3326-r35s-linux.dts`, GPL-2.0+ OR MIT) and panel 4v22's in
   https://github.com/sudowaffles/dtb-r36s-v30-20251811 (GPL-2.0).
+  The R36S Plus's, `panel-plus`, from the same repository at commit
+  24618f78f0dec8ef797e31345da727865a5418ee,
+  `boot/dArkOS/consoles/r36splus/rk3326-r36splus-linux.dtb`; its init
+  sequence and mode are also in Zenith's R36S Plus tree
+  (https://github.com/zenmode-adri/Zenith, commit
+  c8f9cd83d426ecceffcd4033e863d882e74f09a8,
+  `rk3326-gameconsole-r36splus.dts`, GPL-2.0+ OR MIT).
   `board/r36s/overlays/README` lists which file each comes from.
+- **The clone boards' device tree**, `rk3326-gameconsole-eeclone.dts`
+  (GPL-2.0-or-later or MIT), (c) 2024-present ROCKNIX and (c) 2025 Danil
+  Zagoskin, as ROCKNIX's 20260901 release has it (same folder as above),
+  unchanged, under `rk3326-gameconsole-r36s-clone-zyperos.dts`, ours.
+- **The clone boards' overlays**, `board/r36s/overlays/clone-*.dts` and
+  their `.dtbo` builds: facts (each board's panel, its reset and power lines,
+  its sticks' enable line, its speaker's amplifier and its battery) read by
+  `scripts/r36s-panel.py --clone` out of the stock device trees in
+  https://github.com/djparentx/dArkOSen-R36S (MIT, (c) djparentx), commit
+  28f5427f7ae953ee6e813618705baf569fef0f27, `boot/dtb/clone/*/
+  rk3326-r36s-linux.dtb`, read as data. `scripts/r36s-panel.py --clone`
+  reads them as `rocknix_dtbo.py` does, which ROCKNIX's 20260901 release
+  runs at a clone's first start (https://github.com/stolen/overlay_server,
+  MIT, (c) 2025 Danil Zagoskin, commit
+  04e5e55b82d30c5c03d060f44cb6d7cd8840f531); nothing of it is copied. `board/r36s/overlays/README` lists which tree each comes from.
 
 ## Files in this repository that aren't plastron's
 
@@ -160,13 +182,16 @@ Diatom's.
                    Rockchip. GPL-2.0+ OR MIT, as each file states.
 
   buildroot/board/r36s/dts/
-                   The R36S device tree, from ROCKNIX, (c) JELOS.
+                   The R36S device tree, from ROCKNIX, (c) JELOS, and its
+                   EE clone tree, (c) ROCKNIX and Danil Zagoskin.
                    GPL-2.0+ OR MIT, as each file states.
 
   buildroot/board/r36s/overlays/
                    The R36S panels' overlays, made by scripts/r36s-panel.py
                    from the stock device trees in lcdyk0517/arkos4clone
-                   (MIT). Its README says which panel comes from which.
+                   (MIT), and the clone boards' overlays, made by it from
+                   the stock device trees in djparentx/dArkOSen-R36S (MIT).
+                   Its README says which comes from which.
 
   buildroot/board/px2/linux.config.rocknix
                    ROCKNIX's kernel config for the RK3326, which

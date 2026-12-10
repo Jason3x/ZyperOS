@@ -9,9 +9,36 @@
 # and start the R36S again. Try them in this order: 0, 4v22, 2, 3, 1.
 #zy_panel=0
 #
+# AN R36S PLUS? Its board says R36S Plus-V20 and its screen is square
+# (720x720). Write plus after the = instead: the card then drives its
+# screen and ZyperOS lays itself out for it.
+#zy_panel=plus
+#
+# A CLONE BOARD? Black with every panel, too: some R36S units are clones,
+# even ones with R36S-V12 2023-08-18 printed on the board, the genuine V12's
+# own name. Their screen's reset and power and every button are wired to
+# other pins. Open the back and count the RAM chips at the top left, beside
+# the Rockchip chip: a genuine R36S-V12 has two, the V12 clones one. A clone
+# takes its board's line here instead of a zy_panel line, named as the board
+# list of dArkOSen-R36S names it (its SELECT MODEL script), which the
+# installer's Clone boards list writes for you. Try the next if the screen
+# stays black:
+#   R36S-V12 2023-08-18 Variant 1 Panel 3 A    zy_clone=v1p3a
+#   R36S-V12 2023-08-18 Variant 1 Panel 8 A    zy_clone=v1p8a
+#   R36S-V12 2023-08-18 Variant 2 Panel 1      zy_clone=v2p1
+#   R36S-V12 2023-08-18 Variant 2 Panel 1 A    zy_clone=v2p1a
+#   R36S-V12 2023-08-18 Variant 3 Panel 3      zy_clone=v3p3
+#   R36S-V12 2023-08-18 Variant 3 Panel A      zy_clone=v3pa
+#   G80C-MB or G80CA-MB, Panel 8               zy_clone=g80p8
+#   G80C-MB or G80CA-MB, Panel 9               zy_clone=g80p9
+# ZyperOS has not been tried on a clone yet (ZyperOS's docs/devices/r36s.md,
+# "Clones", says what is known).
+#zy_clone=v2p1
+#
 # The panels' overlays are in overlays/ on this partition (panel-0.dtbo ...
-# panel-4.dtbo, panel-4v22.dtbo). For a panel none of them lights, make the
-# unit's own from the device tree on the card it came with
+# panel-4.dtbo, panel-4v22.dtbo, and the R36S Plus's panel-plus.dtbo). For
+# a panel none of them lights, make the unit's own from the device tree on
+# the card it came with
 # (plastron/scripts/r36s-panel.py, ZyperOS's docs/devices/r36s.md,
 # "Panels"), copy it here as overlays/panel-mine.dtbo and write
 # zy_panel=mine. An overlays/mipi-panel.dtbo here is used when no zy_panel

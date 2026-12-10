@@ -265,7 +265,8 @@ static void r36splus(void)
 	   p->screen.aspect_h == 1 && near(p->screen.active_w_mm, 71.8f) && near(p->screen.active_h_mm, 71.8f) &&
 	   p->screen.still,
 	   "r36splus: a 720x720 panel, not turned, 4.0 in of glass at 1:1");
-	ck(!p->model && !p->model_borrowed, "r36splus: no 3D drawing of its own yet, and not the R36S's");
+	ck(p->model == &td_model_r36splus && !p->model_borrowed && p->model->art == TD_ART_R36SPLUS,
+	   "r36splus: its own 3D drawing (r36splus_model.c), not the R36S's");
 	ck(!strcmp(p->kernel.by, r->kernel.by) && !strcmp(p->kernel.of, r->kernel.of) &&
 	   !strcmp(p->userdata, r->userdata) && !strcmp(p->boot_label, r->boot_label),
 	   "r36splus: the R36S's kernel, card folder and boot label: the R36S's image");
@@ -287,9 +288,13 @@ static void r36splus(void)
 	   p->mute_switch == r->mute_switch && p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
-	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->wifi == r->wifi &&
+	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights &&
 	   p->batt_empty_mv == r->batt_empty_mv,
 	   "r36splus: the R36S's chip, sound, power, light, USB and sensors: the same board");
+	/* Its own: Wi-Fi inside (a Realtek chip on its board), where the R36S
+	 * has none and takes an adapter */
+	ck(p->wifi == DEV_WIFI_BUILTIN && r->wifi == DEV_WIFI_ADAPTER,
+	   "r36splus: Wi-Fi inside (DEV_WIFI_BUILTIN), the R36S's from an adapter");
 }
 
 /* The R36H: the R36S's board in a landscape case with no FN key, which the
@@ -681,6 +686,23 @@ static void sdl_pads(void)
 	   "its A cap b1 and its d-pad from b13");
 }
 
+/* A panel's landscape size, "WxH", after what `want` holds, a space between */
+static void demo_panel(char *want, size_t n, const device_profile *p)
+{
+	const bool side = p->screen.turn == 90 || p->screen.turn == 270;
+	const size_t at = strlen(want);
+	char size[24], *seen;
+
+	snprintf(size, sizeof size, "%dx%d", side ? p->screen.panel_h : p->screen.panel_w,
+	         side ? p->screen.panel_w : p->screen.panel_h);
+	/* A panel once: a carried handheld on its image's panel (the R36H on
+	 * the R36S's) needs no pictures of its own */
+	for (seen = strstr(want, size); seen; seen = strstr(seen + 1, size))
+		if ((seen == want || seen[-1] == ' ') && (seen[strlen(size)] == ' ' || !seen[strlen(size)]))
+			return;
+	snprintf(want + at, n - at, "%s%s", at ? " " : "", size);
+}
+
 static void builds(void)
 {
 	const dev_build *px = &device_build_pixel2, *br = &device_build_brick;
@@ -752,26 +774,22 @@ static void builds(void)
 	}
 	/* The Shader list's pictures each payload carries: the panel's
 	 * landscape size, which the launcher reads them by (the Pixel 2 and
-	 * the Smart Pro turned, the R36S as it scans); the 1024x768 ones where
-	 * none is said */
-	{
-		const struct { const device_profile *p; const dev_build *b; } dev[] = {
-			{ &device_profile_pixel2, &device_build_pixel2 }, { &device_profile_r36s, &device_build_r36s },
-			{ &device_profile_smartpro, &device_build_smartpro },
-		};
-		int i;
-
-		for (i = 0; i < (int)(sizeof dev / sizeof dev[0]); i++) {
-			const bool side = dev[i].p->screen.turn == 90 || dev[i].p->screen.turn == 270;
-			char want[24], what[128];
-
-			snprintf(want, sizeof want, "%dx%d", side ? dev[i].p->screen.panel_h : dev[i].p->screen.panel_w,
-			         side ? dev[i].p->screen.panel_w : dev[i].p->screen.panel_h);
-			snprintf(what, sizeof what, "%s: the Shader list's pictures for its panel, %s", dev[i].b->id, want);
-			ck(dev[i].b->shaderdemo && !strcmp(dev[i].b->shaderdemo, want), what);
-		}
-		ck(!br->shaderdemo, "brick: the 1024x768 pictures (none said)");
+	 * the Smart Pro turned, the R36S as it scans), then each panel of the
+	 * handhelds its image carries (src/device/handhelds.h's ZY_CARRIED_BY:
+	 * the R36S Plus's 720x720 on the R36S's), each panel once; the 1024x768
+	 * ones where none is said, the Brick's */
+	(void)br;
+#define DEMO_PANEL(id) demo_panel(want, sizeof want, &device_profile_##id);
+#define DEMO_ROW(id) { \
+		char want[64] = "", what[160]; \
+		DEMO_PANEL(id) ZY_CARRIED_BY_##id(DEMO_PANEL) \
+		snprintf(what, sizeof what, "%s: the Shader list's pictures for its image's panels, %s", #id, want); \
+		ck(device_build_##id.shaderdemo ? !strcmp(device_build_##id.shaderdemo, want) : \
+		   !strcmp(want, "1024x768"), what); \
 	}
+	ZY_IMAGES(DEMO_ROW)
+#undef DEMO_ROW
+#undef DEMO_PANEL
 }
 
 /* A button as `p` prints it (src/ds/button.h): its glyph's shape, mark and

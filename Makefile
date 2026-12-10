@@ -2009,7 +2009,8 @@ strings:
 # The device profiles' data (src/device/profile.h), for checks that pose a
 # device; src/profile.c is linked only where one is chosen (check-devices).
 # Each handheld's in config/handhelds (DEVICE_IDS and DEVICE_CARRIED), the
-# host's, then the models and core options the handhelds have
+# host's, then the models (a carried handheld's too) and core options the
+# handhelds have
 DEVICE_PROFILES := $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_profile.c) src/device/desktop_profile.c \
                    src/device/td_model.c $(wildcard $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_model.c)) \
                    $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_coreopts.c))
@@ -2544,9 +2545,12 @@ check-device-compile:
 		echo "  launcher: src/device/$$b.c, its hardware report and its sticks' reader, for $$d"; \
 		$(CC) $$F -Isrc $$S -DZYPEROS_DEVICE_ID=\"$$d\" src/device/$$b.c $$(ls src/device/$${b}_hw.c 2>/dev/null) \
 			$${k:+src/device/$${k}_sticks.c}; \
-		echo "  launcher: src/profile.c with src/device/$${d}_profile.c and its model"; \
-		$(CC) $$F -Isrc -DZYPEROS_PROFILE=device_profile_$$d src/profile.c src/device/$${d}_profile.c \
-			src/device/td_model.c $$(ls src/device/$${d}_model.c 2>/dev/null); \
+		c=$$(python3 tools/handhelds.py carried $$d); \
+		echo "  launcher: src/profile.c with src/device/$${d}_profile.c and its model$${c:+, and the profiles it carries ($$c)}"; \
+		$(CC) $$F -Isrc -DZYPEROS_PROFILE=device_profile_$$d -DZYPEROS_IMAGE_CARRIES=ZY_CARRIED_BY_$$d \
+			src/profile.c src/device/$${d}_profile.c \
+			src/device/td_model.c $$(ls src/device/$${d}_model.c 2>/dev/null) \
+			$$(for x in $$c; do echo src/device/$${x}_profile.c; ls src/device/$${x}_model.c 2>/dev/null; done); \
 	done; \
 	D="-Idiatom/include -Idiatom/src -Idiatom/vendor/rcheevos/include -Idiatom/vendor/lz4"; \
 	echo "  diatom: port/brick.c"; \
@@ -2580,13 +2584,15 @@ check-device-compile:
 		echo "    for $$d"; \
 		$(CC) -std=gnu11 -D_GNU_SOURCE -fsyntax-only -Werror=implicit-function-declaration -Werror=implicit-int \
 			-DZYPEROS_VERSION='"0.0"' -DZYPEROS_PROFILE=device_profile_$$d -DZYPEROS_DEVICE_ID=\"$$d\" \
+			-DZYPEROS_IMAGE_CARRIES=ZY_CARRIED_BY_$$d \
 			-Ibuild-native/device-compile -Isrc $$S $$(ls src/*.c src/ds/*.c | grep -v '^src/i18n_tables.c$$'); \
 	done; \
 	echo "ok: every device file compiles"
 
 # The handhelds' models (src/device/td_model.h): every key once, the GKD
 # Pixel 2's places, views and kept boxes as the drawing had them, and the
-# TrimUI Brick's and the R36S's as measured, their shoulders on the back ledge. No SDL.
+# TrimUI Brick's, the R36S's and the R36S Plus's as measured, their shoulders on
+# the back ledge. No SDL.
 check-model: build-native/model-check
 	@./build-native/model-check
 

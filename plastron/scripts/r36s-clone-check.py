@@ -1,0 +1,489 @@
+#!/usr/bin/env python3
+"""The R36S clone boards' device trees (make check-r36s-clones).
+
+ZyperOS's clone tree (board/r36s/dts/rk3326-gameconsole-r36s-clone-zyperos.dts,
+on ROCKNIX's EE clone) holds what the R36S-V12 clones share, and one overlay
+per board (board/r36s/overlays/clone-*.dtbo, made from each board's stock
+tree by scripts/r36s-panel.py --clone) holds what differs. r36s-boot.txt's
+zy_clone= picks one, and U-Boot lays it on the clone tree with "fdt apply".
+
+Each board's lines are below as its stock tree has them (dArkOSen-R36S,
+djparentx/dArkOSen-R36S at 28f5427f7ae953ee6e813618705baf569fef0f27, MIT,
+boot/dtb/clone/*/rk3326-r36s-linux.dtb), written out here by hand, apart
+from the script that makes the overlays, so a change to either shows.
+
+  r36s-clone-check.py
+      Every overlay: its .dtbo is dtc's build of its .dts; its lines are the
+      board's below; the card, the boot script and the installer know every
+      board, and only those.
+  r36s-clone-check.py --base CLONE.dtb [--fdtoverlay PATH] [--dtc PATH]
+      And each overlay laid on the built clone tree with fdtoverlay (libfdt's
+      fdt_overlay_apply, as U-Boot's fdt apply): the tree that comes out
+      drives the board's lines, has the parts every clone shares, and no pin
+      is held by two parts. post-image.sh runs this on the card's own files,
+      with the kernel's own fdtoverlay and dtc.
+  r36s-clone-check.py --stock DIR
+      And each overlay made again from DIR's stock trees (their file names as
+      dArkOSen-R36S's folders, below), the same bytes as the one here.
+"""
+import argparse
+import os
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+
+PLASTRON = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+REPO = os.path.join(PLASTRON, '..')
+BOARD = os.path.join(PLASTRON, 'buildroot', 'board', 'r36s')
+OVERLAYS = os.path.join(BOARD, 'overlays')
+DTC = 'dtc'
+BASE_DTS = os.path.join(BOARD, 'dts', 'rk3326-gameconsole-r36s-clone-zyperos.dts')
+BASE_DTB = 'rk3326-gameconsole-r36s-clone-zyperos.dtb'
+PANEL_PY = os.path.join(PLASTRON, 'scripts', 'r36s-panel.py')
+
+# (bank, pin) from a pin's name, gpio3 PD3 = (3, 27)
+def P(name):
+    m = re.fullmatch(r'gpio(\d) P([ABCD])(\d)', name)
+    return int(m.group(1)), 'ABCD'.index(m.group(2)) * 8 + int(m.group(3))
+
+# The panels' modes: clock (kHz), horizontal and vertical (active, front
+# porch, sync, back porch), the one nearest 60 Hz in each stock tree
+MODE_A = '30000 640,168,8,161 480,16,2,14'
+MODE_B = '30000 640,150,40,135 480,20,6,12'
+
+# Each board, as its stock tree has it: the stock folder's name; the panel's
+# reset; its power (a switch on a GPIO, or the RK817 rail it is on); the
+# sticks' enable line; the speaker amplifier's line, or None; the battery's
+# capacity (mAh); the panel's init commands and mode. An overlay that serves
+# several boards has a name of its own, and the other boards' folders, whose
+# trees give the same overlay but for the line that names the tree (also)
+BOARDS = {
+    'v1p3a': dict(stock='R36S-V12 2023-08-18 Variant 1 Panel 3 A', reset=P('gpio3 PD3'),
+                  switch=P('gpio3 PA3'), rail=None, sticks=P('gpio2 PB3'), amp=P('gpio3 PA7'),
+                  mah=3124, init=151, mode=MODE_A),
+    'v1p8a': dict(stock='R36S-V12 2023-08-18 Variant 1 Panel 8 A', reset=P('gpio3 PD3'),
+                  switch=P('gpio3 PA3'), rail=None, sticks=P('gpio2 PB3'), amp=P('gpio3 PA7'),
+                  mah=3124, init=24, mode=MODE_B),
+    'v2p1': dict(stock='R36S-V12 2023-08-18 Variant 2 Panel 1', reset=P('gpio3 PD3'),
+                 switch=None, rail='vcc3v0_dvp', sticks=P('gpio2 PB4'), amp=None,
+                 mah=2808, init=24, mode=MODE_B),
+    'v2p1a': dict(stock='R36S-V12 2023-08-18 Variant 2 Panel 1 A', reset=P('gpio3 PD3'),
+                  switch=None, rail='vcc3v0_dvp', sticks=P('gpio2 PB4'), amp=P('gpio3 PA7'),
+                  mah=2808, init=24, mode=MODE_B),
+    'v3p3': dict(stock='R36S-V12 2023-08-18 Variant 3 Panel 3', reset=P('gpio3 PB7'),
+                 switch=P('gpio0 PB5'), rail=None, sticks=P('gpio2 PB3'), amp=P('gpio3 PA7'),
+                 mah=3124, init=151, mode='26400 640,119,2,119 480,13,2,5'),
+    'v3pa': dict(stock='R36S-V12 2023-08-18 Variant 3 Panel A', reset=P('gpio3 PB7'),
+                 switch=P('gpio0 PB5'), rail=None, sticks=P('gpio2 PB3'), amp=P('gpio3 PA7'),
+                 mah=3124, init=23, mode='30000 640,120,10,120 480,65,4,13'),
+    'g80p8': dict(stock='G80CA-MB V1.2-20250422 Panel 8', name='G80C-MB and G80CA-MB Panel 8',
+                  also=['G80C-MB V1.1-20250319 Panel 8', 'G80CA-MB V1.2-20250423 Panel 8',
+                        'G80CA-MB V1.3-20251212 Panel 8'],
+                  reset=P('gpio3 PD3'), switch=P('gpio3 PA3'), rail=None, sticks=P('gpio2 PB3'),
+                  amp=None, mah=3124, init=24, mode=MODE_B),
+    'g80p9': dict(stock='G80CA-MB V1.2-20250422 Panel 9', name='G80C-MB and G80CA-MB Panel 9',
+                  also=['G80C-MB V1.1-20250319 Panel 9', 'G80CA-MB V1.2-20250423 Panel 9'],
+                  reset=P('gpio3 PD3'), switch=P('gpio3 PA3'), rail=None, sticks=P('gpio2 PB3'),
+                  amp=None, mah=3124, init=151, mode=MODE_A),
+}
+
+# What the clone tree holds for every board (rk3326-gameconsole-r36s-clone-zyperos.dts)
+SHARED = dict(dc=P('gpio3 PA5'), host=P('gpio3 PA4'), led=P('gpio0 PC1'), jack=P('gpio2 PC6'))
+
+failed = []
+
+
+def check(ok, what):
+    print(('  ok   ' if ok else '  FAIL ') + what)
+    if not ok:
+        failed.append(what)
+    return ok
+
+
+def name(line):
+    return 'gpio%d P%s%d' % (line[0], 'ABCD'[line[1] // 8], line[1] % 8)
+
+
+# ---- a flattened device tree ------------------------------------------------
+
+class Node:
+    def __init__(self, nm, parent):
+        self.name, self.parent, self.props, self.kids = nm, parent, {}, []
+
+    @property
+    def path(self):
+        if self.parent is None:
+            return '/'
+        up = self.parent.path
+        return (up if up != '/' else '') + '/' + self.name
+
+    def u32s(self, k):
+        v = self.props.get(k)
+        return None if v is None else list(struct.unpack('>%dI' % (len(v) // 4), v))
+
+    def text(self, k):
+        v = self.props.get(k)
+        return None if v is None else v.rstrip(b'\0').decode(errors='replace')
+
+    def texts(self, k):
+        v = self.props.get(k)
+        return [] if v is None else [x.decode() for x in v.rstrip(b'\0').split(b'\0')]
+
+    def walk(self):
+        yield self
+        for k in self.kids:
+            yield from k.walk()
+
+    def at(self, path):
+        n = self
+        for part in [p for p in path.split('/') if p]:
+            n = next((k for k in n.kids if k.name == part), None)
+            if n is None:
+                return None
+        return n
+
+    def on(self):
+        n = self
+        while n is not None:
+            if n.text('status') not in (None, 'okay', 'ok'):
+                return False
+            n = n.parent
+        return True
+
+
+def fdt(data):
+    _, _, off_struct, off_strings = struct.unpack('>IIII', data[:16])
+    i, root, cur = off_struct, None, None
+    while True:
+        tok, = struct.unpack('>I', data[i:i + 4])
+        i += 4
+        if tok == 1:
+            end = data.index(b'\0', i)
+            node = Node(data[i:end].decode(), cur)
+            i = (end + 4) & ~3
+            if cur:
+                cur.kids.append(node)
+            else:
+                root = node
+            cur = node
+        elif tok == 2:
+            cur = cur.parent
+        elif tok == 3:
+            size, at = struct.unpack('>II', data[i:i + 8])
+            i += 8
+            end = data.index(b'\0', off_strings + at)
+            cur.props[data[off_strings + at:end].decode()] = data[i:i + size]
+            i = (i + size + 3) & ~3
+        elif tok == 9:
+            return root
+
+
+def load(path):
+    with open(path, 'rb') as f:
+        return fdt(f.read())
+
+
+def nodes(root):
+    """A tree as its nodes and their properties, in order: two dtc versions
+    can lay the same tree out in other bytes (the strings block)"""
+    return [(n.path, sorted(n.props.items())) for n in root.walk()]
+
+
+# ---- an overlay, read alone --------------------------------------------------
+
+class Overlay:
+    """An overlay's fragments by what they name: a label (&label) or a path
+    (&{/path}), and the labels its cells name (its __fixups__)"""
+    def __init__(self, path):
+        self.root = load(path)
+        self.by = {}
+        self.refs = {}     # (fragment path, property) -> {offset: label}
+        fix = self.root.at('/__fixups__')
+        targets = {}
+        for label, v in (fix.props.items() if fix else []):
+            for ref in v.rstrip(b'\0').decode().split('\0'):
+                where, prop, off = ref.rsplit(':', 2)
+                if prop == 'target':
+                    targets[where] = label
+                else:
+                    self.refs.setdefault((where, prop), {})[int(off)] = label
+        for frag in self.root.kids:
+            if not frag.name.startswith('fragment@'):
+                continue
+            key = targets.get(frag.path) or frag.text('target-path')
+            self.by[key] = frag.at('__overlay__')
+
+    def gpio(self, key, prop):
+        """A GPIO property of the fragment for key, as (bank, pin, flags)"""
+        node = self.by.get(key)
+        v = node.u32s(prop) if node else None
+        refs = self.refs.get((node.path, prop), {}) if node else {}
+        if not v or len(v) != 3 or not refs.get(0, '').startswith('gpio'):
+            return None
+        return int(refs[0][4:]), v[1], v[2]
+
+    def pins(self, key):
+        node = self.by.get(key)
+        v = node.u32s('rockchip,pins') if node else None
+        return None if not v or len(v) != 4 else (v[0], v[1], v[2])
+
+
+def check_overlay(oid, b):
+    path = os.path.join(OVERLAYS, 'clone-%s.dtbo' % oid)
+    print('clone-%s (%s)' % (oid, b['stock']))
+    if not check(os.path.isfile(path) and os.path.isfile(path[:-5] + '.dts'), 'clone-%s.dts and .dtbo are there' % oid):
+        return
+    with tempfile.TemporaryDirectory() as t:
+        out = os.path.join(t, 'o.dtbo')
+        try:
+            r = subprocess.run([DTC, '-q', '-@', '-I', 'dts', '-O', 'dtb', '-o', out, path[:-5] + '.dts'])
+        except FileNotFoundError:
+            sys.exit('r36s-clone-check: no %s (dtc: brew install dtc, apt install device-tree-compiler)' % DTC)
+        same = r.returncode == 0 and nodes(load(out)) == nodes(load(path))
+    check(same, 'its .dtbo is dtc\'s build of its .dts')
+    # U-Boot lays it on the tree in place, in the room boot-slots.cmd's fdt
+    # resize makes: everything the overlay adds is in it, so it fits when the
+    # overlay itself does
+    with open(os.path.join(BOARD, 'boot-slots.cmd')) as f:
+        room = int(re.search(r'fdt resize (\d+)', f.read()).group(1))
+    check(os.path.getsize(path) < room, 'its %d bytes fit the %d bytes of room U-Boot makes (fdt resize)' % (
+        os.path.getsize(path), room))
+    o = Overlay(path)
+    model = o.by.get('/') and o.by['/'].text('model')
+    check(model == 'R36S clone: ' + b.get('name', b['stock']), 'model "%s"' % model)
+    panel = o.by.get('internal_display')
+    if not check(panel is not None and panel.text('compatible') == 'rocknix,generic-dsi',
+                 'the panel is generic-dsi\'s'):
+        return
+    desc = panel.texts('panel_description')
+    m = next((l for l in desc if l.startswith('M ')), '')
+    got = re.match(r'M clock=(\d+) horizontal=([\d,]+) vertical=([\d,]+)', m)
+    check(got and ' '.join(got.groups()) == b['mode'], 'its mode %s' % b['mode'])
+    check(sum(1 for l in desc if l.startswith('I ')) == b['init'], 'its %d init commands' % b['init'])
+    check(o.gpio('internal_display', 'reset-gpios') == b['reset'] + (1,), 'reset on %s, active low' % name(b['reset']))
+    check(o.pins('lcd_rst') == b['reset'] + (0,), 'the reset pin is a GPIO (lcd_rst)')
+    supply = b['rail'] or 'vcc18_lcd0'
+    sup = [o.refs.get((panel.path, k), {}).get(0) for k in ('vdd-supply', 'iovcc-supply')]
+    check(sup == [supply, supply], 'the panel\'s vdd and iovcc on %s' % supply)
+    if b['switch']:
+        check(o.gpio('vcc18_lcd0', 'gpio') == b['switch'] + (0,), 'its power switch on %s, on while high' % name(b['switch']))
+        check(o.pins('vcc18_lcd_n') == b['switch'] + (0,), 'the switch\'s pin is a GPIO (vcc18_lcd_n)')
+    else:
+        check(o.by.get('vcc18_lcd0') is not None and o.by['vcc18_lcd0'].text('status') == 'disabled',
+              'no power switch: vcc18_lcd0 off')
+    check(o.gpio('joypad', 'amux-en-gpios') == b['sticks'] + (1,), 'the sticks\' enable on %s' % name(b['sticks']))
+    if b['amp']:
+        check(o.gpio('spk_amp', 'enable-gpios') == b['amp'] + (0,), 'the amplifier on %s' % name(b['amp']))
+        check(o.by.get('/rk817-sound-amplified') is not None and '/rk817-sound-simple' not in o.by,
+              'the sound card with the amplifier')
+    else:
+        check('spk_amp' not in o.by and o.by.get('/rk817-sound-simple') is not None
+              and '/rk817-sound-amplified' not in o.by, 'the sound card without an amplifier')
+    bat = o.by.get('battery')
+    check(bat is not None and bat.u32s('charge-full-design-microamp-hours') == [b['mah'] * 1000],
+          'a %d mAh battery' % b['mah'])
+
+
+# ---- an overlay on the built clone tree --------------------------------------
+
+def gpio_of(root, by_phandle, node, prop):
+    v = node.u32s(prop)
+    if not v or len(v) != 3:
+        return None
+    bank = by_phandle.get(v[0])
+    banks = {'ff040000': 0, 'ff250000': 1, 'ff260000': 2, 'ff270000': 3}
+    if bank is None or '@' not in bank.name or bank.name.split('@')[1] not in banks:
+        return None
+    return banks[bank.name.split('@')[1]], v[1], v[2]
+
+
+def pins_held(root, by_phandle):
+    """Each pin an enabled part holds: by its default pin states and by its
+    GPIO lines, (bank, pin) -> {the part}"""
+    held = {}
+
+    def owner(n):
+        while n is not None and 'compatible' not in n.props:
+            n = n.parent
+        return n.path if n is not None else '?'
+    for n in root.walk():
+        if n.path.startswith('/__') or not n.on() or (n.parent and n.parent.name == 'pinctrl'):
+            continue
+        if n.path.startswith('/pinctrl'):
+            continue
+        names = n.texts('pinctrl-names')
+        for k in n.props:
+            if k.startswith('pinctrl-') and k != 'pinctrl-names':
+                idx = int(k.split('-')[1])
+                if idx >= len(names) or names[idx] not in ('default', 'init'):
+                    continue
+                for h in n.u32s(k):
+                    st = by_phandle.get(h)
+                    pins = (st.u32s('rockchip,pins') if st else None) or []
+                    for j in range(0, len(pins) - 3, 4):
+                        held.setdefault((pins[j], pins[j + 1]), set()).add(owner(n))
+            elif (k.endswith('-gpios') or k.endswith('-gpio') or k == 'gpios' or k == 'gpio') \
+                    and len(n.props[k]) == 12:
+                g = gpio_of(root, by_phandle, n, k)
+                if g:
+                    held.setdefault(g[:2], set()).add(owner(n))
+    return held
+
+
+def check_applied(oid, b, base, tool):
+    print('clone-%s on %s' % (oid, os.path.basename(base)))
+    with tempfile.TemporaryDirectory() as t:
+        out = os.path.join(t, 'applied.dtb')
+        r = subprocess.run([tool, '-i', base, '-o', out, os.path.join(OVERLAYS, 'clone-%s.dtbo' % oid)],
+                           capture_output=True, text=True)
+        if not check(r.returncode == 0, 'fdtoverlay lays it on the clone tree%s' % (
+                (': ' + r.stderr.strip()) if r.returncode else '')):
+            return
+        root = load(out)
+    ph = {}
+    for n in root.walk():
+        v = n.u32s('phandle')
+        if v:
+            ph[v[0]] = n
+    label = lambda lb: root.at(root.at('/__symbols__').text(lb))
+    gp = lambda n, k: n is not None and gpio_of(root, ph, n, k)
+    check(root.text('model') == 'R36S clone: ' + b.get('name', b['stock']), 'model "%s"' % root.text('model'))
+    panel = label('internal_display')
+    check(panel.text('compatible') == 'rocknix,generic-dsi' and panel.on(), 'the panel: generic-dsi, on')
+    check(gp(panel, 'reset-gpios') == b['reset'] + (1,), 'the panel\'s reset on %s' % name(b['reset']))
+    vdd = ph.get((panel.u32s('vdd-supply') or [0])[0])
+    io = ph.get((panel.u32s('iovcc-supply') or [0])[0])
+    if b['switch']:
+        check(vdd is io and vdd is not None and vdd.on() and vdd.text('compatible') == 'regulator-fixed'
+              and gp(vdd, 'gpio') == b['switch'] + (0,), 'the panel\'s power: a switch on %s' % name(b['switch']))
+    else:
+        check(vdd is io and vdd is not None and vdd.text('regulator-name') == b['rail'] and vdd.on()
+              and vdd.u32s('regulator-min-microvolt') == [3300000],
+              'the panel\'s power: the RK817\'s %s at 3.3 V' % b['rail'])
+        check(not label('vcc18_lcd0').on(), 'vcc18_lcd0 off, its pin left alone')
+    pad = label('joypad')
+    check(gp(pad, 'amux-en-gpios') == b['sticks'] + (1,), 'the sticks\' enable on %s' % name(b['sticks']))
+    check([pad.u32s(k) for k in ('joypad-vendor', 'joypad-product', 'joypad-revision')] ==
+          [[0x0001], [0x1188], [0x0188]] and pad.text('joypad-name') == 'r36s_Gamepad',
+          'the pad as the genuine R36S\'s, r36s_Gamepad 0001:1188:0188 (R36S_SDL_PAD)')
+    amped, simple, amp = root.at('/rk817-sound-amplified'), root.at('/rk817-sound-simple'), label('spk_amp')
+    if b['amp']:
+        check(amped.on() and not simple.on() and amp.on() and gp(amp, 'enable-gpios') == b['amp'] + (0,),
+              'the sound card with the amplifier on %s' % name(b['amp']))
+    else:
+        check(simple.on() and not amped.on() and not amp.on(), 'the sound card without an amplifier')
+    card = amped if b['amp'] else simple
+    check(gp(card, 'simple-audio-card,hp-det-gpios') == SHARED['jack'] + (1,), 'the jack on gpio2 PC6, active low')
+    bat = label('battery')
+    check(bat.u32s('charge-full-design-microamp-hours') == [b['mah'] * 1000], 'a %d mAh battery' % b['mah'])
+    # The parts every clone shares
+    dc = root.at('/dc-charger')
+    check(dc is not None and dc.on() and gp(dc, 'gpios') == SHARED['dc'] + (0,), 'the DC port: dc-charger on gpio3 PA5')
+    host = label('vcc_host')
+    check(gp(host, 'gpio') == SHARED['host'] + (0,) and 'regulator-always-on' not in host.props
+          and ph.get(label('usb20_otg').u32s('vbus-supply')[0]) is host,
+          'the OTG port\'s 5 V on gpio3 PA4, under the controller')
+    led = [n for n in label('leds').kids if n.on() and 'gpios' in n.props]
+    check(len(led) == 1 and gp(led[0], 'gpios') == SHARED['led'] + (0,) and led[0].u32s('color') == [1]
+          and led[0].text('function') == 'status', 'one light, red:status on gpio0 PC1')
+    check(label('wdt').on() and not label('emmc').on() and label('adc_keys').on(),
+          'the watchdog on, no eMMC, the volume keys on the ADC')
+    aliases = root.at('/aliases')
+    check(aliases.text('mmc0') == label('sdmmc').path and aliases.text('mmc1') == label('sdio').path
+          and 'mmc2' not in aliases.props, 'the boot card mmc0, the other slot mmc1')
+    # The SoC's reset out to the RK817's sleep pin, GPIO0_A4 in function 2,
+    # which U-Boot's zypmicrst sets (u-boot/patches/0006): the state the
+    # stock trees name pmic-reset, as the genuine R36S's
+    rst = label('soc_slppin_rst').u32s('rockchip,pins')
+    check(rst is not None and rst[:3] == [0, 4, 2], 'the RK817\'s reset line, gpio0 PA4 in function 2 (zypmicrst)')
+    twice = {p: o for p, o in pins_held(root, ph).items() if len(o) > 1}
+    check(not twice, 'no pin held by two parts%s' % ''.join(
+        '; %s: %s' % (name(p), ', '.join(sorted(o))) for p, o in sorted(twice.items())))
+
+
+# ---- the card, the boot script, the installer --------------------------------
+
+def read(rel):
+    with open(os.path.join(REPO, rel)) as f:
+        return f.read()
+
+
+def check_wiring():
+    print('the card, the boot script and the installer')
+    on_disk = sorted(f[6:-5] for f in os.listdir(OVERLAYS) if f.startswith('clone-') and f.endswith('.dtbo'))
+    check(on_disk == sorted(BOARDS), 'the overlays here are the boards above: %s' % ' '.join(on_disk))
+    img = read('plastron/buildroot/board/r36s/genimage.cfg')
+    check(all('file overlays/clone-%s.dtbo ' % o in img for o in BOARDS) and 'file a/%s ' % BASE_DTB in img,
+          'genimage.cfg puts the clone tree and every overlay on the card')
+    post = read('plastron/buildroot/board/r36s/post-image.sh')
+    check('overlays/clone-*.dtbo' in post and 'r36s-clone-check.py' in post,
+          'post-image.sh copies the overlays and checks them on the built clone tree')
+    pre = read('plastron/buildroot/board/r36s/boot-prelude.cmd')
+    check(re.search(r'if test -n "\$\{zy_clone\}"; then\n\tsetenv zy_dtb %s\n\tsetenv zy_overlay overlays/clone-\$\{zy_clone\}\.dtbo\n'
+                    % re.escape(BASE_DTB), pre) is not None,
+          'boot-prelude.cmd: zy_clone=ID boots the clone tree with overlays/clone-ID.dtbo')
+    check(pre.rfind('zy_clone') > pre.rfind('setenv zy_panel_default 4'),
+          'boot-prelude.cmd: zy_clone comes after the panel\'s default, so it wins')
+    rs = read('installer/src-tauri/src/r36s.rs')
+    ids = re.findall(r'^\s*clone\("([a-z0-9]+)",', rs, re.M)
+    check(sorted(ids) == sorted(BOARDS), 'the installer\'s Clone boards are the boards above: %s' % ' '.join(ids))
+    for rel in ('plastron/buildroot/configs/r36s_defconfig', 'plastron/scripts/build-r36s-kernel.sh',
+                'plastron/buildroot/external.mk'):
+        check(BASE_DTB[:-4] in read(rel), '%s builds the clone tree' % rel.split('/')[-1])
+    check('CONFIG_SND_SOC_SIMPLE_AMPLIFIER=y' in read('plastron/buildroot/board/r36s/linux-r36s.fragment'),
+          'the kernel has simple-audio-amplifier, the clones\' speaker amplifier')
+
+
+def check_stock(stock):
+    print('the overlays made again from the stock trees in %s' % stock)
+    with tempfile.TemporaryDirectory() as t:
+        for oid, b in sorted(BOARDS.items()):
+            src = os.path.join(stock, b['stock'], 'rk3326-r36s-linux.dtb')
+            if not check(os.path.isfile(src), '%s is there' % os.path.relpath(src, stock)):
+                continue
+            out = os.path.join(t, 'clone-%s.dtbo' % oid)
+            r = subprocess.run([sys.executable, '-I', PANEL_PY, '--clone', src, out, b.get('name', '')],
+                               capture_output=True, text=True)
+            mine = os.path.join(OVERLAYS, 'clone-%s.dts' % oid)
+            made = out[:-5] + '.dts'
+            same = r.returncode == 0 and open(made).read() == open(mine).read()
+            check(same, 'clone-%s.dts: the same as r36s-panel.py --clone makes%s' % (
+                oid, (': ' + r.stderr.strip()) if r.returncode else ''))
+            body = lambda t: [l for l in t.splitlines() if not l.endswith('rk3326-r36s-linux.dtb)')]
+            for other in b.get('also', []):
+                src = os.path.join(stock, other, 'rk3326-r36s-linux.dtb')
+                out = os.path.join(t, 'also.dtbo')
+                r = subprocess.run([sys.executable, '-I', PANEL_PY, '--clone', src, out, b['name']],
+                                   capture_output=True, text=True)
+                check(r.returncode == 0 and body(open(out[:-5] + '.dts').read()) == body(open(mine).read()),
+                      'clone-%s serves %s too' % (oid, other))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--base')
+    ap.add_argument('--fdtoverlay', default='fdtoverlay')
+    ap.add_argument('--dtc', default='dtc')
+    ap.add_argument('--stock')
+    a = ap.parse_args()
+    global DTC
+    DTC = a.dtc
+    for oid, b in sorted(BOARDS.items()):
+        check_overlay(oid, b)
+    if a.base:
+        for oid, b in sorted(BOARDS.items()):
+            check_applied(oid, b, a.base, a.fdtoverlay)
+    else:
+        check_wiring()
+    if a.stock:
+        check_stock(a.stock)
+    if failed:
+        print('r36s-clone-check: %d failed' % len(failed))
+        sys.exit(1)
+    print('r36s-clone-check: all held')
+
+
+if __name__ == '__main__':
+    main()
