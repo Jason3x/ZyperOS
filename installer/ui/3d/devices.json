@@ -261,17 +261,17 @@
         "link-cable": "not available on the BatleXP G350.",
         "headphones": "The BatleXP G350 takes wired headphones and switches cleanly between its mono speaker and the 3.5 mm jack.",
         "bluetooth": "The BatleXP G350 has no Bluetooth.",
-        "wifi-faq": "The BatleXP G350 has no Wi-Fi built in. File Transfer works directly over a USB-A to USB-C cable from your computer.",
+        "wifi-faq": "The BatleXP G350 has no Wi-Fi, and its one USB-C port takes no Wi-Fi adapter. File Transfer works directly over a USB-A to USB-C cable from your computer.",
         "guide": "The guide shows the GKD Pixel 2; the BatleXP G350 installs the same way."
       },
-      "install": "In testing: built from source (make -C plastron g350). It needs no closed files.",
+      "install": "No release carries the BatleXP G350 yet. Testers on the ZyperOS Discord run test images: ZyperOS Installer writes one only from an image file you choose. It needs no closed files.",
       "after_install": "The BatleXP G350 has no storage of its own: it starts from this card.",
       "faq": [
         {
           "id": "g350-faq",
           "q": "Does it run on the BatleXP G350?",
           "a": [
-            "In testing: the BatleXP G350 (RK3326), from its first card slot (TF1/INT). Panel 0 (ST7703), DDR scaling, controls, both sticks, PWM rumble, speaker and 3.5 mm headphone jack switching, and USB File Transfer over a USB-A to USB-C cable are verified on hardware. Panel 1 (NV3051D) is shipped as an overlay on the boot partition for rev-1 boards. It has no built-in Wi-Fi, no Bluetooth and no side lights."
+            "In testing: the BatleXP G350 (RK3326), from its first card slot (TF1/INT). Panel 0 (ST7703), DDR scaling, controls, both sticks, PWM rumble, speaker and 3.5 mm headphone jack switching, and USB File Transfer over a USB-A to USB-C cable are verified on hardware. Panel 1 (NV3051D) is shipped as an overlay on the boot partition for rev-1 boards. It has no Wi-Fi, no Bluetooth and no side lights."
           ],
           "link": "See the page for the G350"
         }
