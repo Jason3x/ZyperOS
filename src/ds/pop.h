@@ -6,8 +6,9 @@
  * press. Part of the design system (src/ds/, DESIGN.md "Where each part
  * lives").
  *
- * In over **quick** on **out**, sliding down 24 as it fades up; held
- * **hold-short**; out over **fade-out**. Its clock is the caller's `now`
+ * As wide as its line and at most the standard panel; a longer line is two,
+ * balanced. In over **quick** on **out**, sliding down 24 as it fades up;
+ * held **hold-short**; out over **fade-out**. Its clock is the caller's `now`
  * (plat_now_ms), so a host shot can stand it at any moment. */
 #ifndef ZYPEROS_DS_POP_H
 #define ZYPEROS_DS_POP_H

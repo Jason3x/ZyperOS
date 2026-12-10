@@ -63,9 +63,10 @@ void ds_pop_draw(SDL_Renderer *r, unsigned now)
 {
 	const ds_theme *t = theme();
 	TTF_Font *f = ui_font(UI_F_META);
+	char lines[2][LB_LINE];
 	unsigned since;
 	float k, rise = 0.0f;
-	int tw, w, x, y, mx;
+	int tw = 0, w, h, x, y, mx, room, n, lh, i;
 
 	if (!ds_pop_up(now) || !f) return;
 	since = now - g_pop.at;
@@ -81,24 +82,30 @@ void ds_pop_draw(SDL_Renderer *r, unsigned now)
 	}
 	if (k <= 0.0f) return;
 	ui_fit_frame();   /* the pill is a layer over what was drawn (the host's fit check) */
-	tw = ui_text_width(f, g_pop.text);
+	/* As wide as its line and at most the standard panel, as the song
+	 * pop-up is: a line longer than that is two, balanced, never cut nor
+	 * sliding (DESIGN.md 12: a UI string is never cut to fit) */
 	mx = g_pop.mark >= 0 ? POP_MARK + POP_GAP : 0;
+	room = DS_PANEL_W - POP_PAD_L - mx - POP_PAD_R;
+	n = ui_balance_lines(f, g_pop.text, room, 2, lines);
+	if (n < 1) return;
+	for (i = 0; i < n; i++)
+		if (ui_text_width(f, lines[i]) > tw) tw = ui_text_width(f, lines[i]);
+	lh = ui_font_line(UI_F_META);
 	w = POP_PAD_L + mx + tw + POP_PAD_R;
-	if (w > ZYPEROS_SCREEN_W - 2 * POP_TOP) {
-		w = ZYPEROS_SCREEN_W - 2 * POP_TOP;
-		tw = w - POP_PAD_L - mx - POP_PAD_R;
-	}
+	h = POP_H + (n - 1) * lh;
 	x = (ZYPEROS_SCREEN_W - w) / 2;
 	y = POP_TOP - (int)(rise + 0.5f);
 	SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-	ui_lift_k(r, &(SDL_Rect){ x, y, w, POP_H }, CFG_NO_COLOR, UI_LIFT_FOCUS_SMALL, k);
+	ui_lift_k(r, &(SDL_Rect){ x, y, w, h }, CFG_NO_COLOR, UI_LIFT_FOCUS_SMALL, k);
 	/* The pill: **edge**, and **surface** at 93% inside it */
-	ui_round_rect(r, &(SDL_Rect){ x, y, w, POP_H }, POP_H / 2, ui_col(t->edge, (Uint8)(255 * k + 0.5f)));
-	ui_round_rect(r, &(SDL_Rect){ x + DS_FRAME, y + DS_FRAME, w - 2 * DS_FRAME, POP_H - 2 * DS_FRAME },
+	ui_round_rect(r, &(SDL_Rect){ x, y, w, h }, POP_H / 2, ui_col(t->edge, (Uint8)(255 * k + 0.5f)));
+	ui_round_rect(r, &(SDL_Rect){ x + DS_FRAME, y + DS_FRAME, w - 2 * DS_FRAME, h - 2 * DS_FRAME },
 	              POP_H / 2 - DS_FRAME, ui_col(t->surface, (Uint8)(237 * k + 0.5f)));
 	if (g_pop.mark >= 0 && g_pop.mark < UI_GLYPH_COUNT)
-		ui_glyph_draw(r, (ui_glyph)g_pop.mark, x + POP_PAD_L + POP_MARK / 2, y + POP_H / 2, POP_MARK,
+		ui_glyph_draw(r, (ui_glyph)g_pop.mark, x + POP_PAD_L + POP_MARK / 2, y + h / 2, POP_MARK,
 		              ui_fade(ui_col(t->text_soft, 255), k));
-	ui_text_marquee(r, f, g_pop.text, x + POP_PAD_L + mx, ui_cap_y(f, y + POP_H / 2), tw, since,
-	                ui_fade(ui_col(t->text, 255), k));
+	for (i = 0; i < n; i++)
+		ui_text(r, f, lines[i], x + POP_PAD_L + mx, ui_cap_y(f, y + h / 2 - (n - 1) * lh / 2 + i * lh), -1,
+		        ui_fade(ui_col(t->text, 255), k));
 }
