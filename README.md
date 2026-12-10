@@ -54,6 +54,9 @@ Have another handheld? Work on more of them happens with their owners in [the Di
 
 1. **Download ZyperOS Installer** for macOS, Windows or Linux from [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest).
 2. **Write the card.** Put the microSD card in the computer. The installer asks one thing at a time: pick the GKD Pixel 2, the TrimUI Brick, the TrimUI Smart Pro or the R36S (and the R36S's board), then the card, then **Erase and install**.
+
+- **Android (community):** [ZyperOS Installer for Android](https://github.com/Jason3x/ZyperOS-Installer-Android): flash, update or tweak a card from your phone with a USB card reader.
+
 3. **Play.** Put the card in the handheld and turn it on. The first start sets the card up in about a minute, then shows you each button.
 
 Then add games over Wi-Fi, the USB cable or the card itself. [The guide](docs/guide.md#installing) covers the card image, updates and the Wi-Fi adapter.
