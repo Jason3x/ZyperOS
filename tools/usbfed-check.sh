@@ -196,9 +196,12 @@ grep -q '^+	.set_property = rk817_chg_set_prop,' "$CAP" 2>/dev/null &&
 awk '/^\+static int rk817_chg_set_prop\(/ { on = 1 } on && /return -ENODEV;/ { n = 1 } on && /^\+}/ { exit } END { exit !n }' "$CAP" 2>/dev/null &&
 	ok "a write with no cable in is refused (-ENODEV), so a cap never outlives its cable" ||
 	bad "rk817_chg_set_prop takes a cap with no cable in"
-grep -q '^#define INPUT_LIMIT SUPPLY "/input_current_limit"' $R/usbrole.c &&
-	grep -q '^#define SUPPLY[[:space:]]*"/sys/class/power_supply/rk817-charger"$' $R/usbrole.c &&
-	ok "usbrole writes the cap to rk817-charger's input_current_limit" ||
+# The supply is a board's (SUPPLY= in its defaults), the RK817's charger
+# where it names none, as the Pixel 2's do not
+grep -q '^#define SUPPLY_DEFAULT "rk817-charger"$' $R/usbrole.c &&
+	grep -q 'snprintf(input_limit, sizeof input_limit, "/sys/class/power_supply/%s/input_current_limit", supply);' $R/usbrole.c &&
+	! grep -q '^SUPPLY=' $B/board/px2/rootfs-overlay/etc/default/usbrole &&
+	ok "usbrole writes the cap to rk817-charger's input_current_limit (its default supply; the Pixel 2's defaults name no other)" ||
 	bad "usbrole does not write /sys/class/power_supply/rk817-charger/input_current_limit"
 # Buildroot applies a folder's patches in LC_ALL=C order of their names: the
 # cap rewrites rk817_set_input_limit as the DCP and charge limit patches left it

@@ -131,12 +131,19 @@ fi
 H=$(sh_code $G | grep -n 'eval "$(/usr/lib/zyperos/cableid "$id" "/mnt/SDCARD/.userdata/$id" "$conf")"' | cut -d: -f1)
 M=$(sh_code $G | grep -n 'echo "$CABLE_DEV_MAC" > $g/functions/ncm.usb0/dev_addr' | cut -d: -f1)
 W=$(sh_code $G | grep -n 'echo "$CABLE_HOST_MAC" > $g/functions/ncm.usb0/host_addr' | cut -d: -f1)
-UB=$(sh_code $G | grep -n '> $g/UDC' | head -n 1 | cut -d: -f1)
+# The gadget can bind only once usbrole runs, its link's one owner: inittab's
+# respawn line, which init starts after every sysinit line, usbgadget's too.
+# So the MACs are set before any bind when usbgadget sets them in its start,
+# which never binds, and the start ends with its mark
+UB=$(sh_code $G | grep -n '^	mark usb$' | head -n 1 | cut -d: -f1)
+I=plastron/buildroot/board/brick/rootfs-overlay/etc/inittab
+! sh_code $G | grep -q '/UDC' &&
+	grep -q '^::sysinit:/etc/init.d/usbgadget start$' $I && grep -q '^::respawn:/usr/sbin/usbrole$' $I &&
 [ -n "$H" ] && [ -n "$M" ] && [ -n "$W" ] && [ -n "$UB" ] && [ "$H" -lt "$M" ] && [ "$M" -lt "$UB" ] &&
 	[ "$W" -lt "$UB" ] && [ -n "$ADDR" ] &&
 	grep -q '^usr/lib/zyperos/cableid[[:space:]]' plastron/buildroot/board/brick/squashfs-sort.txt &&
 	grep -q '$(TARGET_DIR)/usr/lib/zyperos/cableid' plastron/buildroot/package/zyperos/zyperos.mk &&
-	ok "usbgadget gives usb0 the unit's own MACs from the boot helper the image carries, before its bind ($CABLE_DEV_MAC, $CABLE_HOST_MAC on the test serial)" ||
+	ok "usbgadget gives usb0 the unit's own MACs from the boot helper the image carries, before any bind: it binds nothing, and usbrole, the one that binds, starts after it ($CABLE_DEV_MAC, $CABLE_HOST_MAC on the test serial)" ||
 	bad "usbgadget does not set dev_addr and host_addr from /usr/lib/zyperos/cableid before the gadget can bind, or the image does not carry it: $(cat $T/cableid.log 2>/dev/null)"
 [ -n "$ADDR" ] && [ -n "$MASK" ] && sh_code $G | grep -q "ifconfig usb0 \"\$CABLE_ADDR\" netmask $MASK up" &&
 	ok "usb0's address as the launcher sets it (the unit's own, $ADDR on the test serial, $MASK) is usbgadget's" ||
