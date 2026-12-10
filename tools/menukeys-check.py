@@ -450,9 +450,11 @@ def main():
         check(len(got) == 1, f'MENU+L1 saves one screenshot in Screenshots/ZyperOS ({[g.name for g in got]})')
         if got:
             check(png_size(got[0]) == (1024, 768), f'  ...a PNG of the drawing, 1024 x 768 ({png_size(got[0])})')
-        time.sleep(2.5)                      # the notice up and gone
-        after = frames(sock, tmp, 'after')
-        k = apart(before, after)
+        # The notice up and gone, waited for as the shelf as it was again: a
+        # fixed 2.5 s reads a busy machine's screen before the notice has
+        # gone. A menu the chord's let-go opened stays, and fails at the
+        # ceiling.
+        k = until(lambda: apart(before, frames(sock, tmp, 'after')), lambda k: k < 0.05, 10.0)
         check(k < 0.05, f'MENU let go after the chord opens no menu: the shelf as it was ({k:.1%} apart)')
 
         # MENU alone: the menu, as it is let go
@@ -460,11 +462,11 @@ def main():
         time.sleep(0.3)
         held = frames(sock, tmp, 'held')
         ask(sock, 'release menu')
-        time.sleep(1.0)
-        opened = frames(sock, tmp, 'opened')
         k = apart(before, held)
         check(k < 0.05, f'MENU held alone opens nothing yet ({k:.1%} apart)')
-        k = apart(before, opened)
+        # The menu waited for as it is drawn, not read a fixed second after
+        # the let-go: a busy machine drew it later (3.6% apart at 1 s)
+        k = until(lambda: apart(before, frames(sock, tmp, 'opened')), lambda k: k > 0.15, 10.0)
         check(k > 0.15, f'MENU let go alone opens the menu ({k:.1%} apart)')
         ask(sock, 'tap b 40')
         time.sleep(1.0)
