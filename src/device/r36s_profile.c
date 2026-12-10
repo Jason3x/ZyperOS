@@ -120,6 +120,14 @@ const device_profile device_profile_r36s = {
 	/* Its OTG port is for the computer and accessories alike; its DC port
 	 * charges */
 	.usb_shared_port = true,
+	/* Two card slots: TF1-OS (sdmmc, mmc0, the system card) and TF2-GAME
+	 * (sdio, mmc1), each with its own card-detect pin (TF2's gpio3 PB6,
+	 * rk3326-gameconsole-r3xs.dtsi; plastron's r36s tree pins the mmc
+	 * aliases so TF2 is mmcblk1). The R36S Plus and the clone boards print
+	 * the same names. plastron's cardslot mounts TF2 (board/r36s's
+	 * /etc/default/cardslot) */
+	.card_slots = 2,
+	.slot2_name = "TF2",
 	/* No Charge Limit: its DC port feeds a charger of its own, beside the
 	 * RK817's, and no line in its stock tree turns it off. With a charger
 	 * in, the RK817's charger says CHRG_OFF and its input reads 0 V while

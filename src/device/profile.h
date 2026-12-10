@@ -145,6 +145,16 @@ typedef struct device_profile {
 	 * host for the other (usbrole) and the gadget at its own address (link.h) */
 	bool link_cable;
 	bool usb_shared_port;    /* one port for the computer and accessories */
+	/* Its card slots: 1, or 2 where a second card holds games beside the
+	 * system card (the R36S's TF2, which plastron's cardslot mounts at
+	 * /mnt/SDCARD2: src/card2.h). Every handheld states it; a second
+	 * slot's rows, tabs and questions show only where it is 2 */
+	int card_slots;
+	/* The second slot's name as printed on the handheld ("TF2"), which a
+	 * notice names where the person acts ("Put it back in TF2"); NULL
+	 * with one slot. The image's cardslot says the same (its board's
+	 * /etc/default/cardslot SLOT=; tools/cardslot-image-check.py) */
+	const char *slot2_name;
 	/* Its battery charges through a charger the system cannot stop: the
 	 * R36S's DC port feeds one of its own, beside the RK817's, which says
 	 * CHRG_OFF with nothing on its input while the battery takes the charge
@@ -312,6 +322,12 @@ bool plat_link_wifi(void);
  * kernel), so its link is the Wi-Fi's alone and its port is never read for
  * one. */
 bool plat_link_cable(void);
+/* The handheld's card slots (the profile's card_slots): 2 where a second
+ * card holds games (src/card2.h), else 1 */
+int plat_card_slots(void);
+/* The second slot's printed name (the profile's slot2_name, "TF2"), or ""
+ * with one slot */
+const char *plat_slot2_name(void);
 /* Whether MENU > Display offers Screen Colors (the profile's screen_colors):
  * Night Light, Contrast and the looks, made by the display's own gamma table */
 bool plat_screen_colors_here(void);
