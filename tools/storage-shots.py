@@ -67,6 +67,8 @@ SHOTS = {
     "card2-system": ["card2", "system", "--device", "r36s"],
     "card2-other": ["card2", "other", "--device", "r36s"],
     "card2-both": ["card2-both", "--device", "r36s"],
+    "card2-many": ["card2-many", "both", "--device", "r36s"],
+    "card2-both-many": ["card2-both-many", "--device", "r36s"],
     "card2-ejecting": ["card2-ejecting", "--device", "r36s"],
     "card2-busy": ["card2-busy", "--device", "r36s"],
     "card2-out": ["card2-out", "--device", "r36s"],

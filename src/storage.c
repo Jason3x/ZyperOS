@@ -2024,14 +2024,17 @@ static bool list_read(st_store *w, const job2 *j)
 		char folder[ST_FOLDER];
 		bool dup = false;
 
-		if (shown[0]) snprintf(folder, sizeof folder, "%s/%s", shown, sh->folder);
-		else snprintf(folder, sizeof folder, "%s", sh->folder);
+		/* A folder or a system whose name is too long to keep whole has no
+		 * row: cut short, it would be another folder's */
+		if ((shown[0] ? snprintf(folder, sizeof folder, "%s/%s", shown, sh->folder)
+		              : snprintf(folder, sizeof folder, "%s", sh->folder)) >= (int)sizeof folder)
+			continue;
 		/* One folder, one row: two systems read from the same one (their
 		 * EmulationStation names meet) are counted once */
 		for (k = 0; k < n; k++) dup = dup || !strcmp(got[k].folder, folder);
-		if (!dup && n < ST_MAX_SYS) {
+		if (!dup && n < ST_MAX_SYS &&
+		    snprintf(got[n].system, sizeof got[n].system, "%s", sh->sys_folder) < (int)sizeof got[n].system) {
 			snprintf(got[n].folder, sizeof got[n].folder, "%s", folder);
-			snprintf(got[n].system, sizeof got[n].system, "%s", sh->sys_folder);
 			got[n].count = sh->list.count + sh->both.count;
 			n++;
 		}

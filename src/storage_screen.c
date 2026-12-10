@@ -121,6 +121,10 @@ typedef struct {
  * work writing to the same disk (check-hover-sweep on a loaded runner) */
 static char     g_store_val[48];
 static unsigned g_store_val_at;
+/* ...and the language its words are in: a value made before the language
+ * changed (a shot's --lang, applied after MENU first asked for it; MENU >
+ * Language) is made again in the one that is on */
+static int      g_store_val_lang = -1;
 
 /* Two sizes as one value, "36.2 + 76.8 GB free": the first without its unit
  * when the two have the same one (the words after its number) */
@@ -139,8 +143,11 @@ const char *storage_menu_value(void)
 	struct statvfs vf;
 	unsigned now = plat_now_ms();
 
-	if (g_store_val_at && (shot_st.shot || now - g_store_val_at < 2000)) return g_store_val;
+	if (g_store_val_at && g_store_val_lang == (int)i18n_lang() &&
+	    (shot_st.shot || now - g_store_val_at < 2000))
+		return g_store_val;
 	g_store_val_at = now | 1;
+	g_store_val_lang = (int)i18n_lang();
 	if (statvfs(P_CARD, &vf) == 0) {
 		char sz[24];
 		struct statvfs v2;
@@ -1946,6 +1953,11 @@ static bool store_shot_second(store_view *v, const char *name)
 	v->fix_use = strcmp(name, "card2-off") != 0;
 	store_fixture_second(v, strcmp(name, "card2-first") != 0);
 	v->ejecting = !strcmp(name, "card2-ejecting");
+	/* Three games on both cards, for the plural's words */
+	if (!strcmp(name, "card2-many") || !strcmp(name, "card2-both-many")) {
+		v->c.both = 96000000ull;
+		v->c.both_games = 3;
+	}
 	return true;
 }
 
@@ -2073,7 +2085,7 @@ void storage_shot(app *a)
 		}
 	}
 	store_draw(a, &v);
-	if (v.card == STORE_SECOND && !strcmp(name, "card2-both")) {
+	if (v.card == STORE_SECOND && (!strcmp(name, "card2-both") || !strcmp(name, "card2-both-many"))) {
 		/* Games on Both Cards' question, over the second card's tab */
 		store_bytes(v.c.both, sz, sizeof sz);
 		cq_text(CQ_STORE_BOTH, q, sizeof q, v.c.both_games, sz);

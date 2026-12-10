@@ -1952,6 +1952,8 @@ for _name, _flags in {
     "storage-card2-system": ["card2", "system"],
     "storage-card2-other": ["card2", "other"],
     "storage-card2-both": ["card2-both"],
+    "storage-card2-many": ["card2-many", "both"],
+    "storage-card2-both-many": ["card2-both-many"],
     "storage-card2-ejecting": ["card2-ejecting"],
     "storage-card2-busy": ["card2-busy"],
     "storage-card2-out": ["card2-out"],

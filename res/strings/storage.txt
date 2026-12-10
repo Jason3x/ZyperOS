@@ -583,15 +583,15 @@ it = File delle sue cartelle che non sono di nessuna riga: copertine, playlist
 # card2.txt's; the slot's name ("TF2") comes from the handheld.
 
 [storage.free_two]
-note = The MENU row's value with a second card in: the system card's room left, then the second card's ("36.2 + 76.8 GB free"). The first %s leaves out its unit when both have the same one. Lowercase, as storage.free. tight
+note = The MENU row's value with a second card in: the system card's room left, then the second card's ("36.2 + 76.8 GB free"). The first %s leaves out its unit when both have the same one. Lowercase, as storage.free. Where the row's name is long (Almacenamiento, Armazenamento, Archiviazione) the two sizes alone, which is all its row has room for. tight
 en = %s + %s free
 zh-Hans = 可用 %s + %s
-es = %s + %s libres
-pt-BR = %s + %s livres
+es = %s + %s
+pt-BR = %s + %s
 fr = %s + %s libres
 de = %s + %s frei
 ja = 空き %s + %s
-it = %s + %s liberi
+it = %s + %s
 
 [storage.card2_use]
 note = The second card's first row: whether its games are in the library (value On or Off). A row, the action.
