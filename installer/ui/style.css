@@ -498,10 +498,10 @@ picture { display: contents; }
 	text-wrap: balance;
 }
 .pick-name b { font-weight: 600; font-size: var(--menu); }
-.pick .test { font-size: var(--meta); color: var(--text-dim); }
+.pick .test, .pick .pick-note { font-size: var(--meta); color: var(--text-dim); }
 .pick.on { border-color: var(--accent); }
 .pick.on .pick-name { background: var(--accent); color: var(--on-accent); }
-.pick.on .test { color: var(--on-accent); opacity: 0.8; }
+.pick.on .test, .pick.on .pick-note { color: var(--on-accent); opacity: 0.8; }
 
 /* A row's line in warning's color: as specific as the line's own rule
  * above, which it follows */

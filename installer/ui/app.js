@@ -30,19 +30,30 @@ const listen = TAURI ? TAURI.event.listen : demo().listen;
 
 // Every device the page knows, in its order: cards.rs's DEVICES, whose test
 // the_page_has_the_same_devices holds this copy to it. Its name, its name in
-// a sentence, whether its board is picked (boards), and whether its system
-// runs ports (ports: PortMaster's row).
+// a sentence, whether its board is picked (boards), whether its system runs
+// ports (ports: PortMaster's row), the handheld whose card image it is
+// written with (image: its own, or the one whose image carries it, the
+// Brick's for the TrimUI Brick Pro), and the line under its name (note).
 // Which of them it offers is offered()'s
 const DEVICES = /* devices */[
-	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true},
-	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true},
-	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true},
-	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true}
+	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true, "image": "pixel2", "note": ""},
+	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true, "image": "brick", "note": ""},
+	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true, "image": "smartpro", "note": ""},
+	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true, "image": "r36s", "note": ""},
+	{"id": "brickpro", "name": "TrimUI Brick Pro", "the": "the TrimUI Brick Pro", "boards": false, "ports": true, "image": "brick", "note": "TG4040 only"}
 ]/* /devices */;
 const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));
 const PORTS = Object.fromEntries(DEVICES.map((d) => [d.id, d.ports]));
 const THE = Object.fromEntries(DEVICES.map((d) => [d.id, d.the]));
 const BOARDS = Object.fromEntries(DEVICES.map((d) => [d.id, d.boards]));
+const IMAGE_OF = Object.fromEntries(DEVICES.map((d) => [d.id, d.image]));
+// A card with ZyperOS for `has` is one for handheld `d`: the same, or the one
+// whose image carries `d` (a Brick Pro's card is the Brick's system with a
+// line naming it)
+const cardFor = (has, d) => has === d || has === IMAGE_OF[d];
+// An image file is one for handheld `d`: its own, or one that carries it
+// (its files for it are there: image.rs's carries)
+const imageFor = (img, d) => img.device === d || (IMAGE_OF[d] === img.device && (img.carries || []).includes(d));
 // The devices this installer's own release carries (config/devices, which
 // tools/release.sh builds an image of each for; cards.rs's test holds this
 // copy to it). Every device stays in config/devices once it is there, so the
@@ -146,6 +157,13 @@ for (const d of DEVICES) {
 	test.textContent = "In testing";
 	test.hidden = true;
 	name.append(b2, test);
+	// What a player checks before choosing it: the Brick Pro's TG4040
+	if (d.note) {
+		const note = document.createElement("span");
+		note.className = "pick-note";
+		note.textContent = d.note;
+		name.append(note);
+	}
 	b.append(pic, name);
 	document.querySelector("[data-group=device]").append(b);
 }
@@ -305,7 +323,7 @@ function boardLine(b) {
 // for once it answers, and a chosen image file's own device. A device with
 // none of these is not offered
 function offered() {
-	return Object.keys(DEVICE).filter((d) => released(d) || (state.image && state.image.device === d));
+	return Object.keys(DEVICE).filter((d) => released(d) || (state.image && imageFor(state.image, d)));
 }
 
 // A device a release has a card image for: this installer's own release, or
@@ -320,7 +338,7 @@ function released(d) {
 function updateBlocked(card) {
 	if (!card) return null;
 	if (!card.device) return "There is no ZyperOS on this card to update.";
-	if (card.device !== state.device) return otherDevice(card);
+	if (!cardFor(card.device, state.device)) return otherDevice(card);
 	return null;
 }
 
@@ -338,7 +356,7 @@ function addable(card) {
 // Why Add can't be done on this card, which is addable(), or null if it can
 function addBlocked(card) {
 	if (!card) return null;
-	if (card.device !== state.device) return otherDevice(card);
+	if (!cardFor(card.device, state.device)) return otherDevice(card);
 	if (!card.volume) return NOT_MOUNTED;
 	return null;
 }
@@ -470,7 +488,11 @@ function problem(step, card) {
 		}
 		if (state.imageError) return { text: sentence(state.imageError) + " Choose another file.", warn: true };
 		if (!state.image) return { text: "Choose an image file." };
-		if (state.image.device !== state.device)
+		// A Brick image from before the Brick Pro has none of its files
+		if (state.image.device === IMAGE_OF[state.device] && !imageFor(state.image, state.device))
+			return { text: state.image.name + " is older than " + THE[state.device] + ". Choose a newer image file.",
+				warn: true };
+		if (!imageFor(state.image, state.device))
 			return { text: state.image.name + " is for " + THE[state.image.device] + ". Choose the file for "
 				+ THE[state.device] + ", or go back and choose " + THE[state.image.device] + ".", warn: true };
 		return null;
@@ -692,7 +714,7 @@ function renderDevice(card) {
 	const only = state.cards.length === 1 ? state.cards[0] : card;
 	if (only && only.device && !state.deviceByHand && only.device === state.device)
 		$("step-sub").textContent = "Your card has " + (only.os || "ZyperOS") + " for " + THE[only.device] + ".";
-	else if (state.image && state.image.device === state.device && state.source === "file")
+	else if (state.image && imageFor(state.image, state.device) && state.source === "file")
 		$("step-sub").textContent = "Your image file " + state.image.name + " is for " + THE[state.device] + ".";
 	else $("step-sub").textContent = "Choose the one you want to put ZyperOS on.";
 	$("step-sub").hidden = false;
@@ -828,7 +850,7 @@ function renderSource() {
 		$("file-title").textContent = img.name;
 		line.textContent = "For " + THE[img.device] + " · " + size(img.image_bytes)
 			+ (img.checksum ? " · checked against the SHA256SUMS beside it" : " · no SHA256SUMS beside it");
-		warn = img.device !== state.device;
+		warn = !imageFor(img, state.device);
 		$("file-value").textContent = "Change";
 	} else {
 		$("file-title").textContent = "Image file";
@@ -1144,7 +1166,7 @@ async function useImage(promise) {
 		if (!img) return render();
 		state.image = img;
 		state.source = "file";
-		if ((state.step === "device" || !state.device) && img.device !== state.device) setDevice(img.device, true);
+		if ((state.step === "device" || !state.device) && !imageFor(img, state.device)) setDevice(img.device, true);
 	} catch (e) {
 		state.image = null;
 		state.source = "file";
@@ -1980,10 +2002,14 @@ function demo() {
 			}
 			// ?r36s: the image file is the R36S's test card; ?image=smartpro,
 			// the TrimUI Smart Pro's (a device offered only for its file);
-			// ?image=bad, a file that isn't ZyperOS's
+			// ?image=brickpro, a Brick image that carries the TrimUI Brick
+			// Pro (offered for it); ?image=bad, a file that isn't ZyperOS's
 			case "pick_image": case "check_image":
 				if (q.get("image") === "bad")
 					return Promise.reject("photo.img isn't a ZyperOS card image: it has no ZyperOS boot partition.");
+				if (q.get("image") === "brickpro")
+					return Promise.resolve({ path: "/tmp/ZyperOS-v0.1.0-brick.img.xz", name: "ZyperOS-v0.1.0-brick.img.xz",
+						file_bytes: 92e6, image_bytes: 1610612736, device: "brick", carries: ["brickpro"], checksum: true });
 				if (q.get("image") === "smartpro")
 					return Promise.resolve({ path: "/tmp/ZyperOS-v0.1.0-smartpro.img.xz", name: "ZyperOS-v0.1.0-smartpro.img.xz",
 						file_bytes: 90e6, image_bytes: 1610612736, device: "smartpro", checksum: false });
