@@ -226,8 +226,17 @@ class Rig:
 
     def stamps(self, pattern):
         """Every match of `pattern` in p2d's log, each a tuple of its groups:
-        p2d's own times (ms since it started), as its lines say them"""
+        p2d's own times (ms since it started), as its lines say them. One
+        look: for a p2d that has exited, or lines it wrote before what the
+        test waited for"""
         return re.findall(pattern, self.log.read_text(errors='replace'))
+
+    def stamped(self, pattern):
+        """stamps(), once the log has `pattern`: p2d writes a step to the
+        share first and its line after (src/p2d/main.c: pad_set or
+        guests_set, then fprintf), so a test that saw the step in the share
+        waits for the line too, as it waited for the share"""
+        return wait_for(lambda: self.stamps(pattern), WAIT)
 
     def get(self, path, host=None, headers=None):
         c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=WAIT)
@@ -671,7 +680,7 @@ def pad_clears_on_silence(tmp):
         # when it let go: this side's look comes as late as a loaded machine
         # runs it. Half a second over is p2d's nap and a late wakeup; a rule
         # of 1.5 s or more fails.
-        let = r.stamps(r"p2d: player 2's pad let go at \d+ ms, (\d+) ms after its last")
+        let = r.stamped(r"p2d: player 2's pad let go at \d+ ms, (\d+) ms after its last")
         check(len(let) == 1 and 1000 <= int(let[0]) < 1500,
               f'p2d let the pad go {let} ms after it read the press, wanted a second')
         check(sh.guests == 1, 'the guest was dropped for being quiet')
@@ -1180,16 +1189,18 @@ def quiet_guest_is_dropped(tmp):
         gone = wait_for(lambda: sh.guests == 0, WAIT, step=0.05)
         took = time.monotonic() - t0
         check(gone, f'a guest that said nothing for {WAIT} s is still player 2')
-        # Never early, by this side's clock: load only makes it later. The
-        # late side by p2d's own, from the join to the drop, as its log
-        # says them: this side's look comes as late as a loaded machine
-        # runs it, and 7.3 s here was a load, not a rule (2026-11-24). A
-        # second over is p2d's nap and a late wakeup; a 6 s rule fails.
+        # Never early, by this side's clock: load only makes it later. Both
+        # sides by p2d's own, from the join to the drop, as its log says
+        # them: the join is the time its silence counts from, so the rule
+        # is 5000 ms there exactly, however late p2d ran. This side's look
+        # comes as late as a loaded machine runs it, and 7.3 s here was a
+        # load, not a rule (2026-11-24). A second over is p2d's nap and a
+        # late wakeup; a 6 s rule fails.
         check(took >= 4.9, f'the quiet guest was dropped after {took:.1f} s, wanted 5')
+        went = r.stamped(r'p2d: player 2 left at (\d+) ms: (.*)')
         came = r.stamps(r'p2d: player 2 joined at (\d+) ms')
-        went = r.stamps(r'p2d: player 2 left at (\d+) ms: (.*)')
         silent = int(went[0][0]) - int(came[0]) if came and went else None
-        check(silent is not None and 4999 <= silent < 6000 and went[0][1] == '5 s silent with a frame not acked',
+        check(silent is not None and 5000 <= silent < 6000 and went[0][1] == '5 s silent with a frame not acked',
               f'p2d dropped the quiet guest {silent} ms after it joined, by its own clock ({went}), wanted 5000')
         check(ws.hung_up(), 'the quiet guest\'s socket was not closed')
         b = WS(r.port)

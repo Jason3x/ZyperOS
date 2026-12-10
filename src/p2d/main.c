@@ -264,7 +264,11 @@ static void seat(guest *g)
 		         k + 2, (unsigned)g_buttons);
 		guest_text(g, st);
 		guests_set();
-		fprintf(stderr, "p2d: player %d joined at %ld ms\n", k + 2, now_ms() - g_start_ms);
+		/* At the time its silence is counted from (in_ms: its open, or the
+		 * poll that read its PIN), not a later read of the clock: the join
+		 * and the "5 s silent" leave in the log are then that rule's own
+		 * two times */
+		fprintf(stderr, "p2d: player %d joined at %ld ms\n", k + 2, g->in_ms - g_start_ms);
 	} else {
 		guest_text(g, TAKEN);
 		guest_close(g, 1000);
