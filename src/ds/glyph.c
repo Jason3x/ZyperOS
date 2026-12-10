@@ -348,6 +348,18 @@ static void g_build(ui_glyph g, g_shape *s)
 		g_line(s, 0.765f, 0.575f, 0.765f, 0.90f, 0.025f);
 		return;
 	}
+	if (g == UI_GLYPH_EJECT) {
+		/* Eject, as a computer marks it: a triangle pointing up over a bar,
+		 * from the second card's lab (MENU > System > Storage's Eject).
+		 * The triangle is filled, its edges stroked for the lab's round
+		 * corners; the bar is one wide stroke, its ends round. */
+		g_line(s, 0.50f, 0.16f, 0.84f, 0.58f, 0.03f);
+		g_line(s, 0.84f, 0.58f, 0.16f, 0.58f, 0.03f);
+		g_line(s, 0.16f, 0.58f, 0.50f, 0.16f, 0.03f);
+		g_fill(s, (g_tri){ 0.50f, 0.16f, 0.84f, 0.58f, 0.16f, 0.58f });
+		g_line(s, 0.23f, 0.77f, 0.77f, 0.77f, 0.07f);
+		return;
+	}
 	if (g == UI_GLYPH_WAND) {
 		/* A wand from the bottom left, a star at its tip and two sparkles -
 		 * cheats */

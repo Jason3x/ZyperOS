@@ -26,7 +26,7 @@ static const char *const NAME[] = {
 	"REPEAT", "REPEAT_ONE", "SHUFFLE", "CHARGE", "TRANSFER", "TERMINAL", "USB", "WIFI",
 	"ARROWS", "FINISH", "CANCEL", "PLAY", "CHECK", "HEADPHONES", "LAPTOP", "PHONE",
 	"TO_CARD", "FROM_CARD", "COVER", "FILM", "CLOUD", "BOOK", "GRID", "HEART", "CLOCK",
-	"TROPHY", "SHELF", "WAND", "BEACON", "SEARCH", "CARD", "CARD_OUT",
+	"TROPHY", "SHELF", "WAND", "BEACON", "SEARCH", "CARD", "CARD_OUT", "EJECT",
 };
 _Static_assert(sizeof NAME / sizeof NAME[0] == UI_GLYPH_COUNT, "a ui_glyph with no name in tools/glyph-check.c");
 
@@ -88,6 +88,12 @@ int main(void)
 	if ((card[27 * 64 + 24] & 0xff) < 200) fail("CARD at 48 is not filled");
 	if ((out[27 * 64 + 24] & 0xff) > 50) fail("CARD_OUT at 48 is filled: it is the outline alone");
 	if ((out[32 * 64 + 32] & 0xff) < 200) fail("CARD_OUT at 48 is not crossed out");
+	/* Eject: the triangle filled at (32, 30), the bar at (32, 45), and the
+	 * ground between them at (32, 39) */
+	shot(r, s, UI_GLYPH_EJECT, 48, card);
+	if ((card[30 * 64 + 32] & 0xff) < 200) fail("EJECT at 48: its triangle is not filled");
+	if ((card[45 * 64 + 32] & 0xff) < 200) fail("EJECT at 48: no bar under the triangle");
+	if ((card[39 * 64 + 32] & 0xff) > 50) fail("EJECT at 48: the triangle and the bar meet");
 	/* 100 other (mark, size) pairs, more than the cache holds, PHONE at 48
 	 * drawn again among them now and then so it stays */
 	for (i = 0; i < 100; i++) {
