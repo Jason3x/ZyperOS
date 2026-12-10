@@ -6,7 +6,12 @@ CHECKS += check-brick-pad
 #| (twi3 on PE3/PE4, 0x29 and 0x28, register 0xb0, 16 ms, inverted, full scale at 1450 and 2750, a
 #| round dead middle of 0.1); and the driver built on the host from the patches with a stand-in
 #| for the kernel, its probe on both trees, polls, stick frames, gains in sysfs, suspend and resume.
-#| Host Python, dtc and a C compiler, no device
+#| The Brick and the Smart Pro unchanged: the Brick's tree key for key against the driver's table
+#| before (pin, code, order, pull-up); the driver before patch 0057 and the driver now, each run on
+#| the Brick (trace.c), the same input device line for line (its EV_KEY bits, no EV_ABS, pins, no
+#| I2C, a 10 ms poll, each pin low its one code) but the freezable workqueue; and Diatom's table,
+#| every code the Brick and the Smart Pro send the same button as main's; each comparison shown to
+#| fail on a changed row. Host Python, dtc and a C compiler, no device
 
 # brick-pad's trees and the driver on the host (plastron/scripts/brick-pad-check.py)
 check-brick-pad:

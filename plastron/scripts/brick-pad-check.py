@@ -22,7 +22,16 @@ This holds:
     a round dead middle of 0.1, a change of 127 of 32760 reported;
   - the driver itself, built on this computer from the patches with a
     stand-in for the kernel (brick-pad-check/), on both nodes: its probe,
-    its polls, the sticks' frames, the gains in sysfs, suspend and resume.
+    its polls, the sticks' frames, the gains in sysfs, suspend and resume;
+  - the Brick and the Smart Pro unchanged, each comparison shown here to
+    fail on a changed row: the Brick's node key for key against the table
+    before; the driver before patch 0057 and the driver now, each started
+    on the Brick (brick-pad-check/trace.c), the same input device line for
+    line, but the workqueue its poll runs on; and Diatom's Brick port's
+    table (diatom/port/brick.c, through port/padmap.h), every code the
+    Brick's pad and the Smart Pro's (tools/sppad_frame.c) send the same
+    button or level key as main's, the Brick Pro's three rows on codes
+    neither sends.
 
 Host Python, dtc and a C compiler; no device."""
 import math
@@ -139,14 +148,15 @@ def table_0039():
     return out
 
 
-def driver_source(tmp):
-    """brick-pad.c as the Brick's kernel patches leave it"""
-    tree = os.path.join(tmp, 'k')
+def driver_source(tmp, before=None):
+    """brick-pad.c as the Brick's kernel patches leave it, or as the ones
+    numbered under `before` left it (the driver before patch 0057)"""
+    tree = os.path.join(tmp, 'k' if before is None else 'k%s' % before)
     os.makedirs(tree)
     subprocess.run(['git', 'init', '-q', tree], check=True)
     for p in sorted(os.listdir(os.path.join(BOARD, 'linux', 'patches'))):
         path = os.path.join(BOARD, 'linux', 'patches', p)
-        if 'drivers/input/joystick/brick-pad.c' not in read(path):
+        if 'drivers/input/joystick/brick-pad.c' not in read(path) or (before and p[:4] >= before):
             continue
         subprocess.run(['git', 'apply', '--include=drivers/input/joystick/brick-pad.c', path], check=True, cwd=tree)
     return os.path.join(tree, 'drivers', 'input', 'joystick', 'brick-pad.c')
@@ -177,10 +187,136 @@ def c_keys(name, keys):
             '#define %s_N %d' % (name, ',\n\t'.join('{ %d, 0x%x, "%s" }' % k for k in keys), name, len(keys)))
 
 
+def differ(old, tree, pulls):
+    """How the Brick's keys as its tree gives them (pin, code, name, in
+    order, and each pin's pull) differ from the driver's built-in table
+    before patch 0057 (pull-up on every pin): a line a difference"""
+    out = []
+    for i in range(max(len(old), len(tree))):
+        a = old[i] if i < len(old) else None
+        b = tree[i] if i < len(tree) else None
+        if a != b:
+            out.append('key %d: %s, the tree %s' % (i, a, b))
+    out += ['pin %d: pull %d, the driver pulled up' % (k[0], p) for k, p in zip(tree, pulls) if p != 1]
+    return out
+
+
+# Diatom's buttons for each code the Brick's and the Smart Pro's pads send,
+# as main and 1.1.1 have them: diatom/port/brick.c's table was BRICK_KEYS
+# then (src/device/brick_input.h), each row as port/padmap.h maps it: a
+# game's button (DIATOM_BTN_*), a level key (DIATOM_LEVEL_KEY_*) or neither
+MAIN_DIATOM = {
+    'BTN_DPAD_UP': 'BTN UP', 'BTN_DPAD_DOWN': 'BTN DOWN', 'BTN_DPAD_LEFT': 'BTN LEFT',
+    'BTN_DPAD_RIGHT': 'BTN RIGHT', 'BTN_SOUTH': 'BTN A', 'BTN_EAST': 'BTN B', 'BTN_NORTH': 'BTN X',
+    'BTN_WEST': 'BTN Y', 'BTN_TL': 'BTN L1', 'BTN_TR': 'BTN R1', 'BTN_TL2': 'BTN L2', 'BTN_TR2': 'BTN R2',
+    'BTN_SELECT': 'BTN SELECT', 'BTN_START': 'BTN START', 'BTN_MODE': 'BTN MENU',
+    'KEY_VOLUMEUP': 'LEVEL VOLUME_UP', 'KEY_VOLUMEDOWN': 'LEVEL VOLUME_DOWN', 'KEY_POWER': 'NONE',
+    'BTN_THUMBL': 'LEVEL BRIGHTNESS_DOWN', 'BTN_THUMBR': 'LEVEL BRIGHTNESS_UP',
+}
+# What the Brick Pro adds, on codes neither pad sends
+PRO_DIATOM = {'BTN_TRIGGER_HAPPY2': 'BTN L3', 'BTN_TRIGGER_HAPPY3': 'BTN R3', 'KEY_HOMEPAGE': 'NONE'}
+CODE['KEY_POWER'] = 116
+
+DIATOM_PROG = r"""
+#include <stdio.h>
+#include "diatom/port/padmap.h"
+#include "src/device/brick_input.h"
+#define BTN(n) { DIATOM_BTN_##n, #n }
+static const struct { int v; const char *n; } BTNS[] = {
+	BTN(UP), BTN(DOWN), BTN(LEFT), BTN(RIGHT), BTN(A), BTN(B), BTN(X), BTN(Y), BTN(L1), BTN(R1), BTN(L2),
+	BTN(R2), BTN(SELECT), BTN(START), BTN(MENU), BTN(L3), BTN(R3) };
+#define LVL(n) { DIATOM_LEVEL_KEY_##n, #n }
+static const struct { unsigned v; const char *n; } LVLS[] = {
+	LVL(VOLUME_UP), LVL(VOLUME_DOWN), LVL(BRIGHTNESS_UP), LVL(BRIGHTNESS_DOWN) };
+int main(void)
+{
+	size_t i, j;
+
+	/* Diatom's Brick port's table: diatom/port/brick.c reads TABLE */
+	for (i = 0; i < sizeof TABLE / sizeof TABLE[0]; i++) {
+		const int b = padmap_btn(TABLE[i].b);
+		const unsigned l = padmap_level(TABLE[i].b);
+		const char *what = "NONE";
+		char buf[64];
+
+		for (j = 0; b >= 0 && j < sizeof BTNS / sizeof BTNS[0]; j++)
+			if (BTNS[j].v == b) { snprintf(buf, sizeof buf, "BTN %s", BTNS[j].n); what = buf; }
+		for (j = 0; l && j < sizeof LVLS / sizeof LVLS[0]; j++)
+			if (LVLS[j].v == l) { snprintf(buf, sizeof buf, "LEVEL %s", LVLS[j].n); what = buf; }
+		printf("0x%x %s\n", TABLE[i].code, what);
+	}
+	return 0;
+}
+"""
+
+
+def diatom_map(cc, root, tmp, name='diatom'):
+    """Diatom's Brick port's table as padmap.h maps it, {code: what}, built
+    from `root`'s headers; None where it does not build"""
+    src = os.path.join(tmp, name + '.c')
+    with open(src, 'w') as f:
+        f.write(DIATOM_PROG.replace('TABLE', 'BRICKPRO_KEYS'))
+    exe = os.path.join(tmp, name)
+    r = subprocess.run([cc, '-std=gnu11', '-Wall', '-Wextra', '-Werror', '-I', root, '-I', os.path.join(root, 'diatom', 'include'),
+                        '-o', exe, src], capture_output=True, text=True)
+    if r.returncode:
+        print(r.stderr[-2000:])
+        return None
+    out = subprocess.run([exe], capture_output=True, text=True, check=True).stdout
+    return {int(c, 16): w for c, w in (l.split(' ', 1) for l in out.strip().split('\n'))}
+
+
+def diatom_differ(got, brick_codes, sp_codes):
+    """How Diatom's table differs from main's for the Brick and the Smart
+    Pro: a line a difference. Every code main had maps as it did; the codes
+    added are the Brick Pro's alone, sent by neither pad"""
+    out = []
+    for name, want in MAIN_DIATOM.items():
+        if got.get(CODE[name]) != want:
+            out.append('%s: %s, main %s' % (name, got.get(CODE[name]), want))
+    for c, w in got.items():
+        name = next((n for n, v in CODE.items() if v == c), hex(c))
+        if name in MAIN_DIATOM:
+            continue
+        if PRO_DIATOM.get(name) != w:
+            out.append('%s: %s, a row main had not' % (name, w))
+        if c in brick_codes or c in sp_codes:
+            out.append('%s: a code the Brick or the Smart Pro sends' % name)
+    return out
+
+
+def trace(cc, work, tmp, old_src, new_src, name, old=False):
+    """trace.c's record of a driver on the Brick's node: its lines"""
+    exe = os.path.join(tmp, name)
+    r = subprocess.run([cc, '-std=gnu11', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',
+                        '-Wno-missing-field-initializers', '-Wno-unused-function', '-Wno-unused-variable',
+                        '-I', work, '-DDRIVER="%s"' % (old_src if old else new_src)] +
+                       # the driver before patch 0057 as the kernel built it: -Wall, no -Wsign-compare
+                       (['-DOLD_DRIVER', '-Wno-sign-compare'] if old else []) + ['-o', exe, os.path.join(work, 'trace.c')],
+                       capture_output=True, text=True)
+    if r.returncode:
+        print(r.stderr[-3000:])
+        return None
+    return subprocess.run([exe], capture_output=True, text=True, check=True).stdout.strip().split('\n')
+
+
+def same_but_wq(a, b):
+    """The lines of two records that differ, the poll's workqueue aside"""
+    a = [l for l in a if not l.startswith('wq ')]
+    b = [l for l in b if not l.startswith('wq ')]
+    return [('-' + x, '+' + y) for x, y in zip(a, b) if x != y] + \
+        ([('-' + x, '') for x in a[len(b):]] + [('', '+' + y) for y in b[len(a):]])
+
+
 def main():
     brick, _, _ = node_of(os.path.join(BOARD, 'dts', 'sun50iw10p1-trimui-brick.dts'))
     pro, phandles, nodes = node_of(os.path.join(BOARD, 'dts', 'sun50iw10p1-trimui-brickpro.dts'))
     check(brick is not None and pro is not None, 'each tree has one brick-pad node')
+    evc = dict((n, int(v, 0)) for n, v in re.findall(r'#define EVC_(\w+)\s+(0x[0-9a-fA-F]+|\d+)\b',
+                                                    read(os.path.join(ROOT, 'src', 'device', 'evcode.h'))))
+    check(all(evc.get(n) == v for n, v in CODE.items()),
+          'the codes here are input-event-codes.h\'s, as src/device/evcode.h has them'
+          + ''.join('\n         %s: 0x%x, evcode.h %s' % (n, v, evc.get(n)) for n, v in CODE.items() if evc.get(n) != v))
     if brick is None or pro is None:
         sys.exit(1)
     check(brick.get('compatible') == ['zyperos,brick-pad'] and pro.get('compatible') == ['zyperos,brick-pad'],
@@ -190,8 +326,23 @@ def main():
     bkeys, bpull, whole = keys_of(brick)
     old = table_0039()
     check(whole and len(old) == 19, 'its pins, codes and names one for one, 19 of them')
-    check(bkeys == old, 'its pins, codes and names, in order, are the driver\'s table before (patch 0039\'s)')
-    check(set(bpull) == {1}, 'every pin pulled up, as the driver did')
+    check(not differ(old, bkeys, bpull),
+          'key for key, the driver\'s table before (patch 0039\'s): pin, code, name, order, pulled up'
+          + ''.join('\n         ' + d for d in differ(old, bkeys, bpull)))
+    # The comparison catches a change: each kind of one-row change fails it
+    swapped = list(bkeys)
+    swapped[0], swapped[1] = swapped[1], swapped[0]
+    mutants = {
+        'a code': [bkeys[0][:1] + (bkeys[0][1] + 2,) + bkeys[0][2:]] + bkeys[1:],
+        'a pin': bkeys[:3] + [(bkeys[3][0] + 1,) + bkeys[3][1:]] + bkeys[4:],
+        'a row gone': bkeys[:-1],
+        'a row more': bkeys + [(7 * 32 + 18, CODE['KEY_HOMEPAGE'], 'Home')],
+        'two rows swapped': swapped,
+    }
+    caught = [k for k, m in mutants.items() if differ(old, m, bpull[:len(m)] + [1] * (len(m) - len(bpull)))]
+    caught += ['a pull'] if differ(old, bkeys, [0] + bpull[1:]) else []
+    check(len(caught) == len(mutants) + 1,
+          'and it fails on a changed row: %s' % ', '.join(caught))
     check(not any(k.startswith('sticks-') or k.startswith('abs_') or k.startswith('invert-') for k in brick),
           'no sticks')
 
@@ -253,6 +404,8 @@ def main():
             f.write(c_node('node_mismatch', mismatch) + '\n' + c_node('node_noaddrs', pro, ('sticks-i2c-addrs',)) + '\n')
             f.write(c_keys('BRICK', bkeys) + '\n' + c_keys('BRICKPRO', pkeys) + '\n')
             f.write('#define BRICKPAD_REG 0x%x\n' % pro['sticks-i2c-reg'][0])
+            # input-event-codes.h's, for the driver before patch 0057, which names them
+            f.write(''.join('#define %s 0x%x\n' % kv for kv in CODE.items()))
         exe = os.path.join(t, 'harness')
         r = subprocess.run([cc, '-std=gnu11', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',
                             '-Wno-missing-field-initializers', '-I', work, '-o', exe, os.path.join(work, 'harness.c')],
@@ -262,6 +415,77 @@ def main():
             r = subprocess.run([exe], capture_output=True, text=True)
             print('\n'.join('  ' + l for l in r.stdout.strip().split('\n')))
             check(r.returncode == 0, 'its probe, polls, frames, gains, suspend and resume as above')
+
+        print('the Brick, the driver before patch 0057 and the driver now, side by side:')
+        old_src = driver_source(t, '0057')
+        shutil.copy(old_src, os.path.join(work, 'brick-pad-old.c'))
+        before = trace(cc, work, t, 'brick-pad-old.c', 'brick-pad.c', 'trace-old', old=True)
+        now = trace(cc, work, t, 'brick-pad-old.c', 'brick-pad.c', 'trace-new')
+        check(before is not None and now is not None, 'both build on this computer')
+        if before and now:
+            diff = same_but_wq(before, now)
+            check(not diff, 'the same input device, line for line: its name, phys, bus, every EV_KEY bit, no '
+                  'EV_ABS, the same pins pulled up, no I2C, no file, a poll every 10 ms, each pin low its one code'
+                  + ''.join('\n         %s %s' % d for d in diff[:8]))
+            check(sum(l.startswith('key ') for l in now) == 19 and not any(l.startswith('abs ') for l in now) and
+                  [l for l in now if l.startswith('ev ')] == ['ev 1'] and 'other codes 0' in now and
+                  'i2c 0' in now and 'sysfs 0' in now and 'poll 0 then 10' in now,
+                  'EV_KEY alone, its 19 bits, and no EV_ABS, no I2C probe, no gain files, polled every 10 ms')
+            check(sum(l.startswith('press ') for l in now) == 19 and
+                  all(l.endswith('up 1') and len(l.split('->')[1].split(',')[0].split()) == 1
+                      for l in now if l.startswith('press ')),
+                  'each of the 19 pins pulled low is one press of its own code, and up again when let go')
+            check([l for l in before if l.startswith('wq ')] == ['wq system_wq'] and
+                  [l for l in now if l.startswith('wq ')] == ['wq system_freezable_wq'],
+                  'the one difference: the poll runs on the freezable workqueue, which stops for a suspend')
+            # The comparison catches a change: the Brick's node with one code changed
+            mutant = dict(brick)
+            mutant['linux,codes'] = [CODE['BTN_NORTH'] if c == CODE['BTN_SOUTH'] else
+                                     CODE['BTN_SOUTH'] if c == CODE['BTN_NORTH'] else c for c in brick['linux,codes']]
+            with open(os.path.join(work, 'nodes.h')) as f:
+                good = f.read()
+            with open(os.path.join(work, 'nodes.h'), 'w') as f:
+                f.write(good.replace(c_node('node_brick', brick), c_node('node_brick', mutant)))
+            changed = trace(cc, work, t, 'brick-pad-old.c', 'brick-pad.c', 'trace-mutant')
+            with open(os.path.join(work, 'nodes.h'), 'w') as f:
+                f.write(good)
+            check(changed is not None and same_but_wq(before, changed),
+                  'and it fails on a changed row: A and X traded in the tree')
+
+    print('Diatom\'s table on the Brick and the Smart Pro:')
+    port = read(os.path.join(ROOT, 'diatom', 'port', 'brick.c'))
+    check(port.count('BRICKPRO_KEYS') >= 4 and 'BRICK_KEYS' not in port.replace('BRICKPRO_KEYS', ''),
+          'diatom/port/brick.c builds its keys and its level keys from BRICKPRO_KEYS alone')
+    sp = read(os.path.join(ROOT, 'tools', 'sppad_frame.c'))
+    sp_codes = {CODE[n] for n in re.findall(r'\{ SP_(?:LEFT|RIGHT),\s+0x[0-9a-f]+,\s+(\w+),', sp)}
+    check(len(sp_codes) == 15, 'the Smart Pro\'s reader sends 15 codes (tools/sppad_frame.c), its volume keys apart')
+    brick_codes = {c for _, c, _ in bkeys} | {CODE['KEY_POWER']}
+    with tempfile.TemporaryDirectory() as t:
+        got = diatom_map(cc, ROOT, t)
+        check(got is not None, 'Diatom\'s table builds on this computer')
+        if got is not None:
+            d = diatom_differ(got, brick_codes, sp_codes)
+            check(not d, 'every code the Brick and the Smart Pro send is the same Diatom button or level key as on '
+                  'main; the three rows more are the Brick Pro\'s, on codes neither sends'
+                  + ''.join('\n         ' + x for x in d))
+            # The comparison catches a change: brick_input.h with one row changed
+            mut = os.path.join(t, 'mut')
+            os.makedirs(os.path.join(mut, 'src', 'device'))
+            shutil.copytree(os.path.join(ROOT, 'diatom'), os.path.join(mut, 'diatom'),
+                            ignore=shutil.ignore_patterns('*.o', 'build*', 'test'))
+            for h in os.listdir(os.path.join(ROOT, 'src', 'device')):
+                if h.endswith('.h'):
+                    shutil.copy(os.path.join(ROOT, 'src', 'device', h), os.path.join(mut, 'src', 'device'))
+            for h in os.listdir(os.path.join(ROOT, 'src')):
+                if h.endswith('.h'):
+                    shutil.copy(os.path.join(ROOT, 'src', h), os.path.join(mut, 'src'))
+            bi = os.path.join(mut, 'src', 'device', 'brick_input.h')
+            text = read(bi)
+            with open(bi, 'w') as f:
+                f.write(text.replace('{ EVC_BTN_TL2,       IN_L2 }', '{ EVC_BTN_TL2,       IN_R2 }', 1))
+            bad = diatom_map(cc, mut, t, 'diatom-mutant')
+            check(bad is not None and diatom_differ(bad, brick_codes, sp_codes),
+                  'and it fails on a changed row: L2\'s code made R2')
 
     if fails:
         print('check-brick-pad: %d failed' % fails)

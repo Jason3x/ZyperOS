@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Just enough of Linux 4.9's kernel API for brick-pad.c (kernel patch 0057)
- * to build on a computer, every call recorded or answered by harness.c:
+/* Just enough of Linux 4.9's kernel API for brick-pad.c to build on a
+ * computer, as patch 0057 leaves it and as the patches before it had it,
+ * every call recorded or answered by harness.c and trace.c:
  * make check-brick-pad (plastron/scripts/brick-pad-check.py). Each
  * linux/<name>.h here includes this. */
 #ifndef KSTUB_H
@@ -63,6 +64,7 @@ static inline void platform_set_drvdata(struct platform_device *p, void *d) { p-
 static inline void *platform_get_drvdata(struct platform_device *p) { return p->dev.drvdata; }
 
 void kstub_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+#define pr_err(...) kstub_log(__VA_ARGS__)
 #define dev_err(d, ...) kstub_log(__VA_ARGS__)
 #define dev_info(d, ...) kstub_log(__VA_ARGS__)
 #define dev_err_ratelimited(d, ...) kstub_log(__VA_ARGS__)
@@ -94,6 +96,9 @@ struct platform_driver {
 extern struct platform_driver *kstub_driver;
 #define module_platform_driver(d) struct platform_driver *kstub_driver = &(d)
 #define MODULE_DEVICE_TABLE(t, n)
+/* The driver before patch 0057: a module that starts itself */
+#define module_init(f) int (*kstub_init)(void) = f
+#define module_exit(f) void (*kstub_exit)(void) = f
 #define MODULE_DESCRIPTION(s)
 #define MODULE_LICENSE(s)
 
@@ -118,6 +123,8 @@ struct gpio_config { u32 data, gpio, mul_sel, pull, drv_level; };
 /* ---- GPIO ---- */
 #define GPIOF_IN 1
 int devm_gpio_request_one(struct device *d, unsigned gpio, unsigned long flags, const char *label);
+int gpio_request_one(unsigned gpio, unsigned long flags, const char *label);
+void gpio_free(unsigned gpio);
 int gpio_get_value(unsigned gpio);
 
 /* ---- registers ---- */
@@ -145,6 +152,9 @@ void i2c_put_adapter(struct i2c_adapter *a);
 struct input_id { u16 bustype; };
 struct input_dev { const char *name, *phys; struct input_id id; };
 struct input_dev *devm_input_allocate_device(struct device *d);
+struct input_dev *input_allocate_device(void);
+void input_free_device(struct input_dev *i);
+void input_unregister_device(struct input_dev *i);
 int input_register_device(struct input_dev *i);
 void input_set_capability(struct input_dev *i, unsigned type, unsigned code);
 void input_set_abs_params(struct input_dev *i, unsigned axis, int min, int max, int fuzz, int flat);
@@ -166,6 +176,10 @@ extern struct workqueue_struct *system_freezable_wq, *system_wq;
 #define INIT_DELAYED_WORK(w, f) ((w)->fn = (f), (w)->pending = false, (w)->wq = NULL)
 #define to_delayed_work(w) container_of(w, struct delayed_work, work)
 bool queue_delayed_work(struct workqueue_struct *wq, struct delayed_work *w, unsigned long delay);
+static inline bool schedule_delayed_work(struct delayed_work *w, unsigned long delay)
+{
+	return queue_delayed_work(system_wq, w, delay);
+}
 bool cancel_delayed_work_sync(struct delayed_work *w);
 static inline unsigned long msecs_to_jiffies(unsigned ms) { return ms; }
 
