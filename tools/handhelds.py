@@ -7,6 +7,7 @@ every one, and the check that every list of them agrees.
     from handhelds import images       the ones with an image of their own
     python3 tools/handhelds.py list    every handheld's id, one a line
     python3 tools/handhelds.py images  the ones with an image of their own
+    python3 tools/handhelds.py carried IMAGE  the ones IMAGE's image carries
     python3 tools/handhelds.py header  src/device/handhelds.h as it should be
     python3 tools/handhelds.py check   make check-devicegen runs it
 
@@ -90,7 +91,8 @@ def images():
     return [d for d, image in rows() if d == image]
 
 
-def header(names, own):
+def header(names, own, carried=()):
+    by = {d: [c for c, image in carried if image == d and c != d] for d in own}
     return (
         "/* SPDX-License-Identifier: GPL-3.0-only */\n"
         "/* The handhelds in the tree, in config/handhelds' order: written from it\n"
@@ -100,14 +102,19 @@ def header(names, own):
         " * ZY_HANDHELDS(X) calls X(id) once a handheld, so a list of every one is\n"
         " * made from the one list: src/profile.c's linked profiles, profile.h's\n"
         " * externs. ZY_IMAGES(X) calls it once a handheld with an image of its\n"
-        " * own: build.h's externs, tools/devicegen.c's builds. A device build\n"
-        " * still links its own profile alone (src/profile.c). */\n"
+        " * own: build.h's externs, tools/devicegen.c's builds.\n"
+        " *\n"
+        " * ZY_CARRIED_BY_<image>(X) calls it once a handheld that image carries\n"
+        " * (a line \"id image\"), and is empty for an image that carries none: a\n"
+        " * device build links its own profile and these (mk/cross.mk names the\n"
+        " * macro), and wears the one the boot names (src/profile.c). */\n"
         "#ifndef ZYPEROS_DEVICE_HANDHELDS_H\n"
         "#define ZYPEROS_DEVICE_HANDHELDS_H\n"
         "\n"
         "#define ZY_HANDHELDS(X) " + " ".join(f"X({d})" for d in names) + "\n"
         "#define ZY_IMAGES(X) " + " ".join(f"X({d})" for d in own) + "\n"
-        "\n"
+        + "".join(f"#define ZY_CARRIED_BY_{d}(X)" + "".join(f" X({c})" for c in by[d]) + "\n" for d in own)
+        + "\n"
         "#endif\n"
     )
 
@@ -141,7 +148,7 @@ def check():
     for d in released:
         if d not in own:
             bad.append(f"config/devices: {d} is released but not in config/handhelds with an image of its own")
-    if not HEADER.exists() or HEADER.read_text() != header(names, own):
+    if not HEADER.exists() or HEADER.read_text() != header(names, own, carried):
         bad.append(f"{HEADER.relative_to(ROOT)} is not what config/handhelds says (make device-files)")
     for line in bad:
         print(f"  FAIL {line}")
@@ -162,8 +169,11 @@ def main(argv):
     if what == "images":
         print("\n".join(images()))
         return 0
+    if what == "carried" and len(argv) > 2:
+        print("\n".join(d for d, image in rows() if image == argv[2] and d != image))
+        return 0
     if what == "header":
-        sys.stdout.write(header(ids(), images()))
+        sys.stdout.write(header(ids(), images(), rows()))
         return 0
     if what == "check":
         return check()

@@ -2544,9 +2544,12 @@ check-device-compile:
 		echo "  launcher: src/device/$$b.c, its hardware report and its sticks' reader, for $$d"; \
 		$(CC) $$F -Isrc $$S -DZYPEROS_DEVICE_ID=\"$$d\" src/device/$$b.c $$(ls src/device/$${b}_hw.c 2>/dev/null) \
 			$${k:+src/device/$${k}_sticks.c}; \
-		echo "  launcher: src/profile.c with src/device/$${d}_profile.c and its model"; \
-		$(CC) $$F -Isrc -DZYPEROS_PROFILE=device_profile_$$d src/profile.c src/device/$${d}_profile.c \
-			src/device/td_model.c $$(ls src/device/$${d}_model.c 2>/dev/null); \
+		c=$$(python3 tools/handhelds.py carried $$d); \
+		echo "  launcher: src/profile.c with src/device/$${d}_profile.c and its model$${c:+, and the profiles it carries ($$c)}"; \
+		$(CC) $$F -Isrc -DZYPEROS_PROFILE=device_profile_$$d -DZYPEROS_IMAGE_CARRIES=ZY_CARRIED_BY_$$d \
+			src/profile.c src/device/$${d}_profile.c \
+			src/device/td_model.c $$(ls src/device/$${d}_model.c 2>/dev/null) \
+			$$(for x in $$c; do echo src/device/$${x}_profile.c; ls src/device/$${x}_model.c 2>/dev/null; done); \
 	done; \
 	D="-Idiatom/include -Idiatom/src -Idiatom/vendor/rcheevos/include -Idiatom/vendor/lz4"; \
 	echo "  diatom: port/brick.c"; \
@@ -2580,6 +2583,7 @@ check-device-compile:
 		echo "    for $$d"; \
 		$(CC) -std=gnu11 -D_GNU_SOURCE -fsyntax-only -Werror=implicit-function-declaration -Werror=implicit-int \
 			-DZYPEROS_VERSION='"0.0"' -DZYPEROS_PROFILE=device_profile_$$d -DZYPEROS_DEVICE_ID=\"$$d\" \
+			-DZYPEROS_IMAGE_CARRIES=ZY_CARRIED_BY_$$d \
 			-Ibuild-native/device-compile -Isrc $$S $$(ls src/*.c src/ds/*.c | grep -v '^src/i18n_tables.c$$'); \
 	done; \
 	echo "ok: every device file compiles"
