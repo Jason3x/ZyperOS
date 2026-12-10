@@ -117,6 +117,9 @@ static const handheld HANDHELDS[] = {
 	 * SPLASH_SLOW = px2), in both themes */
 	{ "r36s-dark", "r36s", PKG "r36s/frames.bin", "px2", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
 	{ "r36s-light", "r36s", PKG "r36s/frames-light.bin", "px2", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
+	/* The BatleXP G350's: same 640x480 landscape panel and splash frames as R36S */
+	{ "g350-dark", "g350", PKG "r36s/frames.bin", "px2", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
+	{ "g350-light", "g350", PKG "r36s/frames-light.bin", "px2", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
 };
 #define NHH (int)(sizeof HANDHELDS / sizeof HANDHELDS[0])
 
