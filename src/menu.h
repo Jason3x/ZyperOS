@@ -9,6 +9,7 @@
 #define ZYPEROS_MENU_H
 
 #include <stdbool.h>
+#include "design.h"
 #include <stddef.h>
 
 typedef struct {
@@ -49,7 +50,7 @@ extern const char MENU_KEY_X[];
  * any value. menu_glyph_value writes one. */
 #define MENU_GLYPH_MARK "\x1bG"
 #define MENU_GLYPH_SIZE 40
-#define MENU_GLYPH_GAP  12
+#define MENU_GLYPH_GAP  (DS_GRID * 3 / 2)
 bool menu_glyph_is(const char *value);
 int menu_glyph_of(const char *value);          /* its ui_glyph, -1 for none */
 const char *menu_glyph_words(const char *value);

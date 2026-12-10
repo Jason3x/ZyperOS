@@ -9,6 +9,7 @@
 #include "about_screen.h"
 #include "app.h"
 #include "card2_shelf.h"
+#include "ds/pop.h"
 #include "bgm.h"
 #include "bgm_screen.h"
 #include "clock.h"
@@ -408,6 +409,49 @@ int shot_cheer = -1;
 /* --songpop "HEAD|BODY" [MS]: Zyper's pop-up with a song (DESIGN.md 11.22),
  * MS into its life, 1500 by default: in, his hop and pant over, held */
 const char *shot_songpop;
+const char *shot_card2;
+
+/* --card2's pose, before the shelf's pictures are read: a grey game's is
+ * made grey as it becomes a texture */
+void shot_card2_set(app *a)
+{
+	bool grey = !strcmp(shot_card2, "grey"), second = grey || !strcmp(shot_card2, "second");
+	sysview *v = a->sys.count > 0 ? &a->view[a->sys_cursor] : NULL;
+
+	if (strncmp(shot_card2, "pop-", 4) && v && v->list.count > 0) {
+		if (second) v->list.items[v->cursor].card = 1;
+		card2_shelf_pose(true, grey, false);
+		free_all_textures(a);
+	}
+}
+
+/* --card2 pop-*: the pop-up pill, all the way in */
+static void shot_card2_pop(app *a)
+{
+	static const struct { const char *name; str_id s; int n, mark; } POPS[] = {
+		{ "pop-joined", S_CARD2_POP_JOINED, 9, UI_GLYPH_CARD },
+		{ "pop-joined-1", S_CARD2_POP_JOINED, 1, UI_GLYPH_CARD },
+		{ "pop-not-now", S_CARD2_POP_NOT_NOW, 0, UI_GLYPH_CARD },
+		{ "pop-out", S_CARD2_POP_OUT, 0, UI_GLYPH_CARD_OUT },
+		{ "pop-put-back", S_CARD2_POP_PUT_BACK, -1, UI_GLYPH_CARD_OUT },
+		{ "pop-back", S_CARD2_POP_BACK, 0, UI_GLYPH_CARD },
+		{ "pop-ready", S_CARD2_POP_READY, 9, UI_GLYPH_CARD },
+		{ "pop-ready-1", S_CARD2_POP_READY, 1, UI_GLYPH_CARD },
+	};
+	const unsigned T0 = 100000;
+	char line[256];
+
+	for (size_t i = 0; i < sizeof POPS / sizeof POPS[0]; i++) {
+		if (strcmp(shot_card2, POPS[i].name)) continue;
+		if (POPS[i].n > 0) snprintf(line, sizeof line, TN(POPS[i].s, POPS[i].n), POPS[i].n);
+		else if (POPS[i].n < 0) snprintf(line, sizeof line, T(POPS[i].s), "TF2");
+		else snprintf(line, sizeof line, "%s", T(POPS[i].s));
+		ds_pop_say(POPS[i].mark, line, T0);
+		ds_pop_draw(a->r, T0 + DS_MS_QUICK + DS_MS_HOLD_SHORT / 2);
+		return;
+	}
+	fprintf(stderr, "--card2: no pop-up called %s\n", shot_card2);
+}
 int shot_songpop_ms = 1500;
 const char *shot_song;
 bool shot_song_paused;
@@ -1150,7 +1194,11 @@ static void shot_ask_text(cq_id q, const char *item, char *out, size_t n)
 	case CQ_DL_SYS_CHEATS: cq_text(q, out, n, item ? item : "Game Boy"); break;
 	case CQ_BT_FORGET: cq_text(q, out, n, item ? item : "WH-1000XM4 Wireless Headphones"); break;
 	/* the second card lab's card: 256 GB, exFAT, ROCKNIX's roms/ */
-	case CQ_CARD2_ASK: card2_ask_text(256000000000ull - 130000000ull, "exFAT", 1019, "roms", out, n); break;
+	/* ...its item "1" for one game, "top" for games at the card's top */
+	case CQ_CARD2_ASK:
+		card2_ask_text(256000000000ull - 130000000ull, "exFAT", item && strchr(item, '1') ? 1 : 1019,
+		               item && strstr(item, "top") ? "" : "roms", out, n);
+		break;
 	default: cq_text(q, out, n); break;
 	}
 }
@@ -2644,6 +2692,7 @@ static void shot_compose_once(app *a)
 		zr_works(&g_songpop_zyper, T0);
 		song_popup_draw(a, T0 + (unsigned)shot_songpop_ms);
 	}
+	if (shot_card2 && !strncmp(shot_card2, "pop-", 4)) shot_card2_pop(a);
 	if (shot_heatpop >= 0) {
 		const unsigned T0 = 100000;
 

@@ -5673,10 +5673,14 @@ void confirm_lay(app *a, cq_id q, const char *text, ds_confirm_lay *l)
 
 void confirm_preview(app *a, cq_id q, const char *text)
 {
-	g_cq_fill = 0.0f;
+	/* the cursor where the question starts it (cq_start: the left, or the
+	 * right where CQ_START_RIGHT says) */
+	int sel = cq_start(cq_of(q), true).sel;
+
+	g_cq_fill = (float)sel;
 	g_cq_pressed = -1;
 	g_cq_t0 = anim_now();
-	confirm_show(a, q, text, 0);
+	confirm_show(a, q, text, sel);
 }
 
 /* The keys this pass, as src/confirmq.h's rule reads them: the strongest */
@@ -5719,8 +5723,8 @@ int confirm_ask_ex(app *a, cq_id q, const char *text, const menu_style *over, vo
 
 	confirm_lay(a, q, text, &lay);
 	st = cq_start(d, lay.side);
-	tween_snap(&fill, 0.0f);
-	g_cq_fill = 0.0f;
+	tween_snap(&fill, (float)st.sel);
+	g_cq_fill = (float)st.sel;
 	g_cq_pressed = -1;
 	g_cq_press = 0.0f;
 	g_cq_t0 = anim_now();
@@ -7215,6 +7219,7 @@ int main(int argc, char *argv[])
 		 * can start, and a Brick-like device (no shared port, Wi-Fi built in)
 		 * with ",brick"; the shot draws them as the device would */
 		else if (!strcmp(argv[i], "--cheer") && i + 1 < argc) shot_cheer = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--card2") && i + 1 < argc) shot_card2 = argv[++i];
 		else if (!strcmp(argv[i], "--songpop") && i + 1 < argc) {
 			shot_songpop = argv[++i];
 			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9')
@@ -8859,6 +8864,7 @@ int main(int argc, char *argv[])
 		 * cursor (DESIGN.md 11.68) */
 		if (shot_shots_delete_now && shots_shelf(&a, a.sys_cursor) && a.view[a.sys_cursor].list.count > 0)
 			shots_delete_now(&a, &a.view[a.sys_cursor]);
+		if (shot_card2) shot_card2_set(&a);
 		if (a.screen == SCREEN_GAMES) prime_window(&a, a.sys_cursor);
 		if (shot_at >= 0 && !shot_launch && !shot_portload && !shot_loadstate && !shot_poweroff &&
 		    (!shot_kb || shot_press != SHOT_STEP))

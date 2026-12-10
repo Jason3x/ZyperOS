@@ -15,7 +15,8 @@
  *     under each card's folder, in any case): kept apart, with the size of
  *     the second card's copy, for Storage (card2_listing_both_each), and
  *     never joined; a copy the system card got after the read left out at
- *     the join too.
+ *     the join too; the system card's copy deleted, the second card's joins
+ *     in its place (card2_unhide).
  *   - The join: one list in the shelf's order, each second card game
  *     `card` 1, titled by its own folder's rows in the card's library and
  *     never by the system card's folder of the same file.
@@ -250,6 +251,12 @@ static void join(systems_cfg *s)
 		savedlib_free(&back);
 		lib_free(&ours);
 	}
+	/* The system card's copy of the game on both deleted: the second
+	 * card's joins in its place */
+	CHECK(card2_unhide(&l, "GBA", "Goodboy Galaxy (World).gba") && gba->both.count == 0 &&
+	      gba->list.count == 3 && listed(&gba->list, "goodboy galaxy (world).gba") && l.games == 4,
+	      "the system card's copy deleted: the second card's joins in its place");
+	CHECK(!card2_unhide(&l, "GBA", "Anguna (World).gba"), "a game only the system card has: nothing to join");
 	/* A copy the system card got after the second card was read */
 	put("sys/Roms/Game Boy Advance/Moss Garden (World).gba", 4);
 	lib_free(&sys);

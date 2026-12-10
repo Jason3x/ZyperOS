@@ -159,6 +159,11 @@ card2_do card2_decide_use(const card2_lib *lib, const card2_state *st, int use);
 /* Whether `g` is drawn grey: a second card's game while its card is out */
 bool card2_grey(const card2_lib *lib, const game_entry *g);
 
+/* The system card's copy of a game on both cards deleted: the second
+ * card's copy, kept apart until now, back with the card's games to join
+ * (`card` 1). True when there was one. */
+bool card2_unhide(card2_listing *l, const char *tag, const char *file);
+
 /* A shelf's second card games added to the listing `l` of its system, which
  * is finished (lib_scan_finish): `sh`'s games, titled by their own folder's
  * rows in the card's library (a key apart from the system card's), each

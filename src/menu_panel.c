@@ -1228,19 +1228,33 @@ void menu_panel(app *a, const char *heading, const menu_row *rows,
 			}
 		} else if (two_col && menu_glyph_is(rows[i].value)) {
 			/* A mark before the value's words (MENU_GLYPH_MARK): the
-			 * details page's Card row, the card and its name */
+			 * details page's Card row, the card and its name. The label is
+			 * a caption and keeps its width; words too long for what is
+			 * left slide after the mark, as a long value does */
 			const char *words = menu_glyph_words(rows[i].value);
-			const int ww = ui_text_width(fm, words);
-			char lbl[192];
+			const int ww = ui_text_width(fm, words), lw = ui_text_width(fm, rows[i].label);
+			const int room = content_w - lw - fit_gap - MENU_GLYPH_SIZE - MENU_GLYPH_GAP;
+			const int cy = y + ROW_H(rows[i]) / 2;
+			const ui_glyph g = (ui_glyph)menu_glyph_of(rows[i].value);
+			char val[192];
 
 			ui_fit_value(words);
-			ui_fit_text(fm, rows[i].label, lbl, sizeof lbl,
-			            content_w - menu_value_w(fm, rows[i].value) - gap);
-			ui_text(a->r, fm, lbl, content_x, ty, -1, lc);
-			ui_text(a->r, fm, words, content_x + content_w, ty, 1, vc);
-			ui_glyph_draw(a->r, (ui_glyph)menu_glyph_of(rows[i].value),
-			              content_x + content_w - ww - MENU_GLYPH_GAP - MENU_GLYPH_SIZE / 2,
-			              y + ROW_H(rows[i]) / 2, MENU_GLYPH_SIZE, vc);
+			ui_text(a->r, fm, rows[i].label, content_x, ty, -1, lc);
+			if (ww <= room) {
+				ui_text(a->r, fm, words, content_x + content_w, ty, 1, vc);
+				ui_glyph_draw(a->r, g, content_x + content_w - ww - MENU_GLYPH_GAP - MENU_GLYPH_SIZE / 2, cy,
+				              MENU_GLYPH_SIZE, vc);
+			} else if (room > 0) {
+				const int wx = content_x + content_w - room;
+
+				ui_glyph_draw(a->r, g, wx - MENU_GLYPH_GAP - MENU_GLYPH_SIZE / 2, cy, MENU_GLYPH_SIZE, vc);
+				if (menu_row_moves(rows[i], i == sel, visits_all)) {
+					menu_marquee(a->r, fm, words, wx, ty, room, mq_row_phase(i == sel, heading, n, sel), vc);
+				} else {
+					ui_fit_text(fm, words, val, sizeof val, room);
+					ui_text(a->r, fm, val, content_x + content_w, ty, 1, vc);
+				}
+			}
 		} else if (two_col && menu_keys_is(rows[i].value)) {
 			/* Buttons for a value (MENU_KEYS_MARK): the Hotkeys list's keys,
 			 * this handheld's glyphs where the value's right edge is, on the

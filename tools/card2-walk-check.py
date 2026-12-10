@@ -15,8 +15,9 @@ Then:
   - the card in at the start: the question over the home, "A second card is
     in TF2", the cursor on Add Its Games; A: "3 games joined from the second
     card", and the home has the Game Boy Color, the second card's alone;
-  - on the GBA shelf, the second card's game, X: the details' Card row says
-    Second Card; the game on both cards is there once;
+  - on the GBA shelf, the second card's games, named as its gamelist.xml
+    names them; X on one: the details' Card row says Second Card; the game
+    on both cards is there once;
   - the state file says "absent": "Second card out", its games stay, grey:
     A on one is refused, "Put the second card back in TF2", A's word "Play
     (card out)", and the Card row "Second Card (out)";
@@ -153,6 +154,10 @@ def main():
         for g in MINE + [both]:
             (c2 / 'roms/gba' / g).write_bytes(b'\0' * 4096)
         (c2 / 'roms/gbc/Tidepool (USA).gbc').write_bytes(b'\0' * 4096)
+        # ROCKNIX's names for its games, in its gamelist.xml
+        (c2 / 'roms/gba/gamelist.xml').write_text(
+            '<?xml version="1.0"?>\n<gameList>\n  <game>\n    <path>./Moss Garden (World).gba</path>\n'
+            '    <name>Moss Garden Deluxe</name>\n  </game>\n</gameList>\n')
         state.write_text(mounted(SERIAL))
         env = desk.card_env(card, None)
         env.update(ZYPEROS_CARDSLOT_STATE=str(state), ZYPEROS_CARD2=str(c2))
@@ -173,6 +178,7 @@ def main():
         games = shelf_games(w)
         check(all(any(g.split(' (')[0] in (x or '') for x in games) for g in MINE),
               f'its two games of the second card on the one shelf ({games})')
+        check('Moss Garden Deluxe' in games, 'named as its gamelist.xml names it')
         title = both.split(' (')[0]
         check(sum(1 for x in games if (x or '').startswith(title)) == 1,
               f'the game on both cards there once ({title})')

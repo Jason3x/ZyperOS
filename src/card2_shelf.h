@@ -62,6 +62,9 @@ int card2_shelf_join(const system_cfg *sc, game_list *l);
 /* A second card's game deleted or renamed: the library's listing follows,
  * so the shelves built again have it as the card has it */
 void card2_shelf_forget(const char *tag, const char *file);
+/* The system card's copy of a game on both cards deleted: true when the
+ * second card's copy is to join in its place (shelves_card2_rebuild) */
+bool card2_shelf_unhide(const char *tag, const char *file);
 void card2_shelf_renamed(const char *tag, const char *file, const char *new_file,
                          const char *new_name);
 /* The card read again at the next pass, when it is in and used: after a

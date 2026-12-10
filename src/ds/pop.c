@@ -11,16 +11,16 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Its measures, from the second card's lab: 64 high at 22 under the top
- * edge, where the volume bar is (DESIGN.md 11.6, which comes first where
- * the two meet: plat_draw_osd draws after it); the mark 40 across, 22 in
- * from the pill's left end, the line 16 after it and 32 clear of its right
- * end */
-#define POP_H     64
-#define POP_TOP   22
+/* Its measures, from the second card's lab: eight grid steps high, at the
+ * inset under the top edge, where the volume bar is (DESIGN.md 11.6, which
+ * comes first where the two meet: plat_draw_osd draws after it); the mark
+ * 40 across, 22 in from the pill's left end, the line two grid steps after
+ * it and 32 clear of its right end */
+#define POP_H     (DS_GRID * 8)
+#define POP_TOP   DS_INSET
 #define POP_MARK  40
 #define POP_PAD_L 22
-#define POP_GAP   16
+#define POP_GAP   (DS_GRID * 2)
 #define POP_PAD_R 32
 #define POP_RISE  24.0f
 
@@ -80,6 +80,7 @@ void ds_pop_draw(SDL_Renderer *r, unsigned now)
 		k = 1.0f - (float)(since - DS_MS_QUICK - DS_MS_HOLD_SHORT) / DS_MS_FADE_OUT;
 	}
 	if (k <= 0.0f) return;
+	ui_fit_frame();   /* the pill is a layer over what was drawn (the host's fit check) */
 	tw = ui_text_width(f, g_pop.text);
 	mx = g_pop.mark >= 0 ? POP_MARK + POP_GAP : 0;
 	w = POP_PAD_L + mx + tw + POP_PAD_R;

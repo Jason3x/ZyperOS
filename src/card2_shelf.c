@@ -8,6 +8,7 @@
 #include "db.h"
 #include "ds/glyph.h"
 #include "ds/pop.h"
+#include "esmedia.h"
 #include "i18n.h"
 #include "panel.h"
 #include "shelfbuild.h"
@@ -76,6 +77,16 @@ static int job_run(void *unused)
 		 * a game the second card has too is looked for */
 		shelf_folders_apply(s);
 		card2_listing_read(s, P_ROMS, g_job.root, &g_job.got);
+		/* A card from EmulationStation's family names its games in its
+		 * gamelist.xml: those names into the library under the card's own
+		 * folders, before the join titles them, as a start does for the
+		 * system card's (lib_check_import) */
+		for (int i = 0; i < g_job.got.count; i++) {
+			es_import_list got = { 0 };
+
+			es_import(g_job.root, g_job.got.shelves[i].folder, &g_job.got.shelves[i].list, &got, NULL, NULL);
+			es_import_free(&got);
+		}
 	}
 	free(s);
 	SDL_AtomicSet(&g_job.done, 1);
@@ -462,6 +473,11 @@ void card2_shelf_forget(const char *tag, const char *file)
 	g_lib.games--;
 }
 
+bool card2_shelf_unhide(const char *tag, const char *file)
+{
+	return g_lib_serial[0] && card2_unhide(&g_lib, tag, file);
+}
+
 void card2_shelf_renamed(const char *tag, const char *file, const char *new_file,
                          const char *new_name)
 {
@@ -489,4 +505,6 @@ void card2_shelf_pose(bool seen, bool out, bool busy)
 	g_seen = seen;
 	g_out = out;
 	g_posed_busy = busy;
+	/* a card stood for, whose games are on the shelves */
+	snprintf(g_lib_serial, sizeof g_lib_serial, "%s", seen ? "shot" : "");
 }
