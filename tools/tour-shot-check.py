@@ -410,32 +410,60 @@ R36S_LIT_SIDE = {"move": "L", "a": "r", "b": "r", "y": "r", "x": "r", "menu": "c
 def r36s():
     print("on the R36S: its own handheld beside each lesson, its key lit where it is, "
           "the shoulders from the back")
-    handheld_box("--device", "r36s")
+    slab_lessons("r36s", R36S_LIT_SIDE)
+
+
+# The BatleXP G350 (--device g350, src/device/g350_model.c), its own
+# handheld: upright, the d-pad left and A B X Y right under the glass, the
+# round M (its MENU) in the middle level with X, SELECT and START either side
+# of the middle below, the volume rocker on the left side and POWER on the
+# right, the shoulders on its back ledge. Leave a Game lights M and X, the
+# lock M, Brightness M and the rocker: the left half at least.
+G350_LIT_SIDE = {"move": "l", "a": "r", "b": "r", "y": "r", "x": "r", "menu": "c",
+                 "quit": "cr", "lock": "c", "unlock": "c",
+                 "select": "c", "vol": "l", "bright": "cl", "power": "r"}
+
+
+def g350():
+    print("on the G350: its own handheld beside each lesson, its key lit where it is, "
+          "the shoulders from the back")
+    slab_lessons("g350", G350_LIT_SIDE)
+
+
+def slab_lessons(dev, lit_side):
+    """A handheld with the shoulders on its back ledge (the R36S's kind):
+    each lesson's key lit on the side of the column it is on, the glass from
+    the front, and the shoulders' lessons turned round to the back, both lit.
+    A side: "l", "r" or "lr" those halves and no other; "c" a key in the
+    middle, lit on either half; "cr" and "cl" a middle key and one on that
+    side, that half lit at least; "L" the left half judged alone."""
+    handheld_box("--device", dev)
     for th in ("light", "dark"):
-        for step, side in R36S_LIT_SIDE.items():
-            img = shot("r36s-own-%s-%s" % (step, th), "--theme", th, "--device", "r36s",
+        for step, side in lit_side.items():
+            img = shot("%s-own-%s-%s" % (dev, step, th), "--theme", th, "--device", dev,
                        "--tour", step, "2000")
             if img is None:
                 continue
             left, right = count(img, ACCENT, COLUMN_L), count(img, ACCENT, COLUMN_R)
-            ck(left + right > 30 if side == "c" else right > 30 if side == "cr" else left > 30 if side == "L" else
+            ck(left + right > 30 if side == "c" else right > 30 if side == "cr" else
+               left > 30 if side in ("cl", "L") else
                ("l" in side) == (left > 30) and ("r" in side) == (right > 30),
-               "r36s %s %s: the lit key is on the %s of the handheld (lit pixels left %d, right %d)"
-               % (th, step, {"l": "left", "r": "right", "c": "middle", "cr": "middle and right",
-                             "L": "left"}[side],
+               "%s %s %s: the lit key is on the %s of the handheld (lit pixels left %d, right %d)"
+               % (dev, th, step, {"l": "left", "r": "right", "lr": "both sides", "c": "middle",
+                                  "cr": "middle and right", "cl": "middle and left", "L": "left"}[side],
                   left, right))
             if th == "light":
                 glass = count(img, GLASS, (0, 82, 276, 442))
-                ck(glass >= 400, "r36s %s: facing front or a side, the glass showing (%d glass "
-                   "pixels)" % (step, glass))
+                ck(glass >= 400, "%s %s: facing front or a side, the glass showing (%d glass "
+                   "pixels)" % (dev, step, glass))
         for step in BRICK_SPIN:
-            img = shot("r36s-back-%s-%s" % (step, th), "--theme", th, "--device", "r36s",
+            img = shot("%s-back-%s-%s" % (dev, step, th), "--theme", th, "--device", dev,
                        "--tour", step, BRICK_BACK_MS)
             if img is None:
                 continue
             left, right = count(img, ACCENT, COLUMN_L), count(img, ACCENT, COLUMN_R)
-            ck(left > 30 and right > 30, "r36s %s %s at %s ms: turned to its back, both shoulders "
-               "lit (lit pixels left %d, right %d)" % (th, step, BRICK_BACK_MS, left, right))
+            ck(left > 30 and right > 30, "%s %s %s at %s ms: turned to its back, both shoulders "
+               "lit (lit pixels left %d, right %d)" % (dev, th, step, BRICK_BACK_MS, left, right))
 
 
 def accent_runs(img, box, gap=12):
@@ -571,7 +599,8 @@ def choices():
 # handheld in config/handhelds whose profile has a model of its own (its
 # .model, not borrowed: as check-model asks); one with a model and no row
 # fails, never passes unlooked at
-HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s}
+HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s,
+            "g350": g350}
 
 
 def has_model(dev):

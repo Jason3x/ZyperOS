@@ -1,6 +1,7 @@
 CHECKS += check-shotvideo
 #| a screenshot over MP4's video (MENU+L1, and any frame read back through `plat_grab_next`): the
-#| present code of `src/device/pixel2.c` (the GKD Pixel 2's and the R36S's) and `src/device/brick.c`
+#| present code of `src/device/pixel2.c` (the GKD Pixel 2's, the R36S's and the BatleXP G350's) and
+#| `src/device/brick.c`
 #| (the Smart Pro's and the Brick's), cut out of the files as they are, with the shared grab of
 #| `src/platform.c`, on SDL's software renderer, a case for every handheld in config/handhelds by
 #| the file its image's platform layer runs (one with no case, or on neither file, fails): a frame
@@ -8,7 +9,7 @@ CHECKS += check-shotvideo
 #| player, its picture under the frame and the controls' band and a soft edge over it, is shot the
 #| frame's size and opaque, the picture in its place (its own part of the texture), the band, the
 #| soft edge blended over the picture as the panel blends it, and the ground around; on the Pixel
-#| 2's turned panel, the R36S's and QEMU's, and the Smart Pro's scaled canvas, where 1.1.1-rc.11
+#| 2's turned panel, the R36S's, the G350's and QEMU's, and the Smart Pro's scaled canvas, where 1.1.1-rc.11
 #| saved a blank player (a hole where the video is), and with CRT Curved on and on the Brick's own
 #| panel, where the picture is in the frame; the shot taken once, on the frame asked for, and the
 #| frame's draw color given back; a frame with no shot asked makes and reads back nothing more.

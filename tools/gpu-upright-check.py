@@ -54,9 +54,10 @@ IMAGE = "zyperos-p8fx-gl"
 PORTS = {"brick": ("diatom/port/brick.c", "UPRIGHT_BRICK"),
          "smartpro": ("diatom/port/brick.c", "UPRIGHT_SMARTPRO"),
          "pixel2": ("diatom/port/pixel2.c", "UPRIGHT_PIXEL2"),
-         # port/r36s.c is port/pixel2.c with its keys: its hooks and its
-         # PRESENT_TOP_DOWN are pixel2.c's
-         "r36s": ("diatom/port/pixel2.c", "UPRIGHT_R36S")}
+         # port/r36s.c is port/pixel2.c with its keys, port/g350.c with its
+         # keys and sticks: their hooks and PRESENT_TOP_DOWN are pixel2.c's
+         "r36s": ("diatom/port/pixel2.c", "UPRIGHT_R36S"),
+         "g350": ("diatom/port/pixel2.c", "UPRIGHT_G350")}
 
 
 def skip(why):

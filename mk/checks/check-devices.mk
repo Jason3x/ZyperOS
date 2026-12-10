@@ -1,7 +1,8 @@
 CHECKS += check-devices
 #| the device profiles (src/device/profile.h): each one whole (named, its folders, a 4:3 or 16:9
 #| screen with its glass in millimetres, every control printed once), today's answers for each
-#| handheld in config/handhelds (the GKD Pixel 2, the TrimUI Brick, the TrimUI Smart Pro, the R36S:
+#| handheld in config/handhelds (the GKD Pixel 2, the TrimUI Brick, the TrimUI Smart Pro, the R36S,
+#| the BatleXP G350:
 #| a handheld with no answers in `tools/devices-check.c`'s FACTS fails) and the host's desktop (the
 #| Pixel 2's, the Brick's and the Smart Pro's battery empty voltages among them: 3.45 V, 3.40 V and
 #| 3.40 V; the Smart Pro's motor, Side Lights and L2+R2, Player 2 and the Link Cable over Wi-Fi as

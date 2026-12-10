@@ -136,7 +136,8 @@ void plat_draw_to_screen(void) { SDL_SetRenderTarget(ren, screen_tex); }
 /* ---- the case ---------------------------------------------------------------- */
 
 typedef struct {
-	const char *id;              /* the handheld's, config/handhelds' */
+	const char *ids;             /* the handhelds it stands for (config/handhelds' ids, a space between):
+	                              * the same canvas on the same panel */
 	const char *name;
 	int         canvas;          /* canvas_w */
 	int         win_w, win_h;    /* the window: the panel as SDL has it */
@@ -362,12 +363,24 @@ static void case_run(const sv_case *c)
 	case_close();
 }
 
+/* Whether ID is one of the words of IDS */
+static bool sv_stands_for(const char *ids, const char *id)
+{
+	size_t n = strlen(id);
+	const char *s;
+
+	for (s = ids; (s = strstr(s, id)); s += n)
+		if ((s == ids || s[-1] == ' ') && (s[n] == ' ' || !s[n])) return true;
+	return false;
+}
+
 int main(int argc, char **argv)
 {
 #if defined SV_PIXEL2
 	static const sv_case cases[] = {
 		{ "pixel2", "the GKD Pixel 2 (its 480 x 640 panel, turned)", 1024, 480, 640, true, false },
-		{ "r36s", "the R36S and QEMU (a 640 x 480 panel, not turned)", 1024, 640, 480, true, false },
+		{ "r36s g350", "the R36S, the BatleXP G350 and QEMU (a 640 x 480 panel, not turned)", 1024, 640, 480,
+		  true, false },
 	};
 #else
 	static const sv_case cases[] = {
@@ -388,7 +401,7 @@ int main(int argc, char **argv)
 	for (a = 1; a < argc; a++) {
 		bool found = false;
 
-		for (i = 0; i < sizeof cases / sizeof cases[0]; i++) found |= !strcmp(cases[i].id, argv[a]);
+		for (i = 0; i < sizeof cases / sizeof cases[0]; i++) found |= sv_stands_for(cases[i].ids, argv[a]);
 		if (!found) {
 			printf("  FAIL %s (config/handhelds) runs %s's present code and has no case in "
 			       "tools/shotvideo-check.c: give it one, its canvas and its panel\n", argv[a], SV_FILE);

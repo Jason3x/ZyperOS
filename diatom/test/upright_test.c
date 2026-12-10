@@ -29,6 +29,9 @@
  *                     port/pixel2.c with its keys) and target on its 640x480
  *                     panel, which scans landscape, so nothing is turned
  *                     (pixel2.c's g_turned: the panel higher than wide).
+ *   -DUPRIGHT_G350    the BatleXP G350's: the Pixel 2's port (port/g350.c is
+ *                     port/pixel2.c with its keys and sticks) on its 640x480
+ *                     panel, which scans landscape as the R36S's does.
  *
  * With PRESENT_TOP_DOWN where the port defines it. On each target: a frame
  * at Nearest to the pixel, at every other filter its bright corner where it
@@ -60,12 +63,12 @@
 #ifdef UPRIGHT_SMARTPRO
 #define UPRIGHT_BRICK
 #endif
-#ifdef UPRIGHT_R36S
+#if defined(UPRIGHT_R36S) || defined(UPRIGHT_G350)
 #define UPRIGHT_PIXEL2
 #endif
 
 #if defined(UPRIGHT_BRICK) == defined(UPRIGHT_PIXEL2)
-#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2 or -DUPRIGHT_R36S"
+#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S or -DUPRIGHT_G350"
 #endif
 
 #ifdef UPRIGHT_SMARTPRO
@@ -82,6 +85,12 @@
 #define SURF_H  768
 #elif defined(UPRIGHT_R36S)
 #define PORT_NAME "r36s"
+#define PANEL_W 640
+#define PANEL_H 480
+#define SURF_W  640
+#define SURF_H  480
+#elif defined(UPRIGHT_G350)
+#define PORT_NAME "g350"
 #define PANEL_W 640
 #define PANEL_H 480
 #define SURF_W  640
@@ -767,7 +776,7 @@ int main(int argc, char **argv)
 	printf("ok " PORT_NAME ": %d pictures the right way up on its target (%s), %s\n", g_pass,
 #ifdef UPRIGHT_BRICK
 	       "a page of fb0, read from its start",
-#elif defined(UPRIGHT_R36S)
+#elif defined(UPRIGHT_R36S) || defined(UPRIGHT_G350)
 	       "the window surface, the panel as it scans",
 #else
 	       "the window surface, the portrait panel turned",
