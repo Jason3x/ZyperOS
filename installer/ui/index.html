@@ -68,6 +68,13 @@
 				<span class="mark-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z M12 10v4.5 M12 17v.2"/></svg></span>
 				<span class="text"><b>Erase and install</b><span>Erases everything on the card, then puts ZyperOS on it.</span></span>
 			</button>
+			<!-- A handheld's Flash Drive only: the update its handheld takes,
+			     into one folder on its card (drive.rs) -->
+			<button class="row" data-value="drive" role="radio" hidden>
+				<span class="mark-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg></span>
+				<span class="text"><b>Update over Flash Drive</b><span id="drive-what">Copies the update to the handheld's card.</span></span>
+				<span class="value" id="drive-value"></span>
+			</button>
 			<!-- A started card only: PICO-8 and PortMaster's file into its
 			     ZYPEROS volume, no system -->
 			<button class="row" data-value="add" role="radio" hidden>
