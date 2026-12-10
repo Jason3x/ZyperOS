@@ -389,15 +389,15 @@ uint32_t games_draw(games_row *row,SDL_Renderer *r,const games_info *info,
      * hard to see), in **favorite** as every heart is, centered on the
      * first line's capitals; the name moves over for it. Not on Favorites,
      * where every game is one (info->favorite is false there). */
-    /* A's hint, at SHELF_HINT_X; a word that would run off the screen from
-     * there ends at the page's margin instead ("Play (card out)" on a second
-     * card's game while its card is out, DESIGN.md "A second card"), and the
-     * name and the line under it keep clear of it */
+    /* A's hint, at SHELF_HINT_X; on a second card's game while its card is
+     * out (DESIGN.md "A second card"), as far left as "Play (card out)"
+     * needs to end at the page's margin, the name and the line under it
+     * clear of it */
     const char *a_word=info->a_word?info->a_word:
                        T(info->folder>0||info->opens?S_GAMES_OPEN:info->howto?S_PICO8_HOW_TO_ADD:info->install?S_PORTMASTER_INSTALL:
                          info->resumable?S_GAMES_RESUME:S_GAMES_PLAY);
-    int hint_x=SHELF_HINT_X, hint_w=page_hint_width("A",a_word,true);
-    if(info->count && hint_x+hint_w>ZYPEROS_SCREEN_W) hint_x=sf.keys.x+sf.keys.w-hint_w;
+    int hint_x=SHELF_HINT_X, hint_w=page_hint_width("A",a_word,true), hint_end=sf.keys.x+sf.keys.w;
+    if(info->count && info->grey && hint_x+hint_w>hint_end) hint_x=hint_end-hint_w;
     const int origin_right=GAMES_ORIGIN_RIGHT-(SHELF_HINT_X-hint_x);
     int tx=sf.title.x,tw=hint_x-SHELF_TITLE_END-sf.title.x;
     if(info->favorite&&info->count) {

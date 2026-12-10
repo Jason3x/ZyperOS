@@ -1465,6 +1465,7 @@ static void draw_games(app *a)
 		.folder = folder ? g->folder : 0,
 		.inside = v->dir[0] != '\0',
 		.a_word = grey_a_word(g, saw), .foot = shots ? sfoot : NULL, .nfoot = snf,
+		.grey = g && card2_shelf_grey(g),
 	};
 	shelf_snap(a, v, folder || shots ? NULL : g, owner, !games_moving(&v->row, now), &info);
 	shelf_focusfx(a, v, folder ? NULL : g, owner, !games_moving(&v->row, now), now, &info);

@@ -10289,8 +10289,8 @@ groups), is greyscale at 75% of its light (`card2_grey_surface`,
 `CARD2_GREY_LIGHT`), the same rule in both themes. A on one: **deny** and
 "Put the second card back in TF2", the slot as the profile prints it
 (`plat_slot2_name`), with the card-out mark; A's word on it is "Play (card
-out)", and on the cover row A's hint moves left as far as the word needs to
-end at the page's margin. Its card back and mounted: "Second card back: its
+out)", and on the cover row A's hint, on a grey game alone, moves left as far
+as the word needs to end at the page's margin. Its card back and mounted: "Second card back: its
 games are in", the same games, read again (and joined again only if they
 moved). The next start without it lists none of them.
 
