@@ -684,12 +684,13 @@ check-dscache: build-native/dscache-check
 build-native/dscache-check: tools/dscache-check.c src/dscache.c src/dscache.h src/gamedel.c src/gamedel.h src/storage.c \
                             src/gamern.c src/gamern.h src/esmedia.c src/snaps.c \
                             src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c src/stats.c \
+                            src/card2.c src/card2lib.c src/folderpick.c src/config.c \
                             src/atomic.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g -Isrc \
 	      -o $@ tools/dscache-check.c src/dscache.c src/storage.c src/gamedel.c src/gamern.c src/esmedia.c src/snaps.c \
-	      src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c src/stats.c src/atomic.c $(I18N_SRC) \
-	      -lsqlite3 -lpthread
+	      src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c src/stats.c src/atomic.c \
+	      src/card2.c src/card2lib.c src/folderpick.c src/config.c $(I18N_SRC) -lsqlite3 -lpthread
 
 # The patched cores' stamps (mk/core-stamp.sh): a stamp written for a core
 # passes, and a core built before a patch changed, a core changed after its
@@ -3330,11 +3331,13 @@ check-storage: build-native/storage-check
 
 build-native/storage-check: tools/storage-check.c src/storage.c src/storage.h src/gamedel.c src/sheet.c src/portinfo.c \
                             src/gamedel.h src/library.c src/db.c src/favorites.c src/stats.c \
+                            src/card2.c src/card2.h src/card2lib.c src/card2lib.h src/folderpick.c src/config.c \
                             src/atomic.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/storage-check.c src/storage.c src/gamedel.c src/sheet.c src/portinfo.c src/library.c src/db.c \
-	      src/favorites.c src/stats.c src/atomic.c $(I18N_SRC) -lsqlite3 -lpthread
+	      src/favorites.c src/stats.c src/card2.c src/card2lib.c src/folderpick.c src/config.c src/atomic.c \
+	      $(I18N_SRC) -lsqlite3 -lpthread
 
 # Play time. The assertion that earns this its place is that a LAUNCH writes
 # nothing: that is a claim about a path nobody watches, and it stops being true

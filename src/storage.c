@@ -4,6 +4,8 @@
 #include "dscache.h"
 
 #include "atomic.h"
+#include "card2.h"
+#include "card2lib.h"
 #include "gamedel.h"
 #include "portinfo.h"
 
@@ -246,6 +248,15 @@ typedef struct {
 	unsigned long long sizes_sig;
 } sysc;
 
+/* A system on the second card, as its listing found it: where it is under
+ * the card ("roms/psx"), its system (the system card's folder for it) and
+ * its games there */
+typedef struct {
+	char folder[ST_FOLDER];
+	char system[ST_FOLDER];
+	int count;
+} st2_sys;
+
 /* A card's measure: what its walk keeps, what it last published, and its
  * thread. One for the system card and one for the second (src/card2.h), so
  * each card has its own memory and cache. The walk's own state only the
@@ -269,11 +280,20 @@ typedef struct {
 	atomic_int cancel;                /* the page asks the walk to end */
 	pthread_t th;
 	bool th_on, th_done;
+	char cache_name[64];              /* its cache, in the shared folder */
+	/* The second card's systems and Games on Both Cards, as its listing
+	 * last found them (src/card2lib.h), kept with its cache */
+	st2_sys s2[ST_MAX_SYS];
+	int ns2;
+	bool have_s2;
+	unsigned long long both;
+	int both_games;
 } st_store;
 
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static st_store g_store[2];
 #define SYS_STORE (&g_store[0])
+#define SEC_STORE (&g_store[1])
 
 static sysc *sys_cache(st_store *w, const char *folder)
 {
@@ -840,7 +860,7 @@ static void size_game(st_store *w, const st_paths *p, const st_game_in *g, const
 
 static void cache_path(st_store *w, const st_paths *p, char *out, size_t n)
 {
-	snprintf(out, n, "%s/%s", p->shared, CACHE_NAME);
+	snprintf(out, n, "%s/%s", p->shared, w->cache_name);
 }
 
 static bool clean_name(const char *s)
@@ -900,6 +920,14 @@ static void cache_write(st_store *w, const st_paths *p)
 					fprintf(f, "B %llu %ld\t%s\n", c->bases[j].bytes, c->bases[j].newest, c->bases[j].name);
 		}
 	}
+	/* The second card's listing: its systems, and its copies of the
+	 * system card's games */
+	if (w->have_s2) {
+		for (k = 0; k < w->ns2; k++)
+			if (clean_name(w->s2[k].folder) && clean_name(w->s2[k].system))
+				fprintf(f, "P %d\t%s\t%s\n", w->s2[k].count, w->s2[k].system, w->s2[k].folder);
+		fprintf(f, "W %llu %d\n", w->both, w->both_games);
+	}
 	if (ferror(f)) atomic_abort(f, path);
 	else atomic_commit(f, path);
 }
@@ -916,6 +944,10 @@ static void forget_all(st_store *w)
 	w->nsc = 0;
 	w->have_prev = false;
 	w->other_prev = 0;
+	w->ns2 = 0;
+	w->have_s2 = false;
+	w->both = 0;
+	w->both_games = 0;
 }
 
 /* The cache into memory. Anything it does not understand drops all of it:
@@ -1002,6 +1034,20 @@ static bool cache_read(st_store *w, const st_paths *p)
 			     sscanf(line, "U %lld %llu %llu %d %d", &sc->media_mt, &sig, &sc->unused,
 			            &sc->ucovers, &sc->usnaps) == 5;
 			if (ok) { sc->names_sig = sig; sc->have_unused = true; }
+		} else if (line[0] == 'P' && tab) {
+			char *tab2 = strchr(tab + 1, '\t');
+			st2_sys *y = w->ns2 < ST_MAX_SYS ? &w->s2[w->ns2] : NULL;
+
+			ok = y && tab2 && sscanf(line, "P %d", &y->count) == 1;
+			if (ok) {
+				*tab2 = '\0';
+				snprintf(y->system, sizeof y->system, "%s", tab + 1);
+				snprintf(y->folder, sizeof y->folder, "%s", tab2 + 1);
+				w->ns2++;
+			}
+		} else if (line[0] == 'W') {
+			ok = sscanf(line, "W %llu %d", &w->both, &w->both_games) == 2;
+			w->have_s2 = ok;
 		} else if (line[0] == 'S' && tab) {
 			ok = (sc = sys_cache(w, tab + 1)) && sscanf(line, "S %lld %d", &sc->states_mt, &bases_left) == 2 &&
 			     bases_left >= 0;
@@ -1283,6 +1329,23 @@ static void media_items(st_store *w, const char *card, st_media_kind k)
 	pthread_mutex_unlock(&g_mu);
 }
 
+/* The books in Audiobooks at `path`, as the walk listed it: a folder or a
+ * file at its top */
+static int books_in(st_store *w, const char *path)
+{
+	void **slot = smap_slot(&w->dirs, rel_of(w, path), false);
+	dnode *d = slot ? *slot : NULL;
+	char *kd;
+	int nb = 0;
+
+	if (d) {
+		for (kd = d->kids; kd && kd < d->kids + d->kids_len; kd += strlen(kd) + 1)
+			if (kd[0] != '.') nb++;
+		nb += d->audio_n;
+	}
+	return nb;
+}
+
 /* Everything, once: from the cache alone with `trust`, else from the card.
  * Publishes as it goes when `live`. False when it was asked to end. */
 static bool measure(st_store *w, const job_view *j, st_card *c, bool trust, bool force, bool live)
@@ -1314,20 +1377,7 @@ static bool measure(st_store *w, const job_view *j, st_card *c, bool trust, bool
 	c->nvideos = ts.video_n;
 	snprintf(path, sizeof path, "%s/Audiobooks", j->p.card);
 	c->books = root_bytes(w, path, trust, force, &cut, NULL);
-	{
-		/* A book is a folder or a file at the top of Audiobooks */
-		void **slot = smap_slot(&w->dirs, rel_of(w, path), false);
-		dnode *d = slot ? *slot : NULL;
-		char *kd;
-		int nb = 0;
-
-		if (d) {
-			for (kd = d->kids; kd && kd < d->kids + d->kids_len; kd += strlen(kd) + 1)
-				if (kd[0] != '.') nb++;
-			nb += d->audio_n;
-		}
-		c->nbooks = nb;
-	}
+	c->nbooks = books_in(w, path);
 	/* The menu music: its own folder at the top of the card (src/bgm.h) */
 	snprintf(path, sizeof path, "%s/Menu Music", j->p.card);
 	c->bgm = root_bytes(w, path, trust, force, &cut, &ts);
@@ -1559,6 +1609,7 @@ static void refresh(st_store *w, const job_view *j, bool use_cache)
 	bool done;
 
 	snprintf(w->card_root, sizeof w->card_root, "%s", j->p.card);
+	snprintf(w->cache_name, sizeof w->cache_name, "%s", CACHE_NAME);
 	w->listed = 0;
 	pthread_mutex_lock(&g_mu);
 	c = w->pub;
@@ -1755,6 +1806,9 @@ void st_refresh(const st_paths *p, const st_systems *s, const st_game_in *games,
 	st_store *w = SYS_STORE;
 	job *jb;
 
+	/* One card is walked at a time: the plans a walk makes are not
+	 * reentrant (gd_plan_make), and the page shows one card */
+	walk_stop(SEC_STORE);
 	if (!walk_free(w)) return;
 	if (!(jb = job_make(p, s, games, n, now))) return;
 	jb->w = w;
@@ -1807,10 +1861,414 @@ void st_measure_now(const st_paths *p, const st_systems *s, const st_game_in *ga
 	st_store *w = SYS_STORE;
 	job *jb;
 
+	walk_stop(SEC_STORE);
 	walk_stop(w);
 	if (!(jb = job_make(p, s, games, n, now))) return;
 	refresh(w, &jb->v, use_cache);
 	job_free(jb);
+}
+
+/* ---- the second card ------------------------------------------------------- */
+
+bool st2_cache_name(const char *serial, char *out, size_t n)
+{
+	char clean[48];
+	size_t k = 0;
+
+	for (; serial && *serial && k + 1 < sizeof clean; serial++)
+		if ((*serial >= '0' && *serial <= '9') || (*serial >= 'A' && *serial <= 'Z') ||
+		    (*serial >= 'a' && *serial <= 'z') || *serial == '-')
+			clean[k++] = *serial;
+	clean[k] = '\0';
+	if (n) out[0] = '\0';
+	if (!k) return false;
+	return snprintf(out, n, "storage-%s.cache", clean) < (int)n;
+}
+
+/* A walk of the second card: everything it reads, copied */
+typedef struct {
+	st_store *w;
+	char card[PATH_MAX_ST], serial[64], shared[PATH_MAX_ST], sys_card[PATH_MAX_ST], sys_roms[PATH_MAX_ST];
+	st2_paths p;          /* pointing at the copies above */
+	st_paths sp;          /* the same, as the cache's functions take them */
+	systems_cfg *cfg;
+	bool use_cache;
+} job2;
+
+static void job2_free(job2 *j)
+{
+	if (!j) return;
+	free(j->cfg);
+	free(j);
+}
+
+static job2 *job2_make(st_store *w, const st2_paths *p, const systems_cfg *cfg)
+{
+	job2 *j = calloc(1, sizeof *j);
+
+	if (!j || !(j->cfg = malloc(sizeof *j->cfg))) {
+		job2_free(j);
+		return NULL;
+	}
+	*j->cfg = *cfg;
+	j->w = w;
+	snprintf(j->card, sizeof j->card, "%s", p->card ? p->card : "");
+	snprintf(j->serial, sizeof j->serial, "%s", p->serial ? p->serial : "");
+	snprintf(j->shared, sizeof j->shared, "%s", p->shared ? p->shared : "");
+	snprintf(j->sys_card, sizeof j->sys_card, "%s", p->sys_card ? p->sys_card : "");
+	snprintf(j->sys_roms, sizeof j->sys_roms, "%s", p->sys_roms ? p->sys_roms : "");
+	j->p = (st2_paths){ j->card, j->serial, j->shared, j->sys_card, j->sys_roms, p->own_fs };
+	j->sp = (st_paths){ j->card, j->card, j->shared, j->card, p->own_fs };
+	j->use_cache = true;
+	return j;
+}
+
+static const system_cfg *cfg_of(const systems_cfg *cfg, const char *tag)
+{
+	for (int i = 0; cfg && i < cfg->count; i++)
+		if (!strcmp(cfg->systems[i].tag, tag)) return &cfg->systems[i];
+	return NULL;
+}
+
+/* The plan of one game's copy on the second card: Delete Game's plan for
+ * it there (src/gamedel.h), held against every other game in its folder
+ * on that card, then only what is in that folder: its file or its own
+ * folder, a disc set's tracks, its art in .media beside it. What the plan
+ * would take elsewhere - its saves, its states, which are the system card's
+ * copy's too - is never in it. False when Delete Game refuses it. */
+static bool copy_plan(const char *root, const card2_shelf *sh, const systems_cfg *cfg, int bi,
+                      const char *saves, const char *states, gd_other *others, gd_plan *plan)
+{
+	const game_entry *e = &sh->both.items[bi];
+	const system_cfg *sc = cfg_of(cfg, sh->tag);
+	gd_card card = { root, saves, states, NULL };
+	gd_game g = { sh->folder, sh->tag, sc ? sc->core : "", sh->exts, e->file, e->name, e->dir };
+	char mine[PATH_MAX_ST];
+	size_t ml;
+	int no = 0, k, keep = 0;
+
+	for (k = 0; k < sh->list.count; k++)
+		others[no++] = (gd_other){ sh->folder, sh->list.items[k].file, sh->list.items[k].name, sh->hooked,
+		                           sh->list.items[k].dir };
+	for (k = 0; k < sh->both.count; k++)
+		if (k != bi)
+			others[no++] = (gd_other){ sh->folder, sh->both.items[k].file, sh->both.items[k].name, sh->hooked,
+			                           sh->both.items[k].dir };
+	if (!gd_plan_make(&card, &g, others, no, plan)) return false;
+	if (snprintf(mine, sizeof mine, "%s/%s/", root, sh->folder) >= (int)sizeof mine) return false;
+	ml = strlen(mine);
+	for (k = 0; k < plan->n; k++) {
+		if (strncmp(plan->path[k], mine, ml)) continue;
+		if (keep != k) {
+			memcpy(plan->path[keep], plan->path[k], sizeof plan->path[keep]);
+			plan->kind[keep] = plan->kind[k];
+		}
+		keep++;
+	}
+	plan->n = keep;
+	return true;
+}
+
+/* The bytes a plan's paths hold now */
+static unsigned long long plan_bytes(st_store *w, const gd_plan *plan)
+{
+	unsigned long long sum = 0;
+
+	for (int k = 0; k < plan->n; k++) {
+		struct stat st;
+
+		if (plan->kind[k] == GD_EMPTY_DIR || lstat(plan->path[k], &st) != 0) continue;
+		if (S_ISDIR(st.st_mode)) {
+			if (plan->kind[k] == GD_TREE) sum += folder_bytes(w, plan->path[k]);
+		} else if (S_ISREG(st.st_mode)) {
+			sum += alloc_of(&st);
+		}
+	}
+	return sum;
+}
+
+static gd_other *others_for(const card2_listing *l)
+{
+	int most = 1;
+
+	for (int i = 0; i < l->count; i++)
+		if (l->shelves[i].list.count + l->shelves[i].both.count > most)
+			most = l->shelves[i].list.count + l->shelves[i].both.count;
+	return malloc((size_t)most * sizeof(gd_other));
+}
+
+/* The second card's systems and its copies of the system card's games,
+ * read from both cards now (src/card2lib.h), into the store. False when
+ * the card cannot be read, or the walk was asked to end. */
+static bool list_read(st_store *w, const job2 *j)
+{
+	char root[PATH_MAX_ST], shown[PATH_MAX_ST], saves[PATH_MAX_ST], states[PATH_MAX_ST];
+	card2_listing l;
+	gd_plan *plan = NULL;
+	gd_other *others = NULL;
+	unsigned long long both = 0;
+	int both_games = 0, i, k, n = 0;
+	st2_sys got[ST_MAX_SYS];
+
+	if (!card2_games_root(j->p.card, root, sizeof root)) return false;
+	if (!card2_listing_read(j->cfg, j->p.sys_roms, root, &l)) return false;
+	card2_root_shown(root, j->p.card, shown, sizeof shown);
+	snprintf(saves, sizeof saves, "%s/Saves", j->p.sys_card);
+	snprintf(states, sizeof states, "%s/.zyperos", j->p.shared);
+	if (l.both > 0) {
+		plan = malloc(sizeof *plan);
+		others = others_for(&l);
+	}
+	for (i = 0; i < l.count && !w->cancel; i++) {
+		const card2_shelf *sh = &l.shelves[i];
+		char folder[ST_FOLDER];
+		bool dup = false;
+
+		if (shown[0]) snprintf(folder, sizeof folder, "%s/%s", shown, sh->folder);
+		else snprintf(folder, sizeof folder, "%s", sh->folder);
+		/* One folder, one row: two systems read from the same one (their
+		 * EmulationStation names meet) are counted once */
+		for (k = 0; k < n; k++) dup = dup || !strcmp(got[k].folder, folder);
+		if (!dup && n < ST_MAX_SYS) {
+			snprintf(got[n].folder, sizeof got[n].folder, "%s", folder);
+			snprintf(got[n].system, sizeof got[n].system, "%s", sh->sys_folder);
+			got[n].count = sh->list.count + sh->both.count;
+			n++;
+		}
+		for (k = 0; k < sh->both.count && plan && others && !w->cancel; k++)
+			if (copy_plan(root, sh, j->cfg, k, saves, states, others, plan) && plan->n > 0) {
+				both += plan_bytes(w, plan);
+				both_games++;
+			}
+	}
+	free(plan);
+	free(others);
+	card2_listing_free(&l);
+	if (w->cancel) return false;
+	memcpy(w->s2, got, (size_t)n * sizeof *got);
+	w->ns2 = n;
+	w->both = both;
+	w->both_games = both_games;
+	w->have_s2 = true;
+	return true;
+}
+
+/* The second card's numbers, from the cache alone with `trust`, else from
+ * the card: its media folders, then each system's folder and its art */
+static bool measure2(st_store *w, const job2 *j, st_card *c, bool trust, bool force, bool live)
+{
+	char path[PATH_MAX_ST];
+	bool cut = false;
+	tsum ts;
+	int i;
+
+	if (!trust) {
+		card_size(j->p.card, c);
+		/* Its other partitions are the card's, and Other's: nothing of the
+		 * system's is beside them */
+		c->partitions = 0;
+	}
+	for (i = 0; i < w->ns2; i++) {
+		memset(&c->sys[i], 0, sizeof c->sys[i]);
+		snprintf(c->sys[i].folder, sizeof c->sys[i].folder, "%s", w->s2[i].folder);
+		snprintf(c->sys[i].system, sizeof c->sys[i].system, "%s", w->s2[i].system);
+		c->sys[i].count = w->s2[i].count;
+	}
+	c->nsys = w->ns2;
+	c->both = w->both;
+	c->both_games = w->both_games;
+	c->bgm = c->bios = c->zyperos = c->emulators = c->saves = c->states = 0;
+	c->nbgm = 0;
+	snprintf(path, sizeof path, "%s/Music", j->p.card);
+	c->music = root_bytes(w, path, trust, force, &cut, &ts);
+	c->nmusic = ts.audio_n;
+	snprintf(path, sizeof path, "%s/Videos", j->p.card);
+	c->videos = root_bytes(w, path, trust, force, &cut, &ts);
+	c->nvideos = ts.video_n;
+	snprintf(path, sizeof path, "%s/Audiobooks", j->p.card);
+	c->books = root_bytes(w, path, trust, force, &cut, NULL);
+	c->nbooks = books_in(w, path);
+	if (cut) return false;
+	if (live && !c->measured) { st_totals(c); publish(w, c); }
+	for (i = 0; i < c->nsys; i++) {
+		st_sys *s = &c->sys[i];
+		tsum t = { 0 };
+
+		snprintf(path, sizeof path, "%s/%s", j->p.card, s->folder);
+		if (!walk(w, path, true, trust, force, &t)) return false;
+		s->games = t.bytes;
+		s->ds_copies = ds_copies_of(w, path);
+		memset(&t, 0, sizeof t);
+		snprintf(path, sizeof path, "%s/%s/.media", j->p.card, s->folder);
+		if (!walk(w, path, false, trust, force, &t)) return false;
+		s->snaps = t.video;
+		s->covers = t.bytes - t.video;
+		if (live && !c->measured) { st_totals(c); publish(w, c); }
+	}
+	c->at[0] = '\0';
+	c->at_done = c->at_total = 0;
+	st_totals(c);
+	return true;
+}
+
+static void refresh2(st_store *w, const job2 *j)
+{
+	st_card c;
+	bool done, use_cache = st2_cache_name(j->p.serial, w->cache_name, sizeof w->cache_name);
+
+	snprintf(w->card_root, sizeof w->card_root, "%s", j->p.card);
+	w->listed = 0;
+	pthread_mutex_lock(&g_mu);
+	c = w->pub;
+	pthread_mutex_unlock(&g_mu);
+	if (use_cache && j->use_cache && !w->cache_read) {
+		w->cache_read = true;
+		if (cache_read(w, &j->sp) && w->have_s2) {
+			st_card t;
+
+			memset(&t, 0, sizeof t);
+			card_size(j->p.card, &t);
+			t.partitions = 0;
+			c = t;
+			if (measure2(w, j, &c, true, false, false)) {
+				c.measured = true;
+				c.walking = true;
+				publish(w, &c);
+			}
+		}
+	}
+	if (!c.measured) {
+		card_size(j->p.card, &c);
+		c.partitions = 0;
+	}
+	c.walking = true;
+	publish(w, &c);
+	done = list_read(w, j) && measure2(w, j, &c, false, false, true);
+	if (done && j->p.own_fs && w->have_prev &&
+	    (c.cat[STC_OTHER] > w->other_prev + ST_UNEXPLAINED || w->other_prev > c.cat[STC_OTHER] + ST_UNEXPLAINED)) {
+		fprintf(stderr, "storage: the second card's Other moved %llu to %llu; listing every folder again\n",
+		        w->other_prev, c.cat[STC_OTHER]);
+		done = measure2(w, j, &c, false, true, true);
+	}
+	if (done) {
+		prune(w);
+		w->other_prev = c.cat[STC_OTHER];
+		w->have_prev = true;
+		c.measured = true;
+	}
+	c.walking = false;
+	publish(w, &c);
+	if (use_cache && j->use_cache) cache_write(w, &j->sp);
+}
+
+static void *worker2(void *arg)
+{
+	job2 *j = arg;
+	st_store *w = j->w;
+
+	walk_behind();
+	refresh2(w, j);
+	job2_free(j);
+	walk_done(w);
+	return NULL;
+}
+
+/* Another card in the slot than the store last measured: its numbers are
+ * not this one's */
+static void store_for(st_store *w, const char *serial)
+{
+	char name[64];
+
+	st2_cache_name(serial, name, sizeof name);
+	if (strcmp(name, w->cache_name)) {
+		store_reset(w);
+		snprintf(w->cache_name, sizeof w->cache_name, "%s", name);
+	}
+}
+
+void st2_refresh(const st2_paths *p, const systems_cfg *cfg)
+{
+	st_store *w = SEC_STORE;
+	job2 *j;
+
+	walk_stop(SYS_STORE);
+	if (!walk_free(w)) return;
+	store_for(w, p->serial);
+	if (!(j = job2_make(w, p, cfg))) return;
+	if (!walk_start(w, worker2, j)) job2_free(j);
+}
+
+void st2_stop(void)
+{
+	walk_stop(SEC_STORE);
+}
+
+void st2_snapshot(st_card *out)
+{
+	pthread_mutex_lock(&g_mu);
+	*out = SEC_STORE->pub;
+	pthread_mutex_unlock(&g_mu);
+}
+
+void st2_reset(void)
+{
+	store_reset(SEC_STORE);
+	SEC_STORE->cache_name[0] = '\0';
+}
+
+void st2_measure_now(const st2_paths *p, const systems_cfg *cfg, bool use_cache)
+{
+	st_store *w = SEC_STORE;
+	job2 *j;
+
+	walk_stop(SYS_STORE);
+	walk_stop(w);
+	store_for(w, p->serial);
+	if (!(j = job2_make(w, p, cfg))) return;
+	j->use_cache = use_cache;
+	refresh2(w, j);
+	job2_free(j);
+}
+
+unsigned long long st2_delete_both(const st2_paths *p, const systems_cfg *cfg, int *games)
+{
+	char root[PATH_MAX_ST], saves[PATH_MAX_ST], states[PATH_MAX_ST];
+	card2_listing l;
+	gd_plan *plan;
+	gd_other *others;
+	unsigned long long sum = 0;
+
+	*games = 0;
+	if (!card2_games_root(p->card, root, sizeof root) || !card2_listing_read(cfg, p->sys_roms, root, &l))
+		return 0;
+	snprintf(saves, sizeof saves, "%s/Saves", p->sys_card);
+	snprintf(states, sizeof states, "%s/.zyperos", p->shared);
+	plan = malloc(sizeof *plan);
+	others = others_for(&l);
+	for (int i = 0; i < l.count && plan && others; i++) {
+		const card2_shelf *sh = &l.shelves[i];
+
+		for (int k = 0; k < sh->both.count; k++) {
+			gd_done done;
+
+			if (!copy_plan(root, sh, cfg, k, saves, states, others, plan)) {
+				fprintf(stderr, "storage: both cards: %s/%s kept: Delete Game refuses it (%d)\n", sh->folder,
+				        sh->both.items[k].file, (int)plan->why);
+				continue;
+			}
+			if (plan->n == 0) continue;
+			gd_plan_run(plan, &done);
+			sum += done.bytes;
+			if (done.game_gone) (*games)++;
+			if (done.failed)
+				fprintf(stderr, "storage: both cards: %s/%s: %d paths stayed\n", sh->folder,
+				        sh->both.items[k].file, done.failed);
+		}
+	}
+	free(plan);
+	free(others);
+	card2_listing_free(&l);
+	return sum;
 }
 
 /* ---- the recommendations' work --------------------------------------------- */
