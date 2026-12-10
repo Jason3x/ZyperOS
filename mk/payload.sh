@@ -179,6 +179,11 @@ cp "$DIATOM_ELF" "$P/diatom"
 # language patch, and the Game Language row did nothing (mk/core-stamp.sh)
 sh "$ROOT/mk/core-stamp.sh" check "$VENDOR_DIR" ||
 	{ echo "payload: a patched core in $VENDOR_DIR is stale or unstamped" >&2; exit 1; }
+# ...and no core, built here or fetched, with libco's old aarch64 co_switch,
+# which handed the frontend's d8-d15 and the core's cothread's to each other
+# at every switch (mk/libco-aarch64.sh)
+sh "$ROOT/mk/libco-aarch64.sh" scan "$VENDOR_DIR/cores/"*.so ||
+	{ echo "payload: a core in $VENDOR_DIR has libco's old co_switch" >&2; exit 1; }
 cp "$VENDOR_DIR/cores/"*.so "$P/cores/"
 # ScummVM's engine data and GUI theme, from mk/build-scummvm.sh with its core.
 # The core reads them from Bios/scummvm, which launch.sh fills from here: a
