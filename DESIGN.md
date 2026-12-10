@@ -4679,7 +4679,7 @@ cardslot's state says:
 
 The card pulled out or put in while the page is open: the tab follows the
 state (its rows from the top for another card); the pop-ups that say so are
-the library's (DESIGN.md's second card section), when the home comes back.
+the library's (src/card2_shelf.h), when the home comes back.
 
 **Measuring the second card** (`st2_*`, src/storage.h): the same walk with
 the same rules - allocated bytes, a thread at the lowest priority, only

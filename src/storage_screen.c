@@ -1601,7 +1601,8 @@ static void store_close(store_view *v)
  * and then the one before); in Size and Last Played, in no letter order,
  * five rows. Further the longer it is held, and never round an end. A row
  * the order keeps in its place, the recommendations and Delete Video Snaps
- * at the top and Other Files at the foot, is a letter of its own
+ * at the top (and the second card's Use for Games and Eject) and Other
+ * Files at the foot, is a letter of its own
  * (2026-11-22: held up and down skip by letter; 2026-11-26: held and
  * sorted by size, they scroll faster, five at a time) */
 static int store_held(const store_view *v, int dir, unsigned held_ms)
@@ -1615,7 +1616,8 @@ static int store_held(const store_view *v, int dir, unsigned held_ms)
 	for (i = 0; i < v->nrows; i++) {
 		const sp_row *r = &v->rows[i];
 
-		keys[i] = r->kind == SR_ART || r->kind == SR_STATES || r->kind == SR_SNAPS ? 1
+		keys[i] = r->kind == SR_ART || r->kind == SR_STATES || r->kind == SR_SNAPS ||
+		          r->kind == SR_C2_USE || r->kind == SR_C2_EJECT || r->kind == SR_C2_BOTH ? 1
 		        : r->kind == SR_REST ? 2
 		        : home_group_key("", "", r->name ? r->name : "");
 	}
