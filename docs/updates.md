@@ -450,10 +450,15 @@ System Update brings them.
   the card, and where it is published. The packages check against it and
   write the image's lists from it (`/usr/share/zyperos/closed/*.list`: size,
   name, sum and URL a line), which `init.d/brick` checks the card against at
-  every start. `make brick-fetch` reads the same file, and `make
-  check-brick-closed` holds them all to it. The installer reads the image's
-  own lists, out of its system partition, so a card always gets the files
-  the system it writes needs, whatever release the installer came with.
+  every start, each file by its size only: reading all their bytes costs boot
+  time. Their sums are read only when the Wi-Fi radio did not come up: the
+  Wi-Fi script (`init.d/wpa_supplicant`) then says in `zyperos.log` which of
+  the XR829's files is whole, damaged or missing, and how to put it back
+  (Update card in the installer, or a System Update to a newer system, below).
+  `make brick-fetch` reads the same file, and `make check-brick-closed` holds
+  them all to it. The installer reads the image's own lists, out of its system
+  partition, so a card always gets the files the system it writes needs,
+  whatever release the installer came with.
 - **Its name is its bytes.** A file's name on the card is its SHA-256's
   first 16 digits, a dash and its own name (`f702cd028538830b-fw_xr829.bin`).
   A file whose bytes change is a new name beside the old one, never written
