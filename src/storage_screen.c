@@ -143,9 +143,9 @@ const char *storage_menu_value(void)
 
 		sys_menu_bytes((unsigned long long)vf.f_bavail * vf.f_frsize, sz, sizeof sz);
 		/* A second card in its slot, mounted: its room left after the
-		 * system card's (DESIGN.md 11.32) */
-		card2_follow();
-		if (plat_card_slots() > 1 && card2_now()->state == CARD2_MOUNTED &&
+		 * system card's (DESIGN.md 11.32); a handheld with one slot
+		 * follows nothing */
+		if (plat_card_slots() > 1 && (card2_follow(), card2_now()->state == CARD2_MOUNTED) &&
 		    statvfs(card2_mount_path(), &v2) == 0) {
 			char sz2[24];
 
