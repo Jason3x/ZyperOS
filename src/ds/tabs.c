@@ -88,23 +88,31 @@ static int row_round(SDL_Renderer *r, const ds_tabs *tabs, int at, int cx, int c
  * last, the one on in **label** **text** and the others in **meta**
  * **text-dim**, TAB_GAP from the one on and TAB_APART from each other, the
  * group centered on `cx`; where that would cross an end of the band, centered
- * in the band, and drawn whole; wider than the band, from its start and
- * faded at its ends as a row that goes round is. Nothing is drawn twice, so
- * a short row shows every tab. Where its group starts, whether it fits, and
+ * in the band, and drawn whole. Wider than the band, the tab on stays whole
+ * in it, as near the middle as it can be, and the others fade into the
+ * band's ends as a row that goes round does. Nothing is drawn twice, so a
+ * short row shows every tab. Where its group starts, whether it fits, and
  * the name on's width and center. */
 static int ends_place(const ds_tabs *tabs, int at, int cx, int lo, int hi, int *x0, bool *fits,
                       int *on_cx)
 {
 	TTF_Font *fh = ui_font(UI_F_LABEL), *fm = ui_font(UI_F_META);
-	int k, x, w = 0, aw = 0;
+	int k, x, w = 0, aw = 0, off = 0;
 
 	for (k = 0; k < tabs->count; k++) {
-		w += ui_text_width(k == at ? fh : fm, tabs->name(k));
+		int tw = ui_text_width(k == at ? fh : fm, tabs->name(k));
+
 		if (k) w += k == at || k - 1 == at ? TAB_GAP : TAB_APART;
+		if (k == at) { off = w; aw = tw; }
+		w += tw;
 	}
 	x = cx - w / 2;
 	*fits = w <= hi - lo;
-	if (x < lo || x + w > hi) x = *fits ? lo + (hi - lo - w) / 2 : lo;
+	if (*fits && (x < lo || x + w > hi)) x = lo + (hi - lo - w) / 2;
+	if (!*fits) {
+		if (x + off < lo) x = lo - off;
+		if (x + off + aw > hi) x = hi - off - aw;
+	}
 	*x0 = x;
 	*on_cx = cx;
 	for (k = 0; k < tabs->count; k++) {
@@ -131,9 +139,9 @@ static int row_ends(SDL_Renderer *r, const ds_tabs *tabs, int at, int cx, int cy
 		TTF_Font *f = k == at ? fh : fm;
 
 		if (k) x += k == at || k - 1 == at ? TAB_GAP : TAB_APART;
-		/* the whole group in the band is drawn whole; only a group wider
-		 * than it fades at its ends */
-		fade = fits ? 0 : TAB_FADE;
+		/* the whole group in the band is drawn whole, and the tab on
+		 * always; only the others of a group wider than it fade */
+		fade = fits || k == at ? 0 : TAB_FADE;
 		ui_text_faded(r, f, tabs->name(k), x + dx, ui_cap_y(f, cy), lo, hi, fade, k == at ? txt : dim);
 		x += ui_text_width(f, tabs->name(k));
 	}

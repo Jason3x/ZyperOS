@@ -4592,7 +4592,8 @@ with no tab and nothing new.
   **text-dim**. Two tabs do not go round: the row ends at its first and
   last, so its names stand as one group in their order, centered on the
   page (centered between the glyphs and the size where that would meet
-  either, faded at its ends only where it is wider than that room). The
+  either; where it is wider than that room, the tab on stays whole and the
+  other fades into the room's end). The
   card's size as it is sold, "256 GB", in **meta** **text-dim** before R1, 12
   clear of it, and the names 32 clear of the size. Everything under the row
   - used and free, the bar, the legend, the list - is 46 lower than on the
