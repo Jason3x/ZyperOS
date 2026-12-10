@@ -9,10 +9,14 @@
  * (the front at -8.5, the back at 8.5), the body's middle at 0. A pose turns
  * it by `phi` about its upright axis - more than 0 shows the right side -
  * tilts it back by its pitch - more than 0 shows the top, as seen from a
- * little above, its upright edges staying upright - and draws it
- * orthographic, `s` units a millimetre, so a key on a face is that face's
- * flat shape squashed, and every shape stays a fan of triangles from
- * SDL_RenderGeometry.
+ * little above, its upright edges staying upright - and draws it in
+ * perspective, as an eye EYE_LONG times the handheld's longest side away
+ * sees it, `s` units a millimetre at its middle (DESIGN.md 11.10, "Turned to
+ * the key"), so the near side of a turned handheld is drawn larger than its
+ * far side, a key on a face is that face's flat shape seen from the eye, and
+ * every shape stays a fan of triangles from SDL_RenderGeometry. Which faces
+ * show follows from where the eye is: a side only once the eye is past its
+ * plane, so a handheld turned a little shows none.
  *
  * Every shape is filled and edged as a band that does not overlap its fill,
  * so the first lesson's fade-in shows no seam. */
@@ -81,6 +85,12 @@ static const td_key SHOULDER[4] = { TD_L1, TD_R1, TD_L2, TD_R2 };
 #define SH_HUG      1.2f
 
 /* ---- the poses ------------------------------------------------------------- */
+
+/* The eye is this many times the handheld's longest side away from its
+ * middle, as zyperos.com's 3D handheld's camera (site/pixel2.js): a mild
+ * perspective, about 20 degrees across a frame a third larger than the
+ * handheld (DESIGN.md 11.10) */
+#define EYE_LONG 3.7f
 
 /* How far a side key stands out of its edge as a tab in the both-sides
  * view, mm; a lit
@@ -274,8 +284,14 @@ bool tourdev_shown(const tour *t)
  * while it is drawn. */
 typedef struct {
 	SDL_Renderer *r;
-	float cx, cy, s, cp, sp, op;
-	float cq, sq;                 /* the pitch's cosine and sine */
+	float cx, cy, s, op;
+	/* How much each face turns to the eye, the cosine from its normal to
+	 * the eye: the front (more than 0) or the back (less), the right side
+	 * or the left, the top or the bottom, 0 where neither shows */
+	float cp, sp, sq;
+	float cq;                     /* the pitch's cosine */
+	float yc, ys, ps;             /* the turn's cosine and sine, the pitch's sine */
+	float eye, ex, ey, ez;        /* the eye: how far from the middle, mm, and where, in the model's */
 	float deep;                   /* how much of their depth the shoulders show, 0 to 1 */
 	unsigned body, line, side, glass, screen, key, key_line, pocket, mark;
 	unsigned lit, lit_line, dot, ink, on_accent;
@@ -299,13 +315,14 @@ static SDL_Color col(const view *v, unsigned c, float a)
 }
 
 /* A model point on the screen: turned about its upright axis, then seen
- * from the pitch above, where a point further back is higher. At pitch 0
- * the height is z exactly (z * 1 + 0), so the level poses are as they were. */
+ * from the pitch above, where a point further back is higher, and drawn as
+ * much larger than the middle as it is nearer the eye (smaller, further) */
 static SDL_FPoint at(const view *v, float x, float y, float z)
 {
-	const float up = z * v->cq + (y * v->cp - x * v->sp) * v->sq;
+	const float back = y * v->yc - x * v->ys, up = z * v->cq + back * v->ps;
+	const float k = v->eye / (v->eye + back * v->cq - z * v->ps);
 
-	return (SDL_FPoint){ v->cx + v->s * (x * v->cp + y * v->sp), v->cy - v->s * up };
+	return (SDL_FPoint){ v->cx + v->s * k * (x * v->yc + y * v->ys), v->cy - v->s * k * up };
 }
 
 /* ---- shapes ----------------------------------------------------------------------- */
@@ -535,8 +552,8 @@ static int oval(float cx, float cy, float rx, float ry, SDL_FPoint *p)
 }
 
 /* A circle of radius `r` about a model point, on the front's plane (`side`
- * 0) or a side face's (`side` -1 or 1): its points on the screen. Level, the
- * callers keep their oval, the ellipse it is then; tilted, it is slanted. */
+ * 0) or a side face's (`side` -1 or 1): its points on the screen, as the eye
+ * sees it */
 static int disc(const view *v, int side, float x, float y, float z, float r, SDL_FPoint *p)
 {
 	enum { N = 32 };
@@ -605,9 +622,7 @@ static void face_key(const view *v, int k, float y)
 	SDL_FPoint p[MAXP];
 	const float q = 1.0f - (1.0f - 0.92f) * v->press[k];
 	const td_part *pa = &v->part[k];
-	const SDL_FPoint c = at(v, pa->x, y, pa->z);
-	const int n = v->sq == 0.0f ? oval(c.x, c.y, pa->r * v->s * v->cp * q, pa->r * v->s * q, p)
-	                            : disc(v, 0, pa->x, y, pa->z, pa->r * q, p);
+	const int n = disc(v, 0, pa->x, y, pa->z, pa->r * q, p);
 
 	shape(v, p, n, key_fill(v, k), key_edge(v, k), DS_FRAME);
 }
@@ -970,6 +985,27 @@ static float facing_of(const td_model *m, float phi)
 	return clampf(1.0f - fabsf(sinf(phi)) / sinf(m->right.deg * (float)M_PI / 180.0f), 0.0f, 1.0f);
 }
 
+/* How much the face with normal (nx, ny, nz) through (px, py, pz) turns to
+ * the eye: the cosine from its normal to the eye */
+static float to_eye(const view *v, float nx, float ny, float nz, float px, float py, float pz)
+{
+	const float dx = v->ex - px, dy = v->ey - py, dz = v->ez - pz;
+	const float l = sqrtf(dx * dx + dy * dy + dz * dz);
+
+	return l > 0.0f ? (dx * nx + dy * ny + dz * nz) / l : 0.0f;
+}
+
+/* The pair of faces across the axis (nx, ny, nz), each `half` from the
+ * middle: how much the one on its side turns to the eye, or minus how much
+ * the other does, 0 where the eye is between their planes and neither shows */
+static float faces(const view *v, float nx, float ny, float nz, float half)
+{
+	const float a = to_eye(v, nx, ny, nz, nx * half, ny * half, nz * half);
+	const float b = to_eye(v, -nx, -ny, -nz, -nx * half, -ny * half, -nz * half);
+
+	return a > 0.0f ? a : b > 0.0f ? -b : 0.0f;
+}
+
 /* The view of `p` in the theme in force */
 static void view_of(view *v, const td_pose *p)
 {
@@ -983,10 +1019,20 @@ static void view_of(view *v, const td_pose *p)
 	v->cx = p->cx;
 	v->cy = p->cy;
 	v->s = p->scale;
-	v->cp = cosf(phi);
-	v->sp = sinf(phi);
+	v->yc = cosf(phi);
+	v->ys = sinf(phi);
 	v->cq = cosf(p->pitch * (float)M_PI / 180.0f);
-	v->sq = sinf(p->pitch * (float)M_PI / 180.0f);
+	v->ps = sinf(p->pitch * (float)M_PI / 180.0f);
+	/* The eye, in front of the middle as turned and tilted (at() puts it at
+	 * `back` -eye): a turn to the right brings it round to the right side,
+	 * a tilt back raises it over the top */
+	v->eye = EYE_LONG * (v->m ? fmaxf(v->m->body_w, v->m->body_h) : 100.0f);
+	v->ex = v->eye * v->cq * v->ys;
+	v->ey = -v->eye * v->cq * v->yc;
+	v->ez = v->eye * v->ps;
+	v->cp = faces(v, 0.0f, -1.0f, 0.0f, 0.0f);
+	v->sp = v->m ? faces(v, 1.0f, 0.0f, 0.0f, v->m->body_w / 2.0f) : 0.0f;
+	v->sq = v->m ? faces(v, 0.0f, 0.0f, 1.0f, v->m->body_h / 2.0f) : 0.0f;
 	v->deep = clampf(p->pitch / SH_DEEP_DEG, 0.0f, 1.0f);
 	v->op = p->op;
 	td_colors(v);
@@ -1290,7 +1336,7 @@ static void block(const view *v, const float *xz, int n, float ya, float yb,
 	}
 	m = hull(p, 2 * n, pt);
 	shape(v, pt, m, col(v, v->side, 1.0f), col(v, v->line, 1.0f), DS_FRAME);
-	if (v->sq > 0.0f) {
+	if (v->ez > zt) {
 		const float q[4][3] = { { -half, ya, zt }, { half, ya, zt }, { half, yb, zt }, { -half, yb, zt } };
 
 		face_quad(v, q, col(v, top_col(v), 1.0f), col(v, v->line, 1.0f));
@@ -2268,7 +2314,7 @@ static void draw_view(SDL_Renderer *r, view *vp)
 	 * from behind the edge; its ring goes over everything with the others.
 	 * Tilted, they stand on the top face, over the body (shoulders_tilted). */
 	{
-		const bool level = v.sq == 0.0f;
+		const bool level = v.ps == 0.0f;
 
 		for (i = 0; i < 4; i++) {
 			const int k = SHOULDER[i];
@@ -2331,7 +2377,7 @@ static void draw_view(SDL_Renderer *r, view *vp)
 		/* Its outline on the screen: the hull of both */
 		n = hull(p2, 2 * m, pt);
 		shape(&v, pt, n, col(&v, v.side, 1.0f), col(&v, v.line, 1.0f), DS_FRAME);
-		if (v.sq != 0.0f) shoulders_tilted(&v, top, spots, &nspots);
+		if (v.ps != 0.0f) shoulders_tilted(&v, top, spots, &nspots);
 		for (i = 0; i < m; i++) pt[i] = at(&v, ab[i * 2] * 0.985f, BODY_FRONT, ab[i * 2 + 1] * 0.988f);
 		shape(&v, pt, m, col(&v, v.body, 1.0f), col(&v, v.line, 1.0f), DS_FRAME);
 	}
@@ -2392,8 +2438,6 @@ static void draw_view(SDL_Renderer *r, view *vp)
 
 	/* The side that shows, its keys on its own plane */
 	if (fabsf(v.sp) > 0.05f) {
-		const float ss = fabsf(v.sp);
-
 		if (v.sp < 0.0f) {
 			const float qu = 1.0f - 0.08f * v.press[TD_VOLUP], qd = 1.0f - 0.08f * v.press[TD_VOLDN];
 
@@ -2412,7 +2456,6 @@ static void draw_view(SDL_Renderer *r, view *vp)
 			shape(&v, pt, n, col(&v, v.glass, 1.0f), col(&v, 0, 0.0f), 0.0f);
 		} else {
 			const float q = 1.0f - 0.08f * v.press[TD_MENU], qp = 1.0f - 0.08f * v.press[TD_POWER];
-			const SDL_FPoint m = at(&v, SIDE_X, menu->x, menu->z);
 			/* The dots in on-accent on the lit key, as text on accent is, in
 			 * both themes; at rest a soft text on the key (4:1 and more) */
 			const SDL_Color dot = col(&v, ui_mix(v.dot, v.on_accent, v.on[TD_MENU]), 1.0f);
@@ -2424,14 +2467,10 @@ static void draw_view(SDL_Renderer *r, view *vp)
 			}
 			n = side_rr(&v, 1, 2.0f * power->r * qp, 2.3f * qp, 1.1f, -(float)M_PI / 4.0f, power->x, power->z, pt);
 			shape(&v, pt, n, key_fill(&v, TD_POWER), key_edge(&v, TD_POWER), DS_FRAME);
-			n = v.sq == 0.0f ? oval(m.x, m.y, menu->r * q * v.s * ss, menu->r * q * v.s, pt)
-			                 : disc(&v, 1, SIDE_X, menu->x, menu->z, menu->r * q, pt);
+			n = disc(&v, 1, SIDE_X, menu->x, menu->z, menu->r * q, pt);
 			shape(&v, pt, n, key_fill(&v, TD_MENU), key_edge(&v, TD_MENU), DS_FRAME);
 			for (d = -1; d <= 1; d++) {
-				const SDL_FPoint c = at(&v, SIDE_X, menu->x, menu->z + d * MENU_DOT_GAP * q);
-
-				n = v.sq == 0.0f ? oval(c.x, c.y, MENU_DOT_R * q * v.s * ss, MENU_DOT_R * q * v.s, pt)
-				                 : disc(&v, 1, SIDE_X, menu->x, menu->z + d * MENU_DOT_GAP * q, MENU_DOT_R * q, pt);
+				n = disc(&v, 1, SIDE_X, menu->x, menu->z + d * MENU_DOT_GAP * q, MENU_DOT_R * q, pt);
 				fill(r, pt, n, dot);
 			}
 		}
