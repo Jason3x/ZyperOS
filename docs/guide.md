@@ -1692,7 +1692,8 @@ Transfer page in the computer's browser with the PIN, or **Flash Drive**, as
 above. It starts on Web Portal, so A and A again open the page as before; up
 and down move, and B goes back to the shelf. It asks every time. With File
 Transfer already on behind the shelf, or on an image without Flash Drive,
-the row opens File Transfer at once, as on the R36S below.
+the row opens File Transfer at once. On the R36S the row always opens File
+Transfer, and that screen asks once the computer is there (below).
 
 **The R36S asks nothing.** Its OTG port powers whatever is plugged into it
 from the start (it charges from its other port), and its hardware cannot
@@ -1704,13 +1705,18 @@ back. From a computer with only USB-C ports, put a USB-C to USB-A adapter
 on the computer, a USB-A to USB-C adapter into it, and a USB-C to USB-C
 cable from there to the R36S, in that order (that reached my Mac).
 
-**Flash Drive** on the R36S starts from that screen: once the computer has
-the link, and until someone signs in on the page, the screen's foot shows
-**Y** Flash Drive beside **B** Close. **Y** makes the card the computer's
-USB drive, as above: the same page, eject on the computer or with **B**,
-and POWER to stop and turn off safely. Pulling the cable ends it at once,
-and so does the computer going to sleep: the card comes back, checked if
-the computer left it unfinished, and ZyperOS starts again where it was.
+**Flash Drive** on the R36S starts from that screen: the moment the
+computer has the link, the screen asks the same question as the row does on
+the other handhelds, **Web Portal** or **Flash Drive**, starting on Web
+Portal. **Web Portal** keeps the page, with its address and PIN. **Flash
+Drive** makes the card the computer's USB drive, as above: the same page,
+eject on the computer or with **B**, and POWER to stop and turn off safely.
+**B** closes File Transfer. It asks each time you open the screen, until
+someone signs in on the page; if the cable comes out before you answer, the
+question goes, and comes back with the computer. Pulling the cable ends
+Flash Drive at once, and so does the computer going to sleep: the card comes
+back, checked if the computer left it unfinished, and ZyperOS starts again
+where it was.
 
 ### Plugging something in
 

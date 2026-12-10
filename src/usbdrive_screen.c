@@ -60,19 +60,18 @@ bool usb_drive_offered(void)
 	return shot_usb_drive || plat_system_has("usbdrive");
 }
 
-/* File Transfer's Y over the cable to Flash Drive (usbport_drive_key):
- * only with an image whose usbdrive holds the port after the launcher and
- * reads the cable's end from the bus ("has usbdrive-hold", package/usbdrive's
- * hostport.h). An image from before it has a usbdrive with another
- * handheld's facts. Read once: the screen asks every pass, and the image
- * does not change under it. --hare-drive-key's shots say it has. */
-bool shot_drive_key;
-bool usb_drive_key(bool cable, bool met, bool configured)
+/* File Transfer over the cable asks Web Portal or Flash Drive
+ * (usbport_xfer_ask) only with an image whose usbdrive holds the port after
+ * the launcher and reads the cable's end from the bus ("has usbdrive-hold",
+ * package/usbdrive's hostport.h). An image from before it has a usbdrive with
+ * another handheld's facts. Read once: the screen asks every pass, and the
+ * image does not change under it. */
+bool usb_xfer_ask(bool cable, bool met, bool configured)
 {
 	static int has = -1;
 
-	if (has < 0) has = shot_drive_key || plat_system_has("usbdrive-hold");
-	return usbport_drive_key(has == 1, cable, met, configured);
+	if (has < 0) has = plat_system_has("usbdrive-hold");
+	return usbport_xfer_ask(has == 1, cable, met, configured);
 }
 
 int usb_ask_tiles(menu_row tiles[4], int what[4], int marks[4], bool dev)

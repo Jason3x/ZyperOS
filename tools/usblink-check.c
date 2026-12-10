@@ -701,19 +701,18 @@ int main(void)
 		usbport_hand_over();
 		usblink_after_transfer(db_dev());
 		CHECK(usbport_reset() && access(g_request, F_OK) != 0, "a hold handed on was not dropped");
-		/* Flash Drive's key on the way in: over the cable, with usbdrive's
-		 * hold in the image, once a computer configured the link, before
-		 * anyone came in */
-		CHECK(usbport_drive_key(true, true, false, true), "Flash Drive's key not offered");
-		CHECK(!usbport_drive_key(false, true, false, true), "offered with no usbdrive that holds the port");
-		CHECK(!usbport_drive_key(true, false, false, true), "offered over the air");
-		CHECK(!usbport_drive_key(true, true, true, true), "offered after someone came in");
-		CHECK(!usbport_drive_key(true, true, false, false), "offered before a computer had the link");
-		/* MENU > USB File Transfer opens File Transfer here, as before: the
-		 * way in's key is this port's Flash Drive, and before the hold no
-		 * computer can be seen on it */
+		/* File Transfer asks Web Portal or Flash Drive in its way in's
+		 * place: over the cable, with usbdrive's hold in the image, once a
+		 * computer configured the link, before anyone came in */
+		CHECK(usbport_xfer_ask(true, true, false, true), "File Transfer did not ask Web Portal or Flash Drive");
+		CHECK(!usbport_xfer_ask(false, true, false, true), "asked with no usbdrive that holds the port");
+		CHECK(!usbport_xfer_ask(true, false, false, true), "asked over the air");
+		CHECK(!usbport_xfer_ask(true, true, true, true), "asked after someone came in");
+		CHECK(!usbport_xfer_ask(true, true, false, false), "asked before a computer had the link");
+		/* MENU > USB File Transfer opens File Transfer here, as before: File
+		 * Transfer asks, and before the hold no computer can be seen on it */
 		CHECK(!usbport_drive_ask(true, true, false),
-		      "a port that is a host by default asked Web Portal or Flash Drive (its way in's key offers it)");
+		      "a port that is a host by default asked from MENU's row (File Transfer asks once it holds the port)");
 		/* the next launcher's start: a hold and a link a crash left, dropped */
 		rf = fopen(g_request, "w");
 		if (rf) { fputs("1\n", rf); fclose(rf); }
@@ -745,8 +744,8 @@ int main(void)
 		usbport_hand_over();
 		usbport_hold(false);
 		CHECK(access(g_request, F_OK) != 0, "the default port's hold was handed on");
-		CHECK(!usbport_drive_key(true, true, false, true),
-		      "the default port offered Flash Drive's key (its plug question does)");
+		CHECK(!usbport_xfer_ask(true, true, false, true),
+		      "File Transfer asked on the default port (its plug question and MENU's row do)");
 		/* MENU > USB File Transfer on it: Web Portal or Flash Drive first,
 		 * only with a computer on the cable, usbdrive in the image and File
 		 * Transfer not on behind the shelf; otherwise the row opens File
@@ -787,6 +786,6 @@ int main(void)
 	       "or handed on to the launcher's parent for Flash Drive, once, and dropped at the next launcher's start; "
 	       "File Transfer's watch makes the link of a computer that comes after the open fresh once if it did not take it in 3 s, "
 	       "leaves a link it took alone, once per plug and never in a loop; "
-	       "Flash Drive's key only there, over the cable, once a computer has the link and before anyone came in\n");
+	       "File Transfer's Web Portal or Flash Drive only there, over the cable, once a computer has the link and before anyone came in\n");
 	return 0;
 }

@@ -366,7 +366,7 @@ static void system_has(void)
 	ck(!plat_system_has("teleporter") && !plat_system_has("") && !plat_system_has(NULL),
 	   "and nothing it does not name");
 	/* A usbdrive that holds a port that is a host by default after the
-	 * launcher (File Transfer's Flash Drive key, usb_drive_key): only where
+	 * launcher (File Transfer's Web Portal or Flash Drive, usb_xfer_ask): only where
 	 * the image names it, never from usbdrive alone or from the files */
 	ck(!plat_system_has("usbdrive-hold"), "an image whose usbdrive has another handheld's facts: a hold read");
 	if ((f = fopen(path, "w"))) {
