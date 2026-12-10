@@ -2572,7 +2572,7 @@ it has priority for direct volume or brightness feedback.
   pulses as the calculating dots fill, a step every 400 ms (full, two
   thirds, a third, two thirds), and asks for those frames for its first
   minute only, then stands at full: a check of a big card can take minutes.
-  Host shot: `card2-corner` (`--status card2=STEP`).
+  Host shot: `card2-corner` (`--card2 busy`; `--status card2=STEP` for a step of its pulse).
 - **USB plug**, 24 wide, leftmost, on the Pixel 2 while something on the
   USB port waits for an answer to What did you plug in? (11.36): a plug
   pointing up, its metal end with two slots over a body of radius 2.5 and a
