@@ -4,6 +4,7 @@
 #include "inmodel.h"   /* the buttons' words */
 
 #include "../device.h"
+#include "../texload.h"    /* texload_idle: `state`'s art */
 #include "deskface.h"
 #include "keymap.h"
 #include "profile.h"
@@ -1023,6 +1024,11 @@ static bool g_lit = true, g_dim;
 void desk_note_backlight(bool on) { g_lit = on; }
 void desk_note_dim(bool dim) { g_dim = dim; }
 
+/* Zyper's song pop-up, up or not, as the shelf last drew it */
+static bool g_songpop_up;
+
+void desk_note_songpop(bool up) { g_songpop_up = up; }
+
 /* `state`'s colors: null until the launcher has put any on the panel */
 static void colors_json(char *out, size_t cap)
 {
@@ -1131,13 +1137,20 @@ static void ctl_event(const SDL_Event *e, in_state *st)
 		colors_json(colors, sizeof colors);
 		trail_json(trail, sizeof trail);
 		g_trail_lost = false;
+		/* art: the art workers have nothing queued, decoding or waiting to
+		 * be taken (texload_idle), so what a screen asked for is on it;
+		 * songpop: Zyper's pop-up with the menu music's song is up, as the
+		 * shelf last drew it (desk_note_songpop). A check
+		 * that compares a shot with a later one waits for art and no
+		 * songpop first: until then the screen still changes by itself */
 		reply(fd, "{\"ok\":true,\"device\":\"%s\",\"panel\":[%d,%d],\"zoom\":%.2f,\"frame\":%s,"
 		          "\"hz\":%.0f,\"fps\":%.0f,\"held\":[%s],\"screen\":\"%s\",\"cursor\":%d,\"focus\":\"%s\","
-		          "\"colors\":%s,\"game\":%s,\"lit\":%s,\"dim\":%s,\"trail\":[%s],\"trail_lost\":%s}",
+		          "\"colors\":%s,\"game\":%s,\"lit\":%s,\"dim\":%s,\"trail\":[%s],\"trail_lost\":%s,"
+		          "\"art\":%s,\"songpop\":%s}",
 		      plat_profile()->id, g_pw, g_ph, g_zoom * g_ratio, face_on() ? "true" : "false", g_hz,
 		      fps_last_second(), held, g_focus_screen, g_focus_cursor, g_focus_name, colors,
 		      g_game ? "true" : "false", g_lit ? "true" : "false", g_dim ? "true" : "false", trail,
-		      lost ? "true" : "false");
+		      lost ? "true" : "false", texload_idle() ? "true" : "false", g_songpop_up ? "true" : "false");
 	} else if (!strcmp(verb, "press") || !strcmp(verb, "release") || !strcmp(verb, "tap") ||
 	           !strcmp(verb, "latency")) {
 		Uint32 m = chord(a1);

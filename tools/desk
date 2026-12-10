@@ -38,9 +38,11 @@ A running window is driven from a shell, as simulator/simctl drives the
 Simulator: one command, its JSON answer.
 
     tools/desk state                     the handheld, the zoom, frames a second,
-                                         the shelf's screen, cursor and focus, and
-                                         the Screen Colors the panel's table would
-                                         hold (colors, null for none yet)
+                                         the shelf's screen, cursor and focus, the
+                                         Screen Colors the panel's table would hold
+                                         (colors, null for none yet), whether the art
+                                         workers are idle (art) and the menu music's
+                                         pop-up is up (songpop)
     tools/desk press|release BUTTON[+BUTTON]
     tools/desk tap BUTTON[+BUTTON] [MS]  (80 ms)
     tools/desk latency BUTTON            a tap, and ms from it to its frame
