@@ -13,7 +13,9 @@ Game Boy's Gambatte, the Link Cable's core. As every handheld in
 config/handhelds, for each page: a game runs, MENU opens the in-game menu, Down to the page's
 row and A opens the page; B there goes back to the menu, the game still
 paused; A opens it again and X closes it and ends the game as Quit does,
-back on the shelf. The Link Cable as the Pixel 2 alone: desk mode is the
+back on the shelf. Player 2 where the handheld's profile has it (.player2,
+which the menu's row follows: src/ingame_screen.c); on one without it, the
+menu has no Player 2 row at all. The Link Cable as the Pixel 2 alone: desk mode is the
 USB-C cable's joiner there (ZYPEROS_DESK_LINK_CABLE=1), and the Brick's
 row is quiet with no Wi-Fi adapter, so it never opens. Each step reads the
 screen and focus (desk state) and the launcher's and Diatom's logs. Skips
@@ -23,6 +25,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -85,6 +88,42 @@ def wait_state(sock, ok, timeout=10):
         time.sleep(0.05)
         st = ask(sock, 'state')
     return st
+
+
+def has_player2(dev):
+    """The handheld's profile's .player2 (src/device/<id>_profile.c), which
+    the in-game menu's Player 2 row follows (plat_player2); None where the
+    profile does not say it"""
+    path = ROOT / 'src' / 'device' / f'{dev}_profile.c'
+    m = re.search(r'\.player2\s*=\s*(true|false)\b', path.read_text(encoding='utf-8')) if path.exists() else None
+    return None if not m else m.group(1) == 'true'
+
+
+def no_row(sock, ctl, dlog_path, device, game, core, row):
+    """A handheld whose profile has no `row`: the game runs, MENU, and a walk
+    down every row of the in-game menu never lands on it; X on the rows
+    ends the game, back on the shelf"""
+    loads = dlog_path.read_text(errors='replace').count('retro_load_game')
+    open_game(ctl, game, core)
+    end = time.time() + 15
+    while time.time() < end and dlog_path.read_text(errors='replace').count('retro_load_game') <= loads:
+        time.sleep(0.05)
+    time.sleep(1.5)
+    ask(sock, 'tap menu')
+    time.sleep(1.2)
+    seen = []
+    for _ in range(16):
+        on = ask(sock, 'state').get('focus', '')
+        if on and on not in seen:
+            seen.append(on)
+        ask(sock, 'tap down')
+        time.sleep(0.25)
+    check('Core Settings' in seen and row not in seen,
+          f'{device}: its profile has no {row}, and the in-game menu has no {row} row (rows: {", ".join(seen)})')
+    ask(sock, 'tap x')
+    st = wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
+    check(st.get('screen') in ('games', 'systems'),
+          f'{device}: X on the menu\'s rows ends the game, the shelf back (screen "{st.get("screen")}")')
 
 
 def gb_rom():
@@ -210,8 +249,13 @@ def run(desk, tmp, device):
         wait_state(sock, lambda s: s.get('screen'), 30)
         page_x(sock, ctl, llog_path, dlog_path, device, nes, 'fceumm', 'Core Settings',
                'coreopts: X on the page, Quit')
-        page_x(sock, ctl, llog_path, dlog_path, device, nes, 'fceumm', 'Player 2',
-               'player 2: X on the page, Quit')
+        p2 = has_player2(device)
+        check(p2 is not None, f'{device}: src/device/{device}_profile.c says .player2, true or false')
+        if p2:
+            page_x(sock, ctl, llog_path, dlog_path, device, nes, 'fceumm', 'Player 2',
+                   'player 2: X on the page, Quit')
+        elif p2 is False:
+            no_row(sock, ctl, dlog_path, device, nes, 'fceumm', 'Player 2')
         if device == 'pixel2':
             page_x(sock, ctl, llog_path, dlog_path, device, gb, 'gambatte', 'Link Cable',
                    'link: X on the page, Quit')
