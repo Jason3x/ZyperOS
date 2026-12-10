@@ -6,6 +6,7 @@
 #include "db.h"
 #include "esmedia.h"
 #include "favorites.h"
+#include "folderpick.h"
 #include "gamedel.h"
 #include "gamern.h"
 #include "homesys.h"
@@ -1853,107 +1854,14 @@ void shelf_folders_apply(systems_cfg *s)
 		lib_folder_get(s->systems[i].home, s->systems[i].folder, sizeof s->systems[i].folder);
 }
 
-/* Roms/'s folders, read once for a scan that reads the card and only when a
- * system there has EmulationStation names: one listing of about forty
- * entries */
-typedef struct {
-	char (*name)[LIB_NAME];
-	int  n;
-	bool read;
-} roms_dirs;
-
-static void roms_dirs_read(roms_dirs *d)
-{
-	DIR *dh;
-	struct dirent *e;
-	int cap = 0;
-
-	d->read = true;
-	if (!(dh = opendir(P_ROMS))) return;
-	while ((e = readdir(dh))) {
-		if (e->d_name[0] == '.') continue;
-		if (e->d_type != DT_DIR && e->d_type != DT_UNKNOWN) continue;
-		if (e->d_type == DT_UNKNOWN) {
-			char p[LIB_PATH * 2];
-			struct stat st;
-
-			snprintf(p, sizeof p, "%s/%s", P_ROMS, e->d_name);
-			if (stat(p, &st) != 0 || !S_ISDIR(st.st_mode)) continue;
-		}
-		if (d->n == cap) {
-			int more = cap ? cap * 2 : 64;
-			char (*bigger)[LIB_NAME] = realloc(d->name, (size_t)more * sizeof *bigger);
-
-			if (!bigger) break;
-			d->name = bigger;
-			cap = more;
-		}
-		snprintf(d->name[d->n++], LIB_NAME, "%s", e->d_name);
-	}
-	closedir(dh);
-}
-
-static void roms_dirs_free(roms_dirs *d)
-{
-	free(d->name);
-	memset(d, 0, sizeof *d);
-}
-
-/* The folder of that name on the card, as the card spells it: exFAT takes
- * any case, a host's file system may not */
-static const char *roms_dirs_find(const roms_dirs *d, const char *name)
-{
-	for (int i = 0; i < d->n; i++)
-		if (!strcasecmp(d->name[i], name)) return d->name[i];
-	return NULL;
-}
-
-#define ES_PICK_MAX 12
-
-/* Which folder a system with EmulationStation names reads, into `folder`,
- * with its listing in `out`. The losers are named in the log, with what
- * they hold. `tag` is for the log only. */
+/* The choice itself, Roms/'s folders read once for a scan that reads the
+ * card and only when a system there has EmulationStation names, is
+ * src/folderpick.h's: a second card's games are placed by the same rule */
 static void shelf_folder_choose(const char *tag, const char *home, const char *es,
                                 const char *exts, const roms_dirs *d,
                                 char *folder, size_t fn, game_list *out)
 {
-	system_cfg one;
-	const char *there[ES_PICK_MAX];
-	game_list lists[ES_PICK_MAX];
-	int games[ES_PICK_MAX], n = 0, k, pick, home_games;
-	char name[LIB_NAME];
-
-	memset(&one, 0, sizeof one);
-	snprintf(one.es, sizeof one.es, "%s", es);
-	for (k = 0; n < ES_PICK_MAX && cfg_es_at(&one, k, name, sizeof name); k++) {
-		const char *on_card = roms_dirs_find(d, name);
-
-		if (on_card && strcasecmp(on_card, home)) there[n++] = on_card;
-	}
-	lib_scan_listing(P_ROMS, home, exts, out);
-	snprintf(folder, fn, "%s", home);
-	if (n == 0) return;
-	home_games = out->count;
-	memset(lists, 0, sizeof lists);
-	for (k = 0; k < n; k++) {
-		lib_scan_listing(P_ROMS, there[k], exts, &lists[k]);
-		games[k] = lists[k].count;
-	}
-	pick = lib_folder_pick(home_games, games, n);
-	if (pick >= 0) {
-		fprintf(stderr, "scan: %-16s reads Roms/%s (%d game%s): Roms/%s has none\n", tag,
-		        there[pick], games[pick], games[pick] == 1 ? "" : "s", home);
-		lib_free(out);
-		*out = lists[pick];
-		memset(&lists[pick], 0, sizeof lists[pick]);
-		snprintf(folder, fn, "%s", there[pick]);
-	}
-	for (k = 0; k < n; k++) {
-		if (k != pick && games[k] > 0)
-			fprintf(stderr, "scan: %-16s does not read Roms/%s (%d game%s): one folder a shelf, "
-			        "Roms/%s's\n", tag, there[k], games[k], games[k] == 1 ? "" : "s", folder);
-		lib_free(&lists[k]);
-	}
+	lib_folder_choose(P_ROMS, "scan", "Roms", tag, home, es, exts, d, folder, fn, out);
 }
 
 void shelf_folders_from_card(systems_cfg *s)
@@ -1965,7 +1873,7 @@ void shelf_folders_from_card(systems_cfg *s)
 		system_cfg *sc = &s->systems[i];
 
 		if (!sc->es[0]) continue;
-		if (!dirs.read) roms_dirs_read(&dirs);
+		if (!dirs.read) roms_dirs_read(P_ROMS, &dirs);
 		shelf_folder_choose(sc->tag, sc->home, sc->es, sc->exts, &dirs, sc->folder,
 		                    sizeof sc->folder, &l);
 		lib_free(&l);
@@ -2019,7 +1927,7 @@ int scan_all_from(app *a, saved_lib *saved, bool save)
 			lib_folder_set(sc->home, sc->folder);
 		}
 		if (!kept && sc->es[0]) {
-			if (!dirs.read) roms_dirs_read(&dirs);
+			if (!dirs.read) roms_dirs_read(P_ROMS, &dirs);
 			shelf_folder_choose(sc->tag, sc->home, sc->es, sc->exts, &dirs,
 			                    sc->folder, sizeof sc->folder, &v->list);
 			lib_folder_set(sc->home, sc->folder);
@@ -2206,7 +2114,7 @@ void lib_check_run(lib_check *c)
 			/* The folder chosen again, from the card as it is now: an
 			 * EmulationStation folder copied on since the saved library
 			 * was written, or ZyperOS's own given games */
-			if (!dirs.read) roms_dirs_read(&dirs);
+			if (!dirs.read) roms_dirs_read(P_ROMS, &dirs);
 			snprintf(was, sizeof was, "%s", c->fresh[k].folder);
 			shelf_folder_choose(c->home[k], c->home[k], c->es[k], c->fresh[k].exts, &dirs,
 			                    c->fresh[k].folder, sizeof c->fresh[k].folder,

@@ -1,0 +1,29 @@
+# The second card (src/card2lib.h, DESIGN.md "A second card"): on a handheld
+# with two card slots, the card ZyperOS starts from is the System Card and
+# the other one the Second Card, in every place that names them (game
+# details' Card row, MENU > System > Storage's tabs, the Web Portal's
+# place). GLOSSARY.md has both. In running text they are written lower case
+# ("the second card is out"); Spanish, Portuguese and French write a
+# heading or a row in sentence case.
+
+[card2.system_card]
+note = The card ZyperOS starts from, beside a second card: game details' Card row value, Storage's tab. A name (GLOSSARY.md).
+en = System Card
+zh-Hans = 系统存储卡
+es = Tarjeta del sistema
+pt-BR = Cartão do sistema
+fr = Carte système
+de = Systemkarte
+ja = システムカード
+it = Scheda di sistema
+
+[card2.second_card]
+note = The other card, in the handheld's second slot (TF2 on the R36S): game details' Card row value, Storage's tab, the Web Portal's place. A name (GLOSSARY.md).
+en = Second Card
+zh-Hans = 第二存储卡
+es = Segunda tarjeta
+pt-BR = Segundo cartão
+fr = Deuxième carte
+de = Zweite Karte
+ja = 2枚目のカード
+it = Seconda scheda
