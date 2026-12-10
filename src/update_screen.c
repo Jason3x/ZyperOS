@@ -254,11 +254,13 @@ void update_page_draw(app *a, const char *heading, const su_page *p,
 	}
 
 	/* A problem, in full: **menu** **text**, up to three balanced lines from
-	 * y 348 every 52, a **warning** bar beside them, where What's New goes */
+	 * y 348 every 52, a **warning** bar beside them, where What's New goes;
+	 * under a two-line sub a little lower, as What's New is, or the sub's
+	 * second line sits on the bar and the problem's first line */
 	if (p->warn[0]) {
 		char lines[4][LB_LINE];
 		int n = ui_balance_lines(fm, p->warn, UP_W - 34, 4, lines), k;
-		const int y0 = nb.y + UP_LINE_IN;
+		const int y0 = nb.y + UP_LINE_IN + (sub_lines > 1 ? UP_NOTE_GAP : 0);
 		SDL_Rect mark = { nb.x, y0 - 30, 8, (n - 1) * 52 + 60 };
 
 		ui_round_rect(r, &mark, 4, warn);
