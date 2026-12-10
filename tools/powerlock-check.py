@@ -295,7 +295,10 @@ def home_press(binary, desk, tmp):
             return
         mark, n = len(L.daemon.got), L.count(LOCKED)
         L.click()
-        locked = L.waited(lambda: L.count(LOCKED) > n, 'a click of POWER: locked')
+        # the lock says what it is over once its still is blurred, a line
+        # after "locked"
+        locked = L.waited(lambda: L.count(LOCKED) > n and 'lock: over ' in L.log()[L.log().rfind(LOCKED):],
+                          'a click of POWER: locked, over what')
         check(locked and BY_POWER in L.log() and OFF not in L.log() and
               'lock: over the screen as it was, blurred' in L.log(),
               'a click of POWER locks over the home as it was, and nothing turns it off')
