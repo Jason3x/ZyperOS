@@ -66,7 +66,8 @@ bool linkowner_request(const char *dir, const char *verb, unsigned plug, unsigne
 /* The request's text into buf (for a job's step, hwput.h's whole write) */
 void linkowner_request_text(char *buf, size_t n, const char *verb, unsigned plug, unsigned id);
 
-/* `dir`/dev, "1\n" or "0\n", written beside and renamed. Async-signal-safe. */
+/* `dir`/dev, "1\n" or "0\n", written beside and renamed, the folder made
+ * first (0700) if the owner has not made it yet. Async-signal-safe. */
 bool linkowner_dev(const char *dir, bool on);
 
 /* The next id a writer asks with: above `last` (its own last one) and above

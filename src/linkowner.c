@@ -2,10 +2,12 @@
 /* See linkowner.h. */
 #include "linkowner.h"
 
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 /* "key=" at the start of a word of `line`: its value's start, or NULL */
@@ -172,6 +174,10 @@ bool linkowner_request(const char *dir, const char *verb, unsigned plug, unsigne
 
 bool linkowner_dev(const char *dir, bool on)
 {
+	/* The launcher can start before the owner has made its folder: made
+	 * here as the owner makes it (root's own, 0700), so the word waits for
+	 * it there */
+	if (dir && mkdir(dir, 0700) < 0 && errno != EEXIST) return false;
 	return whole(dir, LINKOWNER_DEV, on ? "1\n" : "0\n");
 }
 
