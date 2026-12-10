@@ -160,8 +160,10 @@
  * arkos4clone runs max_ddrfreq=666, and stock ddr_timing matches kernel
  * patch 2-rk3326-037's px30_default_timing field-for-field. 328 MHz for a
  * still shelf, 528 MHz intermediate, and 666 MHz at full speed, switched in
- * vertical blank (9-px2-px30-dmc-vblank.patch). All voltages lie within
- * vdd_logic's 0.95..1.15 V range.
+ * vertical blank (9-px2-px30-dmc-vblank.patch). Each step's voltage is
+ * rk3326.dtsi's own for that rate (its dmc_opp_table: 0.95 V at 328 MHz,
+ * 0.975 V at 528 and 1.05 V at 666), all in vdd_logic's 0.95 to 1.15 V
+ * (r3xs.dtsi).
  */
 / {
 	g350_dmc_opp_table: opp-table-dmc-g350 {

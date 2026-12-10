@@ -2,7 +2,7 @@
 /dts-v1/;
 /plugin/;
 
-/* An R36S panel, from rk3326-batlexp-linux.dtb, by plastron/scripts/r36s-panel.py */
+/* A panel, from rk3326-batlexp-linux.dtb, by plastron/scripts/r36s-panel.py */
 &internal_display {
 	compatible = "rocknix,generic-dsi";
 	panel_description =
