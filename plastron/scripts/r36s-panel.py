@@ -509,7 +509,7 @@ def main():
     text = dts_of(src)
     lines, t, fmt, no_enable, n_init = panel_description(text, src)
     dts = ['/dts-v1/;', '/plugin/;', '',
-           '/* An R36S panel, from %s, by plastron/scripts/r36s-panel.py */' % os.path.basename(src)]
+           '/* A panel, from %s, by plastron/scripts/r36s-panel.py */' % os.path.basename(src)]
     if no_enable:
         dts.append('/* %s: no enable wait (NO_ENABLE_WAIT in r36s-panel.py says why) */' % no_enable)
     dts += ['&internal_display {', '\tcompatible = "rocknix,generic-dsi";']

@@ -1658,7 +1658,7 @@ static void welcome(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hoo
 static void lang_step(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hooks *hk)
 {
 	const ds_theme *th = theme();
-	const int n = TOUR_LANGS, f = tour_lang_focus(t, now);
+	const int n = TOUR_LANGS, f = tour_lang_focus(t);
 	const float sop = tour_ease(TC_OUT, now, t->say_at + SAY_IN_MS, DS_MS_MOVE);
 	const float lop = tour_ease(TC_OUT, now, t->say_at + LINES_IN_MS, DS_MS_MOVE);
 	int first = f - LANG_SHOWN / 2, i;

@@ -64,7 +64,7 @@ void ctl_set_chords(const dev_chords *c);
 /* ---------- in a game: the in-game menu's Controls row ---------------------
  *
  * Every control that works in the game being played, on its system and its
- * core (2026-11-06, picked in docs/design/mock/controls-lab.html): the
+ * core (2026-11-06, picked in the controls lab): the
  * system's buttons first, a page of its own for what a system adds (the
  * Nintendo 64's C buttons, the DS's stylus), then In a game, the hotkeys.
  * Nothing that does not work right now. By button, as the home's pages are:

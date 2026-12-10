@@ -2,7 +2,7 @@
 
 Every string in `res/strings/*.txt` follows this page, in every language, so
 one thing has one name everywhere (DESIGN.md 12). I approved the terms in
-the languages lab (2026-11-07, `docs/design/mock/languages-lab.html`) for the
+the languages lab (2026-11-07) for the
 first five; German, Japanese and Italian came the same day, their terms
 written to match. Change a term here first, then everywhere it is used.
 

@@ -77,16 +77,43 @@ grep -qx "ONLINE=$ONLINE" $B/rootfs-overlay/etc/default/lastoff &&
 	ok "lastoff reads the DC port ($B/rootfs-overlay/etc/default/lastoff)" ||
 	bad "board/r36s's etc/default/lastoff does not say ONLINE=$ONLINE"
 
-# 5. No Charge Limit: the DC port feeds a charger of its own, which nothing
-# can stop (test.8: the RK817's charger CHRG_OFF and its input at 0 V while
-# the battery's current stopped being negative), so the profile hides the row
-# and the launcher sets no limit. Every other handheld keeps the default.
+# 5. No Charge Limit: both the R36S's DC port and the BatleXP G350's single
+# USB-C port feed a standalone charger IC beside the RK817 (proven on real
+# hardware for both: dc-charger/online=1 while rk817-charger/online=0 and
+# in=0 V), so their profiles hide Charge Limit and the launcher sets no limit.
+# Verify the G350's dc-charger chain matches the R36S's, and every other
+# handheld keeps the default.
+G=plastron/buildroot/board/g350
+GZ=$G/dts/rk3326-batlexp-g350-zyperos.dts
+code "$GZ" | grep -q 'compatible = "gpio-charger";' &&
+	code "$GZ" | grep -q 'gpios = <&gpio0 RK_PB3 GPIO_ACTIVE_HIGH>;' &&
+	code "$GZ" | grep -q 'pinctrl-0 = <&dc_det>;' &&
+	ok "the G350's tree has dc-charger (gpio-charger on gpio0 PB3, dc_det)" ||
+	bad "the G350's tree lacks dc-charger on gpio0 PB3 with dc_det"
+grep -qx 'CONFIG_CHARGER_GPIO=y' $G/linux-g350.fragment &&
+	ok "the G350's kernel has gpio-charger (CONFIG_CHARGER_GPIO=y)" ||
+	bad "board/g350/linux-g350.fragment has no CONFIG_CHARGER_GPIO=y"
+grep -q "^#define RK_DC_ONLINE[[:space:]]*\"$ONLINE\"" src/device/g350.c &&
+	ok "the G350's launcher reads $ONLINE (RK_DC_ONLINE)" ||
+	bad "src/device/g350.c does not set RK_DC_ONLINE to \"$ONLINE\""
+grep -qx "ONLINE=$ONLINE" $G/rootfs-overlay/etc/default/lastoff &&
+	ok "the G350's lastoff reads dc-charger ($G/rootfs-overlay/etc/default/lastoff)" ||
+	bad "board/g350's etc/default/lastoff does not say ONLINE=$ONLINE"
+grep -q "^#define DEV_VBUS_IN[[:space:]]*\"$ONLINE\"" $G/usbdrive.h &&
+	ok "the G350's usbdrive reads dc-charger ($G/usbdrive.h)" ||
+	bad "board/g350/usbdrive.h does not set DEV_VBUS_IN to \"$ONLINE\""
+[ ! -e "$G/rootfs-overlay/etc/default/gauge" ] &&
+	ok "the G350 ships no etc/default/gauge (no side lights; gauge parks idle)" ||
+	bad "board/g350 ships etc/default/gauge even though g350_profile.c sets side_lights = 0"
 grep -q '^	\.no_charge_limit = true,' src/device/r36s_profile.c &&
 	ok "the R36S's profile offers no Charge Limit (no_charge_limit)" ||
 	bad "src/device/r36s_profile.c does not set .no_charge_limit = true"
+grep -q '^	\.no_charge_limit = true,' src/device/g350_profile.c &&
+	ok "the G350's profile offers no Charge Limit (no_charge_limit)" ||
+	bad "src/device/g350_profile.c does not set .no_charge_limit = true"
 for f in src/device/*_profile.c; do
-	[ "$f" = src/device/r36s_profile.c ] && continue
-	grep -q 'no_charge_limit' "$f" && bad "$f sets no_charge_limit: only the R36S's DC charger has no limit"
+	[ "$f" = src/device/r36s_profile.c ] || [ "$f" = src/device/g350_profile.c ] && continue
+	grep -q 'no_charge_limit' "$f" && bad "$f sets no_charge_limit: only the R36S and G350 DC chargers have no limit"
 done
 M=src/main.c
 mfn() { awk -v f="$1" 'index($0, f) == 1 { on = 1 } on { print } on && /^}/ { exit }' "$M"; }
