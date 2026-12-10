@@ -314,6 +314,27 @@ static int file_cmp(const void *x, const void *y)
 	return strcasecmp(*(const char *const *)x, *(const char *const *)y);
 }
 
+bool card2_unhide(card2_listing *l, const char *tag, const char *file)
+{
+	card2_shelf *sh = card2_listing_find(l, tag);
+	game_entry *bigger;
+	int k;
+
+	if (!sh || !file) return false;
+	for (k = 0; k < sh->both.count && strcasecmp(sh->both.items[k].file, file); k++) ;
+	if (k == sh->both.count) return false;
+	if (!(bigger = realloc(sh->list.items, (size_t)(sh->list.count + 1) * sizeof *bigger))) return false;
+	sh->list.items = bigger;
+	sh->list.items[sh->list.count] = sh->both.items[k];
+	sh->list.items[sh->list.count++].card = 1;
+	memmove(&sh->both.items[k], &sh->both.items[k + 1], (size_t)(sh->both.count - k - 1) * sizeof *sh->both.items);
+	memmove(&sh->both_bytes[k], &sh->both_bytes[k + 1], (size_t)(sh->both.count - k - 1) * sizeof *sh->both_bytes);
+	sh->both.count--;
+	l->games++;
+	l->both--;
+	return true;
+}
+
 int card2_join(const card2_shelf *sh, game_list *l)
 {
 	game_list more = { 0 };

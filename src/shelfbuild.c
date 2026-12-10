@@ -2497,6 +2497,7 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 	coll_keep col;
 	shots_keep shot;
 	int was_sys, si, k, i;
+	bool dropped_card = false;
 
 	if (a->sys.count <= 0) return;
 	snprintf(stand, sizeof stand, "%s", a->sys.systems[a->sys_cursor].tag);
@@ -2529,7 +2530,8 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 
 		snprintf(folder, sizeof folder, "%s", a->sys.systems[si].folder);
 		/* A second card's: its listing in the library follows */
-		if (all->items[k].card) card2_shelf_forget(tag, file);
+		dropped_card = all->items[k].card;
+		if (dropped_card) card2_shelf_forget(tag, file);
 		memmove(&all->items[k], &all->items[k + 1],
 		        (size_t)(all->count - k - 1) * sizeof *all->items);
 		all->count--;
@@ -2550,7 +2552,8 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 		size_t rest = (size_t)(v->list.count - k - 1);
 
 		snprintf(folder, sizeof folder, "%s", a->sys.systems[si].folder);
-		if (v->list.items[k].card) card2_shelf_forget(tag, file);
+		dropped_card = v->list.items[k].card;
+		if (dropped_card) card2_shelf_forget(tag, file);
 		memmove(&v->list.items[k], &v->list.items[k + 1], rest * sizeof *v->list.items);
 		if (v->tex) memmove(&v->tex[k], &v->tex[k + 1], rest * sizeof *v->tex);
 		if (v->tw)  memmove(&v->tw[k],  &v->tw[k + 1],  rest * sizeof *v->tw);
@@ -2610,6 +2613,9 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 	/* A system gone with its last game: the list Diatom is told is the home's
 	 * (its core stays mapped, as every core does) */
 	premap_home_changed();
+	/* The system card's copy of a game on both cards: the second card's
+	 * takes its place (src/card2lib.h) */
+	if (!dropped_card && card2_shelf_unhide(tag, file)) shelves_card2_rebuild(a);
 }
 
 /* Rename (src/gamern.h, DESIGN.md 11.41): the game's entry under its new

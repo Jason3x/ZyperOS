@@ -473,6 +473,11 @@ void card2_shelf_forget(const char *tag, const char *file)
 	g_lib.games--;
 }
 
+bool card2_shelf_unhide(const char *tag, const char *file)
+{
+	return g_lib_serial[0] && card2_unhide(&g_lib, tag, file);
+}
+
 void card2_shelf_renamed(const char *tag, const char *file, const char *new_file,
                          const char *new_name)
 {

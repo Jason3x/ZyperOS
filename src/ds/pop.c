@@ -80,6 +80,7 @@ void ds_pop_draw(SDL_Renderer *r, unsigned now)
 		k = 1.0f - (float)(since - DS_MS_QUICK - DS_MS_HOLD_SHORT) / DS_MS_FADE_OUT;
 	}
 	if (k <= 0.0f) return;
+	ui_fit_frame();   /* the pill is a layer over what was drawn (the host's fit check) */
 	tw = ui_text_width(f, g_pop.text);
 	mx = g_pop.mark >= 0 ? POP_MARK + POP_GAP : 0;
 	w = POP_PAD_L + mx + tw + POP_PAD_R;
