@@ -17,7 +17,7 @@
  * R36S's. */
 #include "profile.h"
 #include "r36h_buttons.h"
-#include "r36s_input.h"
+#include "r36h_input.h"
 #include "r36s_levels.h"     /* R36S_BOOST_VOL_CELLS */
 #include "../sidelights.h"   /* LP_BAR ... */
 
@@ -47,8 +47,8 @@ const device_profile device_profile_r36h = {
 		.battery_chord = false,
 		.stick_dpad = true,
 	},
-	.input = R36S_INPUT,
-	.sdl_pad = R36S_SDL_PAD,
+	.input = R36H_INPUT,
+	.sdl_pad = R36H_SDL_PAD,
 	.buttons = r36h_buttons,
 	.n_buttons = (int)(sizeof r36h_buttons / sizeof r36h_buttons[0]),
 	.model = &td_model_r36h,

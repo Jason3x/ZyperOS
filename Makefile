@@ -2590,7 +2590,7 @@ check-device-compile:
 check-model: build-native/model-check
 	@./build-native/model-check
 
-DEVICE_MODELS := $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c))
+DEVICE_MODELS := $(wildcard $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_model.c))
 build-native/model-check: tools/model-check.c src/device/td_model.h src/device/td_model.c \
                           $(DEVICE_MODELS) src/tdkey.h FORCE
 	@mkdir -p build-native

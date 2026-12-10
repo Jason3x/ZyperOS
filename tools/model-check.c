@@ -8,12 +8,14 @@
  * and the TrimUI Brick's as src/device/brick_model.c measures them: its outline, its keys on their faces at
  * their places and sizes, the shoulders on the back ledge, and the back
  * view that shows them; the TrimUI Smart Pro's (src/device/smartpro_model.c);
- * and the R36S's (src/device/r36s_model.c). No SDL. */
+ * the R36S's (src/device/r36s_model.c); and the R36H's
+ * (src/device/r36h_model.c). No SDL. */
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
 
 #include "../src/device/td_model.h"
+#include "../src/device/r36h_measures.h"
 #include "../src/design.h"
 
 static int fails, checks;
@@ -214,6 +216,62 @@ static void r36s(void)
 	ck(td_spins(m, 1u << TD_DPAD | 1u << TD_L1), "r36s: the d-pad's lesson turns round to L1");
 }
 
+/* The R36H's as src/device/r36h_model.c has them from its measures
+ * (r36h_measures.h): a landscape body, the left stick over the d-pad and A
+ * B X Y over the right stick, SELECT and START in the top corners, the
+ * shoulders, POWER and the volume pills on the top edge, nothing on the
+ * sides, no FN: no MENU at all (its buttons table has none, src/device/
+ * r36h_buttons.h) */
+static void r36h(void)
+{
+	const td_model *m = &td_model_r36h;
+	const td_part *l1 = td_part_of(m, TD_L1), *l2 = td_part_of(m, TD_L2), *r1 = td_part_of(m, TD_R1);
+	const td_part *r2 = td_part_of(m, TD_R2), *pw = td_part_of(m, TD_POWER);
+	const td_part *vd = td_part_of(m, TD_VOLDN), *vu = td_part_of(m, TD_VOLUP);
+	const float half_w = m->body_w / 2.0f, half_h = m->body_h / 2.0f;
+	int i, top = 0, front = 0, sides = 0;
+
+	keys_once(m);
+	ck(m->art == TD_ART_R36H && m->body_w == R36H_BODY_W && m->body_h == R36H_BODY_H &&
+	   m->body_w > 2.0f * m->body_h, "r36h: its art, its landscape body from its measures");
+	for (i = 0; i < m->n_parts; i++) {
+		const td_part *p = &m->parts[i];
+
+		top += p->face == TD_FACE_TOP;
+		front += p->face == TD_FACE_FRONT;
+		sides += p->face == TD_FACE_LEFT || p->face == TD_FACE_RIGHT || p->face == TD_FACE_LEDGE;
+		/* L1 and R1 wrap round the corners, so no further than the body */
+		ck(fabsf(p->x) + p->r <= half_w + 0.5f, "r36h: every key inside the body's width");
+		if (p->face == TD_FACE_FRONT) ck(fabsf(p->z) + p->r < half_h, "r36h: a front key inside its height");
+		if (p->face == TD_FACE_TOP) ck(p->z > half_h, "r36h: a top key standing out of the top edge");
+	}
+	ck(front == 9 && top == 7 && sides == 0, "r36h: nine keys on the front (the sticks' too), seven on the top edge, none on the sides");
+	ck(!td_part_of(m, TD_MENU), "r36h: no MENU, no FN key on its case");
+	ck(td_part_of(m, TD_L3) && td_part_of(m, TD_L3)->x < 0.0f && td_part_of(m, TD_DPAD)->x < 0.0f &&
+	   td_part_of(m, TD_L3)->z > td_part_of(m, TD_DPAD)->z, "r36h: the left stick over the d-pad, at the left");
+	ck(td_part_of(m, TD_R3) && td_part_of(m, TD_R3)->x > 0.0f && td_part_of(m, TD_X)->z > td_part_of(m, TD_R3)->z &&
+	   near(td_part_of(m, TD_R3)->z, td_part_of(m, TD_DPAD)->z) && near(td_part_of(m, TD_L3)->z, td_part_of(m, TD_Y)->z),
+	   "r36h: A B X Y over the right stick, the sticks level with the d-pad and A B X Y");
+	ck(td_part_of(m, TD_A)->x > td_part_of(m, TD_Y)->x && td_part_of(m, TD_X)->z > td_part_of(m, TD_B)->z &&
+	   near(td_part_of(m, TD_X)->x, td_part_of(m, TD_B)->x), "r36h: A right, B bottom, X top, Y left");
+	ck(td_part_of(m, TD_SELECT)->x < -half_w / 2.0f && td_part_of(m, TD_START)->x > half_w / 2.0f &&
+	   td_part_of(m, TD_SELECT)->z > td_part_of(m, TD_X)->z && near(td_part_of(m, TD_SELECT)->z, td_part_of(m, TD_START)->z),
+	   "r36h: SELECT and START in the front's top corners");
+	ck(l1 && l2 && r1 && r2 && pw && vd && vu && l1->x < l2->x && l2->x < pw->x && pw->x < 0.0f &&
+	   0.0f < vd->x && vd->x < vu->x && vu->x < r2->x && r2->x < r1->x && l2->z == l1->z && r2->z == r1->z,
+	   "r36h: L1, L2, POWER left of the middle, VOL-, VOL+, R2, R1 right of it along the top");
+	ck(!td_part_of(m, TD_F1) && !td_part_of(m, TD_F2), "r36h: no brightness keys of its own");
+	ck(m->top.pitch == TD_PITCH_DEG && m->front.pitch == 0.0f && m->tab.pitch == 0.0f &&
+	   view_is(m->back, m->front.deg, m->front.s, m->front.pitch),
+	   "r36h: tilted back for the top edge's keys, level otherwise, its back view the front");
+	ck(m->right.deg > 0.0f && m->left.deg < 0.0f, "r36h: its sides' turns, for how far it may turn");
+	/* A 4:3 canvas's tutorial column: the lesson's stage starts at x 276 */
+	ck(m->front.s * m->body_w < 276.0f - 2.0f * 22.0f && m->keep_tour.l + m->keep_tour.w <= 276,
+	   "r36h: as wide in the tutorial as the column a 4:3 canvas leaves it, halos too");
+	ck(m->flat && m->keep_tour.w > 0 && m->keep_tour.h > 0 && m->keep_tab.w > 0 && m->keep_tab.h > 0,
+	   "r36h: drawn flat, its kept boxes (--handheld-box holds them)");
+}
+
 /* td_swing: held on the front, turned round, held on the back, turned
  * back, and again; td_spins only with keys on the back ledge and off it */
 static void spin(void)
@@ -284,6 +342,7 @@ int main(void)
 	brick();
 	smartpro();
 	r36s();
+	r36h();
 	spin();
 	if (fails) {
 		printf("model: %d of %d checks failed\n", fails, checks);
