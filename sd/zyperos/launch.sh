@@ -197,6 +197,12 @@ LOG=$LOGS_PATH/zyperos.log
 	[ -f "$LOG.prev" ] && mv -f "$LOG.prev" "$LOG.1"
 ) &
 device_log
+# The kernel's log into this one for the whole session, every handheld's
+# the same way (zyperos.elf --kernel-follow, src/kfollow.h): its lines but
+# the debug ones, with the kernel's time, and a word when a burst went
+# round the kernel's ring before they were read. One of this script's
+# jobs: USB Drive's kill and the power-off's end it before the card goes.
+"$ZYPEROS_DIR/zyperos.elf" --kernel-follow >> "$LOG" 2>&1 &
 
 # What ZyperOS Installer left in the image's boot partition for a fresh
 # install's first start, as a card that never started has no games partition

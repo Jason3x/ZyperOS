@@ -79,9 +79,9 @@ prepare() {
 # power-off asked for)
 launcher() {
 	if [ "$1" = off ]; then
-		printf '#!/bin/sh\n: > "%s/tmp/zyperos_poweroff"\nexit 0\n' "$D" > "$D/card/ZyperOS/zyperos.elf"
+		printf '#!/bin/sh\n[ "$1" = --kernel-follow ] && exit 0\n: > "%s/tmp/zyperos_poweroff"\nexit 0\n' "$D" > "$D/card/ZyperOS/zyperos.elf"
 	else
-		printf '#!/bin/sh\necho "the launcher stops"\nexit 1\n' > "$D/card/ZyperOS/zyperos.elf"
+		printf '#!/bin/sh\n[ "$1" = --kernel-follow ] && exit 0\necho "the launcher stops"\nexit 1\n' > "$D/card/ZyperOS/zyperos.elf"
 	fi
 	chmod +x "$D/card/ZyperOS/zyperos.elf"
 }
