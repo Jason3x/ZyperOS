@@ -1,6 +1,7 @@
 CHECKS += check-portkernel
-#| the kernel of each device whose ZyperOS runs ports (`HAS_PORTS=1` in its `sd/<device>/device.sh`)
-#| mounts PortMaster's runtimes, squashfs files on the card that a port mounts through a loop
+#| the kernel of each handheld in config/handhelds whose ZyperOS runs ports (`HAS_PORTS=1` in its
+#| `sd/<device>/device.sh`; a handheld another's image carries, a line "id image" there, by that
+#| image's folder and flavor) mounts PortMaster's runtimes, squashfs files on the card that a port mounts through a loop
 #| device: `BLK_DEV_LOOP`, `SQUASHFS` and `SQUASHFS_ZLIB` (gzip, mksquashfs's default and the
 #| Westonpack runtime's) set in so many words, the last word on each, in the config its kernel is
 #| built from, found from its plastron flavor as `tools/kernelcfg.sh` finds it for every kernel

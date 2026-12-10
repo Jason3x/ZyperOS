@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # make check-portkernel: the kernel of every handheld whose ZyperOS runs
 # ports (HAS_PORTS=1 in its sd/<device>/device.sh) mounts PortMaster's
-# runtimes.
+# runtimes. Each handheld in config/handhelds, by the image it runs: a
+# handheld another's image carries (a line "id image" there) is read from
+# that image's folder and flavor.
 #
 # A port that needs a runtime (Mono, Godot, Solarus, Westonpack...) mounts
 # PortMaster/libs/<runtime>.squashfs, a file on the card, so through a loop
@@ -47,11 +49,14 @@ missing() {
 }
 
 echo "the kernel of each device that runs ports mounts PortMaster's runtimes ($NEEDS)"
+# Every handheld in config/handhelds, by the image it runs: its own, or the
+# one config/handhelds says carries it (a line "id image"), whose card folder
+# (sd/<image>/device.sh) says whether it runs ports and whose flavor gives
+# its kernel
 seen=0
-for dev in sd/*/device.sh; do
-	name=${dev#sd/}
-	name=${name%/device.sh}
-	grep -Eq '^HAS_PORTS=1([[:space:]]|$)' "$dev" || continue
+for name in $(kernel_handhelds); do
+	img=$(handheld_image "$name")
+	grep -Eq '^HAS_PORTS=1([[:space:]]|$)' "sd/$img/device.sh" 2>/dev/null || continue
 	seen=$((seen + 1))
 	if ! kernel_configs "$name" "$T"; then
 		bad "$name runs ports, and $KWHY"
@@ -65,7 +70,7 @@ for dev in sd/*/device.sh; do
 		bad "$name runs ports, and its kernel ($KWHAT) lacks:$miss"
 	fi
 done
-[ "$seen" -gt 0 ] || bad "no sd/*/device.sh says HAS_PORTS=1: this check read no kernel"
+[ "$seen" -gt 0 ] || bad "no handheld in config/handhelds runs ports (HAS_PORTS=1 in sd/<id>/device.sh): this check read no kernel"
 
 # The Brick's kernel as 1.1.1-rc.11 built it: fails on those two alone
 if f=$(kernel_a133 brick "$T/rc11" 0051-); then
