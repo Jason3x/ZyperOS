@@ -114,6 +114,17 @@ check-menu-tap:
 		echo "check-menu-tap: skipped, no SDL2"; \
 	fi
 
+# The MENU Button in a game (diatom/test/menubutton.py, RUN menu=): R3's press
+# MENU and never the game's, SELECT held a second MENU, against the stub at
+# 10 fps. Its own build folder, as check-menu-tap's. Skipped without SDL2.
+check-menu-button-game:
+	@if pkg-config --exists sdl2 2>/dev/null || command -v sdl2-config > /dev/null; then \
+		$(MAKE) --no-print-directory -C diatom $(NATIVE_J) BUILD=build/menubutton all stub && \
+		python3 diatom/test/menubutton.py diatom/build/menubutton; \
+	else \
+		echo "check-menu-button-game: skipped, no SDL2"; \
+	fi
+
 # zyperos.com's blog (mk/blog.py): the whole site built in a scratch folder as
 # Cloudflare Pages builds it, then each post's title and description lengths,
 # its structured data, every link and picture on the blog and the landing page
@@ -850,12 +861,12 @@ build-native/pkkeys-check: tools/pkkeys-check.c tools/pkkeys.c tools/pkkeys.h sr
                            tools/pkvpad.c tools/pkvpad.h \
                            src/dmodefit.c src/dmodefit.h src/rumble.c src/rumble.h \
                            tools/pkfeel.c tools/pkfeel.h src/uisound.c src/uisound.h \
-                           src/db.c src/db.h src/atomic.c $(I18N_SRC) FORCE
+                           src/db.c src/db.h src/atomic.c src/menubutton.c src/menubutton.h $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc -Idiatom/src -Idiatom/include \
 	      -o $@ tools/pkkeys-check.c tools/pkkeys.c tools/pkhot.c diatom/src/chord.c tools/pkkbd.c \
 	      tools/pkshot.c tools/pkvpad.c src/p8draw.c src/dmodefit.c src/audioout.c src/rumble.c src/db.c \
-	      tools/pkfeel.c src/uisound.c src/atomic.c src/menukeys.c src/hotkeys.c $(I18N_SRC) -lsqlite3 -lz -lm
+	      tools/pkfeel.c src/uisound.c src/atomic.c src/menukeys.c src/menubutton.c src/hotkeys.c $(I18N_SRC) -lsqlite3 -lz -lm
 
 # Which theme is on: MENU > Appearance's three settings, Auto's seven to seven
 # by the handheld's clock and the minute it may be late by, and the file the
@@ -1818,14 +1829,31 @@ check-inmodel: build-native/inmodel-check
 
 build-native/inmodel-check: tools/inmodel-check.c src/inengine.c src/inengine.h src/inmodel.h src/inbutton.h \
                             src/device/devinput.h src/device/profile.h src/stickpad.c src/tour.c src/tour.h \
-                            src/menukeys.c src/hotkeys.c tools/pkkeys.c tools/pkkeys.h \
+                            src/menukeys.c src/hotkeys.c tools/pkkeys.c tools/pkkeys.h src/menubutton.c src/menubutton.h \
                             $(wildcard src/device/*_input.h) $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -D_GNU_SOURCE -O1 -g -Isrc \
 	      -DZYPEROS_PROFILE=device_profile_desktop -DZYPEROS_PROFILES_ALL \
 	      -o $@ tools/inmodel-check.c src/inengine.c src/stickpad.c src/tour.c src/powerhold.c src/zyperrig.c \
 	      src/config.c src/db.c src/atomic.c src/menukeys.c src/hotkeys.c src/profile.c src/thermal.c \
-	      src/ds/button.c src/canvas.c tools/pkkeys.c src/audioout.c src/rumble.c \
+	      src/ds/button.c src/canvas.c tools/pkkeys.c src/menubutton.c src/audioout.c src/rumble.c \
+	      $(I18N_SRC) $(DEVICE_PROFILES) $(DEVICE_BUILDS) -lsqlite3 -lm
+
+# The MENU Button (src/menubutton.h): every profile's choices, a stick's press
+# and SELECT held as MENU through the engine, MENU's glyph, one hold
+# everywhere. No SDL.
+check-menubutton: build-native/menubutton-check
+	@./build-native/menubutton-check
+
+build-native/menubutton-check: tools/menubutton-check.c src/menubutton.c src/menubutton.h src/inengine.c \
+                               src/inengine.h src/inmodel.h src/inbutton.h src/ds/button.c src/ds/button.h \
+                               src/device/devinput.h src/device/profile.h tools/zychord.h diatom/src/chord.h \
+                               $(wildcard src/device/*_input.h) $(I18N_SRC) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -D_GNU_SOURCE -O1 -g -Isrc -Idiatom/src -Idiatom/include \
+	      -DZYPEROS_PROFILE=device_profile_desktop -DZYPEROS_PROFILES_ALL \
+	      -o $@ tools/menubutton-check.c src/menubutton.c src/inengine.c src/stickpad.c src/ds/button.c \
+	      src/config.c src/db.c src/atomic.c src/profile.c src/thermal.c src/canvas.c \
 	      $(I18N_SRC) $(DEVICE_PROFILES) $(DEVICE_BUILDS) -lsqlite3 -lm
 
 # The tutorial's steps (DESIGN.md 11.10): what each launcher button is to it
@@ -2551,7 +2579,7 @@ check-device-compile:
 		b=$$(sed -n 's/^ZYDEV_BACKEND = //p' config/device/$$d.mk); \
 		echo "    for $$d (tools/pkdev_$$b.c)"; \
 		$(CC) $$F -Isrc -Idiatom/src -Idiatom/include -DZYPEROS_PROFILE=device_profile_$$d \
-			tools/portkeys.c tools/pkkeys.c tools/pkfeel.c src/menukeys.c src/hotkeys.c \
+			tools/portkeys.c tools/pkkeys.c tools/pkfeel.c src/menukeys.c src/menubutton.c src/hotkeys.c \
 			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$b.c tools/pkfb.c; \
 	done; \
 	echo "  launcher: every src/*.c and src/ds/*.c as a device builds them (mk/cross.mk, no ZYPEROS_DESK),"; \
