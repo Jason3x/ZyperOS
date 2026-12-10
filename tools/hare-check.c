@@ -2193,7 +2193,12 @@ int main(void)
 				/* the download ends short of its length */
 				while ((got = recv(fd, big, sizeof big, 0)) > 0) total += (size_t)got;
 				CHECK(total < sizeof big, "the download went on whole: %zu", total);
-				CHECK(up >= 0 && recv(up, &c, 1, 0) == 0, "the plain upload's connection is still open");
+				/* closed: an end, or a reset where the server had bytes of
+				 * the body it never read (Linux); still open, the wait's
+				 * time out */
+				got = up >= 0 ? recv(up, &c, 1, 0) : -1;
+				CHECK(got == 0 || (got < 0 && errno == ECONNRESET),
+				      "the plain upload's connection is still open: %zd, %s", got, strerror(errno));
 			}
 			if (fd >= 0) close(fd);
 			if (up >= 0) close(up);
