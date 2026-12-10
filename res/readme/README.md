@@ -44,7 +44,7 @@ my words). The shots show the games' real box art, as the launcher's own
 Scraper would put it on the card: covers, title screens and screenshots from
 the [libretro-thumbnails](https://github.com/libretro-thumbnails) sets,
 fetched once into a cache on the computer that takes the shots, outside this
-repository. The Cover and Video shots (`media`, `media-look`, `media-video`)
+repository. The Cover and Video shots (`media`, `media-look`)
 show Metal Gear Solid's boxes, title screen and screenshot in the places the
 page's fixture names; the in-game menu and Controls shots stand over a
 Spyro the Dragon screenshot; the video snaps behind the play marks are two
