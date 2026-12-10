@@ -35,11 +35,12 @@ bool ds_tabs_turn(ds_tabs *t, int dir, unsigned now)
  * on, as far as they reach: the next and the one after, and the same back;
  * with only a few tabs, as many as fit without a name shown twice */
 #define TAB_SIDE 2
-/* What reaches an end of the band fades into it over this */
-#define TAB_FADE 64
-/* Between the tab on and the one beside it, and between two others */
-#define TAB_GAP   32
-#define TAB_APART 40
+/* What reaches an end of the band fades into it over this: eight grid units */
+#define TAB_FADE (DS_GRID * 8)
+/* Between the tab on and the one beside it, and between two others: four
+ * grid units and five */
+#define TAB_GAP   (DS_GRID * 4)
+#define TAB_APART (DS_GRID * 5)
 
 /* A row that goes round, as MENU's (DESIGN.md 11.3): the tab in **label**
  * **text**, centered as the heading was, and the tabs either side of it in
