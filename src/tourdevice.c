@@ -2002,7 +2002,22 @@ typedef struct {
 	/* A key on the top edge that is no input (the R36H's reset), drawn and
 	 * never lit: its middle and half length (r 0 none) */
 	float reset_x, reset_r;
+	/* The back, where the handheld is turned round: two grip pads, at x
+	 * -pad_x and pad_x and pad_z, pad_w x pad_h with corners pad_r (w 0
+	 * none), and the label plate (w 0 none) */
+	float pad_x, pad_z, pad_w, pad_h, pad_r;
+	float plate_x, plate_z, plate_w, plate_h;
+	/* The bottom edge's openings, where it is tilted to show it: each one's
+	 * kind, its middle along the edge, its length along it and its height
+	 * across the edge's depth, about the depth's middle */
+	const struct land_hole { int kind; float x, w, h; } *holes;
+	int n_holes;
 } land;
+
+/* The kinds of opening on a bottom edge: a USB-C port, a card's slot, the
+ * headphone jack (w its diameter), a speaker grille (w its length, slots in
+ * rows of 2, 3 and 2) */
+enum { LH_USBC, LH_SLOT, LH_JACK, LH_GRILLE };
 
 static const land LAND_SMARTPRO = {
 	.w = 188.0f, .top = 40.0f, .r = 27.0f, .front = -8.5f, .back = 8.5f,
@@ -2019,6 +2034,19 @@ static const land LAND_SMARTPRO = {
 	.port_w = 8.8f, .port_h = 2.6f,
 };
 
+/* The R36H's bottom edge, left to right as the front faces you
+ * (src/device/r36h_measures.h): a grille, OTG, TF1-OS, the jack, TF2-GAME,
+ * DC, a grille */
+static const struct land_hole R36H_HOLES[] = {
+	{ LH_GRILLE, -R36H_GRILLE_X, R36H_GRILLE_W, 0.0f },
+	{ LH_USBC,   R36H_OTG_X,     R36H_USBC_W,   R36H_USBC_H },
+	{ LH_SLOT,   R36H_TF1_X,     R36H_TF_W,     R36H_TF_H },
+	{ LH_JACK,   R36H_JACK_X,    R36H_JACK_D,   R36H_JACK_D },
+	{ LH_SLOT,   R36H_TF2_X,     R36H_TF_W,     R36H_TF_H },
+	{ LH_USBC,   R36H_DC_X,      R36H_USBC_W,   R36H_USBC_H },
+	{ LH_GRILLE, R36H_GRILLE_X,  R36H_GRILLE_W, 0.0f },
+};
+
 /* Its measures (src/device/r36h_measures.h): the shoulders side by side
  * across the same band of the edge's depth, the pills a narrower one, both
  * about its middle */
@@ -2033,6 +2061,9 @@ static const land LAND_R36H = {
 	.rear_y0 = -R36H_SHOULDER_D / 2.0f, .rear_y1 = R36H_SHOULDER_D / 2.0f,
 	.mid_y0 = -R36H_PILL_D / 2.0f, .mid_y1 = R36H_PILL_D / 2.0f, .key_press = 0.6f,
 	.reset_x = R36H_RESET_X, .reset_r = R36H_RESET_R,
+	.pad_x = R36H_PAD_X, .pad_z = R36H_PAD_Z, .pad_w = R36H_PAD_W, .pad_h = R36H_PAD_H, .pad_r = R36H_PAD_R,
+	.plate_x = R36H_PLATE_X, .plate_z = R36H_PLATE_Z, .plate_w = R36H_PLATE_W, .plate_h = R36H_PLATE_H,
+	.holes = R36H_HOLES, .n_holes = (int)(sizeof R36H_HOLES / sizeof R36H_HOLES[0]),
 };
 
 /* The landscape handheld being drawn (land_draw) */
@@ -2418,9 +2449,80 @@ static void sp_top(const view *v, spot *spots, int *ns)
 	}
 }
 
+/* The back, where it faces the viewer: the grip pads and the label plate */
+static void sp_back_face(const view *v)
+{
+	SDL_FPoint pt[MAXP];
+	int i, n;
+
+	for (i = 0; g_land->pad_w > 0.0f && i < 2; i++) {
+		n = front_rr(v, g_land->pad_w, g_land->pad_h, g_land->pad_r, i ? g_land->pad_x : -g_land->pad_x,
+		             SP_BACK, g_land->pad_z, pt);
+		face_shape(v, pt, n, col(v, v->key, 1.0f), col(v, v->key_line, 1.0f), DS_FRAME);
+	}
+	if (g_land->plate_w > 0.0f) {
+		n = front_rr(v, g_land->plate_w, g_land->plate_h, 1.0f, g_land->plate_x, SP_BACK, g_land->plate_z, pt);
+		face_shape(v, pt, n, col(v, v->pocket, 1.0f), col(v, v->line, 1.0f), DS_FRAME);
+	}
+}
+
+/* A rounded rect on the bottom face, `w` along the edge and `h` across its
+ * depth, about (x, the depth's middle + dy): its points into `p` */
+static int bottom_rr(const view *v, float x, float dy, float w, float h, SDL_FPoint *p)
+{
+	float ab[MAXP * 2];
+	const float ym = (SP_FRONT + SP_BACK) / 2.0f + dy;
+	const int n = rrect(w, h, h / 2.0f, 0.0f, 4, ab);
+	int i;
+
+	for (i = 0; i < n; i++) p[i] = at(v, x + ab[i * 2], ym + ab[i * 2 + 1], -SP_TOP);
+	return n;
+}
+
+/* The bottom edge's openings, where the tilt shows it */
+static void sp_bottom(const view *v)
+{
+	static const int ROWS[3] = { 2, 3, 2 };
+	SDL_FPoint pt[MAXP];
+	int i, j, k, n;
+
+	for (i = 0; i < g_land->n_holes; i++) {
+		const struct land_hole *h = &g_land->holes[i];
+
+		switch (h->kind) {
+		case LH_USBC:
+		case LH_SLOT:
+			n = bottom_rr(v, h->x, 0.0f, h->w, h->h, pt);
+			face_shape(v, pt, n, col(v, v->glass, 1.0f), col(v, 0, 0.0f), 0.0f);
+			break;
+		case LH_JACK:
+			n = bottom_rr(v, h->x, 0.0f, h->w, h->w, pt);
+			face_shape(v, pt, n, col(v, v->mark, 1.0f), col(v, v->line, 1.0f), DS_FRAME);
+			n = bottom_rr(v, h->x, 0.0f, h->w * 0.6f, h->w * 0.6f, pt);
+			face_shape(v, pt, n, col(v, v->glass, 1.0f), col(v, 0, 0.0f), 0.0f);
+			break;
+		case LH_GRILLE:
+			/* Rows of slots across the edge's depth, each slot a quarter of
+			 * the grille's length */
+			for (j = 0; j < 3; j++)
+				for (k = 0; k < ROWS[j]; k++) {
+					const float slot = h->w / 4.0f, step = h->w / 3.0f;
+					const float x = h->x + ((float)k - (ROWS[j] - 1) / 2.0f) * step;
+
+					n = bottom_rr(v, x, ((float)j - 1.0f) * 3.0f, slot, 1.1f, pt);
+					face_shape(v, pt, n, col(v, v->mark, 1.0f), col(v, 0, 0.0f), 0.0f);
+				}
+			break;
+		default:
+			break;
+		}
+	}
+}
+
 /* A landscape handheld as `v` has it, with `ld`'s measures, into v->r: the
- * body, its front, the lit keys' halos, the keys, the top edge's keys, the
- * rings over everything */
+ * body, its front (or its back, turned round), the lit keys' halos, the
+ * keys, the top edge's keys where the top shows (or the bottom edge's
+ * openings where it is tilted down), the rings over everything */
 static void land_draw(view *v, const land *ld)
 {
 	float out[MAXP];
@@ -2436,8 +2538,13 @@ static void land_draw(view *v, const land *ld)
 		sp_front_spots(v, spots, &ns);
 		halos(v, spots, 0, ns);
 		sp_front_keys(v);
+	} else if (v->cp < 0.0f) {
+		sp_back_face(v);
 	}
-	sp_top(v, spots, &ns);
+	/* Tilted down, the bottom edge shows and the top edge's keys are behind
+	 * the body (no lesson tilts so; a drawing of the edge does) */
+	if (v->sq < 0.0f) sp_bottom(v);
+	else sp_top(v, spots, &ns);
 	for (i = 0; i < ns; i++)
 		if (spots[i].ring) ring(v, spots[i].on, spots[i].cx, spots[i].cy, spots[i].rx, spots[i].ry);
 }

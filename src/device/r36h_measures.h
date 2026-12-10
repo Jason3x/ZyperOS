@@ -84,6 +84,44 @@
 #define R36H_SHOULDER_D   9.4f
 #define R36H_PILL_D       3.8f
 
+/* ---- Back, from photos 02 and 13 ---------------------------------------- */
+/* Read as the back is seen with the top edge up (photo 02) and with the tape
+ * along it (photo 13, 16.9 px a mm at its inch lines), in the front's x: a
+ * pad photo 02 shows on its left is at the front's right. The two grip pads,
+ * light rubber, 20.4 wide and 44.0 tall, about the middle's height, 54.0
+ * and 55.1 out from the middle on the two photos; their corners 3.0 */
+#define R36H_PAD_X       54.6f
+#define R36H_PAD_Z        0.0f
+#define R36H_PAD_W       20.4f
+#define R36H_PAD_H       44.0f
+#define R36H_PAD_R        3.0f
+/* The label plate on the battery cover (MODEL No.R36H), 39.3 x 22.2, its
+ * middle 1.1 right of the body's and 0.6 under it (photo 02); the tape in
+ * photo 13 gives the same width */
+#define R36H_PLATE_X      1.1f
+#define R36H_PLATE_Z     -0.6f
+#define R36H_PLATE_W     39.3f
+#define R36H_PLATE_H     22.2f
+
+/* ---- Bottom edge, from photos 04 and 15 ---------------------------------- */
+/* Its edge straight on (photo 04), scaled to the tape's length (14.2 px a mm),
+ * as the front faces you, left to right; each opening about the middle of
+ * the edge's depth (photo 15, the tape across it). A speaker grille at each
+ * end, slots in rows of 2, 3 and 2; the OTG USB-C; the TF1-OS slot; the
+ * headphone jack; the TF2-GAME slot; the DC USB-C */
+#define R36H_GRILLE_X    53.4f
+#define R36H_GRILLE_W    16.8f
+#define R36H_OTG_X      -33.5f
+#define R36H_DC_X        32.0f
+#define R36H_USBC_W       9.7f
+#define R36H_USBC_H       3.0f
+#define R36H_TF1_X      -17.2f
+#define R36H_TF2_X       15.7f
+#define R36H_TF_W        12.4f
+#define R36H_TF_H         1.6f
+#define R36H_JACK_X      -0.8f
+#define R36H_JACK_D       5.6f
+
 /* ---- GUESSED ------------------------------------------------------------ */
 /* Not measured: the lit screen (the R36S's panels, so its 70 x 52.5,
  * centred in the glass), and how far the top keys stand out of the edge
