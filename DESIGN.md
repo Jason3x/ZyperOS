@@ -5783,56 +5783,140 @@ approved on the sheet 2026-11-16; one row and its page for 1.0.6 rc.2, all
 of Night Mode's settings in Night Mode's row.)*
 
 ### 11.43 Player 2
-A friend plays an NES game's second controller in a browser, with nothing
-to install: a phone or a computer on the Wi-Fi network the handheld has
+Who plays the game's second player, in one place: nobody (**Off**), the
+handheld's own buttons (**Same Buttons**, for a game played in turns, the
+players passing the handheld), or a friend in a browser, with nothing to
+install: a phone or a computer on the Wi-Fi network the handheld has
 joined, a phone on the handheld's own Wi-Fi (its radio makes it, as
-11.16's), or a computer on the USB cable. The handheld's own buttons stay
-player 1. The Pixel 2 and, from 1.1.1, the Brick (`plat_player2`: the
-hotspot and the cable link Player 2 is built on; on the cable p2d binds the
-device's own address there, `plat_cable_addr`, the handheld's own on its
-cable, src/cableid.h), and only for a game on a core in the system table
-below: the NES's FCEUmm today. The Link Cable (11.72) has its own fact,
-`plat_link_wifi`, so Player 2 came to the Brick before it. *(The design was approved on 2026-11-12. This section
-is what is built: plain HTTP, the touch pad and the keyboard.)*
+11.16's), or a computer on the USB cable. One name for it everywhere,
+**Player 2**: the row, the notices and the friend's page (never
+Multiplayer). *(The phone's Player 2 was approved on 2026-11-12; Same
+Buttons and the one page are my picks in the Take Turns and Player 2 Row
+labs, 2026-12-10.)*
 
-**On the handheld.** The in-game menu has a **Player 2** row on its Game tab, after Quick Slot,
-its value `off`, `waiting` or `connected`. A opens its page over the paused
-game, a panel as the in-game menu's (11.3): **Player 2** in **label**
-**text-soft** over a rule in **edge**, a line that says what to do,
-a line for each player a friend can be ("Player 2" in **text-soft**, its
-state at the right in **text-dim**), a second rule and the key legend
-(11.4): A to turn it on or stop it, Y for the other Wi-Fi way on a network
-(below), B to close the page. X is Quit, as
-from any row of the in-game menu the page opened from (11.28's **X is
-Quit**, as on Core Settings, 11.65): the page closes and the game ends as
-Quit ends it, which stops Player 2. Continue goes back
-to the game with Player 2 on. On the hotspot, once it is up, the page is
-laid out as 11.16 lays out its code, 944 wide: "Scan with your phone's
-camera; the game opens." in **meta** **text-dim** under the rule, the
-Wi-Fi's QR code at the left at 9 units a module (333 units with its quiet
-zone, 4.1 cm on the Pixel 2), and beside it the network and its password as
-11.16's entries, with "Or open 10.42.1.1/play" under them in **meta**
-**text-dim** for a phone whose sign-in sheet does not open by itself. On the
-cable the line says "Open zyperos.local/play on the computer."; with
-neither plugged in, "Plug in a Wi-Fi adapter or a computer." and only B. A
-notice over the game (11.7), **Multiplayer** over "Player 2 joined" or
-"Player 2 left", says when a browser comes and goes, and "Player 2 stopped"
-when it stopped by itself. A guest is said to have left only once it has
-been gone 5 s (src/p2.c's LEAVE_GRACE_MS), the row saying connected until
-then: a link that drops and comes back by itself is never said to go. On
-the first test with an iPhone the handheld said "left" and "joined" one
-after the other over a game nobody had left, most likely such a drop as
-the iPhone set up its sign-in sheet; the launcher's log says "player 2:
-player N back after T ms" for each one, which shows how long they last. A
-page that goes quiet is let go by p2d after its own 5 s, so its "left"
-comes some 10 s after it went. src/p2panel.c draws the page; src/main.c's
-`player2_page` runs it.
+**Where it is offered.** The friend's phone on the Pixel 2 and, from 1.1.1,
+the Brick, the Smart Pro and the R36S (`plat_player2`: the hotspot and the
+cable link it is built on; on the cable p2d binds the device's own address
+there, `plat_cable_addr`, the handheld's own on its cable, src/cableid.h),
+and only for a game on a core in the system table below: the NES's FCEUmm
+today. The Link Cable (11.72) has its own fact, `plat_link_wifi`. Same
+Buttons needs no radio and no cable, so every handheld has it, on a game of
+a system in its list (src/p2.c's `SAME_SYSTEMS`, by the system's tag, not
+the core: Genesis Plus GX runs the Game Gear too, which had one
+controller): NES, SNES, Genesis, Master System, SG-1000, TurboGrafx-16,
+Atari 2600, 5200 and 7800, ColecoVision, Neo Geo, Arcade, MAME,
+PlayStation, Saturn, Sega CD, 32X, 3DO, Neo Geo CD, MSX2, Vectrex and
+TIC-80. Not the Nintendo 64 or the Dreamcast yet (each after a test of its
+own), and none with one controller: the Game Boy, Game Boy Color and Game
+Boy Advance play two players over the Link Cable. A core may say nothing
+of its ports before a game loads, so the list is data, not a count read
+from the core; tools/p2-check.c holds every system of config/systems.cfg
+to one list or the other.
+
+**The row.** The in-game menu has a **Player 2** row on its Game tab, after
+Quick Slot, on a game where either is offered. Its value says who and the
+state *(my pick: who and the state)*: `Off`, `Same Buttons`, `Phone ·
+Waiting`, `Phone · Connected`, and `Computer · Waiting` or `Computer ·
+Connected` on the cable (`PC ·` in Spanish and Portuguese, where the
+computer's word and the state slide off the row). Left and Right on it turn
+Same Buttons on and off at once, as On-Screen Stats' row turns its line,
+move heard; deny while a friend's phone has player 2 (the phone wins). No
+hotkey.
+
+**The page.** A on the row opens one page over the paused game, a panel as
+the in-game menu's (11.3), always at the phone's code size (944 wide, the
+code's 333-unit square at the left) so it never changes size as the cursor
+moves. Its top is the choice, where a heading would be *(my pick: one page,
+the heading is the choice)*: **Off**, **Same Buttons** and, where the phone
+is offered, **Phone** (**Computer** while the cable is the way), raised
+slabs a row tall in **menu** type with their words, the cursor's filled
+with **accent** (gliding there in **quick**), the one in force with the
+option list's tick, and one that cannot be taken now in **text-dim** (Same
+Buttons while the phone is on, the phone with nothing to start it over);
+a language whose words are long gets less air in the slabs, then **meta**
+type. A rule in **edge** under them. Left and Right move along the choices
+(round at the ends on a press, the edge heard on a held one), the body
+shows the one under the cursor, and A takes it; B closes the page, X is
+Quit as from any row of the in-game menu the page opened from (11.28's **X
+is Quit**, as on Core Settings, 11.65): the page closes and the game ends
+as Quit ends it, which stops Player 2.
+
+The body: a line of two in **meta** **text-dim** under the rule that says
+what the choice is ("Nobody plays player 2.", "One handheld, two players,
+in turns.", "A friend plays player 2 on a phone."), then at the left the
+code or, in its place, a **raised** tile with a picture of the choice in the
+theme's own tones (a handheld, "1P" and "2P" over it in **accent-ink** when
+played and **text-dim** when not, a curve from one to the other for Same
+Buttons, a phone or a laptop beside a smaller handheld for the friend's
+way, dimmed with nothing to start it over), and beside it a sentence in
+**menu** **text** with a smaller one under it in **meta** **text-dim** (Off:
+"Only your buttons play, as player 1.", and with the phone on "Choosing it
+stops your friend's Player 2."; Same Buttons: "Your buttons play player 1
+and player 2 together." over "Pass the handheld at each turn; nothing to
+press.", or with the phone on "Your friend has player 2 now: choose Off
+first."; the phone before A: what it is on this way, over "A starts it; the
+code shows here." or, on the cable, "the address shows here." and the
+port's word about which cable). The legend: **A** Choose on a choice that
+can be taken, **A** Start on the phone (it starts at once, no Turn On
+after it), **A** Stop on the phone while it is on, **Y** Switch Wi-Fi under
+the phone where both Wi-Fi ways are there, **B** Close.
+
+Under the phone, once on or on its way, the page is the phone's: on the
+hotspot, once it is up, laid out as 11.16 lays out its code: "Scan with
+your phone's camera; the game opens." in **meta** **text-dim** under the
+rule, the Wi-Fi's QR code at the left at 9 units a module (333 units with
+its quiet zone, 4.1 cm on the Pixel 2), and beside it the network and its
+password as 11.16's entries, with "Or open 10.42.1.1/play" under them in
+**meta** **text-dim** for a phone whose sign-in sheet does not open by
+itself; and a line for each player a friend can be ("Player 2" in
+**text-soft**, its state at the right in **text-dim**) at the column's
+foot. On the cable the line says "Open zyperos.local/play on the
+computer.", the laptop's picture in the code's place. With neither
+plugged in (a Pixel 2 with no adapter and nothing on its port) the phone
+is drawn dim, its body says "Plug in a Wi-Fi adapter or a computer.", and A
+there is deny; Off and Same Buttons work as ever. The page sees one
+plugged in while it is open. Continue goes back to the game with it as
+chosen.
+
+**This play only.** Same Buttons is off at every start, in the launcher
+(p2_game_over) and in Diatom (each RUN and each end), as the phone's Player
+2 and the Link Cable are *(my pick)*, so a player who plays the game alone
+next time never meets it.
+
+**The phone wins.** Starting the phone turns Same Buttons off first
+(`SETSAME on=0`, then `SETPLAYER2 on=1`, which also turns it off in Diatom,
+the one owner of port 1 at both ends), and it does not come back when the
+phone stops; while the phone is on, Same Buttons is deny on the row and on
+the page.
+
+**Over the game.** As the game goes on after the menu, a change is said in
+the pop-up the FDS disk's and the Speed's are (11.22's kind, 11.58, 11.61:
+at once, a small line over a large one) *(my pick: a pop-up at each
+change)*: **Player 2** over **Same Buttons** or **Off**, and **Same
+Buttons** over **Off** when the phone took player 2 from it. A phone
+started from Off has no pop-up; instead, each time the menu closes with the
+phone's Player 2 on and nobody joined, the notice (11.7) says **Player 2**
+over **Phone · Waiting**, so a game played on after B never hides that the
+handheld waits for a friend (on its own Wi-Fi, with the internet off). The
+notice also says **Player 2** over **Joined the game** or **Left the game**
+as a browser comes and goes, and **Player 2** over **Stopped** when it
+stopped by itself. A guest is said to have left only once it has been gone
+5 s (src/p2.c's LEAVE_GRACE_MS), the row saying connected until then: a
+link that drops and comes back by itself is never said to go. On the
+first test with an iPhone the handheld said "left" and "joined" one after
+the other over a game nobody had left, most likely such a drop as the
+iPhone set up its sign-in sheet; the launcher's log says "player 2: player
+N back after T ms" for each one, which shows how long they last. A page
+that goes quiet is let go by p2d after its own 5 s, so its "left" comes
+some 10 s after it went. src/p2panel.c draws the page;
+src/player2_screen.c's `player2_page` runs it.
 
 **On the network the handheld has joined.** On a Wi-Fi network the handheld
 has joined, Player 2 plays there, as File Transfer does (11.35): p2d listens
 on `wlan0`'s address alone, and the radio stays as it is, the internet with
-it. The page is the hotspot's page with the network's name and a PIN where
-the network and its password are (the PIN at **title**, as 11.16's), and
+it. The page is the hotspot's page with the network's name and the game's
+PIN where the network and its password are, named **Game PIN** so it never
+reads as the network's password (the PIN at **title**, as 11.16's), and
 "Or open 192.168.1.73/play" under them; a value wider than the column
 slides, and the address, which a friend may type, takes a second line
 instead ("Oder öffne" over "192.168.100.200/play"). The code's link carries the PIN after `#`
@@ -5848,12 +5932,14 @@ page that comes back after a stop and a start plays again by itself, as on
 the cable; the next game has its own. The one exception is a PIN that had
 10 wrong ones (below): the next start makes a new one, and the code shows
 it, so the friend scans again; the play page said "Too many wrong PINs. Ask
-the host to turn multiplayer off and on again for a new code." **Y** "Own Wi-Fi" takes the handheld's
-own Wi-Fi instead, for a network that keeps phones apart (a hotel's, a guest
-network: the handheld cannot tell that from a friend who did not scan yet,
-so it never switches by itself), and on the handheld's own Wi-Fi **Y** with
-the network's name, cut past 14 letters, goes back. Off, Y only shows the
-other way, which A then starts; on, it stops the one and starts the other.
+the host to stop Player 2 and start it again for a new code." **Y** **Switch
+Wi-Fi** takes the handheld's own Wi-Fi instead, for a network that keeps
+phones apart (a hotel's, a guest network: the handheld cannot tell that from
+a friend who did not scan yet, so it never switches by itself), and on the
+handheld's own Wi-Fi the same **Y** goes back: one word both ways, and the
+page says which Wi-Fi is on (until 1.1.2 Y said "Own Wi-Fi" one way and the
+network's name the other). Before A, Y only shows the other way, which A
+then starts; on, it stops the one and starts the other.
 The way back waits for the network's address ("Joining MyHome...", the
 players' line "Starting"), 30 s at most (src/p2.c's `JOIN_MS`, as a Link
 Cable game's join), then says "Player 2 had a problem and stopped." The page
@@ -5888,9 +5974,9 @@ between the pad's halves. Picture off drops the picture and the pad grows
 into the room, for a friend who watches the handheld. A computer with a
 mouse shows its keys in the bar: the arrows, Z for B, X for A, Shift for
 SELECT, Enter for START, by the key printed on them on any layout. The
-status says "Connecting", "Player 2", "The game is full", "The host turned
-multiplayer off" or "The game ended". "The host turned multiplayer off" is
-the handheld stopping Player 2 while the game goes on: the page stays on it
+status says "Connecting", "Player 2", "The game is full", "The host stopped
+Player 2" or "The game ended". "The host stopped Player 2" is the handheld
+stopping Player 2 while the game goes on: the page stays on it
 and keeps trying every 2 seconds, so on the cable and on the network it
 plays again by itself when Player 2 is turned on again (on the network with
 the PIN the tab kept; on the hotspot, once the phone is on the new network:
@@ -5905,6 +5991,16 @@ handheld's language, and the page wears the handheld's theme (below).
 
 **The parts.**
 
+- **Same Buttons in Diatom** (diatom/src/env.c, `SETSAME on=1|0`, answered
+  `SAME on=1|0`): while on, port 1 answers exactly what port 0 answers, its
+  joypad and its sticks, through the same map, turbo and SELECT's chords,
+  so the game reads one pad as both controllers *(my pick: both at once)*;
+  port 1 is given port 0's device the first time in a game (the PlayStation's
+  DualShock too, as RUN controller= gives port 0). Refused between games,
+  while a guest of `SETPLAYER2` has port 1 (which wins in `cb_input_state`
+  whatever is said, and whose on=1 turns it off), and on a core that says
+  it has one port. Off at every RUN and every end. Off, nothing of it
+  runs; on, one more pass of port 0's answer when the core reads port 1.
 - **Diatom** (diatom/src/player2.c), on `SETPLAYER2 on=1` from the launcher
   while the game runs, makes the share, one file in /tmp mapped by both
   sides (src/p2share.h): three frame slots, each seqlocked, which it fills
