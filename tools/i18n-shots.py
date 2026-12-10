@@ -2246,6 +2246,7 @@ SCRATCH = []
 ROOM_ROW = 8         # units a row of the measure
 ROOM_SLACK = 16      # units an edge may move past half the added height
 ROOM_NEAR = 192      # a band this tall on the 4:3 canvas: nothing near that edge
+ROOM_STEP = 6        # levels of gray a plain band's next row may differ by
 ROOM_SEEN = {}       # (handheld, shot): (top band, bottom band, the canvas's height)
 ROOM_LOCK = threading.Lock()
 
@@ -2258,7 +2259,10 @@ def room_pairs():
 def room_edges(png):
     """(top band, bottom band, height) of a shot, in canvas units: the plain
     rows (each 8 units, 32 samples across within 3 levels of gray) from each
-    edge. None without Pillow."""
+    edge, each within ROOM_STEP of the row before it. A ground the screen
+    did not draw changes slowly if at all (a blur, a gradient); a step is the
+    edge of something drawn, such as a picture's flat ground in the
+    screenshot viewer, which is not room left plain. None without Pillow."""
     try:
         from PIL import Image
     except ImportError:
@@ -2267,14 +2271,18 @@ def room_edges(png):
     w, h = im.size
     n = h // ROOM_ROW
     raw = im.resize((32, n), Image.BOX).tobytes()
-    plain = [max(raw[r * 32:(r + 1) * 32]) - min(raw[r * 32:(r + 1) * 32]) <= 3 for r in range(n)]
-    top = 0
-    while top < n and plain[top]:
-        top += 1
-    bottom = 0
-    while bottom < n and plain[n - 1 - bottom]:
-        bottom += 1
-    return top * ROOM_ROW, bottom * ROOM_ROW, h
+    rows = [raw[r * 32:(r + 1) * 32] for r in range(n)]
+    plain = [max(row) - min(row) <= 3 for row in rows]
+    mean = [sum(row) / 32 for row in rows]
+
+    def band(order):
+        k = 0
+        for i, r in enumerate(order):
+            if not plain[r] or (i and abs(mean[r] - mean[order[i - 1]]) > ROOM_STEP):
+                break
+            k += 1
+        return k
+    return band(range(n)) * ROOM_ROW, band(range(n - 1, -1, -1)) * ROOM_ROW, h
 
 
 def room_check(runs):
