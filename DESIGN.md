@@ -6588,7 +6588,10 @@ when its change lands.
 - The shelf's menus draw about 849 wide in Lexend, not 5's 800: "Audio
   Output" and "auto (speaker)" are 741 of content with the row_h gap between
   them, and the panel widens rather than let a row scroll
-  (`menu_std_width`).
+  (`menu_std_width`). In every language at least as wide as in English: a
+  language whose rows are shorter (Chinese) keeps English's width, so a
+  game's or an achievement's name, the same in each, is never cut where
+  English shows it whole (`menu_shelf_width`).
 - The port loading screen's band (11.11) moves toward **text** where it is
   under 3:1 on the backdrop, a twentieth at a time (darker in Beard, lighter
   in Salt & Pepper): Ports' pink moves a twentieth over a dark cover in Beard,
