@@ -5,6 +5,8 @@
 #include <SDL.h>
 #include <stdbool.h>
 
+#include "p2page.h"     /* P2PANEL_STATUS, P2PANEL_CHOICES, p2pic */
+
 /* The Player 2 page (src/p2.h), a panel over the paused game in the in-game
  * menu's style *(my pick in the Player 2 Row lab, 2026-12-10: one page, the
  * heading is the choice)*. Its top is the choice of who plays player 2 where
@@ -27,11 +29,6 @@
  * src/player2_screen.c builds what it says, opens and closes it as every
  * panel; this draws it. */
 
-#define P2PANEL_STATUS 3          /* players 2 to 4 */
-#define P2PANEL_CHOICES 3         /* Off, Same Buttons, the phone */
-
-/* The picture in the code's place */
-typedef enum { P2PIC_NONE, P2PIC_OFF, P2PIC_SAME, P2PIC_PHONE, P2PIC_COMPUTER } p2pic;
 
 typedef struct {
 	const char *heading;    /* drawn only where there are no choices */
