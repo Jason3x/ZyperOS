@@ -860,7 +860,11 @@ void desk_wait(unsigned ms)
  * One command a connection, one JSON line back, as simulator/simctl's: a
  * thread takes the line and hands it to the main thread as an event, which
  * wakes the launcher's wait; the main thread does it between frames and
- * answers. A tap's let-go and a wait for frames come back the same way. */
+ * answers. A tap's let-go and a wait for frames come back the same way.
+ * The line ends at its newline, so a client sends it and reads to the end:
+ * no shutdown(SHUT_WR) after it. The answer can come and the socket close
+ * before that call, and macOS then refuses it with ENOTCONN (Linux takes
+ * it), so a client that half-closes fails only on a busy Mac. */
 
 enum { CTL_LINE, CTL_RELEASE, CTL_REDRAW };
 
