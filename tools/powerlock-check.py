@@ -46,6 +46,7 @@ import os
 import shutil
 import socket
 import sqlite3
+from contextlib import closing
 import struct
 import subprocess
 import sys
@@ -126,7 +127,7 @@ class Launcher:
         desk.card_sounds(card)
         env = desk.card_env(card, None)
         subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
-        with sqlite3.connect(card / 'userdata/zyperos.db') as db:
+        with closing(sqlite3.connect(card / 'userdata/zyperos.db')) as db, db:
             db.execute('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)',
                        ('menukeys', '1;shot:l1,lock:l2,hold:500'))
             db.execute('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)', ('power.button', button))
@@ -371,7 +372,7 @@ def pico8_lock(binary, desk, tmp):
     desk.card_sounds(card)
     env = desk.card_env(card, None)
     subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
-    with sqlite3.connect(card / 'userdata/zyperos.db') as db:
+    with closing(sqlite3.connect(card / 'userdata/zyperos.db')) as db, db:
         db.execute('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)',
                    ('menukeys', '1;shot:l1,lock:l2,hold:500'))
         db.execute('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)', ('power.button', 'press'))
