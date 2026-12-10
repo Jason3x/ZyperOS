@@ -58,13 +58,15 @@ BR2_PACKAGE_SDL2=y
 BR2_PACKAGE_SDL2_KMSDRM=y
 BR2_PACKAGE_SDL2_OPENGLES=y
 
-# System daemons
+# System daemons. No gauge: the G350 has a power LED alone (on from its
+# device tree) and a charge LED its charger IC drives, no light for MENU >
+# Side Lights, so nothing reads /run/gauge (board/px2/post-build.sh takes
+# gauge's line out of inittab when the image has no gauge)
 BR2_PACKAGE_POWERKEY=y
 BR2_PACKAGE_JACKSWITCH=y
 BR2_PACKAGE_ZYPEROS_EQ=y
 BR2_PACKAGE_USBROLE=y
 BR2_PACKAGE_USBDRIVE=y
-BR2_PACKAGE_GAUGE=y
 BR2_PACKAGE_HWDOG=y
 
 # Sound, time zones, exFAT data partition
@@ -75,15 +77,15 @@ BR2_PACKAGE_UTIL_LINUX_BINARIES=y
 BR2_PACKAGE_UTIL_LINUX_PARTX=y
 BR2_PACKAGE_EXFATPROGS=y
 
-# USB Wi-Fi adapter support and networking
-BR2_PACKAGE_LINUX_FIRMWARE=y
-BR2_PACKAGE_LINUX_FIRMWARE_RTL_81XX=y
-BR2_PACKAGE_LINUX_FIRMWARE_RTL_RTW88=y
-BR2_PACKAGE_WPA_SUPPLICANT=y
-BR2_PACKAGE_WPA_SUPPLICANT_NL80211=y
-BR2_PACKAGE_WPA_SUPPLICANT_CLI=y
-BR2_PACKAGE_WPA_SUPPLICANT_WPA3=y
-BR2_PACKAGE_WIRELESS_REGDB=y
+# No Wi-Fi: the G350 has no radio, and its one USB-C port is a device
+# (board/g350's etc/default/usbrole), so no USB adapter can go in. No
+# Realtek firmware, wpa_supplicant or regulatory database, as the Pixel 2
+# and the R36S carry for theirs; board/g350/g350.config leaves out the
+# hotspot's hostapd and rtl8188eu too. curl stays: ZyperOS's online
+# features run it (src/net.c) over whatever network the handheld has, with
+# OpenSSL, which wpa_supplicant and hostapd brought in on the others: named
+# here, or curl's TLS falls back to none.
+BR2_PACKAGE_OPENSSL=y
 BR2_PACKAGE_LIBCURL=y
 BR2_PACKAGE_LIBCURL_CURL=y
 BR2_PACKAGE_LIBCURL_OPENSSL=y
