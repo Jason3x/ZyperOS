@@ -186,7 +186,9 @@ and the log come back (step 10).
 never guesses, each with where it came from.
 
 - **Name:** `name` as people call it, `short_name` as one handheld names
-  another, `kernel` for About's thanks.
+  another and About's thanks name its kernel ("The G350 kernel": it fits
+  beside the maker in every language, where a long full name does not),
+  `kernel` who made that kernel.
 - **Folders:** `userdata` (the id) and `boot_label`.
 - **Screen:** the panel's pixels as it scans, its `turn`, the lit area in
   millimetres, the aspect. The canvas follows from it (`src/canvasfit.h`):
@@ -373,9 +375,10 @@ The tests hold the row to the profile's `name` and `boot_label` and to
 A handheld whose boards differ in a way the card must know (the R36S's
 panels) has a module of its own for the choice, as
 `installer/src-tauri/src/r36s.rs` is, named in its row's `boards`. The
-installer offers a test device only for an image file the tester picks,
-until a release carries it. At that first release its id joins
-`config/devices` and the `CARRIED` list in `app.js`.
+installer offers a test device to everyone, with In testing under its
+name, and writes its card only from an image file the tester picks, until a
+release carries it. At that first release its id joins `config/devices` and
+the `CARRIED` list in `app.js`.
 
 Checks: `make check-installer`, and the Rust tests (`cargo test --locked`
 in `installer/src-tauri`, which CI runs).

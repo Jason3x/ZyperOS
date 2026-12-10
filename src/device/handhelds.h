@@ -11,7 +11,7 @@
 #ifndef ZYPEROS_DEVICE_HANDHELDS_H
 #define ZYPEROS_DEVICE_HANDHELDS_H
 
-#define ZY_HANDHELDS(X) X(pixel2) X(brick) X(smartpro) X(r36s) X(r36splus)
-#define ZY_IMAGES(X) X(pixel2) X(brick) X(smartpro) X(r36s)
+#define ZY_HANDHELDS(X) X(pixel2) X(brick) X(smartpro) X(r36s) X(g350) X(r36splus)
+#define ZY_IMAGES(X) X(pixel2) X(brick) X(smartpro) X(r36s) X(g350)
 
 #endif

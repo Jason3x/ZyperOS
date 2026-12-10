@@ -191,6 +191,7 @@ something once broke in a way nothing noticed:
 | `check-ctl` | the launcher's command channel, the one `px2-open` talks to: the command lines, good and bad; a game's path split into its system's folder and the file, and anything else turned away (outside `Roms`, relative, `..`, a link that leads out); the system found by its folder in either case and the game by its launch path or its disc folder; a core by its name or its Core row's; the socket in a folder in `/tmp`, closed to others, a command in and an answer out, the port record, and a client that connects the moment `ctl.sock` is there never refused (the name appears only once the socket listens) |
 | `check-datapart` | where the Brick's first start puts the games partition (its `datapart`), over a made-up `/sys`: right after root B on a 4 MiB boundary as partition 5, nothing on a card without root B, and a games partition already there found by its name |
 | `check-db` | a shipped default never overwrites a choice, and the two scopes stay apart |
+| `check-db-close` | every Python script in the tree closes each SQLite database it opens itself (`contextlib.closing` or `.close()`), never leaving one to Python's collector, whose close can land in a launcher's start and fail its open (check-homesys-groups' and check-recents-played's flake) |
 | `check-dc-charger` | the R36S's DC port is read as its stock tree has it: ZyperOS's device tree has `dc-charger`, a `gpio-charger` of type Mains on gpio0 PB3 active high (the stock `dc_det_gpio`), the R36S's kernel fragment builds that driver, and the launcher (`RK_DC_ONLINE` in `src/device/r36s.c`, pixel2.c's `charger_online` in `plat_charge_read` and `plat_battery`) and lastoff read its online for the cable; and no Charge Limit on each handheld the R36S's image runs (the R36S and the R36S Plus, `config/handhelds`: their profiles' `no_charge_limit`, through main.c's `charge_limit_offered`), as that charger cannot be stopped, and on no other |
 | `check-design` | DESIGN.md's tables, `src/design.h`, the mock kit's `tokens.js`, Wi-Fi File Transfer's colors and the play page's are what `tools/designdef.py` writes, and every text pair the launcher and the page draw meets its contrast |
 | `check-desk` | desk mode (tools/desk, src/device/desk.h) in SDL's dummy window, as the Pixel 2 and as the Brick on tools/desk's sample card, over its control socket: the panel its size (a shot is 640x480 or 1024x768), a press held until let go, a tap timed to its frame, a late answer to a client gone dropped with the next client still answered, the zoom and the drawn handheld on and off, an unknown button refused, `state` naming the shelf's screen, cursor and focus, quit |
@@ -281,7 +282,7 @@ something once broke in a way nothing noticed:
 | `check-linksteps` | File Transfer's link steps (src/linksteps.c): the cable, the address and the browser, each hint at its time, a replug, Wi-Fi, and the device's /proc/net/arp and UDC state; and File Transfer's fresh link only when a link is not whole or the computer does not answer over it (the Brick's too), and the ARP request and answer byte for byte |
 | `check-listbox` | the List view's boxes (11.39): eight rows of 56 from 200, the media's box as tall beside them, square at 448 on the 4:3 canvas and 600 wide on the Smart Pro's, twelve rows and the box as tall and 448 wide on the R36S Plus's 1024 x 1024, every shape whole in it with its foot on the box's foot, the details inset over the picture; and every line of the details at 4.5:1 over any picture, in every theme, tone and accent, on the least ground it needs |
 | `check-loadstate` | A game's loading picture (DESIGN.md 11.73), the launcher and Diatom together: the real launcher in desk mode's dummy window with Diatom's desktop build and its stub core as the NES's, as the Pixel 2 and as the Brick. A load going on until the check ends it asks for its picture as it starts and the launcher draws and writes it; then in order, each step at its event, not at a time: no picture before the hold, the panel the launcher's picture once its file is complete (not the shelf, not black), the load's end, then the game's first frame. Reset from the in-game menu, its load going on until the check has its shot, gets the resume's picture with Zyper, the paused game dimmed under it; a start inside the hold has the launcher stop at its RUNNING, nothing written and nothing shown |
-| `check-lockground` | One lock for the whole system, its background picked by what is under it (DESIGN.md 11.61): the real launcher in desk mode's dummy window on the README's media card as a Pixel 2 against a stand-in daemon (check-pico8-mp4's, which answers STOP and can show a video). MENU+L2 on the home gives the lock over the home's own picture blurred (round the panel the locked shot follows the home shot smoothed, and is no flat ground); MENU+L2 on Now Playing with a song playing gives the lock over Now Playing drawn live (the song's new title drawn under the panel while locked), as X on Now Playing does; MENU+L2 on a video playing keeps the screen lit after the panel goes and the daemon showing its picture, and over the video paused the screen goes dark and the daemon is told nobody sees it (VIDEO show=0). Each lock opens with SELECT+START. Every wait is for an event (a log line, a string drawn, the daemon sent a command, the screen lit or dark), never a time |
+| `check-lockground` | One lock for the whole system, its background picked by what is under it (DESIGN.md 11.61): the real launcher in desk mode's dummy window on the README's media card as a Pixel 2 against a stand-in daemon (check-pico8-mp4's, which answers STOP and can show a video). MENU+L2 on the home, once its art is in and the menu music's pop-up has gone (desk's `state`: art, songpop) and it is at rest round the panel, gives the lock over the home's own picture blurred (round the panel the locked shot follows the home shot smoothed, and is no flat ground); MENU+L2 on Now Playing with a song playing gives the lock over Now Playing drawn live (the song's new title drawn under the panel while locked), as X on Now Playing does; MENU+L2 on a video playing keeps the screen lit after the panel goes and the daemon showing its picture, and over the video paused the screen goes dark and the daemon is told nobody sees it (VIDEO show=0). Each lock opens with SELECT+START. Every wait is for an event (a log line, a string drawn, the daemon sent a command, the desk's state), never a time |
 | `check-logcap` | Each zyperos.log held to about 2 MB (src/logcap.h): a 5 MB log as its boot's first 256 KB, a marker with the count of lines dropped and its newest 1.5 MB, every line whole; trimmed again, the count adds up |
 | `check-logpack` | the logs pack: names and Bluetooth addresses masked, and a whole pack unpacked with the same tar and read back; the ports' own logs: PortMaster's and the newest ten, each its end, masked, none through a link |
 | `check-look` | the player's look (MENU > Display > Theme): every accent with every background tone, in both themes, held to the contrast each color is owed; the look as it ships is the tokens to the byte, and its words read back |
@@ -1150,11 +1151,12 @@ credits there.
 
 ## Work on the UI without a device
 
-It needs SDL2 with SDL_image and SDL_ttf, and xz: `brew install sdl2 sdl2_image
-sdl2_ttf xz` on a Mac, and on Debian or Ubuntu `sudo apt install pkg-config
-libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsqlite3-dev liblzma-dev
-zlib1g-dev libasound2-dev libcurl4-openssl-dev libssl-dev` (or
-`tools/ubuntu-setup.sh`, which installs those and the rest the checks use).
+It needs pkg-config, SDL2 with SDL_image and SDL_ttf, and xz: `brew install
+pkg-config sdl2 sdl2_image sdl2_ttf xz` on a Mac, and on Debian or Ubuntu
+`sudo apt install pkg-config libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev
+libsqlite3-dev liblzma-dev zlib1g-dev libasound2-dev libcurl4-openssl-dev
+libssl-dev` (or `tools/ubuntu-setup.sh`, which installs those and the rest the
+checks use).
 
 `make desk` opens ZyperOS's launcher in a window on your computer as the GKD
 Pixel 2 itself, drawn to its measurements around its 640x480 panel, one panel
@@ -1231,8 +1233,9 @@ tools/desk shot desk.png window          # the whole window, the drawn handheld 
 tools/desk latency down                  # a tap, and ms from it to its frame
 tools/desk hints 1                       # every key's name on its key, as Option
 tools/desk state | stats | close | quit   # state: the shelf's screen, cursor and focus too,
-                                         # the Screen Colors on the panel (colors), and
-                                         # whether a game has the keys (game)
+                                         # the Screen Colors on the panel (colors), whether
+                                         # a game has the keys (game), the art workers idle
+                                         # (art) and the menu music's pop-up up (songpop)
 ```
 
 What desk mode cannot show you:
