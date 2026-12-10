@@ -109,17 +109,21 @@ static int read_dev(const ul_io *io)
 }
 
 /* The request, if there is one: read once and deleted. 1 with *r. A file
- * that is not one is deleted and said. */
+ * that is not one is deleted and said. Taken by a rename first, which is
+ * one step: a request renamed in after it stays there for the next look.
+ * Read, then deleted by its name, a request renamed in between the two was
+ * deleted unread, and its asker waited for an answer that never came. */
 static int take_request(ul_io *io, ul_req *r)
 {
-	char path[600], text[64];
+	char path[600], taken[620], text[64];
 	int got;
 
 	snprintf(path, sizeof path, "%s/linkreq", io->c.run_dir);
-	got = read_own(io, "linkreq", text, sizeof text);
-	if (got < 0 && access(path, F_OK) < 0)
+	snprintf(taken, sizeof taken, "%s/linkreq.taken", io->c.run_dir);
+	if (rename(path, taken) < 0)
 		return 0;
-	unlink(path);
+	got = read_own(io, "linkreq.taken", text, sizeof text);
+	unlink(taken);
 	if (got < 0 || !ul_parse(text, r)) {
 		say(io->c.kmsg, "usbrole: a link request that says nothing it knows: left out\n");
 		return 0;

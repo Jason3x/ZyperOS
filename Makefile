@@ -1730,7 +1730,7 @@ check-usbrole:
 		plastron/buildroot/package/usbrole/src/rule.c && build-native/usbrole-rule-check
 	@cc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbrole-link-check plastron/buildroot/package/usbrole/tests/link-check.c \
-		plastron/buildroot/package/usbrole/src/link.c plastron/buildroot/package/usbrole/src/linkio.c && \
+		plastron/buildroot/package/usbrole/src/link.c plastron/buildroot/package/usbrole/src/linkio.c -lpthread && \
 		build-native/usbrole-link-check
 
 # USB Device Connected, the launcher's half of usbrole (src/usbpower.h):

@@ -21,4 +21,5 @@ CHECKS += check-usbrole
 #| nobody asking, usbdrive's off and on, a request for a plug that has ended answered failed and never
 #| run, the last word winning while a write runs, one write at a time, a failed write never tried again
 #| on its own and a hung one said late; the state line, the request file read once and deleted, one
-#| from before the start answered and not run
+#| from before the start answered and not run, and every request taken however it falls against a
+#| look (renamed aside first: 3000 back to back from a thread, each answered)

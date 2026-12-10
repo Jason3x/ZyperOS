@@ -113,14 +113,19 @@ static void owner_says(unsigned plug, const char *peer, const char *want, int bo
 	rename(tmp, path);
 }
 
-/* The request waiting for the owner, taken (read and removed), "" none */
+/* The request waiting for the owner, taken as usbrole takes it (renamed
+ * aside, then read and removed), "" none: a request renamed in after the
+ * take stays for the next one */
 static void take_request(char *buf, size_t n)
 {
-	char path[200];
+	char path[200], taken[220];
 
 	snprintf(path, sizeof path, "%s/" LINKOWNER_REQ, g_owner);
-	read_file(path, buf, n);
-	unlink(path);
+	snprintf(taken, sizeof taken, "%s.taken", path);
+	buf[0] = '\0';
+	if (rename(path, taken) < 0) return;
+	read_file(taken, buf, n);
+	unlink(taken);
 }
 
 /* Nothing written where only the owner writes */

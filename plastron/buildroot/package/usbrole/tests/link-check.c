@@ -16,6 +16,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -555,6 +556,79 @@ static void files(void)
 	if (shell(cmd) != 0) { /* left for a look */ }
 }
 
+/* Every request is taken, however it falls against usbrole's look: an asker
+ * (a thread, as usbdrive or the launcher) sends requests back to back, each
+ * after the answer to the last, while usbrole looks as fast as it can. A
+ * take that read the request and then deleted the file by its name deleted,
+ * unread, one renamed in between, and its asker waited for ever: each
+ * request here has 2 s for its answer, so a lost one fails, never hangs. */
+#define TAKES 3000
+static volatile int asker_on;
+static int asker_lost;
+
+static void *asker(void *arg)
+{
+	char want[64], p[400], tmp[420], text[64];
+	FILE *f;
+
+	(void)arg;
+	for (unsigned id = 100; id < 100 + TAKES; id++) {
+		path(p, sizeof p, "run/linkreq");
+		snprintf(tmp, sizeof tmp, "%s.asker", p);
+		snprintf(text, sizeof text, "on 1 %u\n", id);
+		if (!(f = fopen(tmp, "w"))) break;
+		fputs(text, f);
+		fclose(f);
+		rename(tmp, p);
+		snprintf(want, sizeof want, " done=%u result=done ", id);
+		for (int ms = 0;; ms++) {
+			char line[256];
+
+			get("run/link", line, sizeof line);
+			if (strstr(line, want)) break;
+			if (ms >= 2000) { asker_lost = (int)id; asker_on = 0; return NULL; }
+			usleep(1000);
+		}
+	}
+	asker_on = 0;
+	return NULL;
+}
+
+static void takes_every_request(void)
+{
+	char p[400], cmd[1200], run[400], gadget[400], udc[400], online[400], kmsg[400];
+	pthread_t t;
+	ul_io io;
+
+	snprintf(T, sizeof T, "/tmp/link-check-take-%d", (int)getpid());
+	snprintf(cmd, sizeof cmd, "rm -rf %s && mkdir -p %s/run %s/gadget %s/udc/fake.udc", T, T, T, T);
+	if (shell(cmd) != 0) { fails++; fprintf(stderr, "FAIL: the test's tree not made: %s\n", cmd); return; }
+	path(p, sizeof p, "run");
+	chmod(p, 0700);
+	put("gadget/UDC", "fake.udc\n");      /* bound: each "on" is answered with no write */
+	set_state("configured\n");
+	put("udc/fake.udc/soft_connect", "");
+	put("online", "1\n");
+	put("kmsg", "");
+	path(run, sizeof run, "run");
+	path(gadget, sizeof gadget, "gadget");
+	path(udc, sizeof udc, "udc");
+	path(online, sizeof online, "online");
+	path(kmsg, sizeof kmsg, "kmsg");
+	fake_now = 1000;
+	ul_io_start(&io, &(ul_cfg){ run, gadget, udc, online, kmsg, clock_ms });
+	ul_io_look(&io);
+	CHECK(line_has("plug=1") && line_has("bound=1"), "the take test's plug, bound");
+	asker_on = 1;
+	pthread_create(&t, NULL, asker, NULL);
+	while (asker_on)
+		ul_io_look(&io);
+	pthread_join(t, NULL);
+	CHECK(!asker_lost, "request %d of %d never answered: taken away unread", asker_lost - 99, TAKES);
+	snprintf(cmd, sizeof cmd, "rm -rf %s", T);
+	if (shell(cmd) != 0) { /* left for a look */ }
+}
+
 int main(void)
 {
 	signal(SIGCHLD, SIG_IGN);    /* as usbrole: its jobs' children are never waited for */
@@ -567,6 +641,7 @@ int main(void)
 	failed_and_late();
 	parse();
 	files();
+	takes_every_request();
 	if (fails) {
 		fprintf(stderr, "usbrole link: %d failed\n", fails);
 		return 1;
