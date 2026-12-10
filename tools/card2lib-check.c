@@ -136,7 +136,7 @@ static void where(systems_cfg *s)
 	/* ROCKNIX's card: roms/<ES name>, and a game on both cards */
 	put("sys/Roms/Game Boy Advance/Anguna (World).gba", 4);
 	put("sys/Roms/Game Boy Advance/Goodboy Galaxy (World).gba", 4);
-	put("rocknix/roms/gba/goodboy galaxy (world).gba", 10);
+	put("rocknix/roms/gba/Goodboy Galaxy (World).gba", 10);
 	put("rocknix/roms/gba/Lumen Drift (USA).gba", 4);
 	put("rocknix/roms/gba/Moss Garden (World).gba", 4);
 	put("rocknix/roms/gba/.media/Lumen Drift (USA).png", 4);
@@ -154,8 +154,8 @@ static void where(systems_cfg *s)
 	CHECK(gba && gba->list.count == 2 && listed(&gba->list, "Lumen Drift (USA).gba") &&
 	      listed(&gba->list, "Moss Garden (World).gba"), "its two games of its own, no picture");
 	CHECK(gba && gba->list.items[0].card == 1 && gba->list.items[1].card == 1, "each on card 1");
-	CHECK(gba && gba->both.count == 1 && !strcmp(gba->both.items[0].file, "goodboy galaxy (world).gba"),
-	      "the game the system card has too, in any case, kept apart");
+	CHECK(gba && gba->both.count == 1 && !strcmp(gba->both.items[0].file, "Goodboy Galaxy (World).gba"),
+	      "the game the system card has too kept apart");
 	CHECK(gbc && gbc->list.count == 1, "a system with games on the second card alone is listed");
 	CHECK(!card2_listing_find(&l, "PRT"), "Ports stay on the system card");
 	CHECK(l.games == 3 && l.both == 1 && card2_listing_both_count(&l) == 1, "3 games to join, 1 on both");
@@ -227,8 +227,10 @@ static void join(systems_cfg *s)
 		CHECK(j >= 0 && strcmp(sys.items[j].title, "Not This One"),
 		      "never by the system card's folder of the same file");
 		CHECK(a >= 0 && sys.items[a].card == 0, "the system card's game on card 0");
-		CHECK(lib_find_entry(&sys, NULL, 0, "goodboy galaxy (world).gba") < 0,
-		      "the second card's copy of a game on both never joins");
+		int b = lib_find_entry(&sys, NULL, 0, "Goodboy Galaxy (World).gba");
+
+		CHECK(b >= 0 && sys.items[b].card == 0,
+		      "the second card's copy of a game on both never joins: the one on the shelf is the system card's");
 	}
 	/* Its keys */
 	card2_lib_hold(&l);
@@ -253,10 +255,26 @@ static void join(systems_cfg *s)
 	}
 	/* The system card's copy of the game on both deleted: the second
 	 * card's joins in its place */
-	CHECK(card2_unhide(&l, "GBA", "Goodboy Galaxy (World).gba") && gba->both.count == 0 &&
-	      gba->list.count == 3 && listed(&gba->list, "goodboy galaxy (world).gba") && l.games == 4,
+	CHECK(card2_unhide(&l, "GBA", "goodboy galaxy (world).gba") && gba->both.count == 0 &&
+	      gba->list.count == 3 && listed(&gba->list, "Goodboy Galaxy (World).gba") && l.games == 4,
 	      "the system card's copy deleted: the second card's joins in its place");
 	CHECK(!card2_unhide(&l, "GBA", "Anguna (World).gba"), "a game only the system card has: nothing to join");
+	/* The same launch path in other capitals is the same game (an exFAT
+	 * system card takes any case): the join leaves it out */
+	{
+		game_list one = { 0 }, more = { 0 };
+		card2_shelf c = *gba;
+		game_entry e = gba->list.items[0];
+
+		snprintf(e.file, sizeof e.file, "ANGUNA (WORLD).gba");
+		snprintf(e.name, sizeof e.name, "ANGUNA (WORLD)");
+		more.items = &e;
+		more.count = 1;
+		c.list = more;
+		lib_scan(at("sys/Roms"), "Game Boy Advance", "gba,agb,zip", &one);
+		CHECK(card2_join(&c, &one) == 0 && one.count == 2, "the same path in other capitals: the system card's alone");
+		lib_free(&one);
+	}
 	/* A copy the system card got after the second card was read */
 	put("sys/Roms/Game Boy Advance/Moss Garden (World).gba", 4);
 	lib_free(&sys);
