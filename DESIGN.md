@@ -56,15 +56,36 @@ settles something the lab did not ask about, it says so and gives the reason.
 
 | | |
 |---|---|
-| Design space (the canvas) | 768 units high on every handheld; as wide as the panel's shape makes it, to the grid: 1024 on 4:3, 1368 on 16:9 (`ZYPEROS_SCREEN_W/H`, `src/canvas.h`). A screen takes its places from the canvas's edges, middle and columns, never from a typed 1024 |
+| Design space (the canvas) | At least 1024 x 768 units on every handheld, the 4:3 block every screen is made in; a panel wider than 4:3 makes it wider, a narrower one taller, to the grid: 1024 x 768 on 4:3, 1368 x 768 on 16:9, 1024 x 1024 on 1:1 (`ZYPEROS_SCREEN_W/H`, `src/canvasfit.h`). A screen takes its places from the canvas's edges, middle, columns and rows, never from a typed 1024 or 768 |
 | GKD Pixel 2 panel | 640 x 480 shown, 0.625 px per unit; the panel is 480x640 portrait mounted turned, and the picture is turned onto it (`plat_save_screen`, plastron's SDL patch) |
 | TrimUI Brick | 1024 x 768, 1 px per unit |
 | TrimUI Smart Pro | the 1368 x 768 canvas on its 1280 x 720 panel (turned by its kernel), 0.9375 px per unit; no bars |
+| R36S Plus | the 1024 x 1024 canvas on its 720 x 720 panel, 0.703 px per unit; the R36S's image carries it (`config/handhelds`) |
 | Grid | 8 units, which is exactly 5 panel pixels; 4 units for fine steps |
 | Screen inset | 24 units from every edge for text and marks |
 
 Programs that do not draw in the design space - Diatom's overlay, portkeys -
 draw at 0.625 directly, from the same tokens.
+
+**The room a taller canvas adds** (1:1's 256 units under the 4:3 block) goes
+where each part of a screen already says it belongs, never to a gap:
+
+- The top bar stays at the top, and the key hints and a page's foot at the
+  bottom (`canvas_foot_y`).
+- A list or a grid shows more rows, each row and cell the size it is on
+  4:3: the game list (12 rows on 1:1), the shelf's grid (a third row), the
+  home's grid, Downloads, the Scraper's systems, Storage, a MENU panel.
+  Never more empty space under the last row.
+- A piece made as one composition - the shelf's covers and name, the home's
+  still and row, the tour's stage, the charging and low-battery screens, a
+  port's loading screen, the in-game menu's save slots - moves to the
+  middle as one (`canvas_row_y`).
+- A page keeps its header at the top and its foot at the bottom; its body
+  has the room between them, as a 4:3 page with a shorter body does.
+
+`check-i18n-shots` holds it: each English shot on the R36S Plus against the
+same shot on the R36S, the plain band at each edge growing by at most half
+the added height.
 
 ---
 
