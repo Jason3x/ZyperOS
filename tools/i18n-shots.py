@@ -1448,7 +1448,9 @@ EXTRA.setdefault("gamemenu-display-list", ("demo", "PS1", ["--gamemenu", "0", "-
 # on, the game's list (the player's file, libretro's two under their seams,
 # Turn All Off), its end, the first cheat's question, the Achievements tab
 # while paused, and the two lists with none: libretro has none, not checked
-EXTRA.setdefault("cheats-row", ("demo", "PS1", ["--gamemenu", "4", "--cheats"]))
+# On the Cheats row itself (6: under Player 2, which the PlayStation's Game
+# tab has since Same Buttons)
+EXTRA.setdefault("cheats-row", ("demo", "PS1", ["--gamemenu", "6", "--cheats"]))
 EXTRA.setdefault("cheats-page", ("demo", "PS1", ["--gamemenu", "0", "--cheats-page", "2"]))
 EXTRA.setdefault("cheats-page-end", ("demo", "PS1", ["--gamemenu", "0", "--cheats-page", "99"]))
 EXTRA.setdefault("cheats-ask", ("demo", "PS1", ["--gamemenu", "0", "--cheats-page", "4", "--cheats-ask"]))
