@@ -144,6 +144,7 @@ static const char *status_text(int s)
 	case 404: return "Not Found";
 	case 405: return "Method Not Allowed";
 	case 409: return "Conflict";
+	case 410: return "Gone";
 	case 413: return "Payload Too Large";
 	case 429: return "Too Many Requests";
 	case 500: return "Internal Server Error";
@@ -597,6 +598,18 @@ void httpd_drop(httpd_req *r)
 		r->ended = true;
 		conn_close(c);
 		return;
+	}
+}
+
+void httpd_each(void (*fn)(httpd_req *r, void *ctx), void *ctx)
+{
+	int i;
+
+	for (i = 0; i < MAX_CONN; i++) {
+		conn *c = &g_conn[i];
+
+		if (c->fd < 0 || !c->r.seen || c->r.ended) continue;
+		fn(&c->r, ctx);
 	}
 }
 

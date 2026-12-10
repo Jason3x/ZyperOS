@@ -838,6 +838,31 @@ static const char *xfer_folder_icon(const char *folder)
 	return s ? home_art_key(s->tag) : NULL;
 }
 
+/* A folder directly in the second card's games folder, as hare_set_card2
+ * asks: a system's when it is named as the system's own folder or as one of
+ * its EmulationStation names, in any case ("psx", "Roms/PS1"), which is how
+ * the shelves read that card; its name, art and color as its folder on the
+ * system card has them */
+static bool xfer_card2_system(const char *folder, const char **name, const char **icon,
+                              unsigned *color)
+{
+	int i, k;
+
+	for (i = 0; g_xfer_sys_ok && i < g_xfer_sys.count; i++) {
+		const system_cfg *s = &g_xfer_sys.systems[i];
+		char es[CFG_STR];
+		bool is = !strcasecmp(s->home, folder) || !strcasecmp(s->folder, folder);
+
+		for (k = 0; !is && cfg_es_at(s, k, es, sizeof es); k++) is = !strcasecmp(es, folder);
+		if (!is) continue;
+		if (name) *name = s->name;
+		if (icon) *icon = home_art_key(s->tag);
+		if (color) *color = look_folder_rgb(s->accent);
+		return true;
+	}
+	return false;
+}
+
 /* The server, and over the cable SSH with it: both end with the screen, and
  * the cable goes back to charging only unless Developer Mode keeps it. Off
  * the cable this screen runs no SSH, and Developer Mode's over Wi-Fi, which
@@ -1601,6 +1626,11 @@ static bool xs_open(app *a, int way)
 	/* A console's own folder stays put (xfer_console); without systems.cfg,
 	 * every folder at the top of ROMs is taken for one */
 	xfer_set_systems(g_xfer_sys_ok ? xfer_folder_known : NULL);
+	/* The second card's place, on a handheld with a slot for one: the
+	 * page's place for it, by the slot's printed name, its consoles known
+	 * by EmulationStation's names too (hare_set_card2) */
+	hare_set_card2(plat_card_slots() > 1 ? plat_slot2_name() : NULL,
+	               g_xfer_sys_ok ? xfer_card2_system : NULL);
 	snprintf(path, sizeof path, "%s/system-icons", P_ROOT);
 	hare_set_icons(path);
 	t_sys = plat_now_ms();

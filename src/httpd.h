@@ -111,6 +111,12 @@ void httpd_set_idle(httpd_req *r, unsigned ms);
  * hang-up with it. Not for the request being handled. */
 void httpd_drop(httpd_req *r);
 
+/* Every request the handler has been called for and that is not over, one
+ * call of `fn` each, which may httpd_drop it: for a caller that ends the
+ * ones holding a file somewhere that is about to go (the second card, before
+ * Eject, src/hare.c). Not from inside the handler. */
+void httpd_each(void (*fn)(httpd_req *r, void *ctx), void *ctx);
+
 /* Setting the response. Exactly one of these, on the last call.
  *
  * httpd_reply copies `body`, so the caller keeps ownership of whatever it

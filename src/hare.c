@@ -17,6 +17,7 @@
 
 #include "atomic.h"
 #include "captive.h"
+#include "card2.h"
 #include "clients.h"
 #include "esmedia.h"
 #include "fileio.h"
@@ -56,7 +57,10 @@ static int      g_sends;          /* downloads on their way */
 static unsigned g_last_req;       /* when a browser last asked anything */
 static char     g_file[128];      /* the upload on its way, or the last */
 static hare_update_fn g_update;
-static bool   (*g_space)(long long *free, long long *total);   /* hare_set_space */
+static bool   (*g_space)(const char *root, long long *free, long long *total);   /* hare_set_space */
+static char     g_card2_slot[16];  /* hare_set_card2: the slot's printed name, "" for none */
+static bool   (*g_card2_system)(const char *folder, const char **name, const char **icon,
+                                unsigned *color);
 static char     g_pin[PIN_LEN + 1];
 static char     g_token[MAX_SESSIONS][TOKEN_LEN + 1];
 static int      g_ntoken;
@@ -98,6 +102,10 @@ static hare_sgdb_fn g_sgdb;
 static unsigned long g_in, g_out;
 static unsigned long g_requests;     /* since hare_start (hare_stats) */
 static clients g_clients;            /* browsers, not sockets (clients.h) */
+
+/* The second card's place (below, "the second card") */
+static void card2_why(char *out, size_t n);
+static bool card2_part_away(const char *path);
 
 /* ---- randomness ------------------------------------------------------ */
 
@@ -332,7 +340,8 @@ static void es_wrote(const char *rel)
 
 /* Did that write land somewhere the shelf reads?
  *
- * Only the ROM, Music, Audiobooks and Videos roots count; MP4 is a shelf too. A save state, a
+ * Only the ROM, Music, Audiobooks and Videos roots count, and the second
+ * card, whose games the shelves read too; MP4 is a shelf too. A save state, a
  * BIOS image or a renamed folder under Saves changes nothing the launcher
  * displays, and making those trigger a rescan would mean pulling a hundred
  * games off the card to react to a file nobody is looking at. Prefix match on
@@ -348,7 +357,7 @@ static void note_write(const char *abs)
 		size_t n;
 
 		if (strcmp(rt->name, "roms") != 0 && strcmp(rt->name, "music") != 0 &&
-		    strcmp(rt->name, "books") != 0 && strcmp(rt->name, "videos") != 0)
+		    strcmp(rt->name, "books") != 0 && strcmp(rt->name, "videos") != 0 && !rt->card2)
 			continue;
 		n = strlen(rt->path);
 		if (!strncmp(abs, rt->path, n) && (abs[n] == '/' || abs[n] == '\0')) {
@@ -517,7 +526,15 @@ void hare_set_icons(const char *dir)
 }
 
 void hare_set_update(hare_update_fn fn) { g_update = fn; }
-void hare_set_space(bool (*fn)(long long *free, long long *total)) { g_space = fn; }
+void hare_set_space(bool (*fn)(const char *root, long long *free, long long *total)) { g_space = fn; }
+
+void hare_set_card2(const char *slot,
+                    bool (*system)(const char *folder, const char **name, const char **icon,
+                                   unsigned *color))
+{
+	snprintf(g_card2_slot, sizeof g_card2_slot, "%s", slot ? slot : "");
+	g_card2_system = slot ? system : NULL;
+}
 
 void hare_close_after(void) { g_closing = true; note("%s", T(S_HARE_CLOSING)); }
 bool hare_closing(void) { return g_closing; }
@@ -816,6 +833,10 @@ static void route_list(httpd_req *r)
 	char  console[XFER_NAME_MAX + 1];
 	const char *sub = "", *roms = roms_root();
 	bool  games;
+	/* In the second card's place, where a name may be a link (xfer.h): a
+	 * link is not listed. Its games folder holds its consoles' folders,
+	 * by the card's own names (hare_set_card2's system). */
+	bool  card2, card2_games;
 
 	httpd_query(r, "p", raw, sizeof raw);
 	if (raw[0] && !xfer_decode(raw, req, sizeof req)) {
@@ -841,13 +862,27 @@ static void route_list(httpd_req *r)
 		for (i = 0; i < xfer_root_count(); i++) {
 			const xfer_root *rt = xfer_root_at(i);
 
+			/* The second card while cardslot has said nothing: no place */
+			if (rt->card2 && xfer_card2_state() == XFER_CARD2_NONE) continue;
 			if (!first) JLIT(&j, ",");
 			first = false;
 			JLIT(&j, "{\"name\":");
 			hj_str(&j, rt->label);
 			JLIT(&j, ",\"path\":");
 			hj_str(&j, rt->name);
-			JLIT(&j, ",\"dir\":true,\"size\":0}");
+			JLIT(&j, ",\"dir\":true,\"size\":0");
+			/* The second card's place, and while it is not in, why */
+			if (rt->card2) {
+				JLIT(&j, ",\"card2\":true");
+				if (xfer_card2_state() != XFER_CARD2_IN) {
+					char why[160];
+
+					card2_why(why, sizeof why);
+					JLIT(&j, ",\"out\":true,\"why\":");
+					hj_str(&j, why);
+				}
+			}
+			JLIT(&j, "}");
 		}
 		JLIT(&j, "]}");
 		if (j.bad) httpd_reply_status(r, 500, j.over ? T(S_HARE_LISTING_OVER)
@@ -864,6 +899,8 @@ static void route_list(httpd_req *r)
 	d = opendir(abs);
 	if (!d) { httpd_reply_status(r, 404, T(S_HARE_NO_FOLDER)); return; }
 	systems = !strcmp(req, "roms") || !strcmp(req, "states");
+	card2 = !strncmp(req, "card2", 5) && (!req[5] || req[5] == '/');
+	card2_games = card2 && !strcmp(abs, xfer_card2_games());
 	games = roms && games_at(req, console, sizeof console, &sub);
 
 	j = (hj){ .max = JSON_MAX };
@@ -883,6 +920,7 @@ static void route_list(httpd_req *r)
 		if (n > 5 && !strcmp(e->d_name + n - 5, ".part")) continue;
 		if (snprintf(full, sizeof full, "%s/%s", abs, e->d_name) >= (int)sizeof full)
 			continue;
+		if (card2 && (lstat(full, &st) != 0 || S_ISLNK(st.st_mode))) continue;
 		if (stat(full, &st) != 0) continue;
 
 		{
@@ -939,6 +977,26 @@ static void route_list(httpd_req *r)
 				}
 				/* A console's own folder: the page offers no move, rename
 				 * or delete of it (the routes refuse them all the same) */
+				if (xfer_console(full)) JLIT(&j, ",\"console\":true");
+			}
+			/* And on the second card, a system's folder by the card's own
+			 * name ("psx"): its art and color, the system's name for the
+			 * page to say under it, and its console's protection */
+			if (S_ISDIR(st.st_mode) && card2_games && e->d_name[0] != '.') {
+				const char *sname = NULL, *icon = NULL;
+				unsigned c = 0xFFFFFFFFu;
+
+				if (g_card2_system && g_card2_system(e->d_name, &sname, &icon, &c)) {
+					if (c <= 0xFFFFFF) jfmt(&j, ",\"color\":\"%06X\"", c);
+					if (icon && icon_key_ok(icon, strlen(icon))) {
+						JLIT(&j, ",\"icon\":");
+						hj_str(&j, icon);
+					}
+					if (sname && sname[0]) {
+						JLIT(&j, ",\"system\":");
+						hj_str(&j, sname);
+					}
+				}
 				if (xfer_console(full)) JLIT(&j, ",\"console\":true");
 			}
 			/* And an album's or a book's, for a folder in Music or
@@ -1042,14 +1100,15 @@ static bool room_for(const char *path, long long want)
 	return (double)vfs.f_bavail * (double)vfs.f_frsize >= (double)want + (double)HARE_RESERVE;
 }
 
-/* The card's free and whole size, as the page adds a batch up against */
-static bool card_space(long long *free, long long *total)
+/* A card's free and whole size, as the page adds a batch up against: the
+ * card root `rt` is on (ROMs's, the system card; the second card's own) */
+static bool space_of(const xfer_root *rt, long long *free, long long *total)
 {
 	struct statvfs vfs;
-	const xfer_root *rt = xfer_root_at(0);
 
-	if (g_space) return g_space(free, total);
-	if (!rt || statvfs(rt->path, &vfs) != 0) return false;
+	if (!rt) return false;
+	if (g_space) return g_space(rt->name, free, total);
+	if (statvfs(rt->path, &vfs) != 0) return false;
 	*free = (long long)vfs.f_bavail * (long long)vfs.f_frsize;
 	*total = (long long)vfs.f_blocks * (long long)vfs.f_frsize;
 	return true;
@@ -1274,7 +1333,8 @@ static void parts_settle(void)
 	for (i = 0; i < g_nparts; i++) {
 		struct stat st;
 
-		if (lstat(g_parts[i], &st) != 0 && (errno == ENOENT || errno == ENOTDIR)) {
+		if (!card2_part_away(g_parts[i]) && lstat(g_parts[i], &st) != 0 &&
+		    (errno == ENOENT || errno == ENOTDIR)) {
 			free(g_parts[i]);
 			continue;
 		}
@@ -1489,6 +1549,111 @@ void hare_drop_paused(void)
 
 	for (i = 0; i < KEPT_MAX; i++)
 		if (g_kept[i].used && !g_kept[i].done) kept_forget(&g_kept[i]);
+}
+
+/* ---- the second card -----------------------------------------------------
+ *
+ * On a handheld with a second card slot (hare_set_card2) the card is a place
+ * of its own after ROMs (xfer_set_card2): listed while cardslot has a state
+ * to read, holding files only while the card is mounted. The server follows
+ * cardslot's state file by its changes (card2_changed: an inotify watch,
+ * read in hare_poll), never by reading it again and again. When the card
+ * goes - pulled out, or let go of before Eject or Flash Drive takes it
+ * (card2_on_let_go) - nothing new goes to it or comes from it, and every
+ * file the page has open on it is closed: an upload that says which file it
+ * is pauses with its part kept on the card, to go on with when the card is
+ * back; any other upload's part goes; a download is cut. */
+
+/* What the place says while the card is not in: its slot by name */
+static void card2_why(char *out, size_t n)
+{
+	snprintf(out, n, T(S_HARE_CARD2_OUT), g_card2_slot);
+}
+
+/* A folder directly in the card's games folder that is a system's, as
+ * xfer_set_card2 asks */
+static bool card2_known(const char *folder)
+{
+	return g_card2_system(folder, NULL, NULL, NULL);
+}
+
+/* One request into the second card, ended now that it is not in (httpd_each) */
+static void card2_end(httpd_req *r, void *ctx)
+{
+	char raw[XFER_PATH_MAX], dec[XFER_PATH_MAX];
+	int tag = httpd_tag(r);
+	kept_up *k;
+
+	(void)ctx;
+	if (!xfer_card2_out(httpd_query(r, "p", raw, sizeof raw))) return;
+	if (tag == TAG_RECEIVING && (k = kept_writing(r))) {
+		kept_unwrite(k);
+		note(T(S_HARE_PAUSED), base_of(k->abs));
+		return;
+	}
+	if (tag == TAG_RECEIVING) {
+		if (g_uploads > 0) g_uploads--;
+		g_parts_unsure = true;           /* its part goes with it (httpd_drop) */
+		if (xfer_decode(raw, dec, sizeof dec)) note(T(S_HARE_FAILED), base_of(dec));
+	}
+	if (tag == TAG_SENDING && g_sends > 0) g_sends--;
+	httpd_drop(r);
+}
+
+/* cardslot's state, into the place's: in with its games folder while it is
+ * mounted, out otherwise, and no place while there is no state to read.
+ * Going out, what the page has open on the card is closed (card2_end). */
+static void card2_place_follow(void)
+{
+	card2_state st;
+	char games[XFER_PATH_MAX];
+	bool was_in = xfer_card2_state() == XFER_CARD2_IN;
+
+	if (!g_card2_slot[0]) return;
+	card2_read(card2_state_path(), &st);
+	if (st.state == CARD2_NONE) xfer_card2_set(XFER_CARD2_NONE, NULL);
+	else if (st.state == CARD2_MOUNTED && card2_games_root(card2_mount_path(), games, sizeof games))
+		xfer_card2_set(XFER_CARD2_IN, games);
+	else xfer_card2_set(XFER_CARD2_OUT, NULL);
+	if (was_in && xfer_card2_state() == XFER_CARD2_OUT) httpd_each(card2_end, NULL);
+}
+
+/* Eject or Flash Drive takes the card next (card2_let_go): out now, before
+ * cardslot says so, and its files closed */
+static void card2_let_go_portal(void)
+{
+	if (xfer_card2_state() != XFER_CARD2_IN) return;
+	xfer_card2_set(XFER_CARD2_OUT, NULL);
+	httpd_each(card2_end, NULL);
+}
+
+/* A part-file's line on the second card while the card is not in: left on
+ * the list, for an open with the card back to take, rather than taken for
+ * a part that is gone */
+static bool card2_part_away(const char *path)
+{
+	const char *mount = card2_mount_path();
+	size_t n = strlen(mount);
+
+	return g_card2_slot[0] && xfer_card2_state() != XFER_CARD2_IN &&
+	       !strncmp(path, mount, n) && path[n] == '/';
+}
+
+/* A request into the second card's place while it is out: why, whatever the
+ * route. The routes' own xfer_resolve refuses it all the same. */
+static bool card2_refused(httpd_req *r, bool done)
+{
+	char raw[XFER_PATH_MAX], why[160];
+
+	if (!xfer_card2_out(httpd_query(r, "p", raw, sizeof raw)) &&
+	    !(!strcmp(httpd_path(r), "/api/move") && xfer_card2_out(httpd_query(r, "to", raw, sizeof raw))))
+		return false;
+	if (!done) httpd_want_body(r, HTTPD_BODY_NONE, NULL);
+	card2_why(why, sizeof why);
+	/* 410, which no other answer here is: not 409, which an upload hears
+	 * as "go on from another byte" and a new folder as "already there" */
+	httpd_reply_status(r, 410, why);
+	return true;
 }
 
 /* The newest paused part: its bytes here, and its whole size, for the
@@ -1946,6 +2111,10 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	 * here, past the session, so guessing at the PIN never does. */
 	if (!done) g_last_req = now_ms32();
 
+	/* The second card's place while the card is not in: why, whatever was
+	 * asked of it */
+	if (card2_refused(r, done)) return;
+
 	if (!strcmp(path, "/api/list")) {
 		if (!done) { httpd_want_body(r, HTTPD_BODY_NONE, NULL); }
 		if (done || httpd_content_len(r) == 0) route_list(r);
@@ -1977,21 +2146,43 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	 * (free, whole, and what it keeps whatever is sent), and whether the
 	 * handheld is closing File Transfer after the files on their way. */
 	if (!strcmp(path, "/api/state") && !strcmp(m, "GET")) {
-		long long free = -1, total = -1, kept = 0;
-		char json[256];
-		int n, i;
+		long long room = -1, whole = -1, kept = 0;
+		hj j = { .max = 1024 };
+		int i;
 
 		if (!done) httpd_want_body(r, HTTPD_BODY_NONE, NULL);
-		card_space(&free, &total);
+		space_of(xfer_root_at(0), &room, &whole);
 		/* The parts kept to go on with: on the card, so counted in free */
 		for (i = 0; i < KEPT_MAX; i++)
 			if (g_kept[i].used && !g_kept[i].done) kept += kept_have(&g_kept[i]);
-		n = snprintf(json, sizeof json,
-		             "{\"closing\":%s,\"free\":%lld,\"total\":%lld,\"reserve\":%lld,\"uploads\":%d,"
-		             "\"paused\":%d,\"kept\":%lld}",
-		             g_closing ? "true" : "false", free, total, (long long)HARE_RESERVE, g_uploads,
-		             hare_paused(), kept);
-		httpd_reply(r, 200, "application/json", json, (size_t)n, NULL);
+		jfmt(&j, "{\"closing\":%s,\"free\":%lld,\"total\":%lld,\"reserve\":%lld,\"uploads\":%d,"
+		     "\"paused\":%d,\"kept\":%lld",
+		     g_closing ? "true" : "false", room, whole, (long long)HARE_RESERVE, g_uploads,
+		     hare_paused(), kept);
+		/* The second card's room beside the system card's, while it is a
+		 * place: its own free and whole size while it is in; while it is
+		 * out, none, and why */
+		if (xfer_card2_state() != XFER_CARD2_NONE) {
+			long long room2 = -1, whole2 = -1;
+			bool in = xfer_card2_state() == XFER_CARD2_IN;
+
+			for (i = 0; in && i < xfer_root_count(); i++)
+				if (xfer_root_at(i)->card2) space_of(xfer_root_at(i), &room2, &whole2);
+			jfmt(&j, ",\"card2\":{\"in\":%s,\"free\":%lld,\"total\":%lld",
+			     in ? "true" : "false", room2, whole2);
+			if (!in) {
+				char why[160];
+
+				card2_why(why, sizeof why);
+				JLIT(&j, ",\"why\":");
+				hj_str(&j, why);
+			}
+			JLIT(&j, "}");
+		}
+		JLIT(&j, "}");
+		if (j.bad) httpd_reply_status(r, 500, T(S_HARE_NO_MEMORY));
+		else httpd_reply(r, 200, "application/json", j.p, j.used, NULL);
+		free(j.p);
 		return;
 	}
 
@@ -2953,8 +3144,12 @@ static void walk_step(void)
 		size_t n;
 
 		if (g_walk.depth == 0) {
+			const xfer_root *rt;
+
 			if (g_walk.root >= xfer_root_count()) { walk_done(); return; }
-			walk_enter(xfer_root_at(g_walk.root++)->path);
+			rt = xfer_root_at(g_walk.root++);
+			/* Not the second card's mount while the card is not in it */
+			if (!rt->card2 || xfer_card2_state() == XFER_CARD2_IN) walk_enter(rt->path);
 			continue;
 		}
 		if (!(e = readdir(g_walk.dir[g_walk.depth - 1]))) {
@@ -3012,6 +3207,12 @@ static bool parts_open(const char *shared_dir)
 		 * rest is not this file's to remove: off the list, and left. */
 		if (line[len - 1] != '\n' || strlen(line) != (size_t)len) { changed = true; continue; }
 		line[--len] = '\0';
+		/* One on the second card while it is out: kept for an open with
+		 * the card in */
+		if (len > 5 && !strcmp(line + len - 5, ".part") && card2_part_away(line)) {
+			if (!parts_keep(line)) g_parts_whole = false;
+			continue;
+		}
 		if (len <= 5 || strcmp(line + len - 5, ".part") || !xfer_inside(line)) {
 			changed = true;
 			continue;
@@ -3066,7 +3267,17 @@ bool hare_start(const char *roms_dir, const char *card_dir,
 	static const int ports[] = { HARE_PORTS };
 	int i;
 
+	/* The second card's place, where the handheld has a slot for one
+	 * (hare_set_card2): its state read once now, and its changes after,
+	 * by the watch made before the read so none falls between them */
+	xfer_set_card2(g_card2_slot[0] ? card2_mount_path() : NULL,
+	               g_card2_system ? card2_known : NULL);
 	xfer_init(roms_dir, card_dir, shared_dir);
+	if (g_card2_slot[0]) {
+		card2_watch();
+		card2_place_follow();
+		card2_on_let_go(card2_let_go_portal);
+	}
 	snprintf(g_web, sizeof g_web, "%s", web_dir);
 	if (!make_pin()) return false;
 	g_ntoken = 0;
@@ -3089,10 +3300,12 @@ bool hare_start(const char *roms_dir, const char *card_dir,
 	 * the roots themselves, and the card's top level is not a root. v1.0
 	 * shipped no Music/, and updating only ZyperOS/ does not bring one. The
 	 * shared folder holds the states' root and the list of part-files. EEXIST
-	 * is the usual answer and is ignored with the rest. */
+	 * is the usual answer and is ignored with the rest. Never the second
+	 * card's: its top is its mount, cardslot's to make. */
 	kept_tick();
 	mkdir(shared_dir, 0777);
-	for (i = 0; i < xfer_root_count(); i++) mkdir(xfer_root_at(i)->path, 0777);
+	for (i = 0; i < xfer_root_count(); i++)
+		if (!xfer_root_at(i)->card2) mkdir(xfer_root_at(i)->path, 0777);
 	/* The parts a transfer that died left, by the list of them: not a walk
 	 * of the card, which held the first frame for seconds (PARTS_LIST). A
 	 * card with no list is walked by the polls after (walk_step). */
@@ -3132,6 +3345,8 @@ void hare_stop(void)
 	parts_clear();
 	g_captive[0] = '\0';   /* the next screen says again whether it is one */
 	g_cable = false;       /* and which link it is */
+	g_card2_slot[0] = '\0'; /* and whether the handheld has a second card */
+	g_card2_system = NULL;
 }
 
 const char *hare_pin(void) { return g_pin; }
@@ -3144,6 +3359,8 @@ int hare_poll(void)
 	unsigned long in = 0, out = 0;
 	int did = httpd_poll(on_request, on_end, NULL);
 
+	/* The second card in, out or let go of, as cardslot says */
+	if (g_card2_slot[0] && card2_changed()) card2_place_follow();
 	kept_tick();
 	/* The lines of the parts that are gone off the list (parts_settle): once
 	 * after uploads, when none is being received, so no part on it is still
