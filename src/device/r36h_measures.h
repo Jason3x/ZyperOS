@@ -18,8 +18,10 @@
  * and 6.9 px a mm), each scaled along its length and its height by the
  * tape's, so a camera tipped a little does not stretch one way: a place
  * here is the two photos' mean, and they agree within 1 mm.
- * Top: its top edge straight on, scaled by its length (15.5 px a mm),
- * and its thickness for the depths across the edge. */
+ * Top: one photo of its top edge straight on, scaled to the tape's length
+ * (15.5 px a mm), and its thickness for the depths across the edge. The top
+ * keys' places are from that one photo alone; the tape in the photo of the
+ * edge was off the table, so it only sets the scale's check. */
 
 /* ---- Tape ------------------------------------------------------------- */
 #define R36H_BODY_W     144.9f
@@ -60,7 +62,7 @@
  * curve from where each edge stops being straight */
 #define R36H_CORNER       8.0f
 
-/* ---- Top (as the front faces you, left to right) ------------------------ */
+/* ---- Top, from one photo (as the front faces you, left to right) ------- */
 /* L1 and R1 outside, round the corners, 12.0 and 11.3 wide at -66.5 and
  * +67.4; L2 and R2 inside them, 9.1 and 9.4 wide at -53.0 and +53.9: each
  * pair's mean either side */
