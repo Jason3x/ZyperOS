@@ -41,7 +41,7 @@
  * last numbers and moves to the new ones as the walk reports; it is drawn
  * by src/storage_page.c. A on a game is Delete Game's own question
  * (game_delete, DESIGN.md 11.31). My picks in the Storage lab
- * (docs/design/mock/storage-lab.html), 2026-11-07. */
+ * (2026-11-07). */
 
 enum {
 	SR_ART, SR_STATES, SR_DSCOPIES, SR_SYSTEM, SR_VIDEOS, SR_MUSIC, SR_BOOKS, SR_BIOS, SR_ZYPEROS,

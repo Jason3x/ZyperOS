@@ -482,7 +482,7 @@ MOTION = [
 # third; a chord is several tones, and a "noise" is a band of white noise at
 # the pitch, for what is struck rather than rung. Three voices of the same
 # seven sounds: Wood is a new device's, and MENU > UI Sounds picks another or
-# none. my, 2026-11-04, in the sound lab (docs/design/mock/sound-lab.html).
+# none. my, 2026-11-04, in the sound lab.
 
 SOUNDS = [
     ("move",   "a step on a shelf or a list"),
