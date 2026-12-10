@@ -244,7 +244,7 @@ typedef enum {
 /* The Player 2 row's value: who plays player 2 (`c`, p2.h's p2_choice) and,
  * for a friend's, the state of the phone's Player 2 (`st`) on its link (`l`):
  * Off (a start that failed too), Same Buttons, Phone · Waiting, Phone ·
- * Connected, or Computer · ... on the cable *(my pick in the Player 2 Row
+ * Connected, or Cable · ... while the USB cable is the way *(my pick in the Player 2 Row
  * lab, 2026-12-10: who and the state)*. The words are kept until the next
  * call. */
 const char *gm_player2_value(p2_choice c, p2_state st, p2_link l);

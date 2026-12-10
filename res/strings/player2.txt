@@ -44,16 +44,16 @@ de = Handy
 ja = スマホ
 it = Telefono
 
-[player2.computer]
-note = The same choice with a computer on the USB cable: the friend plays in that computer's browser. As the glossary's computer, begun with a capital.
-en = Computer
-zh-Hans = 电脑
-es = Computadora
-pt-BR = Computador
-fr = Ordinateur
-de = Computer
-ja = パソコン
-it = Computer
+[player2.cable_word]
+note = The same choice while the USB cable is the way (Player 2's cable link: the handheld is the USB device, and what plays is whatever host is on the other end, which the handheld cannot tell apart: a computer, or a phone on a USB-C-to-A adapter). The way's own word, begun with a capital, never the device's.
+en = Cable
+zh-Hans = USB 线
+es = Cable
+pt-BR = Cabo
+fr = Câble
+de = Kabel
+ja = ケーブル
+it = Cavo
 
 [player2.phone_state]
 note = The Player 2 row's value while a friend's phone can play: who, then the state, %s being player2.waiting or player2.connected (Phone · Waiting). Also the large line of the notice over the game while it waits.
@@ -66,16 +66,16 @@ de = Handy · %s
 ja = スマホ · %s
 it = Telefono · %s
 
-[player2.computer_state]
-note = The same with a computer on the USB cable: %s being player2.waiting or player2.connected (Computer · Connected). Short: it shares the in-game menu's row with player2.row, so Spanish and Portuguese say PC here, as portmaster.txt does (Computadora and Computador with Esperando and Aguardando slide off the row).
-en = Computer · %s
-zh-Hans = 电脑 · %s
-es = PC · %s
-pt-BR = PC · %s
-fr = Ordinateur · %s
-de = Computer · %s
-ja = パソコン · %s
-it = Computer · %s
+[player2.cable_state]
+note = The Player 2 row's value while the USB cable is the way: the way, then the state, %s being player2.waiting or player2.connected (Cable · Waiting). As player2.phone_state.
+en = Cable · %s
+zh-Hans = USB 线 · %s
+es = Cable · %s
+pt-BR = Cabo · %s
+fr = Câble · %s
+de = Kabel · %s
+ja = ケーブル · %s
+it = Cavo · %s
 
 [player2.off_how]
 note = On the Player 2 page with Off under the cursor, under its top: what Off is. One short line; "player 2" here is the game's second player.
@@ -165,16 +165,16 @@ de = Ein Freund spielt Spieler 2 am Handy.
 ja = 友だちがスマホでプレイヤー 2 を操作します。
 it = Un amico gioca come giocatore 2 sul telefono.
 
-[player2.computer_how]
-note = The same with a computer on the USB cable (the choice is Computer there).
-en = A friend plays player 2 on a computer.
-zh-Hans = 朋友用电脑操作玩家 2。
-es = Un amigo juega como jugador 2 en una computadora.
-pt-BR = Um amigo joga como jogador 2 no computador.
-fr = Un ami joue le joueur 2 sur un ordinateur.
-de = Ein Freund spielt Spieler 2 am Computer.
-ja = 友だちがパソコンでプレイヤー 2 を操作します。
-it = Un amico gioca come giocatore 2 sul computer.
+[player2.cable_how]
+note = The same while the USB cable is the way (the choice is Cable there): what it is. One short line.
+en = A friend plays player 2 over the USB cable.
+zh-Hans = 朋友通过 USB 线操作玩家 2。
+es = Un amigo juega como jugador 2 por el cable USB.
+pt-BR = Um amigo joga como jogador 2 pelo cabo USB.
+fr = Un ami joue le joueur 2 par le câble USB.
+de = Ein Freund spielt Spieler 2 über das USB-Kabel.
+ja = 友だちが USB ケーブル経由でプレイヤー 2 を操作します。
+it = Un amico gioca come giocatore 2 tramite il cavo USB.
 
 [player2.start_code]
 note = On the Player 2 page with Phone under the cursor before it starts, small, under the line that says how a friend joins: A starts it at once, and the QR code a phone scans takes the picture's place.

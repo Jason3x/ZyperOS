@@ -10,7 +10,7 @@
 /* The Player 2 page (src/p2.h), a panel over the paused game in the in-game
  * menu's style *(my pick in the Player 2 Row lab, 2026-12-10: one page, the
  * heading is the choice)*. Its top is the choice of who plays player 2 where
- * a heading would be: Off, Same Buttons and a friend's phone (Computer on the
+ * a heading would be: Off, Same Buttons and a friend's phone (Cable on the
  * cable), raised slabs in **menu** type, the cursor's filled with **accent**
  * and gliding there in **quick**, the one in force with the option list's
  * tick, one that cannot be taken now in **text-dim**; a rule under them.

@@ -5816,9 +5816,14 @@ to one list or the other.
 **The row.** The in-game menu has a **Player 2** row on its Game tab, after
 Quick Slot, on a game where either is offered. Its value says who and the
 state *(my pick: who and the state)*: `Off`, `Same Buttons`, `Phone ·
-Waiting`, `Phone · Connected`, and `Computer · Waiting` or `Computer ·
-Connected` on the cable (`PC ·` in Spanish and Portuguese, where the
-computer's word and the state slide off the row). Left and Right on it turn
+Waiting`, `Phone · Connected`, and `Cable · Waiting` or `Cable ·
+Connected` while the USB cable is the way. The cable's word is the way's,
+not a device's: on the cable the handheld is the USB device, and its port
+tells a data port from a charger but not what the host on the other end is
+(a computer, or a phone on a USB-C-to-A adapter), so it says only what it
+knows. A phone on a USB-C to USB-C cable is never that host: it takes the
+waiting side and the handheld powers it, and Player 2 does not go over its
+USB tethering (File Transfer does). Left and Right on it turn
 Same Buttons on and off at once, as On-Screen Stats' row turns its line,
 move heard; deny while a friend's phone has player 2 (the phone wins). No
 hotkey.
@@ -5828,7 +5833,7 @@ the in-game menu's (11.3), always at the phone's code size (944 wide, the
 code's 333-unit square at the left) so it never changes size as the cursor
 moves. Its top is the choice, where a heading would be *(my pick: one page,
 the heading is the choice)*: **Off**, **Same Buttons** and, where the phone
-is offered, **Phone** (**Computer** while the cable is the way), raised
+is offered, **Phone** (**Cable** while the USB cable is the way), raised
 slabs a row tall in **menu** type with their words, the cursor's filled
 with **accent** (gliding there in **quick**), the one in force with the
 option list's tick, and one that cannot be taken now in **text-dim** (Same
@@ -5847,8 +5852,9 @@ in turns.", "A friend plays player 2 on a phone."), then at the left the
 code or, in its place, a **raised** tile with a picture of the choice in the
 theme's own tones (a handheld, "1P" and "2P" over it in **accent-ink** when
 played and **text-dim** when not, a curve from one to the other for Same
-Buttons, a phone or a laptop beside a smaller handheld for the friend's
-way, dimmed with nothing to start it over), and beside it a sentence in
+Buttons, a phone beside a smaller handheld for the friend's way, or the
+cable's cord, plug and USB mark on the cable, dimmed with nothing to start
+it over), and beside it a sentence in
 **menu** **text** with a smaller one under it in **meta** **text-dim** (Off:
 "Only your buttons play, as player 1.", and with the phone on "Choosing it
 stops your friend's Player 2."; Same Buttons: "Your buttons play player 1
@@ -5871,7 +5877,8 @@ password as 11.16's entries, with "Or open 10.42.1.1/play" under them in
 itself; and a line for each player a friend can be ("Player 2" in
 **text-soft**, its state at the right in **text-dim**) at the column's
 foot. On the cable the line says "Open zyperos.local/play on the
-computer.", the laptop's picture in the code's place. With neither
+computer.", in the code's place the cable's picture: its cord, its plug
+and the USB mark. With neither
 plugged in (a Pixel 2 with no adapter and nothing on its port) the phone
 is drawn dim, its body says "Plug in a Wi-Fi adapter or a computer.", and A
 there is deny; Off and Same Buttons work as ever. The page sees one

@@ -302,7 +302,7 @@ const char *gm_player2_value(p2_choice c, p2_state st, p2_link l)
 	static char v[96];
 
 	if (c == P2_CHOICE_PHONE && (st == P2_WAITING || st == P2_CONNECTED)) {
-		snprintf(v, sizeof v, T(l == P2_CABLE ? S_PLAYER2_COMPUTER_STATE : S_PLAYER2_PHONE_STATE),
+		snprintf(v, sizeof v, T(l == P2_CABLE ? S_PLAYER2_CABLE_STATE : S_PLAYER2_PHONE_STATE),
 		         T(st == P2_CONNECTED ? S_PLAYER2_CONNECTED : S_PLAYER2_WAITING));
 		return v;
 	}

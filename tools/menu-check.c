@@ -3278,8 +3278,8 @@ static void ctl_tab(void)
  * menu; Left and Right turn Same Buttons and A opens its page, each heard
  * from its handler (MENU_SND_OWN: move, or deny while a phone has player 2).
  * Its value says who plays player 2 and, for a friend's, the state: Off,
- * Same Buttons, Phone · Waiting, Phone · Connected, Computer · ... on the
- * cable. */
+ * Same Buttons, Phone · Waiting, Phone · Connected, Cable · ... while the
+ * USB cable is the way. */
 static void player2_row_on_nes_only(void)
 {
 	gm_ui u = { 0 };
@@ -3306,10 +3306,10 @@ static void player2_row_on_nes_only(void)
 	   !strcmp(gm_player2_value(P2_CHOICE_SAME, P2_OFF, P2_NO_LINK), "Same Buttons") &&
 	   !strcmp(gm_player2_value(P2_CHOICE_PHONE, P2_WAITING, P2_HOTSPOT), "Phone · Waiting") &&
 	   !strcmp(gm_player2_value(P2_CHOICE_PHONE, P2_CONNECTED, P2_NETWORK), "Phone · Connected") &&
-	   !strcmp(gm_player2_value(P2_CHOICE_PHONE, P2_WAITING, P2_CABLE), "Computer · Waiting") &&
-	   !strcmp(gm_player2_value(P2_CHOICE_PHONE, P2_CONNECTED, P2_CABLE), "Computer · Connected"),
+	   !strcmp(gm_player2_value(P2_CHOICE_PHONE, P2_WAITING, P2_CABLE), "Cable · Waiting") &&
+	   !strcmp(gm_player2_value(P2_CHOICE_PHONE, P2_CONNECTED, P2_CABLE), "Cable · Connected"),
 	   "its values say who and the state: Off, Same Buttons, Phone · Waiting, Phone · Connected, "
-	   "Computer · ... on the cable");
+	   "Cable · ... while the USB cable is the way (it cannot tell a computer from a phone there)");
 	ck(!strcmp(gm_player2_value(P2_CHOICE_OFF, P2_FAILED, P2_HOTSPOT), "Off"),
 	   "and a start that failed reads off");
 	u.player2_value = gm_player2_value(P2_CHOICE_PHONE, P2_CONNECTED, P2_HOTSPOT);

@@ -232,8 +232,9 @@ static void entry(SDL_Renderer *r, int x, int y, int room, const char *what, con
  * **surface** framed in **edge**, its screen, its d-pad and two buttons),
  * "1P" and "2P" over it, each in **accent-ink** when that player is played
  * and **text-dim** when not; for Same Buttons a curve from one to the
- * other; for a friend's way a phone (or a laptop on the cable) beside a
- * smaller handheld. In the lab's units (a 240 by 200 box), centered in the
+ * other; for a friend's way a phone beside a smaller handheld, or on the
+ * cable its cord, its plug and the USB mark. In the lab's units (a 240 by
+ * 200 box), centered in the
  * tile. */
 
 static void pic_rect(SDL_Renderer *r, float x, float y, float w, float h, float rad, SDL_Color c)
@@ -313,7 +314,7 @@ static void pic_draw(SDL_Renderer *r, int tx, int ty, int side, p2pic pic, bool 
 		if (pic == P2PIC_SAME)
 			pic_curve(r, ox + 92 * k, oy + 50 * k, ox + 120 * k, oy + 30 * k, ox + 148 * k,
 			          oy + 50 * k, 4 * k, 24, false, lit);
-	} else if (pic == P2PIC_PHONE || pic == P2PIC_COMPUTER) {
+	} else if (pic == P2PIC_PHONE || pic == P2PIC_CABLE) {
 		const SDL_Color way = dim ? quiet : ui_col(t->text_soft, 255);
 
 		pic_handheld(r, ox + 18 * k, oy + 90 * k, 120 * k, screen);
@@ -327,16 +328,24 @@ static void pic_draw(SDL_Renderer *r, int tx, int ty, int side, p2pic pic, bool 
 			pic_rect(r, ox + 201 * k, oy + 123 * k, 10 * k, 10 * k, 5 * k, way);
 			pic_rect(r, ox + 209 * k, oy + 135 * k, 10 * k, 10 * k, 5 * k, way);
 		} else {
-			/* A laptop: its screen, and its keyboard's edge under it */
-			pic_frame(r, ox + 150 * k, oy + 74 * k, 84 * k, 60 * k, 6 * k,
+			/* The USB cable: a cord from the handheld to its plug and the
+			 * USB mark over it, the way and not what is on its other end,
+			 * which the handheld cannot tell (a computer, or a phone on a
+			 * USB-C-to-A adapter) */
+			pic_curve(r, ox + 138 * k, oy + 134 * k, ox + 172 * k, oy + 172 * k, ox + 192 * k,
+			          oy + 118 * k, 5 * k, 48, false, way);
+			pic_frame(r, ox + 180 * k, oy + 88 * k, 24 * k, 32 * k, 4 * k,
 			          ui_col(t->surface, 255), ui_col(t->edge, 255));
-			pic_rect(r, ox + 157 * k, oy + 81 * k, 70 * k, 46 * k, 2 * k, dim ? quiet : screen);
-			pic_rect(r, ox + 140 * k, oy + 136 * k, 104 * k, 10 * k, 4 * k, ui_col(t->edge, 255));
+			pic_rect(r, ox + 185 * k, oy + 76 * k, 14 * k, 13 * k, 2 * k, way);
+			ui_glyph_draw(r, UI_GLYPH_USB, (int)(ox + 192 * k + 0.5f), (int)(oy + 54 * k + 0.5f),
+			              (int)(38 * k + 0.5f), way);
 		}
-		pic_tag(r, "2P", ox + 192 * k, oy + 30 * k, !dim);
-		/* The way between them, a dashed curve */
-		pic_curve(r, ox + 142 * k, oy + 150 * k, ox + 156 * k, oy + 126 * k, ox + 150 * k,
-		          oy + 102 * k, 3 * k, 24, true, quiet);
+		pic_tag(r, "2P", ox + 192 * k, oy + 24 * k, !dim);
+		/* The phone's way between them, a dashed curve (the cable's is its
+		 * cord) */
+		if (pic == P2PIC_PHONE)
+			pic_curve(r, ox + 142 * k, oy + 150 * k, ox + 156 * k, oy + 126 * k, ox + 150 * k,
+			          oy + 102 * k, 3 * k, 24, true, quiet);
 	}
 }
 

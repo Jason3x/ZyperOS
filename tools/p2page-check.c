@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The Player 2 page in every state (src/p2page.h, DESIGN.md 11.43): its
  * choices at the top (the one in force ticked, those that cannot be taken
- * not live, Computer on the cable, two with no phone), the body of the
+ * not live, Cable while the USB cable is the way, two with no phone), the body of the
  * choice under the cursor (its line, its picture, its sentence and the
  * small one, the code's entries with the Game PIN on a network), a line per
  * player only under the phone while it is on, and the legend (A Choose,
@@ -190,16 +190,17 @@ static void english(void)
 	v.url = "zyperos.local/play";
 	v.cur = P2_CHOICE_PHONE;
 	build(&v);
-	CHECK(choices_are("Off", "Same Buttons", "Computer"), "the third choice is Computer");
-	CHECK(!strcmp(lab(P2R_HOW), "A friend plays player 2 on a computer.") && !strcmp(lab(P2R_PIC), "computer") &&
+	CHECK(choices_are("Off", "Same Buttons", "Cable"),
+	      "the third choice is Cable: the way, as the handheld cannot tell a computer from a phone on it");
+	CHECK(!strcmp(lab(P2R_HOW), "A friend plays player 2 over the USB cable.") && !strcmp(lab(P2R_PIC), "cable") &&
 	      !strcmp(val(P2R_PIC), "A friend plays on the computer, over the USB cable.") &&
 	      !strcmp(lab(P2R_SMALL), "A starts it; the address shows here.") && legend_is(start, 2),
-	      "before A: the laptop's picture, the cable, what A does, A Start");
+	      "before A: the cable's picture, the computer's browser, what A does, A Start");
 	v.st = P2_WAITING;
 	build(&v);
 	CHECK(ticked() == P2_CHOICE_PHONE && !strcmp(lab(P2R_HOW), "Open zyperos.local/play on the computer.") &&
-	      !strcmp(lab(P2R_PIC), "computer") && whos() == 1 && legend_is(stop, 2),
-	      "on: the address to open, the laptop's picture in the code's place, Waiting, A Stop");
+	      !strcmp(lab(P2R_PIC), "cable") && whos() == 1 && legend_is(stop, 2),
+	      "on: the address to open, the cable's picture in the code's place, Waiting, A Stop");
 
 	printf("a Pixel 2 with nothing to start it over:\n");
 	v = view();

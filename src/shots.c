@@ -145,7 +145,7 @@ int shot_notice_mark;
 /* --popup saved|loaded|save_failed|load_failed|slot_empty|no_states|dslang|corestate|stick_on|stick_off|
  * shot|shader|display|disk_side|disk_in|disk_out|disk_first|speed N|
  * player2_joined|player2_left|player2_stopped|player2_same|player2_off|player2_same_off|
- * player2_waiting|player2_computer:
+ * player2_waiting|player2_cable:
  * the pop-up of the SELECT hotkeys, as on_quick and on_speed put it over a
  * game (notice_render, no badge, no Zyper), and Player 2's pop-ups and
  * notices; N is the step for speed, in halves (3 is 1.5x) */
@@ -2553,13 +2553,13 @@ static void shot_compose_once(app *a)
 			/* ...a friend's phone took player 2 from Same Buttons */
 			shot_notice_head = T(S_PLAYER2_SAME);
 			snprintf(pbody, sizeof pbody, "%s", T(S_MENU_OFF_TITLE));
-		} else if (!strcmp(shot_popup, "player2_waiting") || !strcmp(shot_popup, "player2_computer")) {
+		} else if (!strcmp(shot_popup, "player2_waiting") || !strcmp(shot_popup, "player2_cable")) {
 			/* ...and the notice while the phone's Player 2 waits for a
 			 * friend (on the cable, a computer) */
 			shot_notice_head = T(S_PLAYER2_ROW);
 			snprintf(pbody, sizeof pbody,
 			         T(!strcmp(shot_popup, "player2_waiting") ? S_PLAYER2_PHONE_STATE
-			                                                  : S_PLAYER2_COMPUTER_STATE),
+			                                                  : S_PLAYER2_CABLE_STATE),
 			         T(S_PLAYER2_WAITING));
 		} else if (!strncmp(shot_popup, "link_", 5)) {
 			/* The Link Cable's (lop_notice): linked, lost, the other one

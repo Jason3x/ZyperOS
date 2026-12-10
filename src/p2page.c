@@ -7,7 +7,7 @@
 
 #include "keyhints.h"
 
-const char *const P2_PICS[5] = { "", "off", "same", "phone", "computer" };
+const char *const P2_PICS[5] = { "", "off", "same", "phone", "cable" };
 
 p2_choice p2_view_chosen(const p2_view *v)
 {
@@ -48,7 +48,7 @@ int p2_rows(const p2_view *v, menu_row *rows, p2_bufs *b, str_id cable_hint)
 	else if (code) snprintf(b->how, sizeof b->how, "%s", T(S_PLAYER2_SCAN));
 	/* The name, which is what a person types: zyperos.local/play */
 	else if (on && cable) snprintf(b->how, sizeof b->how, T(S_PLAYER2_CABLE), v->url);
-	else snprintf(b->how, sizeof b->how, "%s", T(cable ? S_PLAYER2_COMPUTER_HOW : S_PLAYER2_PHONE_HOW));
+	else snprintf(b->how, sizeof b->how, "%s", T(cable ? S_PLAYER2_CABLE_HOW : S_PLAYER2_PHONE_HOW));
 	/* On the cable, the port's word about which cable, where it has one
 	 * (usbport.h: a host by default, whose USB-C to USB-C cable makes the
 	 * computer wait), as File Transfer's way in says it: after the address
@@ -73,7 +73,7 @@ int p2_rows(const p2_view *v, menu_row *rows, p2_bufs *b, str_id cable_hint)
 		/* The phone before it starts: what it is, and what A does; with
 		 * nothing to start it over (no adapter, no computer, no network)
 		 * the picture dimmed and what to plug in */
-		pic = cable ? P2PIC_COMPUTER : P2PIC_PHONE;
+		pic = cable ? P2PIC_CABLE : P2PIC_PHONE;
 		if (v->link == P2_NO_LINK) {
 			pic_dim = true;
 			col_big = T(S_PLAYER2_NO_LINK);
@@ -93,7 +93,7 @@ int p2_rows(const p2_view *v, menu_row *rows, p2_bufs *b, str_id cable_hint)
 	} else if (!code) {
 		/* The phone's page with no code to show (its start, its stop, the
 		 * cable, a failure): its picture keeps the code's place */
-		pic = cable ? P2PIC_COMPUTER : P2PIC_PHONE;
+		pic = cable ? P2PIC_CABLE : P2PIC_PHONE;
 	}
 
 	/* On the network the code opens the page with the PIN in it, and beside
@@ -114,14 +114,17 @@ int p2_rows(const p2_view *v, menu_row *rows, p2_bufs *b, str_id cable_hint)
 	rows[n++] = (menu_row){ b->addr, NULL, false };
 	rows[n++] = (menu_row){ b->how, NULL, false };
 	/* The choices: Off, Same Buttons, and the phone where it is offered,
-	 * named Computer on the cable. Same Buttons cannot be taken while the
+	 * named Cable while the USB cable is the way: there the handheld is the
+	 * USB device and cannot tell what host is on the other end (a computer,
+	 * or a phone on a USB-C-to-A adapter), so the choice names the way, as
+	 * Phone does. Same Buttons cannot be taken while the
 	 * phone's Player 2 is on (the phone wins), nor the phone with nothing
 	 * to start it over */
 	for (k = 0; k < P2PANEL_CHOICES; k++) {
 		const char *name = k >= nchoice ? ""
 		                 : k == P2_CHOICE_OFF ? T(S_MENU_OFF_TITLE)
 		                 : k == P2_CHOICE_SAME ? T(S_PLAYER2_SAME)
-		                 : T(cable ? S_PLAYER2_COMPUTER : S_PLAYER2_PHONE);
+		                 : T(cable ? S_PLAYER2_CABLE_WORD : S_PLAYER2_PHONE);
 		const bool dead = (k == P2_CHOICE_SAME && on) ||
 		                  (k == P2_CHOICE_PHONE && !on && v->link == P2_NO_LINK);
 

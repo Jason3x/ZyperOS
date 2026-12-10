@@ -18,7 +18,7 @@
 #define P2PANEL_CHOICES 3         /* Off, Same Buttons, the phone */
 
 /* The picture in the code's place */
-typedef enum { P2PIC_NONE, P2PIC_OFF, P2PIC_SAME, P2PIC_PHONE, P2PIC_COMPUTER } p2pic;
+typedef enum { P2PIC_NONE, P2PIC_OFF, P2PIC_SAME, P2PIC_PHONE, P2PIC_CABLE } p2pic;
 /* Each picture's name in the rows (P2R_PIC's label), by p2pic */
 extern const char *const P2_PICS[5];
 

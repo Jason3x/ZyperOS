@@ -49,7 +49,7 @@
  * The in-game menu's Player 2 row opens this page over the paused game
  * (src/p2.h, src/p2panel.h). Its top is the choice of who plays player 2,
  * Off, Same Buttons and, on an NES game on a handheld with Player 2's
- * radio and cable, a friend's phone (Computer with a computer on the cable)
+ * radio and cable, a friend's phone (Cable while the USB cable is the way)
  * *(my pick in the Player 2 Row lab, 2026-12-10: one page, the heading is
  * the choice)*. Left and Right move along them, the body shows the one under
  * the cursor, and A takes it: Same Buttons at once, Off (which stops the

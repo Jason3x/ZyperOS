@@ -1884,10 +1884,10 @@ the handheld.
 In an NES game, MENU, then **Player 2**, on the Game tab just under Quick
 Slot. Its value says who plays player 2 and, for a friend, the state:
 `Off`, `Same Buttons`, `Phone · Waiting` (on, with nobody playing yet),
-`Phone · Connected`, or `Computer · Waiting` and `Computer · Connected` on
-the USB cable. A on the row opens its page over the paused game. Its top is
-the choice: **Off**, **Same Buttons** and **Phone** (**Computer** with a
-computer on the cable), the one in force with a tick. Left and Right move
+`Phone · Connected`, or `Cable · Waiting` and `Cable · Connected` while the
+USB cable is the way. A on the row opens its page over the paused game. Its
+top is the choice: **Off**, **Same Buttons** and **Phone** (**Cable** when
+the USB cable is the way), the one in force with a tick. Left and Right move
 along them, the page shows what each one is, and **A** takes the one under
 the cursor. **A** on Phone starts it at once:
 
