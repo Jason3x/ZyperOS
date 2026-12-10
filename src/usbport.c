@@ -10,6 +10,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "device/profile.h"
 #include "udcpeer.h"
 
 static const char *g_run = "/run/usbrole";
@@ -144,6 +145,16 @@ void usbport_hold(bool on)
 void usbport_hand_over(void)
 {
 	if (plat_usb_port()->host_default && g_held) g_hand = true;
+}
+
+const usb_port *usbport_of(const struct device_profile *p)
+{
+	static usb_port port;
+
+	port.host_default = p && p->usb_port.host_default;
+	port.peer = p && p->usb_port.udc_peer ? usbport_udc_peer : NULL;
+	port.cable_hint = p ? (str_id)p->usb_port.cable_hint : (str_id)0;
+	return &port;
 }
 
 bool usbport_drive_key(bool drive, bool cable, bool met, bool configured)

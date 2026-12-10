@@ -25,10 +25,12 @@
  * it cannot tell.
  *
  * To give a device such a port: ROLE=host in its board's
- * rootfs-overlay/etc/default/usbrole, and a plat_usb_port in its platform
- * file with host_default, a peer for the held port (usbport_udc_peer for one
- * whose PHY cannot tell a computer) and, if it wants one, a line about the
- * cable (see src/device/r36s.c). No shared file changes. */
+ * rootfs-overlay/etc/default/usbrole, and its profile's usb_port
+ * (src/device/profile.h) with host_default, udc_peer for a held port whose
+ * PHY cannot tell a computer and, if it wants one, a line about the cable
+ * (see src/device/r36s_profile.c). No shared file changes. The profile is
+ * where it lives so that desk mode wears it with the rest of the device
+ * (src/device/deskcable.h). */
 #ifndef USBPORT_H
 #define USBPORT_H
 
@@ -48,9 +50,14 @@ typedef struct {
 	str_id   cable_hint;
 } usb_port;
 
-/* The device's port. The default (platform_default.c) is the Pixel 2's: a
- * device first, no peer of its own, no cable line. */
-const usb_port *plat_usb_port(void);   /* optional: a device first */
+/* The device's port: the default (platform_default.c) is its profile's
+ * (usbport_of); desk mode's is the worn profile's with its stand-in cable */
+const usb_port *plat_usb_port(void);   /* optional: the profile's */
+struct device_profile;
+/* The port a profile's usb_port says (src/device/profile.h): a device
+ * first, no peer of its own and no cable line for a profile that says
+ * nothing, or NULL */
+const usb_port *usbport_of(const struct device_profile *p);
 
 /* How long usbport_hold(true) waits for usbrole to make the port a device
  * before the link is asked for anyway (its pull-up waits for the device role
