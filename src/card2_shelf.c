@@ -43,10 +43,10 @@ static struct {
 /* The library's listing: the card whose games are on the shelves, by its
  * serial; "" for none */
 static card2_listing g_lib;
-static char g_lib_serial[40];
-static bool g_out;            /* its card is out of the slot: its games grey */
+static card2_lib g_st;        /* its card's serial, out, the slot empty since the start */
+#define g_lib_serial g_st.serial
+#define g_out g_st.out
 static bool g_seen;           /* a second card's games joined since the start */
-static bool g_was_away;       /* the slot was empty (or the card unusable) since the start */
 static bool g_started, g_reread;
 static unsigned g_gen_seen, g_use_seen;
 static unsigned g_busy_since;
@@ -199,51 +199,47 @@ static void job_take(app *a)
 	if (recheck) state_moved(a);
 }
 
-/* The state cardslot wrote, as it moved */
+/* The state cardslot wrote, as it moved (card2_decide) */
 static void state_moved(app *a)
 {
 	const card2_state *st = card2_now();
 
-	if (!mounted(st)) {
-		/* reading and checking are on their way in; NONE is no cardslot
-		 * yet: neither is the slot left empty */
-		if (st->state != CARD2_READING && st->state != CARD2_CHECKING && st->state != CARD2_NONE)
-			g_was_away = true;
-		if (g_ask.due) {
+	for (;;) {
+		card2_do d = card2_decide(&g_st, st, mounted(st) ? card2_use(db_dev(), st->serial) : CARD2_USE_UNASKED);
+
+		if (!mounted(st) && g_ask.due) {
+			/* the question waited for a card that is gone */
 			g_ask.due = false;
 			card2_listing_free(&g_ask.got);
 		}
-		if (g_lib_serial[0] && !g_out) {
+		if (mounted(st) && g_job.on && d != CARD2_DO_GREY) {
+			g_job.recheck = true;
+			return;
+		}
+		switch (d) {
+		case CARD2_DO_GREY:
 			g_out = true;
 			fprintf(stderr, "card2: the card is out (state %d): its %d games grey\n", (int)st->state,
 			        g_lib.games);
 			pictures_again(a);
 			say(UI_GLYPH_CARD_OUT, T(S_CARD2_POP_OUT));
+			return;
+		case CARD2_DO_DROP:
+			fprintf(stderr, "card2: another card (%s): the last one's games leave\n", st->serial);
+			hold(a, NULL, NULL);
+			continue;
+		case CARD2_DO_ASK:
+			/* asked once: not again while its question waits for its pass */
+			if (!(g_ask.due && !strcmp(g_ask.serial, st->serial))) job_start(J_ASK, st);
+			return;
+		case CARD2_DO_READY: job_start(J_READY, st); return;
+		case CARD2_DO_BACK:  job_start(J_BACK, st); return;
+		case CARD2_DO_JOIN:  job_start(J_QUIET, st); return;
+		case CARD2_DO_NOTHING:
+			if (mounted(st) && !g_lib_serial[0] && card2_use(db_dev(), st->serial) == CARD2_USE_OFF)
+				fprintf(stderr, "card2: %s in, its games not used (Storage's Use for Games)\n", st->serial);
+			return;
 		}
-		return;
-	}
-	if (g_job.on) {
-		g_job.recheck = true;
-		return;
-	}
-	if (g_lib_serial[0] && strcmp(g_lib_serial, st->serial)) {
-		fprintf(stderr, "card2: another card (%s): the last one's games leave\n", st->serial);
-		hold(a, NULL, NULL);
-	}
-	if (g_lib_serial[0]) {
-		if (g_out) job_start(J_BACK, st);
-		return;
-	}
-	switch (card2_use(db_dev(), st->serial)) {
-	case CARD2_USE_UNASKED:
-		job_start(J_ASK, st);
-		break;
-	case CARD2_USE_ON:
-		job_start(g_was_away ? J_BACK : J_READY, st);
-		break;
-	default:
-		fprintf(stderr, "card2: %s in, its games not used (Storage's Use for Games)\n", st->serial);
-		break;
 	}
 }
 
@@ -252,12 +248,16 @@ static void use_moved(app *a)
 {
 	const card2_state *st = card2_now();
 
-	if (!mounted(st)) return;
-	if (card2_use(db_dev(), st->serial) == CARD2_USE_ON) {
-		if (!g_lib_serial[0]) job_start(J_QUIET, st);
-	} else if (g_lib_serial[0]) {
+	switch (card2_decide_use(&g_st, st, mounted(st) ? card2_use(db_dev(), st->serial) : CARD2_USE_UNASKED)) {
+	case CARD2_DO_JOIN:
+		job_start(J_QUIET, st);
+		break;
+	case CARD2_DO_DROP:
 		fprintf(stderr, "card2: Use for Games off: its %d games leave\n", g_lib.games);
 		hold(a, NULL, NULL);
+		break;
+	default:
+		break;
 	}
 }
 
@@ -372,7 +372,7 @@ void card2_shelf_reread(void)
 
 bool card2_shelf_grey(const game_entry *g)
 {
-	return g && g->card && g_out;
+	return card2_grey(&g_st, g);
 }
 
 bool card2_shelf_deny(const game_entry *g)
@@ -445,47 +445,9 @@ bool card2_shelf_seen(void)
 	return plat_card_slots() > 1 && g_seen;
 }
 
-/* The system card's files of a listing, sorted in any case, for a lookup
- * of each second card's game */
-static int file_cmp(const void *x, const void *y)
-{
-	return strcasecmp(*(const char *const *)x, *(const char *const *)y);
-}
-
 int card2_shelf_join(const system_cfg *sc, game_list *l)
 {
-	card2_shelf *sh = g_lib_serial[0] ? card2_listing_find(&g_lib, sc->tag) : NULL;
-	game_list more = { 0 };
-	const char **ours = NULL;
-	int n, keep = 0;
-
-	if (!sh || sh->list.count <= 0) return 0;
-	more.items = malloc((size_t)sh->list.count * sizeof *more.items);
-	if (!more.items) return 0;
-	memcpy(more.items, sh->list.items, (size_t)sh->list.count * sizeof *more.items);
-	more.count = sh->list.count;
-	more.scanned = true;
-	/* A game the system card has now that it had not when the second card
-	 * was read (copied over since): its copy is the system card's */
-	if (l->count > 0 && (ours = malloc((size_t)l->count * sizeof *ours))) {
-		for (int k = 0; k < l->count; k++) ours[k] = l->items[k].file;
-		qsort(ours, (size_t)l->count, sizeof *ours, file_cmp);
-	}
-	for (int k = 0; k < more.count; k++) {
-		const char *f = more.items[k].file;
-
-		if (ours && bsearch(&f, ours, (size_t)l->count, sizeof *ours, file_cmp)) continue;
-		more.items[keep] = more.items[k];
-		more.items[keep++].card = 1;
-	}
-	free(ours);
-	more.count = keep;
-	/* Titled by its own folder's rows in the library (its key, apart from
-	 * the system card's), then one list with the system card's */
-	lib_scan_finish(sh->folder, &more);
-	n = more.count;
-	if (!lib_list_join(l, &more)) return 0;
-	return n;
+	return g_lib_serial[0] ? card2_join(card2_listing_find(&g_lib, sc->tag), l) : 0;
 }
 
 void card2_shelf_forget(const char *tag, const char *file)

@@ -1258,8 +1258,13 @@ static void sysgames_load(dl_view *v, const char *folder)
 	snprintf(dir, sizeof dir, "%s/%s", P_ROMS, folder);
 	for (i = 0; i < gl->count; i++) {
 		const game_entry *g = &gl->items[i];
-		dl_game *d = &v->games[v->ngames++];
+		dl_game *d;
 		const char *stem = g->name, *t;
+
+		/* Downloads are the system card's: a second card's game
+		 * (src/card2lib.h) keeps its own on its card */
+		if (g->card) continue;
+		d = &v->games[v->ngames++];
 
 		snprintf(d->name, sizeof d->name, "%s", g->name);
 		snprintf(d->title, sizeof d->title, "%s", g->title[0] ? g->title : g->name);

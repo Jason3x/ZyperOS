@@ -3268,6 +3268,22 @@ build-native/gamern-check: tools/gamern-check.c src/gamern.c src/gamern.h src/ga
 	      -o $@ tools/gamern-check.c src/gamern.c src/gamedel.c src/sheet.c src/esmedia.c src/library.c src/db.c \
 	      src/favorites.c src/stats.c src/portinfo.c src/atomic.c src/snaps.c $(I18N_SRC) -lsqlite3 -lpthread
 
+# A second card's games in the library as one with the system card's
+# (src/card2lib.h, DESIGN.md "A second card"): its tree read as it is, each
+# system's folder by the shelves' rule, the games on both cards kept apart,
+# the join, each game's keys by its card, and the rules as it comes and goes
+check-card2-library: build-native/card2lib-check
+	@./build-native/card2lib-check
+
+build-native/card2lib-check: tools/card2lib-check.c src/card2lib.c src/card2lib.h src/card2.c src/card2.h \
+                             src/folderpick.c src/folderpick.h src/library.c src/library.h src/sheet.c \
+                             src/config.c src/config.h src/db.c src/db.h src/esmedia.c src/esmedia.h src/snaps.c \
+                             src/savedlib.c src/savedlib.h src/atomic.c $(I18N_SRC) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/card2lib-check.c src/card2lib.c src/card2.c src/folderpick.c src/library.c src/sheet.c \
+	      src/config.c src/db.c src/esmedia.c src/snaps.c src/savedlib.c src/atomic.c $(I18N_SRC) -lsqlite3 -lpthread
+
 # EmulationStation's folders and media (src/esmedia.h): covers, videos,
 # details and the import on a card of small files in three ES layouts
 check-esmedia: build-native/esmedia-check
