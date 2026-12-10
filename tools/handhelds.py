@@ -7,6 +7,9 @@ every one, and the check that every list of them agrees.
     from handhelds import images       the ones with an image of their own
     python3 tools/handhelds.py list    every handheld's id, one a line
     python3 tools/handhelds.py images  the ones with an image of their own
+    python3 tools/handhelds.py image ID  the image that runs handheld ID: its
+                                       own, or the one that carries it (its
+                                       kernel, its device tree, its charger)
     python3 tools/handhelds.py header  src/device/handhelds.h as it should be
     python3 tools/handhelds.py check   make check-devicegen runs it
 
@@ -162,6 +165,13 @@ def main(argv):
     if what == "images":
         print("\n".join(images()))
         return 0
+    if what == "image" and len(argv) == 3:
+        for d, image in rows():
+            if d == argv[2]:
+                print(image)
+                return 0
+        print(f"handhelds.py: {argv[2]} is not in config/handhelds", file=sys.stderr)
+        return 1
     if what == "header":
         sys.stdout.write(header(ids(), images()))
         return 0
