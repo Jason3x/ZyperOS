@@ -3268,15 +3268,20 @@ both ways idle. Host shots: `--usb-ask N [plain] drive`, `--usb-drive N
 and `--usb-drive 4` for the atlas, which prints where everything is.
 
 **On a port that is a host from the start** (src/usbport.h: the R36S's,
-2026-12-04) no plug asks Computer Connected, so Flash Drive is a key on File
-Transfer's way in over the cable (11.35): **Y** "Flash Drive", first in the
-legend, beside B "Close", once the computer has taken the link and until
-someone comes in (a browser's PIN or SSH, which the drive would cut off).
-Y, as a screen's own second action (Wi-Fi's Rescan, Cheats' Search): A and
-B keep their meaning, X deletes where a screen has it, and START switches a
-view; the R36S prints Y on a face key, as B. Its word is the tile's. With
-no computer on the link the key is not there: the drive would wait for one
-in vain. Pressed,
+2026-12-04) no plug asks Computer Connected, and MENU's row cannot ask
+first (below): nothing sees a computer on the port before File Transfer
+holds it. File Transfer over the cable does: once the computer has
+configured the link, the moment ZyperOS knows a computer is there, it asks
+**the same question as MENU's row** (below: the panel, its rows, its
+marks, the cursor on Web Portal) in its way in's place (11.35), until
+someone comes in (a browser's PIN or SSH, which the drive would cut off;
+`usbport_xfer_ask`). Web Portal brings the way in back, and it is not asked
+again while that File Transfer is open; B or MENU close File Transfer, as on
+the way in. Asked each time File Transfer opens; the link going before an
+answer takes it down, and its return asks again. With no computer on the
+link it is not asked: the drive would wait for one in vain. *(2026-12-10:
+the question in place of a Y "Flash Drive" key, so the R36S offers Web
+Portal and Flash Drive as every other handheld does.)* Flash Drive chosen,
 the same pages as the tile's are saved and ZyperOS leaves; File Transfer's
 close lets its link go and then, in place of letting the port go, hands its
 hold to launch.sh (`usbport_hand_over`: usbrole's request written again
@@ -3295,8 +3300,30 @@ awake (package/usbdrive's drive.h, `drv_wait_bus`; hostport.h): no timer. A
 computer that goes to sleep suspends the bus too, and the card comes back to
 the handheld then as well. The image says it has this usbdrive (`has
 usbdrive-hold` in /etc/zyperos/system): with an image from before it, whose
-usbdrive has another handheld's facts, the key is never there. Host shot:
-`--hare-drive-key` with `--hare-steps usb taking`.
+usbdrive has another handheld's facts, it is never asked. Host shots: MENU's
+(`--usb-mode 0` and `1`), the same panel; `make check-usbmode` walks it as
+the R36S.
+
+**MENU > USB File Transfer asks first** (2026-12-09) where Flash Drive can
+take the card from there: a port that is a device first (not the R36S's,
+whose File Transfer asks, above), a computer on the cable (`usbpeer`, never
+a charger or a phone), usbdrive in the image, and File Transfer not already
+on behind the shelf (`usbport_drive_ask`, src/usb_mode_screen.c). Anywhere
+else the row opens File Transfer at once, as it always did. A closes the
+menu, and the question is up over the shelf, as What did you plug in?
+(11.36) is: a list panel headed with the row's name, two rows, each with
+its mark, its name in **menu** and a small line under it in **meta**:
+**Web Portal**, a globe (UI_GLYPH_GLOBE), "files in a browser, with the
+PIN", and **Flash Drive**, the tile's USB mark and word, "the card as a
+flash drive". It starts on Web Portal, so A, A is the page as before and
+the card never leaves on one quick press; Up and Down move round. Web
+Portal opens File Transfer; Flash Drive is the tile's (`usb_drive`, which
+ends File Transfer first). B, MENU, or the computer going close it back to
+the shelf with nothing opened. Asked on every press of the row, nothing
+remembered. Host shots: `--usb-mode 0` and `--usb-mode 1`. *(My picks in
+the USB mode lab, 2026-12-08: Web Portal and Flash Drive, the portal with
+ZyperOS's globe, starting on Web Portal, B back to the shelf, asked every
+time.)*
 
 MENU > **Developer Mode** (on or off, between Show Tutorial and System
 Update) is a development image's only: on, the link is always up and nothing
@@ -4854,9 +4881,9 @@ says where the link is (**Cable** "unplugged" or "waiting", **Wi-Fi** "not
 connected", **Address** "waiting", **Browser** "waiting", or **PIN**
 "waiting" once a browser has the page), then the rule and the key legend
 (11.4), "B: Close". On a port that is a host from the start (the R36S),
-over the cable, once the computer has taken the link, the legend is "Y Flash
-Drive   B Close" under the loading bar, the way in and a stalled step's hint
-alike, until someone comes in (11.18).
+over the cable, once the computer has taken the link and until someone
+comes in, Web Portal or Flash Drive (11.18) is up in the place of the
+loading bar, the way in or a stalled step's hint, until it is answered.
 
 **Connecting** (2026-11-12: USB File Transfer takes a while to start, so it
 shows that it is loading). Over the cable the address and the PIN cannot work

@@ -18,6 +18,9 @@
 #include "usbport.h"
 #include "zyperdraw.h"
 #include "zypermark.h"
+#ifdef ZYPEROS_DESK
+#include "device/desk.h"
+#endif
 
 #include <SDL.h>
 #include <SDL_image.h>
@@ -56,19 +59,18 @@ bool usb_drive_offered(void)
 	return shot_usb_drive || plat_system_has("usbdrive");
 }
 
-/* File Transfer's Y over the cable to Flash Drive (usbport_drive_key):
- * only with an image whose usbdrive holds the port after the launcher and
- * reads the cable's end from the bus ("has usbdrive-hold", package/usbdrive's
- * hostport.h). An image from before it has a usbdrive with another
- * handheld's facts. Read once: the screen asks every pass, and the image
- * does not change under it. --hare-drive-key's shots say it has. */
-bool shot_drive_key;
-bool usb_drive_key(bool cable, bool met, bool configured)
+/* File Transfer over the cable asks Web Portal or Flash Drive
+ * (usbport_xfer_ask) only with an image whose usbdrive holds the port after
+ * the launcher and reads the cable's end from the bus ("has usbdrive-hold",
+ * package/usbdrive's hostport.h). An image from before it has a usbdrive with
+ * another handheld's facts. Read once: the screen asks every pass, and the
+ * image does not change under it. */
+bool usb_xfer_ask(bool cable, bool met, bool configured)
 {
 	static int has = -1;
 
-	if (has < 0) has = shot_drive_key || plat_system_has("usbdrive-hold");
-	return usbport_drive_key(has == 1, cable, met, configured);
+	if (has < 0) has = plat_system_has("usbdrive-hold");
+	return usbport_xfer_ask(has == 1, cable, met, configured);
 }
 
 int usb_ask_tiles(menu_row tiles[4], int what[4], int marks[4], bool dev)
@@ -626,6 +628,11 @@ void usb_ask(app *a)
 		draw_shelf(a);
 		ui_scrim_k(a->r, 0, k);
 		tiles_show(a, PANEL_TILES_GRID, T(S_XFER_COMPUTER_CONNECTED), tiles, n, marks, n, sel);
+#ifdef ZYPEROS_DESK
+		/* For a check's walk: the question up and taking buttons (its hints
+		 * shown, ask_settle), the tile under the cursor */
+		if (g_tiles_hints) desk_note_focus(T(S_XFER_COMPUTER_CONNECTED), sel, tiles[sel].label);
+#endif
 		plat_draw_osd(a->r);
 		plat_present();
 		ui_frame_rest(8);

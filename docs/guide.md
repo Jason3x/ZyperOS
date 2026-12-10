@@ -634,7 +634,7 @@ than any one console:
 | **Audio Channels** | `Auto`, `Stereo`, `Mono`, `Mono left` or `Mono right` - see **Audio** below. `Auto` on a new device and after an upgrade |
 | **Equalizer** | the preset of the output in use, `Off` on a new card; **A** opens its page: the speaker's or the headphones' preset and five bands - see [Equalizer](#equalizer) |
 | **Rumble** | `Off`, `Low`, `Medium` or `Full` for every game, each step felt as you choose it - see [Rumble](#rumble). `Full` on a new card |
-| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick and the Smart Pro) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or the address on the File Transfer page (each handheld's own, the same every time) |
+| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick and the Smart Pro) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or the address on the File Transfer page (each handheld's own, the same every time); where Flash Drive can start from there, it asks first: **Web Portal** (the page) or **Flash Drive** |
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
 | **Auto Off** | how long without a button before the device powers itself down. It waits while a long job runs (a scraper run, a System Update download, PortMaster's install, Storage measuring the card, files moving over File Transfer) and counts again from the start when the job ends. On the charger it does not power down; on the shelf the screen goes off instead, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
@@ -1550,7 +1550,7 @@ shows them, and Zyper cheers.
 
 The same thing over a cable, with no Wi-Fi, called USB File Transfer. It works with a Mac, Linux, or Windows 11; Windows 10 has no driver for this kind of connection.
 
-1. Plug the device into the computer with a USB cable, and choose **File Transfer**. Or open **MENU > USB File Transfer**, which takes Wi-Fi File Transfer's place while a computer is on the cable. While the computer connects, it shows a bar; then the handheld's own address in large type (each handheld has its own, such as `10.42.99.45`), its own name (`http://pixel2-4f2a.local`) under it, and a PIN.
+1. Plug the device into the computer with a USB cable, and choose **File Transfer**. Or open **MENU > USB File Transfer**, which takes Wi-Fi File Transfer's place while a computer is on the cable, and choose **Web Portal** if it asks ([why](#plugging-into-a-computer)). While the computer connects, it shows a bar; then the handheld's own address in large type (each handheld has its own, such as `10.42.99.45`), its own name (`http://pixel2-4f2a.local`) under it, and a PIN.
 2. Open `http://zyperos.local`, or the address on the File Transfer page, in a browser on that computer, and type the PIN. On Windows, use the address if the name does not open. With two handhelds on the computer, use each one's address or own name.
 3. Drag games into their console's folder, albums into `Music`, books into `Audiobooks` or films into `Videos`. They're on the shelf when you leave the screen, or, with the transfer behind the shelf, a moment after they arrive.
 
@@ -1687,6 +1687,15 @@ Only):
 A wall charger is never asked about, and unplugging always goes back to
 charging only.
 
+Later, with the computer still on the cable, **MENU > USB File Transfer**
+asks which of the two you want, over the shelf: **Web Portal**, the File
+Transfer page in the computer's browser with the PIN, or **Flash Drive**, as
+above. It starts on Web Portal, so A and A again open the page as before; up
+and down move, and B goes back to the shelf. It asks every time. With File
+Transfer already on behind the shelf, or on an image without Flash Drive,
+the row opens File Transfer at once. On the R36S the row always opens File
+Transfer, and that screen asks once the computer is there (below).
+
 **The R36S asks nothing.** Its OTG port powers whatever is plugged into it
 from the start (it charges from its other port), and its hardware cannot
 tell a computer on it then ([its page](devices/r36s.md#what-the-port-can-tell)
@@ -1697,13 +1706,18 @@ back. From a computer with only USB-C ports, put a USB-C to USB-A adapter
 on the computer, a USB-A to USB-C adapter into it, and a USB-C to USB-C
 cable from there to the R36S, in that order (that reached my Mac).
 
-**Flash Drive** on the R36S starts from that screen: once the computer has
-the link, and until someone signs in on the page, the screen's foot shows
-**Y** Flash Drive beside **B** Close. **Y** makes the card the computer's
-USB drive, as above: the same page, eject on the computer or with **B**,
-and POWER to stop and turn off safely. Pulling the cable ends it at once,
-and so does the computer going to sleep: the card comes back, checked if
-the computer left it unfinished, and ZyperOS starts again where it was.
+**Flash Drive** on the R36S starts from that screen: the moment the
+computer has the link, the screen asks the same question as the row does on
+the other handhelds, **Web Portal** or **Flash Drive**, starting on Web
+Portal. **Web Portal** keeps the page, with its address and PIN. **Flash
+Drive** makes the card the computer's USB drive, as above: the same page,
+eject on the computer or with **B**, and POWER to stop and turn off safely.
+**B** closes File Transfer. It asks each time you open the screen, until
+someone signs in on the page; if the cable comes out before you answer, the
+question goes, and comes back with the computer. Pulling the cable ends
+Flash Drive at once, and so does the computer going to sleep: the card comes
+back, checked if the computer left it unfinished, and ZyperOS starts again
+where it was.
 
 ### Plugging something in
 

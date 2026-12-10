@@ -2,6 +2,7 @@
 #include "lastboot.h"
 #include "ds/hover.h"
 #include "shots.h"
+#include "usb_mode_screen.h"
 #include "cheats_screen.h"
 #include "aout_route.h"
 #include "eq.h"
@@ -351,6 +352,9 @@ bool shot_usb_dev = true;   /* --usb-ask N plain: without the development image'
  * Computer; --usb-power phone: the message after Phone; --usb-power
  * iphone: an iPhone's */
 int shot_power = -1;
+/* --usb-mode [N]: MENU > USB File Transfer's question, row N focused (0,
+ * Web Portal, where it starts; 1, Flash Drive) */
+int shot_usb_mode = -1;
 int shot_usbdrive = -1;   /* --usb-drive N */
 /* --xfer-ask [N] [game]: File Transfer's question while files move, tile N
  * focused; with "game", the one a game asked for gets */
@@ -371,7 +375,6 @@ const char *shot_hare_move;                         /* --hare-move: the tiles' s
 const char *shot_steps_way, *shot_steps_state, *shot_steps_addr;
 bool shot_steps_noname;      /* ... noname: as when mDNS could not start */
 bool shot_steps_cable_note;  /* --hare-cable-note: the line about which cable */
-bool shot_steps_drive_key;   /* --hare-drive-key: Y for Flash Drive in the legend */
 const char *shot_wait, *shot_wait_msg;   /* NULL: library.scanning's */
 int shot_osd_kind, shot_osd_val; /* --osd volume|brightness|power LEVEL */
 int shot_osd_boost;              /* ... +CELLS: the boost open past the top */
@@ -2154,6 +2157,10 @@ static void shot_compose_once(app *a)
 			replug_draw_at(a->r);
 		}
 	}
+	if (shot_usb_mode >= 0) {
+		ui_scrim(a->r, 0);
+		usb_mode_draw(a, shot_usb_mode % 2);
+	}
 	if (shot_usb_said) {
 		/* USB Accessories turned to Automatic: its message, as
 		 * usb_auto_message lays it out */
@@ -2319,13 +2326,13 @@ static void shot_compose_once(app *a)
 		 * while one before the browser stalls */
 		if (xs_way_hint(h)) {
 			n = xs_step_rows(a, rows, lines, hint, sizeof hint, &st, h, cable,
-			                 xs_way_legend(cable && shot_steps_drive_key));
+			                 xs_way_legend());
 			xs_view_draw(a, XS_VIEW_STEPS, head, rows, n, 0.0f);
 		} else {
 			xs_way_set(cable, phone, name, shot_steps_addr ? shot_steps_addr : addr, "4071");
 			n = xs_way_rows(rows, &st, cable || phone,
 			                cable && shot_steps_cable_note ? T(S_XFER_CABLE_A_TO_C) : NULL,
-			                xs_way_legend(cable && shot_steps_drive_key));
+			                xs_way_legend());
 			/* over the cable, before the address: the loading bar, its
 			 * step waited on for a second and a half */
 			if (cable && st.step < LS_BROWSER)
