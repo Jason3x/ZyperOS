@@ -1779,10 +1779,11 @@ for _name, _flags in (
         # MENU Button (src/menubutton.h), first of MENU's rows, its footer
         ("menu-button", ["--hotkeys", "110"])):
     EXTRA.setdefault("hotkeys-" + _name, ("demo", "PS1", _flags))
-# MENU Button set to SELECT held (its words) and to R3 (R3's glyph where the
-# handheld has the stick, its own key's where it has none to offer)
+# MENU Button set to SELECT held (its words), to R3 and to L3 (the stick's
+# glyph where the handheld has it, its own key's where it has none to offer)
 EXTRA.setdefault("hotkeys-menu-button-hold", ("demo", "PS1", ["--hotkeys", "110", "--menu-button", "select"]))
 EXTRA.setdefault("hotkeys-menu-button-r3", ("demo", "PS1", ["--hotkeys", "110", "--menu-button", "r3"]))
+EXTRA.setdefault("hotkeys-menu-button-l3", ("demo", "PS1", ["--hotkeys", "110", "--menu-button", "l3"]))
 # ...and its chords' rows with it, MENU drawn as the button that opens it
 EXTRA.setdefault("hotkeys-menu-keys-r3", ("demo", "PS1", ["--hotkeys", "109", "--menu-button", "r3"]))
 EXTRA.setdefault("hotkeys-menu-keys-hold", ("demo", "PS1", ["--hotkeys", "109", "--menu-button", "select"]))
