@@ -2209,14 +2209,14 @@ void system_order_apply(systems_cfg *s)
 	if (!g_order_release) cfg_sort_systems(s);
 }
 
-/* Every shelf built again: rescan_all's, from the card, and lib_check's,
- * from the listings it read (`pre`). `keep_place` keeps the cursor on the
- * game it was on, which a check asks for: it comes by itself, a moment
- * after the shelf is up, and nobody asked for the list to start over. */
 /* The game a rebuild keeps the place on, when its caller took the listings
  * out of the shelves first (shelves_card2_rebuild) */
 static const char *g_keep_file;
 
+/* Every shelf built again: rescan_all's, from the card, and lib_check's,
+ * from the listings it read (`pre`). `keep_place` keeps the cursor on the
+ * game it was on, which a check asks for: it comes by itself, a moment
+ * after the shelf is up, and nobody asked for the list to start over. */
 static void rebuild(app *a, saved_lib *pre, bool keep_place)
 {
 	char tag[sizeof a->sys.systems[0].tag];
