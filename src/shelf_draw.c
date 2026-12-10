@@ -1175,7 +1175,7 @@ static void draw_album_views(app *a, sysview *v, const system_cfg *s)
 		wait = games_draw(&v->row, a->r, &info, game_get_tex, a, now, title_phase(a));
 		if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
 		evict_far(v, TEX_KEEP_NEAR);
-		g_title_caps = (SDL_Rect){ 64, 564, 656, 88 };
+		g_title_caps = (SDL_Rect){ 64, games_frame().title.y, 656, 88 };
 	}
 }
 
@@ -1439,7 +1439,7 @@ static void draw_games(app *a)
 	unsigned wait = games_draw(&v->row, a->r, &info, game_get_tex, a, now, title_phase(a));
 	if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
 	evict_far(v, TEX_KEEP_NEAR);
-	g_title_caps = (SDL_Rect){64,564,656,88};
+	g_title_caps = (SDL_Rect){ 64, games_frame().title.y, 656, 88 };
 }
 
 /* The shelf, without presenting it: the options menu draws over a live one, so

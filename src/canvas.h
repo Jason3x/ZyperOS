@@ -22,6 +22,7 @@
  * was, unit for unit. */
 
 #include "canvasfit.h"   /* CANVAS_W, CANVAS_H, the most each way, and the rule */
+#include "ds/layout.h"   /* DS_FOOT_Y */
 #include "device/profile.h"
 
 /* The canvas's width and height in units, for this run (ZYPEROS_SCREEN_W,
@@ -58,6 +59,16 @@ static inline int canvas_panel_room(void) { return CANVAS_W; }
  * them with more rows. */
 static inline int canvas_col_x(void) { return (canvas_w - CANVAS_W) / 2; }
 static inline int canvas_row_y(void) { return (canvas_h - CANVAS_H) / 2; }
+
+/* The height past the 4:3 block's, 0 on a 4:3 or a wider canvas: what a
+ * part made for the block's foot moves down by to keep to the canvas's
+ * bottom edge (the key hints at DS_FOOT_Y, Zyper's corner), and what a list
+ * or a panel of rows grows by */
+static inline int canvas_more_h(void) { return canvas_h - CANVAS_H; }
+
+/* Every screen's foot: the key hints' middle (DS_FOOT_Y on the 4:3 block),
+ * by the canvas's bottom edge on any canvas */
+static inline int canvas_foot_y(void) { return DS_FOOT_Y + canvas_more_h(); }
 
 /* How many cells `cell` wide a row `w` wide holds, `min_gap` at least
  * between them, from 1 to `max`. A wider canvas fills its room with more
