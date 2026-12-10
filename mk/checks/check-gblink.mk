@@ -1,6 +1,11 @@
 CHECKS += check-gblink
 #| the Link Cable's core side on this computer, with Gambatte and mk/patches/gambatte-link.patch
-#| built for it (`tools/gblink-core.sh`): two cores over 127.0.0.1 (tools/gblink-loopback.c: bytes
+#| built for it (`tools/gblink-core.sh`): first the pace (tools/gblink-pace.c): two cores through a
+#| stand-in Wi-Fi of 1.5 ms each way, each run as Diatom runs a game (its frame, a Brick's 6 ms
+#| present, the wait for its display, 60.235 Hz on one and 60 Hz on the other), one transfer a
+#| frame keeping the master's game at 57 fps or more and each core under 6 ms a frame, with a
+#| slave's game that waits on SC and one that waits in HALT (two and three a frame measured, not
+#| judged); then two cores over 127.0.0.1 (tools/gblink-loopback.c: bytes
 #| whole both ways; a pause on one (retro_zyperos_link_pause) holding the other within half a second
 #| through the core's hold, HOLD sent in the middle of a transfer, and GO letting it go within half a
 #| second, both ways, no byte of either game moved and no new connection; the option off, no HOLD
@@ -40,6 +45,8 @@ check-gblink: native
 		echo "check-gblink: skipped, no SDL2"; \
 	else \
 		mkdir -p build-native && \
+		$(CC) -O2 -o build-native/gblink-pace tools/gblink-pace.c -Idiatom/src -ldl -lpthread && \
+		./build-native/gblink-pace $(GBLINK_CORE_FILE) && \
 		$(CC) -O2 -o build-native/gblink-loopback tools/gblink-loopback.c -Idiatom/src -ldl -lpthread && \
 		./build-native/gblink-loopback $(GBLINK_CORE_FILE) && \
 		./build-native/gblink-loopback --reply-lost $(GBLINK_CORE_FILE) && \
