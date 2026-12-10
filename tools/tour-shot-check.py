@@ -57,6 +57,7 @@ Exits non-zero and says what failed.
 """
 import importlib.util
 import os
+import re
 import select
 import shutil
 import subprocess
@@ -567,18 +568,25 @@ def choices():
 
 
 # Each handheld's own drawing in the lessons, by its id: a row for every
-# handheld in config/handhelds with a model of its own
-# (src/device/<id>_model.c); one with a model and no row fails, never
-# passes unlooked at
+# handheld in config/handhelds whose profile has a model of its own (its
+# .model, not borrowed: as check-model asks); one with a model and no row
+# fails, never passes unlooked at
 HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s}
+
+
+def has_model(dev):
+    with open(os.path.join(ROOT, "src", "device", dev + "_profile.c"), encoding="utf-8") as f:
+        text = f.read()
+    return (re.search(r"^\s*\.model\s*=\s*&td_model_\w+", text, re.M) is not None and
+            re.search(r"^\s*\.model_borrowed\s*=\s*true", text, re.M) is None)
 
 
 def each_handheld():
     for dev in ids():
         if dev in HANDHELD:
             HANDHELD[dev]()
-        elif os.path.exists(os.path.join(ROOT, "src", "device", dev + "_model.c")):
-            ck(False, "%s (config/handhelds) has a model of its own (src/device/%s_model.c) and no row in "
+        elif has_model(dev):
+            ck(False, "%s (config/handhelds) has a model of its own (src/device/%s_profile.c) and no row in "
                "tools/tour-shot-check.py's HANDHELD: give it its lessons' lit sides" % (dev, dev))
 
 
