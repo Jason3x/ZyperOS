@@ -1256,6 +1256,21 @@ build-native/zyhome-check: tools/zyhome-check.c tools/zychord.h src/device/devin
 	@mkdir -p build-native
 	@$(CC) -Wall -Wextra -Werror -std=gnu11 -o $@ tools/zyhome-check.c
 
+# The launcher's canvas on a panel (src/canvasfit.h) as the launcher, its
+# copy onto the panel, Diatom and portkeys take it: each profile's canvas the
+# one its panel makes and a unit the pixels it always was, a 720x720 panel's
+# 1:1 canvas whole, a canvas of another shape in the middle, and none of
+# those programs with a panel size or scale of its own.
+check-canvasfit: build-native/canvasfit-check
+	@./build-native/canvasfit-check
+
+build-native/canvasfit-check: tools/canvasfit-check.c src/canvasfit.h src/canvas.c src/canvas.h src/profile.c \
+                              src/device/profile.h $(DEVICE_PROFILES) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -DZYPEROS_PROFILE=device_profile_desktop -DZYPEROS_PROFILES_ALL \
+	      -o $@ tools/canvasfit-check.c src/profile.c src/canvas.c $(DEVICE_PROFILES) -lm
+
 # portkeys's picture on the cursor window (tools/pkover.h): the bar alone and
 # the heat notice alone where and as they went before, the low-battery disc
 # Diatom's to the pixel and its blink, On-Screen Stats' line where hud_place
