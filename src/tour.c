@@ -911,16 +911,12 @@ void tour_start(tour *t, uint32_t now, const dev_chords *c, const td_model *mode
 void tour_lang_from(tour *t, int lang)
 {
 	if (lang < 0 || lang >= TOUR_LANGS) lang = 0;
-	t->lang_start = t->lang_pick = t->lang_kept = lang;
+	t->lang_pick = t->lang_kept = lang;
 }
 
-int tour_lang_focus(const tour *t, uint32_t now)
+int tour_lang_focus(const tour *t)
 {
-	int n;
-
-	if (t->lang_touched || t->step != TOUR_LANG) return t->lang_pick;
-	n = since(now, t->step_at) / TOUR_LANG_STEP_MS;
-	return (t->lang_start + (n > 0 ? n : 0)) % TOUR_LANGS;
+	return t->lang_pick;
 }
 
 int tour_lang_kept(const tour *t)
@@ -1029,13 +1025,6 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 
 	if (k < 0 || k >= TK_KEYS || t->over) return TOUR_QUIET;
 
-	/* Any press stops the languages going round, where they are (my
-	 * note: until the player presses anything) */
-	if (t->step == TOUR_LANG && !t->lang_touched) {
-		t->lang_pick = tour_lang_focus(t, now);
-		t->lang_touched = true;
-	}
-
 	/* The levels' keys keep working in every step, as on every screen; the
 	 * caller has turned the level already. */
 	if (k == TK_VOL || k == TK_BRIGHT) {
@@ -1071,9 +1060,9 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 	}
 	if (k == TK_START) {
 		if (in_step < DEAF_MS) return TOUR_QUIET;
-		/* Skipped from the language step: the one the player moved to, or
-		 * the one that was on; going round alone chose nothing */
-		if (t->step == TOUR_LANG) t->lang_kept = t->lang_moved ? t->lang_pick : t->lang_start;
+		/* Skipped from the language step: the one under the cursor, the
+		 * one that was on unless the player moved it */
+		if (t->step == TOUR_LANG) t->lang_kept = t->lang_pick;
 		t->skipped = t->step != TOUR_FINISH;
 		t->over = true;
 		t->end_at = now;
@@ -1087,7 +1076,6 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 			t->pos_from = (float)t->lang_pick;
 			t->lang_pick = (to + TOUR_LANGS) % TOUR_LANGS;
 			t->moved_at = now;
-			t->lang_moved = true;
 			return t->lang_pick != to ? DS_SOUND_EDGE : DS_SOUND_MOVE;
 		}
 		if (k != TK_A) return TOUR_QUIET;
@@ -1340,7 +1328,6 @@ void tour_pose_pick(tour *t, int pick, uint32_t now, int ms)
 	if (t->step == TOUR_LANG && pick >= 0 && pick < TOUR_LANGS) {
 		t->pos_from = (float)t->lang_pick;
 		t->lang_pick = pick;
-		t->lang_touched = t->lang_moved = true;
 		t->moved_at = now - (uint32_t)ms;
 		return;
 	}

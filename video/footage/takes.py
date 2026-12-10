@@ -24,6 +24,7 @@ import os
 from pathlib import Path
 import shutil
 import sqlite3
+from contextlib import closing
 import struct
 import subprocess
 import sys
@@ -1065,7 +1066,7 @@ def run_live(name, spec, card):
     # its view on the card (view.TAG)
     for db in (card / 'userdata/zyperos.db', card / 'shared/.zyperos/library.db'):
         if db.is_file():
-            with sqlite3.connect(db) as c:
+            with closing(sqlite3.connect(db)) as c, c:
                 if c.execute("SELECT 1 FROM sqlite_master WHERE name='settings'").fetchone():
                     c.execute("DELETE FROM settings WHERE key LIKE 'view.%'")
     cardlib.device_settings(card, BINARY, **{'tour.done': 1, 'clock': '24h', 'home': 'spotlight',
@@ -1089,20 +1090,20 @@ def run_live(name, spec, card):
 
 def clear_kept(card):
     """No shader, Strength or button remap a take before left on the card"""
-    with sqlite3.connect(card / 'userdata/zyperos.db') as db:
+    with closing(sqlite3.connect(card / 'userdata/zyperos.db')) as db, db:
         db.execute("DELETE FROM settings WHERE key LIKE 'shader%' OR key LIKE 'launcher_s%' OR key LIKE 'night.%'"
                    " OR key LIKE 'screen_%' OR key = 'home.hidden'")
-    with sqlite3.connect(card / 'shared/.zyperos/library.db') as db:
+    with closing(sqlite3.connect(card / 'shared/.zyperos/library.db')) as db, db:
         db.execute("DELETE FROM settings WHERE key LIKE 'map.%' OR key LIKE 'stick.%'")
 
 
 def set_kept(card, pre):
     """A segment's settings, and its button remaps cleared, before a shot"""
     if pre.get('remap'):
-        with sqlite3.connect(card / 'shared/.zyperos/library.db') as db:
+        with closing(sqlite3.connect(card / 'shared/.zyperos/library.db')) as db, db:
             db.execute("DELETE FROM settings WHERE key LIKE 'map.%' OR key LIKE 'stick.%'")
     if pre.get('settings'):
-        with sqlite3.connect(card / 'userdata/zyperos.db') as db:
+        with closing(sqlite3.connect(card / 'userdata/zyperos.db')) as db, db:
             for k, v in pre['settings'].items():
                 db.execute('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)', (k, str(v)))
     # Files a segment puts on the card first (the R36S takes' save slots, System Update's status)

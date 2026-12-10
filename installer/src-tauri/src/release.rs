@@ -4,13 +4,14 @@
 // SHA256SUMS beside it when there is one. And whether a newer installer is
 // out.
 //
-// The devices offered are the ones the newest release has a card image for
-// (ZyperOS's config/devices, which its tools/release.sh builds): a device with
-// none in it is not offered, so the TrimUI Brick shows up with its first
-// release, not before. The page offers the devices this installer's own
-// release carries (config/devices as it was built) from the start, without
-// waiting for GitHub: a device stays in config/devices once it is there, so
-// the newest release has them too. The answer from here adds the rest.
+// The devices released are the ones the newest release has a card image for
+// (ZyperOS's config/devices, which its tools/release.sh builds): the page
+// offers every device it knows, and one with no image in it is In testing
+// there, its card written from an image file the player chooses. The page
+// knows the devices this installer's own release carries (config/devices as
+// it was built) from the start, without waiting for GitHub: a device stays in
+// config/devices once it is there, so the newest release has them too. The
+// answer from here adds the rest.
 //
 // The installer lives in ZyperOS's repository (installer/) and has ZyperOS's
 // version: every release, tagged v<version>, carries both the card images
@@ -532,7 +533,7 @@ mod tests {
         assert_eq!(std::fs::read(&path).unwrap(), image);
         assert_eq!(last, Some(Progress::Downloading { done: image.len() as u64, total: image.len() as u64 }));
         assert!(r.asset(dev("brick")).is_err(), "no Brick image in this release");
-        assert_eq!(r.devices(), vec![dev("pixel2")], "so the Brick is not offered");
+        assert_eq!(r.devices(), vec![dev("pixel2")], "so the Brick is not released");
 
         // The same release with a checksum that doesn't match
         let base = fake_github(image.clone(), format!("{}  ZyperOS-v0.1.0-pixel2.img.xz\n", "0".repeat(64)), 3);
