@@ -740,7 +740,7 @@ de.one = %d Spiel ist auf beiden Karten: Das löscht die Kopie auf dieser Karte.
 de.other = %d Spiele sind auf beiden Karten: Das löscht die Kopien auf dieser Karte. Spielstände bleiben.
 ja = %d 本のゲームが両方のカードにあります。このカードのコピーを削除します。セーブデータは残ります。
 it.one = %d gioco è su entrambe le schede: questo elimina la copia di questa scheda. I salvataggi restano.
-it.other = %d giochi sono su entrambe le schede: questo elimina le copie di questa scheda. I salvataggi restano.
+it.other = %d giochi sono su entrambe: questo elimina le copie di questa scheda. I salvataggi restano.
 
 [storage.card2_both_heading]
 note = The heading of the question for Games on Both Cards. A heading, the action.
