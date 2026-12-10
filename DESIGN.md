@@ -2402,7 +2402,8 @@ of the player's own goes on from wherever the loop was.
   the bubble stays. `check-i18n-shots` draws every step's wrong press in
   every language on every handheld. In the brightness step a
   volume key alone says "That's volume. Hold MENU too." ("Try F1 or F2." on
-  the Brick), and MENU alone "Hold MENU, then press VOL+." START, POWER and
+  the Brick), and MENU alone "Hold MENU, then press VOL+." START, POWER, HOME
+  (the Brick Pro's, which goes Home through zyhome, outside the launcher) and
   the volume and brightness keys are not wrong presses, and a press in the
   first 250 ms of a step, of any key, is the last step's thumb and is not
   heard. L1/R1 are wrong presses in every lesson but Move Around, whose note

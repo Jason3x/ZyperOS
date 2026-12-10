@@ -19,8 +19,11 @@
  * launch.sh then starts Diatom and the launcher again, as after any exit.
  *
  * MENU and START are the codes the device's input table maps to them
- * (src/device/<id>_input.h, which mk/cross.mk names for the build), so a
- * handheld that runs it needs no line here. */
+ * (src/device/<id>_input.h, which mk/cross.mk names for the build: the
+ * image's, <ID>_IMAGE_INPUT, every code the pads of the handhelds its image
+ * carries send), so a handheld that runs it needs no line here. HOME, where
+ * a handheld has a key of its own for it (the Brick Pro's), does the same
+ * at its press (tools/zychord.h). */
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -127,7 +130,7 @@ static void go_home(void)
 	FILE *f = fopen(CTL_HOME_FLAG, "w");
 
 	if (f) fclose(f);
-	fprintf(stderr, "zyhome: MENU+START, back to the home\n");
+	fprintf(stderr, "zyhome: back to the home\n");
 
 	if (ctl_port_read(ctl_dir(), &pid, &since, path, sizeof path) && kill(pid, 0) == 0) {
 		script = pid_with_arg(path);
@@ -180,7 +183,7 @@ int main(void)
 		snprintf(path, sizeof path, "/dev/input/%s", e->d_name);
 		if ((fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)) < 0) continue;
 		ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys);
-		/* A node that sends the table's MENU or START */
+		/* A node that sends the table's MENU, START or HOME */
 		for (i = 0; i < g_input.n_keys && !ours; i++)
 			ours = zychord_btn_of(&g_input, g_input.keys[i].code) != ZC_NONE &&
 			       g_input.keys[i].code <= KEY_MAX && HAS(keys, g_input.keys[i].code);
@@ -193,7 +196,7 @@ int main(void)
 	}
 	if (d) closedir(d);
 	if (!n) {
-		fprintf(stderr, "zyhome: no pad with MENU or START\n");
+		fprintf(stderr, "zyhome: no pad with MENU, START or HOME\n");
 		return 1;
 	}
 
@@ -213,7 +216,8 @@ int main(void)
 
 					if (ev[k].type != EV_KEY || ev[k].value == 2) continue;
 					if ((b = zychord_btn_of(&g_input, ev[k].code)) == ZC_NONE) continue;
-					zychord_key(&c, b == ZC_MENU, ev[k].value != 0, now_ms());
+					if (b == ZC_HOME) zychord_home(&c, ev[k].value != 0);
+					else zychord_key(&c, b == ZC_MENU, ev[k].value != 0, now_ms());
 				}
 		}
 		if (zychord_due(&c, now_ms())) go_home();

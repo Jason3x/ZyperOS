@@ -389,6 +389,10 @@ static void table(const device_profile *p)
 	if (p->chords.stick_dpad)
 		ck(p->input.stick[DEV_STICK_L].present && p->input.stick[DEV_STICK_L].first == IN_LEFT &&
 		   printed(p, IN_L3), "%s: the pages' left stick is its d-pad, by L3", p->id);
+	/* The pages name HOME for Home where it prints one and sends it (the
+	 * Brick Pro), and never where it does not */
+	ck(p->chords.home_key == (printed(p, IN_HOME) && code_of(p, IN_HOME) >= 0),
+	   "%s: Home named by a HOME key exactly where it has one", p->id);
 }
 
 /* ---- every code through the engine ------------------------------------------ */
@@ -592,6 +596,8 @@ static outcome expect(const device_profile *p, tour_step s, in_button b)
 	if (s == TOUR_UNLOCK && (b == IN_SELECT || b == IN_START)) return X_QUIET;
 	if (b == IN_START) return X_SKIP;
 	if (b == IN_POWER) return s == TOUR_POWER ? X_DONE : X_CALLER;
+	/* HOME goes Home through zyhome, outside the launcher: no lesson's */
+	if (b == IN_HOME) return X_QUIET;
 	if (b == IN_VOLUP || b == IN_VOLDN)
 		return s == TOUR_VOL ? X_DONE : s == TOUR_BRIGHT ? X_WRONG : X_QUIET;
 	if (b == IN_BRIGHTUP || b == IN_BRIGHTDN) return s == TOUR_BRIGHT ? X_DONE : X_QUIET;

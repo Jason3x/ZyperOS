@@ -29,10 +29,11 @@
 typedef enum { TD_FACE_FRONT, TD_FACE_LEFT, TD_FACE_RIGHT, TD_FACE_TOP, TD_FACE_LEDGE } td_face;
 
 /* Which art draws the body and its keys (src/tourdevice.c): the Brick's,
- * the R36S's and the R36S Plus's are one art of a thin part and a grip
- * below a back ledge, each with its own measures and marks; the Smart
- * Pro's is its own */
-typedef enum { TD_ART_PIXEL2, TD_ART_BRICK, TD_ART_SMARTPRO, TD_ART_R36S, TD_ART_R36SPLUS } td_art;
+ * the Brick Pro's, the R36S's and the R36S Plus's are one art of a thin
+ * part and a grip below a back ledge, each with its own measures and
+ * marks; the Smart Pro's is its own */
+typedef enum { TD_ART_PIXEL2, TD_ART_BRICK, TD_ART_SMARTPRO, TD_ART_R36S, TD_ART_R36SPLUS,
+               TD_ART_BRICKPRO } td_art;
 
 /* A key: where on which face, and how big - a round key's radius, an
  * elongated one's half length, a shoulder's half width */
@@ -195,5 +196,6 @@ extern const td_model td_model_brick;
 extern const td_model td_model_smartpro;
 extern const td_model td_model_r36s;
 extern const td_model td_model_r36splus;
+extern const td_model td_model_brickpro;
 
 #endif

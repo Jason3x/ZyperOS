@@ -144,13 +144,16 @@ typedef enum {
 	 * 1.1.1-rc.3: the shot was taken and Settings went on waiting, as a
 	 * chord leaves no MENU press of its own). */
 	TK_SHOT,
+	/* HOME (the Brick Pro's), which goes Home through zyhome, outside the
+	 * launcher: nothing in every step, never a wrong press */
+	TK_HOME,
 	TK_KEYS
 } tour_key;
 
 /* What a launcher button is to the tutorial: the d-pad's four, the faces,
  * the shoulders (L1/R1 and L2/R2, a wrong press in every step but L1/R1's jump in Move Around), START, SELECT, MENU,
  * both volume keys as TK_VOL, both brightness keys as TK_BRIGHT, POWER,
- * the sticks' clicks and the right stick's four as TK_RS_*. Every button
+ * the sticks' clicks, the right stick's four as TK_RS_*, and HOME. Every button
  * is one (tools/inmodel-check.c); TK_KEYS for IN_NONE or anything out of
  * range. */
 tour_key tour_key_of(in_button b);
