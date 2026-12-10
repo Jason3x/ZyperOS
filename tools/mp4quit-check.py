@@ -7,7 +7,8 @@ stand-in MP4 daemon on its own socket (ZYPEROS_MP4_SOCKET, the one
 check-pico8-mp4 runs, which also answers STOP here).
 
 Each walk starts from the home, its header's right of the clock shot first
-(the music mark's place, empty with nothing played), opens MP4 with SELECT,
+(the music mark's place, empty with nothing played; the card's Song Pop-up
+off, so no menu-music song is over it), opens MP4 with SELECT,
 A on the first album, A on its first song (PLAY), and then, by MENU > X
 (Quit's key, from any row) and by MENU down to Quit and A:
   - paused (A): STOP sent, the home back with nothing in its header but the
@@ -26,6 +27,7 @@ drawn (a shot's last rows that screen's own, its keys), a string drawn
 what the key asks, a menu's row under the cursor (desk's `state`). Each has
 a ceiling (CEILING) reached only when it never comes.
 build-native/zyperos must be built (make native)."""
+from contextlib import closing
 import importlib.machinery
 import importlib.util
 import os
@@ -90,6 +92,22 @@ def rows(path, r0, r1, x0=0):
     """Rows r0..r1 of a shot, from x0 to the right edge, as bytes"""
     bpp, img = png.load(str(path), r1)
     return b''.join(bytes(img[y][x0 * bpp:]) for y in range(r0, r1))
+
+
+def no_song_popup(card):
+    """MENU > Menu Music > Song Pop-up off in the card's settings: the menu
+    music's first song puts its pop-up over the header's band as the home
+    comes up (src/shelf_draw.c, song_watch), and the home's first shot is
+    this check's picture of that band with nothing played. Whether the shot
+    came before the pop-up or under it was a matter of time: on a slow
+    machine it came under it ("Joth / Bossa Nova" in the band, Linux CI),
+    and a header clean after Quit then read as not clean. The launcher's
+    --set takes only a key it has written, so the row goes in as
+    readme-shots.py's set_settings puts one."""
+    (card / 'userdata').mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(card / 'userdata/zyperos.db')) as db, db:
+        db.execute('CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY NOT NULL,value TEXT NOT NULL)')
+        db.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('bgm.popup','off')")
 
 
 def resume_row(card):
@@ -250,6 +268,7 @@ def main():
             card = tmp / f'{name}-card'
             rs.media_card(card)
             desk.card_sounds(card)
+            no_song_popup(card)
             subprocess.run([str(BINARY), '--set', 'tour.done=1'], env=desk.card_env(card, None), check=True,
                            stdout=subprocess.DEVNULL)
             run(desk, tmp, card, name, paused, by)
