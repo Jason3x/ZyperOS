@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* What MENU > System Update says. See src/sysupdate.h, and the update lab
- * (docs/design/mock/update-lab.html) for the page this lays out. */
+ * (2026-11-05) for the page this lays out. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

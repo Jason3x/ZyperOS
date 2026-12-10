@@ -385,7 +385,7 @@ installer/src-tauri).
 ## Layer 2: the system image (two slots)
 
 **Approved by me on 2026-11-05** in the system image lab
-(`docs/design/mock/system-update-lab.html`): two full root slots, the
+(System Update's layer 2): two full root slots, the
 layout on new installs only, the bootloader through the installer only.
 Built and tested in QEMU and on the Pixel 2 (`docs/device-test-ab.md`).
 **512 MB slots since 2026-11-06**: the root with ZyperOS's payload

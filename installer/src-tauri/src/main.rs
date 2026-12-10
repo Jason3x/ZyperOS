@@ -95,7 +95,8 @@ struct Latest {
     /// "1.0.5", or "from <file>" with a local image in place of the download
     version: String,
     /// The devices the newest release has a card image for, and those with a
-    /// local image: a device with neither is not offered
+    /// local image: one with neither is In testing on the page, and its card
+    /// comes from an image file
     devices: Vec<cards::Device>,
 }
 
@@ -394,8 +395,8 @@ async fn pick_pico8(app: AppHandle) -> Result<Option<String>, String> {
 /// A card image to use instead of downloading one, for trying out a build
 /// before it is published: the device's own variable (cards::Spec's
 /// image_var), ZYPEROS_IMAGE for the Pixel, ZYPEROS_BRICK_IMAGE for the Brick
-/// and so on. Its device is offered even when the release has no image for
-/// it.
+/// and so on. Its device is released for the page even when the release
+/// has no image for it.
 fn local_release(device: cards::Device) -> Option<PathBuf> {
     std::env::var_os(device.spec().image_var).map(PathBuf::from)
 }

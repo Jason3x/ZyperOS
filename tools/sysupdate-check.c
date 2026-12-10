@@ -1,5 +1,5 @@
 /* What MENU > System Update says in each state (src/sysupdate.c), against
- * the update lab's screens (docs/design/mock/update-lab.html). No SDL, no
+ * the update lab's screens (2026-11-05). No SDL, no
  * device: the rows are a function of the status and what the device knows.
  *
  *     make check-sysupdate */
