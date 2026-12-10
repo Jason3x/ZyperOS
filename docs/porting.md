@@ -361,9 +361,10 @@ The tests hold the row to the profile's `name` and `boot_label` and to
 A handheld whose boards differ in a way the card must know (the R36S's
 panels) has a module of its own for the choice, as
 `installer/src-tauri/src/r36s.rs` is, named in its row's `boards`. The
-installer offers a test device only for an image file the tester picks,
-until a release carries it. At that first release its id joins
-`config/devices` and the `CARRIED` list in `app.js`.
+installer offers a test device to everyone, with In testing under its
+name, and writes its card only from an image file the tester picks, until a
+release carries it. At that first release its id joins `config/devices` and
+the `CARRIED` list in `app.js`.
 
 Checks: `make check-installer`, and the Rust tests (`cargo test --locked`
 in `installer/src-tauri`, which CI runs).

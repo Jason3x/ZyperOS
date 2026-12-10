@@ -53,8 +53,9 @@ pub struct Spec {
 }
 
 /// Every handheld this installer knows, in the order the page shows them.
-/// A test handheld is here too: it is offered only for an image file that
-/// is for it, until a release carries its image (config/devices).
+/// A test handheld is here too: the page offers it as In testing, and its
+/// card is written only from an image file that is for it, until a release
+/// carries its image (config/devices).
 pub static DEVICES: [Spec; 5] = [
     Spec {
         id: "pixel2",
