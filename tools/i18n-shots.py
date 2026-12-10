@@ -753,9 +753,10 @@ for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
 # System Update (DESIGN.md 11.17, 2026-11-11): What's New scrolled to its
 # end, the corner's mark of a download behind the shelf, and Zyper's news
+# (drive: a release ZyperOS Installer put on the card over Flash Drive)
 EXTRA.setdefault("update-notes-end", ("demo", "PS1", ["--update", "--update-scroll", "99"]))
 EXTRA.setdefault("update-mark", ("demo", "PS1", ["--status", "10:08 24h wifi=3 batt=82 update=42"]))
-for _k in ("available", "ready"):
+for _k in ("available", "ready", "drive"):
     EXTRA.setdefault("update-news-" + _k, ("demo", "PS1", ["--upnews", _k]))
 # The last start's restart (DESIGN.md 11.70): Zyper's bubble with the
 # longest code of a start that did not finish and of a freeze while playing,
@@ -1858,8 +1859,22 @@ UPDATE_STATES = {
     "update-stable-waits": ("state uptodate\nversion 1.1.0\ntime {now}\n", True),
     "update-test-channel": ("state available\nversion 1.1.1-rc.8\ndownload 14200000\nchannel test\n"
                             "time {now}\n", True),
+    # Over Flash Drive (docs/updates.md), no network: ZyperOS's release that
+    # ZyperOS Installer put on the card, found there (its size from the
+    # computer, A installs), and a folder whose files did not pass the checks,
+    # removed (the program back at idle, the refusal said once)
+    "update-drive": ("state available\nversion 0.1.1\ndownload 14200000\nsize 168000000\nsource drive\n"
+                     "time {now}\n", False),
+    "update-drive-refused": ("state idle\nmessage the folder ZyperOS Installer put on the card was refused, "
+                             "and removed\ntime {now}\n", False),
 }
 EXTRA.update({name: ("demo", "PS1", ["--update"]) for name in UPDATE_STATES})
+# What the update program and ZyperOS Installer leave in the state folder
+# for those (src/main.c, up_view): the installer's folder with this device's
+# list (named by the card's userdata folder, as on a handheld its device's),
+# and the program's mark of a folder it refused
+UPDATE_FILES = {"update-drive": {"drive/ZyperOS-{device}-update.txt": ""},
+                "update-drive-refused": {"drive-refused": "error\n"}}
 # The installed version a state's shot stands on (the card's ZyperOS/VERSION),
 # 0.1.0 for every other shot
 UPDATE_VERSION = {"update-stable-waits": "1.1.1-rc.7", "menu-update-row-installed": "1.1.1-smartpro.dram.1"}
@@ -2261,6 +2276,10 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                     source.write_text("file:///nonexistent\n")
                 elif source.exists():
                     source.unlink()
+                for _rel, _text in UPDATE_FILES.get(name, {}).items():
+                    _f = up / _rel.format(device=(card / "userdata").name)
+                    _f.parent.mkdir(parents=True, exist_ok=True)
+                    _f.write_text(_text)
             elif up.is_dir():
                 # Back to the demonstration card's own, for the shots after
                 (up / "status").write_text((UPDATE_ROW.get(name) or UPDATE_STATUS_FOR.get(name, R.UPDATE_STATUS)).format(now=int(time.time())))
