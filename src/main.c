@@ -7586,6 +7586,9 @@ int main(int argc, char *argv[])
 				shot_sgdb = atoi(argv[++i]);
 		}
 		else if (!strcmp(argv[i], "--hotkeys") && i + 1 < argc) shot_hotkeys = atoi(argv[++i]);
+		/* The MENU Button for the shot (src/menubutton.h): menu, r3, l3,
+		 * select; one the handheld does not offer is its first */
+		else if (!strcmp(argv[i], "--menu-button") && i + 1 < argc) shot_menu_button = argv[++i];
 		/* The sticks' calibration at a stage (SCS_*), and the card's
 		 * calibration kept or not (src/stickcal_screen.h) */
 		else if (!strcmp(argv[i], "--stickcal") && i + 1 < argc) shot_stickcal = atoi(argv[++i]);
@@ -8626,6 +8629,7 @@ int main(int argc, char *argv[])
 	plat_input_init();
 	/* MENU's chords on every screen: a screenshot, the lock */
 	mk_init(&a);
+	if (shot_menu_button) mk_wear_menu_button(mb_parse(plat_profile(), shot_menu_button));
 	t_mark("input");
 	/* Nothing is handed in any more. The two-tier lookup this replaces - a
 	 * shipped default and the player's saved level - is one key each in the

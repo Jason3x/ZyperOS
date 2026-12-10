@@ -1166,6 +1166,13 @@ static void launch_on(app *a)
 				snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%smenukeys=%s",
 				         keys[0] ? "\t" : "", mk);
 		}
+		/* The MENU Button where it is not the handheld's own key
+		 * (src/menubutton.h): R3, L3 or SELECT held is MENU in the game too,
+		 * and the game never sees it. None where it is the key's own, as
+		 * before it */
+		if (mb_stand_in(mk_menu_button()) != IN_NONE && strlen(keys) + 16 <= sizeof keys)
+			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%smenu=%s",
+			         keys[0] ? "\t" : "", mb_word(mk_menu_button()));
 		/* The cheats that are on for this game, handed over as it loads
 		 * (src/cheats_screen.h): cheats= on RUN, none for most games */
 		cheats_game_begin(s, romfile, cheats_without, keys, sizeof keys);
