@@ -24,7 +24,9 @@ setenv zy_ovl_addr 0x0a200000
 setenv zy_args "rootfstype=squashfs ro rootwait console=ttyS2,1500000 console=tty1 panic=10 loglevel=7 watchdog.open_timeout=60"
 # The tester's own settings, KEY=VALUE lines (zy_dtb=, zy_overlay=,
 # zy_args=), read over the ones above. Loaded where the kernel goes next,
-# as nothing else is there yet.
+# as nothing else is there yet. zy_handheld (below) is the card's alone:
+# emptied first, so only a line on the card names a handheld.
+setenv zy_handheld
 if load ${devtype} ${devnum}:${distro_bootpart} ${kernel_addr_r} /r36s-boot.txt; then
 	env import -t ${kernel_addr_r} ${filesize}
 fi
@@ -52,16 +54,21 @@ fi
 if test -n "${zy_panel}"; then
 	setenv zy_overlay overlays/panel-${zy_panel}.dtbo
 fi
-# zy_panel=plus: the R36S Plus (board R36S Plus-V20 2025-03-18), the R36S's
-# board with a 720x720 panel, which this card runs too. The kernel's line
-# names it (zyperos.handheld=r36splus, after the slots' words in
-# boot-slots.cmd), and ZyperOS's launcher, which links the Plus's profile
-# beside the R36S's, wears it before it lays anything out: its square screen,
-# its name (ZyperOS's src/profile.c and config/handhelds). Nothing on any
-# other panel, so the system runs as the R36S.
-setenv zy_handheld
-if test "${zy_panel}" = "plus"; then
-	setenv zy_handheld zyperos.handheld=r36splus
+# zy_handheld=ID: a handheld this card runs beside the R36S, one that
+# config/handhelds lists as carried by the R36S's image ("ID r36s"), for
+# the boards whose panel does not tell them apart (the installer writes the
+# line for them). The kernel's line names it (zyperos.handheld=ID, from
+# boot-slots.cmd), and ZyperOS's launcher, which links the carried
+# handhelds' profiles beside the R36S's, wears it before it lays anything
+# out (src/profile.c); an id it has no profile for keeps the R36S's. The
+# card's line is kept as it is. A card that names none: zy_panel=plus is
+# the R36S Plus (board R36S Plus-V20 2025-03-18), the R36S's board with a
+# 720x720 panel, so that panel names it; any other panel names nothing, and
+# the system runs as the R36S.
+if test -z "${zy_handheld}"; then
+	if test "${zy_panel}" = "plus"; then
+		setenv zy_handheld r36splus
+	fi
 fi
 # With no panel picked and no overlays/mipi-panel.dtbo on the card, panel 4's
 # overlay (boot-slots.cmd): a card as it comes lit board R36S-V12 only once
@@ -94,7 +101,8 @@ setenv zy_panel_default 4
 # dArkOSen-R36S names it after (board/r36s/overlays/README). The installer
 # writes it from its Clone boards list. Last, so a clone never gets the
 # genuine R36S's panel default: on the clone tree a genuine panel's overlay
-# drives the wrong reset line.
+# drives the wrong reset line. Nor a carried handheld (zy_handheld): each is
+# a genuine R36S board's, and the clone tree is none of theirs.
 if test -n "${zy_clone}"; then
 	setenv zy_dtb rk3326-gameconsole-r36s-clone-zyperos.dtb
 	setenv zy_overlay overlays/clone-${zy_clone}.dtbo

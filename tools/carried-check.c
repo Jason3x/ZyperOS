@@ -2,8 +2,8 @@
 /* make check-carried: an image that carries another handheld (config/handhelds,
  * a line "id image": the R36S Plus on the R36S's) links that handheld's
  * profile beside its own and runs as it when the boot names it on the
- * kernel's line (zyperos.handheld=ID, which board/r36s/boot-prelude.cmd
- * writes for zy_panel=plus), before the canvas is laid out (src/profile.c,
+ * kernel's line (zyperos.handheld=ID: the card's zy_handheld=ID, or r36splus
+ * for zy_panel=plus, board/r36s/boot-prelude.cmd), before the canvas is laid out (src/profile.c,
  * src/main.c). Built as mk/cross.mk builds the device, its profile sources
  * and its flags asked of mk/cross.mk itself (tools/carried-check.sh), once an
  * image. argv: the image's id, then the ids it carries. No SDL. */

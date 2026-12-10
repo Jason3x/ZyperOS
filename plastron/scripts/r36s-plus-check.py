@@ -15,9 +15,13 @@ This holds:
     lanes, the format, the 19 init commands with their waits in hex (as
     generic-dsi reads them), and the size, 72 x 72 mm, not the trees' 153 x 85;
   - the card carries it (genimage.cfg; post-image.sh copies panel-*.dtbo);
-  - boot-prelude.cmd sets zyperos.handheld=r36splus for zy_panel=plus alone,
-    and clears it for a clone board; the R36S's boot tail puts it on the
-    kernel's line;
+  - what the boot puts on the kernel's line, the R36S's boot-prelude.cmd and
+    boot-slots.cmd run here for each kind of card (U-Boot's hush, the few
+    commands they use): a card that names a handheld (zy_handheld=ID) gets
+    zyperos.handheld=ID whatever its panel; one that names none gets
+    zyperos.handheld=r36splus for zy_panel=plus alone, and nothing for any
+    other panel or none; a clone board (zy_clone=) gets nothing either way;
+    and a value left in U-Boot's environment from before is not the card's;
   - the id is a handheld the R36S's image carries (config/handhelds);
   - r36s-boot.txt tells an R36S Plus's owner the line.
 
@@ -79,6 +83,96 @@ def described(text):
     return re.findall(r'"([^"]*)"', m.group(1)) if m else []
 
 
+class Hush:
+    """The part of U-Boot's hush the R36S's boot scripts use, enough to run
+    them on a card: setenv, if/then/else/fi on `test` (-n, -z, =, !=) and on
+    `load` (true when the card has the file: r36s-boot.txt alone here),
+    `env import` (the card's KEY=VALUE lines over the environment). Any
+    other command is one the boot runs for its effect on the device (the
+    kernel's load, fdt, zypmicrst) and changes no variable here; a command
+    in a condition this does not know fails the check."""
+
+    def __init__(self, env, card):
+        self.env, self.card = dict(env), card
+
+    def expand(self, text):
+        return re.sub(r'\$\{(\w+)\}', lambda m: self.env.get(m.group(1), ''), text)
+
+    def words(self, text):
+        out = []
+        for m in re.finditer(r'"([^"]*)"|(\S+)', text):
+            out.append(self.expand(m.group(1) if m.group(1) is not None else m.group(2)))
+        return out
+
+    def cond(self, text):
+        w = self.words(text)
+        if w[:1] == ['test']:
+            a = w[1:]
+            if len(a) == 2 and a[0] in ('-n', '-z'):
+                return (a[1] != '') == (a[0] == '-n')
+            if len(a) == 3 and a[1] in ('=', '!='):
+                return (a[0] == a[2]) == (a[1] == '=')
+        if w[:1] == ['load']:
+            return self.card is not None and w[-1] == '/r36s-boot.txt'
+        raise ValueError('a condition the check cannot run: %s' % text)
+
+    def command(self, text):
+        w = self.words(text)
+        if w[:1] == ['setenv']:
+            if len(w) == 2:
+                self.env.pop(w[1], None)
+            else:
+                self.env[w[1]] = ' '.join(w[2:])
+        elif w[:2] == ['env', 'import']:
+            for line in self.card or []:
+                k, _, v = line.partition('=')
+                self.env[k] = v
+
+    def run(self, text):
+        # one statement a piece: split each line at "; " outside quotes
+        stmts = []
+        for line in text.split('\n'):
+            line = line.split('#', 1)[0] if line.lstrip().startswith('#') else line
+            stmts += [t.strip() for t in re.split(r';\s+(?=(?:[^"]*"[^"]*")*[^"]*$)', line) if t.strip()]
+        # each open if: (its branch runs, a branch of it ran)
+        stack = []
+        live = lambda: all(r for r, _ in stack)
+        for t in stmts:
+            if t.startswith('if '):
+                ran = live() and self.cond(t[3:])
+                stack.append((ran, ran))
+            elif t == 'then':
+                continue
+            elif t.startswith('then '):
+                if live():
+                    self.command(t[5:])
+            elif t == 'else':
+                _, took = stack.pop()
+                outer = live()
+                stack.append((outer and not took, True))
+            elif t == 'fi':
+                stack.pop()
+            elif live():
+                self.command(t)
+        if stack:
+            raise ValueError('an if with no fi')
+        return self
+
+
+def boot_line(card, env=None):
+    """The kernel's line the R36S's boot scripts make on this card (a list
+    of KEY=VALUE lines, None for no r36s-boot.txt), from U-Boot's own
+    environment `env`"""
+    pre = read('plastron/buildroot/board/r36s/boot-prelude.cmd')
+    tail = read('plastron/buildroot/board/r36s/boot-slots.cmd')
+    h = Hush(env or {}, card).run(pre).run(tail)
+    return h.env.get('bootargs', '').split()
+
+
+def handheld_words(card, env=None):
+    return [w for w in boot_line(card, env) if w.startswith('zyperos.handheld')]
+
+
 def main():
     dts = read('plastron/buildroot/board/r36s/overlays/panel-plus.dts')
     lines = described(dts)
@@ -106,25 +200,34 @@ def main():
     post = read('plastron/buildroot/board/r36s/post-image.sh')
     check('"$BOARD_DIR"/overlays/panel-*.dtbo' in post, 'post-image.sh copies the panels\' overlays, panel-plus\'s too')
 
-    pre = [l.rstrip() for l in read('plastron/buildroot/board/r36s/boot-prelude.cmd').split('\n')]
-    code = [l for l in pre if not l.lstrip().startswith('#')]
-    want = ['setenv zy_handheld', 'if test "${zy_panel}" = "plus"; then',
-            '\tsetenv zy_handheld zyperos.handheld=r36splus', 'fi']
-    at = next((i for i in range(len(code)) if code[i:i + 4] == want), -1)
-    check(at >= 0, 'boot-prelude.cmd: zy_panel=plus, and nothing else, sets zyperos.handheld=r36splus')
-    sets = [l for l in code if 'zy_handheld' in l and l.strip() != 'setenv zy_handheld']
-    check(sets == ['\tsetenv zy_handheld zyperos.handheld=r36splus'],
-          'boot-prelude.cmd names the handheld in that one place')
-    imp = next((i for i, l in enumerate(code) if l.startswith('\tenv import ')), -1)
-    check(0 <= imp < at, 'boot-prelude.cmd reads r36s-boot.txt (env import) before it looks at zy_panel')
-    cl = next((i for i, l in enumerate(code) if l == 'if test -n "${zy_clone}"; then'), -1)
-    end = next((i for i in range(cl, len(code)) if code[i] == 'fi'), -1) if cl >= 0 else -1
-    check(at < cl and '\tsetenv zy_handheld' in code[cl:end],
-          'boot-prelude.cmd: a clone board (zy_clone=, after it) clears it, as its tree is no R36S Plus')
-    tail = [l for l in read('plastron/buildroot/board/r36s/boot-slots.cmd').split('\n')
-            if l.startswith('setenv bootargs ')]
-    check(len(tail) == 1 and tail[0].rstrip().endswith(' ${zy_handheld}"'),
-          'boot-slots.cmd puts ${zy_handheld} on the kernel\'s line')
+    try:
+        check(handheld_words(['zy_panel=plus']) == ['zyperos.handheld=r36splus'],
+              'a card that names no handheld, zy_panel=plus: zyperos.handheld=r36splus on the kernel\'s line')
+        for card in (['zy_panel=4'], ['zy_panel=4v22'], [], None):
+            check(handheld_words(card) == [],
+                  'a card that names no handheld, %s: no zyperos.handheld on the kernel\'s line'
+                  % (' '.join(card) if card else 'no panel' if card is not None else 'no r36s-boot.txt'))
+        for card in (['zy_handheld=r36h', 'zy_panel=4'], ['zy_panel=4v22', 'zy_handheld=r36h'],
+                     ['zy_handheld=r36h', 'zy_panel=plus'], ['zy_handheld=r36h']):
+            check(handheld_words(card) == ['zyperos.handheld=r36h'],
+                  'a card that names a handheld, %s: zyperos.handheld=r36h, the card\'s, whatever the panel'
+                  % ' '.join(card))
+        check(handheld_words(['zy_handheld=r36splus', 'zy_panel=plus']) == ['zyperos.handheld=r36splus'],
+              'a card that names the Plus and its panel: one zyperos.handheld=r36splus')
+        for card in (['zy_panel=plus', 'zy_clone=k36'], ['zy_handheld=r36h', 'zy_clone=k36']):
+            check(handheld_words(card) == [],
+                  'a clone board, %s: no zyperos.handheld (the clone tree is no carried handheld\'s)'
+                  % ' '.join(card))
+        check(handheld_words(['zy_panel=4'], {'zy_handheld': 'r36splus'}) == [],
+              'a zy_handheld left in U-Boot\'s environment is not the card\'s: nothing on the line')
+        line = boot_line(['zy_panel=plus'])
+        check(line[:1] == ['root=/dev/mmcblk0p'] and 'rootfstype=squashfs' in line,
+              'the run makes the whole kernel\'s line (root=, zy_args), not the handheld\'s word alone')
+    except ValueError as e:
+        check(False, 'the boot scripts run here (%s)' % e)
+    pre = read('plastron/buildroot/board/r36s/boot-prelude.cmd')
+    check(len(re.findall(r'zyperos\.handheld', ''.join(l for l in pre.split('\n') if not l.lstrip().startswith('#')))) == 0,
+          'boot-prelude.cmd sets the id alone; boot-slots.cmd makes the kernel\'s word from it, for any handheld')
 
     rows = [l.split('#', 1)[0].split() for l in read('config/handhelds').split('\n')]
     check(['r36splus', 'r36s'] in rows, 'config/handhelds: r36splus is a handheld the R36S\'s image carries')

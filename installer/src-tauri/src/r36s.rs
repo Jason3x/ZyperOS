@@ -369,14 +369,18 @@ mod tests {
         let at = lines.iter().position(|l| *l == "if test -n \"${zy_clone}\"; then").expect("zy_clone");
         assert_eq!(lines[at + 1], "\tsetenv zy_dtb rk3326-gameconsole-r36s-clone-zyperos.dtb");
         assert_eq!(lines[at + 2], "\tsetenv zy_overlay overlays/clone-${zy_clone}.dtbo");
-        // The Plus's panel names the handheld on the kernel's line, and a
-        // clone board, last, never keeps it
-        let at = lines.iter().position(|l| *l == "if test \"${zy_panel}\" = \"plus\"; then").expect("zy_panel=plus");
-        assert_eq!(lines[at + 1], "\tsetenv zy_handheld zyperos.handheld=r36splus");
+        // A card's zy_handheld= is kept; with none, the Plus's panel names
+        // the handheld; a clone board, last, never keeps one; and the tail
+        // makes the kernel's word from it, whichever handheld it is
+        let at = lines.iter().position(|l| *l == "\tif test \"${zy_panel}\" = \"plus\"; then").expect("zy_panel=plus");
+        assert_eq!(lines[at - 1], "if test -z \"${zy_handheld}\"; then");
+        assert_eq!(lines[at + 1], "\t\tsetenv zy_handheld r36splus");
         let clone = lines.iter().position(|l| *l == "if test -n \"${zy_clone}\"; then").unwrap();
         assert!(clone > at && lines[clone..].iter().take_while(|l| **l != "fi").any(|l| *l == "\tsetenv zy_handheld"));
         let tail = include_str!("../../../plastron/buildroot/board/r36s/boot-slots.cmd");
-        assert!(tail.lines().any(|l| l.starts_with("setenv bootargs ") && l.contains(" ${zy_handheld}")));
+        let word = "if test -n \"${zy_handheld}\"; then setenv zy_handheld_arg zyperos.handheld=${zy_handheld}; fi";
+        assert!(tail.lines().any(|l| l.trim_end() == word));
+        assert!(tail.lines().any(|l| l.starts_with("setenv bootargs ") && l.contains(" ${zy_handheld_arg}")));
     }
 
     #[test]
