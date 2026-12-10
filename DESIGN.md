@@ -6563,6 +6563,12 @@ when its change lands.
   src/storage_page.c), and the video controls' keys with the one-view
   player, which keeps them in a band that grows. `check-i18n-shots` fails on
   any screen whose words meet a key or a mark (`KNOWN_KEYS` is empty).
+- Date & Time's note "Wi-Fi sets the clock when connected" is wider than
+  MENU's panel in English on every handheld. On a 768-unit canvas it is
+  under the six rows, seen only when the list goes round; the R36S Plus's
+  taller canvas has room for it in view, and it slides there as it does on
+  4:3 when seen. `check-i18n-shots` says it, not fails it (`KNOWN_SLIDES`),
+  until its own change.
 - A heart is drawn three ways: filled (`draw_heart`, `src/heart.c`, the
   favorites' mark), as a stroke mark (`UI_GLYPH_HEART`, the Favorites tile),
   and as a distance field for a cover badge that only its check draws
