@@ -4617,9 +4617,12 @@ with no tab and nothing new.
 - **The System Card's tab** is the page as it is above.
 - **MENU's Storage row** with a second card mounted gives both cards' room
   left, the system card's first: "36.2 + 76.8 GB free", the first number
-  without its unit when both have the same one (`storage.free_two`). With the
-  slot empty, ejected or the card not read, the system card's alone, as
-  before.
+  without its unit when both have the same one (`storage.free_two`); where
+  the row's name leaves no room for the word (Spanish *Almacenamiento*,
+  Portuguese *Armazenamento*, Italian *Archiviazione*), the two sizes alone,
+  "36,2 + 76,8 GB". With the slot empty, ejected or the card not read, the
+  system card's alone, as before. The value is made again when the
+  language changes, as well as every 2 s.
 
 **The Second Card's tab**, its card mounted: its numbers as the system
 card's (its size sold, used and free, the bar, the legend), then its rows:
