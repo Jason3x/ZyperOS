@@ -138,6 +138,9 @@ typedef enum {
 	S_BTMENU_SEARCHING,
 	/* res/strings/captive.txt */
 	S_CAPTIVE_LINK,
+	/* res/strings/card2.txt */
+	S_CARD2_SYSTEM_CARD,
+	S_CARD2_SECOND_CARD,
 	/* res/strings/charging.txt */
 	S_CHARGING_WALL,
 	S_CHARGING_COMPUTER,

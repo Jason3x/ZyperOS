@@ -45,6 +45,11 @@ typedef struct {
 	/* The length of `title` before what lib_titles_apart put after it to
 	 * tell it from a game of the same title, 0 when it put nothing */
 	unsigned short apart;
+	/* The card it is on (src/card2lib.h, DESIGN.md "A second card"): 0 the
+	 * system card, whose Roms/ every scan reads, or 1 a second card, whose
+	 * games join the shelf from its own listing. Where its files are, and so
+	 * every path that acts on it, follows (game_roms_root). */
+	unsigned char card;
 } game_entry;
 
 /* How many of the left-out names a scan keeps for the log. */
