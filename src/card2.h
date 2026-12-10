@@ -98,5 +98,16 @@ bool card2_use_set(struct db *d, const char *serial, bool on);
 
 /* The device database key for a serial, "card2.<serial>" */
 void card2_use_key(const char *serial, char *out, size_t n);
+/* How many times card2_use_set changed a card's answer since the start:
+ * the library reads the card again (or lets it go) when it moved */
+unsigned card2_use_changes(void);
+
+/* Letting go of the card before Eject or Flash Drive takes it: each part of
+ * the launcher that keeps files open on it (the library's scan, Storage's
+ * walk, the Web Portal) registers what stops it, once; card2_let_go() runs
+ * them all, then the caller sends the request. At most CARD2_LET_GO_MAX. */
+#define CARD2_LET_GO_MAX 8
+bool card2_on_let_go(void (*stop)(void));
+void card2_let_go(void);
 
 #endif

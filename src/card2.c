@@ -272,11 +272,35 @@ int card2_use(struct db *d, const char *serial)
 	return db_get_int(d, key, 0) ? CARD2_USE_ON : CARD2_USE_OFF;
 }
 
+static unsigned g_use_changes;
+
 bool card2_use_set(struct db *d, const char *serial, bool on)
 {
 	char key[64];
+	int was = card2_use(d, serial);
 
 	if (!d || !serial || !*serial) return false;
 	card2_use_key(serial, key, sizeof key);
-	return db_set_int(d, key, on ? 1 : 0);
+	if (!db_set_int(d, key, on ? 1 : 0)) return false;
+	if (was != (on ? CARD2_USE_ON : CARD2_USE_OFF)) g_use_changes++;
+	return true;
+}
+
+unsigned card2_use_changes(void) { return g_use_changes; }
+
+static void (*g_let_go[CARD2_LET_GO_MAX])(void);
+static int g_n_let_go;
+
+bool card2_on_let_go(void (*stop)(void))
+{
+	for (int i = 0; i < g_n_let_go; i++)
+		if (g_let_go[i] == stop) return true;
+	if (!stop || g_n_let_go >= CARD2_LET_GO_MAX) return false;
+	g_let_go[g_n_let_go++] = stop;
+	return true;
+}
+
+void card2_let_go(void)
+{
+	for (int i = 0; i < g_n_let_go; i++) g_let_go[i]();
 }
