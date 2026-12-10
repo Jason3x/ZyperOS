@@ -24,11 +24,13 @@
 #ifndef ZYPEROS_CARD2LIB_H
 #define ZYPEROS_CARD2LIB_H
 
+#include "card2.h"
 #include "config.h"
 #include "library.h"
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 /* One system's games on the second card */
 typedef struct {
@@ -67,6 +69,10 @@ typedef struct {
 bool card2_listing_read(const systems_cfg *s, const char *sys_roms, const char *root,
                         card2_listing *out);
 void card2_listing_free(card2_listing *l);
+/* A listing's fingerprint: its systems, their folders, and their games and
+ * the copies the system card has too, in any order. The same card read
+ * again after it was out says whether its games moved meanwhile. */
+uint64_t card2_listing_digest(const card2_listing *l);
 /* The shelf of system `tag` in it, or NULL */
 card2_shelf *card2_listing_find(card2_listing *l, const char *tag);
 
@@ -101,6 +107,26 @@ const card2_listing *card2_lib_held(void);
  * "/mnt/SDCARD2/roms", "" when the games are at the card's top. The
  * question's "1,019 games in roms/", Storage's "212 games · roms/psx". */
 void card2_root_shown(const char *root, const char *mount, char *out, size_t n);
+
+/* Where a game of the shelves is, by its card (game_entry.card): its games
+ * root, `sys_roms` (P_ROMS) for the system card's, the second card's for
+ * its (the library's listing's, card2_lib_hold); and its folder there,
+ * `sys_folder` (the system's, systems.cfg's) on the system card, the one its
+ * system's shelf reads on the second card. src/card2_shelf.h's
+ * game_roms_root and game_folder ask these for a shelf's game. */
+const char *card2_game_root(const char *sys_roms, int card);
+const char *card2_game_folder(const char *tag, const char *sys_folder, int card);
+
+/* cardslot's state as the launcher last read it (src/card2.h), followed in
+ * one place: card2_follow takes card2_changed's news and reads the file
+ * again when it moved, true then. Every loop that follows the card calls it
+ * (the shelf's, Storage's): card2_changed's news are taken once, by
+ * whichever asks first, so none calls card2_changed itself. card2_gen
+ * counts the reads that changed what it says, so a part can tell it moved
+ * while another loop ran. */
+bool card2_follow(void);
+const card2_state *card2_now(void);
+unsigned card2_gen(void);
 
 /* A card's name in the language that is on: 0 "System Card", 1 "Second
  * Card" (res/strings/card2.txt, GLOSSARY.md) */
