@@ -39,10 +39,14 @@ LINUX_PRE_BUILD_HOOKS += R36S_LINUX_ADD_DTS
 endif
 
 # The BatleXP G350's device trees (board/g350/dts: ROCKNIX's and ZyperOS's
-# over it), on the Pixel 2's rk3326.dtsi, built with symbols (-@) so boot.scr
-# can apply panel-0.dtbo / panel-1.dtbo / mipi-panel.dtbo overlays.
+# over it), on the Pixel 2's rk3326.dtsi and the R36S's copy of ROCKNIX's
+# rk3326-gameconsole-r3xs.dtsi (the same file in ROCKNIX for both), built
+# with symbols (-@) so boot.scr can apply panel-0.dtbo / panel-1.dtbo /
+# mipi-panel.dtbo overlays.
 define G350_LINUX_ADD_DTS
-	cp $(BR2_EXTERNAL_PX2_PATH)/board/px2/dts/rk3326.dtsi $(BR2_EXTERNAL_PX2_PATH)/board/g350/dts/* \
+	cp $(BR2_EXTERNAL_PX2_PATH)/board/px2/dts/rk3326.dtsi \
+		$(BR2_EXTERNAL_PX2_PATH)/board/r36s/dts/rk3326-gameconsole-r3xs.dtsi \
+		$(BR2_EXTERNAL_PX2_PATH)/board/g350/dts/* \
 		$(@D)/arch/arm64/boot/dts/rockchip/
 	grep -q rk3326-batlexp-g350-zyperos $(@D)/arch/arm64/boot/dts/rockchip/Makefile || \
 		printf '%s\n' 'dtb-$$(CONFIG_ARCH_ROCKCHIP) += rk3326-batlexp-g350.dtb rk3326-batlexp-g350-zyperos.dtb' \

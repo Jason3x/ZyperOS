@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Standalone kernel + DTB build for the BatleXP G350 (make g350-kernel):
 # kernel.org 7.1.2 + board/px2/patches/linux + board/px2/linux.config +
-# board/g350/linux-g350.fragment + board/g350/dts/*.
+# board/g350/linux-g350.fragment + board/g350/dts/* on the R36S's
+# rk3326-gameconsole-r3xs.dtsi.
 set -eu
 
 LINUX=linux-7.1.2
@@ -32,7 +33,8 @@ for p in $(ls /src/buildroot/board/px2/patches/linux/*.patch | sort); do
 	patch -p1 -s --batch < "$p"
 done
 D=arch/arm64/boot/dts/rockchip
-cp /src/buildroot/board/px2/dts/rk3326.dtsi "$D/"
+cp /src/buildroot/board/px2/dts/rk3326.dtsi \
+	/src/buildroot/board/r36s/dts/rk3326-gameconsole-r3xs.dtsi "$D/"
 cp /src/buildroot/board/g350/dts/* "$D/"
 printf '%s\n' 'dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3326-batlexp-g350.dtb rk3326-batlexp-g350-zyperos.dtb' \
 	'DTC_FLAGS_rk3326-batlexp-g350 := -@' 'DTC_FLAGS_rk3326-batlexp-g350-zyperos := -@' >> "$D/Makefile"

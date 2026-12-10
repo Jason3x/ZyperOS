@@ -151,20 +151,21 @@ Diatom's.
 ## BatleXP G350
 
 - **The device tree**, `rk3326-batlexp-g350.dts` (GPL-2.0-or-later or MIT,
-  (c) 2025 lcdyk), `rk3326-gameconsole-r3xs.dtsi` and
-  `retrogame_joypad_s2_f1.dtsi` (GPL-2.0-or-later or MIT, (c) JELOS / ROCKNIX),
-  as ROCKNIX has them (https://github.com/ROCKNIX/distribution,
-  `projects/ROCKNIX/devices/RK3326/linux/dts/rockchip/`), unchanged, on the
-  Pixel 2's `rk3326.dtsi`.
+  (c) 2025 lcdyk) and `retrogame_joypad_s2_f1.dtsi` (the file has no
+  license or copyright line), as ROCKNIX's 20260901 release has them
+  (https://github.com/ROCKNIX/distribution, `projects/ROCKNIX/devices/
+  RK3326/linux/dts/rockchip/`), unchanged, on the R36S's
+  `rk3326-gameconsole-r3xs.dtsi` (above: the same file in that release) and
+  the Pixel 2's `rk3326.dtsi`.
 - **Linux** as the Pixel 2's, above, with `board/g350/linux-g350.fragment`.
 - **The panels' overlays**, `board/g350/overlays/panel-0.dts`, `panel-1.dts`
   and their `.dtbo` builds: panel facts (init sequences, modes, physical size
   and DSI flags) extracted by `scripts/r36s-panel.py` from the two stock
   BatleXP G350 device trees (`rk3326-batlexp-linux.dtb` and
-  `rk3326-batlexp-linux1.dtb`); Panel 0's ST7703 init sequence is also in
-  https://github.com/lcdyk0517/arkos4clone (MIT, (c) 2025 lcdyk) and
-  ROCKNIX's `rk3326-batlexp-g350.dts`. `board/g350/overlays/README` lists
-  both panels.
+  `rk3326-batlexp-linux1.dtb`; their origin: asked); Panel 0's ST7703 init
+  sequence is also in https://github.com/lcdyk0517/arkos4clone (MIT, (c)
+  2025 lcdyk) and ROCKNIX's `rk3326-batlexp-g350.dts`.
+  `board/g350/overlays/README` lists both panels.
 
 ## Files in this repository that aren't plastron's
 
@@ -187,14 +188,17 @@ Diatom's.
                    (MIT). Its README says which panel comes from which.
 
   buildroot/board/g350/dts/
-                   The BatleXP G350 device tree, from ROCKNIX, (c) 2025 lcdyk
-                   and JELOS. GPL-2.0+ OR MIT, as each file states.
+                   The BatleXP G350 device tree, from ROCKNIX, (c) 2025 lcdyk.
+                   GPL-2.0+ OR MIT, as the file states; its joypad's
+                   retrogame_joypad_s2_f1.dtsi has no license line. On the
+                   R36S's rk3326-gameconsole-r3xs.dtsi (board/r36s/dts).
 
   buildroot/board/g350/overlays/
                    The BatleXP G350 panels' overlays, made by
                    scripts/r36s-panel.py from the two stock BatleXP G350
-                   device trees (Panel 0 also in lcdyk0517/arkos4clone, MIT).
-                   Its README says which panel comes from which.
+                   device trees, their origin asked (Panel 0 also in
+                   lcdyk0517/arkos4clone, MIT). Its README says which panel
+                   comes from which.
 
   buildroot/board/px2/linux.config.rocknix
                    ROCKNIX's kernel config for the RK3326, which
