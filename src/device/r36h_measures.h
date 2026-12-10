@@ -9,80 +9,85 @@
  * block at the end is what no picture showed well enough, and a volunteer
  * with calipers replaces a number there and says so beside it.
  *
- * Tape: an inch tape on a tester's unit, along its length (5.95 in, the
- * tape's start past the far end), across its height (2.90 in, the same),
- * and its thickness with the hook on the face (0.65 in). A maker's listing
- * says 145 x 69 x 16; the tape is taken.
- * Front: the same unit straight down from above, its body 2540 px long
- * (16.8 px a mm, 2.05 for its length over its height, as the tape's), not
- * quite square-on: a place here may be 1.5 mm out.
- * Top: its top edge straight on, scaled by its length (14.8 px a mm). */
+ * Tape: an inch tape on a tester's unit (board HL-R36H-V21), read at its
+ * inch lines on both sides of each edge: along the back, 5.698 in and
+ * 5.714 in on two photos; across it, 2.825 in; and its thickness, the hook
+ * on the front's edge, 0.659 in (the body, not the sticks' caps or the
+ * shoulders). A maker's listing says 145 x 69 x 16.
+ * Front: two straight-down photos of the front from well above it (9.7
+ * and 6.9 px a mm), each scaled along its length and its height by the
+ * tape's, so a camera tipped a little does not stretch one way: a place
+ * here is the two photos' mean, and they agree within 1 mm.
+ * Top: its top edge straight on, scaled by its length (15.5 px a mm),
+ * and its thickness for the depths across the edge. */
 
 /* ---- Tape ------------------------------------------------------------- */
-#define R36H_BODY_W     151.0f
-#define R36H_BODY_H      73.7f
-#define R36H_DEPTH       16.6f
+#define R36H_BODY_W     144.9f
+#define R36H_BODY_H      71.8f
+#define R36H_DEPTH       16.7f
 
 /* ---- Front ------------------------------------------------------------ */
-/* The glass, the black of it, 79.9 x 62.1 about the middle */
-#define R36H_GLASS_W     80.0f
-#define R36H_GLASS_H     62.0f
+/* The glass, the black of it: 74.5 and 74.6 long, 58.9 and 58.7 high, its
+ * middle on the body's */
+#define R36H_GLASS_W     74.5f
+#define R36H_GLASS_H     58.8f
 #define R36H_GLASS_Z      0.0f
 /* The keys' rows either side of the glass: the left stick level with
- * A B X Y's middle, the d-pad level with the right stick (each pair's
- * mean: +10.3 and +10.2, -17.8 and -18.3), all four 60.0 out (59.7 to
- * 60.2) */
-#define R36H_KEYS_X      60.0f
-#define R36H_ROW_HI_Z    10.3f
-#define R36H_ROW_LO_Z   -18.0f
-/* The d-pad, 23.4 across (23.7 and 23.0), its arms 7.5 wide (7.8, 7.2) */
-#define R36H_DPAD_R      11.7f
-#define R36H_DPAD_ARM     3.75f
-/* A B X Y about their middle, each 8.45 from it (8.5 across, 8.4 up) */
-#define R36H_FACE_D       8.45f
-/* SELECT and START, near-square keys in the top corners: 6.8 x 4.9, at
- * -50.6 and +50.1, 27.6 and 27.5 up */
-#define R36H_SELSTART_X  50.3f
-#define R36H_SELSTART_Z  27.6f
-#define R36H_SELSTART_W   6.8f
-#define R36H_SELSTART_H   4.9f
-/* The sticks' wells, the light rings of the case round them: 22.4 and
- * 24.4 across */
-#define R36H_STICK_WELL  11.5f
+ * A B X Y's middle (10.3, 10.6; 10.2, 9.5), the d-pad level with the right
+ * stick (-16.8, -16.1; -16.2, -15.1), both columns 56.0 out (55.3 to 56.6) */
+#define R36H_KEYS_X      56.0f
+#define R36H_ROW_HI_Z    10.2f
+#define R36H_ROW_LO_Z   -16.1f
+/* The d-pad, 21.8 across (22.1 and 21.5), its arms 7.0 wide */
+#define R36H_DPAD_R      10.9f
+#define R36H_DPAD_ARM     3.5f
+/* A B X Y about their middle, each 7.9 from it (7.95 and 7.9; 8.0 and
+ * 7.75); their caps 7.0 across (6.8, 7.3) */
+#define R36H_FACE_D       7.9f
+#define R36H_FACE_R       3.5f
+/* SELECT and START, near-square keys in the top corners: 6.0 along the
+ * body (6.4 on a nearer photo, 5.6) and 4.7 across it (4.6, 4.9), at
+ * -46.8 and +47.4 (-46.8, +48.0), 26.6 up (26.1 to 27.2) */
+#define R36H_SELSTART_X  47.3f
+#define R36H_SELSTART_Z  26.6f
+#define R36H_SELSTART_W   6.0f
+#define R36H_SELSTART_H   4.7f
+/* The sticks' wells, the light rings of the case round them, 21.6 to 22.6
+ * across; their caps 13.6 (14.1 and 14.4 with the edge the photo shows) */
+#define R36H_STICK_WELL  11.0f
+#define R36H_STICK_CAP    6.8f
+/* The body's corners, 8.0 round on the nearer front photo, the outline's
+ * curve from where each edge stops being straight */
+#define R36H_CORNER       8.0f
 
 /* ---- Top (as the front faces you, left to right) ------------------------ */
-/* L1 and R1 outside, round the corners, 12.5 and 11.8 wide at -69.3 and
- * +70.3; L2 and R2 inside them, 9.4 and 9.8 wide at -55.3 and +56.2: each
+/* L1 and R1 outside, round the corners, 12.0 and 11.3 wide at -66.5 and
+ * +67.4; L2 and R2 inside them, 9.1 and 9.4 wide at -53.0 and +53.9: each
  * pair's mean either side */
-#define R36H_L1_X        69.8f
-#define R36H_L1_R         6.1f
-#define R36H_L2_X        55.8f
-#define R36H_L2_R         4.8f
-/* POWER and RESET left of the middle, VOL- and VOL+ right of it, pills */
-#define R36H_POWER_X    -31.5f
-#define R36H_POWER_R      4.2f
-#define R36H_RESET_X    -19.6f
-#define R36H_RESET_R      4.05f
-#define R36H_VOLDN_X     22.9f
-#define R36H_VOLUP_X     34.3f
-#define R36H_VOL_R        2.85f
-/* The shoulders 9.1 deep across the edge, the pills 3.7, each about its
+#define R36H_L1_X        67.0f
+#define R36H_L1_R         5.8f
+#define R36H_L2_X        53.5f
+#define R36H_L2_R         4.6f
+/* POWER and RESET left of the middle, VOL- and VOL+ right of it, pills:
+ * POWER 8.1 long, RESET 7.8, the volume keys 5.6 */
+#define R36H_POWER_X    -30.2f
+#define R36H_POWER_R      4.05f
+#define R36H_RESET_X    -18.8f
+#define R36H_RESET_R      3.9f
+#define R36H_VOLDN_X     22.0f
+#define R36H_VOLUP_X     32.9f
+#define R36H_VOL_R        2.8f
+/* The shoulders 9.4 deep across the edge, the pills 3.8, each about its
  * middle */
-#define R36H_SHOULDER_D   9.1f
-#define R36H_PILL_D       3.7f
+#define R36H_SHOULDER_D   9.4f
+#define R36H_PILL_D       3.8f
 
 /* ---- GUESSED ------------------------------------------------------------ */
 /* Not measured: the lit screen (the R36S's panels, so its 70 x 52.5,
- * centred in the glass); the body's corners (6.0 on the front photo, its
- * curve only); the face keys' caps (8.0 across: 7.5 on their tops, 8.6
- * with the side the photo shows); the sticks' caps (13.5 across: 12.2 on
- * the top, 15.8 with the side); how far the top keys stand out of the
- * edge (the Smart Pro's: 1.0 for the shoulders, 0.8 for the pills) */
+ * centred in the glass), and how far the top keys stand out of the edge
+ * (the Smart Pro's: 1.0 for the shoulders, 0.8 for the pills) */
 #define R36H_SCREEN_W    70.0f
 #define R36H_SCREEN_H    52.5f
-#define R36H_CORNER       6.0f
-#define R36H_FACE_R       4.0f
-#define R36H_STICK_CAP    6.75f
 #define R36H_SHOULDER_RISE 1.0f
 #define R36H_PILL_RISE    0.8f
 

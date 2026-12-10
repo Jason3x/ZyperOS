@@ -3,7 +3,7 @@
  * from its measures (r36h_measures.h says where each comes from; a tester's
  * unit with an inch tape, and straight photos of it).
  *
- * A landscape body, 151 x 73.7 and 16.6 deep, its four corners rounded. On
+ * A landscape body, 144.9 x 71.8 and 16.7 deep, its four corners rounded. On
  * its front the glass in the middle; left of it SELECT in the top corner,
  * the left stick, the d-pad under it; right of it START in the top corner,
  * A B X Y (A right, B bottom, X top, Y left), the right stick under them.
@@ -67,7 +67,7 @@ static const td_flat_key r36h_flat_keys[] = {
 };
 /* The words beside SELECT and START, as the case prints them */
 static const td_flat_label r36h_flat_labels[] = {
-	{ "SELECT", -60.7f, R36H_SELSTART_Z, false }, { "START", 58.9f, R36H_SELSTART_Z, false },
+	{ "SELECT", -58.1f, R36H_SELSTART_Z, false }, { "START", 57.4f, R36H_SELSTART_Z, false },
 };
 /* The sticks in their wells, their caps L3 and R3 (stick_keys) */
 static const td_flat_stick r36h_flat_sticks[] = {
@@ -102,8 +102,8 @@ const td_model td_model_r36h = {
 	.n_parts = (int)(sizeof r36h_parts / sizeof r36h_parts[0]),
 	/* Wide and low, as the Smart Pro, in the tutorial's column of a 4:3
 	 * canvas (the Smart Pro's is a 16:9 one's, wider): 1.5 units a
-	 * millimetre, 227 across, so its lit keys' halos end where the lesson's
-	 * stage starts (x 276), turned a little so its depth shows */
+	 * millimetre, 217 across, so its lit keys' halos end before the
+	 * lesson's stage starts (x 276), turned a little so its depth shows */
 	.front = { 8.0f, 1.5f, 0.0f },
 	/* No keys on its sides: a side's view is its front, but for how far
 	 * it may turn (facing_of reads the right's) */
@@ -120,9 +120,9 @@ const td_model td_model_r36h = {
 	/* Every vertex of every pose and turn, a halo's faint edge too, as
 	 * --handheld-box measures it under --device r36h (src/tourdevice.c,
 	 * td_box_holds), with a unit or more to spare: the tutorial's reaches
-	 * x 1.1 to 274.9 and y 181.6 to 329.6 on the screen, the Controls
-	 * tab's x -137.0 to 137.0 and y -96.8 to 90.1 about its middle */
-	.keep_tour = { 0, 180, 276, 151 },
-	.keep_tab = { 139, 98, 278, 190 },
+	 * x 5.7 to 270.3 and y 183.0 to 326.0 on the screen, the Controls
+	 * tab's x -132.4 to 132.4 and y -94.2 to 86.4 about its middle */
+	.keep_tour = { 4, 182, 268, 146 },
+	.keep_tab = { 134, 96, 268, 184 },
 	.flat = &r36h_flat,
 };
