@@ -1921,6 +1921,44 @@ BATTERY_DIRS = {
 for _name in BATTERY_DIRS:
     EXTRA.setdefault(_name, ("demo", "PS1", ["--about", "1"]))
 
+# MENU > System > Storage on a handheld with a second card slot (the R36S,
+# DESIGN.md 11.32): a tab for each card, the second card's tab in each of
+# cardslot's states, Eject's wait and refusal, Games on Both Cards' question
+# and the pop-ups, on the launcher's stand-in cards (--storage card2...,
+# src/storage_screen.c). A handheld with one slot draws the page as it was.
+for _name, _flags in {
+    "storage-tabs": ["main"],
+    "storage-card2": ["card2"],
+    "storage-card2-off": ["card2-off"],
+    "storage-card2-eject": ["card2", "eject"],
+    "storage-card2-both-row": ["card2", "both"],
+    "storage-card2-system": ["card2", "system"],
+    "storage-card2-other": ["card2", "other"],
+    "storage-card2-both": ["card2-both"],
+    "storage-card2-ejecting": ["card2-ejecting"],
+    "storage-card2-busy": ["card2-busy"],
+    "storage-card2-out": ["card2-out"],
+    "storage-card2-ejected": ["card2-ejected"],
+    "storage-card2-reading": ["card2-reading"],
+    "storage-card2-checking": ["card2-checking"],
+    "storage-card2-unreadable": ["card2-unreadable"],
+    "storage-card2-held": ["card2-held"],
+    "storage-card2-first": ["card2-first"],
+    "storage-card2-pop-joined": ["card2-pop-joined"],
+    "storage-card2-pop-left": ["card2-pop-left"],
+    "storage-card2-pop-ejected": ["card2-pop-ejected"],
+}.items():
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--storage", *_flags]))
+
+# cardslot's state file for a shot (src/card2.h's stand-ins): the text of
+# ZYPEROS_CARDSLOT_STATE, and a folder made for ZYPEROS_CARD2, the mount.
+# MENU > System's Storage row with a second card in: "36.2 + 76.8 GB free".
+CARD2_STATES = {
+    "menu-storage-two": "seq 3\nstate mounted\nslot TF2\nfs exfat\nkind exFAT\nlabel GAMES\n"
+                        "serial 1A2B-3C4D\nsize 255869321216\n",
+}
+EXTRA.setdefault("menu-storage-two", ("demo", "PS1", ["--menu-tab", "4", "--menu", "Storage"]))
+
 # The Install PortMaster page (src/pminstall.c) in its states with the
 # longest words: its status as res/portmaster/pm-install.py writes it, and
 # --portmaster's view of the device. And the Ports shelf with PortMaster not
@@ -2281,6 +2319,12 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 pm.mkdir(exist_ok=True)
                 (pm / "status").write_text(PM_STATES[name][0])
                 env["ZYPEROS_PM_STATUS"] = str(pm / "status")
+            if name in CARD2_STATES:
+                c2 = Path(tmp) / ("card2-" + name)
+                (c2 / "mount").mkdir(parents=True, exist_ok=True)
+                (c2 / "state").write_text(CARD2_STATES[name])
+                env["ZYPEROS_CARDSLOT_STATE"] = str(c2 / "state")
+                env["ZYPEROS_CARD2"] = str(c2 / "mount")
             if name in BATTERY_DIRS:
                 bat = Path(tmp) / ("battery-" + name)
                 bat.mkdir(exist_ok=True)

@@ -2203,6 +2203,11 @@ void st2_stop(void)
 	walk_stop(SEC_STORE);
 }
 
+int st2_listed(void)
+{
+	return SEC_STORE->listed;
+}
+
 void st2_snapshot(st_card *out)
 {
 	pthread_mutex_lock(&g_mu);
@@ -2230,8 +2235,20 @@ void st2_measure_now(const st2_paths *p, const systems_cfg *cfg, bool use_cache)
 	job2_free(j);
 }
 
+/* What one path of a plan holds now: a file's clusters, a folder the plan
+ * takes whole every file's in it */
+static unsigned long long path_bytes(const gd_plan *plan, int k)
+{
+	struct stat st;
+
+	if (plan->kind[k] == GD_EMPTY_DIR || lstat(plan->path[k], &st) != 0) return 0;
+	if (S_ISDIR(st.st_mode)) return plan->kind[k] == GD_TREE ? tree_bytes(plan->path[k]) : 0;
+	return S_ISREG(st.st_mode) ? alloc_of(&st) : 0;
+}
+
 unsigned long long st2_delete_both(const st2_paths *p, const systems_cfg *cfg, int *games)
 {
+	static unsigned long long held[GD_MAX];
 	char root[PATH_MAX_ST], saves[PATH_MAX_ST], states[PATH_MAX_ST];
 	card2_listing l;
 	gd_plan *plan;
@@ -2257,8 +2274,12 @@ unsigned long long st2_delete_both(const st2_paths *p, const systems_cfg *cfg, i
 				continue;
 			}
 			if (plan->n == 0) continue;
+			/* What it gives back is the clusters what went held, as every
+			 * number of the page is (allocated bytes), path by path */
+			for (int j = 0; j < plan->n; j++) held[j] = path_bytes(plan, j);
 			gd_plan_run(plan, &done);
-			sum += done.bytes;
+			for (int j = 0; j < plan->n; j++)
+				if (done.went[j] == GD_WENT) sum += held[j];
 			if (done.game_gone) (*games)++;
 			if (done.failed)
 				fprintf(stderr, "storage: both cards: %s/%s: %d paths stayed\n", sh->folder,

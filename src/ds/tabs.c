@@ -87,10 +87,12 @@ static int row_round(SDL_Renderer *r, const ds_tabs *tabs, int at, int cx, int c
  * last, the one on in **label** **text** and the others in **meta**
  * **text-dim**, TAB_GAP from the one on and TAB_APART from each other, the
  * group centered on `cx`; where that would cross an end of the band, centered
- * in the band, and wider than the band, from its start and faded at its ends
- * as a row that goes round is. Nothing is drawn twice, so a short row shows
- * every tab. Where its group starts, and the name on's width and center. */
-static int ends_place(const ds_tabs *tabs, int at, int cx, int lo, int hi, int *x0, int *on_cx)
+ * in the band, and drawn whole; wider than the band, from its start and
+ * faded at its ends as a row that goes round is. Nothing is drawn twice, so
+ * a short row shows every tab. Where its group starts, whether it fits, and
+ * the name on's width and center. */
+static int ends_place(const ds_tabs *tabs, int at, int cx, int lo, int hi, int *x0, bool *fits,
+                      int *on_cx)
 {
 	TTF_Font *fh = ui_font(UI_F_LABEL), *fm = ui_font(UI_F_META);
 	int k, x, w = 0, aw = 0;
@@ -100,7 +102,8 @@ static int ends_place(const ds_tabs *tabs, int at, int cx, int lo, int hi, int *
 		if (k) w += k == at || k - 1 == at ? TAB_GAP : TAB_APART;
 	}
 	x = cx - w / 2;
-	if (x < lo || x + w > hi) x = w <= hi - lo ? lo + (hi - lo - w) / 2 : lo;
+	*fits = w <= hi - lo;
+	if (x < lo || x + w > hi) x = *fits ? lo + (hi - lo - w) / 2 : lo;
 	*x0 = x;
 	*on_cx = cx;
 	for (k = 0; k < tabs->count; k++) {
@@ -118,7 +121,8 @@ static int row_ends(SDL_Renderer *r, const ds_tabs *tabs, int at, int cx, int cy
 {
 	TTF_Font *fh = ui_font(UI_F_LABEL), *fm = ui_font(UI_F_META);
 	SDL_Color dim = UI_TEXT_DIM, txt = UI_TEXT;
-	int k, x, aw = ends_place(tabs, at, cx, lo, hi, &x, on_cx);
+	bool fits;
+	int k, x, aw = ends_place(tabs, at, cx, lo, hi, &x, &fits, on_cx), fade;
 
 	dim.a = (Uint8)(dim.a * op);
 	txt.a = (Uint8)(op * 255.0f + 0.5f);
@@ -126,8 +130,10 @@ static int row_ends(SDL_Renderer *r, const ds_tabs *tabs, int at, int cx, int cy
 		TTF_Font *f = k == at ? fh : fm;
 
 		if (k) x += k == at || k - 1 == at ? TAB_GAP : TAB_APART;
-		ui_text_faded(r, f, tabs->name(k), x + dx, ui_cap_y(f, cy), lo, hi, TAB_FADE,
-		              k == at ? txt : dim);
+		/* the whole group in the band is drawn whole; only a group wider
+		 * than it fades at its ends */
+		fade = fits ? 0 : TAB_FADE;
+		ui_text_faded(r, f, tabs->name(k), x + dx, ui_cap_y(f, cy), lo, hi, fade, k == at ? txt : dim);
 		x += ui_text_width(f, tabs->name(k));
 	}
 	return aw;
@@ -158,8 +164,9 @@ int ds_tabs_draw(SDL_Renderer *r, const ds_tabs *t, float p, int cx, int cy,
 			ow = row(r, t, t->from, cx, cy, lo, hi, (int)(-t->dir * DS_TAB_MOVE_NAME * p), op, &was);
 		} else if (t->ends) {
 			int x0;
+			bool fits;
 
-			ow = ends_place(t, t->from, cx, lo, hi, &x0, &was);
+			ow = ends_place(t, t->from, cx, lo, hi, &x0, &fits, &was);
 		} else {
 			ow = ui_text_width(ui_font(UI_F_LABEL), t->name(t->from));
 			was = cx;

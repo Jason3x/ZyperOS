@@ -108,6 +108,8 @@ static const cq_def CQ[CQ_COUNT] = {
 	 * nothing is lost */
 	[CQ_PHONE_NET] = { "phone-net", S_XFER_PHONE_NET_HEADING, S_XFER_PHONE_NET_ASK, NONE,
 	                   CANCEL, S_XFER_PHONE_NET_YES, 0 },
+	[CQ_STORE_BOTH] = { "storage-both-cards", S_STORAGE_CARD2_BOTH_HEADING, S_STORAGE_CARD2_BOTH_ASK, NONE,
+	                    CANCEL, DEL, CQ_LOSES | CQ_COUNTED },
 };
 
 const cq_def *cq_of(cq_id q)

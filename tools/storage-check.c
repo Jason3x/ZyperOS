@@ -36,10 +36,20 @@
  * Z, Last Played, each falling back to the others so a list never
  * reshuffles, Last Played left out of a list with no such time.
  *
- * Links src/storage.c and src/gamedel.c (with what gamedel.c links), not
- * SDL.
+ * The second card (a handheld with two slots): its systems where the
+ * library reads them on a card from another firmware (roms/psx, roms/gba),
+ * its games and their art beside them, its Music, and a file no system
+ * reads in Other; no saves and no states of its own; its own cache, by its
+ * serial, which another card's never reads and which leaves the system
+ * card's alone. Games on Both Cards is the copy of the game the system card
+ * has too, with its art beside it, and its delete takes exactly that: never
+ * the system card's copy, its save or its state, never another game.
+ *
+ * Links src/storage.c and src/gamedel.c (with what gamedel.c links), the
+ * second card's listing (src/card2lib.c), not SDL.
  */
 #include "../src/storage.h"
+#include "../src/config.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -576,6 +586,128 @@ static void orders(void)
 	CHECK_EQ(st_sort_next((st_sort)7, true), ST_SORT_SIZE);
 }
 
+/* The second card's system by its folder on the card */
+static const st_sys *sys2_of(const st_card *c, const char *folder)
+{
+	int i;
+
+	for (i = 0; i < c->nsys; i++)
+		if (!strcmp(c->sys[i].folder, folder)) return &c->sys[i];
+	return NULL;
+}
+
+static void second_card(void)
+{
+	static const char *const D2[] = {
+		"card2", "card2/roms", "card2/roms/psx", "card2/roms/psx/.media", "card2/roms/gba", "card2/Music",
+		"card2/bios", "Roms/PlayStation", "Saves", ".userdata/shared/.zyperos",
+		".userdata/shared/.zyperos/PlayStation", NULL,
+	};
+	systems_cfg cfg;
+	st2_paths p2;
+	st_card c;
+	const st_sys *psx, *gba;
+	char mount[600], cache[1200], other[1200], sys_cache[1200];
+	struct stat before, after;
+	unsigned long long copy;
+	int i, n;
+
+	printf("the second card: its systems where the library reads them, measured into its own cache\n");
+	if (!cfg_load_systems("config/systems.cfg", &cfg)) { CHECK(!"config/systems.cfg reads"); return; }
+	/* The system card has Both Game too, with its save and its state */
+	put("Roms/PlayStation/Both Game.chd", 70000);
+	put("Saves/Both Game.srm", 8192);
+	put(".userdata/shared/.zyperos/PlayStation/Both Game.chd.auto.state", 30000);
+	/* A card from ROCKNIX: roms/psx and roms/gba, art in .media beside the
+	 * games, Music, and a BIOS folder no system reads */
+	put("card2/roms/psx/Both Game.chd", 70000);
+	put("card2/roms/psx/Only Here.chd", 120000);
+	put("card2/roms/psx/.media/Both Game.png", 20000);
+	put("card2/roms/psx/.media/Only Here.png", 25000);
+	put("card2/roms/gba/Pocket.gba", 40000);
+	put("card2/Music/song.mp3", 30000);
+	put("card2/bios/scph5501.bin", 50000);
+	for (i = 0; D2[i]; i++) age(D2[i], 3600);
+	snprintf(mount, sizeof mount, "%s/card2", root);
+	p2 = (st2_paths){ mount, "1A2B-3C4D", shared, root, roms, false };
+	snprintf(sys_cache, sizeof sys_cache, "%s/storage.cache", shared);
+	CHECK(stat(sys_cache, &before) == 0);
+
+	st2_reset();
+	st2_measure_now(&p2, &cfg, true);
+	st2_snapshot(&c);
+	CHECK(c.measured);
+	CHECK(st2_listed() > 0);
+	psx = sys2_of(&c, "roms/psx");
+	gba = sys2_of(&c, "roms/gba");
+	CHECK(psx && gba);
+	if (psx) {
+		CHECK(!strcmp(psx->system, "PlayStation"));
+		CHECK_EQ(psx->count, 2);
+		CHECK_EQ(psx->games, on("card2/roms/psx/Both Game.chd") + on("card2/roms/psx/Only Here.chd"));
+		CHECK_EQ(psx->covers, on("card2/roms/psx/.media/Both Game.png") + on("card2/roms/psx/.media/Only Here.png"));
+		CHECK_EQ(psx->states + psx->saves, 0);
+	}
+	if (gba) {
+		CHECK(!strcmp(gba->system, "Game Boy Advance"));
+		CHECK_EQ(gba->count, 1);
+		CHECK_EQ(gba->games, on("card2/roms/gba/Pocket.gba"));
+	}
+	CHECK_EQ(c.nsys, 2);
+	CHECK_EQ(c.music, on("card2/Music/song.mp3"));
+	CHECK_EQ(c.nmusic, 1);
+	CHECK_EQ(c.cat[STC_SAVES] + c.cat[STC_ZYPEROS], 0);
+	copy = on("card2/roms/psx/Both Game.chd") + on("card2/roms/psx/.media/Both Game.png");
+	CHECK_EQ(c.both_games, 1);
+	CHECK_EQ(c.both, copy);
+	snprintf(cache, sizeof cache, "%s/storage-1A2B-3C4D.cache", shared);
+	CHECK(access(cache, R_OK) == 0);
+	CHECK(stat(sys_cache, &after) == 0 && after.st_mtime == before.st_mtime && after.st_size == before.st_size);
+
+	printf("a second look at it reads its cache and lists no folder again\n");
+	st2_reset();
+	st2_measure_now(&p2, &cfg, true);
+	st2_snapshot(&c);
+	CHECK(c.measured);
+	CHECK_EQ(st2_listed(), 0);
+	CHECK(sys2_of(&c, "roms/psx") && sys2_of(&c, "roms/psx")->games ==
+	      on("card2/roms/psx/Both Game.chd") + on("card2/roms/psx/Only Here.chd"));
+	CHECK_EQ(c.both, copy);
+
+	printf("another card in the slot has its own cache, and never this one's\n");
+	p2.serial = "5E6F-7A8B";
+	st2_measure_now(&p2, &cfg, true);
+	CHECK(st2_listed() > 0);
+	snprintf(other, sizeof other, "%s/storage-5E6F-7A8B.cache", shared);
+	CHECK(access(other, R_OK) == 0);
+	p2.serial = "1A2B-3C4D";
+	{
+		char name[64];
+
+		CHECK(st2_cache_name("1A2B-3C4D", name, sizeof name) && !strcmp(name, "storage-1A2B-3C4D.cache"));
+		CHECK(st2_cache_name("../x/1A", name, sizeof name) && !strcmp(name, "storage-x1A.cache"));
+		CHECK(!st2_cache_name("../", name, sizeof name));
+	}
+
+	printf("Games on Both Cards deletes the second card's copy and its art, and nothing else\n");
+	CHECK_EQ(st2_delete_both(&p2, &cfg, &n), copy);
+	CHECK_EQ(n, 1);
+	CHECK(!there("card2/roms/psx/Both Game.chd"));
+	CHECK(!there("card2/roms/psx/.media/Both Game.png"));
+	CHECK(there("card2/roms/psx/Only Here.chd"));
+	CHECK(there("card2/roms/psx/.media/Only Here.png"));
+	CHECK(there("card2/roms/gba/Pocket.gba"));
+	CHECK(there("Roms/PlayStation/Both Game.chd"));
+	CHECK(there("Saves/Both Game.srm"));
+	CHECK(there(".userdata/shared/.zyperos/PlayStation/Both Game.chd.auto.state"));
+	st2_measure_now(&p2, &cfg, true);
+	st2_snapshot(&c);
+	CHECK_EQ(c.both_games, 0);
+	CHECK_EQ(c.both, 0);
+	CHECK(sys2_of(&c, "roms/psx") && sys2_of(&c, "roms/psx")->count == 1);
+	st2_reset();
+}
+
 int main(void)
 {
 	st_card c;
@@ -758,6 +890,7 @@ int main(void)
 
 	media_pages();
 	orders();
+	second_card();
 
 	{
 		char cmd[1200];
@@ -771,6 +904,8 @@ int main(void)
 	}
 	printf("ok: every part, every game and the bar are the card's own bytes; the cache lists only what moved\n"
 	       "and is never believed when it cannot be read; the recommendations delete exactly their files;\n"
-	       "the media pages' items come to their folders and delete only themselves; X's orders hold\n");
+	       "the media pages' items come to their folders and delete only themselves; X's orders hold;\n"
+	       "the second card is measured from its own tree into its own cache, and Games on Both Cards\n"
+	       "takes only the second card's copies\n");
 	return 0;
 }

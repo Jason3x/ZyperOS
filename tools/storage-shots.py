@@ -10,7 +10,10 @@ demonstration card (tools/readme-shots.py): the page on its stand-in card of
 128 GB nearly full, a system's page, the two recommendations' questions,
 Delete Game's question from a system's page, the page after Unused Art, the
 first walk, the Music, Videos and Audiobooks pages with an album's question,
-and the lists in each of X's orders (A to Z, Last Played). For looking at, and for the README's and the site's shot:
+the lists in each of X's orders (A to Z, Last Played), and on a handheld
+with a second card slot (the R36S) the tab for each card: the second card's
+tab in each of its states, Eject's wait and its refusal, and Games on Both
+Cards' question. For looking at, and for the README's and the site's shot:
 the checks that hold what is drawn are check-storage (the numbers) and
 check-i18n-shots (what does not fit, in every language).
 """
@@ -53,6 +56,30 @@ SHOTS = {
     "system-az": ["system", "--storage-sort", "az"],
     "system-last": ["system", "--storage-sort", "last"],
     "music-az": ["music", "--storage-sort", "az"],
+    # A handheld with a second card slot (the R36S): a tab for each card,
+    # the second card's tab in each of its states, Eject and Games on Both
+    # Cards (DESIGN.md 11.32)
+    "tabs-main": ["main", "--device", "r36s"],
+    "card2": ["card2", "--device", "r36s"],
+    "card2-off": ["card2-off", "--device", "r36s"],
+    "card2-eject": ["card2", "eject", "--device", "r36s"],
+    "card2-both-row": ["card2", "both", "--device", "r36s"],
+    "card2-system": ["card2", "system", "--device", "r36s"],
+    "card2-other": ["card2", "other", "--device", "r36s"],
+    "card2-both": ["card2-both", "--device", "r36s"],
+    "card2-ejecting": ["card2-ejecting", "--device", "r36s"],
+    "card2-busy": ["card2-busy", "--device", "r36s"],
+    "card2-out": ["card2-out", "--device", "r36s"],
+    "card2-ejected": ["card2-ejected", "--device", "r36s"],
+    "card2-reading": ["card2-reading", "--device", "r36s"],
+    "card2-checking": ["card2-checking", "--device", "r36s"],
+    "card2-unreadable": ["card2-unreadable", "--device", "r36s"],
+    "card2-held": ["card2-held", "--device", "r36s"],
+    "card2-first": ["card2-first", "--device", "r36s"],
+    "card2-pop-joined": ["card2-pop-joined", "--device", "r36s"],
+    "card2-pop-left": ["card2-pop-left", "--device", "r36s"],
+    "card2-pop-ejected": ["card2-pop-ejected", "--device", "r36s"],
+    "card2-az": ["card2", "--storage-sort", "az", "--device", "r36s"],
 }
 
 

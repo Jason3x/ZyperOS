@@ -68,6 +68,7 @@ typedef enum {
 	CQ_UPDATE_TEST,          /* MENU > Update Channel going to Test */
 	CQ_STICKS_RESET,         /* X on Calibrate Sticks, a calibration kept */
 	CQ_PHONE_NET,            /* a phone's tethering on a port that is a host by default */
+	CQ_STORE_BOTH,           /* Storage's Games on Both Cards: the second card's copies */
 	CQ_COUNT
 } cq_id;
 

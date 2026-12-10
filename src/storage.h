@@ -284,12 +284,18 @@ typedef struct {
 bool st2_cache_name(const char *serial, char *out, size_t n);
 
 /* As st_refresh, st_stop, st_snapshot, st_reset and st_measure_now, for
- * the second card: `cfg` is the systems the library knows (copied) */
+ * the second card: `cfg` is the systems the library knows (copied), each
+ * with the folder its shelf reads on the system card (shelf_folders_apply).
+ * One card is walked at a time: a refresh of one stops the other's walk,
+ * which keeps what it finished, as the plans a walk makes are not
+ * reentrant (gd_plan_make). */
 void st2_refresh(const st2_paths *p, const systems_cfg *cfg);
 void st2_stop(void);
 void st2_snapshot(st_card *out);
 void st2_reset(void);
 void st2_measure_now(const st2_paths *p, const systems_cfg *cfg, bool use_cache);
+/* How many folders the second card's last refresh listed (st_listed's) */
+int st2_listed(void);
 
 /* Games on Both Cards: the second card's copy of each game the system card
  * has too, read again from both cards at this moment, deleted as Delete
