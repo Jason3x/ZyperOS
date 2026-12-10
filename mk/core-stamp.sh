@@ -49,6 +49,7 @@ parallel_n64 parallel-n64- build-parallel-n64.sh
 pcsx_rearmed pcsx_rearmed- build-pcsx-rearmed.sh
 ppsspp ppsspp- build-ppsspp.sh
 prboom prboom- build-small-cores.sh
+scummvm scummvm- build-scummvm.sh
 tic80 tic80- build-tic80.sh
 yabasanshiro yabasanshiro- build-yabasanshiro.sh'
 
