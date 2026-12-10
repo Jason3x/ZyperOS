@@ -15,8 +15,9 @@ These are 1024x768 frames rendered by the native ZyperOS launcher, not edited
 mockups or photographs of a running device. `brick/` holds the
 TrimUI Brick's, by the Pixel 2 shots' names (`--device brick`, at its own
 1024x768 screen with its keys and its drawing): `tools/readme-shots.py` with its
-`DEVICE` set to `brick`. `smartpro/` and `r36s/` hold the same shots for the
-two test handhelds (`DEVICE=smartpro` and `DEVICE=r36s`); the Smart Pro's are
+`DEVICE` set to `brick`. `smartpro/`, `r36s/` and `g350/` hold the same shots
+for the three test handhelds (`DEVICE=smartpro`, `DEVICE=r36s` and
+`DEVICE=g350`); the Smart Pro's are
 1368x768, the 16:9 canvas the launcher draws its 1280x720 screen with. The web
 page's device switch shows them in place of the Pixel 2's. The `desk-` shots are desk mode's own window (docs/building.md,
 "Work on the UI without a device"): the launcher drawn as the GKD Pixel 2 or
