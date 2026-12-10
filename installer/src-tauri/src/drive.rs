@@ -569,7 +569,8 @@ mod tests {
                    off: None }
     }
 
-    /// Every file under `root`, by its path, with its bytes
+    /// Every file under `root`, by its path with / between its parts on
+    /// every system (Windows' paths have \\), with its bytes
     fn tree(root: &Path) -> BTreeMap<String, Vec<u8>> {
         let mut out = BTreeMap::new();
         fn walk(dir: &Path, root: &Path, out: &mut BTreeMap<String, Vec<u8>>) {
@@ -578,7 +579,9 @@ mod tests {
                 if p.is_dir() {
                     walk(&p, root, out);
                 } else {
-                    out.insert(p.strip_prefix(root).unwrap().to_string_lossy().into_owned(), std::fs::read(&p).unwrap());
+                    let parts: Vec<String> =
+                        p.strip_prefix(root).unwrap().iter().map(|c| c.to_string_lossy().into_owned()).collect();
+                    out.insert(parts.join("/"), std::fs::read(&p).unwrap());
                 }
             }
         }

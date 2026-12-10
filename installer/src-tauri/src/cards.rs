@@ -1181,7 +1181,9 @@ mod tests {
         let cards = system::parse(json);
         assert_eq!(cards.len(), 2, "both listed: the page says what the Flash Drive is");
         assert!(cards[0].flash_drive, "{:?}", cards[0]);
-        assert_eq!((cards[0].name.as_str(), cards[0].device, cards[0].volume.as_deref()), ("ZYPEROS", None, None));
+        // Its volume, for the handheld's note on it (drive.rs), as on macOS
+        assert_eq!((cards[0].name.as_str(), cards[0].device, cards[0].volume.as_deref()),
+                   ("ZYPEROS", None, Some("/media/user/ZYPEROS")));
         assert!(!cards[1].flash_drive, "a card in a reader with a ZYPEROS partition is a card");
         assert_eq!(writable_in(&cards, "/dev/sdb", 59861106688), Err(flash_drive_refused()));
         assert_eq!(writable_in(&cards, "/dev/sdc", 62534975488), Ok(()));
