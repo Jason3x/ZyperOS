@@ -24,6 +24,7 @@ import os
 import shutil
 import socket
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -112,7 +113,7 @@ def run(tmp, name, snaps, saver, extra, setup=None, last='SFC\nAlpha.sfc\n\n'):
                ZYPEROS_SHARED=str(base / 'shared'), ZYPEROS_WEB=str(base / 'web'),
                ZYPEROS_FONT=str(ROOT / 'res/fonts/menu.ttf'))
     subprocess.run([str(BINARY), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
-    with sqlite3.connect(base / 'userdata/zyperos.db') as db:
+    with closing(sqlite3.connect(base / 'userdata/zyperos.db')) as db, db:
         db.execute("insert or replace into settings(key,value) values('view.SFC','video')")
         db.execute("insert or replace into settings(key,value) values('saver',?)", (str(saver),))
     if setup:
