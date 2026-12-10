@@ -301,6 +301,10 @@ EXTRA = {
     # Achievements offline: the list with unlocks waiting, Zyper saying they
     # went, and the rows of a game never played with a network
     "cheevos-waiting": ("demo", "PS1", ["--cheevos-screen", "0", "--cheevos-waiting", "2"]),
+    # The list moved down to its last titles: "Blazing through the Skies"
+    # fits English's panel, and a language's panel narrower than English's
+    # cut it (Chinese's, before the floor took English's, menu_shelf_width)
+    "cheevos-end": ("demo", "PS1", ["--cheevos-screen", "6"]),
     "ranews": ("demo", "PS1", ["--ranews", "3"]),
     "ranews-one": ("demo", "PS1", ["--ranews", "1"]),
     "gamemenu-unchecked": ("demo", "PS1", ["--gamemenu", "0", "--cheevos-unchecked"]),
