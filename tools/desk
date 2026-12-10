@@ -170,7 +170,6 @@ def client(argv):
     except OSError as e:
         die(f'no desk window for {device} ({e})')
     s.sendall((' '.join(argv) + '\n').encode())
-    s.shutdown(socket.SHUT_WR)
     out = b''
     while True:
         b = s.recv(4096)
