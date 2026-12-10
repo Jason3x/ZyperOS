@@ -1699,6 +1699,15 @@ check-lstick:
 		src/lstick.c src/config.c src/stickpad.c src/p8pad.c src/remap.c diatom/src/stick.c \
 		src/db.c src/atomic.c -lsqlite3 && build-native/lstick-check
 
+# A second card in the real launcher (tools/card2-walk-check.py): desk mode's
+# dummy window as the R36S, cardslot a state file of the walk's own and the
+# card a folder as ROCKNIX leaves one: the question once a card, Add and its
+# games on the shelves as one library, the Card row, grey and refused while
+# it is out, back again, none after a start without it, Not Now; as the
+# Pixel 2, one slot, nothing of it
+check-card2-walk: native
+	@python3 tools/card2-walk-check.py
+
 # Left Stick as D-pad in the real launcher (tools/lstick-tab-check.py): desk
 # mode's dummy window as the R36S, the Smart Pro, the Pixel 2 and the Brick,
 # started back into a game against a Diatom of the check's own: the row in a

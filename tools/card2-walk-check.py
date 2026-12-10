@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""check-card2-walk: a second card in the real launcher (DESIGN.md "A second
+card", src/card2_shelf.h), as my picks in the second card lab have it
+(2026-12-10): one library, the card's name in the details, grey when out,
+asked once.
+
+The real launcher (build-native/zyperos, make native) in desk mode's dummy
+window as the R36S, whose profile has two card slots, on the README's
+demonstration card. cardslot is a state file of the walk's own
+(ZYPEROS_CARDSLOT_STATE) and the mounted card a folder (ZYPEROS_CARD2), as
+ROCKNIX leaves one: roms/gba with two games of its own and one the system
+card has too, and roms/gbc, a system the system card has no game for.
+Then:
+  - the card in at the start: the question over the home, "A second card is
+    in TF2", the cursor on Add Its Games; A: "3 games joined from the second
+    card", and the home has the Game Boy Color, the second card's alone;
+  - on the GBA shelf, the second card's game, X: the details' Card row says
+    Second Card; the game on both cards is there once;
+  - the state file says "absent": "Second card out", its games stay, grey:
+    A on one is refused, "Put the second card back in TF2", A's word "Play
+    (card out)", and the Card row "Second Card (out)";
+  - the state file mounted again: "Second card back: its games are in";
+  - a start with the card out: no Game Boy Color on the home, the GBA shelf
+    without the second card's games, no question;
+  - a start with the card in: "Second card ready: 3 games joined", asked no
+    more;
+  - another card (a new serial), Not Now: "Not now: Storage can add it
+    later", none of its games, and no question at the next start;
+  - as the Pixel 2, whose profile has one slot, with the same card in the
+    same state: nothing of it at all.
+Every wait is for an event, never a time or a count of frames
+(tools/deskwalk.py): the panel a key lands on, as desk's `state` says it, a
+string drawn, or a line of the launcher's log.
+
+    python3 tools/card2-walk-check.py          (make check-card2-walk, after make native)
+    python3 tools/card2-walk-check.py --binary PATH    another launcher's walk
+"""
+import argparse
+import importlib.machinery
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import deskwalk as dw  # noqa: E402
+
+ASK = 'A second card is in TF2'
+SERIAL, OTHER = '1A2B-3C4D', '9F9F-0000'
+MINE = ['Lumen Drift (USA).gba', 'Moss Garden (World).gba']
+fails = []
+
+
+def check(ok, what):
+    print(('  ok   ' if ok else '  FAIL ') + what)
+    if not ok:
+        fails.append(what)
+
+
+def module(name, path):
+    loader = importlib.machinery.SourceFileLoader(name, str(path))
+    spec = importlib.util.spec_from_loader(name, loader)
+    m = importlib.util.module_from_spec(spec)
+    loader.exec_module(m)
+    return m
+
+
+def mounted(serial):
+    return (f'seq 1\nstate mounted\nslot TF2\ndisk mmcblk1\ndev /dev/mmcblk1p1\nfs exfat\nkind exFAT\n'
+            f'label GAMES\nserial {serial}\nsize 255870000000\n')
+
+
+class Start:
+    """One launcher on the card, as `device`, its walk and its log"""
+
+    def __init__(self, binary, env, tmp, device, name):
+        self.sock = Path(tempfile.gettempdir()) / f'zyc2-{os.getpid()}-{name}.sock'
+        self.sock.unlink(missing_ok=True)
+        e = dict(env, ZYPEROS_DESK_SOCK=str(self.sock))
+        self.log = tmp / f'{name}.log'
+        self.proc = subprocess.Popen([str(binary), '--device', device], env=e, stdout=open(self.log, 'w'),
+                                     stderr=subprocess.STDOUT)
+        self.walk = dw.Walk(self.sock, self.proc, self.log)
+
+    def stop(self):
+        if self.proc.poll() is None:
+            self.proc.kill()
+        self.proc.wait()
+        self.sock.unlink(missing_ok=True)
+
+
+def drawn(w, text):
+    return dw.until(lambda: any(text in d for d in w.drawn()), 15)
+
+
+def home_has(w, tag):
+    """`tag` among the home's systems: Right once round them all"""
+    first = w.state().get('focus')
+    for _ in range(40):
+        if w.at('systems', tag):
+            return True
+        was = w.state().get('cursor')
+        w.press('right')
+        if not dw.until(lambda: w.state().get('cursor') != was, 10) or w.state().get('focus') == first:
+            return w.at('systems', tag)
+    return False
+
+
+def shelf_games(w):
+    """The games on the shelf stood on, Right once round them all (the cover
+    row's step; Down jumps an initial)"""
+    seen, first = [], w.state().get('focus')
+    for _ in range(40):
+        seen.append(w.state().get('focus'))
+        was = w.state().get('cursor')
+        w.press('right')
+        if not dw.until(lambda: w.state().get('cursor') != was, 10) or w.state().get('focus') == first:
+            break
+    return seen
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--binary', default=str(ROOT / 'build-native/zyperos'))
+    args = ap.parse_args()
+    binary = Path(args.binary)
+    if not binary.is_file():
+        print(f'check-card2-walk: {binary} missing (make native)')
+        return 1
+    desk = module('desk', ROOT / 'tools/desk')
+    rs = module('readme_shots', ROOT / 'tools/readme-shots.py')
+    tmp = Path(tempfile.mkdtemp(prefix='zyperos-card2-'))
+    starts = []
+
+    def start(device, name):
+        s = Start(binary, env, tmp, device, name)
+        starts.append(s)
+        return s
+
+    try:
+        card, c2, state = tmp / 'card', tmp / 'card2', tmp / 'cardslot-state'
+        rs.demo_card(card, None, {'artwork': {}})
+        desk.card_sounds(card)
+        gba = sorted((card / 'Roms').glob('Game Boy Advance/*.gba'))
+        both = gba[0].name if gba else 'none.gba'
+        (c2 / 'roms/gba').mkdir(parents=True)
+        (c2 / 'roms/gbc').mkdir()
+        for g in MINE + [both]:
+            (c2 / 'roms/gba' / g).write_bytes(b'\0' * 4096)
+        (c2 / 'roms/gbc/Tidepool (USA).gbc').write_bytes(b'\0' * 4096)
+        state.write_text(mounted(SERIAL))
+        env = desk.card_env(card, None)
+        env.update(ZYPEROS_CARDSLOT_STATE=str(state), ZYPEROS_CARD2=str(c2))
+        env.pop('ZYPEROS_CARDSLOT_CTL', None)
+        subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
+
+        print('as the r36s, the card in at the start:')
+        s = start('r36s', 'first')
+        w = s.walk
+        check(w.up() and dw.until(lambda: w.at(ASK), 20), f'the question over the home: "{ASK}"')
+        check(w.at(ASK, 'Add Its Games'), 'its cursor on Add Its Games')
+        w.press('a')
+        check(drawn(w, '3 games joined from the second card'),
+              '"3 games joined from the second card": two GBA games and the Game Boy Color\'s')
+        check(dw.until(lambda: w.at('systems'), 10) and home_has(w, 'GBC'),
+              'the home has the Game Boy Color, the second card\'s alone')
+        check(home_has(w, 'GBA') and w.step('a', 'games'), 'the GBA shelf')
+        games = shelf_games(w)
+        check(all(any(g.split(' (')[0] in (x or '') for x in games) for g in MINE),
+              f'its two games of the second card on the one shelf ({games})')
+        title = both.split(' (')[0]
+        check(sum(1 for x in games if (x or '').startswith(title)) == 1,
+              f'the game on both cards there once ({title})')
+        check(w.to('right', 'Lumen Drift', 'games', most=40), 'on the second card\'s game')
+        check(w.step('x', 'Lumen Drift') and drawn(w, 'Second Card'), 'X: the Card row says Second Card')
+        check(w.step('b', 'games'), 'B: the shelf')
+
+        print('the card out, and back:')
+        state.write_text('seq 2\nstate absent\nslot TF2\ndisk mmcblk1\n')
+        check(drawn(w, 'Second card out'), '"Second card out"')
+        check(w.at('games', 'Lumen Drift'), 'its game still where it was')
+        check(drawn(w, 'Play (card out)'), 'A\'s word: "Play (card out)"')
+        w.press('a')
+        check(drawn(w, 'Put the second card back in TF2'), 'A on it: "Put the second card back in TF2"')
+        check(w.at('games', 'Lumen Drift') and 'launch:' not in s.log.read_text(errors='replace'),
+              'and nothing starts')
+        check(w.step('x', 'Lumen Drift') and drawn(w, 'Second Card (out)'), 'X: "Second Card (out)"')
+        check(w.step('b', 'games'), 'B: the shelf')
+        state.write_text(mounted(SERIAL).replace('seq 1', 'seq 3'))
+        check(drawn(w, 'Second card back: its games are in'), '"Second card back: its games are in"')
+        s.stop()
+
+        print('a start with the card out:')
+        state.write_text('seq 1\nstate absent\nslot TF2\ndisk mmcblk1\n')
+        s = start('r36s', 'out')
+        w = s.walk
+        check(w.up('systems') and not home_has(w, 'GBC'), 'no Game Boy Color on the home')
+        check(home_has(w, 'GBA') and w.step('a', 'games'), 'the GBA shelf')
+        games = shelf_games(w)
+        check(not any('Lumen Drift' in (x or '') or 'Moss Garden' in (x or '') for x in games),
+              f'none of the second card\'s games, nothing grey ({games})')
+        check(not w.at(ASK) and ASK not in w.drawn(), 'no question')
+        s.stop()
+
+        print('a start with the card in:')
+        state.write_text(mounted(SERIAL))
+        s = start('r36s', 'ready')
+        w = s.walk
+        check(w.up() and drawn(w, 'Second card ready: 3 games joined'), '"Second card ready: 3 games joined"')
+        check(ASK not in w.drawn(), 'asked once: no question')
+        s.stop()
+
+        print('another card, Not Now:')
+        state.write_text(mounted(OTHER))
+        s = start('r36s', 'other')
+        w = s.walk
+        check(w.up() and dw.until(lambda: w.at(ASK), 20), 'the question for the new card')
+        w.press('b')
+        check(drawn(w, 'Not now: Storage can add it later'), 'B, Not Now: "Not now: Storage can add it later"')
+        check(dw.until(lambda: w.at('systems'), 10) and not home_has(w, 'GBC'), 'none of its games')
+        s.stop()
+        s = start('r36s', 'other-again')
+        w = s.walk
+        check(w.up('systems') and dw.until(lambda: 'its games not used' in s.log.read_text(errors='replace')) and
+              not w.at(ASK) and ASK not in w.drawn(), 'the next start: not asked again, its games not used')
+        s.stop()
+
+        print('as the pixel2, one slot, the same card in:')
+        state.write_text(mounted('5555-AAAA'))
+        s = start('pixel2', 'pixel2')
+        w = s.walk
+        check(w.up('systems') and not home_has(w, 'GBC') and ASK not in w.drawn(), 'nothing of it')
+        check('card2:' not in s.log.read_text(errors='replace'), 'not a word of it in the log')
+        s.stop()
+    finally:
+        for s in starts:
+            s.stop()
+        if not fails:
+            shutil.rmtree(tmp, ignore_errors=True)
+    if fails:
+        print(f'check-card2-walk: {len(fails)} failed (logs in {tmp})')
+        return 1
+    print('ok: a second card asked about once, its games joined as one library, its name in the '
+          'details, grey and refused while it is out, back again, none after a start without it, '
+          'and nothing of it on a handheld with one slot')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
