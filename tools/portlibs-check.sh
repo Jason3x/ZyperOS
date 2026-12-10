@@ -119,8 +119,9 @@ applets() {
 }
 
 # device NAME CONFIGS... -- PACKAGES [BOARD_LIBS]: for a device that runs
-# ports, each line's option set, its package listed, the board's own
-# libraries' lines with the rest
+# ports, each line's option set, its package listed (PACKAGES "-": an image
+# no release builds yet, which has no list), the board's own libraries'
+# lines with the rest
 device() {
 	name=$1
 	shift
@@ -130,7 +131,7 @@ device() {
 	pkgs=$1
 	board=${2:-}
 	for c in $configs; do [ -f "$c" ] || { fail "$name: no $c"; return; }; done
-	[ -f "$pkgs" ] || { fail "$name: no $pkgs"; return; }
+	[ "$pkgs" = - ] || [ -f "$pkgs" ] || { fail "$name: no $pkgs"; return; }
 	[ -z "$board" ] || [ -f "$board" ] || { fail "$name: no $board"; return; }
 	before=$fails
 	all=$lines
@@ -146,7 +147,7 @@ device() {
 			[ "$last" = "$opt=y" ] ||
 				echo "  FAIL $name: $so needs $opt=y in$configs ($who)"
 		fi
-		grep -q "^| $pkg |" "$pkgs" ||
+		[ "$pkgs" = - ] || grep -q "^| $pkg |" "$pkgs" ||
 			echo "  FAIL $name: $so's package $pkg is not in $pkgs"
 	done > "$D.dev"
 	# shellcheck disable=SC2086
@@ -155,8 +156,10 @@ device() {
 		cat "$D.dev"
 		fails=$((fails + $(wc -l < "$D.dev")))
 	fi
+	listed=", and its package listed"
+	[ "$pkgs" != - ] || listed=" (no package list: no release builds its image yet, its flavor has no RELEASE=1)"
 	[ "$fails" -eq "$before" ] &&
-		ok "$name: every library the ports load ($all) and command they run ($cmds) is asked for, and its package listed"
+		ok "$name: every library the ports load ($all) and command they run ($cmds) is asked for$listed"
 }
 
 # A board's own list, as the shared one: a soname, an option or "-", once each
@@ -179,7 +182,9 @@ done
 echo "the image of each device that runs ports asks for every library they load and command they run"
 # Every handheld in config/handhelds, each from its plastron flavor as its
 # release reads it (plastron/scripts/release.sh): its defconfig with the
-# fragments over it in the flavor's order, its board's package list, and its
+# fragments over it in the flavor's order, its board's package list where a
+# release builds the image (RELEASE=1 in its flavor: release.sh holds the
+# list to the build; an image no release builds yet has none), and its
 # board's own list of libraries where the board has one (the Pixel 2's; the
 # R36S's board has none, so its release reads none). A handheld another's
 # image carries (a line "id image" there) is held to that image's. A
@@ -203,10 +208,12 @@ for name in $(kernel_handhelds); do
 	board=${fl%/*}
 	configs=$P/configs/$(flavor_get "$fl" DEFCONFIG)
 	for f in $(flavor_get "$fl" FRAGMENTS); do configs="$configs $P/board/$f"; done
+	pkgs=$board/third-party-packages.md
+	[ "$(flavor_get "$fl" RELEASE)" = 1 ] || [ -f "$pkgs" ] || pkgs=-
 	blibs=
 	[ -f "$board/ports-libs.txt" ] && blibs=$board/ports-libs.txt
 	# shellcheck disable=SC2086 # plastron's paths, one a word
-	device "$name$of" $configs -- "$board/third-party-packages.md" $blibs
+	device "$name$of" $configs -- "$pkgs" $blibs
 done
 
 # The fragments as 1.1.1-rc.7 had them: the Brick's alone, with no pgrep or
