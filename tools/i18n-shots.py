@@ -323,7 +323,9 @@ EXTRA = {
     # ...and of a game the launcher has no hash for: a PSP game ("system"),
     # a PlayStation .chd ("file"), one in each screen; the Achievements row
     # is on the in-game menu's Game tab
-    "gamemenu-nohash": ("demo", "PS1", ["--gamemenu", "0", "--cheevos-no-hash", "system"]),
+    # On the Achievements row (7: under Player 2, which the PlayStation's
+    # Game tab has since Same Buttons), so its value is in sight
+    "gamemenu-nohash": ("demo", "PS1", ["--gamemenu", "7", "--cheevos-no-hash", "system"]),
     # The Achievements tab (1.0.5), in every state it has: the list (with
     # unlocks waiting too), every one earned, and the sentence where a game
     # has no list (src/achtab.h)
@@ -1796,7 +1798,8 @@ EXTRA.setdefault("hotkeys-ff-capture", ("demo", "PS1", ["--hotkeys", "9", "--hk-
 # after a failure, the hotspot's start, and the stop on each link; on the
 # joined Wi-Fi network its code with the game's PIN, before A, coming back
 # from the hotspot, the hotspot with Y back to the network, and a long
-# network name. Off and Same Buttons under the cursor, before A and once
+# network name; a system with three players (two lines, one a friend's in).
+# Off and Same Buttons under the cursor, before A and once
 # on, each with a friend's phone on (Off stops it, Same Buttons cannot be
 # taken), Same Buttons on with the cursor on the phone, and a game with no
 # phone (two choices). The in-game menu on its row: connected (Phone ·
@@ -1804,7 +1807,7 @@ EXTRA.setdefault("hotkeys-ff-capture", ("demo", "PS1", ["--hotkeys", "9", "--hk-
 # and an SNES game's row, which has Same Buttons alone
 for _kind in ("hotspot", "connected", "cable", "off", "off-cable", "none", "failed", "starting",
               "closing", "closing-cable", "network", "network-off", "joining", "network-own",
-              "network-long", "cable-connected", "pick-off", "pick-same", "same", "same-off", "same-phone", "taken",
+              "network-long", "cable-connected", "players3", "pick-off", "pick-same", "same", "same-off", "same-phone", "taken",
               "off-stops", "nophone", "nophone-same"):
     EXTRA.setdefault("player2-" + _kind, ("demo", "NES", ["--screen", "games", "--player2", _kind]))
 EXTRA.setdefault("gamemenu-player2", ("demo", "NES", ["--screen", "games", "--gamemenu", "4",

@@ -7743,6 +7743,9 @@ int main(int argc, char *argv[])
 			v->url = P2_HOTSPOT_ADDR "/play";
 			if (!strcmp(kind, "connected"))      { v->st = P2_CONNECTED; v->guests = 1; }
 			else if (!strcmp(kind, "cable"))     { v->link = P2_CABLE; v->url = "zyperos.local/play"; }
+			/* A system with three players, as the page lays out up to
+			 * four (p2.h's p2_system): player 2 in, player 3 waiting */
+			else if (!strcmp(kind, "players3")) { v->st = P2_CONNECTED; v->guests = 1; v->players = 3; }
 			else if (!strcmp(kind, "cable-connected")) {
 				v->st = P2_CONNECTED;
 				v->guests = 1;
