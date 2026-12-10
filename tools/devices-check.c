@@ -264,7 +264,7 @@ static void g350(void)
 	ck(p->chords.bright == DEV_BRIGHT_MENU_VOL && p->chords.menu_on_release && !p->chords.lr2_taps &&
 	   p->chords.home_chord && !p->chords.battery_chord && p->chords.stick_dpad,
 	   "g350: brightness on M+VOL, M on release, Home, left stick as d-pad, L2/R2 plain keys");
-	ck(p->side_lights == 0, "g350: no side LEDs, so MENU hides Side Lights");
+	ck(p->side_lights == 0, "g350: no side LEDs, so MENU hides LED Lights");
 	ck(menu && !strcmp(menu->label, "M") && menu->cap == DEV_CAP_ROUND && menu->icon == DEV_ICON_NONE,
 	   "g350: MENU is the round key printed M");
 	ck(!dev_button_of(p, IN_BRIGHTUP) && !dev_button_of(p, IN_BRIGHTDN), "g350: no brightness keys of its own");
