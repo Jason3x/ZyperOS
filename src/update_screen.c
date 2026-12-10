@@ -374,11 +374,17 @@ su_action update_page_key(const su_page *p, const char *button)
 
 static void update_screen_body(app *a);
 
+/* The page said a folder from the computer was refused (su_page's
+ * refused_said): once, so it goes when the page closes */
+static bool g_up_refused_said;
+
 void update_screen(app *a)
 {
 	g_up_shown = true;
+	g_up_refused_said = false;
 	update_screen_body(a);
 	g_up_shown = false;
+	if (g_up_refused_said) up_drive_refused_said();
 }
 
 static void update_screen_body(app *a)
@@ -393,9 +399,10 @@ static void update_screen_body(app *a)
 	g_up_scroll = 0;
 	unsigned notes_at = plat_now_ms();
 
-	/* Opened with a network and nothing in hand: it looks now, one small
-	 * request (a look within the last ten minutes stands) */
-	if (!v->running && v->wifi &&
+	/* Opened with a network (or the folder from the computer) and nothing
+	 * in hand: it looks now, one small request (a look within the last ten
+	 * minutes stands) */
+	if (!v->running && (v->wifi || v->drive) &&
 	    (v->st.state == SU_IDLE || v->st.state == SU_UPTODATE || v->st.state == SU_ERROR) &&
 	    (!v->st.time || time(NULL) - (time_t)v->st.time > 600))
 		up_spawn("check");
@@ -405,6 +412,7 @@ static void update_screen_body(app *a)
 
 		v = up_view(false);
 		su_page_build(v, &p);
+		if (p.refused_said) g_up_refused_said = true;
 		/* What's New comes with the list a look keeps: read again now and
 		 * then, not every frame */
 		if (plat_now_ms() - notes_at > 1000) { nnotes = up_notes(notes); notes_at = plat_now_ms(); }

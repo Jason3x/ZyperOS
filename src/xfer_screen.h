@@ -77,6 +77,13 @@ void xs_view_draw(app *a, int view, const char *head, const menu_row *rows, int 
 void hare_preview(app *a, const char *name, const char *addr, const char *pin,
                   const char *who, const char *ssh, const char *now, str_id word);
 void up_cable_tidy(void);
+/* System Update's own rule: this image takes updates (the program, the
+ * system file, a release key); else why not in `why`, when given */
+bool up_supported(char *why, size_t wn);
+/* The note on this handheld ZyperOS Installer reads over Flash Drive, at the
+ * card's root (docs/updates.md, "Over Flash Drive") */
+#define UP_HANDHELD_FILE ".zyperos-handheld"
+bool up_handheld_write(void);
 bool xs_moving(void);
 void after_start_step(app *a, bool drawn);
 void xs_tick(app *a);

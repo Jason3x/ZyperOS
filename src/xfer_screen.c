@@ -1175,24 +1175,24 @@ void up_cable_tidy(void)
 /* System Update's own rule (docs/updates.md, "Keys"): an image with no
  * /etc/zyperos/system, or no key to check a list with, takes no update. The
  * same overrides as the program's, for the checks and the VM. */
-static bool up_supported(char *why, size_t wn)
+typedef enum { UPS_ON, UPS_NO_PROGRAM, UPS_NO_SYSTEM, UPS_NO_KEY } up_support;
+
+/* /etc/zyperos/system, or the checks' stand-in */
+static const char *up_system_file(void)
+{
+	return getenv("ZYPEROS_UPDATE_SYSTEM") ? getenv("ZYPEROS_UPDATE_SYSTEM") : "/etc/zyperos/system";
+}
+
+static up_support up_support_now(void)
 {
 	const char *keys = getenv("ZYPEROS_UPDATE_KEYS") ? getenv("ZYPEROS_UPDATE_KEYS")
 	                 : "/etc/zyperos/update-keys";
-	const char *sys = getenv("ZYPEROS_UPDATE_SYSTEM") ? getenv("ZYPEROS_UPDATE_SYSTEM")
-	                : "/etc/zyperos/system";
 	struct dirent *e;
 	bool key = false;
 	DIR *d;
 
-	if (!up_have()) {
-		snprintf(why, wn, "%s", T(S_SYSUPDATE_NO_PROGRAM));
-		return false;
-	}
-	if (access(sys, R_OK) != 0) {
-		snprintf(why, wn, "%s", T(S_SYSUPDATE_NO_SYSTEM_UPDATE));
-		return false;
-	}
+	if (!up_have()) return UPS_NO_PROGRAM;
+	if (access(up_system_file(), R_OK) != 0) return UPS_NO_SYSTEM;
 	if ((d = opendir(keys))) {
 		while (!key && (e = readdir(d))) {
 			size_t n = strlen(e->d_name);
@@ -1201,11 +1201,77 @@ static bool up_supported(char *why, size_t wn)
 		}
 		closedir(d);
 	}
-	if (!key) {
-		snprintf(why, wn, "%s", T(S_SYSUPDATE_NO_RELEASE_KEY));
+	return key ? UPS_ON : UPS_NO_KEY;
+}
+
+bool up_supported(char *why, size_t wn)
+{
+	static const str_id WHY[] = { [UPS_NO_PROGRAM] = S_SYSUPDATE_NO_PROGRAM,
+	                              [UPS_NO_SYSTEM] = S_SYSUPDATE_NO_SYSTEM_UPDATE,
+	                              [UPS_NO_KEY] = S_SYSUPDATE_NO_RELEASE_KEY };
+	up_support s = up_support_now();
+
+	if (s != UPS_ON && why && wn) snprintf(why, wn, "%s", T(WHY[s]));
+	return s == UPS_ON;
+}
+
+/* Booted by its system slots: the image's start names the slot (the update
+ * program's test stand-in for /proc/cmdline too) */
+static bool up_slots(void)
+{
+	const char *at = getenv("ZYPEROS_UPDATE_CMDLINE") ? getenv("ZYPEROS_UPDATE_CMDLINE") : "/proc/cmdline";
+	char cmd[1024] = "";
+	FILE *f;
+
+	if ((f = fopen(at, "r"))) {
+		if (!fgets(cmd, sizeof cmd, f)) cmd[0] = '\0';
+		fclose(f);
+	}
+	return strstr(cmd, "zyperos.slot=") != NULL;
+}
+
+/* The note on this handheld ZyperOS Installer reads over Flash Drive
+ * (docs/updates.md, "Over Flash Drive"), at the card's root as Flash Drive
+ * starts: the device, ZyperOS's version and the system's, whether the card
+ * has system slots, the Update Channel, and whether updates go in at all
+ * (and why not). The installer finds a release on that channel newer than
+ * the handheld's and puts its files in update/drive/; a Flash Drive has no
+ * boot partition to read any of this from. No names and nothing of the
+ * network. Written whole, synced, then renamed; the launcher's next start
+ * removes it (up_drive_tidy, in main.c). False when it could not be
+ * written, and then none is left. */
+bool up_handheld_write(void)
+{
+	static const char *const OFF[] = { [UPS_NO_PROGRAM] = "no-program", [UPS_NO_SYSTEM] = "no-system",
+	                                   [UPS_NO_KEY] = "no-key" };
+	char p[512], tmp[520], ver[32] = "", sysv[64] = "", text[256] = "";
+	up_support s = up_support_now();
+	FILE *f;
+	bool ok;
+
+	snprintf(p, sizeof p, "%s/VERSION", P_ROOT);
+	up_first_line(p, ver, sizeof ver);
+	if (up_read(up_system_file(), text, sizeof text)) sscanf(text, "version %63s", sysv);
+	snprintf(p, sizeof p, "%s/%s", P_CARD, UP_HANDHELD_FILE);
+	snprintf(tmp, sizeof tmp, "%s.tmp", p);
+	if (!(f = fopen(tmp, "w"))) {
+		unlink(p);
 		return false;
 	}
-	return true;
+	fprintf(f, "# ZyperOS: this handheld, for ZyperOS Installer over Flash Drive\n"
+	           "zyperos-handheld 1\ndevice %s\nversion %s\nsystem %s\nslots %s\nchannel %s\nupdates %s%s%s\n",
+	        up_device(), ver[0] ? ver : "-", sysv[0] ? sysv : "-", up_slots() ? "yes" : "no",
+	        g_up_test ? "test" : "stable", s == UPS_ON ? "on" : "off", s == UPS_ON ? "" : " ",
+	        s == UPS_ON ? "" : OFF[s]);
+	ok = fflush(f) == 0 && fsync(fileno(f)) == 0;
+	ok = fclose(f) == 0 && ok;
+	if (ok && !rename(tmp, p)) {
+		sync();
+		return true;
+	}
+	remove(tmp);
+	unlink(p);
+	return false;
 }
 
 /* Start the program on the files the page brought */
@@ -1262,8 +1328,7 @@ static char *up_state_json(size_t *len, char *why, size_t wn)
 	int k;
 	FILE *f;
 
-	if ((f = fopen(getenv("ZYPEROS_UPDATE_SYSTEM") ? getenv("ZYPEROS_UPDATE_SYSTEM")
-	                                                : "/etc/zyperos/system", "r"))) {
+	if ((f = fopen(up_system_file(), "r"))) {
 		if (fgets(text, sizeof text, f)) sscanf(text, "version %63s", sysv);
 		fclose(f);
 	}

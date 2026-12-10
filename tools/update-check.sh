@@ -232,7 +232,7 @@ drivecard() { # drivecard FILE...: a new card, with these in drive/
 	mkdir -p "$DRIVE"
 	echo "file://$T/nowhere/" > "$ST/source"
 	cp "$@" "$DRIVE/"
-	: > "$DRIVE/.looked"
+	: > "$DRIVE/.DS_Store"
 	: > "$DRIVE/._ZyperOS-pixel2-update.txt"
 }
 kept() { [ -e "$DRIVE" ] && echo kept || echo gone; }
