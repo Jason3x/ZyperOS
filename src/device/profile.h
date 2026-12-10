@@ -78,11 +78,13 @@ typedef struct device_profile {
 	const char *id;          /* "pixel2": --device, the build's DEVICE */
 	const char *name;        /* "GKD Pixel 2", as people call it */
 	/* "Pixel 2": the model alone, as one handheld names another (the Link
-	 * Cable's "Pixel 2 7F2A"); src/link.h's LINK_MODEL_MAX bytes at most */
+	 * Cable's "Pixel 2 7F2A") and as About's thanks say whose kernel it is
+	 * ("The G350 kernel", where the full name did not fit in every
+	 * language); src/link.h's LINK_MODEL_MAX bytes at most */
 	const char *short_name;
-	/* About's thanks for its kernel: who made it ("ROCKNIX"), and the short
-	 * name it is "the %s kernel" of ("Pixel 2"), in the thanks' own words */
-	struct { const char *by, *of; } kernel;
+	/* About's thanks for its kernel: who made it ("ROCKNIX"), beside "the
+	 * %s kernel" of its short_name */
+	const char *kernel;
 	const char *userdata;    /* the card's .userdata/<this> folder */
 	const char *boot_label;  /* the boot partition's FAT label */
 	/* The glass and its pixels: physical facts only. The layout system

@@ -34,6 +34,7 @@ import importlib.util
 import os
 import shutil
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -178,7 +179,7 @@ class Launcher:
         desk.card_sounds(card)
         env = desk.card_env(card, None)
         subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
-        with sqlite3.connect(card / 'userdata/zyperos.db') as db:
+        with closing(sqlite3.connect(card / 'userdata/zyperos.db')) as db, db:
             db.execute('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)',
                        ('menukeys', '1;shot:l1,lock:l2,hold:500'))
         flags = tmp / f'{name}-flags'
@@ -206,6 +207,16 @@ class Launcher:
 
     def state(self):
         return self.ask('state')
+
+    def settled(self):
+        """Nothing more to come on the home by itself: the menu music's first
+        song said (its "bgm: FILE: HEAD / BODY" line, after which its pop-up
+        is up if it comes), that pop-up gone, and the art workers idle (the
+        desk's state: songpop false, art true)"""
+        if not any(l.startswith('bgm: ') and ' / ' in l for l in self.log().splitlines()):
+            return False
+        s = self.state()
+        return s.get('art') is True and s.get('songpop') is False
 
     def shot(self, tag):
         self.n += 1
@@ -299,6 +310,15 @@ def home(binary, desk, tmp):
     L = Launcher(binary, desk, tmp, 'home')
     try:
         if not (L.waited(L.sock.exists, 'the launcher up') and L.waited(lambda: L.drawn('Open games'), 'the home drawn')):
+            return
+        # the home done changing by itself first. Its art comes from the art
+        # workers (src/texload.h): its first frames have none ("No artwork",
+        # dashes) and so nothing moves, two shots of them are the same, and
+        # the lock then came over the art that landed in between (correlation
+        # -0.07 to 0.00 on CI, shots home-02 and home-03; 2026-12-09/10). And
+        # the menu music's first song comes after the home is drawn, with its
+        # pop-up round the panel for a few seconds
+        if not L.waited(L.settled, 'the home\'s art in and the song\'s pop-up gone'):
             return
         # the home at rest round the panel, two shots the same there: its
         # picture there then is the one the lock is over. Only there: the
