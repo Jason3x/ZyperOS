@@ -674,15 +674,15 @@ ja = ZyperOS %s をインストールできます
 it = ZyperOS %s è pronto da installare
 
 [update.news_drive]
-note = Zyper's bubble on the shelf, or a notice over a game, the first time the launcher finds an update ZyperOS Installer put on the card over Flash Drive: %s is its version. Sentence case, no full stop.
-en = ZyperOS %s is on the card, ready to install
-zh-Hans = ZyperOS %s 已在卡上，可以安装了
-es = ZyperOS %s está en la tarjeta, listo para instalar
-pt-BR = O ZyperOS %s está no cartão, pronto para instalar
-fr = ZyperOS %s est sur la carte, prêt à installer
-de = ZyperOS %s ist auf der Karte und kann installiert werden
-ja = ZyperOS %s がカードにあり、インストールできます
-it = ZyperOS %s è sulla scheda, pronto da installare
+note = Zyper's bubble on the shelf, or a notice over a game, the first time the launcher finds an update ZyperOS Installer put on the card over Flash Drive: %s is its version. Short: the bubble's first line breaks onto two at most, and update.news_where under it says where to install it. Sentence case, no full stop.
+en = ZyperOS %s is on the card
+zh-Hans = ZyperOS %s 已在卡上
+es = ZyperOS %s está en la tarjeta
+pt-BR = O ZyperOS %s está no cartão
+fr = ZyperOS %s est sur la carte
+de = ZyperOS %s ist auf der Karte
+ja = ZyperOS %s がカードにあります
+it = ZyperOS %s è sulla scheda
 
 [update.news_where]
 note = The second line of Zyper's bubble (and of the notice over a game) under update.news_available or update.news_ready: where to go, the MENU row by its name there (sysmenu.update, the short form).

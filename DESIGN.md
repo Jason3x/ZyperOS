@@ -3154,7 +3154,7 @@ its own row, the full page, once a day on Wi-Fi.)*
 `.userdata/<device>/update/drive/` while the card is the computer's
 (docs/updates.md, "Over Flash Drive"). After the eject the launcher looks
 there at once, with no network, and Zyper says it once, as for Wi-Fi: "ZyperOS
-1.2.0 is on the card, ready to install". The page reads as over Wi-Fi with
+1.2.0 is on the card". The page reads as over Wi-Fi with
 three changes: A is **Install** where it would be Download (nothing comes
 from the network), the line under the versions says the size "From the
 computer · 300 MB", and the bar's word is "Installing"; then A **Restart
