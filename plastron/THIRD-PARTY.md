@@ -146,6 +146,13 @@ Diatom's.
   ArkOS's kernel (https://github.com/christianhaitian/linux, branch rg351,
   `rk3326-r35s-linux.dts`, GPL-2.0+ OR MIT) and panel 4v22's in
   https://github.com/sudowaffles/dtb-r36s-v30-20251811 (GPL-2.0).
+  The R36S Plus's, `panel-plus`, from the same repository at commit
+  24618f78f0dec8ef797e31345da727865a5418ee,
+  `boot/dArkOS/consoles/r36splus/rk3326-r36splus-linux.dtb`; its init
+  sequence and mode are also in Zenith's R36S Plus tree
+  (https://github.com/zenmode-adri/Zenith, commit
+  c8f9cd83d426ecceffcd4033e863d882e74f09a8,
+  `rk3326-gameconsole-r36splus.dts`, GPL-2.0+ OR MIT).
   `board/r36s/overlays/README` lists which file each comes from.
 - **The clone boards' device tree**, `rk3326-gameconsole-eeclone.dts`
   (GPL-2.0-or-later or MIT), (c) 2024-present ROCKNIX and (c) 2025 Danil

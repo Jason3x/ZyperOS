@@ -52,6 +52,17 @@ fi
 if test -n "${zy_panel}"; then
 	setenv zy_overlay overlays/panel-${zy_panel}.dtbo
 fi
+# zy_panel=plus: the R36S Plus (board R36S Plus-V20 2025-03-18), the R36S's
+# board with a 720x720 panel, which this card runs too. The kernel's line
+# names it (zyperos.handheld=r36splus, after the slots' words in
+# boot-slots.cmd), and ZyperOS's launcher, which links the Plus's profile
+# beside the R36S's, wears it before it lays anything out: its square screen,
+# its name (ZyperOS's src/profile.c and config/handhelds). Nothing on any
+# other panel, so the system runs as the R36S.
+setenv zy_handheld
+if test "${zy_panel}" = "plus"; then
+	setenv zy_handheld zyperos.handheld=r36splus
+fi
 # With no panel picked and no overlays/mipi-panel.dtbo on the card, panel 4's
 # overlay (boot-slots.cmd): a card as it comes lit board R36S-V12 only once
 # zy_panel=4 was set (Sylver, 2026-11-27), the device tree's own panel 0
@@ -88,4 +99,5 @@ if test -n "${zy_clone}"; then
 	setenv zy_dtb rk3326-gameconsole-r36s-clone-zyperos.dtb
 	setenv zy_overlay overlays/clone-${zy_clone}.dtbo
 	setenv zy_panel_default
+	setenv zy_handheld
 fi
