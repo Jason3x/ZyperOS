@@ -3317,10 +3317,14 @@ build-native/media-check: tools/media-check.c src/mediafile.c src/mediafetch.h s
 # again, a game added listing its own folder alone, a cache it cannot read
 # measured again; the two recommendations deleting exactly their files; the
 # media pages' albums, films and books coming to their folders and deleting
-# only themselves; and X's orders. Then the real launcher, headless: Delete
-# Game's question opening on the page from nothing, as the page is a base
-# (tools/storage-motion-check.py), and every list in each of X's orders with
-# the media pages, in both themes (tools/storage-pages-check.py).
+# only themselves; and X's orders; the second card measured from its own
+# tree into its own cache, and Games on Both Cards taking only its copies.
+# Then the real launcher, headless: Delete Game's question opening on the
+# page from nothing, as the page is a base, and the cards' tabs turning on
+# L1 and R1 with edge at their ends (tools/storage-motion-check.py), and
+# every list in each of X's orders with the media pages and the second
+# card's tab, and MENU's row with both cards, in both themes
+# (tools/storage-pages-check.py).
 check-storage: build-native/storage-check
 	@./build-native/storage-check
 	@if pkg-config --exists sdl2 SDL2_image SDL2_ttf 2>/dev/null; then \

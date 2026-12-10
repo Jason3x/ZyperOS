@@ -1543,8 +1543,8 @@ answer (11.36). A system's menu is one list.
 
 **The in-game menu has tabs too**, four of them, **Game**, **Display**,
 **Controls** and **Achievements** (11.46), in the same tab row from the same code: the tab set (names,
-count, the tab on, the move) is passed to `menu_tabs_draw`, `menu_tab_row` and
-`menu_tabs_bar` in `menu_style.tabs`, so MENU's six and the in-game menu's
+count, the tab on, the move) is passed in `menu_style.tabs` to the tab row's
+part, `src/ds/tabs.c` (`ds_tabs_draw`, `ds_tabs_bar`, `ds_tabs_turn`), so MENU's six and the in-game menu's
 three are one component, and the neighbours shown either side are at most
 (count - 1) / 2, one each way for three tabs (11.28). *(2026-11-13: I wanted
 the in-game menu to look like MENU, and the Controls tab needed the room.)*
@@ -4577,12 +4577,134 @@ striped where the walk has not been, and Zyper, his head cocked, stands over
 "Measuring the card", the system it is in, "PlayStation · 41 of 116", and
 "Only the first time. After this it opens at once."
 
+**A tab for each card** *(2026-12-10, the second card's lab, my picks:
+storage=tabs, switch=page, both=system, names=second; and the second tab
+ALWAYS on a handheld with two slots)*. On a handheld whose profile has a
+second card slot (`plat_card_slots() > 1`, the R36S's TF2) the page has two
+tabs, **System Card** and **Second Card** (res/strings/card2.txt), the second
+whatever is in its slot. A handheld with one slot has the page as it was,
+with no tab and nothing new.
+
+- **The tab row** stands where the heading was: MENU's tab row (11.3, the
+  same part, `src/ds/tabs.c`), the L1 and R1 glyphs at the list's edges
+  (x 48 and 976), the tab on in **label** **text** with the **accent-ink**
+  bar under its name at y 108, the other card's name beside it in **meta**
+  **text-dim**. Two tabs do not go round: the row ends at its first and
+  last, so its names stand as one group in their order, centered on the
+  page (centered between the glyphs and the size where that would meet
+  either, faded at its ends only where it is wider than that room). The
+  card's size as it is sold, "256 GB", in **meta** **text-dim** before R1, 12
+  clear of it, and the names 32 clear of the size. Everything under the row
+  - used and free, the bar, the legend, the list - is 46 lower than on the
+  page without tabs, as the lab draws it; the caption stays on its line, so
+  the list shows a row fewer.
+- **L1 and R1** turn between the cards on a card's page, with **move**'s
+  sound; the tab row moves as MENU's does and the list comes in the way the
+  press went, 64 units and faded up, in **move** on **out**. L1 on the
+  System Card and R1 on the Second Card are **edge**: nothing turns. On a
+  system's or a media folder's page, which keeps its own heading and no
+  tabs, L1 and R1 are **deny**. Only the card whose tab is on is walked:
+  turning stops the other card's walk, which keeps what it finished.
+- **The System Card's tab** is the page as it is above.
+- **MENU's Storage row** with a second card mounted gives both cards' room
+  left, the system card's first: "36.2 + 76.8 GB free", the first number
+  without its unit when both have the same one (`storage.free_two`). With the
+  slot empty, ejected or the card not read, the system card's alone, as
+  before.
+
+**The Second Card's tab**, its card mounted: its numbers as the system
+card's (its size sold, used and free, the bar, the legend), then its rows:
+
+- **Use for Games**, its value **On** or **Off**, Off in **accent-ink** (a
+  switch that is off, as 11.3's); under the list "Its games are in the
+  library, beside the system card's." or "Its games stay on it; the library
+  does not show them." A turns it, heard as a move, and says so in the
+  pop-up at the top ("Its games join the library" / "Its games leave the
+  library", the card's mark): the answer is the card's, by its
+  filesystem's serial (`card2_use_set`), and the library joins or drops its
+  games when it sees it move. Until a card's first answer it reads Off.
+- **Eject**, with Eject's mark (a triangle over a bar, `UI_GLYPH_EJECT`, the
+  lab's), its line "Stops reading it, so it can leave TF2 safely." (the slot
+  as the handheld prints it, `plat_slot2_name()`). A lets go of the card
+  everywhere the launcher has it open - the library's read, this page's
+  walk, the Web Portal (`card2_let_go`) - then asks cardslot (`card2_request
+  ("eject")`), heard as back. The page stands under "Ejecting..." (a
+  message as "Deleting..." is, over the scrim) until cardslot's state file
+  answers, followed as it changes (`card2_follow`), never on a timer:
+  "ejected" brings the pop-up "You can take the second card out" with the
+  card-out mark and the tab's page for it below; "refused eject busy" (a
+  program still has a file open on it) a message, "It is still in use, so it
+  stays in.", and the card's page again.
+- **Games on Both Cards**, a recommendation (the sparkle, shown from 10
+  MB, as Unused Art is): the second card's copies of the games the system
+  card has too (the same system, the same launch path; the library plays
+  the system card's, src/card2lib.h), their bytes, and under the list "1
+  game is on both cards: this deletes this card's copy. Saves stay." A asks
+  as Unused Art does ("Delete Copies on the Second Card", "Delete the second
+  card's copy of 1 game the system card also has? 32 MB. The system card's
+  copy and its saves stay."), then "Deleting...", then "Deleted. 32 MB given
+  back.". Each copy is Delete Game's plan for it on the second card
+  (11.31: a disc set's tracks, its art in `.media` beside it, a file another
+  game on that card shares kept) held to its folder on that card: never the
+  system card's copy, never a save or a state. Read again from both cards
+  at that moment.
+- A rule, then what is on the card by the list's order (X: Size and A to Z;
+  no Last Played, as its games' play time is no shelf's when it is not used
+  for games): each system with its home sprite, its size, and under the
+  list its games and where they are on the card, "212 games · roms/psx";
+  Videos, Music and Audiobooks only when it has them, with their counts;
+  and **Other**, "Files no system reads": everything else used on it, another
+  firmware's own folders, its BIOS folder, its other partitions and the
+  filesystem's tables. A on any of them is **deny**: the second card's
+  folders are only read here (a game's delete is its details' Delete Game).
+
+Its bar has the parts it has: **Games**, **Art** (the systems' `.media`),
+**Media** when it has Music, Videos or Audiobooks, and **Other**; its saves
+and states are the system card's, always (no Saves or ZyperOS part).
+
+**The Second Card's tab with nothing to measure**: the card's mark at 96 in
+**text-dim** (y 348), a line in **menu** **text-soft** (cap y 450) and one
+under it in **meta** **text-dim** (cap y 520, two balanced lines 44 apart),
+and at the foot B **Back** and L1 **System Card** (`ds_page_foot`). As
+cardslot's state says:
+
+| State | Mark | Line | Under it |
+|---|---|---|---|
+| no card in the slot (or no cardslot) | card out | "No card in TF2" | "Put one in to see its room and its games." |
+| ejected | card out | "You can take the second card out" | "To read it again, pull it out and put it back." |
+| reading | card | "Reading the second card" | "Its page comes as soon as it is read." |
+| checking after a power cut | card | "Checking the second card" | "It was not ejected before the power went. A big card can take a few minutes." |
+| unreadable, or its mount failed | card | "This card cannot be read" | "ZyperOS reads cards formatted as exFAT, FAT32 or ext4." |
+| lent to Flash Drive | card | "Flash Drive has the second card" | "It comes back here when Flash Drive ends." |
+
+The card pulled out or put in while the page is open: the tab follows the
+state (its rows from the top for another card); the pop-ups that say so are
+the library's (DESIGN.md's second card section), when the home comes back.
+
+**Measuring the second card** (`st2_*`, src/storage.h): the same walk with
+the same rules - allocated bytes, a thread at the lowest priority, only
+while its tab is open, never under a game - with a memory and a cache of
+its own, `ZYPEROS_SHARED/storage-<serial>.cache` by its filesystem's serial,
+so a card put back opens at once with its own numbers and never another
+card's. Its systems are where the library reads them (src/card2lib.h's
+listing: its `roms/` or `Roms/` folder in any case, else its top; a
+system's own folder while it has games, else its EmulationStation folder
+with the most), whether or not its games are in the library. Its first walk
+is the system card's first walk: Zyper over "Measuring the card".
+
 Host shots: `--storage main|system|art|states|delete|done|first|music|videos|books|media-delete|videos-delete [ROW]`
 and `--storage-sort size|az|last`, on a stand-in card of 128 GB nearly full;
-`tools/storage-shots.py` takes them all in both themes and every language.
-The numbers, the cache, the media pages' rows and their deletes, and X's
-orders are held by `make check-storage`; what fits, in every language, by
-`make check-i18n-shots`.
+on a handheld with two slots (`--device r36s`) `--storage card2 [eject|both|system|other]`,
+`card2-off`, `card2-both`, `card2-ejecting`, `card2-busy`, `card2-out`,
+`card2-ejected`, `card2-reading`, `card2-checking`, `card2-unreadable`,
+`card2-held`, `card2-first` and `card2-pop-joined|left|ejected`, on a
+stand-in second card of 256 GB from ROCKNIX, and `--press l1|r1` with
+`--shot-at` for a turn; on a handheld with one slot each is the page as it
+was. `tools/storage-shots.py` takes them all in both themes and every
+language. The numbers, the cache, the media pages' rows and their deletes,
+X's orders, the second card's numbers, cache and Games on Both Cards, the
+tabs' turns and ends, and MENU's row with both cards are held by `make
+check-storage`; what fits, in every language, by `make check-i18n-shots`.
 
 ---
 
@@ -6682,7 +6804,8 @@ the tiles' style is read off a name.
 | Layout tokens | `tools/designdef.py` → `src/ds/layout.h` | where the launcher's own parts sit (section 5, Layout): `DS_PAGE_*`, `DS_TILE_*`, `DS_LIST_*`, `DS_BADGE*`, `DS_MARK_*`, `DS_HINT*` |
 | Primitives | `src/ui.c`, `src/ui.h` | text and its faces, the rounded rect, the panel's slab (`ui_panel`), lift, scrim, the rail, button glyphs (`ui_button`, 11.9), the generated cards |
 | Layout engine | `src/ds/flex.c`, `flex.h` | boxes laid out by rules (section 5, The system): `ds_flex_begin`, `ds_flex_add`, `ds_flex_solve`, `ds_flex_rect`; `check-flex` holds its rules |
-| Stroke marks | `src/ds/glyph.c`, `glyph.h` | the `ui_glyph` marks (30) and their cache; `check-glyphs` holds each to 32 strokes and 4 arrowheads |
+| Stroke marks | `src/ds/glyph.c`, `glyph.h` | the `ui_glyph` marks (33) and their cache; `check-glyphs` holds each to 32 strokes and 4 arrowheads |
+| A row of tabs | `src/ds/tabs.c`, `tabs.h` | 11.3's tab row: `ds_tabs_draw` (the L1 and R1 glyphs, the tab on in **label**, the others in **meta** **text-dim**, the move between two), `ds_tabs_bar` (the **accent-ink** bar under the name on), `ds_tabs_turn`, `ds_tabs_p`. A row that goes round (MENU's, the in-game menu's) or one that ends at its first and last tab (Storage's cards, 11.32) |
 | Page frame | `src/ds/page.c`, `page.h` | `ds_page_frame_of`, one column of boxes on the layout engine (the heading's band **page-body-y** tall, the body with two tiles and a line of words **page-news-drop** under them, the line of marks **page-line-over** over the keys, the keys on the foot inset); the heading (`ds_page_head`: `DS_HEAD_BALANCED`, `DS_HEAD_TWO`, `DS_HEAD_SUB`); the line of marks over the keys (`ds_page_line`, its tones `DS_TONE_*`); a line of words under the tiles (`ds_page_meta`); the foot (`ds_page_foot`). `page_top` (`src/usbdrive_screen.c`) draws the ground and Zyper and hands back the frame. |
 | A question with two answers | `src/ds/confirm.c`, `confirm.h`; the questions `src/confirmq.c`, `confirmq.h` | 11.3: `ds_confirm_layout`, `ds_confirm_draw` (the heading, the question wrapped, the two slabs, the fill, B's glyph, the press). In `src/main.c`, `confirm_ask` runs one (`PANEL_CONFIRM`, its press kept in the panel's copy) and `confirm_preview` draws one for a shot. `check-confirm` |
 | Tiles and the list | `src/ds/tiles.c`, `tiles.h` | `ds_tiles_draw`: `DS_TILES_ROW`, `DS_TILES_GRID`, `DS_TILES_LIST`. In `src/main.c`, `tiles_show` takes the style as the panel's kind (`PANEL_TILES`, `PANEL_TILES_GRID`, `PANEL_LIST`) and each tile's mark. |
