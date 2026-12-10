@@ -152,6 +152,16 @@ def apart(a, b, box):
     return sum(1 for p, q in seen if max(abs(i - j) for i, j in zip(p, q)) > 24) / max(len(seen), 1)
 
 
+def apart_round(a, b):
+    """The share of the cells round the panel, the ones follows() reads, of
+    two shots whose pixels differ"""
+    w, h, pa = ls.png_pixels(a)
+    _, _, pb = ls.png_pixels(b)
+    seen = [(pa[y][x], pb[y][x]) for y in range(0, h, 3) for x in range(0, w, 3)
+            if round_panel((x // CELL, y // CELL))]
+    return sum(1 for p, q in seen if max(abs(i - j) for i, j in zip(p, q)) > 24) / max(len(seen), 1)
+
+
 class Launcher:
     """One launcher on the media card, as the Pixel 2, with its own daemon"""
 
@@ -290,13 +300,20 @@ def home(binary, desk, tmp):
     try:
         if not (L.waited(L.sock.exists, 'the launcher up') and L.waited(lambda: L.drawn('Open games'), 'the home drawn')):
             return
-        # the home at rest, two shots the same: its picture then is the
-        # one the lock is over
+        # the home at rest round the panel, two shots the same there: its
+        # picture there then is the one the lock is over. Only there: the
+        # focused system's sprite loops for as long as the home shows
+        # (DESIGN.md's "Only the focused sprite animates", src/home.c's
+        # frame_at), under the panel, so two shots of the whole screen are
+        # the same only when they land on the same pose. On CI a shot and
+        # its compare take about 3 s, and the NES's lid is in another pose
+        # at nearly every shot (1.1% of the screen apart, over the 1%): 30 s
+        # went by with the home never at rest (#718's CI run, 2026-12-10)
         last = [L.shot('home')]
 
         def rest():
             now = L.shot('home')
-            same = apart(last[0], now, (0, 0, 1, 1)) < 0.01
+            same = apart_round(last[0], now) < 0.01
             last[0] = now
             return same
 
