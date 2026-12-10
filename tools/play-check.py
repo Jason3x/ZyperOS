@@ -830,7 +830,7 @@ def left_and_back(tab, rig, fixture, say):
     page does, so its place is free at once (p2d's 5 s rule would hold it),
     and Back plays again"""
     check(rig.guests == 1, 'p2d has the page as player 2')
-    left = r'p2d: player 2 left at \d+ ms: (.*)'
+    left = r'p2d: player 2 left at \d+ ms \(the pass before at -?\d+ ms\): (.*)'
     before = len(re.findall(left, rig.log.read_text(errors='replace')))
     tab.dt.call('Page.navigate', url='about:blank')
     t0 = time.monotonic()
