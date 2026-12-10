@@ -300,6 +300,7 @@ static void gm_said_preview(app *a, int k)
 
 int shot_controls = -1;
 int shot_hotkeys = -1, shot_hk_scope = -1, shot_hk_capture, shot_hk_key = -1;
+const char *shot_menu_button;
 int shot_stickcal = -1;
 /* --glyph-warm: the button faces a long session has opened asked for first
  * (src/ui.c, button_font), so a shot shows a glyph as it is drawn after an
@@ -3129,7 +3130,8 @@ static void shot_tour_draw(app *a)
 	} else {
 		const dev_chords c = shot_chords();
 
-		tour_menu_word(dev_menu_word(plat_profile()));
+		tour_menu_word(mk_menu_word());
+		tour_menu_held(mk_menu_held());
 		tour_pose(&t, (tour_step)shot_tour, now, shot_tour_ms, shot_tour_done,
 		          &c, dev_tutorial_model(plat_profile(), &c));
 		tour_lang_from(&t, (int)i18n_lang());

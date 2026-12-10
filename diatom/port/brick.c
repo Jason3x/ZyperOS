@@ -121,6 +121,22 @@ static SDL_AudioDeviceID g_audio;
 static int               g_pad_fd = -1;  /* "Brick Gamepad": every button */
 static bool              g_quit;
 static uint32_t          g_buttons;
+/* MENU as the host says it besides MENU's own key (diatom_port_input_menu):
+ * the buttons that are MENU too, and MENU held by its rule */
+static uint32_t g_menu_also;
+static bool     g_menu_held;
+
+void diatom_port_input_menu(uint32_t also, bool held)
+{
+	g_menu_also = also;
+	g_menu_held = held;
+}
+
+/* MENU held, its own key or the player's MENU Button */
+static bool menu_down(void)
+{
+	return (g_buttons & (DIATOM_BIT(DIATOM_BTN_MENU) | g_menu_also)) || g_menu_held;
+}
 /* The pad's sticks, where it has them (the Smart Pro's, ABS_X and ABS_Y,
  * ABS_RX and ABS_RY from tools/sppad.c): the Brick's has none. g_axis_max is
  * ABS_X's end, 0 for no sticks. */
@@ -2965,7 +2981,7 @@ void diatom_port_input_poll(void)
 			}
 			g_vol_key[key].down    = true;
 			g_vol_key[key].pressed = true;
-			g_vol_key[key].bright  = (g_buttons & DIATOM_BIT(DIATOM_BTN_MENU)) != 0;
+			g_vol_key[key].bright  = menu_down();
 		}
 	}
 }

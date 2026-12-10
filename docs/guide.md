@@ -540,6 +540,17 @@ pop-up shows it small, and the home's **Screenshots** group has it (see
 [Screenshots](#screenshots)). **Next Shader** and **Next Display** turn on the
 system's next shader or display mode and say which.
 
+**MENU Button**, the first of those rows, is the button that opens MENU:
+your handheld's own MENU key (FN on the R36S), **R3** or **L3** on a handheld
+with sticks, or **Hold SELECT**, SELECT held alone for a second. Left and Right
+step through the ones your handheld has. The one you pick opens MENU on every
+screen, in a game and over a port, MENU's chords go with it (R3+L1 takes a
+screenshot), and a game never sees it: with R3, a PlayStation game has no R3.
+A port still sees it. With **Hold SELECT**, a short SELECT is still SELECT's,
+and SELECT with another button pressed within the second is a hotkey as
+before; hold SELECT a second, then START, to go back to the home. Your
+handheld's own MENU key opens MENU whatever you pick.
+
 The Hotkeys list's last row in a game, **All Controls**, opens what you could
 always read here: what a system adds (the Nintendo 64's C buttons, hold
 SELECT and press X, A, B or Y, and which Pak is in; a DS game's two screens

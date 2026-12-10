@@ -2977,6 +2977,13 @@ static void mk_keys_load(void)
 	pkkeys_menu_keys(&K, hk_button(t.key[MK_SHOT]), hk_button(t.key[MK_LOCK]));
 	fprintf(stderr, "portkeys: MENU's chords: +%s the screenshot, +%s the lock, %u ms to unlock\n",
 	        hk_key_name(t.key[MK_SHOT]), hk_key_name(t.key[MK_LOCK]), t.hold_ms);
+	/* The MENU Button: R3, L3 or SELECT held is MENU here too */
+	{
+		const mb_choice c = pk_menu_button_load(db, &DEV);
+
+		pkkeys_menu_as(&K, mb_stand_in(c));
+		fprintf(stderr, "portkeys: MENU Button %s\n", mb_word(c));
+	}
 }
 
 /* MENU's lock over the program: 1 when the launcher locked over it, and the
