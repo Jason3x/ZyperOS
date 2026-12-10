@@ -1583,6 +1583,13 @@ static void store_turn(store_view *v, int dir)
 	if (v->card == STORE_SECOND) st_stop();
 	else st2_stop();
 	store_refresh(v);
+	/* The new card's numbers at once, so the turn's first frame shows no
+	 * number of the card it left */
+	if (v->card == STORE_SECOND) st2_snapshot(&v->c);
+	else st_snapshot(&v->c);
+	v->gen = v->c.gen;
+	v->stale = false;
+	store_rows(v);
 }
 
 static void store_close(store_view *v)
