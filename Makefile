@@ -1721,11 +1721,17 @@ check-start-soc:
 # When the Pixel 2's USB port may be a host (plastron's usbrole, its
 # src/rule.c): the nine plugs of a Mac traced on 2026-11-10 never host, and a
 # DAC only on USB Accessory for its own plug; never with power in, a computer's
-# power or a failed reading. Host compiler only, no device.
+# power or a failed reading. And the gadget's link where usbrole is its one
+# owner (src/link.c, src/linkio.c), on a tree of its own with a clock of its
+# own. Host compiler only, no device.
 check-usbrole:
 	@mkdir -p build-native && cc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbrole-rule-check plastron/buildroot/package/usbrole/tests/rule-check.c \
 		plastron/buildroot/package/usbrole/src/rule.c && build-native/usbrole-rule-check
+	@cc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
+		-o build-native/usbrole-link-check plastron/buildroot/package/usbrole/tests/link-check.c \
+		plastron/buildroot/package/usbrole/src/link.c plastron/buildroot/package/usbrole/src/linkio.c && \
+		build-native/usbrole-link-check
 
 # USB Device Connected, the launcher's half of usbrole (src/usbpower.h):
 # usbrole's state lines, a request written whole and never through a link,
