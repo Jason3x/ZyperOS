@@ -2673,7 +2673,7 @@ build-native/resident-check: tools/resident-check.c src/resident.c src/powerhold
 # stand-in kernel log and what the filter costs (src/klog.h), and the
 # watchdog with short times and a stuck loop (src/wdog.h). USBHANG_BEFORE=1
 # runs 1.1.0's reconnect in place of the fresh link, which it fails.
-USBHANG_SRC := tools/usbhang-check.c src/hwput.c src/klog.c src/cablefresh.c src/linksteps.c src/wdog.c
+USBHANG_SRC := tools/usbhang-check.c src/hwput.c src/klog.c src/cablefresh.c src/linkowner.c src/linksteps.c src/wdog.c
 check-usbhang: build-native/usbhang-check$(if $(USBHANG_BEFORE),-before)
 	@./build-native/usbhang-check$(if $(USBHANG_BEFORE),-before)
 
