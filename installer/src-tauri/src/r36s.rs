@@ -685,7 +685,9 @@ mod tests {
         assert_eq!(text, with_handheld(&with_board(CARDS, "4v22"), Some("r36h")));
         let mut without = lines.clone();
         without.remove(at + 1);
-        assert_eq!(without.join("\n") + "\n", with_board(CARDS, "4v22"));
+        // By lines, as the other boards' tests: a Windows checkout's card has
+        // CRLF line ends, which with_board keeps
+        assert_eq!(without, with_board(CARDS, "4v22").lines().collect::<Vec<_>>());
         // The V20's panel 4
         let v20 = boot_txt(&into_boot(r36s_boot(&PANELS), "hl-r36h-v20").unwrap()).unwrap();
         assert_eq!((panel_in(&v20), handheld_in(&v20)), (Some("4"), Some("r36h")));
