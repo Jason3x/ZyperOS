@@ -93,7 +93,7 @@ zh-Hans = 先按住 %s，再按住 START 可返回。
 es = Mantén %s y luego START para volver.
 pt-BR = Segure %s e depois START para voltar.
 fr = Maintenez %s, puis START, pour revenir.
-de = %s halten, dann START, um zurückzugehen.
+de = %s halten, dann START: zurück.
 ja = %s を長押しし、続けて START で戻ります。
 it = Tieni %s, poi START, per tornare.
 
