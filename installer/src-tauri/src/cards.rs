@@ -1143,6 +1143,10 @@ mod tests {
         assert!(system::unmounted(json).is_empty(), "nothing of the live stick's is mounted by the installer");
     }
 
+    /// The second card's drive's product, as usbdrive gives it (inquiry.h's
+    /// INQUIRY_SECOND_PRODUCT, held to it by refuses_the_second_card_drive_too)
+    const SECOND_CARD_PRODUCT: &str = "Second card";
+
     /// A handheld's Flash Drive beside a card in a reader: the drive is the
     /// whole disk's ZYPEROS (exFAT, no partition table, mounted as the disk
     /// itself), and lsblk's VENDOR is the drive's inquiry vendor, padded to
@@ -1170,6 +1174,18 @@ mod tests {
         // And with no VENDOR at all (a column lsblk had empty), not one
         let none = json.replace(r#""vendor":"ZyperOS ""#, r#""vendor":null"#);
         assert!(!system::parse(&none)[0].flash_drive);
+        // A handheld with a second card slot: its second card as a second
+        // drive of the same Flash Drive, its own label and product
+        let two = r#"{"blockdevices": [
+          {"name":"sdb","path":"/dev/sdb","size":59861106688,"rm":true,"hotplug":true,"ro":false,"type":"disk","vendor":"ZyperOS ","model":"Games partition","label":"ZYPEROS","fstype":"exfat","mountpoint":"/media/user/ZYPEROS"},
+          {"name":"sdd","path":"/dev/sdd","size":255869321216,"rm":true,"hotplug":true,"ro":false,"type":"disk","vendor":"ZyperOS ","model":"MODEL","label":"GAMES","fstype":"exfat","mountpoint":"/media/user/GAMES"}
+        ]}"#
+        .replace("MODEL", SECOND_CARD_PRODUCT);
+        let cards = system::parse(&two);
+        assert_eq!(cards.len(), 2, "both drives listed");
+        assert!(cards[1].flash_drive, "the second card's drive taken for a card: {:?}", cards[1]);
+        assert_eq!(writable_in(&cards, "/dev/sdd", 255869321216), Err(flash_drive_refused()));
+        assert!(system::unmounted(&two).is_empty(), "nothing of the second card's drive is mounted by the installer");
     }
 
     /// lsblk output captured on a real machine, parsed: LSBLK_JSON=file
@@ -1250,20 +1266,62 @@ mod tests {
                 "app.js's FLASH_DRIVE is not cards.rs's");
     }
 
+    /// One of usbdrive's inquiries (plastron's package/usbdrive/src/
+    /// inquiry.h, `#define NAME "..."`), split as f_mass_storage answers
+    /// INQUIRY with it: its first 8 characters the vendor, the next 16 the
+    /// product, each with its padding off
+    fn usbdrive_inquiry(name: &str) -> (String, String) {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let header = fs::read_to_string(repo.join("plastron/buildroot/package/usbdrive/src/inquiry.h")).unwrap();
+        let inquiry = header
+            .lines()
+            .find_map(|l| l.trim().strip_prefix(&format!("#define {name} ")).map(str::trim))
+            .and_then(|v| v.strip_prefix('"')?.strip_suffix('"'))
+            .unwrap_or_else(|| panic!("inquiry.h's {name}"));
+        let padded: String = format!("{inquiry:<28}");
+        (padded[..8].trim_end().to_string(), padded[8..24].trim_end().to_string())
+    }
+
     /// The vendor the installer knows a Flash Drive by is the one a handheld
     /// gives it: usbdrive's inquiry (plastron's package/usbdrive/src/
     /// inquiry.h), as f_mass_storage splits it, its first 8 characters
     #[test]
     fn knows_the_flash_drive_by_what_usbdrive_says() {
-        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let header = fs::read_to_string(repo.join("plastron/buildroot/package/usbdrive/src/inquiry.h")).unwrap();
-        let inquiry = header
-            .lines()
-            .find_map(|l| l.trim().strip_prefix("#define INQUIRY ").map(str::trim))
-            .and_then(|v| v.strip_prefix('"')?.strip_suffix('"'))
-            .expect("inquiry.h's INQUIRY");
-        let vendor: String = format!("{inquiry:<8}").chars().take(8).collect();
+        let (vendor, _) = usbdrive_inquiry("INQUIRY");
         assert!(flash_drive_vendor(&vendor), "usbdrive's vendor is {vendor:?}, not {FLASH_DRIVE_VENDOR}");
+    }
+
+    /// A handheld with a second card slot gives the computer its second card
+    /// too, as a second drive of the same Flash Drive (usbdrive's lun.1,
+    /// inquiry.h's INQUIRY_SECOND): its partition with no partition table,
+    /// where a card image would land inside the card's own files. The same
+    /// vendor, so it is refused as the first drive is, whatever its product;
+    /// here as Windows reads it (USBSTOR's descriptor), and as every system
+    /// lists it (the tests of lsblk and diskutil, each on its own system)
+    #[test]
+    fn refuses_the_second_card_drive_too() {
+        let (vendor, product) = usbdrive_inquiry("INQUIRY_SECOND");
+        let (_, games) = usbdrive_inquiry("INQUIRY");
+        assert!(flash_drive_vendor(&vendor), "the second card's drive says {vendor:?}, not {FLASH_DRIVE_VENDOR}");
+        assert!(!product.is_empty() && product != games, "the second card's drive is {product:?}, as the first");
+        assert_eq!(product, SECOND_CARD_PRODUCT, "inquiry.h's second product is not the one the tests list");
+        let mut out = vec![0u8; 36];
+        out[10] = 1;
+        let at = |out: &mut Vec<u8>, field: usize, s: &str| {
+            let offset = out.len() as u32;
+            out[field..field + 4].copy_from_slice(&offset.to_le_bytes());
+            out.extend_from_slice(s.as_bytes());
+            out.push(0);
+        };
+        at(&mut out, 12, &format!("{vendor:<8}"));
+        at(&mut out, 16, &format!("{product:<16}"));
+        let d = described(&out).unwrap();
+        assert_eq!(d, Described { removable: true, vendor: vendor.clone(), product: product.clone() });
+        assert!(flash_drive_vendor(&d.vendor), "Windows' descriptor of the second card's drive not refused");
+        let mut second = card();
+        second.flash_drive = flash_drive_vendor(&d.vendor);
+        second.size_bytes = 255869321216;
+        assert_eq!(writable_in(&[second], "t", 255869321216), Err(flash_drive_refused()));
     }
 
     #[test]
@@ -1448,6 +1506,10 @@ mod tests {
         assert_eq!(writable_in(&[flash], "disk13", 59861106688), Err(flash_drive_refused()));
         // A handheld from before, whose drive said it was the card
         assert!(system::card_of(&disk, &info("ZyperOS R36S card Media")).unwrap().flash_drive);
+        // The second card's drive, from a handheld with a second card slot
+        let second = system::card_of(&disk, &info(&format!("ZyperOS {SECOND_CARD_PRODUCT} Media"))).unwrap();
+        assert!(second.flash_drive, "the second card's drive taken for a card: {second:?}");
+        assert_eq!(writable_in(&[second], "disk13", 59861106688), Err(flash_drive_refused()));
         // The same disk from another drive: a flash drive formatted with no
         // partition table, which the installer may erase
         let stick = system::card_of(&disk, &info("SanDisk Cruzer Blade Media")).unwrap();
