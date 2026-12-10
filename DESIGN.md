@@ -3269,6 +3269,32 @@ both ways idle. Host shots: `--usb-ask N [plain] drive`, `--usb-drive N
 `--usb-drive 3` for the question, `--usb-drive 0 bright` with the bar,
 and `--usb-drive 4` for the atlas, which prints where everything is.
 
+**Two drives** (a handheld with a second card slot; the second card lab,
+2026-12-10, my pick "Both, as two drives"). With a second card in that
+cardslot can lend (ready, ejected, or one the handheld cannot read, which
+the computer may still read or format), Flash Drive gives the computer both
+cards at once as two drives, two LUNs of the drive's one function: the
+system card's games partition, ZYPEROS, and the second card's partition (the
+whole card when the handheld found none on it), each with its own inquiry,
+"ZyperOS Games partition" and "ZyperOS Second card", so ZyperOS Installer
+refuses both. The page is the same, its tiles counting both drives' bytes,
+with one line more: under the tiles "The computer sees two drives: ZYPEROS
+and GAMES." in **meta** **text-soft**, the second name the card's own label,
+"the second card" with none; on two balanced lines centered on the news line
+where one is too wide. The eject line goes over the keys in **meta**
+**text-dim**, or a step under the news where the news takes two lines. It
+ends once the computer has ejected both drives (a Mac ejects them one at a
+time, and the page waits for the second), on B (both drives' media taken
+away at once), at the cable's end or on POWER; then the card goes back to
+cardslot, which reads it again, checks it if the computer left it dirty,
+and mounts it. ZyperOS saves this page beside the page for one drive
+(connected2.raw), and usbdrive shows it only once cardslot lent it the
+card: a card it will not lend (a program still had a file open on it, it is
+being checked, it was pulled out) leaves the page and the drive for one.
+With no second card, everything is as before. Host shots: `--usb-drive 0
+two` as the R36S (`--device r36s`), with a stand-in state file
+(ZYPEROS_CARDSLOT_STATE): a card with a label, and one with none.
+
 **On a port that is a host from the start** (src/usbport.h: the R36S's,
 2026-12-04) no plug asks Computer Connected, so Flash Drive is a key on File
 Transfer's way in over the cable (11.35): **Y** "Flash Drive", first in the

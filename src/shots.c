@@ -2130,6 +2130,7 @@ static void shot_compose_once(app *a)
 		return;
 	}
 	if (shot_usbdrive >= 0 && shot_usbdrive < UD_FRAMES) {
+		if (shot_drive_two) usb_drive_second();
 		usb_drive_draw(a, shot_usbdrive);
 		return;
 	}

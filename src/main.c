@@ -7671,6 +7671,9 @@ int main(int argc, char *argv[])
 				for (v = 0; v < 6; v++)
 					if (!strcmp(argv[i + 1], V[v])) { shot_usbdrive_vals = v; i++; break; }
 			}
+			/* "two": the page for two drives, the second card's state from
+			 * ZYPEROS_CARDSLOT_STATE */
+			if (i + 1 < argc && !strcmp(argv[i + 1], "two")) { shot_drive_two = true; i++; }
 		}
 		/* MENU's USB rows on the host, which has no usbrole: Ask, or
 		 * Automatic with "auto"; "said" for Automatic's message */
