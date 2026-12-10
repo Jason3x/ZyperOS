@@ -4,7 +4,8 @@
  * answers for each handheld in config/handhelds (the GKD Pixel 2, the TrimUI
  * Brick, the TrimUI Smart Pro, the R36S) and the host's `desktop`, which the
  * launcher's pixels depend on (docs/building.md, Devices): a handheld with no
- * answers here (FACTS) fails. The chip's temperature from the
+ * answers here (FACTS) fails. No handheld's interface drawn physically
+ * smaller than the Pixel 2's (size_floor). The chip's temperature from the
  * zones a profile names, on a sysfs made in a scratch folder. Then the
  * choice of a profile by its id, as --device makes it on the host. Built
  * with every profile and build, as the host build is. No SDL. */
@@ -845,6 +846,44 @@ static void canvas(void)
 	ck(canvas_w == 1024, "canvas: no profile is 4:3");
 }
 
+/* No handheld's interface physically smaller than on the smallest screen
+ * ZyperOS ships: the millimetres of glass a canvas unit gets across (the
+ * lit area's width, landscape, over the canvas's width src/canvas.h gives
+ * that profile) at least the GKD Pixel 2's, 48.8 mm over 1024 units.
+ * DESIGN.md gives every size in canvas units, so under it a handheld would
+ * draw its text and keys smaller than on any handheld ZyperOS ships: a
+ * handheld there needs a design decision first (docs/porting.md, Known
+ * gaps), not a profile let through. Each handheld's figure is printed. */
+static void size_floor(void)
+{
+	const float floor_mm = device_profile_pixel2.screen.active_w_mm;
+	int floor_w, i;
+	char what[400];
+
+	canvas_init(&device_profile_pixel2);
+	floor_w = canvas_w;
+	ck(near(floor_mm, 48.8f) && floor_w == 1024,
+	   "size: the floor is the Pixel 2's 48.8 mm of glass over its 1024 canvas units");
+	printf("  size: mm of glass a canvas unit across, at least the Pixel 2's %.4f\n", floor_mm / floor_w);
+	for (i = 0; i < N_HANDHELDS; i++) {
+		const device_profile *d = HANDHELDS[i].p;
+		double mm;
+
+		canvas_init(d);
+		mm = (double)d->screen.active_w_mm / canvas_w;
+		printf("    %-10s %6.1f mm / %4d units = %.4f mm a unit (%3.0f%% of the floor)\n", d->id,
+		       d->screen.active_w_mm, canvas_w, mm, 100.0 * mm * floor_w / floor_mm);
+		snprintf(what, sizeof what,
+		         "%s: %.4f mm of glass a canvas unit (%.1f mm over %d units), under the Pixel 2's %.4f: its text "
+		         "and keys would be drawn smaller than on any handheld ZyperOS ships, which needs a design "
+		         "decision first (docs/porting.md, Known gaps)",
+		         d->id, mm, d->screen.active_w_mm, canvas_w, floor_mm / floor_w);
+		/* across, not divided, so a handheld at the floor is at it */
+		ck((double)d->screen.active_w_mm * floor_w >= (double)floor_mm * canvas_w, what);
+	}
+	canvas_init(NULL);
+}
+
 /* Each handheld's own answers (docs/porting.md, step 2): a row for every
  * handheld in config/handhelds. A handheld with none fails here, never
  * passes unlooked at. */
@@ -898,6 +937,7 @@ int main(void)
 	menu_look();
 	choosing();
 	canvas();
+	size_floor();
 	if (fails) {
 		printf("devices: %d of %d checks failed\n", fails, checks);
 		return 1;

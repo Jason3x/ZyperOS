@@ -9,4 +9,8 @@ CHECKS += check-devices
 #| its build its profile's device, its `.userdata` folder its id and its Shader list's pictures its
 #| panel's, and the choice of one by its id, as `--device` makes it; the canvas (`src/canvas.h`):
 #| 768 units high, as wide as the panel's shape on the 8-unit grid (1024 on 4:3, 1368 on 16:9), each
-#| handheld's canvas, and the 4:3 column
+#| handheld's canvas, and the 4:3 column; and no handheld's interface physically smaller than on the
+#| smallest screen ZyperOS ships: the millimetres of glass a canvas unit gets across (the lit width
+#| over the canvas's width) at least the GKD Pixel 2's 48.8 mm over 1024 units, each handheld's
+#| figure printed; under it its text and keys would be drawn smaller than on any shipped handheld,
+#| which needs a design decision first

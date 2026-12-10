@@ -184,7 +184,11 @@ never guesses, each with where it came from.
 - **Screen:** the panel's pixels as it scans, its `turn`, the lit area in
   millimetres, the aspect. The canvas follows from it (`src/canvas.h`):
   768 units high and as wide as the shape, 1024 on 4:3, 1368 on 16:9, any
-  shape from 1:1 to 2:1 (`check-devices` takes what the canvas takes).
+  shape from 1:1 to 2:1 (`check-devices` takes what the canvas takes). Its
+  lit width over its canvas's width is how big a unit is on the glass:
+  `check-devices` prints it for every handheld and fails one under the GKD
+  Pixel 2's, 48.8 mm over 1024 units (0.0477 mm), the smallest screen
+  ZyperOS ships; see Known gaps.
 - **Buttons as printed** (`dev_button`): every control once, its label as
   the case prints it ("FN" where the R36S's MENU says FN), its cap (round,
   pill, rocker, d-pad, shoulder, stick) and its mark (DESIGN.md 11.9). A
@@ -428,7 +432,7 @@ in [docs/building.md](building.md)). For a new handheld:
 
 | Check | What it holds |
 |---|---|
-| `check-devices` | the profile whole, its own answers, and no device by name in shared code |
+| `check-devices` | the profile whole, its own answers, no interface smaller than the Pixel 2's, and no device by name in shared code |
 | `check-devicegen` | `config/device/<id>.*` is what its `_build.c` says, and `config/handhelds` agrees with every other list |
 | `check-platform-hooks` | the platform layer defines every required hook |
 | `check-plastron-flavors` | the flavor files agree with the configs |
@@ -471,6 +475,13 @@ yet. Each is said here so a port does not take it for a rule.
   and `plastron/Makefile` has a target a handheld. A new board reads what
   it needs from its own files; one of these that does not fit is moved
   into the board's files in the port, not given one more case.
+- **No handheld drawn smaller than the Pixel 2.** Every size in DESIGN.md
+  is in canvas units, so a unit's millimetres on the glass are how big text
+  and keys are. `check-devices` fails a handheld whose lit width over its
+  canvas's width is under the GKD Pixel 2's (48.8 mm over 1024 units): its
+  interface would be smaller than on any handheld ZyperOS ships. That is a
+  design decision to make first (a canvas of fewer units for it, or
+  layouts of its own), in the "New device" issue, not a value to lower.
 - **What stays by hand is facts, held per handheld.** Every check that
   poses each handheld takes its list from `config/handhelds`, the profiles
   or the builds (`tools/handhelds.py`, `src/device/handhelds.h`,
