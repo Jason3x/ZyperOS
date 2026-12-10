@@ -287,9 +287,13 @@ static void r36splus(void)
 	   p->mute_switch == r->mute_switch && p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
-	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->wifi == r->wifi &&
+	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights &&
 	   p->batt_empty_mv == r->batt_empty_mv,
 	   "r36splus: the R36S's chip, sound, power, light, USB and sensors: the same board");
+	/* Its own: Wi-Fi inside (a Realtek chip on its board), where the R36S
+	 * has none and takes an adapter */
+	ck(p->wifi == DEV_WIFI_BUILTIN && r->wifi == DEV_WIFI_ADAPTER,
+	   "r36splus: Wi-Fi inside (DEV_WIFI_BUILTIN), the R36S's from an adapter");
 }
 
 static void desktop(void)
