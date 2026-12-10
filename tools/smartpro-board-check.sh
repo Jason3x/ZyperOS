@@ -42,9 +42,10 @@ fi
 # 2. The card: the Brick's layout, its own boot label and device tree
 lines $B/board/brick/genimage.cfg |
 	sed -e 's/label = "BRICKBOOT"/label = "SMARTBOOT"/' \
-	    -e 's#file a/brick.dtb { image = "brick.dtb" }#file a/smartpro.dtb { image = "smartpro.dtb" }#' > "$T/want"
+	    -e 's#file a/brick.dtb { image = "brick.dtb" }#file a/smartpro.dtb { image = "smartpro.dtb" }#' \
+	    -e '/file a\/brickpro.dtb /d' > "$T/want"
 lines $B/board/smartpro/genimage.cfg > "$T/have"
-cmp -s "$T/want" "$T/have" && ok "genimage.cfg is the Brick's with SMARTBOOT and smartpro.dtb" ||
+cmp -s "$T/want" "$T/have" && ok "genimage.cfg is the Brick's with SMARTBOOT and smartpro.dtb, without the Brick Pro's tree" ||
 	{ bad "genimage.cfg is not the Brick's with its two lines:"; diff "$T/want" "$T/have" | sed 's/^/       /'; }
 
 # 3. The slot's boot: the Brick's with smartpro.dtb; the prelude the Brick's own
