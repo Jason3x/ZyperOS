@@ -7,7 +7,11 @@
 # program. Read from the files as they are:
 #  1. every board whose defconfig has usbrole (the Pixel 2's and the R36S's,
 #     the ports a USB Wi-Fi adapter goes in) takes usb_modeswitch_data, and
-#     with it usb_modeswitch and its dispatcher;
+#     with it usb_modeswitch and its dispatcher; but a board whose usbrole
+#     holds its port as a device for good (ROLE=device in its
+#     etc/default/usbrole, which usbrole's rule keeps as "device" whatever
+#     the pin says: the BatleXP G350's) is never a host, so no adapter goes
+#     in and it takes none;
 #  2. usbrole's rule (src/rule.h, ur_switch_*), replayed on the kernel's
 #     events of such a plug and on folders laid out as the data lays them
 #     out (package/usbrole/tests/switch-check.c): the whole device's bind
@@ -31,7 +35,9 @@ for c in $BR/configs/*_defconfig; do
 	grep -q '^BR2_PACKAGE_USBROLE=y$' "$c" || continue
 	b=$(basename "$c" _defconfig)
 	boards="$boards $b"
-	if grep -q '^BR2_PACKAGE_USB_MODESWITCH_DATA=y$' "$c"; then
+	if grep -qx 'ROLE=device' "$BR/board/$b/rootfs-overlay/etc/default/usbrole" 2>/dev/null; then
+		ok "$b: usbrole holds its port as a device (ROLE=device), never a host: no adapter goes in, no usb_modeswitch"
+	elif grep -q '^BR2_PACKAGE_USB_MODESWITCH_DATA=y$' "$c"; then
 		ok "$b: usbrole, and usb_modeswitch_data with it (configs/${b}_defconfig)"
 	else
 		bad "$b: usbrole but no BR2_PACKAGE_USB_MODESWITCH_DATA in configs/${b}_defconfig: a USB Wi-Fi adapter that starts as a CD drive stays one"
