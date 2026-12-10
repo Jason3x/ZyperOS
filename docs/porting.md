@@ -189,7 +189,10 @@ never guesses, each with where it came from.
   the case prints it ("FN" where the R36S's MENU says FN), its cap (round,
   pill, rocker, d-pad, shoulder, stick) and its mark (DESIGN.md 11.9). A
   vendor's logo is never a mark: the key is then its word, as the Brick's
-  MENU.
+  MENU. A handheld with no MENU key prints none: the player's MENU Button
+  is MENU there (src/menubutton.h: R3 first where it prints the stick, else
+  SELECT held), which the launcher, Diatom, portkeys and Home read, and the
+  buttons it prints decide what MENU Button offers (`make check-menubutton`).
 - **Chords** (`dev_chords`): how brightness is changed (keys of its own,
   or MENU with a volume key), MENU seen when let go, Home on MENU+START, the
   battery's lights on L2+R2, a left stick that moves as the d-pad.
