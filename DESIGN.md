@@ -4705,7 +4705,9 @@ was. `tools/storage-shots.py` takes them all in both themes and every
 language. The numbers, the cache, the media pages' rows and their deletes,
 X's orders, the second card's numbers, cache and Games on Both Cards, the
 tabs' turns and ends, and MENU's row with both cards are held by `make
-check-storage`; what fits, in every language, by `make check-i18n-shots`.
+check-storage`; the tabs, Use for Games and Eject against a stand-in
+cardslot (its state file and FIFO) in the real launcher by `make
+check-storage-walk`; what fits, in every language, by `make check-i18n-shots`.
 
 ---
 
