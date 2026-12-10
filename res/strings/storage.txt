@@ -843,7 +843,7 @@ zh-Hans = 断电前它没有弹出。大容量的卡可能需要几分钟。
 es = No se expulsó antes de cortarse la energía. Una tarjeta grande puede tardar unos minutos.
 pt-BR = Ele não foi ejetado antes de a energia acabar. Um cartão grande pode levar alguns minutos.
 fr = Elle n'a pas été éjectée avant la coupure. Une grande carte peut prendre quelques minutes.
-de = Sie wurde vor dem Stromausfall nicht ausgeworfen. Eine große Karte kann ein paar Minuten dauern.
+de = Vor dem Stromausfall nicht ausgeworfen. Große Karten brauchen einige Minuten.
 ja = 電源が切れる前に取り出されていませんでした。大きなカードは数分かかることがあります。
 it = Non era stata espulsa prima che mancasse la corrente. Una scheda grande può richiedere qualche minuto.
 
