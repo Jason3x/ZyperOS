@@ -58,6 +58,7 @@
 #include "device.h"
 #include "drive.h"
 #include "drivestat.h"
+#include "gbind.h"
 #include "hostport.h"
 #include "panel.h"
 
@@ -550,6 +551,8 @@ static void card_on(void)
 }
 
 static char udc[64];
+/* The USB link's owner, NULL where this writes the UDC file (device.h) */
+static const char *const link_owner = DEV_LINK_OWNER;
 /* The gadget's other configurations while the card is the computer's */
 static cfg_aside_t aside;
 
@@ -594,7 +597,10 @@ static bool bus_suspended(void)
 	return now == 1;
 }
 
-static void gadget_bind(bool on)
+/* The gadget on the controller, or let go: by the link's owner where the
+ * board has one (gbind.h, DEV_LINK_OWNER), which says when it is done; else
+ * the UDC file written here. False when it was not done. */
+static bool gadget_bind(bool on)
 {
 	if (!udc[0]) {
 		DIR *d = opendir("/sys/class/udc");
@@ -604,7 +610,7 @@ static void gadget_bind(bool on)
 			if (e->d_name[0] != '.') { snprintf(udc, sizeof udc, "%s", e->d_name); break; }
 		if (d) closedir(d);
 	}
-	put(GADGET "/UDC", on ? udc : "\n");
+	return gb_bind(GADGET, udc, link_owner, on, say);
 }
 
 /* The partition as the gadget's one function, in NCM's place, and its one
@@ -614,7 +620,9 @@ static void gadget_bind(bool on)
  * for NCM */
 static bool export_on(void)
 {
-	gadget_bind(false);
+	/* With an owner, the configuration is edited only once it has let the
+	 * gadget go (its configs cannot change under a bound gadget) */
+	if (!gadget_bind(false) && link_owner) return false;
 	if (cfg_aside(GADGET, &aside)) {
 		say("usbdrive: the gadget's other configurations would not go: not exported\n", NULL);
 		return false;
@@ -629,7 +637,7 @@ static bool export_on(void)
 	if (symlink(MS, GADGET "/configs/c.1/mass_storage.0") && errno != EEXIST) return false;
 	put(GADGET "/bcdDevice", "0x0301");
 	put(GADGET "/configs/c.1/strings/0x409/configuration", "Mass Storage");
-	gadget_bind(true);
+	if (!gadget_bind(true) && link_owner) return false;
 	return true;
 }
 

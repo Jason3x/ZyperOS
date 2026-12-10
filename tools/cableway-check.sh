@@ -92,9 +92,9 @@ echo "$SENSE" | grep -q 'o->computer = plat_usb_peer() == USB_PEER_COMPUTER;' &&
 
 # 2. usb0 up on the launcher's link, down when it is let go
 grep -q '^#include "brick_cablenet.c"$' $L &&
-	cfn $L 'static void link_setup(void)' | grep -q 'after_bind, plat_now_ms });' &&
+	cfn $L 'static void link_setup(void)' | grep -q 'after_bind, plat_now_ms, CABLE_OWNER });' &&
 	cfn $L 'static void after_bind(void)' | grep -q 'if (link_on) cablenet_ask(CN_UP);' &&
-	ok "a bind the launcher asked for brings usb0 up (after_bind), and the probe's does not (link_on is usblink's answer)" ||
+	ok "a bind the launcher asked for brings usb0 up (after_bind), and the owner's probe does not (link_on is usblink's answer)" ||
 	bad "brick.c gives the gadget no after_bind that brings usb0 up for the launcher's link: usb0 stays down, with no address and no DHCP, after File Transfer binds it"
 [ "$(grep -c 'link_on = ' $L)" = 1 ] && grep -q '	link_on = gadget_link(op);' $L &&
 	! cfn $L 'static bool gadget_bind(bool on)' | grep -q 'link_on' &&
