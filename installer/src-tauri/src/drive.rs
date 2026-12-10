@@ -23,6 +23,14 @@
 // drive/ once every file is there: the handheld reads drive/ only, so a copy
 // cut short is never taken for a whole one, and the launcher's next start
 // removes a drive.new/ left behind.
+//
+// The card itself is not trusted either. A card formatted with links (ext4,
+// APFS, HFS+; exFAT has none) could have .userdata, the device's folder,
+// update, drive.new or drive be a link to a folder of the computer's own,
+// and what is removed and written here would land there. So the volume must
+// be a volume's own root (volume), every folder on the way is checked to be
+// a plain folder, none a link, and to be under the volume's real path
+// (plain_dir), and anything else refuses the job before a byte is written.
 
 use std::cmp::Ordering;
 use std::io::Write;
@@ -99,7 +107,10 @@ fn off_words(code: &str) -> &'static str {
 
 /// The note on the Flash Drive mounted at `root`, if there is one
 pub fn read(root: &Path) -> Option<Handheld> {
-    let bytes = std::fs::read(root.join(NOTE)).ok().filter(|b| b.len() <= 4096)?;
+    let path = root.join(NOTE);
+    // The note itself, never a file of the computer's a link points to
+    std::fs::symlink_metadata(&path).ok().filter(|m| m.is_file())?;
+    let bytes = std::fs::read(path).ok().filter(|b| b.len() <= 4096)?;
     parse(std::str::from_utf8(&bytes).ok()?)
 }
 
@@ -142,11 +153,6 @@ pub struct Staged {
     pub system: bool,
 }
 
-/// Where the update goes, under the card's root
-pub fn folder(root: &Path, device: &str) -> PathBuf {
-    root.join(".userdata").join(device).join("update")
-}
-
 /// Bytes in a folder's files, all of them
 fn size_of(dir: &Path) -> u64 {
     std::fs::read_dir(dir).into_iter().flatten().flatten().fold(0, |n, e| match e.file_type() {
@@ -158,6 +164,86 @@ fn size_of(dir: &Path) -> u64 {
 
 fn remove(dir: &Path) {
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// `root`, where the computer mounted the Flash Drive, is a volume's own
+/// root, and no link: on Windows a drive's root, elsewhere a mount point (a
+/// folder on another device than the folder it is in). A folder inside
+/// another volume is never taken for the card, whatever its path says, and
+/// neither is the computer's own root
+pub fn volume(root: &Path) -> Result<(), String> {
+    let not = || format!("{} is not the Flash Drive's own volume. Nothing was written.", root.display());
+    let m = std::fs::symlink_metadata(root)
+        .map_err(|e| format!("Reading the Flash Drive at {}: {e}", root.display()))?;
+    if !m.is_dir() {
+        return Err(not());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let parent = root.parent().ok_or_else(not)?;
+        let around = std::fs::metadata(parent).map_err(|e| format!("Reading {}: {e}", parent.display()))?;
+        if around.dev() == m.dev() {
+            return Err(not());
+        }
+    }
+    #[cfg(windows)]
+    {
+        use std::path::Component;
+        if !root.components().all(|c| matches!(c, Component::Prefix(_) | Component::RootDir)) {
+            return Err(not());
+        }
+    }
+    Ok(())
+}
+
+/// The refusal for a link, or a file, where the card's folder `parts`
+/// should be
+fn linked(parts: &[&str]) -> String {
+    format!(
+        "The handheld's card has a link or a file where its folder {} should be, and the installer never writes \
+         through one. Nothing was written.",
+        parts.join("/")
+    )
+}
+
+/// The card's folder `parts` (each one a name, from the root down), with
+/// each part made where it isn't there yet. Every part of the way, the root
+/// too, must be a plain folder and no link, and the folder's real path must
+/// be under the root's: anything else refuses the job. A part is only made
+/// where none was, so once one is made the ones under it are new too, and a
+/// refusal has written nothing
+fn plain_dir(root: &Path, parts: &[&str]) -> Result<PathBuf, String> {
+    let mut at = root.to_path_buf();
+    for n in 0..=parts.len() {
+        if n > 0 {
+            at.push(parts[n - 1]);
+        }
+        match std::fs::symlink_metadata(&at) {
+            Ok(m) if m.is_dir() => {}
+            Ok(_) => return Err(linked(&parts[..n])),
+            Err(e) if n > 0 && e.kind() == std::io::ErrorKind::NotFound => std::fs::create_dir(&at)
+                .map_err(|e| format!("Making {} on the handheld's card: {e}", parts[..n].join("/")))?,
+            Err(e) => return Err(format!("Reading {} on the handheld's card: {e}", at.display())),
+        }
+    }
+    let real = |p: &Path| p.canonicalize().map_err(|e| format!("Reading {} on the handheld's card: {e}", p.display()));
+    if !real(&at)?.starts_with(real(root)?) {
+        return Err(linked(parts));
+    }
+    Ok(at)
+}
+
+/// The card's folder `parts`, where one may be from before: a plain folder
+/// or nothing, never a link or a file
+fn plain_or_none(root: &Path, parts: &[&str]) -> Result<(), String> {
+    let at = parts.iter().fold(root.to_path_buf(), |p, part| p.join(part));
+    match std::fs::symlink_metadata(&at) {
+        Ok(m) if m.is_dir() => Ok(()),
+        Ok(_) => Err(linked(parts)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("Reading {} on the handheld's card: {e}", at.display())),
+    }
 }
 
 /// The update for `h` from `release` (with its SHA256SUMS, `sums`) into the
@@ -193,14 +279,22 @@ pub fn stage(
             if h.test { "Test" } else { "Stable" }
         ));
     }
-    let dir = folder(root, &h.device);
+    // Every folder on the way a plain one, and drive.new and drive plain
+    // folders or none, before anything is removed or written
+    let update = [".userdata", h.device.as_str(), "update"];
+    let (new_parts, live_parts) = ([&update[..], &["drive.new"]].concat(), [&update[..], &["drive"]].concat());
+    let dir = plain_dir(root, &update)?;
+    plain_or_none(root, &new_parts)?;
+    plain_or_none(root, &live_parts)?;
     let new = dir.join("drive.new");
     let live = dir.join("drive");
     remove(&new);
-    std::fs::create_dir_all(&new).map_err(|e| format!("Making the update's folder on the handheld's card: {e}"))?;
+    std::fs::create_dir(&new).map_err(|e| format!("Making the update's folder on the handheld's card: {e}"))?;
     let result = stage_into(&new, root, h, device, release, sums, download, get, cache, free, progress, cancelled)
         .and_then(|staged| {
-            // Whole, or not at all: the old copy goes only now
+            // Whole, or not at all: the old copy goes only now, checked
+            // again as it goes
+            plain_or_none(root, &live_parts)?;
             remove(&live);
             std::fs::rename(&new, &live).map_err(|e| format!("Putting the update in place on the handheld's card: {e}"))?;
             Ok(staged)
@@ -322,10 +416,15 @@ fn stage_into(
         before += pack.size;
     }
     if !closed.is_empty() {
-        let dir = new.join(closed::FOLDER);
-        std::fs::create_dir_all(&dir).map_err(|e| format!("Making the closed files' folder: {e}"))?;
+        // Checked as the update's folder is; each file new, so none is
+        // written through a link of its name
+        let dir = plain_dir(root, &[".userdata", id, "update", "drive.new", closed::FOLDER])?;
         for (name, bytes) in &closed {
-            let mut f = std::fs::File::create(dir.join(name)).map_err(|e| format!("Copying {name}: {e}"))?;
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(dir.join(name))
+                .map_err(|e| format!("Copying {name}: {e}"))?;
             f.write_all(bytes).and_then(|_| f.sync_all()).map_err(|e| format!("Copying {name}: {e}"))?;
         }
     }
@@ -629,5 +728,88 @@ mod tests {
         let got = run(t.path(), &handheld(true), &same, None, &no_get, ROOM, cache.path()).unwrap();
         assert!(!got.system);
         assert!(!t.path().join(".userdata/pixel2/update/drive/ZyperOS-pixel2-system.txt").exists());
+    }
+
+    /// A card whose folder on the way to drive/ is a link to a folder of the
+    /// computer's own, with folders there named as the card's would be:
+    /// the job is refused, and nothing there is removed or written
+    #[cfg(unix)]
+    #[test]
+    fn a_link_on_the_card_is_never_followed() {
+        let f = fake("1.2.0", "1.1.0", None);
+        for at in [
+            ".userdata",
+            ".userdata/pixel2",
+            ".userdata/pixel2/update",
+            ".userdata/pixel2/update/drive.new",
+            ".userdata/pixel2/update/drive",
+        ] {
+            let t = Scratch::new();
+            let home = Scratch::new();
+            let cache = Scratch::new();
+            for d in ["drive", "drive.new", "update/drive", "update/drive.new", "pixel2/update/drive",
+                      "pixel2/update/drive.new"] {
+                std::fs::create_dir_all(home.path().join(d)).unwrap();
+                std::fs::write(home.path().join(d).join("mine.txt"), b"the computer's own").unwrap();
+            }
+            let link = t.path().join(at);
+            std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+            std::os::unix::fs::symlink(home.path(), &link).unwrap();
+            let before = tree(home.path());
+            let e = run(t.path(), &handheld(false), &f, None, &no_get, ROOM, cache.path()).unwrap_err();
+            assert!(e.contains("a link or a file") && e.contains("Nothing was written"), "{at}: {e}");
+            assert_eq!(tree(home.path()), before, "{at}: nothing of the computer's own touched");
+            assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink(), "{at}: the link stays");
+        }
+    }
+
+    /// A file where a folder of the update goes is refused too, and stays
+    #[test]
+    fn a_file_where_a_folder_goes_is_refused() {
+        let f = fake("1.2.0", "1.1.0", None);
+        for at in [".userdata/pixel2/update", ".userdata/pixel2/update/drive.new", ".userdata/pixel2/update/drive"] {
+            let t = Scratch::new();
+            let cache = Scratch::new();
+            let file = t.path().join(at);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, b"a file").unwrap();
+            let before = tree(t.path());
+            let e = run(t.path(), &handheld(false), &f, None, &no_get, ROOM, cache.path()).unwrap_err();
+            assert!(e.contains("a link or a file"), "{at}: {e}");
+            assert_eq!(tree(t.path()), before, "{at}: nothing written");
+        }
+    }
+
+    /// Only a volume's own root is taken for the Flash Drive: never a folder
+    /// in another volume, a link to a volume, or the computer's own root
+    #[test]
+    fn only_a_volumes_own_root_is_a_flash_drive() {
+        let t = Scratch::new();
+        assert!(volume(t.path()).unwrap_err().contains("not the Flash Drive's own volume"));
+        assert!(volume(&t.path().join("none")).is_err());
+        #[cfg(unix)]
+        {
+            assert!(volume(Path::new("/")).is_err(), "the computer's own root");
+            assert!(volume(Path::new("/dev")).is_ok(), "a mount point");
+            let link = t.path().join("volume");
+            std::os::unix::fs::symlink("/dev", &link).unwrap();
+            assert!(volume(&link).is_err(), "a link to a mount point");
+        }
+        #[cfg(windows)]
+        assert!(volume(Path::new("C:\\")).is_ok(), "a drive's root");
+    }
+
+    /// The note is the card's own file, never a file a link points to
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_note_is_not_read() {
+        let t = Scratch::new();
+        let home = Scratch::new();
+        std::fs::write(home.path().join("note"), note("updates on\n")).unwrap();
+        std::os::unix::fs::symlink(home.path().join("note"), t.path().join(NOTE)).unwrap();
+        assert!(read(t.path()).is_none());
+        std::fs::remove_file(t.path().join(NOTE)).unwrap();
+        std::fs::copy(home.path().join("note"), t.path().join(NOTE)).unwrap();
+        assert!(read(t.path()).is_some());
     }
 }

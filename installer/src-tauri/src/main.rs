@@ -683,6 +683,7 @@ fn update_over_drive(
         return Err("Only a handheld's Flash Drive takes an update this way. Nothing was written.".into());
     }
     let root = card.volume.ok_or("The Flash Drive's ZYPEROS volume is not mounted.")?;
+    drive::volume(Path::new(&root))?;
     let handheld = card.handheld.ok_or(
         "The handheld says nothing of itself on its Flash Drive: its ZyperOS is older than Update over Flash Drive. \
          Put its card in a card reader and choose Update.",
