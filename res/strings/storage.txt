@@ -723,7 +723,7 @@ pt-BR = Jogos nos dois cartões
 fr = Jeux sur les deux cartes
 de = Spiele auf beiden Karten
 ja = 両方のカードにあるゲーム
-it = Giochi su entrambe le schede
+it = Giochi doppi
 
 [storage.card2_both_caption]
 note = The line under the list for Games on Both Cards; %d is how many games. It deletes only the second card's copy; saves (on the system card) stay. A sentence, at most two lines.
@@ -845,7 +845,7 @@ pt-BR = Ele não foi ejetado antes de a energia acabar. Um cartão grande pode l
 fr = Elle n'a pas été éjectée avant la coupure. Une grande carte peut prendre quelques minutes.
 de = Vor dem Stromausfall nicht ausgeworfen. Große Karten brauchen einige Minuten.
 ja = 電源が切れる前に取り出されていませんでした。大きなカードは数分かかることがあります。
-it = Non era stata espulsa prima che mancasse la corrente. Una scheda grande può richiedere qualche minuto.
+it = Non è stata espulsa prima dello spegnimento. Le schede grandi richiedono minuti.
 
 [storage.card2_unreadable]
 note = The second card's tab when the card in the slot has no filesystem ZyperOS reads, or it could not be mounted. Sentence case, no full stop.
@@ -878,7 +878,7 @@ pt-BR = O Pen drive está com o segundo cartão
 fr = Clé USB utilise la deuxième carte
 de = USB-Stick hat die zweite Karte
 ja = 2枚目のカードはUSBメモリとして使用中です
-it = Chiavetta USB sta usando la seconda scheda
+it = In uso da Chiavetta USB
 
 [storage.card2_held_sub]
 note = Under storage.card2_held: it comes back by itself. A sentence.

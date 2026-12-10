@@ -2075,12 +2075,14 @@ void storage_shot(app *a)
 		ui_scrim(a->r, 0);
 		confirm_preview(a, CQ_STORE_BOTH, q);
 	} else if (v.card == STORE_SECOND && !strcmp(name, "card2-busy")) {
-		menu_row row = { T(S_STORAGE_CARD2_BUSY), NULL, false };
-		static const unsigned colors[1] = { VCOL_MESSAGE };
-
-		/* As result_message draws it, when cardslot refused Eject */
-		ui_scrim(a->r, 0);
-		menu_draw_ex(a, T(S_STORAGE_CARD2_EJECT), &row, 1, -1, 0, MENU_ZYPEROS, colors, false, 0);
+		/* As result_message draws it, when cardslot refused Eject: over
+		 * the page, which is its base (store_base_open), on lines where it
+		 * is wider than the panel */
+		g_base_page = store_base;
+		g_base_ctx = &v;
+		result_preview(a, T(S_STORAGE_CARD2_EJECT), T(S_STORAGE_CARD2_BUSY));
+		g_base_page = NULL;
+		g_base_ctx = NULL;
 	} else if (!strcmp(name, "art") || !strcmp(name, "states") || !strcmp(name, "ds")) {
 		bool art = !strcmp(name, "art"), ds = !strcmp(name, "ds");
 
