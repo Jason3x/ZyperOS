@@ -7,6 +7,7 @@
 #include "bgm.h"
 #include "card2.h"
 #include "card2lib.h"
+#include "card2_shelf.h"
 #include "ds/pop.h"
 #include "gamedel_screen.h"
 #include "home.h"
@@ -1303,6 +1304,10 @@ static void store_act_second(store_view *v, sp_row *r)
 		b = st2_delete_both(&v->paths2, &v->cfg, &games);
 		wdog_release();
 		fprintf(stderr, "storage: games on both cards: %d copies, %llu bytes\n", games, b);
+		/* The library's listing of the card read again on the shelf's next
+		 * pass: its copies are gone from it (the shelves showed the system
+		 * card's, which stay) */
+		if (games) card2_shelf_reread();
 		store_said(a, T(S_STORAGE_CARD2_BOTH), b, S_GAMEMENU_DELETED);
 		store_refresh(v);
 		break;

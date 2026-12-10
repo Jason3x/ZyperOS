@@ -4647,7 +4647,7 @@ card's (its size sold, used and free, the bar, the legend), then its rows:
 - **Games on Both Cards**, a recommendation (the sparkle, shown from 10
   MB, as Unused Art is): the second card's copies of the games the system
   card has too (the same system, the same launch path; the library plays
-  the system card's, src/card2lib.h), their bytes, and under the list "1
+  the system card's, 11.77), their bytes, and under the list "1
   game is on both cards: this deletes this card's copy. Saves stay." A asks
   as Unused Art does ("Delete Copies on the Second Card", "Delete the second
   card's copy of 1 game the system card also has? 32 MB. The system card's
@@ -4688,7 +4688,7 @@ cardslot's state says:
 
 The card pulled out or put in while the page is open: the tab follows the
 state (its rows from the top for another card); the pop-ups that say so are
-the library's (src/card2_shelf.h), when the home comes back.
+the library's (11.77), when the home comes back.
 
 **Measuring the second card** (`st2_*`, src/storage.h): the same walk with
 the same rules - allocated bytes, a thread at the lowest priority, only
