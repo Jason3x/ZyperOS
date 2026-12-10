@@ -609,6 +609,16 @@ static void sdl_pads(void)
 	   "its A cap b1 and its d-pad from b13");
 }
 
+/* A panel's landscape size, "WxH", after what `want` holds, a space between */
+static void demo_panel(char *want, size_t n, const device_profile *p)
+{
+	const bool side = p->screen.turn == 90 || p->screen.turn == 270;
+	const size_t at = strlen(want);
+
+	snprintf(want + at, n - at, "%s%dx%d", at ? " " : "", side ? p->screen.panel_h : p->screen.panel_w,
+	         side ? p->screen.panel_w : p->screen.panel_h);
+}
+
 static void builds(void)
 {
 	const dev_build *px = &device_build_pixel2, *br = &device_build_brick;
@@ -680,26 +690,22 @@ static void builds(void)
 	}
 	/* The Shader list's pictures each payload carries: the panel's
 	 * landscape size, which the launcher reads them by (the Pixel 2 and
-	 * the Smart Pro turned, the R36S as it scans); the 1024x768 ones where
-	 * none is said */
-	{
-		const struct { const device_profile *p; const dev_build *b; } dev[] = {
-			{ &device_profile_pixel2, &device_build_pixel2 }, { &device_profile_r36s, &device_build_r36s },
-			{ &device_profile_smartpro, &device_build_smartpro },
-		};
-		int i;
-
-		for (i = 0; i < (int)(sizeof dev / sizeof dev[0]); i++) {
-			const bool side = dev[i].p->screen.turn == 90 || dev[i].p->screen.turn == 270;
-			char want[24], what[128];
-
-			snprintf(want, sizeof want, "%dx%d", side ? dev[i].p->screen.panel_h : dev[i].p->screen.panel_w,
-			         side ? dev[i].p->screen.panel_w : dev[i].p->screen.panel_h);
-			snprintf(what, sizeof what, "%s: the Shader list's pictures for its panel, %s", dev[i].b->id, want);
-			ck(dev[i].b->shaderdemo && !strcmp(dev[i].b->shaderdemo, want), what);
-		}
-		ck(!br->shaderdemo, "brick: the 1024x768 pictures (none said)");
+	 * the Smart Pro turned, the R36S as it scans), then each panel of the
+	 * handhelds its image carries (src/device/handhelds.h's ZY_CARRIED_BY:
+	 * the R36S Plus's 720x720 on the R36S's); the 1024x768 ones where none
+	 * is said, the Brick's */
+	(void)br;
+#define DEMO_PANEL(id) demo_panel(want, sizeof want, &device_profile_##id);
+#define DEMO_ROW(id) { \
+		char want[64] = "", what[160]; \
+		DEMO_PANEL(id) ZY_CARRIED_BY_##id(DEMO_PANEL) \
+		snprintf(what, sizeof what, "%s: the Shader list's pictures for its image's panels, %s", #id, want); \
+		ck(device_build_##id.shaderdemo ? !strcmp(device_build_##id.shaderdemo, want) : \
+		   !strcmp(want, "1024x768"), what); \
 	}
+	ZY_IMAGES(DEMO_ROW)
+#undef DEMO_ROW
+#undef DEMO_PANEL
 }
 
 /* A button as `p` prints it (src/ds/button.h): its glyph's shape, mark and
