@@ -78,9 +78,14 @@ def read(rel):
 
 
 def described(text):
-    """The panel_description strings in a .dts text, in order"""
+    """The panel_description strings in a .dts text, in order. A string list
+    is the same bytes written either way, "a", "b" or "a\\0b": dtc 1.8
+    prints a .dtb's list the first way and 1.7 (Ubuntu 24.04's) the second,
+    so a string's \\0 ends one string and starts the next"""
     m = re.search(r'panel_description\s*=\s*(.*?);', text, re.S)
-    return re.findall(r'"([^"]*)"', m.group(1)) if m else []
+    if not m:
+        return []
+    return [part for s in re.findall(r'"([^"]*)"', m.group(1)) for part in re.split(r'(?<!\\)\\0', s)]
 
 
 class Hush:
