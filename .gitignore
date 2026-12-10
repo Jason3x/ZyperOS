@@ -38,5 +38,9 @@ __pycache__/
 # with the lab, never committed. menu-music.js beside them is.
 /docs/design/mock/audio/
 
+# Design labs: a page built on the mock kit to pick one design, thrown away
+# once DESIGN.md has the pick. Only the kit in docs/design/mock is kept.
+/docs/design/mock/*lab*.html
+
 # Design specs and plans stay on my computer, not in the repo
 docs/superpowers/
