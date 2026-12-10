@@ -3175,7 +3175,7 @@ static void shot_tour_draw(app *a)
 			tour_pose_pick(&t, shot_tour_pick, now, shot_tour_pick_ms);
 		/* The language step is drawn in the language under its cursor */
 		if (t.step == TOUR_LANG) {
-			const lang f = (lang)tour_lang_focus(&t, now);
+			const lang f = (lang)tour_lang_focus(&t);
 
 			if (f != i18n_lang()) language_apply(a, f, false);
 		}

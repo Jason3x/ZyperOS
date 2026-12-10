@@ -1396,7 +1396,8 @@ def set_lib(card, settings, on):
     if not settings:
         return
     import sqlite3
-    with sqlite3.connect(card / "shared/.zyperos/library.db") as db:
+    from contextlib import closing
+    with closing(sqlite3.connect(card / "shared/.zyperos/library.db")) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY NOT NULL,value TEXT NOT NULL)")
         for key, value in settings.items():
             if on:
