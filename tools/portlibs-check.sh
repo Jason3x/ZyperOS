@@ -206,7 +206,7 @@ for name in $(kernel_handhelds); do
 	blibs=
 	[ -f "$board/ports-libs.txt" ] && blibs=$board/ports-libs.txt
 	# shellcheck disable=SC2086 # plastron's paths, one a word
-	device "$name" $configs -- "$board/third-party-packages.md" $blibs
+	device "$name$of" $configs -- "$board/third-party-packages.md" $blibs
 done
 
 # The fragments as 1.1.1-rc.7 had them: the Brick's alone, with no pgrep or

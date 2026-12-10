@@ -6,8 +6,9 @@ CHECKS += check-portlibs
 #| PortMaster and their scripts run from it (`board/zyperos/ports-cmds.txt`: bash, python3, zip,
 #| pgrep, pkill, unzip...) asked for in the image of each handheld in config/handhelds whose ZyperOS
 #| runs ports (`HAS_PORTS=1` in its `sd/<device>/device.sh`: the Pixel 2, the R36S, the Brick and
-#| the Smart Pro), its Buildroot config, package list and board's own list read from its plastron
-#| flavor as its release reads them (one that runs ports and has no flavor fails): each option set
+#| the Smart Pro; a handheld another's image carries, as config/handhelds says, that image's), its
+#| Buildroot config, package list and board's own list read from its image's plastron flavor as its
+#| release reads them (one that runs ports and has no flavor fails): each option set
 #| in its Buildroot config, each BusyBox applet's set in the BusyBox fragments its defconfig lists
 #| (the ports' own, `board/zyperos/ports-busybox.fragment`, last), and each package in its package
 #| list, and the Brick's fragments as on 1.1.1-rc.7 fail on pgrep and pkill; then plastron's

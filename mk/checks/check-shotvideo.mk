@@ -3,7 +3,8 @@ CHECKS += check-shotvideo
 #| present code of `src/device/pixel2.c` (the GKD Pixel 2's and the R36S's) and `src/device/brick.c`
 #| (the Smart Pro's and the Brick's), cut out of the files as they are, with the shared grab of
 #| `src/platform.c`, on SDL's software renderer, a case for every handheld in config/handhelds by
-#| the file its platform layer runs (one with no case, or on neither file, fails): a frame of MP4's
+#| the file its image's platform layer runs (one with no case, or on neither file, fails): a frame
+#| of MP4's
 #| player, its picture under the frame and the controls' band and a soft edge over it, is shot the
 #| frame's size and opaque, the picture in its place (its own part of the texture), the band, the
 #| soft edge blended over the picture as the panel blends it, and the ground around; on the Pixel

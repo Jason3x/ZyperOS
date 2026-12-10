@@ -2,8 +2,9 @@ CHECKS += check-link-cut
 #| the Link Cable's cut, which lets a core waiting in its read go the moment the link is lost (the
 #| cable out, a bye, no beat; `src/linknet.c`'s `linknet_cut`, SOCK_DESTROY): the kernel of every
 #| handheld in config/handhelds whose profile has `link_wifi` or `link_cable` has `INET_DIAG`,
-#| `INET_TCP_DIAG` and `INET_DIAG_DESTROY`, read from the config it is built from, found from its
-#| plastron flavor (`tools/kernelcfg.sh`: the Pixel 2's `linux.config`, the R36S's with its
+#| `INET_TCP_DIAG` and `INET_DIAG_DESTROY`, read from the config it is built from, found from the
+#| plastron flavor of its image (its own, or the one config/handhelds says carries it)
+#| (`tools/kernelcfg.sh`: the Pixel 2's `linux.config`, the R36S's with its
 #| fragment, `brick_defconfig` and `smartpro_defconfig` as their patches leave them), and the Pixel
 #| 2's fragment of changes says it; a Link Cable handheld whose kernel config is not found that way
 #| fails, and the Brick's kernel before its patch 0050 fails; and on Linux a stand-in core blocked

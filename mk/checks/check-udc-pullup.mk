@@ -7,7 +7,8 @@ CHECKS += check-udc-pullup
 #| after `sunxi_udc_enable()`'s connect (with a gadget driver only) and cleared after
 #| `sunxi_udc_disable()`'s; no later patch, those of every A133 board's included, touches the driver
 #| or takes a line of it out; the Smart Pro's kernel takes the Brick's patches; and the kernel of
-#| every handheld in config/handhelds whose flavor says `SOC=a133`, its defconfig as its patches
+#| every handheld in config/handhelds whose image's flavor (its own, or the one config/handhelds says
+#| carries it) says `SOC=a133`, its defconfig as its patches
 #| leave it (`tools/kernelcfg.sh`), builds the driver
 
 check-udc-pullup:
