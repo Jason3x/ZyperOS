@@ -274,6 +274,77 @@ bool card2_follow(void)
 const card2_state *card2_now(void) { return &g_now; }
 unsigned card2_gen(void) { return g_gen; }
 
+static bool is_mounted(const card2_state *st)
+{
+	return st && st->state == CARD2_MOUNTED && st->serial[0];
+}
+
+card2_do card2_decide(card2_lib *lib, const card2_state *st, int use)
+{
+	if (!is_mounted(st)) {
+		/* reading and checking are on their way in; NONE is no cardslot
+		 * yet: neither leaves the slot empty */
+		if (st && st->state != CARD2_READING && st->state != CARD2_CHECKING && st->state != CARD2_NONE)
+			lib->away = true;
+		return lib->serial[0] && !lib->out ? CARD2_DO_GREY : CARD2_DO_NOTHING;
+	}
+	if (lib->serial[0] && strcmp(lib->serial, st->serial)) return CARD2_DO_DROP;
+	if (lib->serial[0]) return lib->out ? CARD2_DO_BACK : CARD2_DO_NOTHING;
+	if (use == CARD2_USE_UNASKED) return CARD2_DO_ASK;
+	if (use == CARD2_USE_ON) return lib->away ? CARD2_DO_BACK : CARD2_DO_READY;
+	return CARD2_DO_NOTHING;
+}
+
+card2_do card2_decide_use(const card2_lib *lib, const card2_state *st, int use)
+{
+	if (!is_mounted(st)) return CARD2_DO_NOTHING;
+	if (use == CARD2_USE_ON) return lib->serial[0] ? CARD2_DO_NOTHING : CARD2_DO_JOIN;
+	return lib->serial[0] ? CARD2_DO_DROP : CARD2_DO_NOTHING;
+}
+
+bool card2_grey(const card2_lib *lib, const game_entry *g)
+{
+	return lib && g && g->card && lib->serial[0] && lib->out;
+}
+
+/* The system card's files of a listing, sorted in any case, for a lookup
+ * of each second card's game */
+static int file_cmp(const void *x, const void *y)
+{
+	return strcasecmp(*(const char *const *)x, *(const char *const *)y);
+}
+
+int card2_join(const card2_shelf *sh, game_list *l)
+{
+	game_list more = { 0 };
+	const char **ours = NULL;
+	int n, keep = 0;
+
+	if (!sh || sh->list.count <= 0) return 0;
+	more.items = malloc((size_t)sh->list.count * sizeof *more.items);
+	if (!more.items) return 0;
+	memcpy(more.items, sh->list.items, (size_t)sh->list.count * sizeof *more.items);
+	more.count = sh->list.count;
+	more.scanned = true;
+	if (l->count > 0 && (ours = malloc((size_t)l->count * sizeof *ours))) {
+		for (int k = 0; k < l->count; k++) ours[k] = l->items[k].file;
+		qsort(ours, (size_t)l->count, sizeof *ours, file_cmp);
+	}
+	for (int k = 0; k < more.count; k++) {
+		const char *f = more.items[k].file;
+
+		if (ours && bsearch(&f, ours, (size_t)l->count, sizeof *ours, file_cmp)) continue;
+		more.items[keep] = more.items[k];
+		more.items[keep++].card = 1;
+	}
+	free(ours);
+	more.count = keep;
+	lib_scan_finish(sh->folder, &more);
+	n = more.count;
+	if (!lib_list_join(l, &more)) return 0;
+	return n;
+}
+
 void card2_root_shown(const char *root, const char *mount, char *out, size_t n)
 {
 	size_t m = strlen(mount);

@@ -113,6 +113,7 @@ int menu_value_w(TTF_Font *fm, const char *v)
 		snprintf(words, sizeof words, "%.*s", (int)wn, v);
 		return ui_text_width(fm, words) + pw;
 	}
+	if (menu_glyph_is(v)) return MENU_GLYPH_SIZE + MENU_GLYPH_GAP + ui_text_width(fm, menu_glyph_words(v));
 	if (v == MENU_KEY_X) return ui_button_width("X", MENU_KEY_SIZE);
 	if (ds_scale_is(v)) return DS_SCALE_MIN_W + ds_scale_num_w();
 	if (v == MENU_KEY_Y_ON || v == MENU_KEY_Y_OFF)
@@ -1225,6 +1226,21 @@ void menu_panel(app *a, const char *heading, const menu_row *rows,
 				                  lc.a / 255.0f * 0.7f);
 				x += bw;
 			}
+		} else if (two_col && menu_glyph_is(rows[i].value)) {
+			/* A mark before the value's words (MENU_GLYPH_MARK): the
+			 * details page's Card row, the card and its name */
+			const char *words = menu_glyph_words(rows[i].value);
+			const int ww = ui_text_width(fm, words);
+			char lbl[192];
+
+			ui_fit_value(words);
+			ui_fit_text(fm, rows[i].label, lbl, sizeof lbl,
+			            content_w - menu_value_w(fm, rows[i].value) - gap);
+			ui_text(a->r, fm, lbl, content_x, ty, -1, lc);
+			ui_text(a->r, fm, words, content_x + content_w, ty, 1, vc);
+			ui_glyph_draw(a->r, (ui_glyph)menu_glyph_of(rows[i].value),
+			              content_x + content_w - ww - MENU_GLYPH_GAP - MENU_GLYPH_SIZE / 2,
+			              y + ROW_H(rows[i]) / 2, MENU_GLYPH_SIZE, vc);
 		} else if (two_col && menu_keys_is(rows[i].value)) {
 			/* Buttons for a value (MENU_KEYS_MARK): the Hotkeys list's keys,
 			 * this handheld's glyphs where the value's right edge is, on the

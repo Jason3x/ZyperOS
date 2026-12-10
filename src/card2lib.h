@@ -128,6 +128,45 @@ bool card2_follow(void);
 const card2_state *card2_now(void);
 unsigned card2_gen(void);
 
+/* ---- the library's rules, as the shelf follows the card (src/card2_shelf.c)
+ *
+ * What the library holds of the second card, and what it does as cardslot's
+ * state moves or Storage turns Use for Games over, apart from the shelves
+ * so tools/card2lib-check.c holds every case. */
+typedef struct {
+	char serial[40];   /* the card whose games are on the shelves; "" for none */
+	bool out;          /* ...and it is out of its slot: they are grey */
+	bool away;         /* the slot was empty, or its card unusable, since the start */
+} card2_lib;
+
+typedef enum {
+	CARD2_DO_NOTHING,
+	CARD2_DO_GREY,     /* its games stay, grey: "Second card out" */
+	CARD2_DO_ASK,      /* a card not seen: listed, then the question */
+	CARD2_DO_READY,    /* in at the start and used: listed and joined, "Second card ready" */
+	CARD2_DO_BACK,     /* in again, or put in later, and used: "Second card back" */
+	CARD2_DO_JOIN,     /* Use for Games turned on: listed and joined (Storage says so) */
+	CARD2_DO_DROP,     /* another card in, or Use for Games off: its games leave */
+} card2_do;
+
+/* The state as it moved, `use` the card's Use for Games (card2_use): what
+ * comes first. After CARD2_DO_DROP the caller asks again. Notes the slot
+ * left empty in `lib` (away), which tells a card put in later from one
+ * that was in at the start. */
+card2_do card2_decide(card2_lib *lib, const card2_state *st, int use);
+/* Use for Games turned over for the card in */
+card2_do card2_decide_use(const card2_lib *lib, const card2_state *st, int use);
+/* Whether `g` is drawn grey: a second card's game while its card is out */
+bool card2_grey(const card2_lib *lib, const game_entry *g);
+
+/* A shelf's second card games added to the listing `l` of its system, which
+ * is finished (lib_scan_finish): `sh`'s games, titled by their own folder's
+ * rows in the card's library (a key apart from the system card's), each
+ * `card` 1, but those whose launch path the system card's listing has (in
+ * any case: they were copied over since the second card was read), as one
+ * list in the shelf's order (lib_list_join). How many joined. */
+int card2_join(const card2_shelf *sh, game_list *l);
+
 /* A card's name in the language that is on: 0 "System Card", 1 "Second
  * Card" (res/strings/card2.txt, GLOSSARY.md) */
 const char *card2_card_name(int card);

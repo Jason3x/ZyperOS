@@ -102,7 +102,13 @@ bool lib_scan(const char *roms_root, const char *folder, const char *exts,
 bool lib_scan_listing(const char *roms_root, const char *folder, const char *exts,
                       game_list *out);
 void lib_scan_finish(const char *folder, game_list *l);
-/* A listing's fingerprint: its files, names and left-out count, in any order */
+/* A finished list's games added to another's (a second card's games to a
+ * shelf, src/card2lib.h), `more` emptied, and the two told apart and put in
+ * the shelf's order as one (lib_titles_apart, by name). False with no
+ * memory, which leaves `l` as it was. */
+bool lib_list_join(game_list *l, game_list *more);
+/* A listing's fingerprint: its files, names and left-out count, in any
+ * order; a second card's games in it (game_entry.card) not counted */
 uint64_t lib_listing_digest(const game_list *l);
 
 /* An entry's added time before Recently Added has asked for it */

@@ -18,6 +18,7 @@
 #include "border_pic.h"
 #include "handframe.h"
 #include "app.h"
+#include "card2_shelf.h"
 #include "bgm.h"
 #include "bgm_menu.h"
 #include "bgm_screen.h"
@@ -320,8 +321,8 @@ static void sm_pic_preview(void *app_, int k, int x, int y, int w, int h)
 		const game_entry *g = &v->list.items[v->cursor];
 
 		o = shelf_owner(a, a->sys_cursor, v->cursor);
-		game_media(P_ROMS, a->sys.systems[o].folder, g->file, g->name, ES_COVER, true,
-		           cover, sizeof cover);
+		game_media(game_roms_root(&a->sys.systems[o], g), game_folder(&a->sys.systems[o], g), g->file,
+		           g->name, ES_COVER, true, cover, sizeof cover);
 		if (which) {
 			state_path(a, o, g, st, sizeof st);
 			preview_path(a, o, g, frame, sizeof frame);

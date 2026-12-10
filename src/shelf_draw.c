@@ -2,6 +2,8 @@
 #include "ds/hover.h"
 #include "link_screen.h"
 #include "shelf_draw.h"
+#include "card2_shelf.h"
+#include "ds/pop.h"
 #include "lastboot.h"
 #include "cheats_screen.h"
 #include "homesys.h"
@@ -564,7 +566,7 @@ static void game_page_facts(app *a, bool settled)
 		stats_format(seconds, g_game_page.played, sizeof g_game_page.played);
 	state_path(a, owner, g, path, sizeof path);
 	g_game_page.resume = !is_port(system) && file_nonempty(path) && access(path, R_OK) == 0;
-	chv_path(P_ROMS, system->folder, g->name, path, sizeof path);
+	chv_path(game_roms_root(system, g), game_folder(system, g), g->name, path, sizeof path);
 	g_game_page.achievements = chv_load(path) && chv_count() > 0;
 	g_game_page.earned = chv_earned();
 	g_game_page.total = chv_count();
@@ -710,9 +712,12 @@ static void shelf_snap(app *a, sysview *v, const game_entry *g, int owner, bool 
 	} else if (snapshelf_refocus((snapshelf_at){ g_snap_focus.sys, g_snap_focus.cursor, g_snap_focus.file,
 	                                            g_snap_focus.gen },
 	                             (snapshelf_at){ a->sys_cursor, v->cursor, g->file, snapshelf_media_gen() }) ||
-	           (g_snap_focus.es_wait && es_ready(a->sys.systems[owner].folder))) {
-		const char *folder = a->sys.systems[owner].folder;
-		bool on = snaps_play() && folder[0] && snaps_console_on(folder);
+	           (g_snap_focus.es_wait && es_ready(game_roms_root(&a->sys.systems[owner], g),
+	                                             game_folder(&a->sys.systems[owner], g)))) {
+		/* Where its files are: its own card's (src/card2_shelf.h) */
+		const char *roms = game_roms_root(&a->sys.systems[owner], g);
+		const char *folder = game_folder(&a->sys.systems[owner], g);
+		bool on = snaps_play() && folder[0] && snaps_console_on(a->sys.systems[owner].folder);
 
 		g_snap_focus.sys = a->sys_cursor;
 		g_snap_focus.cursor = v->cursor;
@@ -723,9 +728,9 @@ static void shelf_snap(app *a, sysview *v, const game_entry *g, int owner, bool 
 		/* Its own snap, else EmulationStation's video if its folder has
 		 * one (src/esmedia.h's game_media). ES's index is not built on the
 		 * frame: asked again once the covers' worker has built it. */
-		if (on && !game_media(P_ROMS, folder, g->file, g->name, ES_VIDEO, false,
+		if (on && !game_media(roms, folder, g->file, g->name, ES_VIDEO, false,
 		                      g_snap_focus.path, sizeof g_snap_focus.path))
-			g_snap_focus.es_wait = !es_ready(folder);
+			g_snap_focus.es_wait = !es_ready(roms, folder);
 	}
 	req = snapshelf_step(&g_snap_shelf, g ? g_snap_focus.path : "", front,
 	                     snapv_texture(NULL, NULL, NULL) != NULL, now, &hold, &k);
@@ -882,7 +887,10 @@ int snap_name_cmp(const void *x, const void *y)
 	return strcmp(*(char *const *)x, *(char *const *)y);
 }
 
-const snap_names *snap_names_for(const char *folder)
+/* `roms` and `folder` where the snaps are (a second card's games keep
+ * theirs on their own card), `sys_folder` the system's, whose console
+ * setting says whether its snaps play */
+const snap_names *snap_names_for(const char *roms, const char *folder, const char *sys_folder)
 {
 	unsigned now = plat_now_ms();
 	snap_names *s = NULL;
@@ -893,14 +901,15 @@ const snap_names *snap_names_for(const char *folder)
 	int i, cap = 0;
 
 	for (i = 0; i < SNAP_NAMES_KEEP; i++)
-		if (g_snap_names[i].folder[0] && !strcmp(g_snap_names[i].folder, folder)) {
+		if (g_snap_names[i].folder[0] && !strcmp(g_snap_names[i].folder, folder) &&
+		    !strcmp(g_snap_names[i].roms, roms)) {
 			s = &g_snap_names[i];
 			break;
 		}
 	/* A run's snaps listed at once, whatever the folder's time says: a FAT
 	 * card keeps it to 2 s (snapshelf_media_changed) */
 	if (s && now - s->looked < 2000 && s->gen == snapshelf_media_gen()) return s;
-	snprintf(dir, sizeof dir, "%s/%s/.media", P_ROMS, folder);
+	snprintf(dir, sizeof dir, "%s/%s/.media", roms, folder);
 	if (stat(dir, &st) != 0) st.st_mtime = 0;
 	if (!s) {
 		s = &g_snap_names[g_snap_names_next];
@@ -908,11 +917,12 @@ const snap_names *snap_names_for(const char *folder)
 		for (i = 0; i < s->n; i++) free(s->stems[i]);
 		free(s->stems);
 		memset(s, 0, sizeof *s);
+		snprintf(s->roms, sizeof s->roms, "%s", roms);
 		snprintf(s->folder, sizeof s->folder, "%s", folder);
 		s->mtime = (time_t)-1;
 	}
 	s->looked = now;
-	s->on = snaps_play() && snaps_console_on(folder);
+	s->on = snaps_play() && snaps_console_on(sys_folder);
 	if (s->mtime == st.st_mtime && s->gen == snapshelf_media_gen()) return s;
 	s->gen = snapshelf_media_gen();
 	for (i = 0; i < s->n; i++) free(s->stems[i]);
@@ -946,18 +956,23 @@ static bool game_has_snap(void *ctx, int i)
 	app *a = ctx;
 	sysview *v = &a->view[a->sys_cursor];
 	const snap_names *s;
+	const system_cfg *sc;
+	const game_entry *g;
 	const char *folder, *name;
 	int owner;
 
 	if (i < 0 || i >= v->list.count || v->list.items[i].folder) return false;
 	owner = shelf_owner(a, a->sys_cursor, i);
-	folder = a->sys.systems[owner].folder;
-	if (!folder[0] || is_mp4(&a->sys.systems[owner])) return false;
-	s = snap_names_for(folder);
-	name = v->list.items[i].name;
+	sc = &a->sys.systems[owner];
+	g = &v->list.items[i];
+	if (!sc->folder[0] || is_mp4(sc)) return false;
+	/* Its own card's folder: a second card's game keeps its snaps there */
+	folder = game_folder(sc, g);
+	s = snap_names_for(game_roms_root(sc, g), folder, sc->folder);
+	name = g->name;
 	if (!s->on) return false;
 	/* The screensaver's question too (saver_pool_build) */
-	return game_media_listed(folder, v->list.items[i].file, name, ES_VIDEO, s->stems, s->n);
+	return game_media_listed(game_roms_root(sc, g), folder, g->file, name, ES_VIDEO, s->stems, s->n);
 }
 
 /* The heading of a shelf: its system, and on a folder of its games the
@@ -1000,6 +1015,21 @@ static unsigned list_accent(void *ctx, int i)
 	app *a = ctx;
 
 	return a->sys.systems[shelf_owner(a, a->sys_cursor, i)].accent;
+}
+
+/* Whether row i is a second card's game while its card is out: grey */
+static bool list_grey(void *ctx, int i)
+{
+	app *a = ctx;
+	sysview *v = &a->view[a->sys_cursor];
+
+	return i >= 0 && i < v->list.count && card2_shelf_grey(&v->list.items[i]);
+}
+
+/* A's word on a grey game, else the shelf's own word (`saw`, a shot's) */
+static const char *grey_a_word(const game_entry *g, const char *saw)
+{
+	return saw ? saw : g && card2_shelf_grey(g) ? T(S_CARD2_PLAY_OUT) : NULL;
 }
 
 static bool list_fav(void *ctx, int i)
@@ -1273,6 +1303,7 @@ static void draw_games(app *a)
 			.has_achievements = g_game_page.valid && g_game_page.achievements,
 			.cheats = g_game_page.valid ? g_game_page.cheats : "",
 			.resumable = g_game_page.valid && g_game_page.resume,
+			.grey = g && card2_shelf_grey(g),
 			.install = pm_is_offer(a, owner, g),
 			.howto = splore_is_offer(a, owner, g),
 			.opens = splore_is_entry(a, owner, g) && !splore_is_offer(a, owner, g),
@@ -1346,7 +1377,7 @@ static void draw_games(app *a)
 				.snap_src = si.snap_src, .snap_k = si.snap_k, .snap_wait = si.snap_wait,
 				.has_snap = g && !shots && game_has_snap(a, v->cursor),
 				.start_word = T(S_GAMES_TO_LIST),
-				.a_word = saw, .foot = shots ? sfoot : NULL, .nfoot = snf,
+				.a_word = grey_a_word(g, saw), .foot = shots ? sfoot : NULL, .nfoot = snf,
 			};
 			wait = gg_draw(&v->gm, a->r, &gi, game_get_tex, a, now, title_phase(a));
 			if (v->gm.settled && !v->grid_saved) {
@@ -1388,7 +1419,8 @@ static void draw_games(app *a)
 			.snap_src = si.snap_src, .snap_k = si.snap_k,
 			.has_snap = g && !shots && game_has_snap(a, v->cursor),
 			.details = g_shot_band,
-			.a_word = saw, .foot = shots ? sfoot : NULL, .nfoot = snf,
+			.grey_of = list_grey,
+			.a_word = grey_a_word(g, saw), .foot = shots ? sfoot : NULL, .nfoot = snf,
 		};
 		/* A page or a menu over the list keeps its details up, as a press
 		 * does: the snap holds under it (snapshelf's `covered`) */
@@ -1432,7 +1464,7 @@ static void draw_games(app *a)
 		/* A folder of games (src/shelfdir.h): A opens it */
 		.folder = folder ? g->folder : 0,
 		.inside = v->dir[0] != '\0',
-		.a_word = saw, .foot = shots ? sfoot : NULL, .nfoot = snf,
+		.a_word = grey_a_word(g, saw), .foot = shots ? sfoot : NULL, .nfoot = snf,
 	};
 	shelf_snap(a, v, folder || shots ? NULL : g, owner, !games_moving(&v->row, now), &info);
 	shelf_focusfx(a, v, folder ? NULL : g, owner, !games_moving(&v->row, now), now, &info);
@@ -2225,6 +2257,9 @@ void render(app *a)
 	/* Under the volume bar, which comes first where they meet */
 	song_popup_draw(a, plat_now_ms());
 	heatpop_draw(a, plat_now_ms());
+	/* The pop-up pill (src/ds/pop.h): the second card's news */
+	ds_pop_draw(a->r, plat_now_ms());
+	if (ds_pop_up(plat_now_ms())) redraw_now();
 	plat_draw_osd(a->r);
 	/* The tint lands exactly on its target now (see tick_tint), so this is a
 	 * test that ends rather than one that is true forever. */
