@@ -5,7 +5,7 @@
 # the offline checks, a host build of the launcher, the cores, and the assets.
 # docs/building.md says how to work on a device.
 
-.PHONY: all clean native desk desk-brick desk-r36s handhelds px2-payload vendor boot system-art check yuvtarget \
+.PHONY: all clean native desk desk-brick desk-r36s desk-g350 handhelds px2-payload vendor boot system-art check yuvtarget \
         landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc
 
 all: check
@@ -168,6 +168,9 @@ desk-brick:
 
 desk-r36s:
 	@tools/desk run --device r36s
+
+desk-g350:
+	@tools/desk run --device g350
 
 # Desk mode in SDL's dummy window, every handheld, over its control socket
 check-desk: native

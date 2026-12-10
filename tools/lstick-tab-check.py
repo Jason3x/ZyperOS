@@ -49,6 +49,7 @@ import os
 import shutil
 import socket
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -140,13 +141,13 @@ def setting(db, key):
     """A key of a card's database, None when it is not there"""
     if not db.exists():
         return None
-    with sqlite3.connect(db) as c:
+    with closing(sqlite3.connect(db)) as c, c:
         row = c.execute('SELECT value FROM settings WHERE key = ?', (key,)).fetchone()
     return row[0] if row else None
 
 
 def put(db, key, value):
-    with sqlite3.connect(db) as c:
+    with closing(sqlite3.connect(db)) as c, c:
         c.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', (key, value))
 
 

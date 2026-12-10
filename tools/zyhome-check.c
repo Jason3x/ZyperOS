@@ -17,13 +17,15 @@ static int fails;
 /* MENU's and START's codes, as each handheld's keys send them: one row for
  * each handheld whose payload carries zyhome (DEV_HELPER_ZYHOME in its
  * src/device/<id>_build.c). FUNCTION on the Pixel 2; MENU on the Brick and
- * the Smart Pro and FN on the R36S, all BTN_MODE; START BTN_START on all
- * four (each from its src/device/<id>_input.h's source) */
+ * the Smart Pro, FN on the R36S and M on the BatleXP G350, all BTN_MODE;
+ * START BTN_START on all five (each from its src/device/<id>_input.h's
+ * source) */
 static const struct { const char *id; int menu, start; } FACTS[] = {
 	{ "pixel2", EVC_BTN_TRIGGER_HAPPY1, EVC_BTN_START },
 	{ "brick", EVC_BTN_MODE, EVC_BTN_START },
 	{ "smartpro", EVC_BTN_MODE, EVC_BTN_START },
 	{ "r36s", EVC_BTN_MODE, EVC_BTN_START },
+	{ "g350", EVC_BTN_MODE, EVC_BTN_START },
 };
 
 /* Every handheld in config/handhelds, its profile and its build */

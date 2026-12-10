@@ -24,6 +24,7 @@ line, and Diatom's dlopen), not mGBA itself. Skips without that core or
 SDL2.
 """
 import importlib.util, os, shutil, socket, sqlite3, subprocess, sys, tempfile, time
+from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -97,7 +98,6 @@ def main():
         s.settimeout(20)
         s.connect(str(sock))
         s.sendall((line + "\n").encode())
-        s.shutdown(socket.SHUT_WR)
         out = b""
         while True:
             b = s.recv(4096)
@@ -149,7 +149,7 @@ def main():
            f"{what} quit: back to the shelf, no screen on the way", " > ".join(seen))
 
     def db_core(key):
-        with sqlite3.connect(card / "userdata/zyperos.db") as d:
+        with closing(sqlite3.connect(card / "userdata/zyperos.db")) as d, d:
             r = d.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
         return r[0] if r else None
 

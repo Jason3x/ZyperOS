@@ -37,7 +37,8 @@ const DEVICES = /* devices */[
 	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true},
 	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true},
 	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true},
-	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true}
+	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true},
+	{"id": "g350", "name": "BatleXP G350", "the": "the BatleXP G350", "boards": false, "ports": true}
 ]/* /devices */;
 const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));
 const PORTS = Object.fromEntries(DEVICES.map((d) => [d.id, d.ports]));
@@ -46,7 +47,7 @@ const BOARDS = Object.fromEntries(DEVICES.map((d) => [d.id, d.boards]));
 // The devices this installer's own release carries (config/devices, which
 // tools/release.sh builds an image of each for; cards.rs's test holds this
 // copy to it). Every device stays in config/devices once it is there, so the
-// newest release carries them too: they are offered from the start, before
+// newest release carries them too: they are released from the start, before
 // GitHub answers and when it can't be reached, and the release only adds to
 // them (a test kit's image of a device no release carries yet)
 const CARRIED = /* carried-devices */["pixel2", "brick", "r36s", "smartpro"]/* /carried-devices */;
@@ -119,15 +120,15 @@ const TRACK = { device: "Handheld", card: "Card", action: "What to do", board: "
 // The device picks, a card a device, from DEVICES: its picture, to scale
 // with the others (its poster, once the site's list is in: readSite()), and
 // its name under it, with In testing for one no release carries
-// (released()). Those this installer's release carries are shown from the
-// first frame; render() shows the rest as each is offered. The chosen one's
-// picture turns into its model (renderSide())
+// (released()). All of them from the first frame (offered()), In testing on
+// those this installer's release does not carry until the newest release
+// says it has them too. The chosen one's picture turns into its model
+// (renderSide())
 for (const d of DEVICES) {
 	const b = document.createElement("button");
 	b.className = "pick";
 	b.dataset.value = d.id;
 	b.setAttribute("role", "radio");
-	b.hidden = !CARRIED.includes(d.id);
 	const pic = document.createElement("span");
 	pic.className = "pic";
 	pic.setAttribute("aria-hidden", "true");
@@ -141,7 +142,7 @@ for (const d of DEVICES) {
 	const test = document.createElement("span");
 	test.className = "test";
 	test.textContent = "In testing";
-	test.hidden = true;
+	test.hidden = CARRIED.includes(d.id);
 	name.append(b2, test);
 	b.append(pic, name);
 	document.querySelector("[data-group=device]").append(b);
@@ -296,17 +297,17 @@ function boardLine(b) {
 	return b ? " Board: " + boardLabel(b) + "." : "";
 }
 
-// The devices to choose from: those this installer's release carries (known
-// from the start, GitHub or not), those the newest release has a card image
-// for once it answers, and a chosen image file's own device. A device with
-// none of these is not offered
+// The devices to choose from: every one the page knows, so a tester finds a
+// test handheld without an image file chosen first. One no release carries
+// is In testing on its pick (released()), and its card comes from an image
+// file: the Source step says the release has none for it
 function offered() {
-	return Object.keys(DEVICE).filter((d) => released(d) || (state.image && state.image.device === d));
+	return Object.keys(DEVICE);
 }
 
 // A device a release has a card image for: this installer's own release, or
-// the newest one once GitHub answers. One offered for an image file alone (a
-// test card's, as the Smart Pro's is) is in testing, and its pick says so
+// the newest one once GitHub answers. One with neither (a test handheld's,
+// as the BatleXP G350's is) is in testing, and its pick says so
 function released(d) {
 	return CARRIED.includes(d) || !!(state.devices && state.devices.includes(d));
 }
