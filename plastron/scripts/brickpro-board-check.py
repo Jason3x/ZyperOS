@@ -126,9 +126,21 @@ def read(rel):
         return f.read()
 
 
+def strings(v):
+    """A property's value as dtc 1.8 prints it: a string list is the same
+    bytes written either way, "a", "b" or "a\\0b" (dtc 1.7, Ubuntu 24.04's
+    and CI's, prints a .dtb's list the second way), so a string's \\0 ends
+    one string and starts the next"""
+    if not v.startswith('"'):
+        return v
+    parts = [p for s in re.findall(r'"((?:[^"\\]|\\.)*)"', v) for p in re.split(r'(?<!\\)\\0', s)]
+    return ', '.join('"%s"' % p for p in parts)
+
+
 def tree(dts):
     """A device tree source compiled and printed back, as path:property ->
-    value, phandles named by the node they point at"""
+    value, phandles named by the node they point at; a string list as dtc 1.8
+    prints it, whichever dtc printed it (strings)"""
     with tempfile.TemporaryDirectory() as t:
         dtb = os.path.join(t, 'x.dtb')
         subprocess.run(['dtc', '-q', '-I', 'dts', '-O', 'dtb', '-o', dtb, dts], check=True, cwd=os.path.dirname(dts))
@@ -151,7 +163,7 @@ def tree(dts):
             k, _, v = s[:-1].partition('=')
             k = k.strip()
             if k not in ('phandle', 'linux,phandle'):
-                props['/'.join(path) + ':' + k] = v.strip()
+                props['/'.join(path) + ':' + k] = strings(v.strip())
     return props, nodes
 
 
