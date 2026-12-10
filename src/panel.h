@@ -129,7 +129,7 @@ typedef struct {
 	 * screen allows on every tab, so it does not change size as they go.
 	 * Its own count and names, so the in-game menu has a row of its own.
 	 * NULL for every other menu. */
-	const struct menu_tabs *tabs;
+	const struct ds_tabs *tabs;
 	/* Where the cursor is, written on every pass, for a screen that keeps
 	 * it when the menu closes (MENU, by tab); NULL for none */
 	int     *sel_out;
