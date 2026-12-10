@@ -13,6 +13,7 @@
 #include "panel.h"
 #include "shelfbuild.h"
 #include "storage.h"
+#include "ui.h"
 #include "uisound.h"
 
 #include <stdio.h>
@@ -297,6 +298,10 @@ void card2_ask_text(unsigned long long bytes, const char *kind, int count, const
 	size_text(bytes, size, sizeof size);
 	if (shown && shown[0]) snprintf(games, sizeof games, TN(S_CARD2_ASK_GAMES, count), count, shown);
 	else snprintf(games, sizeof games, TN(S_CARD2_ASK_GAMES_TOP, count), count);
+	/* Its words in the question's, which the panel wraps where it may:
+	 * said whole to the host's check, as each of the question's two
+	 * sentences is (confirm_show) */
+	ui_fit_drawn(games);
 	cq_text(CQ_CARD2_ASK, out, n, size, kind, games);
 }
 

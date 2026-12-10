@@ -10449,13 +10449,15 @@ so itself). What stops the listing's use of the card is registered with
 **The pop-up pill** (src/ds/pop.h): a mark and one line in **meta**
 **text**, in a pill of **surface** at 93% in its **edge**, lifted as
 **elevation.focus-small**, eight grid steps high at the inset under the top
-edge, centered, the mark 40 across in **text-soft**. In over **quick** on
+edge, centered, the mark 40 across in **text-soft**. As wide as its line and
+at most the standard panel (800), clear of the clock and the status corner; a
+longer line is two, balanced, the pill a line taller: never cut nor sliding. In over **quick** on
 **out** sliding down 24, held **hold-short**, out over **fade-out**; a new
 line while it is up changes the words where it is. It takes no press; the
 volume bar comes first where the two meet. Storage's notices use it too.
 
 Host shots: `ask-card2-ask` (and `-one`, `-top`, `-top-one`), `card2-pop-*`
-(each pop-up), `card2-grey` (the cover row), `card2-grey-list`,
+(each pop-up; a long line wraps to two in the standard panel's width), `card2-grey` (the cover row), `card2-grey-list`,
 `card2-grey-grid`, `card2-grey-video`, `card2-info-second`,
 `card2-info-system`, `card2-info-out` and `card2-corner`; the walk is
 `check-card2-walk`, the rules `check-card2-library`.
