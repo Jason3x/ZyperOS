@@ -489,4 +489,6 @@ void card2_shelf_pose(bool seen, bool out, bool busy)
 	g_seen = seen;
 	g_out = out;
 	g_posed_busy = busy;
+	/* a card stood for, whose games are on the shelves */
+	snprintf(g_lib_serial, sizeof g_lib_serial, "%s", seen ? "shot" : "");
 }
