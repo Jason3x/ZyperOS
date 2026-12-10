@@ -80,13 +80,21 @@ grep -qx "ONLINE=$ONLINE" $B/rootfs-overlay/etc/default/lastoff &&
 # 5. No Charge Limit: the DC port feeds a charger of its own, which nothing
 # can stop (test.8: the RK817's charger CHRG_OFF and its input at 0 V while
 # the battery's current stopped being negative), so the profile hides the row
-# and the launcher sets no limit. Every other handheld keeps the default.
-grep -q '^	\.no_charge_limit = true,' src/device/r36s_profile.c &&
-	ok "the R36S's profile offers no Charge Limit (no_charge_limit)" ||
-	bad "src/device/r36s_profile.c does not set .no_charge_limit = true"
+# and the launcher sets no limit. That charger is the R36S image's device
+# tree's, so every handheld that image runs has it (config/handhelds: the
+# R36S Plus, whose stock tree has the same dc_det_gpio, gpio0 PB3); every
+# other handheld keeps the default.
 for f in src/device/*_profile.c; do
-	[ "$f" = src/device/r36s_profile.c ] && continue
-	grep -q 'no_charge_limit' "$f" && bad "$f sets no_charge_limit: only the R36S's DC charger has no limit"
+	d=$(basename "$f" _profile.c)
+	[ "$d" = desktop ] && continue
+	if [ "$(python3 tools/handhelds.py image "$d")" = r36s ]; then
+		grep -q '^	\.no_charge_limit = true,' "$f" &&
+			ok "$d, on the R36S's image, offers no Charge Limit (no_charge_limit)" ||
+			bad "$f does not set .no_charge_limit = true: it runs on the R36S's image, with its DC charger"
+	else
+		grep -q 'no_charge_limit' "$f" &&
+			bad "$f sets no_charge_limit: only the R36S image's DC charger has no limit"
+	fi
 done
 M=src/main.c
 mfn() { awk -v f="$1" 'index($0, f) == 1 { on = 1 } on { print } on && /^}/ { exit }' "$M"; }
