@@ -127,6 +127,8 @@ extension Handheld {
                 Key(button: .y, kind: .round, x: 51.55, y: 10.3, w: 8, h: 8, label: "Y", under: nil, hint: .left, hintDX: 0),
                 Key(button: .select, kind: .pill, x: -50.3, y: 27.6, w: 6.8, h: 4.9, label: "", under: nil, hint: .below, hintDX: 0),
                 Key(button: .start, kind: .pill, x: 50.3, y: 27.6, w: 6.8, h: 4.9, label: "", under: nil, hint: .below, hintDX: 0),
+                Key(button: .l3, kind: .round, x: -60, y: 10.3, w: 13.5, h: 13.5, label: "", under: nil, hint: .on, hintDX: 0),
+                Key(button: .r3, kind: .round, x: 60, y: -18, w: 13.5, h: 13.5, label: "", under: nil, hint: .on, hintDX: 0),
                 Key(button: .l1, kind: .shoulder, x: -69.8, y: 37.5, w: 12.2, h: 3.6, label: "L1", under: nil, hint: .on, hintDX: 0),
                 Key(button: .l2, kind: .shoulder, x: -55.8, y: 37.5, w: 9.6, h: 3.6, label: "L2", under: nil, hint: .on, hintDX: 0),
                 Key(button: .power, kind: .shoulder, x: -31.5, y: 37.5, w: 8.4, h: 3.6, label: "", under: nil, hint: .on, hintDX: 0),

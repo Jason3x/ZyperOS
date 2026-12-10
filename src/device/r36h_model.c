@@ -47,8 +47,10 @@ static const td_part r36h_parts[] = {
 /* Drawn flat (td_model.h): desk mode's window and the Simulator's. A white
  * body as the R36S's, black keys, A B X Y's letters on their caps, SELECT
  * and START printed on the body beside their keys, the shoulders, POWER and
- * the volume pills over the top edge, the two sticks. */
+ * the volume pills over the top edge, the two sticks, their caps keys. */
 static const td_flat_key r36h_flat_keys[] = {
+	{ .key = TD_L3, .hint = TD_HINT_ON },
+	{ .key = TD_R3, .hint = TD_HINT_ON },
 	{ .key = TD_X, .label = "X", .hint = TD_HINT_ABOVE },
 	{ .key = TD_Y, .label = "Y", .hint = TD_HINT_LEFT },
 	{ .key = TD_A, .label = "A", .hint = TD_HINT_RIGHT },
@@ -67,8 +69,7 @@ static const td_flat_key r36h_flat_keys[] = {
 static const td_flat_label r36h_flat_labels[] = {
 	{ "SELECT", -60.7f, R36H_SELSTART_Z, false }, { "START", 58.9f, R36H_SELSTART_Z, false },
 };
-/* The sticks in their wells (drawn; their presses, L3 and R3, are the
- * model's keys) */
+/* The sticks in their wells, their caps L3 and R3 (stick_keys) */
 static const td_flat_stick r36h_flat_sticks[] = {
 	{ -R36H_KEYS_X, R36H_ROW_HI_Z, R36H_STICK_WELL, R36H_STICK_CAP },
 	{ R36H_KEYS_X, R36H_ROW_LO_Z, R36H_STICK_WELL, R36H_STICK_CAP },
@@ -85,6 +86,9 @@ static const td_flat r36h_flat = {
 	.keys = r36h_flat_keys, .n_keys = (int)(sizeof r36h_flat_keys / sizeof r36h_flat_keys[0]),
 	.labels = r36h_flat_labels, .n_labels = (int)(sizeof r36h_flat_labels / sizeof r36h_flat_labels[0]),
 	.sticks = r36h_flat_sticks, .n_sticks = (int)(sizeof r36h_flat_sticks / sizeof r36h_flat_sticks[0]),
+	/* Its MENU may be a stick's press (MENU > System > Hotkeys), so the caps
+	 * press and light as keys */
+	.stick_keys = true,
 };
 
 const td_model td_model_r36h = {

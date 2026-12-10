@@ -133,6 +133,9 @@ typedef struct td_flat {
 	/* The sticks, drawn and never pressed (the R36S's); NULL none */
 	const td_flat_stick *sticks;
 	int     n_sticks;
+	/* The sticks' caps are keys too, its model's L3 and R3, lit and pressed
+	 * over the sticks (the R36H's: its MENU may be one of them) */
+	bool    stick_keys;
 } td_flat;
 
 /* One of the model's keys as the flat drawing has it: where, how big, how
