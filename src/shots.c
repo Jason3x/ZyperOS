@@ -1510,6 +1510,7 @@ static void np_shot(app *a)
 		mp4lock_engage(&l, 1000, false);
 		l.held_from = 1000;
 		l.now = 1000 + DS_MS_HOLD_UNLOCK * 3 / 5;
+		l.music = shot_locked == 2;
 		ui_scrim(a->r, 0);
 		lock_panel(a, &l);
 	}
