@@ -99,7 +99,7 @@ folder is empty is hidden until there is something in it.
 
 ### Wi-Fi on the Pixel 2
 
-The Pixel 2 has no radio of its own. A USB Wi-Fi adapter in its USB-C port gives it Wi-Fi while it's plugged in, and with it box art, RetroAchievements and Wi-Fi File Transfer: one whose Realtek chip ZyperOS has a driver for, like the TP-Link TL-WN725N on a USB-C adapter. One that first shows up as a CD drive with its Windows driver on it, as some RTL8821CU adapters do, is switched to its Wi-Fi when it goes in. Its power saving is off while it is on a network, since this chip is known to drop off some routers over and over with it on. Without one, USB File Transfer (below) moves files over the USB cable. There's no Bluetooth.
+The Pixel 2 has no radio of its own. A USB Wi-Fi adapter in its USB-C port gives it Wi-Fi while it's plugged in, and with it box art, RetroAchievements and Wi-Fi File Transfer: one whose Realtek chip ZyperOS has a driver for, like the TP-Link TL-WN725N on a USB-C adapter. One that first shows up as a CD drive with its Windows driver on it, as some RTL8821CU adapters do, is switched to its Wi-Fi when it goes in. RTL8821CU adapters do not work yet, though: on at least one R36S their scans find no networks and the adapter drops off USB. Its power saving is off while it is on a network, since this chip is known to drop off some routers over and over with it on. Without one, USB File Transfer (below) moves files over the USB cable. There's no Bluetooth.
 
 ### The first start
 
@@ -950,7 +950,7 @@ once more as the screen closes.
 On the Pixel 2 the adapter needs a driver that can be an access point. The TL-WN725N v2/v3
 (RTL8188EUS) can, with Realtek's own driver, which plastron gives it. USB
 adapters on the kernel's rtw88 (the AC1200 8822BU, such as Edimax
-EW-7822ULC / `7392:b822`, and the AC600 8821CU) use the same hostapd path;
+EW-7822ULC / `7392:b822`, and the AC600 8821CU, which does not work yet) use the same hostapd path;
 try Wi-Fi File Transfer with no network joined. An adapter that cannot shows **Could not start the hotspot.**
 
 On a network, that driver's power saving is off: with it on, this chip is
