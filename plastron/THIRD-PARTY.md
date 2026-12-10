@@ -161,8 +161,9 @@ Diatom's.
 - **The panels' overlays**, `board/g350/overlays/panel-0.dts`, `panel-1.dts`
   and their `.dtbo` builds: panel facts (init sequences, modes, physical size
   and DSI flags) extracted by `scripts/r36s-panel.py` from the two stock
-  BatleXP G350 device trees (`rk3326-batlexp-linux.dtb` and
-  `rk3326-batlexp-linux1.dtb`; their origin: asked); Panel 0's ST7703 init
+  BatleXP G350 device trees, `rk3326-batlexp-linux.dtb` and
+  `rk3326-batlexp-linux1.dtb`, from the G350's stock firmware, provided by
+  vibeveloper (https://github.com/vibeveloper). Panel 0's ST7703 init
   sequence is also in https://github.com/lcdyk0517/arkos4clone (MIT, (c)
   2025 lcdyk) and ROCKNIX's `rk3326-batlexp-g350.dts`.
   `board/g350/overlays/README` lists both panels.
@@ -195,10 +196,10 @@ Diatom's.
 
   buildroot/board/g350/overlays/
                    The BatleXP G350 panels' overlays, made by
-                   scripts/r36s-panel.py from the two stock BatleXP G350
-                   device trees, their origin asked (Panel 0 also in
-                   lcdyk0517/arkos4clone, MIT). Its README says which panel
-                   comes from which.
+                   scripts/r36s-panel.py from the two device trees of the
+                   G350's stock firmware, provided by vibeveloper (Panel 0
+                   also in lcdyk0517/arkos4clone, MIT). Its README says
+                   which panel comes from which.
 
   buildroot/board/px2/linux.config.rocknix
                    ROCKNIX's kernel config for the RK3326, which
