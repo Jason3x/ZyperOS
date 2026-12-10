@@ -321,6 +321,62 @@ as ZyperOS's web page, then on GitHub Pages (about 0.5 GB a release on a
 the page to a stand-in for the launcher (`tools/portal-serve.c update=on`),
 and `make check-update` installs from a `cable/` folder with the program.
 
+## Over Flash Drive
+
+For a handheld with no network at all and no browser at hand: Flash Drive
+makes the card's ZYPEROS the computer's, so ZyperOS Installer puts the
+update on it itself. The installer is a program, not a page, so GitHub's
+files are no problem for it. As over the cable, the computer only carries
+the files: nothing it puts there is trusted without the signature and the
+hashes.
+
+1. As Flash Drive starts, the launcher writes `.zyperos-handheld` at the
+   card's root: the device, `ZyperOS/VERSION`, the system's version, whether
+   the card has two system slots, the Update Channel, and whether updates
+   work here (`updates on`, or `updates off no-program|no-system|no-key`).
+   It is all the installer reads of the handheld. The launcher's next start
+   removes it.
+2. ZyperOS Installer lists the Flash Drive with that handheld's version and
+   channel, and offers one thing for it: **Update over Flash Drive**. It
+   never writes an image there (installer/README.md).
+3. It picks the release the handheld's own update program would pick
+   (Channels, above): on Stable the newest release, on Test the newest
+   release candidate with this device's list when it is newer. It downloads
+   that release's SHA256SUMS once and checks each file against it: the
+   folder's list and pack, and on a card with slots the system's list and
+   pack when that system is newer than the handheld's. A list must name its
+   pack with the size and SHA-256 the release gives it. A system's closed
+   files (the Brick's and the Smart Pro's) come from where its list says they
+   are published, each checked against the list, into `closed/`.
+4. Before any pack downloads it checks the room: the packs, the closed
+   files, the copy the update program makes of the folder, and the program's
+   own 32 MB margin. A release that needs a newer system than the handheld's
+   with no system to bring is refused there too: only a card reader's Update
+   writes a system then.
+5. Everything goes in `.userdata/<device>/update/drive.new/`, renamed to
+   `drive/` once every file is whole, so a copy cut short is never taken for
+   a whole one (the next start removes a `drive.new/` left behind). The
+   installer writes nothing else on the card and asks no password. Then it
+   ejects the Flash Drive.
+6. The eject ends Flash Drive and ZyperOS starts again. With a folder in
+   `drive/` it looks at once, with no network: `zyperos-update check` and
+   `download` take `drive/` as their source when none is named (a `--source`
+   given, the cable's, goes first), with the same checks as every source.
+   Zyper says it once ("ZyperOS 1.2.0 is on the card, ready to install"), and
+   MENU > System Update offers **A Install**, then **A Restart Now** as over
+   Wi-Fi.
+7. Once the update program has used the folder (installed, or the release
+   the handheld has), or refused it (a list or a pack changed on the
+   computer), it removes it, under its own lock. A refused folder leaves
+   `drive-refused`, and the page says once that it was not installed. One cut
+   short (the battery, a restart) stays for the next try.
+
+`make check-update` installs from a `drive/` folder with the program (also
+cut short, refused, and with a cable source named);
+`tools/sysupdate-check.c` holds the page's words; the installer's
+`drive.rs` tests what it writes and what it refuses (`cargo test` in
+installer/src-tauri).
+
 ## Layer 2: the system image (two slots)
 
 **Approved by me on 2026-11-05** in the system image lab
@@ -467,7 +523,9 @@ System Update brings them.
   copy of TrimUI's firmware, on GitHub, at pinned commits).
 - **Before the switch.** `zyperos-update`, about to install a system, looks
   at each closed file in `closed/`: one that is not there with its size and
-  sum is downloaded from its URL (https only, the folder's `cacert.pem`)
+  sum is taken from the source folder's own `closed/` when the source is a
+  folder (`file://`, as over Flash Drive, where ZyperOS Installer put them),
+  else downloaded from its URL (https only, the folder's `cacert.pem`),
   into the staging's `.closed/` and checked. Then each goes into `closed/`
   as `<name>.new`, checked as it is copied, renamed and read back off the
   card, the boot partition's room counted with the slot's kernel. Only then
