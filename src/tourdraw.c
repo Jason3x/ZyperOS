@@ -41,8 +41,8 @@
  * page's keys do. */
 #define SCR_W 1024
 #define SCR_H 768
-#define CANVAS_W ((float)ZYPEROS_SCREEN_W)
-#define TOUR_MID ((CANVAS_W - SCR_W) / 2.0f)
+#define TOUR_CW ((float)ZYPEROS_SCREEN_W)
+#define TOUR_MID ((TOUR_CW - SCR_W) / 2.0f)
 
 /* The stage, 11.10: 680 x 340 at (172, 84). */
 #define STAGE_X 172
@@ -346,7 +346,7 @@ static void lesson_words(SDL_Renderer *r, ui_font_role role, const char *s, floa
 	float cx = 512.0f;
 
 	if (!s) return;
-	cx = fminf(cx, CANVAS_W - DS_INSET - g_ox - words_w(role, s) / 2.0f);
+	cx = fminf(cx, TOUR_CW - DS_INSET - g_ox - words_w(role, s) / 2.0f);
 	words(r, role, s, cx, cy, 0, c, 1.0f);
 }
 
@@ -1365,7 +1365,7 @@ static float legend_w(void)
 /* The skip key's hint's left, by the canvas's right edge */
 static float legend_left(void)
 {
-	return CANVAS_W - DS_INSET - legend_w();
+	return TOUR_CW - DS_INSET - legend_w();
 }
 
 static void legend(SDL_Renderer *r)
@@ -1380,7 +1380,7 @@ static void legend(SDL_Renderer *r)
 	}
 	g_ox = 0.0f;
 	ui_button(r, "START", x + bw / 2, cy, DS_HINT_GLYPH, UI_BUTTON_PLAIN);
-	words(r, UI_F_META, T(S_KEYHINT_SKIP), CANVAS_W - DS_INSET, cy, 1, theme()->text_soft, 1.0f);
+	words(r, UI_F_META, T(S_KEYHINT_SKIP), TOUR_CW - DS_INSET, cy, 1, theme()->text_soft, 1.0f);
 	g_ox = ox;
 }
 
@@ -1461,7 +1461,7 @@ static void lesson_note(SDL_Renderer *r, const tour *t, uint32_t now, const char
 	if (!s) return;
 	if (b.say && b.op > 0.0f) {
 		const float nw = words_w(UI_F_META, s), nh = (float)ui_font_line(UI_F_META);
-		const float ncx = fminf(512.0f, CANVAS_W - DS_INSET - g_ox - nw / 2.0f) + g_ox;
+		const float ncx = fminf(512.0f, TOUR_CW - DS_INSET - g_ox - nw / 2.0f) + g_ox;
 		float top, bw, bh;
 
 		bubble_box(b.say, BUBBLE_X, b.cy, bubble_room(), &top, &bw, &bh);
@@ -1470,7 +1470,7 @@ static void lesson_note(SDL_Renderer *r, const tour *t, uint32_t now, const char
 			yield = b.op;
 	}
 	if (yield >= 1.0f) return;
-	words(r, UI_F_META, s, fminf(512.0f, CANVAS_W - DS_INSET - g_ox - words_w(UI_F_META, s) / 2.0f),
+	words(r, UI_F_META, s, fminf(512.0f, TOUR_CW - DS_INSET - g_ox - words_w(UI_F_META, s) / 2.0f),
 	      NOTE_Y, 0, c, 1.0f - yield);
 }
 
@@ -1610,7 +1610,7 @@ static void welcome(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hoo
 		progress(r, tour_segments(t), tour_segments(t), false);
 		/* over the whole canvas */
 		g_ox = 0.0f;
-		confetti(r, now, (int)CANVAS_W, SCR_H, 40);
+		confetti(r, now, (int)TOUR_CW, SCR_H, 40);
 		g_ox = ox;
 	}
 	{
@@ -2061,17 +2061,17 @@ void tour_message(SDL_Renderer *r, const char *s, float op)
 {
 	const ds_theme *t = theme();
 	const float k = 0.96f + 0.04f * op, w = words_w(UI_F_MENU, s) + 112.0f, h = 108.0f;
-	const float x = CANVAS_W / 2.0f - w * k / 2.0f, y = SCR_H / 2.0f - h * k / 2.0f;
+	const float x = TOUR_CW / 2.0f - w * k / 2.0f, y = SCR_H / 2.0f - h * k / 2.0f;
 
 	if (op <= 0.0f) return;
 	g_op = 1.0f;
 	g_ox = g_oy = 0.0f;
-	rr(r, 0, 0, CANVAS_W, SCR_H, 0, col(rgb(t->ink), t->scrim_menu / 255.0f * op));
+	rr(r, 0, 0, TOUR_CW, SCR_H, 0, col(rgb(t->ink), t->scrim_menu / 255.0f * op));
 	ui_lift_k(r, &(SDL_Rect){ (int)lroundf(x), (int)lroundf(y), (int)lroundf(w * k),
 	                          (int)lroundf(h * k) }, CFG_NO_COLOR, UI_LIFT_PANEL, op);
 	rr(r, x, y, w * k, h * k, DS_RADIUS_PANEL * k, col(rgb(t->surface), op));
 	ring(r, x, y, w * k, h * k, DS_RADIUS_PANEL * k, DS_FRAME * k, col(rgb(t->edge), op));
-	words(r, UI_F_MENU, s, CANVAS_W / 2.0f, SCR_H / 2.0f, 0, t->text_soft, op);
+	words(r, UI_F_MENU, s, TOUR_CW / 2.0f, SCR_H / 2.0f, 0, t->text_soft, op);
 }
 
 void tour_draw_free(void)

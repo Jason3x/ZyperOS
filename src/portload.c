@@ -130,16 +130,18 @@ static int g_load_out_mid;
 #define BACK_W     (ZYPEROS_SCREEN_W / BACK_TEXEL)   /* 64 x 48 over a 4:3 screen */
 #define BACK_W_MAX (CANVAS_W_MAX / BACK_TEXEL)       /* the widest canvas's */
 #define BACK_H     (ZYPEROS_SCREEN_H / BACK_TEXEL)
+#define BACK_H_MAX (CANVAS_H_MAX / BACK_TEXEL)       /* the tallest canvas's */
 #define BACK_RAD   2
 #define BACK_PAD   (3 * BACK_RAD)
 #define BACK_GW    (BACK_W + 2 * BACK_PAD)
 #define BACK_GW_MAX (BACK_W_MAX + 2 * BACK_PAD)
 #define BACK_GH    (BACK_H + 2 * BACK_PAD)
+#define BACK_GH_MAX (BACK_H_MAX + 2 * BACK_PAD)
 #define BACK_SS    4
 #define BACK_FILL  1.25f                             /* the lab's scale over a cover's fill */
 
 typedef struct {
-	float c[3][BACK_GW_MAX * BACK_GH];   /* red, green, blue, 0-255, BACK_GW apart */
+	float c[3][BACK_GW_MAX * BACK_GH_MAX];   /* red, green, blue, 0-255, BACK_GW apart */
 } back_grid;
 
 /* The cover, `tw` x `th`, as the backdrop's blurred grid; NULL when it cannot
@@ -149,7 +151,7 @@ static back_grid *back_read(app *a, SDL_Texture *cover, int tw, int th)
 	const int sw = BACK_GW * BACK_SS, sh = BACK_GH * BACK_SS;
 	const ds_rgb g0 = theme()->ground;
 	const float ar = (float)tw / (float)th, k = (float)BACK_SS / BACK_TEXEL;
-	float fw = (float)ZYPEROS_SCREEN_W, fh, line[BACK_GW_MAX > BACK_GH ? BACK_GW_MAX : BACK_GH];
+	float fw = (float)ZYPEROS_SCREEN_W, fh, line[BACK_GW_MAX > BACK_GH_MAX ? BACK_GW_MAX : BACK_GH_MAX];
 	back_grid *g = malloc(sizeof *g);
 	Uint8 *px = malloc((size_t)sw * sh * 4);
 	SDL_Texture *t = NULL;
@@ -216,7 +218,7 @@ static void back_draw(app *a, const back_grid *g, SDL_Texture *tex, float floor)
 {
 	const ds_rgb g0 = theme()->ground;
 	const float gc[3] = { g0.r, g0.g, g0.b };
-	Uint32 px[BACK_W_MAX * BACK_H];
+	Uint32 px[BACK_W_MAX * BACK_H_MAX];
 	int x, y, c;
 
 	if (!g || !tex) {

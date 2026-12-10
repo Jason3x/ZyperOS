@@ -47,11 +47,14 @@ src/i18n_tables.c: $(wildcard res/strings/*.txt) tools/i18n.py
 # table, which each such PR added a line to the end of, conflicted every
 # time (2026-11-20: #421 twice, #422 and #428 once).
 CHECKS :=
-# The handhelds in the tree, in their order (config/handhelds): every list
-# here that names each handheld is made from it (DEVICE_PROFILES,
-# DEVICE_BUILDS, check-device-compile's loops), and check-devicegen holds the
-# rest to it (tools/handhelds.py check)
-DEVICE_IDS := $(shell sed -e 's/\#.*//' config/handhelds)
+# The handhelds in the tree with an image of their own, in their order
+# (config/handhelds): every list here that names each handheld is made from
+# it (DEVICE_PROFILES, DEVICE_BUILDS, check-device-compile's loops), and
+# check-devicegen holds the rest to it (tools/handhelds.py check)
+DEVICE_IDS := $(shell awk '{ sub(/\#.*/, "") } NF == 1 { print $$1 }' config/handhelds)
+# The handhelds another's image carries (a line "id image" there): a profile
+# of their own, the image's build
+DEVICE_CARRIED := $(shell awk '{ sub(/\#.*/, "") } NF == 2 { print $$1 }' config/handhelds)
 include $(sort $(wildcard mk/checks/*.mk))
 
 # All of them at once, as many at a time as there are cores (CHECK_JOBS=1 for
@@ -2005,9 +2008,9 @@ strings:
 
 # The device profiles' data (src/device/profile.h), for checks that pose a
 # device; src/profile.c is linked only where one is chosen (check-devices).
-# Each handheld's in config/handhelds (DEVICE_IDS), the host's, then the
-# models and core options the handhelds have
-DEVICE_PROFILES := $(foreach d,$(DEVICE_IDS),src/device/$(d)_profile.c) src/device/desktop_profile.c \
+# Each handheld's in config/handhelds (DEVICE_IDS and DEVICE_CARRIED), the
+# host's, then the models and core options the handhelds have
+DEVICE_PROFILES := $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_profile.c) src/device/desktop_profile.c \
                    src/device/td_model.c $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c)) \
                    $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_coreopts.c))
 # Each device's build and card (src/device/build.h): the generator and the
