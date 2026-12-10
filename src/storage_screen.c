@@ -30,6 +30,9 @@
 #include "wdog.h"
 
 #include <SDL_image.h>
+#ifdef ZYPEROS_DESK
+#include "device/desk.h"
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -1495,6 +1498,21 @@ static void store_act(store_view *v)
 	}
 }
 
+#ifdef ZYPEROS_DESK
+/* tools/desk's `state`, as a menu says its own: the tab on (or the page's
+ * heading), the row under the cursor or, with none, what the tab says, and
+ * "Ejecting..." while Eject waits for cardslot (tools/storage-walk-check.py) */
+static void store_desk_note(const store_view *v)
+{
+	const char *screen = v->pg.tabs ? v->tabs.name(v->tabs.at) : v->pg.heading ? v->pg.heading : "";
+	const char *focus = v->ejecting ? T(S_STORAGE_CARD2_EJECTING)
+	                  : v->nrows > 0 && v->rows[v->pg.sel].name ? v->rows[v->pg.sel].name
+	                  : v->pg.blank ? v->pg.blank : "";
+
+	desk_note_focus(screen, v->ejecting ? -1 : v->pg.sel, focus);
+}
+#endif
+
 /* The tabs' names: the cards' (res/strings/card2.txt) */
 static const char *store_tab_name(int i)
 {
@@ -1548,8 +1566,8 @@ static void store_card_moved(store_view *v)
 			/* pulled out, or read again, before the answer */
 			v->ejecting = false;
 		} else if (v->cs.seq != v->eject_seq && !strncmp(v->cs.refused, "eject", 5)) {
+			/* refused: said, and the page as it was, the cursor on Eject */
 			v->ejecting = false;
-			v->nrows = 0;
 			result_message(a, T(S_STORAGE_CARD2_EJECT), T(S_STORAGE_CARD2_BUSY));
 			if (v->card == STORE_SECOND) store_refresh(v);
 			return;
@@ -1745,6 +1763,9 @@ void storage_screen(app *a)
 		tick_tint(a);
 		tick_theme(a);
 		store_draw(a, v);
+#ifdef ZYPEROS_DESK
+		store_desk_note(v);
+#endif
 		/* A panel closed onto the page leaving it, with its scrim */
 		panel_leave_draw(a, 0);
 		plat_draw_osd(a->r);

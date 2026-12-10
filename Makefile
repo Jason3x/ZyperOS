@@ -1709,6 +1709,13 @@ check-lstick:
 check-card2-walk: native
 	@python3 tools/card2-walk-check.py
 
+# MENU > System > Storage with a tab for each card, in the real launcher
+# (tools/storage-walk-check.py): desk mode's dummy window as the R36S,
+# cardslot a state file and a FIFO of the walk's own; the tabs, Use for Games
+# both ways, Eject waiting for cardslot's answer, and the Pixel 2 with none.
+check-storage-walk: native
+	@python3 tools/storage-walk-check.py
+
 # Left Stick as D-pad in the real launcher (tools/lstick-tab-check.py): desk
 # mode's dummy window as the R36S, the Smart Pro, the Pixel 2 and the Brick,
 # started back into a game against a Diatom of the check's own: the row in a
