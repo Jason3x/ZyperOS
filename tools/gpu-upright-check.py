@@ -6,15 +6,19 @@
     python3 tools/gpu-upright-check.py --docker   anywhere with Docker: the same,
                                                   in tools/p8fx-gl.Dockerfile's Linux
 
-The shared presenting code (diatom/port/gles_*.h) built three times by
-diatom/test/upright_test.c, with the TrimUI Brick's hooks at its 1024x768,
-with the same hooks at the TrimUI Smart Pro's 1280x720 (the Brick's port runs
-there) and with the GKD Pixel 2's, each port's PRESENT_TOP_DOWN taken from its
-own file (diatom/port/brick.c, diatom/port/pixel2.c), and run on Mesa's
-llvmpipe with no display: each frame read back from the target as that
-device's display reads it, the Brick's and the Smart Pro's page of fb0 from
-its first byte, the Pixel 2's window from its top row, the portrait panel
-turned. This fails when, on any of them:
+The shared presenting code (diatom/port/gles_*.h) built by
+diatom/test/upright_test.c once for each handheld in config/handhelds whose
+profile has Diatom draw on the GPU (.gpu_shaders): with the TrimUI Brick's
+hooks at its 1024x768, with the same hooks at the TrimUI Smart Pro's 1280x720
+(the Brick's port runs there), with the GKD Pixel 2's, and with the same
+hooks at the R36S's 640x480 (port/r36s.c is port/pixel2.c with its keys),
+each port's PRESENT_TOP_DOWN taken from its own file (diatom/port/brick.c,
+diatom/port/pixel2.c), and run on Mesa's llvmpipe with
+no display: each frame read back from the target as that device's display
+reads it, the Brick's and the Smart Pro's page of fb0 from its first byte,
+the Pixel 2's and the R36S's window from its top row, the Pixel 2's
+portrait panel turned. This fails when a handheld that draws on the GPU has
+no half here (PORTS), and when, on any of them:
   - a frame at Nearest is not, to the pixel, the picture the right way up;
     at Sharp, Sharp-Shimmerless, CRT, CRT Curved, Scanlines, LCD Grid and
     LCD No Backlight, and under 100%, its bright quarter is not top left;
@@ -43,9 +47,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # The image check-p8fx-gl builds: the same Ubuntu, SDL2 and Mesa
 IMAGE = "zyperos-p8fx-gl"
-PORTS = [("brick", "diatom/port/brick.c", "UPRIGHT_BRICK"),
-         ("smartpro", "diatom/port/brick.c", "UPRIGHT_SMARTPRO"),
-         ("pixel2", "diatom/port/pixel2.c", "UPRIGHT_PIXEL2")]
+# Each handheld's half of diatom/test/upright_test.c, by its id: its port's
+# file (PRESENT_TOP_DOWN read from it) and the build's -D. Every handheld in
+# config/handhelds whose build has GPU shaders (gpu_shaders in its profile:
+# Diatom draws on the GPU there) needs its row, or this fails
+PORTS = {"brick": ("diatom/port/brick.c", "UPRIGHT_BRICK"),
+         "smartpro": ("diatom/port/brick.c", "UPRIGHT_SMARTPRO"),
+         "pixel2": ("diatom/port/pixel2.c", "UPRIGHT_PIXEL2"),
+         # port/r36s.c is port/pixel2.c with its keys: its hooks and its
+         # PRESENT_TOP_DOWN are pixel2.c's
+         "r36s": ("diatom/port/pixel2.c", "UPRIGHT_R36S")}
 
 
 def skip(why):
@@ -95,9 +106,26 @@ def main():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def gpu_handhelds():
+    """Every handheld in config/handhelds whose profile has Diatom draw on
+    the GPU (.gpu_shaders = true in src/device/<id>_profile.c)"""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from handhelds import ids
+    return [d for d in ids()
+            if re.search(r"^\s*\.gpu_shaders\s*=\s*true\b",
+                         (ROOT / "src" / "device" / ("%s_profile.c" % d)).read_text(), re.M)]
+
+
 def run(cc, B):
     failed = False
-    for name, port_file, model in PORTS:
+    for name in gpu_handhelds():
+        if name not in PORTS:
+            print("FAIL %s (config/handhelds) has Diatom draw on the GPU and no half in "
+                  "tools/gpu-upright-check.py's PORTS: give it its port's file and its -DUPRIGHT_ "
+                  "in diatom/test/upright_test.c" % name)
+            failed = True
+            continue
+        port_file, model = PORTS[name]
         flag = top_down(port_file)
         exe = B / ("upright-" + name)
         build = ("%s -std=gnu11 -O2 -Wall -Wextra -Wno-unused-parameter -D_GNU_SOURCE -D%s %s "

@@ -8,12 +8,16 @@
  * and the TrimUI Brick's as src/device/brick_model.c measures them: its outline, its keys on their faces at
  * their places and sizes, the shoulders on the back ledge, and the back
  * view that shows them; the TrimUI Smart Pro's (src/device/smartpro_model.c);
- * and the R36S's (src/device/r36s_model.c). No SDL. */
+ * and the R36S's (src/device/r36s_model.c). Built with every handheld's
+ * profile (config/handhelds): a handheld whose profile has a model of its
+ * own and no row in FACTS fails, never passes unlooked at. No SDL. */
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "../src/device/td_model.h"
+#include "../src/device/profile.h"
 #include "../src/design.h"
 
 static int fails, checks;
@@ -245,7 +249,7 @@ static void spin(void)
 	   "td_spins: the Pixel 2's shoulders are on its top, no model is none");
 }
 
-int main(void)
+static void pixel2(void)
 {
 	const td_model *m = &td_model_pixel2;
 
@@ -281,9 +285,43 @@ int main(void)
 		ck(!ledge && view_is(m->back, m->front.deg, m->front.s, m->front.pitch),
 		   "pixel2: no key on a ledge, its back view the front");
 	}
-	brick();
-	smartpro();
-	r36s();
+}
+
+/* Each handheld's model as measured (docs/porting.md, step 5): a row for
+ * every handheld in config/handhelds whose profile has a model of its own */
+static const struct { const char *id; const td_model *model; void (*facts)(void); } FACTS[] = {
+	{ "pixel2", &td_model_pixel2, pixel2 },
+	{ "brick", &td_model_brick, brick },
+	{ "smartpro", &td_model_smartpro, smartpro },
+	{ "r36s", &td_model_r36s, r36s },
+};
+
+#define ZY_PROFILE(id) &device_profile_##id,
+static const device_profile *const HANDHELDS[] = { ZY_HANDHELDS(ZY_PROFILE) };
+#undef ZY_PROFILE
+
+int main(void)
+{
+	size_t i, j;
+	char what[200];
+
+	for (i = 0; i < sizeof HANDHELDS / sizeof HANDHELDS[0]; i++) {
+		const device_profile *p = HANDHELDS[i];
+		bool found = false;
+
+		/* None yet, or another's (profile.h): nothing of its own to hold */
+		if (!p->model || p->model_borrowed) continue;
+		for (j = 0; j < sizeof FACTS / sizeof FACTS[0]; j++)
+			if (!strcmp(FACTS[j].id, p->id)) {
+				found = true;
+				snprintf(what, sizeof what, "%s: its profile's model is the one its row measures", p->id);
+				ck(p->model == FACTS[j].model, what);
+				FACTS[j].facts();
+			}
+		snprintf(what, sizeof what, "%s (config/handhelds) has a model and no row in tools/model-check.c's "
+		         "FACTS: give it its measures (docs/porting.md, step 5)", p->id);
+		ck(found, what);
+	}
 	spin();
 	if (fails) {
 		printf("model: %d of %d checks failed\n", fails, checks);

@@ -397,13 +397,27 @@ int main(void)
 		}
 	}
 
-	/* The cell is whole pixels on every handheld: 8 units on the Pixel 2
-	 * (5) and the Brick (8), 16 on the Smart Pro (15) */
+	/* The cell is whole pixels on every handheld in config/handhelds: one
+	 * found on each, a whole number of its pixels; 8 units on the Pixel 2
+	 * (5), the R36S (5) and the Brick (8), 16 on the Smart Pro (15) */
 	{
+#define ZY_PROFILE(id) &device_profile_##id,
+		static const device_profile *const ALL[] = { ZY_HANDHELDS(ZY_PROFILE) };
+#undef ZY_PROFILE
 		static const struct { const device_profile *p; int cell, px; } DEV[] = {
 			{ &device_profile_pixel2, 8, 5 }, { &device_profile_brick, 8, 8 }, { &device_profile_smartpro, 16, 15 },
+			{ &device_profile_r36s, 8, 5 },
 		};
 		unsigned k;
+
+		for (k = 0; k < sizeof ALL / sizeof ALL[0]; k++) {
+			const device_profile *p = ALL[k];
+			float ppu = mp4t_px_per_unit(p->screen.panel_w, p->screen.panel_h, p->screen.turn);
+			int c = mp4t_cell(ppu);
+
+			if (c <= 0) fail(p->id, c, 8);
+			else if (fabsf((float)c * ppu - roundf((float)c * ppu)) > 1e-3f) fail(p->id, c * ppu, roundf(c * ppu));
+		}
 
 		for (k = 0; k < sizeof DEV / sizeof DEV[0]; k++) {
 			const device_profile *p = DEV[k].p;

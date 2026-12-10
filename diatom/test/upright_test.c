@@ -5,7 +5,7 @@
  * thread running on Mesa's llvmpipe, each frame read back from its target
  * the way that device's display reads it, and every pixel held to where the
  * picture puts it. For make check-gpu-upright (tools/gpu-upright-check.py),
- * which builds it three times, with the hooks each port defines:
+ * which builds it once a handheld, with the hooks each port defines:
  *
  *   -DUPRIGHT_BRICK   the TrimUI Brick's target (port/brick.c): a page of
  *                     fb0 as a texture under a framebuffer object, on a
@@ -25,6 +25,10 @@
  *                     here a pbuffer, the portrait panel turned. The window's
  *                     top row is the one the display scans first; GL reads
  *                     the bottom one first.
+ *   -DUPRIGHT_R36S    the R36S's: the Pixel 2's port (port/r36s.c is
+ *                     port/pixel2.c with its keys) and target on its 640x480
+ *                     panel, which scans landscape, so nothing is turned
+ *                     (pixel2.c's g_turned: the panel higher than wide).
  *
  * With PRESENT_TOP_DOWN where the port defines it. On each target: a frame
  * at Nearest to the pixel, at every other filter its bright corner where it
@@ -51,13 +55,17 @@
 #include "hud.h"
 #include "osdbar.h"
 
-/* The Smart Pro runs the Brick's port (port/brick.c): its hooks, its panel */
+/* The Smart Pro runs the Brick's port (port/brick.c): its hooks, its
+ * panel; the R36S the Pixel 2's (port/r36s.c includes port/pixel2.c) */
 #ifdef UPRIGHT_SMARTPRO
 #define UPRIGHT_BRICK
 #endif
+#ifdef UPRIGHT_R36S
+#define UPRIGHT_PIXEL2
+#endif
 
 #if defined(UPRIGHT_BRICK) == defined(UPRIGHT_PIXEL2)
-#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO or -DUPRIGHT_PIXEL2"
+#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2 or -DUPRIGHT_R36S"
 #endif
 
 #ifdef UPRIGHT_SMARTPRO
@@ -72,6 +80,12 @@
 #define PANEL_H 768
 #define SURF_W  1024
 #define SURF_H  768
+#elif defined(UPRIGHT_R36S)
+#define PORT_NAME "r36s"
+#define PANEL_W 640
+#define PANEL_H 480
+#define SURF_W  640
+#define SURF_H  480
 #else
 #define PORT_NAME "pixel2"
 #define PANEL_W 480
@@ -240,12 +254,13 @@ static bool gl_start(void)
 	    !eglMakeCurrent(g_egl_display, g_egl_surface, g_egl_surface, g_egl_context) ||
 	    !sync_procs())
 		return false;
-	/* pixel2.c's panel: portrait, the surface landscape, turned */
+	/* pixel2.c's panel and surface: turned where the panel is higher than
+	 * wide (the Pixel 2's portrait one), as it is not on the R36S */
 	g_panel_w = PANEL_W;
 	g_panel_h = PANEL_H;
 	g_surface_w = SURF_W;
 	g_surface_h = SURF_H;
-	g_turned = true;
+	g_turned = PANEL_H > PANEL_W;
 
 #include "gles_objects.h"
 	return true;
@@ -304,16 +319,14 @@ static void ck(bool cond, const char *fmt, ...)
 }
 
 /* What the player sees at the surface's (x, y), the right way up: on the
- * Brick the panel is the surface; on the Pixel 2 the surface's (x, y) lands
- * on the portrait panel's (y, W - 1 - x), which its panel ("Left Side Up")
- * shows the right way up (port/gles_draw.h's to_clip) */
+ * Brick and the R36S the panel is the surface; on the Pixel 2 the
+ * surface's (x, y) lands on the portrait panel's (y, W - 1 - x), which its
+ * panel ("Left Side Up") shows the right way up (port/gles_draw.h's
+ * to_clip) */
 static const uint8_t *seen(int x, int y)
 {
-#ifdef UPRIGHT_BRICK
-	return g_panel + ((size_t)y * PANEL_W + (size_t)x) * 4;
-#else
+	if (PANEL_H <= PANEL_W) return g_panel + ((size_t)y * PANEL_W + (size_t)x) * 4;
 	return g_panel + ((size_t)(SURF_W - 1 - x) * PANEL_W + (size_t)y) * 4;
-#endif
 }
 
 static bool black(const uint8_t *p) { return p[0] < 8 && p[1] < 8 && p[2] < 8; }
@@ -754,6 +767,8 @@ int main(int argc, char **argv)
 	printf("ok " PORT_NAME ": %d pictures the right way up on its target (%s), %s\n", g_pass,
 #ifdef UPRIGHT_BRICK
 	       "a page of fb0, read from its start",
+#elif defined(UPRIGHT_R36S)
+	       "the window surface, the panel as it scans",
 #else
 	       "the window surface, the portrait panel turned",
 #endif

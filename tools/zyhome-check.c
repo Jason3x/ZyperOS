@@ -1,15 +1,35 @@
 /* tools/zychord.h: MENU+START held a second fires once, in either order,
  * and again only after both are let go; and each handheld zyhome runs on
- * has its MENU and START from its own input table */
+ * has its MENU and START from its own input table. Built with every
+ * handheld's profile and build (config/handhelds, src/device/handhelds.h),
+ * so a handheld whose payload carries zyhome is held here from the day it
+ * is listed, or fails for want of its row in FACTS. */
 #include <stdio.h>
+#include <string.h>
 #include "zychord.h"
-#include "../src/device/pixel2_input.h"
-#include "../src/device/brick_input.h"
-#include "../src/device/r36s_input.h"
-#include "../src/device/smartpro_input.h"
+#include "../src/device/profile.h"
+#include "../src/device/build.h"
+#include "../src/device/evcode.h"
 
 static int fails;
 #define CHECK(c, m) do { if (!(c)) { printf("FAIL: %s\n", m); fails++; } } while (0)
+
+/* MENU's and START's codes, as each handheld's keys send them: one row for
+ * each handheld whose payload carries zyhome (DEV_HELPER_ZYHOME in its
+ * src/device/<id>_build.c). FUNCTION on the Pixel 2; MENU on the Brick and
+ * the Smart Pro and FN on the R36S, all BTN_MODE; START BTN_START on all
+ * four (each from its src/device/<id>_input.h's source) */
+static const struct { const char *id; int menu, start; } FACTS[] = {
+	{ "pixel2", EVC_BTN_TRIGGER_HAPPY1, EVC_BTN_START },
+	{ "brick", EVC_BTN_MODE, EVC_BTN_START },
+	{ "smartpro", EVC_BTN_MODE, EVC_BTN_START },
+	{ "r36s", EVC_BTN_MODE, EVC_BTN_START },
+};
+
+/* Every handheld in config/handhelds, its profile and its build */
+#define ZY_ROW(id) { &device_profile_##id, &device_build_##id },
+static const struct { const device_profile *p; const dev_build *b; } HANDHELDS[] = { ZY_HANDHELDS(ZY_ROW) };
+#undef ZY_ROW
 
 /* The table's MENU and START are the codes it maps to them, and nothing
  * else it sends is either */
@@ -32,17 +52,30 @@ static void table(const char *name, const dev_input *in, int menu, int start)
 int main(void)
 {
 	zychord c;
-	const dev_input px2 = PIXEL2_INPUT, brick = BRICK_INPUT, r36s = R36S_INPUT, sp = SMARTPRO_INPUT;
+	size_t i, j;
+	int carried = 0;
 
-	/* FUNCTION on the Pixel 2; MENU on the Brick and FN on the R36S, both
-	 * BTN_MODE; START is BTN_START on all three */
-	table("pixel2", &px2, EVC_BTN_TRIGGER_HAPPY1, EVC_BTN_START);
-	table("brick", &brick, EVC_BTN_MODE, EVC_BTN_START);
-	table("r36s", &r36s, EVC_BTN_MODE, EVC_BTN_START);
-	table("smartpro", &sp, EVC_BTN_MODE, EVC_BTN_START);
-	CHECK(zychord_btn_of(&brick, EVC_BTN_THUMBL) == ZC_NONE && zychord_btn_of(&brick, EVC_BTN_SELECT) == ZC_NONE,
+	for (i = 0; i < sizeof HANDHELDS / sizeof HANDHELDS[0]; i++) {
+		const device_profile *p = HANDHELDS[i].p;
+		char m[192];
+		bool found = false;
+
+		if (!(HANDHELDS[i].b->helpers & DEV_HELPER_ZYHOME)) continue;
+		carried++;
+		for (j = 0; j < sizeof FACTS / sizeof FACTS[0]; j++) {
+			if (strcmp(FACTS[j].id, p->id)) continue;
+			found = true;
+			table(p->id, &p->input, FACTS[j].menu, FACTS[j].start);
+		}
+		snprintf(m, sizeof m, "%s carries zyhome (src/device/%s_build.c) and has no row in tools/zyhome-check.c's "
+		         "FACTS: give it its MENU and START codes", p->id, p->id);
+		CHECK(found, m);
+	}
+	CHECK(carried > 0, "no handheld in config/handhelds carries zyhome: this check held no table");
+	CHECK(zychord_btn_of(&device_profile_brick.input, EVC_BTN_THUMBL) == ZC_NONE &&
+	      zychord_btn_of(&device_profile_brick.input, EVC_BTN_SELECT) == ZC_NONE,
 	      "brick: F1 and SELECT are neither");
-	CHECK(zychord_btn_of(&px2, EVC_BTN_MODE) == ZC_NONE, "pixel2: BTN_MODE is not its MENU");
+	CHECK(zychord_btn_of(&device_profile_pixel2.input, EVC_BTN_MODE) == ZC_NONE, "pixel2: BTN_MODE is not its MENU");
 
 	zychord_init(&c);
 	CHECK(!zychord_due(&c, 0), "nothing held");
@@ -76,6 +109,6 @@ int main(void)
 	zychord_key(&c, true, false, 30500);
 
 	if (fails) return 1;
-	printf("zyhome: chord ok\n");
+	printf("zyhome: chord ok, and MENU and START in the table of each of the %d handhelds that carry it\n", carried);
 	return 0;
 }

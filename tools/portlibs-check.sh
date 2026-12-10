@@ -11,11 +11,13 @@
 # libraries: libevdev.so.2", on 1.1.0-rc.6, and libudev.so.1 on 1.1.0. A
 # command missing stops a port where its script runs it: the GameMaker ports
 # did at "zip -r -0 game.port ./assets/" on 1.1.0. So, for each device with
-# HAS_PORTS=1 in its sd/<device>/device.sh (the Pixel 2, the R36S, the Brick
-# and the Smart Pro), each line's option is set in the device's Buildroot
-# config (its defconfig with the fragments plastron's scripts/build.sh merges
-# over it, in its flavor's order: board/zyperos/zyperos.config on the Pixel 2
-# and the R36S, board/zyperos/ports.config on all four, and the R36S's own
+# HAS_PORTS=1 in its sd/<device>/device.sh (every handheld in
+# config/handhelds is asked: today the Pixel 2, the R36S, the Brick and the
+# Smart Pro all run them), each line's option is set in the device's
+# Buildroot config (its defconfig with the fragments plastron's
+# scripts/build.sh merges over it, in its flavor's order: today
+# board/zyperos/zyperos.config on the Pixel 2 and the R36S,
+# board/zyperos/ports.config on all four, and the R36S's own
 # board/r36s/r36s.config last), and
 # each line's package is in the device's package list
 # (board/<board>/third-party-packages.md, which plastron's make release holds
@@ -116,8 +118,9 @@ applets() {
 	done
 }
 
-# device NAME CONFIGS... -- PACKAGES [BOARD_LIBS]: each line's option set,
-# its package listed, the board's own libraries' lines with the rest
+# device NAME CONFIGS... -- PACKAGES [BOARD_LIBS]: for a device that runs
+# ports, each line's option set, its package listed, the board's own
+# libraries' lines with the rest
 device() {
 	name=$1
 	shift
@@ -126,11 +129,6 @@ device() {
 	shift
 	pkgs=$1
 	board=${2:-}
-	if ! grep -qx 'HAS_PORTS=1' "sd/$name/device.sh" &&
-		! grep -q '^HAS_PORTS=1[[:space:]]' "sd/$name/device.sh"; then
-		ok "$name runs no ports (sd/$name/device.sh), so its image is not held to the list"
-		return
-	fi
 	for c in $configs; do [ -f "$c" ] || { fail "$name: no $c"; return; }; done
 	[ -f "$pkgs" ] || { fail "$name: no $pkgs"; return; }
 	[ -z "$board" ] || [ -f "$board" ] || { fail "$name: no $board"; return; }
@@ -179,15 +177,32 @@ for b in $P/board/*/ports-libs.txt; do
 done
 
 echo "the image of each device that runs ports asks for every library they load and command they run"
-device pixel2 "$P/configs/px2_defconfig" "$P/board/zyperos/zyperos.config" "$P/board/zyperos/ports.config" -- \
-	"$P/board/px2/third-party-packages.md" "$P/board/px2/ports-libs.txt"
-# The R36S's system is the Pixel 2's with its own last fragment; its release
-# reads no board list of its own (it has no board/r36s/ports-libs.txt)
-device r36s "$P/configs/r36s_defconfig" "$P/board/zyperos/zyperos.config" "$P/board/zyperos/ports.config" \
-	"$P/board/r36s/r36s.config" -- "$P/board/r36s/third-party-packages.md"
-device brick "$P/configs/brick_defconfig" "$P/board/zyperos/ports.config" -- "$P/board/brick/third-party-packages.md"
-device smartpro "$P/configs/smartpro_defconfig" "$P/board/zyperos/ports.config" -- \
-	"$P/board/smartpro/third-party-packages.md"
+# Every handheld in config/handhelds, each from its plastron flavor as its
+# release reads it (plastron/scripts/release.sh): its defconfig with the
+# fragments over it in the flavor's order, its board's package list, and its
+# board's own list of libraries where the board has one (the Pixel 2's; the
+# R36S's board has none, so its release reads none). A handheld that runs
+# ports and has no one flavor fails.
+PLASTRON_BOARDS=$P/board
+. plastron/scripts/flavor.sh
+for name in $(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' config/handhelds); do
+	if ! grep -Eq '^HAS_PORTS=1([[:space:]]|$)' "sd/$name/device.sh" 2>/dev/null; then
+		ok "$name runs no ports (sd/$name/device.sh), so its image is not held to the list"
+		continue
+	fi
+	fl=$(flavor_of_device "$name")
+	if [ "$(printf '%s\n' "$fl" | grep -c .)" != 1 ]; then
+		fail "$name runs ports, and not one of plastron's flavors says DEVICE=$name: no image to read"
+		continue
+	fi
+	board=${fl%/*}
+	configs=$P/configs/$(flavor_get "$fl" DEFCONFIG)
+	for f in $(flavor_get "$fl" FRAGMENTS); do configs="$configs $P/board/$f"; done
+	blibs=
+	[ -f "$board/ports-libs.txt" ] && blibs=$board/ports-libs.txt
+	# shellcheck disable=SC2086 # plastron's paths, one a word
+	device "$name" $configs -- "$board/third-party-packages.md" $blibs
+done
 
 # The fragments as 1.1.1-rc.7 had them: the Brick's alone, with no pgrep or
 # pkill, fails on those two and names them; the Pixel 2's had both

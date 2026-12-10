@@ -203,8 +203,13 @@ never guesses, each with where it came from.
 
 With its id in `config/handhelds` (step 1), the host build links it,
 `--device <id>` wears it and every check that poses each handheld takes
-it. Give it its facts in `tools/devices-check.c`, as each handheld there
-has. Look at it on the computer:
+it. A check that holds each handheld to its own answers fails a handheld
+with none, never passes it unlooked at: give it its row in
+`tools/devices-check.c`'s `FACTS` (its function, as each handheld there
+has), in `tools/zyhome-check.c`'s `FACTS` (its MENU and START codes, where
+its payload carries zyhome), and in `tools/shotvideo-check.c`'s cases (its
+canvas and panel, under the present code its platform layer runs). Look at
+it on the computer:
 
     build-native/zyperos --shot /tmp/tour.png --device <id> --tour menu 2000
 
@@ -289,9 +294,11 @@ like one of them takes that art with its own measures; another shape needs
 an art of its own there. Then `make handhelds` writes the Simulator's copy.
 
 Checks: `make check-model` (every key once, the views, the kept boxes; add
-the handheld's facts in `tools/model-check.c`), `make check-handhelds`,
-`make check-tour-shots`, and `make check-keymap` for a button no handheld
-had before.
+the handheld's row in `tools/model-check.c`'s `FACTS`: one whose profile
+has a model of its own and no row fails), `make check-handhelds`,
+`make check-tour-shots` (its row in `tools/tour-shot-check.py`'s
+`HANDHELD`, the sides its lessons' keys are lit on), and `make
+check-keymap` for a button no handheld had before.
 
 **The site's model:** `tools/build-<id>-model.py`, a Blender script, writes
 `site/models/<id>.glb` and its poster, thumb and music pictures
@@ -421,7 +428,7 @@ in [docs/building.md](building.md)). For a new handheld:
 
 | Check | What it holds |
 |---|---|
-| `check-devices` | the profile whole, and no device by name in shared code |
+| `check-devices` | the profile whole, its own answers, and no device by name in shared code |
 | `check-devicegen` | `config/device/<id>.*` is what its `_build.c` says, and `config/handhelds` agrees with every other list |
 | `check-platform-hooks` | the platform layer defines every required hook |
 | `check-plastron-flavors` | the flavor files agree with the configs |
@@ -464,12 +471,21 @@ yet. Each is said here so a port does not take it for a rule.
   and `plastron/Makefile` has a target a handheld. A new board reads what
   it needs from its own files; one of these that does not fit is moved
   into the board's files in the port, not given one more case.
-- **Lists that stay by hand:** `check-device-compile`'s Diatom lines (one a
-  port, each with its own libraries), `tools/desk`'s devices and panels,
-  and the checks that test one feature on the handhelds that have it
-  (`ingame-colors`, `loadstate`, `mp4views`, `coreopts-x`). Facts a
-  handheld (`devices-check.c`, `model-check.c`, the boot screen's rows) are
-  facts, not lists, and are given in the port.
+- **What stays by hand is facts, held per handheld.** Every check that
+  poses each handheld takes its list from `config/handhelds`, the profiles
+  or the builds (`tools/handhelds.py`, `src/device/handhelds.h`,
+  `config/device/<id>.mk`, the flavor's kernel config through
+  `tools/kernelcfg.sh`). What a check holds a handheld to, its own answers,
+  is written by hand in a row keyed by its id (`devices-check.c`,
+  `model-check.c`, `zyhome-check.c`, `tour-shot-check.py`,
+  `gpu-upright-check.py`'s `PORTS` with its half in
+  `diatom/test/upright_test.c`, `shotvideo-check.c`'s cases, the boot
+  screen's rows in `bootslow-check.c` and `bootword-check.py`), and each of
+  those checks fails a handheld that has the thing it holds and no row.
+  Scenes a check sets on one handheld because the thing is there alone
+  (the Link Cable page as the Pixel 2, the USB-C cable's joiner in desk
+  mode; Left Stick as D-pad over your PICO-8 as the R36S) are scenes, not
+  lists of handhelds.
 
 ## What makes a port mergeable
 

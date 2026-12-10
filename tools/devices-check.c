@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The device profiles (src/device/profile.h): every profile filled in, every
  * control it has printed with something, no control twice, and today's
- * answers for the GKD Pixel 2, the TrimUI Brick, the R36S and the host's `desktop`,
- * which the launcher's pixels depend on (docs/building.md,
- * Devices). The chip's temperature
- * from the zones a profile names, on a sysfs made in a scratch folder. Then
- * the choice of a profile by its id, as --device makes it on the host. Built
- * with all three profiles, as the host build is. No SDL. */
+ * answers for each handheld in config/handhelds (the GKD Pixel 2, the TrimUI
+ * Brick, the TrimUI Smart Pro, the R36S) and the host's `desktop`, which the
+ * launcher's pixels depend on (docs/building.md, Devices): a handheld with no
+ * answers here (FACTS) fails. The chip's temperature from the
+ * zones a profile names, on a sysfs made in a scratch folder. Then the
+ * choice of a profile by its id, as --device makes it on the host. Built
+ * with every profile and build, as the host build is. No SDL. */
 #include <stdio.h>
 #include <unistd.h>
 #include <stdlib.h>
@@ -21,6 +22,14 @@
 #include "device/build.h"
 
 static int fails, checks;
+
+/* Every handheld in config/handhelds (src/device/handhelds.h), its profile
+ * and its build: the loops below hold each one, so a handheld added there is
+ * held here from the day it is listed */
+#define ZY_ROW(id) { &device_profile_##id, &device_build_##id },
+static const struct { const device_profile *p; const dev_build *b; } HANDHELDS[] = { ZY_HANDHELDS(ZY_ROW) };
+#undef ZY_ROW
+#define N_HANDHELDS ((int)(sizeof HANDHELDS / sizeof HANDHELDS[0]))
 
 static void ck(int cond, const char *what)
 {
@@ -529,25 +538,28 @@ static void sdl_pads(void)
 {
 	const dev_sdl_pad *px = &device_profile_pixel2.sdl_pad, *br = &device_profile_brick.sdl_pad,
 	                  *sp = &device_profile_smartpro.sdl_pad, *r3 = &device_profile_r36s.sdl_pad;
-	const device_profile *each[] = { &device_profile_pixel2, &device_profile_brick, &device_profile_smartpro,
-	                                 &device_profile_r36s };
-	size_t i;
+	int i;
 
-	for (i = 0; i < sizeof each / sizeof each[0]; i++) {
-		const dev_sdl_pad *p = &each[i]->sdl_pad;
-		const dev_input *in = &each[i]->input;
+	/* Every handheld whose profile names its pad as SDL does; one that
+	 * names none ({ NULL }, profile.h) names none of it, and PICO-8.sh
+	 * leaves its joypad to SDL's own mapping (src/launch_screen.c) */
+	for (i = 0; i < N_HANDHELDS; i++) {
+		const device_profile *d = HANDHELDS[i].p;
+		const dev_sdl_pad *p = &d->sdl_pad;
+		const dev_input *in = &d->input;
 		char what[160], crc[8];
 
+		if (!p->name && !p->guid && !p->crc) continue;
 		snprintf(what, sizeof what, "%s: its pad's GUID, 32 hex digits, its second word the name's checksum",
-		         each[i]->id);
+		         d->id);
 		ck(hex_of(p->guid, 32) && hex_of(p->crc, 4) && p->name && *p->name &&
 		   !strncmp(p->guid + 4, p->crc + 2, 2) && !strncmp(p->guid + 6, p->crc, 2), what);
 		snprintf(crc, sizeof crc, "%04x", p->name ? sdl_crc16(p->name) : 0u);
-		snprintf(what, sizeof what, "%s: its checksum is SDL's CRC-16 of the name", each[i]->id);
+		snprintf(what, sizeof what, "%s: its checksum is SDL's CRC-16 of the name", d->id);
 		ck(p->crc && !strcmp(p->crc, crc), what);
 		/* Where SDL puts the d-pad and the A cap, by the table's own codes */
 		snprintf(what, sizeof what, "%s: its d-pad from b%d and its A cap b%d, as SDL counts its codes",
-		         each[i]->id, p->dpad, p->a);
+		         d->id, p->dpad, p->a);
 		ck(p->dpad == sdl_button_of(in, 0x220) && (p->a == 0 || p->a == 1) &&
 		   p->a == sdl_button_of(in, dev_code_of(in, IN_ACCEPT)) &&
 		   1 - p->a == sdl_button_of(in, dev_code_of(in, IN_BACK)), what);
@@ -570,8 +582,6 @@ static void builds(void)
 {
 	const dev_build *px = &device_build_pixel2, *br = &device_build_brick;
 
-	ck(!strcmp(px->id, device_profile_pixel2.id) && !strcmp(br->id, device_profile_brick.id),
-	   "each build is its profile's device");
 	ck(!strcmp(px->arch, "aarch64") && !strcmp(px->mcpu, "cortex-a53") && !strcmp(px->cpu, "cortex-a35"),
 	   "pixel2: aarch64, built for the A53 baseline, an A35 inside");
 	ck(!strcmp(br->arch, "aarch64") && !strcmp(br->mcpu, "cortex-a53") && !strcmp(br->cpu, "cortex-a53"),
@@ -590,15 +600,14 @@ static void builds(void)
 	/* Home is MENU+START where zyhome runs, and only there: the profile's
 	 * chord and the build's helper say the same on every handheld */
 	{
-		const struct { const device_profile *p; const dev_build *b; } dev[] = {
-			{ &device_profile_pixel2, &device_build_pixel2 }, { &device_profile_brick, &device_build_brick },
-			{ &device_profile_smartpro, &device_build_smartpro }, { &device_profile_r36s, &device_build_r36s },
-		};
-		int i, same = 0;
+		int i;
+		char what[160];
 
-		for (i = 0; i < (int)(sizeof dev / sizeof dev[0]); i++)
-			same += dev[i].p->chords.home_chord == ((dev[i].b->helpers & DEV_HELPER_ZYHOME) != 0);
-		ck(same == (int)(sizeof dev / sizeof dev[0]), "every handheld: Home's chord where its payload has zyhome");
+		for (i = 0; i < N_HANDHELDS; i++) {
+			snprintf(what, sizeof what, "%s: Home's chord where its payload has zyhome, and only there",
+			         HANDHELDS[i].p->id);
+			ck(HANDHELDS[i].p->chords.home_chord == ((HANDHELDS[i].b->helpers & DEV_HELPER_ZYHOME) != 0), what);
+		}
 	}
 	ck(!strcmp(px->backend, "pixel2") && !strcmp(br->backend, "brick"), "pixel2 and brick: each its own platform layer");
 
@@ -616,12 +625,22 @@ static void builds(void)
 	                   DEV_HELPER_BTALSA | DEV_HELPER_SPPAD | DEV_HELPER_P2D | DEV_HELPER_PORTS | DEV_HELPER_P8FX),
 	   "smartpro: the Brick's helpers (ports, PICO-8's library, Home, portkeys, Player 2's p2d), and sppad");
 
-	/* A device's card folder is its id: mk/cross.mk names the build's
-	 * .userdata folder by it (ZYPEROS_DEVICE_ID) for a platform layer two
-	 * devices share */
-	ck(!strcmp(device_profile_pixel2.userdata, px->id) && !strcmp(device_profile_brick.userdata, br->id) &&
-	   !strcmp(device_profile_smartpro.userdata, sp->id) && !strcmp(device_profile_r36s.userdata, "r36s"),
-	   "each device's .userdata folder is its id");
+	/* A device's build is its profile's, and its card folder is its id:
+	 * mk/cross.mk names the build's .userdata folder by it
+	 * (ZYPEROS_DEVICE_ID) for a platform layer two devices share */
+	{
+		int i;
+		char what[128];
+
+		for (i = 0; i < N_HANDHELDS; i++) {
+			const device_profile *d = HANDHELDS[i].p;
+
+			snprintf(what, sizeof what, "%s: its build is its profile's device, its .userdata folder its id",
+			         d->id);
+			ck(HANDHELDS[i].b->id && !strcmp(HANDHELDS[i].b->id, d->id) && d->userdata &&
+			   !strcmp(d->userdata, d->id), what);
+		}
+	}
 	{
 		const dev_build *r = &device_build_r36s;
 
@@ -638,22 +657,21 @@ static void builds(void)
 	/* The Shader list's pictures each payload carries: the panel's
 	 * landscape size, which the launcher reads them by (the Pixel 2 and
 	 * the Smart Pro turned, the R36S as it scans); the 1024x768 ones where
-	 * none is said */
+	 * none is said (the Brick's) */
 	{
-		const struct { const device_profile *p; const dev_build *b; } dev[] = {
-			{ &device_profile_pixel2, &device_build_pixel2 }, { &device_profile_r36s, &device_build_r36s },
-			{ &device_profile_smartpro, &device_build_smartpro },
-		};
 		int i;
 
-		for (i = 0; i < (int)(sizeof dev / sizeof dev[0]); i++) {
-			const bool side = dev[i].p->screen.turn == 90 || dev[i].p->screen.turn == 270;
+		for (i = 0; i < N_HANDHELDS; i++) {
+			const device_profile *d = HANDHELDS[i].p;
+			const bool side = d->screen.turn == 90 || d->screen.turn == 270;
+			const char *got = HANDHELDS[i].b->shaderdemo ? HANDHELDS[i].b->shaderdemo : "1024x768";
 			char want[24], what[128];
 
-			snprintf(want, sizeof want, "%dx%d", side ? dev[i].p->screen.panel_h : dev[i].p->screen.panel_w,
-			         side ? dev[i].p->screen.panel_w : dev[i].p->screen.panel_h);
-			snprintf(what, sizeof what, "%s: the Shader list's pictures for its panel, %s", dev[i].b->id, want);
-			ck(dev[i].b->shaderdemo && !strcmp(dev[i].b->shaderdemo, want), what);
+			snprintf(want, sizeof want, "%dx%d", side ? d->screen.panel_h : d->screen.panel_w,
+			         side ? d->screen.panel_w : d->screen.panel_h);
+			snprintf(what, sizeof what, "%s: the Shader list's pictures for its panel, %s (its build's: %s)", d->id,
+			         want, got);
+			ck(!strcmp(got, want), what);
 		}
 		ck(!br->shaderdemo, "brick: the 1024x768 pictures (none said)");
 	}
@@ -827,6 +845,34 @@ static void canvas(void)
 	ck(canvas_w == 1024, "canvas: no profile is 4:3");
 }
 
+/* Each handheld's own answers (docs/porting.md, step 2): a row for every
+ * handheld in config/handhelds. A handheld with none fails here, never
+ * passes unlooked at. */
+static const struct { const char *id; void (*facts)(void); } FACTS[] = {
+	{ "pixel2", pixel2 }, { "brick", brick }, { "smartpro", smartpro }, { "r36s", r36s },
+};
+
+static void answers_of_each(void)
+{
+	int i;
+	size_t j;
+	char what[200];
+
+	for (i = 0; i < N_HANDHELDS; i++) {
+		const char *id = HANDHELDS[i].p->id;
+		bool found = false;
+
+		for (j = 0; j < sizeof FACTS / sizeof FACTS[0]; j++)
+			if (!strcmp(FACTS[j].id, id)) {
+				found = true;
+				FACTS[j].facts();
+			}
+		snprintf(what, sizeof what, "%s (config/handhelds) has no answers in tools/devices-check.c: give it its "
+		         "function in FACTS (docs/porting.md, step 2)", id);
+		ck(found, what);
+	}
+}
+
 int main(void)
 {
 	{
@@ -840,10 +886,7 @@ int main(void)
 		ck(n == 0 ZY_HANDHELDS(ZY_COUNT) + 1, "every handheld in config/handhelds is linked, and the host");
 #undef ZY_COUNT
 	}
-	pixel2();
-	brick();
-	smartpro();
-	r36s();
+	answers_of_each();
 	desktop();
 	answers();
 	tutorial();

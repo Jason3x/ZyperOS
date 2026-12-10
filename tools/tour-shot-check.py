@@ -32,7 +32,9 @@ first start forgets the tutorial. So this shoots the host build headless
     that light its shoulders on the back ledge, inside its own kept box in
     every frame of every turn, and the block moved as the Pixel 2's;
   - on the R36S (--device r36s) its own handheld the same way, its volume
-    rocker on the right and POWER on the left;
+    rocker on the right and POWER on the left; on the Smart Pro (--device
+    smartpro) its own in the column a 16:9 canvas widens; and a handheld in
+    config/handhelds with a model of its own and no row in HANDHELD fails;
   - the choices after the lessons (Theme, Home Screen, Sounds, Menu Music)
     ring and name the focused choice alone and nothing else, put the
     reward's check on the kept one, show the home screen previews (Light at
@@ -69,6 +71,8 @@ _spec = importlib.util.spec_from_file_location("zyper_check",
                                                os.path.join(ROOT, "tools", "zyper-check.py"))
 zc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(zc)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from handhelds import ids  # noqa: E402
 
 EAR, TONGUE = zc.EAR, zc.TONGUE
 ACCENT = (190, 242, 60)                       # **accent**, both themes
@@ -454,8 +458,6 @@ QUIT_CHECKS = (300, 383, 1000, 413)
 
 def quit_checks():
     print("Leave a Game: MENU's check as it counts, and X's too as it lands, on every handheld")
-    sys.path.insert(0, os.path.join(ROOT, "tools"))
-    from handhelds import ids
     for dev in ids():   # every handheld in config/handhelds
         for th in ("light", "dark"):
             wait = shot("quit-wait-%s-%s" % (dev, th), "--theme", th, "--device", dev,
@@ -564,6 +566,22 @@ def choices():
                "%s sounds: and Zyper is up with his bubble" % th)
 
 
+# Each handheld's own drawing in the lessons, by its id: a row for every
+# handheld in config/handhelds with a model of its own
+# (src/device/<id>_model.c); one with a model and no row fails, never
+# passes unlooked at
+HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s}
+
+
+def each_handheld():
+    for dev in ids():
+        if dev in HANDHELD:
+            HANDHELD[dev]()
+        elif os.path.exists(os.path.join(ROOT, "src", "device", dev + "_model.c")):
+            ck(False, "%s (config/handhelds) has a model of its own (src/device/%s_model.c) and no row in "
+               "tools/tour-shot-check.py's HANDHELD: give it its lessons' lit sides" % (dev, dev))
+
+
 def main():
     if subprocess.call(["pkg-config", "--exists", "sdl2", "SDL2_image", "SDL2_ttf"],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) != 0:
@@ -631,11 +649,7 @@ def main():
     ck(st == 0, "--set tour.done=1 is a setting it knows")
     ck(first_start() == "shelf", "with tour.done set, the shelf comes first")
 
-    pixel2()
-    devices()
-    brick()
-    smartpro()
-    r36s()
+    each_handheld()
     quit_checks()
     choices()
 
