@@ -2011,7 +2011,7 @@ strings:
 # Each handheld's in config/handhelds (DEVICE_IDS and DEVICE_CARRIED), the
 # host's, then the models and core options the handhelds have
 DEVICE_PROFILES := $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_profile.c) src/device/desktop_profile.c \
-                   src/device/td_model.c $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c)) \
+                   src/device/td_model.c $(wildcard $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_model.c)) \
                    $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_coreopts.c))
 # Each device's build and card (src/device/build.h): the generator and the
 # checks link them; the launcher never does
