@@ -2613,10 +2613,12 @@ void td_keep_free(td_keep *k)
 
 static td_keep g_tour_keep;
 
-/* The tutorial's kept texture, in `m`'s box for it */
+/* The tutorial's kept texture, in `m`'s box for it, moved with the column
+ * as the figure is (tourdev_pose: right by canvas_col_x on a wider canvas,
+ * down by canvas_row_y on a taller one) */
 static td_keep *tour_keep(const td_model *m)
 {
-	g_tour_keep.box = (SDL_Rect){ m->keep_tour.l + (ZYPEROS_SCREEN_W - 1024) / 2, m->keep_tour.t,
+	g_tour_keep.box = (SDL_Rect){ m->keep_tour.l + canvas_col_x(), m->keep_tour.t + canvas_row_y(),
 	                              m->keep_tour.w, m->keep_tour.h };
 	return &g_tour_keep;
 }
