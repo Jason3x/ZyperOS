@@ -157,7 +157,7 @@ const usb_port *usbport_of(const struct device_profile *p)
 	return &port;
 }
 
-bool usbport_drive_key(bool drive, bool cable, bool met, bool configured)
+bool usbport_xfer_ask(bool drive, bool cable, bool met, bool configured)
 {
 	return plat_usb_port()->host_default && drive && cable && !met && configured;
 }

@@ -28,4 +28,18 @@ void usb_mode_ask(app *a);
 int usb_mode_rows(menu_row rows[3]);
 void usb_mode_draw(app *a, int sel);
 
+/* Its answers, the rows' order */
+enum { USB_MODE_PORTAL, USB_MODE_DRIVE };
+
+/* One frame's keys on the question: Up and Down move `*sel`, round at the
+ * ends; A answers with the row under the cursor (USB_MODE_PORTAL or
+ * USB_MODE_DRIVE), -1 for no answer yet. B and MENU are the caller's: over
+ * the shelf they close it, over File Transfer they close that. Also File
+ * Transfer's way in over the cable on a port that is a host by default (the
+ * R36S), where the question comes once the computer has the link
+ * (usb_xfer_ask), and its words in the log are these same ones */
+int usb_mode_keys(app *a, int *sel);
+void usb_mode_said_asked(void);
+void usb_mode_said(int choice);
+
 #endif

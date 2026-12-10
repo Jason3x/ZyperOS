@@ -7691,7 +7691,9 @@ int main(int argc, char *argv[])
 		}
 		/* Zyper's offer of Automatic after a second USB Accessory */
 		else if (!strcmp(argv[i], "--usb-offer")) shot_usb_offer = true;
-		/* --usb-mode [N]: MENU > USB File Transfer's question, row N */
+		/* --usb-mode [N]: MENU > USB File Transfer's question, row N (and
+		 * File Transfer's over the cable on a port that is a host by
+		 * default, the same panel over the shelf) */
 		else if (!strcmp(argv[i], "--usb-mode")) {
 			shot_usb_mode = 0;
 			if (i + 1 < argc && (argv[i + 1][0] == '0' || argv[i + 1][0] == '1')) shot_usb_mode = atoi(argv[++i]);
@@ -7808,10 +7810,6 @@ int main(int argc, char *argv[])
 		 * which cable, as on a port that is a host until File Transfer
 		 * (usbport.h, cable_hint) */
 		else if (!strcmp(argv[i], "--hare-cable-note")) shot_steps_cable_note = true;
-		/* --hare-drive-key: the way in over the cable with Y for Flash
-		 * Drive in its legend, as on a port that is a host by default once
-		 * a computer has the link (usb_drive_key) */
-		else if (!strcmp(argv[i], "--hare-drive-key")) shot_steps_drive_key = true;
 		else if (!strcmp(argv[i], "--hare-steps") && i + 2 < argc) {
 			shot_steps_way = argv[++i];
 			shot_steps_state = argv[++i];

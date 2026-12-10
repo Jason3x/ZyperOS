@@ -37,8 +37,12 @@
 #include "uisound.h"
 #include "usbdrive_screen.h"
 #include "usblink.h"
+#include "usb_mode_screen.h"
 #include "usbport.h"
 #include "xfer.h"
+#ifdef ZYPEROS_DESK
+#include "device/desk.h"
+#endif
 #include "zyperdraw.h"
 #include "levels.h"
 #include "wdog.h"
@@ -1089,22 +1093,29 @@ static char *xfer_sgdb(int op, const char *body, size_t n, size_t *len,
 
 xfer_sess g_xs;
 
-/* The way in's legend: B Close, and with `drive` Y for Flash Drive first
- * (DESIGN.md 11.35): on a port that is a host by default no plug question
- * offers it, so File Transfer's way in over the cable does, once a computer
- * has the link and before anyone came in (usb_drive_key). Y as a key that
- * opens another page, beside B's close; its word the tile's, as Computer
- * Connected names it on the other handhelds. */
-const char *xs_way_legend(bool drive)
+/* The way in's legend: B Close */
+const char *xs_way_legend(void)
 {
-	if (!drive) return XS_LEGEND;
-	return keyhints_legend((key_hint[]){ { "Y", T(S_XFER_TILE_USB_DRIVE) }, { "B", T(S_KEYHINT_CLOSE) } }, 2);
+	return XS_LEGEND;
 }
 
-/* That key, now */
-static bool xs_drive_key(void)
+/* Whether the cable's File Transfer asks Web Portal or Flash Drive now
+ * (usb_xfer_ask): on a port that is a host by default, where no plug
+ * question can, once the computer has the link and before anyone came in */
+static bool xs_asks(void)
 {
-	return usb_drive_key(g_xs.cable, g_xs.met, g_xs.sensed && g_xs.sense.configured);
+	return usb_xfer_ask(g_xs.cable, g_xs.met, g_xs.sensed && g_xs.sense.configured);
+}
+
+/* A view's name, for the log and desk mode's walks */
+static const char *xs_view_name(int view)
+{
+	return view == XS_VIEW_LOAD ? "the loading bar"
+	     : view == XS_VIEW_HOT_LOAD ? "the hotspot's loading bar"
+	     : view == XS_VIEW_STEPS ? "the steps"
+	     : view == XS_VIEW_IN ? "the way in"
+	     : view == XS_VIEW_HOT ? "the hotspot"
+	     : view == XS_VIEW_ASK ? "the question" : "the page";
 }
 
 static void xs_stop(app *a, bool panels);
@@ -2171,7 +2182,14 @@ void xfer_screen_way(app *a, int way)
 	/* which view is up: the way in, the cable's loading bar, the steps, the
 	 * news, the hotspot's */
 	enum { WAY_IN = XS_VIEW_IN, WAY_LOAD = XS_VIEW_LOAD, WAY_STEPS = XS_VIEW_STEPS,
-	       WAY_NEWS = XS_VIEW_NEWS, WAY_HOT = XS_VIEW_HOT, WAY_HOT_LOAD = XS_VIEW_HOT_LOAD } view;
+	       WAY_NEWS = XS_VIEW_NEWS, WAY_HOT = XS_VIEW_HOT, WAY_HOT_LOAD = XS_VIEW_HOT_LOAD,
+	       WAY_ASK = XS_VIEW_ASK } view;
+	/* Web Portal or Flash Drive, over the cable on a port that is a host by
+	 * default (DESIGN.md 11.18): not asked yet, up (asked once the computer
+	 * has the link, xs_asks; down again if the link goes before an answer),
+	 * or answered Web Portal, for as long as this File Transfer is open */
+	enum { ASK_NOT, ASK_UP, ASK_ANSWERED } ask = ASK_NOT;
+	int        ask_sel = USB_MODE_PORTAL;
 	unsigned   cover_at = 0, cover_next = 0;   /* the embedded covers, below */
 	int        cover_left = -1, cover_albums = -1;
 	unsigned long long cover_moved = 0;
@@ -2269,18 +2287,35 @@ void xfer_screen_way(app *a, int way)
 				/* a menu's panel, narrower than the page's */
 				hare_head(head, sizeof head, menu_std_width(a), name, g_xs.addr, g_xs.pin);
 				nrows = xs_step_rows(a, rows, lines, hint, sizeof hint, &g_xs.steps, h,
-				                     g_xs.cable, xs_way_legend(xs_drive_key()));
+				                     g_xs.cable, XS_LEGEND);
 			} else {
 				xs_way_set(g_xs.cable, g_xs.phone, name, g_xs.addr, g_xs.pin);
 				nrows = xs_way_rows(rows, &g_xs.steps, g_xs.cable || g_xs.phone,
 				                    g_xs.cable && plat_usb_port()->cable_hint
-				                    ? T(plat_usb_port()->cable_hint) : NULL,
-				                    xs_way_legend(xs_drive_key()));
+				                    ? T(plat_usb_port()->cable_hint) : NULL, XS_LEGEND);
 				/* Over a cable the device can read, the loading bar until
 				 * the computer has its address and the bar its end */
 				if (g_xs.cable && g_xs.sensed
 				    && xs_load_step(&g_xs.steps, &g_xs.load_k, &g_xs.load_ms, now))
 					view = WAY_LOAD;
+			}
+			/* The computer has the link: the question in the way in's
+			 * place, the same as MENU's row asks on the other handhelds
+			 * (usb_mode_screen.h), until it is answered. The link gone
+			 * before an answer takes it down, and it is asked again when
+			 * the link comes back. */
+			if (ask != ASK_ANSWERED) {
+				if (xs_asks()) {
+					if (ask == ASK_NOT) {
+						ask = ASK_UP;
+						ask_sel = USB_MODE_PORTAL;
+						usb_mode_said_asked();
+					}
+					view = WAY_ASK;
+				} else if (ask == ASK_UP) {
+					ask = ASK_NOT;
+					fprintf(stderr, "usb: USB File Transfer: the question down, the computer's link gone\n");
+				}
 			}
 		} else if (!g_xs.met) {
 			view = WAY_HOT;
@@ -2348,14 +2383,24 @@ void xfer_screen_way(app *a, int way)
 			power_off(a);
 			return;
 		}
-		/* Y on the way in, where its legend says so: Flash Drive in File
-		 * Transfer's place. ZyperOS leaves, and File Transfer's close hands
-		 * the port on to usbdrive (usb_drive) */
-		if (a->in.pressed[IN_Y] && view != WAY_NEWS && xs_drive_key()) {
-			uisound_play(DS_SOUND_ACCEPT);
-			usb_drive(a);
-			if (!a->running) return;
-			continue;
+		/* The question's answer: Web Portal keeps this page, the way in
+		 * where the question was. Flash Drive is File Transfer's place
+		 * taken: ZyperOS leaves, and File Transfer's close hands the port on
+		 * to usbdrive, so it stays the computer's device (usb_drive). B and
+		 * MENU close File Transfer, below, as on the way in. */
+		if (view == WAY_ASK) {
+			int c = usb_mode_keys(a, &ask_sel);
+
+			if (c >= 0) {
+				ask = ASK_ANSWERED;
+				usb_mode_said(c);
+				if (c == USB_MODE_DRIVE) {
+					usb_drive(a);
+					if (!a->running) return;
+				}
+				redraw_now();
+				continue;
+			}
 		}
 		/* The files the question let finish are in: closed */
 		if (hare_closing() && hare_inflight() == 0) { stop = true; done = true; }
@@ -2365,6 +2410,7 @@ void xfer_screen_way(app *a, int way)
 		 * shelf when that file is in. */
 		if (!done && menu_leaving(a)) {
 			done = true;
+			if (view == WAY_ASK) usb_mode_said(-1);
 			if (g_menu_closing || hare_closing()) {
 				/* hidden, still running */
 			} else if (!xs_moving()) {
@@ -2406,6 +2452,8 @@ void xfer_screen_way(app *a, int way)
 			    : view == WAY_LOAD || view == WAY_HOT_LOAD
 			    ? pace_int(pace_int(pace_rows(NULL, rows, nrows, -1, k, a->tint),
 			                        (int)(g_xs.load_k * 1000.0f)), view)
+			    : view == WAY_ASK
+			    ? pace_int(pace_int(pace_rows(NULL, NULL, 0, -1, k, a->tint), ask_sel), view)
 			    : xs_move_key(pace_rows(head, rows, nrows, -1, k, a->tint));
 			/* the bar catching up draws every pass; its creep, slow, by its key */
 			bool moving = xs_moving() || (g_xs.hot && g_xs.hs == HOTSPOT_STARTING)
@@ -2429,7 +2477,13 @@ void xfer_screen_way(app *a, int way)
 			draw_shelf(a);
 			ui_scrim_k(a->r, 0, k);
 			if (view == WAY_HOT) hot_show(a, g_xs.name, g_xs.pin, g_xs.hs == HOTSPOT_STARTING, now_line, legend);
+			else if (view == WAY_ASK) usb_mode_draw(a, ask_sel);
 			else xs_view_draw(a, view, head, rows, nrows, g_xs.load_k);
+#ifdef ZYPEROS_DESK
+			/* which view is up, for desk mode's walks (the question says its
+			 * own row, usb_mode_draw) */
+			if (view != WAY_ASK) desk_note_focus(g_xs.name ? g_xs.name : "", -1, xs_view_name(view));
+#endif
 			plat_draw_osd(a->r);
 			drawn_at = plat_now_ms();
 			plat_present();
@@ -2446,13 +2500,8 @@ void xfer_screen_way(app *a, int way)
 				g_xs.drawn = true;
 				fprintf(stderr, "xfer: the page's first frame %u ms after it was asked for (%s; "
 				        "drawn by %u ms, its present %u ms; the open %u ms, the pass to the draw %u ms)\n",
-				        plat_now_ms() - asked_at,
-				        view == WAY_LOAD ? "the loading bar"
-				        : view == WAY_HOT_LOAD ? "the hotspot's loading bar"
-				        : view == WAY_STEPS ? "the steps"
-				        : view == WAY_IN ? "the way in" : view == WAY_HOT ? "the hotspot" : "the page",
-				        drawn_at - asked_at, plat_now_ms() - drawn_at, opened_at - asked_at,
-				        pass_at - opened_at);
+				        plat_now_ms() - asked_at, xs_view_name(view), drawn_at - asked_at,
+				        plat_now_ms() - drawn_at, opened_at - asked_at, pass_at - opened_at);
 			}
 		}
 		/* Shorter than the usual 8ms: this loop is also the server's, and a

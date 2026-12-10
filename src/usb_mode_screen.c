@@ -26,7 +26,7 @@
  * never makes the card the computer's without a second press. (My picks in
  * the USB mode lab, 2026-12-08: the labels, Web Portal first, B to the
  * shelf, ask every time; and the globe for Web Portal.) */
-enum { UM_PORTAL, UM_DRIVE, UM_ROWS };
+enum { UM_PORTAL = USB_MODE_PORTAL, UM_DRIVE = USB_MODE_DRIVE, UM_ROWS };
 static const int UM_MARKS[UM_ROWS] = { UI_GLYPH_GLOBE, UI_GLYPH_USB };
 
 /* The question is due: set by MENU's row, asked once the menu has closed
@@ -54,6 +54,38 @@ void usb_mode_draw(app *a, int sel)
 	int n = usb_mode_rows(rows);
 
 	tiles_show(a, PANEL_LIST, XFER_NAME_CABLE, rows, n, UM_MARKS, UM_ROWS, sel);
+#ifdef ZYPEROS_DESK
+	/* the row under the cursor, for desk mode's walks */
+	desk_note_focus(XFER_NAME_CABLE, sel, rows[sel].label);
+#endif
+}
+
+int usb_mode_keys(app *a, int *sel)
+{
+	/* A list: Up and Down, round at the ends (each read once a frame:
+	 * in_repeat_axis) */
+	int v = in_repeat_axis(&a->in, IN_UP, IN_DOWN);
+
+	if (v) {
+		moved_sound(a, v < 0 ? IN_UP : IN_DOWN);
+		*sel = (*sel + v + UM_ROWS) % UM_ROWS;
+	}
+	if (a->in.pressed[IN_ACCEPT]) {
+		uisound_play(DS_SOUND_ACCEPT);
+		return *sel;
+	}
+	return -1;
+}
+
+void usb_mode_said_asked(void)
+{
+	fprintf(stderr, "usb: USB File Transfer asks Web Portal or Flash Drive\n");
+}
+
+void usb_mode_said(int choice)
+{
+	fprintf(stderr, "usb: USB File Transfer: %s\n", choice == UM_PORTAL ? "Web Portal"
+	        : choice == UM_DRIVE ? "Flash Drive" : "closed, nothing chosen");
 }
 
 void usb_mode_ask(app *a)
@@ -61,7 +93,7 @@ void usb_mode_ask(app *a)
 	int sel = UM_PORTAL, choice = -1, lv;
 	float k;
 
-	fprintf(stderr, "usb: USB File Transfer asks Web Portal or Flash Drive\n");
+	usb_mode_said_asked();
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);
 	lv = panel_open();
@@ -73,32 +105,13 @@ void usb_mode_ask(app *a)
 		if (menu_leaving(a)) choice = UM_ROWS;
 		/* Unplugged: nothing to ask any more */
 		if (plat_usb_peer() != USB_PEER_COMPUTER) choice = UM_ROWS;
-		/* A list: Up and Down, round at the ends (each read once a frame:
-		 * in_repeat_axis) */
-		int v = in_repeat_axis(&a->in, IN_UP, IN_DOWN);
-
-		if (v) {
-			moved_sound(a, v < 0 ? IN_UP : IN_DOWN);
-			sel = (sel + v + UM_ROWS) % UM_ROWS;
-		}
-		if (a->in.pressed[IN_ACCEPT]) {
-			uisound_play(DS_SOUND_ACCEPT);
-			choice = sel;
-		}
+		if (choice < 0) choice = usb_mode_keys(a, &sel);
 		if (!panel_frame(a, lv, &k)) continue;
 		tick_tint(a);
 		tick_theme(a);
 		draw_shelf(a);
 		ui_scrim_k(a->r, 0, k);
 		usb_mode_draw(a, sel);
-#ifdef ZYPEROS_DESK
-		{
-			menu_row rows[UM_ROWS + 1];
-
-			usb_mode_rows(rows);
-			desk_note_focus(XFER_NAME_CABLE, sel, rows[sel].label);
-		}
-#endif
 		plat_draw_osd(a->r);
 		plat_present();
 		ui_frame_rest(8);
@@ -106,8 +119,7 @@ void usb_mode_ask(app *a)
 	panel_close(a, lv, !a->running);
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);
-	fprintf(stderr, "usb: USB File Transfer: %s\n", choice == UM_PORTAL ? "Web Portal"
-	        : choice == UM_DRIVE ? "Flash Drive" : "closed, nothing chosen");
+	usb_mode_said(choice);
 	if (!a->running) return;
 	/* The File Transfer page, over the cable, as the row opened it before */
 	if (choice == UM_PORTAL) xfer_screen(a);

@@ -82,17 +82,19 @@ bool usbport_held(void);
  * request written whole with the parent's id, so usbrole keeps the port a
  * device all the way. Nothing on a port that nothing holds. */
 void usbport_hand_over(void);
-/* Whether File Transfer's way in offers Flash Drive as a key (Y, DESIGN.md
- * 11.35): on a port that is a host by default, where no plug question can
- * offer it, with usbdrive in the image (`drive`), over the cable, before
- * anyone came in (`met`: a browser's PIN or SSH, which the drive would cut
- * off), once a computer configured the link (`configured`: with none, the
- * drive would wait for one that never comes) */
-bool usbport_drive_key(bool drive, bool cable, bool met, bool configured);
+/* Whether File Transfer over the cable asks Web Portal or Flash Drive, the
+ * question MENU's row asks elsewhere (DESIGN.md 11.18), in its way in's
+ * place: on a port that is a host by default, where no plug question can and
+ * no computer is seen before File Transfer holds the port, with usbdrive in
+ * the image (`drive`), over the cable, before anyone came in (`met`: a
+ * browser's PIN or SSH, which the drive would cut off), once a computer
+ * configured the link (`configured`: the moment ZyperOS knows a computer is
+ * there; with none, the drive would wait for one that never comes) */
+bool usbport_xfer_ask(bool drive, bool cable, bool met, bool configured);
 /* Whether MENU > USB File Transfer asks Web Portal or Flash Drive first
  * (DESIGN.md 11.18): on a port that tells a computer by itself (its plug
- * question offers Flash Drive too; on a port that is a host by default the
- * way in's key does), with usbdrive in the image (`drive`), a computer on
+ * question offers Flash Drive too; on a port that is a host by default File
+ * Transfer asks, usbport_xfer_ask), with usbdrive in the image (`drive`), a computer on
  * the cable (`computer`: not a charger, nothing, or a phone's tethering),
  * and File Transfer not on behind the shelf (`xfer_on`: its row opens it
  * again, as it always did). Otherwise the row opens File Transfer. */
