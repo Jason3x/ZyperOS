@@ -95,9 +95,11 @@
 #define DL_SLOT_W   62
 #define DL_BAND     56
 #define DL_TILE_H   220
-#define DL_SYS_ROWS 5              /* Systems' rows on the screen */
+/* The lists' rows on the screen: 5 on the 4:3 canvas, a row more for each
+ * DL_ROW a taller canvas has (more rows, not more room between them) */
+#define DL_SYS_ROWS (5 + canvas_more_h() / DL_ROW)    /* Systems' rows on the screen */
 #define DL_CELL_W   (DS_PAGE_TILE_W / DLK_KINDS)   /* a Systems column: the kinds share a tile's width */
-#define DL_GAME_ROWS 5             /* a system's games on the screen */
+#define DL_GAME_ROWS (5 + canvas_more_h() / DL_ROW)   /* a system's games on the screen */
 
 static const ui_glyph KIND_MARK[DLK_KINDS] = { UI_GLYPH_COVER, UI_GLYPH_FILM, UI_GLYPH_BOOK, UI_GLYPH_TROPHY,
                                                UI_GLYPH_WAND };

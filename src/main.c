@@ -2761,7 +2761,7 @@ void evict_far(sysview *v, int keep)
  * of the rows ahead; they are asked for again once the grid is drawn. */
 void evict_grid(sysview *v, int cols, bool in_sight)
 {
-	int nrows, top, drawn;
+	int nrows, top, drawn, win = gg_rows(&v->gm);
 
 	if (cols <= 0 || !v->tex) return;
 	nrows = (v->list.count + cols - 1) / cols;
@@ -2769,8 +2769,8 @@ void evict_grid(sysview *v, int cols, bool in_sight)
 	drawn = (int)floorf(v->gm.top_drawn);
 	for (int i = 0; i < v->list.count; i++) {
 		int row = i / cols;
-		bool keep = in_sight ? row >= top && row < top + GG_ROWS
-		                     : gg_row_kept(row, top, nrows) || (row >= drawn && row <= drawn + GG_ROWS);
+		bool keep = in_sight ? row >= top && row < top + win
+		                     : gg_row_kept(row, top, win, nrows) || (row >= drawn && row <= drawn + win);
 
 		if (!v->tex[i] || keep)
 			continue;
