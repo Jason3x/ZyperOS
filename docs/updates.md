@@ -357,7 +357,12 @@ hashes.
    `drive/` once every file is whole, so a copy cut short is never taken for
    a whole one (the next start removes a `drive.new/` left behind). The
    installer writes nothing else on the card and asks no password. Then it
-   ejects the Flash Drive.
+   ejects the Flash Drive. It trusts the card's folders no more than its
+   files: the volume must be a mount point (a drive's root on Windows), and
+   every folder from there to `drive/`, `closed/` too, must be a plain folder
+   under it, never a link. A card formatted with links (ext4, APFS, HFS+)
+   could otherwise send what is removed and written to the computer's own
+   folders; such a card is refused before anything is written.
 6. The eject ends Flash Drive and ZyperOS starts again. With a folder in
    `drive/` it looks at once, with no network: `zyperos-update check` and
    `download` take `drive/` as their source when none is named (a `--source`
