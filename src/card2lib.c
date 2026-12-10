@@ -174,6 +174,32 @@ void card2_listing_free(card2_listing *l)
 	memset(l, 0, sizeof *l);
 }
 
+static uint64_t fnv(uint64_t h, const char *s)
+{
+	for (; *s; s++) h = (h ^ (unsigned char)*s) * 1099511628211ULL;
+	return (h ^ 0xff) * 1099511628211ULL;
+}
+
+uint64_t card2_listing_digest(const card2_listing *l)
+{
+	uint64_t sum = 0;
+
+	for (int i = 0; l && i < l->count; i++) {
+		const card2_shelf *sh = &l->shelves[i];
+		uint64_t at = fnv(fnv(14695981039346656037ULL, sh->tag), sh->folder);
+
+		sum += at;
+		for (int c = 0; c < 2; c++) {
+			const game_list *gl = c ? &sh->both : &sh->list;
+
+			for (int k = 0; k < gl->count; k++)
+				sum += fnv(fnv(at ^ (uint64_t)(gl->items[k].dir * 2u + (unsigned)c), gl->items[k].file),
+				           gl->items[k].name);
+		}
+	}
+	return sum;
+}
+
 card2_shelf *card2_listing_find(card2_listing *l, const char *tag)
 {
 	for (int i = 0; l && i < l->count; i++)
@@ -211,6 +237,42 @@ void card2_both_each(void (*fn)(const card2_both *b, void *ctx), void *ctx)
 {
 	card2_listing_both_each(g_held, fn, ctx);
 }
+
+const char *card2_game_root(const char *sys_roms, int card)
+{
+	if (!card) return sys_roms;
+	return g_held ? g_held->root : card2_mount_path();
+}
+
+const char *card2_game_folder(const char *tag, const char *sys_folder, int card)
+{
+	if (card && g_held)
+		for (int i = 0; i < g_held->count; i++)
+			if (!strcmp(g_held->shelves[i].tag, tag)) return g_held->shelves[i].folder;
+	return sys_folder;
+}
+
+static card2_state g_now;
+static unsigned g_gen;
+static bool g_read;
+
+bool card2_follow(void)
+{
+	card2_state was = g_now;
+
+	/* The first call reads the file, whatever the watch says */
+	if (!card2_changed() && g_read) return false;
+	g_read = true;
+	card2_read(card2_state_path(), &g_now);
+	if (was.state == g_now.state && was.seq == g_now.seq && !strcmp(was.serial, g_now.serial) &&
+	    !strcmp(was.mount, g_now.mount))
+		return false;
+	g_gen++;
+	return true;
+}
+
+const card2_state *card2_now(void) { return &g_now; }
+unsigned card2_gen(void) { return g_gen; }
 
 void card2_root_shown(const char *root, const char *mount, char *out, size_t n)
 {
