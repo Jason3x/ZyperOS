@@ -385,15 +385,18 @@ void usb_drive_draw(app *a, int which)
 	for (k = 0; k < n; k++)
 		ui_text(a->r, fs, lines[k], ZYPEROS_SCREEN_W / 2, ui_cap_y(fs, pf.news_y + k * DS_LINE_META), 0, UI_TEXT_SOFT);
 	/* Under it, quieter: ZyperOS Installer on the computer puts an update
-	 * on the card from here (docs/updates.md, "Over Flash Drive") */
+	 * on the card from here (docs/updates.md, "Over Flash Drive"). Another
+	 * line of words under the tiles, so the page's step to it, as File
+	 * Transfer's rest under its news: a blank meta row there leaves room
+	 * above the keys for one line only, and most languages take two */
 	{
-		int mn = n;
+		int top = pf.news_y + (n - 1) * DS_LINE_META + DS_PAGE_NEWS_STEP;
 
 		n = ui_balance_lines(fs, T(S_USBDRIVE_INSTALLER), ZYPEROS_SCREEN_W - 2 * DS_INSET, 2, lines);
 		if (n > 1) ui_fit_drawn(T(S_USBDRIVE_INSTALLER));
 		for (k = 0; k < n; k++)
-			ui_text(a->r, fs, lines[k], ZYPEROS_SCREEN_W / 2,
-			        ui_cap_y(fs, pf.news_y + (mn + 1 + k) * DS_LINE_META), 0, UI_TEXT_DIM);
+			ui_text(a->r, fs, lines[k], ZYPEROS_SCREEN_W / 2, ui_cap_y(fs, top + k * DS_LINE_META), 0,
+			        UI_TEXT_DIM);
 	}
 	ud_foot(a->r, "B", T(S_USBDRIVE_EJECT_KEY), "POWER", T(S_USBDRIVE_STOP));
 	/* A shot of FUNCTION and volume on the page (--usb-drive 0 bright): the

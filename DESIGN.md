@@ -3250,7 +3250,9 @@ No status row: the two tiles say it. Under them "Eject it on the computer
 to finish." in **meta** **text-soft**, and a line under it, quieter, in
 **meta** **text-dim**: "To update, open ZyperOS Installer on the computer."
 (up to two balanced lines; the installer's Update over Flash Drive,
-docs/updates.md) *(2026-12-09: back with the update mode in the same
+docs/updates.md), the page's news step (48) under the eject line, as File
+Transfer's rest under its news: a blank **meta** row there left room above
+the keys for one line, and six of the eight languages take two *(2026-12-09: back with the update mode in the same
 release)*. At the foot two hints, the
 shelves' foot's size (11.9), centered as a pair: B "Eject" and POWER "Stop
 and power off". B ejects from the handheld (the medium taken away, so the
