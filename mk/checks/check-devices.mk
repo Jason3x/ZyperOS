@@ -5,7 +5,7 @@ CHECKS += check-devices
 #| the BatleXP G350:
 #| a handheld with no answers in `tools/devices-check.c`'s FACTS fails) and the host's desktop (the
 #| Pixel 2's, the Brick's and the Smart Pro's battery empty voltages among them: 3.45 V, 3.40 V and
-#| 3.40 V; the Smart Pro's motor, Side Lights and L2+R2, Player 2 and the Link Cable over Wi-Fi as
+#| 3.40 V; the Smart Pro's motor, LED Lights and L2+R2, Player 2 and the Link Cable over Wi-Fi as
 #| the Brick's), every handheld's pad as SDL names it, Home's chord where its payload has zyhome,
 #| its build its profile's device, its `.userdata` folder its id and its Shader list's pictures its
 #| panel's, and the choice of one by its id, as `--device` makes it; the canvas (`src/canvas.h`):

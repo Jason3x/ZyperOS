@@ -34,6 +34,7 @@
  *   SDL_VIDEODRIVER=dummy build-native/shotvideo/pixel2-check
  *   SDL_VIDEODRIVER=dummy build-native/shotvideo/brick-check
  */
+#include "canvasfit.h"
 #include "device.h"
 #include "platform.h"
 #include "screenfx_draw.h"
@@ -110,6 +111,7 @@ static int read_back(SDL_Renderer *r, const SDL_Rect *q, Uint32 format, void *pi
 /* src/device/pixel2.c's screen, past its first frame, the display its own */
 static SDL_Texture *screen_tex;
 static int          panel_w, panel_h;
+static SDL_Rect     pic;          /* the canvas on the panel (src/canvasfit.h) */
 static double       panel_turn;
 static bool         display_lost;
 static Uint32       display_lost_at;
@@ -245,6 +247,12 @@ static bool case_open(const sv_case *c)
 	panel_w = c->win_w;
 	panel_h = c->win_h;
 	panel_turn = panel_h > panel_w ? -90 : 0;
+	{
+		const int sw = panel_turn ? panel_h : panel_w, sh = panel_turn ? panel_w : panel_h;
+		const canvasfit_box f = canvasfit_place((canvasfit_size){ ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H }, sw, sh);
+
+		pic = (SDL_Rect){ (panel_w - f.w) / 2, (panel_h - f.h) / 2, f.w, f.h };
+	}
 	screen_tex = SDL_CreateTexture(ren, PLAT_TARGET_FORMAT, SDL_TEXTUREACCESS_TARGET,
 	                               ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H);
 	SDL_SetTextureBlendMode(screen_tex, SDL_BLENDMODE_NONE);

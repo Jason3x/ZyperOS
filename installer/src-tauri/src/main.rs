@@ -9,6 +9,7 @@
 mod cards;
 mod closed;
 mod device;
+mod drive;
 mod home;
 mod image;
 mod install;
@@ -17,6 +18,7 @@ mod portmaster;
 mod r36s;
 mod release;
 mod selfupdate;
+mod squashfs;
 mod writer;
 
 use std::path::{Path, PathBuf};
@@ -123,6 +125,15 @@ fn latest() -> Result<Latest, String> {
 /// The released devices and the local ones together, in the page's order
 fn with_local(released: &[cards::Device], local: &[cards::Device]) -> Vec<cards::Device> {
     cards::Device::all().filter(|d| released.contains(d) || local.contains(d)).collect()
+}
+
+/// The ZyperOS a handheld takes on its Update Channel (release::for_handheld),
+/// for Update over Flash Drive's review: "1.2.0"
+#[tauri::command]
+async fn handheld_release(device: String, test: bool) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || release::for_handheld(&device, test).map(|r| r.version().to_string()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// A newer installer, if one is out, and whether this one can put it in its
@@ -400,6 +411,10 @@ fn find(card_id: &str, size: u64) -> Result<cards::Card, String> {
     if card.size_bytes != size {
         return Err("The card in that reader changed. Choose it again.".into());
     }
+    // Only the ZYPEROS part of a card, which no update, erase or Add is for
+    if card.flash_drive {
+        return Err(cards::flash_drive_refused());
+    }
     if card.locked {
         return Err("This card is locked: slide the lock switch on its side up, put it back in, and try again.".into());
     }
@@ -500,13 +515,15 @@ fn portmaster_file(
 /// size the player confirmed, and an update must be onto that device's
 /// system. The player's PICO-8 zip is checked first, so a zip that changed
 /// writes nothing. PortMaster's file (`portmaster`: an update of a started
-/// card, of a device that runs ports) is downloaded next, then for the Brick
-/// its closed files (closed.rs), into `cache`, so a failed download writes
-/// nothing; then the image, with PICO-8 and PortMaster's file copied to a
+/// card, of a device that runs ports) is downloaded next, then the image,
+/// then for the Brick's system the closed files that image's own lists name
+/// (closed.rs), into `cache`, so a failed download writes nothing; then the
+/// image is written, with PICO-8 and PortMaster's file copied to a
 /// started card's games partition just before it (the system write unmounts
 /// it), or PICO-8 riding along in the image's boot partition for a card that
 /// never started, as every fresh install is; a download is removed after,
-/// with its folder. `panel` is the R36S's, for its r36s-boot.txt (r36s.rs),
+/// with its folder. `panel` is the R36S's panel or clone board, for its
+/// r36s-boot.txt (r36s.rs),
 /// None for every other device; `home_off` the systems an erase leaves off
 /// the home, for its zyperos-home.txt (home.rs).
 #[allow(clippy::too_many_arguments)]
@@ -547,23 +564,11 @@ fn write(
         games_volume(&card)?;
     }
     let pm_file = portmaster.then(|| portmaster_file(cache, progress, cancel)).transpose()?;
-    let closed = if device.on_brick_system() {
-        let cancelled = || cancel.load(Ordering::Relaxed);
-        let cache = cache.ok_or("This computer has no folder for the installer's own files. Nothing was written.")?;
-        closed::fetch(
-            closed::LIST,
-            &cache.join("brick-closed"),
-            &closed::http_get,
-            &mut |done, total| progress(writer::Progress::Fetching { done, total }),
-            &cancelled,
-        )?
-    } else {
-        Vec::new()
-    };
     let (path, folder) = source(device, local, progress, cancel)?;
-    // Found again after the download, which can take minutes: still there,
-    // still the same card
-    let result = find(card_id, card_size).and_then(|card| {
+    let result = closed_files(device, &path, cache, progress, cancel).and_then(|closed| {
+        // Found again after the download, which can take minutes: still
+        // there, still the same card
+        let card = find(card_id, card_size)?;
         let action = match action {
             install::Action::Update if device.on_brick_system() => install::Action::BrickUpdate,
             a => a,
@@ -586,6 +591,32 @@ fn write(
         let _ = std::fs::remove_dir_all(dir);
     }
     result
+}
+
+/// The closed files the image at `path` needs, for a device on the Brick's
+/// system: its own lists, read from the image, and each file they name
+/// fetched into the installer's cache and checked (closed.rs). Nothing for
+/// every other device, whose images need none.
+fn closed_files(
+    device: cards::Device,
+    path: &Path,
+    cache: Option<&Path>,
+    progress: &mut dyn FnMut(writer::Progress),
+    cancel: &AtomicBool,
+) -> Result<closed::Fetched, String> {
+    if !device.on_brick_system() {
+        return Ok(closed::Fetched::default());
+    }
+    // A Cell, as both progress closures below tell the one `progress`
+    let progress = std::cell::RefCell::new(progress);
+    closed::for_image(
+        &|| image::open(path),
+        cache.map(|c| c.join("brick-closed")).as_deref(),
+        &closed::http_get,
+        &mut |done, total| (*progress.borrow_mut())(writer::Progress::Reading { done, total }),
+        &mut |done, total| (*progress.borrow_mut())(writer::Progress::Fetching { done, total }),
+        &|| cancel.load(Ordering::Relaxed),
+    )
 }
 
 /// Add: the player's PICO-8 into Bios/PICO-8, and PortMaster's file into
@@ -630,22 +661,74 @@ fn add(
 
 const NOTHING_TO_ADD: &str = "Choose your PICO-8 zip, or PortMaster, first.";
 
-/// What start does: a write (update, fresh), or Add alone (PICO-8,
-/// PortMaster's file, or both)
+/// Update over Flash Drive (drive.rs): the release the handheld takes on its
+/// Update Channel, its System Update files put in one folder on the card the
+/// handheld's Flash Drive is. Only a Flash Drive, never a card in a reader
+/// (find() and cards::writable keep refusing a Flash Drive every other job);
+/// nothing but that folder is written, and no password is asked
+fn update_over_drive(
+    card_id: &str,
+    size: u64,
+    device: cards::Device,
+    cache: Option<&Path>,
+    progress: &mut dyn FnMut(writer::Progress),
+    cancel: &AtomicBool,
+) -> Result<(), String> {
+    let card = cards::list()
+        .into_iter()
+        .find(|c| c.id == card_id)
+        .ok_or("The handheld's Flash Drive isn't there anymore. Start Flash Drive on it again, and choose it again.")?;
+    if card.size_bytes != size {
+        return Err("The drive changed. Choose it again.".into());
+    }
+    if !card.flash_drive {
+        return Err("Only a handheld's Flash Drive takes an update this way. Nothing was written.".into());
+    }
+    let root = card.volume.ok_or("The Flash Drive's ZYPEROS volume is not mounted.")?;
+    drive::volume(Path::new(&root))?;
+    let handheld = card.handheld.ok_or(
+        "The handheld says nothing of itself on its Flash Drive: its ZyperOS is older than Update over Flash Drive. \
+         Put its card in a card reader and choose Update.",
+    )?;
+    if handheld.device != device.id() {
+        return Err(format!("This Flash Drive is {}'s. Go back to Handheld to choose it.",
+                           cards::Device::from_id(&handheld.device).map_or("another handheld", |d| d.spec().the)));
+    }
+    let release = release::for_handheld(&handheld.device, handheld.test)?;
+    let sums = release::sums(&release)?;
+    let cancelled = || cancel.load(Ordering::Relaxed);
+    drive::stage(
+        Path::new(&root),
+        &handheld,
+        &release,
+        &sums,
+        &mut |asset, dir, progress| release::download_against(&release, &sums, asset, dir, progress, &cancelled),
+        &closed::http_get,
+        cache,
+        &portmaster::free_bytes,
+        progress,
+        &cancelled,
+    )
+    .map(|_| ())
+}
+
+/// What start does: a write (update, fresh), Add alone (PICO-8,
+/// PortMaster's file, or both), or Update over Flash Drive
 #[derive(Clone, Copy, PartialEq)]
 enum Job {
     Write(install::Action),
     Add,
+    Drive,
 }
 
 /// Starts a job; progress and the end arrive as "progress" and "finished"
-/// events. `action` is update, fresh or add (no system: PICO-8, PortMaster's
-/// file, or both); `size` is the card's size as the player confirmed it;
+/// events. `action` is update, fresh, add (no system: PICO-8, PortMaster's
+/// file, or both) or drive (Update over Flash Drive); `size` is the card's size as the player confirmed it;
 /// `image` a local card image, or none to download the latest release;
 /// `pico8` the player's PICO-8 zip, to go on the card too; `portmaster`
 /// PortMaster for use without Wi-Fi, onto a started card (portmaster.rs);
 /// `board` the device's board (cards::Spec's boards, the R36S's), whose
-/// panel goes in its r36s-boot.txt, and nothing for a device with no boards
+/// panel or clone board goes in its r36s-boot.txt, and nothing for a device with no boards
 /// to pick; `systems_off` the tags of the systems an erase leaves off the
 /// home (home.rs), and nothing for every system on.
 #[allow(clippy::too_many_arguments)]
@@ -660,6 +743,7 @@ fn start(app: AppHandle, running: State<Running>, card: String, size: u64, devic
     let panel = panel_for(device, board.as_deref())?;
     let job = match (action.as_str(), install::Action::parse(&action)) {
         ("add", _) => Job::Add,
+        ("drive", _) => Job::Drive,
         (_, Some(a @ (install::Action::Update | install::Action::Fresh))) => Job::Write(a),
         _ => return Err("Unknown action".into()),
     };
@@ -694,6 +778,7 @@ fn start(app: AppHandle, running: State<Running>, card: String, size: u64, devic
             let (phase, done, total) = match p {
                 writer::Progress::Downloading { done, total } => ("downloading", done, total),
                 writer::Progress::Verifying { done, total } => ("verifying", done, total),
+                writer::Progress::Reading { done, total } => ("reading", done, total),
                 writer::Progress::Fetching { done, total } => ("fetching", done, total),
                 writer::Progress::Writing { done, total } => ("writing", done, total),
                 writer::Progress::Checking { done, total } => ("checking", done, total),
@@ -719,6 +804,7 @@ fn start(app: AppHandle, running: State<Running>, card: String, size: u64, devic
         let cache = app.path().app_cache_dir().ok();
         let result = match job {
             Job::Add => add(&card, size, zip.as_deref(), portmaster, cache.as_deref(), &mut progress, &cancel),
+            Job::Drive => update_over_drive(&card, size, device, cache.as_deref(), &mut progress, &cancel),
             Job::Write(action) => write(&card, size, device, action, local, zip, portmaster, panel, &home_off,
                                         cache.as_deref(), &mut progress, &cancel),
         };
@@ -753,9 +839,10 @@ fn boards(device: String) -> Vec<r36s::Board> {
     cards::Device::from_id(&device).map(|d| d.spec().boards.to_vec()).unwrap_or_default()
 }
 
-/// The panel a write puts in r36s-boot.txt: the picked board's, None for its
-/// default (the card's own panel 4) and for every device with no boards to
-/// pick, whatever the page sends
+/// The value a write puts in r36s-boot.txt (r36s::into_boot): the picked
+/// board's panel, or its clone board's id; None for the default (the card's
+/// own panel 4) and for every device with no boards to pick, whatever the
+/// page sends
 fn panel_for(device: cards::Device, board: Option<&str>) -> Result<Option<&'static str>, String> {
     let boards = device.spec().boards;
     if boards.is_empty() {
@@ -766,8 +853,8 @@ fn panel_for(device: cards::Device, board: Option<&str>) -> Result<Option<&'stat
         Some(id) => Ok(boards
             .iter()
             .find(|b| b.id == id)
-            .ok_or_else(|| format!("Unknown {} board", device.spec().name))?
-            .panel),
+            .map(|b| b.panel.or(b.clone))
+            .ok_or_else(|| format!("Unknown {} board", device.spec().name))?),
     }
 }
 
@@ -815,7 +902,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![list_cards, latest_zyperos, installer_update, download_update,
                                                  restart_to_update, open_installer_releases, check_image, pick_image,
                                                  check_pico8, pick_pico8, portmaster_latest, boards, start,
-                                                 cancel])
+                                                 cancel, handheld_release])
         .run(tauri::generate_context!())
         .expect("ZyperOS Installer could not start");
 }
@@ -842,6 +929,7 @@ mod tests {
         use super::panel_for;
         assert_eq!(panel_for(dev("r36s"), Some("v22")), Ok(Some("4v22")));
         assert_eq!(panel_for(dev("r36s"), Some("v12-panel0")), Ok(Some("0")));
+        assert_eq!(panel_for(dev("r36s"), Some("v2p1")), Ok(Some("v2p1")), "a clone board's own id");
         assert_eq!(panel_for(dev("r36s"), Some("not-sure")), Ok(None), "the card's own default");
         assert_eq!(panel_for(dev("r36s"), None), Ok(None));
         assert!(panel_for(dev("r36s"), Some("panel-9")).is_err());

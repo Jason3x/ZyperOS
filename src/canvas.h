@@ -18,21 +18,18 @@
  * handheld's (--device). A 4:3 handheld's canvas is the 1024 x 768 it always
  * was, unit for unit. */
 
+#include "canvasfit.h"   /* CANVAS_H, CANVAS_W_MIN, CANVAS_W_MAX and the rule */
 #include "device/profile.h"
-
-#define CANVAS_H     768
-/* The narrowest and widest a canvas is made: from a 1:1 panel to a 2:1 one.
- * CANVAS_W_MAX sizes what is kept a whole row of the canvas long. */
-#define CANVAS_W_MIN 768
-#define CANVAS_W_MAX 1536
 
 /* The canvas's width in units, for this run (ZYPEROS_SCREEN_W) */
 extern int canvas_w;
 
-/* The width of the canvas for a panel of this shape: CANVAS_H times the
- * aspect, to the nearest 8 units, inside CANVAS_W_MIN..CANVAS_W_MAX. 4:3 is
- * 1024, 16:9 is 1368 (1365.3 to the grid), 3:2 is 1152, 1:1 is 768. A
- * shape it cannot read (a zero) is 4:3's. */
+/* The width of the canvas for a panel of this shape (src/canvasfit.h's
+ * rule, which the programs that draw over a game in these units share):
+ * CANVAS_H times the aspect, to the nearest 8 units, inside
+ * CANVAS_W_MIN..CANVAS_W_MAX. 4:3 is 1024, 16:9 is 1368 (1365.3 to the
+ * grid), 3:2 is 1152, 1:1 is 768. A shape it cannot read (a zero) is 4:3's.
+ * CANVAS_W_MAX sizes what is kept a whole row of the canvas long. */
 int canvas_w_for(int aspect_w, int aspect_h);
 
 /* The canvas for this handheld, from its profile's panel shape */

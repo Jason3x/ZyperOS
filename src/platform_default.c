@@ -138,13 +138,12 @@ PLAT_DEFAULT bool plat_usb_iphone(void) { return false; }
 PLAT_DEFAULT bool plat_usb_handheld(void) { return false; }
 /* No cable address of its own to take off */
 PLAT_DEFAULT void plat_cable_join(bool on) { (void)on; }
-/* A USB device first, as every port was before host_default: its PHY tells
- * a computer by itself, and the computer question comes at a plug */
+/* The profile's port (usbport_of): a USB device first, as every port was
+ * before host_default, where it says nothing (its PHY tells a computer by
+ * itself, and the computer question comes at a plug) */
 PLAT_DEFAULT const usb_port *plat_usb_port(void)
 {
-	static const usb_port def = { false, NULL, 0 };
-
-	return &def;
+	return usbport_of(plat_profile());
 }
 
 /* ---- the log pack's hardware report (hwreport.h) ---- */

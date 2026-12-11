@@ -21,16 +21,20 @@
 KB=plastron/buildroot
 
 # kernel_a133 BOARD DIR [LEAVE]: <BOARD>_defconfig as the A133's kernel
-# patches leave it, made in DIR: the Brick's, then the board's own, less
-# those whose file name starts with LEAVE. Prints its path.
+# patches leave it, made in DIR: the Brick's, then the board's own, the
+# series as it was before the patch whose file name starts with LEAVE (that
+# one and each after it in its folder left out: a later patch has the
+# earlier one's lines for context). Prints its path.
 kernel_a133() {
 	_k_dirs=$KB/board/brick/linux/patches
 	[ "$1" = brick ] || _k_dirs="$_k_dirs $KB/board/$1/linux/patches"
 	mkdir -p "$2"
 	for _k_d in $_k_dirs; do
+		_k_stop=
 		for _k_p in "$PWD/$_k_d/"*.patch; do
 			[ -f "$_k_p" ] || continue
-			case ${_k_p##*/} in "${3:-/}"*) continue ;; esac
+			case ${_k_p##*/} in "${3:-/}"*) _k_stop=1 ;; esac
+			[ -z "$_k_stop" ] || continue
 			(cd "$2" && git apply --include='arch/arm64/configs/*' "$_k_p") || return 1
 		done
 	done
