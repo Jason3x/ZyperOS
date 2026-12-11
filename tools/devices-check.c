@@ -1,12 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The device profiles (src/device/profile.h): every profile filled in, every
  * control it has printed with something, no control twice, and today's
- * answers for the GKD Pixel 2, the TrimUI Brick, the R36S and the host's `desktop`,
- * which the launcher's pixels depend on (docs/building.md,
- * Devices). The chip's temperature
- * from the zones a profile names, on a sysfs made in a scratch folder. Then
- * the choice of a profile by its id, as --device makes it on the host. Built
- * with all three profiles, as the host build is. No SDL. */
+ * answers for each handheld in config/handhelds (the GKD Pixel 2, the TrimUI
+ * Brick, the TrimUI Smart Pro, the R36S) and the host's `desktop`, which the
+ * launcher's pixels depend on (docs/building.md, Devices): a handheld with no
+ * answers here (FACTS) fails. No handheld's interface drawn physically
+ * smaller than the Pixel 2's (size_floor). The chip's temperature from the
+ * zones a profile names, on a sysfs made in a scratch folder. Then the
+ * choice of a profile by its id, as --device makes it on the host. Built
+ * with every profile and build, as the host build is. No SDL. */
 #include <stdio.h>
 #include <unistd.h>
 #include <stdlib.h>
@@ -21,6 +23,26 @@
 #include "device/build.h"
 
 static int fails, checks;
+
+/* Every handheld in config/handhelds (src/device/handhelds.h), its profile
+ * and the build of the image it runs: the loops below hold each one, so a
+ * handheld added there is held here from the day it is listed. A handheld
+ * with an image of its own runs that build; one another's image carries (a
+ * line "id image") runs the build its card folder (.userdata) names, and
+ * builds() holds that image to carry it. main() fills .b first. */
+#define ZY_ROW(id) { &device_profile_##id, NULL },
+static struct { const device_profile *p; const dev_build *b; } HANDHELDS[] = { ZY_HANDHELDS(ZY_ROW) };
+#undef ZY_ROW
+#define N_HANDHELDS ((int)(sizeof HANDHELDS / sizeof HANDHELDS[0]))
+
+/* Each image's build, and the handhelds it carries (ZY_CARRIED_BY), as
+ * " id id ": a space each side of every id */
+#define ZY_CARRIED_ID(id) #id " "
+#define ZY_IMAGE_ROW(id) { &device_build_##id, " " ZY_CARRIED_BY_##id(ZY_CARRIED_ID) },
+static const struct { const dev_build *b; const char *carried; } IMAGES[] = { ZY_IMAGES(ZY_IMAGE_ROW) };
+#undef ZY_IMAGE_ROW
+#undef ZY_CARRIED_ID
+#define N_IMAGES ((int)(sizeof IMAGES / sizeof IMAGES[0]))
 
 static void ck(int cond, const char *what)
 {
@@ -702,25 +724,40 @@ static void sdl_pads(void)
 	const dev_sdl_pad *px = &device_profile_pixel2.sdl_pad, *br = &device_profile_brick.sdl_pad,
 	                  *sp = &device_profile_smartpro.sdl_pad, *r3 = &device_profile_r36s.sdl_pad,
 	                  *g3 = &device_profile_g350.sdl_pad;
-	const device_profile *each[] = { &device_profile_pixel2, &device_profile_brick, &device_profile_smartpro,
-	                                 &device_profile_r36s, &device_profile_g350 };
-	size_t i;
+	int i;
 
-	for (i = 0; i < sizeof each / sizeof each[0]; i++) {
-		const dev_sdl_pad *p = &each[i]->sdl_pad;
-		const dev_input *in = &each[i]->input;
-		char what[160], crc[8];
+	/* Every handheld whose profile names its pad as SDL does; one that
+	 * names none ({ NULL }, profile.h) names none of it, and PICO-8.sh
+	 * leaves its joypad to SDL's own mapping (src/launch_screen.c) */
+	for (i = 0; i < N_HANDHELDS; i++) {
+		const device_profile *d = HANDHELDS[i].p;
+		const dev_sdl_pad *p = &d->sdl_pad;
+		const dev_input *in = &d->input;
+		const char *tree = d->id;
+		char what[200], crc[8];
+		int j;
 
+		if (!p->name && !p->guid && !p->crc) continue;
+		/* SDL counts the codes the pad's device declares. A handheld that
+		 * another's image carries, its pad that one's (the same GUID: the
+		 * same tree's device), has that one's codes declared, a key its
+		 * case lacks too (the R36H: BTN_MODE, the R36S's FN) */
+		for (j = 0; HANDHELDS[i].b && strcmp(HANDHELDS[i].b->id, d->id) && j < N_HANDHELDS; j++)
+			if (!strcmp(HANDHELDS[j].p->id, HANDHELDS[i].b->id) && p->guid && HANDHELDS[j].p->sdl_pad.guid &&
+			    !strcmp(HANDHELDS[j].p->sdl_pad.guid, p->guid)) {
+				in = &HANDHELDS[j].p->input;
+				tree = HANDHELDS[j].p->id;
+			}
 		snprintf(what, sizeof what, "%s: its pad's GUID, 32 hex digits, its second word the name's checksum",
-		         each[i]->id);
+		         d->id);
 		ck(hex_of(p->guid, 32) && hex_of(p->crc, 4) && p->name && *p->name &&
 		   !strncmp(p->guid + 4, p->crc + 2, 2) && !strncmp(p->guid + 6, p->crc, 2), what);
 		snprintf(crc, sizeof crc, "%04x", p->name ? sdl_crc16(p->name) : 0u);
-		snprintf(what, sizeof what, "%s: its checksum is SDL's CRC-16 of the name", each[i]->id);
+		snprintf(what, sizeof what, "%s: its checksum is SDL's CRC-16 of the name", d->id);
 		ck(p->crc && !strcmp(p->crc, crc), what);
 		/* Where SDL puts the d-pad and the A cap, by the table's own codes */
-		snprintf(what, sizeof what, "%s: its d-pad from b%d and its A cap b%d, as SDL counts its codes",
-		         each[i]->id, p->dpad, p->a);
+		snprintf(what, sizeof what, "%s: its d-pad from b%d and its A cap b%d, as SDL counts the codes of %s's "
+		         "tree", d->id, p->dpad, p->a, tree);
 		ck(p->dpad == sdl_button_of(in, 0x220) && (p->a == 0 || p->a == 1) &&
 		   p->a == sdl_button_of(in, dev_code_of(in, IN_ACCEPT)) &&
 		   1 - p->a == sdl_button_of(in, dev_code_of(in, IN_BACK)), what);
@@ -764,8 +801,6 @@ static void builds(void)
 {
 	const dev_build *px = &device_build_pixel2, *br = &device_build_brick;
 
-	ck(!strcmp(px->id, device_profile_pixel2.id) && !strcmp(br->id, device_profile_brick.id),
-	   "each build is its profile's device");
 	ck(!strcmp(px->arch, "aarch64") && !strcmp(px->mcpu, "cortex-a53") && !strcmp(px->cpu, "cortex-a35"),
 	   "pixel2: aarch64, built for the A53 baseline, an A35 inside");
 	ck(!strcmp(br->arch, "aarch64") && !strcmp(br->mcpu, "cortex-a53") && !strcmp(br->cpu, "cortex-a53"),
@@ -784,16 +819,15 @@ static void builds(void)
 	/* Home is MENU+START where zyhome runs, and only there: the profile's
 	 * chord and the build's helper say the same on every handheld */
 	{
-		const struct { const device_profile *p; const dev_build *b; } dev[] = {
-			{ &device_profile_pixel2, &device_build_pixel2 }, { &device_profile_brick, &device_build_brick },
-			{ &device_profile_smartpro, &device_build_smartpro }, { &device_profile_r36s, &device_build_r36s },
-			{ &device_profile_g350, &device_build_g350 },
-		};
-		int i, same = 0;
+		int i;
+		char what[160];
 
-		for (i = 0; i < (int)(sizeof dev / sizeof dev[0]); i++)
-			same += dev[i].p->chords.home_chord == ((dev[i].b->helpers & DEV_HELPER_ZYHOME) != 0);
-		ck(same == (int)(sizeof dev / sizeof dev[0]), "every handheld: Home's chord where its payload has zyhome");
+		for (i = 0; i < N_HANDHELDS; i++) {
+			snprintf(what, sizeof what, "%s: Home's chord where its payload has zyhome, and only there",
+			         HANDHELDS[i].p->id);
+			ck(HANDHELDS[i].b &&
+			   HANDHELDS[i].p->chords.home_chord == ((HANDHELDS[i].b->helpers & DEV_HELPER_ZYHOME) != 0), what);
+		}
 	}
 	ck(!strcmp(px->backend, "pixel2") && !strcmp(br->backend, "brick"), "pixel2 and brick: each its own platform layer");
 
@@ -811,13 +845,36 @@ static void builds(void)
 	                   DEV_HELPER_BTALSA | DEV_HELPER_SPPAD | DEV_HELPER_P2D | DEV_HELPER_PORTS | DEV_HELPER_P8FX),
 	   "smartpro: the Brick's helpers (ports, PICO-8's library, Home, portkeys, Player 2's p2d), and sppad");
 
-	/* A device's card folder is its id: mk/cross.mk names the build's
-	 * .userdata folder by it (ZYPEROS_DEVICE_ID) for a platform layer two
-	 * devices share */
-	ck(!strcmp(device_profile_pixel2.userdata, px->id) && !strcmp(device_profile_brick.userdata, br->id) &&
-	   !strcmp(device_profile_smartpro.userdata, sp->id) && !strcmp(device_profile_r36s.userdata, "r36s") &&
-	   !strcmp(device_profile_g350.userdata, "g350"),
-	   "each device's .userdata folder is its id");
+	/* A device's build is its profile's, and its card folder is its id:
+	 * mk/cross.mk names the build's .userdata folder by it
+	 * (ZYPEROS_DEVICE_ID) for a platform layer two devices share */
+	{
+		int i;
+		char what[128];
+
+		for (i = 0; i < N_HANDHELDS; i++) {
+			const device_profile *d = HANDHELDS[i].p;
+
+			const dev_build *b = HANDHELDS[i].b;
+			bool carried = false;
+			int j;
+
+			if (b && b->id && strcmp(b->id, d->id)) {
+				char at[40];
+
+				snprintf(at, sizeof at, " %s ", d->id);
+				for (j = 0; j < N_IMAGES; j++)
+					if (IMAGES[j].b == b) carried = strstr(IMAGES[j].carried, at) != NULL;
+				snprintf(what, sizeof what, "%s: no build of its own; its .userdata folder, %s, names the image "
+				         "that carries it in config/handhelds", d->id, d->userdata ? d->userdata : "(none)");
+				ck(carried && d->userdata && !strcmp(d->userdata, b->id), what);
+				continue;
+			}
+			snprintf(what, sizeof what, "%s: its build is its profile's device, its .userdata folder its id",
+			         d->id);
+			ck(b && b->id && !strcmp(b->id, d->id) && d->userdata && !strcmp(d->userdata, d->id), what);
+		}
+	}
 	{
 		const dev_build *r = &device_build_r36s;
 
@@ -1044,6 +1101,90 @@ static void canvas(void)
 	ck(canvas_w == 1024 && canvas_h == 768, "canvas: no profile is 4:3");
 }
 
+/* No handheld's interface physically smaller than on the smallest screen
+ * ZyperOS ships: the millimetres of glass a canvas unit gets across (the
+ * lit area's width, landscape, over the canvas's width src/canvas.h gives
+ * that profile) at least the GKD Pixel 2's, 48.8 mm over 1024 units.
+ * DESIGN.md gives every size in canvas units, so under it a handheld would
+ * draw its text and keys smaller than on any handheld ZyperOS ships: a
+ * handheld there needs a design decision first (docs/porting.md, Known
+ * gaps), not a profile let through. Each handheld's figure is printed. */
+static void size_floor(void)
+{
+	const float floor_mm = device_profile_pixel2.screen.active_w_mm;
+	int floor_w, i;
+	char what[400];
+
+	canvas_init(&device_profile_pixel2);
+	floor_w = canvas_w;
+	ck(near(floor_mm, 48.8f) && floor_w == 1024,
+	   "size: the floor is the Pixel 2's 48.8 mm of glass over its 1024 canvas units");
+	printf("  size: mm of glass a canvas unit across, at least the Pixel 2's %.4f\n", floor_mm / floor_w);
+	for (i = 0; i < N_HANDHELDS; i++) {
+		const device_profile *d = HANDHELDS[i].p;
+		double mm;
+
+		canvas_init(d);
+		mm = (double)d->screen.active_w_mm / canvas_w;
+		printf("    %-10s %6.1f mm / %4d units = %.4f mm a unit (%3.0f%% of the floor)\n", d->id,
+		       d->screen.active_w_mm, canvas_w, mm, 100.0 * mm * floor_w / floor_mm);
+		snprintf(what, sizeof what,
+		         "%s: %.4f mm of glass a canvas unit (%.1f mm over %d units), under the Pixel 2's %.4f: its text "
+		         "and keys would be drawn smaller than on any handheld ZyperOS ships, which needs a design "
+		         "decision first (docs/porting.md, Known gaps)",
+		         d->id, mm, d->screen.active_w_mm, canvas_w, floor_mm / floor_w);
+		/* across, not divided, so a handheld at the floor is at it */
+		ck((double)d->screen.active_w_mm * floor_w >= (double)floor_mm * canvas_w, what);
+	}
+	canvas_init(NULL);
+}
+
+/* Each handheld's own answers (docs/porting.md, step 2): a row for every
+ * handheld in config/handhelds. A handheld with none fails here, never
+ * passes unlooked at. */
+static const struct { const char *id; void (*facts)(void); } FACTS[] = {
+	{ "pixel2", pixel2 }, { "brick", brick }, { "smartpro", smartpro }, { "r36s", r36s }, { "g350", g350 },
+	{ "r36splus", r36splus }, { "r36h", r36h },
+};
+
+/* HANDHELDS' builds: the image's whose id is the handheld's, else the one
+ * its card folder names; none found stays NULL and builds() fails it */
+static void builds_of_each(void)
+{
+	int i, j;
+
+	for (i = 0; i < N_HANDHELDS; i++) {
+		const device_profile *d = HANDHELDS[i].p;
+
+		for (j = 0; j < N_IMAGES; j++)
+			if (IMAGES[j].b->id && !strcmp(IMAGES[j].b->id, d->id)) HANDHELDS[i].b = IMAGES[j].b;
+		for (j = 0; !HANDHELDS[i].b && j < N_IMAGES; j++)
+			if (d->userdata && IMAGES[j].b->id && !strcmp(IMAGES[j].b->id, d->userdata))
+				HANDHELDS[i].b = IMAGES[j].b;
+	}
+}
+
+static void answers_of_each(void)
+{
+	int i;
+	size_t j;
+	char what[200];
+
+	for (i = 0; i < N_HANDHELDS; i++) {
+		const char *id = HANDHELDS[i].p->id;
+		bool found = false;
+
+		for (j = 0; j < sizeof FACTS / sizeof FACTS[0]; j++)
+			if (!strcmp(FACTS[j].id, id)) {
+				found = true;
+				FACTS[j].facts();
+			}
+		snprintf(what, sizeof what, "%s (config/handhelds) has no answers in tools/devices-check.c: give it its "
+		         "function in FACTS (docs/porting.md, step 2)", id);
+		ck(found, what);
+	}
+}
+
 int main(void)
 {
 	{
@@ -1057,13 +1198,8 @@ int main(void)
 		ck(n == 0 ZY_HANDHELDS(ZY_COUNT) + 1, "every handheld in config/handhelds is linked, and the host");
 #undef ZY_COUNT
 	}
-	pixel2();
-	brick();
-	smartpro();
-	r36s();
-	r36splus();
-	g350();
-	r36h();
+	builds_of_each();
+	answers_of_each();
 	menu_drawn();
 	desktop();
 	answers();
@@ -1076,6 +1212,7 @@ int main(void)
 	menu_look();
 	choosing();
 	canvas();
+	size_floor();
 	if (fails) {
 		printf("devices: %d of %d checks failed\n", fails, checks);
 		return 1;

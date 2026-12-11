@@ -1290,11 +1290,13 @@ build-native/zyperos-update: $(UPDATE_SRC) update/update.h FORCE
 check-zyhome: build-native/zyhome-check
 	@./build-native/zyhome-check
 
+# Built with every handheld's profile and build (config/handhelds), so each
+# one that carries zyhome is held to its own input table
 build-native/zyhome-check: tools/zyhome-check.c tools/zychord.h src/device/devinput.h src/device/evcode.h \
-                           src/device/pixel2_input.h src/device/brick_input.h src/device/r36s_input.h \
-                           src/device/g350_input.h src/device/smartpro_input.h
+                           src/device/handhelds.h $(wildcard src/device/*_input.h) $(DEVICE_PROFILES) \
+                           $(DEVICE_BUILDS)
 	@mkdir -p build-native
-	@$(CC) -Wall -Wextra -Werror -std=gnu11 -o $@ tools/zyhome-check.c
+	@$(CC) -Wall -Wextra -Werror -std=gnu11 -Isrc -o $@ tools/zyhome-check.c $(DEVICE_PROFILES) $(DEVICE_BUILDS)
 
 # The launcher's canvas on a panel (src/canvasfit.h) as the launcher, its
 # copy onto the panel, Diatom and portkeys take it: each profile's canvas the
@@ -1660,7 +1662,7 @@ check-mdns: build-native/mdns-check
 check-cableid: build-native/cableid-check build-native/cableid
 	@./build-native/cableid-check build-native
 
-build-native/cableid-check: tools/cableid-check.c src/cableid.c src/cableid.h FORCE
+build-native/cableid-check: tools/cableid-check.c src/cableid.c src/cableid.h src/device/handhelds.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
 	      -o $@ tools/cableid-check.c src/cableid.c
@@ -2195,15 +2197,16 @@ check-strings:
 check-i18n-shots:
 	@python3 tools/i18n-shots.py $(if $(CHECK_SHARD),--part $(CHECK_SHARD))
 
-# Border's two lists, a system's menu's and a game's, on both handhelds and in
-# both themes: each held by --expect-en to the same words in the same order,
-# each once (Blur where the device draws it), so the two say the same
+# Border's two lists, a system's menu's and a game's, on every handheld
+# (config/handhelds, i18n-shots' DEVICES) and in both themes: each held by
+# --expect-en to the same words in the same order, each once (Blur where the
+# device draws it), so the two say the same
 BORDER_LIST_SHOTS := $(foreach w,off blur handheld whole own,system-menu-border-list-$(w) gamemenu-border-list-$(w))
 check-border-lists:
 	@if pkg-config --exists sdl2 SDL2_image SDL2_ttf 2>/dev/null; then \
 		$(MAKE) --no-print-directory native || exit 1; \
 		for t in light dark; do \
-			ZYPEROS_SHOTS_CACHE=0 python3 tools/i18n-shots.py --lang en --device pixel2 --device brick \
+			ZYPEROS_SHOTS_CACHE=0 python3 tools/i18n-shots.py --lang en \
 				--theme $$t $(BORDER_LIST_SHOTS) || exit 1; \
 		done; \
 	else echo "check-border-lists: skipped, no SDL2"; fi
@@ -2680,12 +2683,15 @@ build-native/devices-check: tools/devices-check.c src/profile.c src/canvas.c src
 	      -o $@ tools/devices-check.c src/profile.c src/thermal.c src/ds/button.c src/canvas.c $(DEVICE_PROFILES) $(DEVICE_BUILDS)
 
 # Every device file compiled, the Linux halves the Mac's build never sees (CI
-# job "devices", .github/workflows/check.yml): the launcher's device files
-# (the Smart Pro's are the Brick's platform layer with its own folder) with
-# each one's sticks' reader (ZYDEV_STICKS: src/device/<it>_sticks.c),
-# src/profile.c with each device's profile and model, the Smart Pro's pads
-# reader, Diatom's two ports, and portkeys whole (check-portkeys-flow
-# compiles its reader and loop alone). Syntax
+# job "devices", .github/workflows/check.yml), for every handheld in
+# config/handhelds from its config/device/<id>.mk: the launcher's device
+# files (the Smart Pro's are the Brick's platform layer with its own folder)
+# with each one's sticks' reader (ZYDEV_STICKS: src/device/<it>_sticks.c),
+# src/profile.c with each device's profile and model, each platform layer's
+# test kit (src/device/<backend>_kit.c, where it has one), the pads reader
+# of each handheld that carries sppad, each Diatom port with the files its
+# port/<port>.mk names (diatom's port-syntax), and portkeys whole
+# (check-portkeys-flow compiles its reader and loop alone). Syntax
 # only, so it needs the headers and no device. Elsewhere it says it skipped,
 # so it is not in CHECKS (a Mac's make check would only ever skip it), and CI
 # gives it a job of its own.
@@ -2707,22 +2713,22 @@ check-device-compile:
 			src/device/td_model.c $$(ls src/device/$${d}_model.c 2>/dev/null) \
 			$$(for x in $$c; do echo src/device/$${x}_profile.c; ls src/device/$${x}_model.c 2>/dev/null; done); \
 	done; \
-	D="-Idiatom/include -Idiatom/src -Idiatom/vendor/rcheevos/include -Idiatom/vendor/lz4"; \
-	echo "  diatom: port/brick.c"; \
-	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2) \
-		diatom/port/brick.c diatom/port/osdbar.c diatom/port/themefile.c diatom/port/hud.c \
-		diatom/port/panelgamma.c; \
-	echo "  launcher: a test kit's src/device/brick_kit.c and src/device/brick_hw.c (ZYPEROS_KIT_BUILD)"; \
-	$(CC) $$F -DZYPEROS_KIT_BUILD -Isrc $$S src/device/brick_kit.c src/device/brick_hw.c; \
-	echo "  sppad: the Smart Pro's pads reader (tools/sppad.c)"; \
-	$(CC) $$F tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c; \
-	echo "  diatom: port/pixel2.c"; \
-	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) \
-		diatom/port/pixel2.c diatom/port/rumble_evdev.c diatom/port/panelgamma.c; \
-	echo "  diatom: port/r36s.c (port/pixel2.c with the R36S's keys)"; \
-	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) diatom/port/r36s.c; \
-	echo "  diatom: port/g350.c (port/pixel2.c with the BatleXP G350's keys and sticks)"; \
-	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) diatom/port/g350.c; \
+	echo "  diatom: each handheld's port (ZYDEV_DIATOM_PORT) with the files its port/<port>.mk names"; \
+	for p in $$(for d in $(DEVICE_IDS); do sed -n 's/^ZYDEV_DIATOM_PORT = //p' config/device/$$d.mk; done | \
+		sort -u); do \
+		echo "    port/$$p.c"; \
+		$(MAKE) --no-print-directory -s -C diatom PORT=$$p port-syntax; \
+	done; \
+	for b in $$(for d in $(DEVICE_IDS); do sed -n 's/^ZYDEV_BACKEND = //p' config/device/$$d.mk; done | sort -u); do \
+		[ -f src/device/$${b}_kit.c ] || continue; \
+		echo "  launcher: a test kit's src/device/$${b}_kit.c and src/device/$${b}_hw.c (ZYPEROS_KIT_BUILD)"; \
+		$(CC) $$F -DZYPEROS_KIT_BUILD -Isrc $$S src/device/$${b}_kit.c src/device/$${b}_hw.c; \
+	done; \
+	for d in $(DEVICE_IDS); do \
+		case " $$(sed -n 's/^ZYDEV_HELPERS = //p' config/device/$$d.mk) " in *" sppad "*) ;; *) continue ;; esac; \
+		echo "  sppad: the pads reader $$d carries (tools/sppad.c)"; \
+		$(CC) $$F tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c; \
+	done; \
 	echo "  portkeys: tools/portkeys.c, whole, for each handheld that carries it (ZYDEV_HELPERS),"; \
 	echo "    with its platform layer's hardware (tools/pkdev_<backend>.c)"; \
 	for d in $(DEVICE_IDS); do \
@@ -2748,17 +2754,19 @@ check-device-compile:
 
 # The handhelds' models (src/device/td_model.h): every key once, the GKD
 # Pixel 2's places, views and kept boxes as the drawing had them, and the
-# TrimUI Brick's, the R36S's and the R36S Plus's as measured, their shoulders on
-# the back ledge. No SDL.
+# TrimUI Brick's, the Smart Pro's, the R36S's and the R36S Plus's as
+# measured, their shoulders on the back ledge. Built with every handheld's
+# profile, a carried one's too, so one with a model of its own and no
+# measures in the check fails. No SDL.
 check-model: build-native/model-check
 	@./build-native/model-check
 
-DEVICE_MODELS := $(wildcard $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_model.c))
-build-native/model-check: tools/model-check.c src/device/td_model.h src/device/td_model.c \
-                          $(DEVICE_MODELS) src/tdkey.h FORCE
+# (DEVICE_PROFILES holds td_model.c and each handheld's model)
+build-native/model-check: tools/model-check.c src/device/td_model.h src/tdkey.h src/device/handhelds.h \
+                          $(DEVICE_PROFILES) FORCE
 	@mkdir -p build-native
-	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/model-check.c src/device/td_model.c $(DEVICE_MODELS)
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/model-check.c $(DEVICE_PROFILES)
 
 # Developer mode (src/devmode.h): the unlock hold on a clock moved by hand,
 # the setting in a real database, the one-time password and the keys the
