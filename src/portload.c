@@ -574,7 +574,7 @@ SDL_Texture *loading_cover(app *a, int i, int *tw, int *th, float *cb, bool *own
 
 		/* PortMaster's own cover in this theme, else the box art */
 		if (!own_cover_path(a, o, &v->list.items[i], theme_index(), art, sizeof art))
-			box_art_path(a->sys.systems[o].folder, v->list.items[i].name, art, sizeof art);
+			box_art_path(P_ROMS, a->sys.systems[o].folder, v->list.items[i].name, art, sizeof art);
 		preview_path(a, o, &v->list.items[i], prev, sizeof prev);
 		cover = load_image(a->r, art, tw, th, cb);
 		if (!cover) cover = load_image(a->r, prev, tw, th, cb);

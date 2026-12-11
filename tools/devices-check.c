@@ -68,6 +68,12 @@ static void whole(const device_profile *p)
 	   p->screen.turn >= 0 && p->screen.turn < 360, what);
 	snprintf(what, sizeof what, "%s: the glass's size in millimetres", p->id);
 	ck(p->screen.active_w_mm > 0 && p->screen.active_h_mm > 0, what);
+	/* The card slots, stated (0 is a profile that forgot them), and the
+	 * second slot's printed name exactly where there is one (src/card2.h) */
+	snprintf(what, sizeof what, "%s: one card slot or two, stated", p->id);
+	ck(p->card_slots == 1 || p->card_slots == 2, what);
+	snprintf(what, sizeof what, "%s: a printed name for a second slot, and only for one", p->id);
+	ck(p->card_slots == 2 ? p->slot2_name && *p->slot2_name : !p->slot2_name, what);
 	for (i = 0; i < p->n_buttons; i++) {
 		const dev_button *b = &p->buttons[i];
 
@@ -243,6 +249,10 @@ static void r36s(void)
 		ck(any && !rumble, "r36s: the Pixel 2's core options (the same chip and GPU), no rumble in them");
 	}
 	ck(p->batt_empty_mv == 0, "r36s: no voltage rule until its cutoff is measured");
+	ck(p->card_slots == 2 && !strcmp(p->slot2_name, "TF2"), "r36s: TF1-OS and TF2-GAME, the second named TF2");
+	ck(device_profile_pixel2.card_slots == 1 && device_profile_brick.card_slots == 1 &&
+	   device_profile_smartpro.card_slots == 1 && device_profile_desktop.card_slots == 1,
+	   "one card slot on the Pixel 2, the Brick, the Smart Pro and the host");
 	ck(!strcmp(dev_menu_word(p), "FN") && !strcmp(dev_menu_word(&device_profile_pixel2), "MENU") &&
 	   !strcmp(dev_menu_word(&device_profile_brick), "MENU") && !strcmp(dev_menu_word(NULL), "MENU"),
 	   "the MENU key's word: FN on the R36S, MENU on the others and with no profile");
@@ -290,6 +300,8 @@ static void r36splus(void)
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights &&
 	   p->batt_empty_mv == r->batt_empty_mv,
 	   "r36splus: the R36S's chip, sound, power, light, USB and sensors: the same board");
+	ck(p->card_slots == r->card_slots && p->slot2_name && r->slot2_name && !strcmp(p->slot2_name, r->slot2_name),
+	   "r36splus: the R36S's two card slots, the second named as the R36S's: the same board");
 	/* Its own: Wi-Fi inside (a Realtek chip on its board), where the R36S
 	 * has none and takes an adapter */
 	ck(p->wifi == DEV_WIFI_BUILTIN && r->wifi == DEV_WIFI_ADAPTER,
@@ -380,7 +392,9 @@ static void answers(void)
 		   plat_has_mute_switch() == p->mute_switch &&
 		   plat_brightness_on_volume() == (p->chords.bright == DEV_BRIGHT_MENU_VOL) &&
 		   plat_battery_lights() == p->chords.battery_chord &&
-		   plat_side_light_parts() == p->side_lights, what);
+		   plat_side_light_parts() == p->side_lights &&
+		   plat_card_slots() == p->card_slots &&
+		   !strcmp(plat_slot2_name(), p->slot2_name ? p->slot2_name : ""), what);
 	}
 	plat_profile_select("desktop");
 }
