@@ -336,6 +336,9 @@ def devices():
         off = sum(1 for y in range(0, 768, 2) for x in range(0, 1024, 2)
                   if zc.px(a, x, y) != zc.px(b, x, y))
         ck(off == 0, "--device pixel2 %s: the lesson as before (%d pixels differ)" % (step, off))
+    # The G350, drawn by the Brick's and the R36S's art: its handheld inside
+    # its kept box in every frame of every turn too
+    handheld_box("--device", "g350")
 
 
 # The Brick (--device brick), its own handheld: the key a lesson lights on
