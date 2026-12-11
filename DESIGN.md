@@ -2607,8 +2607,10 @@ it has priority for direct volume or brightness feedback.
   below; what I chose on 2026-12-11, from each way drawn on the five
   handhelds at their real size): the number alone, "82" with no percent
   sign, inside the body, in Lexend SemiBold at **cell** (18), the largest
-  the body's height allows: a 0 is 13 units tall (8 pixels on the Pixel 2),
-  its ink on the row's middle, the digits centered on their advance
+  the body's height allows: a 0 is 13 units tall, its ink on the row's
+  middle (8 panel pixels on the Pixel 2, 0.62 mm on its 48.8 mm of glass,
+  small there; 0.83 mm on the Brick, 0.89 on the R36S and the G350, 0.91 on
+  the R36S Plus, 1.04 on the Smart Pro), the digits centered on their advance
   (proportional: centered in the body, they move nothing beside it). The
   fill is the level, 1 unit inside the outline, up to 32 x 16 with 4-unit
   corners, at least 4 wide while there is any charge, and the digits are cut

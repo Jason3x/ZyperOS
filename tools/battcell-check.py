@@ -159,7 +159,8 @@ def handheld(env, device, theme):
     if plain is None:
         return
     W = plain.width
-    check(plain.height == 768, f'{device}: a shot of the 768-unit canvas ({plain.size})')
+    check(plain.height >= 768 and plain.width >= 1024,
+          f'{device}: a shot of the canvas, at least 1024 x 768 units ({plain.size})')
     R = W - 64
     C = COLORS[theme]
     soft, warn, lime = C['text-soft'], C['warning'], C['accent-ink']
