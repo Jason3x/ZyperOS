@@ -20,7 +20,9 @@ static bool marks_same(const status_marks *a, const status_marks *b)
 	       a->xfer == b->xfer && a->xfer_moving == b->xfer_moving &&
 	       a->xfer_pct == b->xfer_pct && a->phones == b->phones &&
 	       a->usb == b->usb && a->update == b->update &&
-	       a->update_pct == b->update_pct && a->muted == b->muted;
+	       a->update_pct == b->update_pct && a->muted == b->muted &&
+	       a->tether == b->tether && a->card2 == b->card2 &&
+	       a->card2_step == b->card2_step;
 }
 
 /* The marks as a texture: painted by status_marks_render when what they show,
@@ -31,9 +33,10 @@ static void marks_blit(SDL_Renderer *r, const status_marks *m, int theme)
 {
 	/* 302 for every mark at once (a plug waiting, System Update, File
 	 * Transfer, the rune, headphones, the fan, the mute switch down and the
-	 * battery, seven gaps) and the room of the battery's number or time, and
-	 * the gap between them */
-	static uint32_t      px[(STATUS_PAD * 2 + 302 + STATUS_PCT_GAP + STATUS_PCT_MAX) *
+	 * battery, seven gaps), 42 for the phone's link and 32 for the second
+	 * card with their gaps, and the room of the battery's number or time,
+	 * and the gap between them */
+	static uint32_t      px[(STATUS_PAD * 2 + 302 + 42 + 32 + STATUS_PCT_GAP + STATUS_PCT_MAX) *
 	                        (STATUS_PAD * 2 + STATUS_ROW)];
 	static SDL_Texture  *tex;
 	static SDL_Renderer *tex_for;
