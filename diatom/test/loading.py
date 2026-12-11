@@ -287,7 +287,9 @@ if asked:
     time.sleep(0.2)
     check("a picture for another request is not shown", d.pixel()[0] != TO, hex(d.pixel()[0]))
     picture(PIC, int(f["seq"]), W, H)
-    end = time.time() + 1.0
+    # waited for under a ceiling only a Diatom that never shows it reaches: a
+    # fixed second ran out on a busy machine before Diatom's next look
+    end = time.time() + 10
     while time.time() < end and d.pixel()[0] != TO:
         time.sleep(0.01)
     check("...this one's is", d.pixel()[0] == TO, hex(d.pixel()[0]))
