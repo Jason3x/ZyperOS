@@ -84,6 +84,11 @@ const device_profile device_profile_brickpro = {
 	.link_wifi = true,
 	.link_cable = false,
 	.usb_shared_port = false,
+	/* One card slot, the Brick's: a microSD on its bottom edge (TrimUI's
+	 * views). TrimUI's TG4040 tree (its 1.1.1 firmware) turns on sdc0 alone
+	 * as an SD card, with its card-detect pin; sdc1 is the Wi-Fi's SDIO
+	 * (no-sd), sdc2 the 8 GB eMMC (non-removable, no-sd), sdc3 off */
+	.card_slots = 1,
 	.screen_colors = true,
 	/* Its 23 LEDs on the Brick's controller (TrimUI's tree: led_count
 	 * 0x17), driven by the Brick's gauge; their order on the chain is not

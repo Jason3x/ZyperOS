@@ -477,6 +477,8 @@ static void brickpro(void)
 	   "brickpro: the Brick's chip, sound, mute switch, motor, power, lights, Wi-Fi and sensors");
 	/* Its own: sticks that take gains (brick-pad's, kernel patch 0057) */
 	ck(p->stick_gains && !r->stick_gains, "brickpro: its sticks take gains, the Brick has none");
+	ck(p->card_slots == 1 && r->card_slots == 1 && !p->slot2_name,
+	   "brickpro: one card slot, as the Brick: the eMMC is TrimUI's, never a card slot");
 }
 
 /* The BatleXP G350 (docs/devices/g350.md): RK3326, 640x480 landscape panel,
