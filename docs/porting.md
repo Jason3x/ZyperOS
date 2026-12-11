@@ -135,6 +135,16 @@ card folder or `config/device` files. The image's build links its profile,
 the shots and the checks wear it as any other, and `make device-files`
 writes it into `ZY_HANDHELDS` but not `ZY_IMAGES`.
 
+The card tells the boot which handheld it is, and the boot puts
+`zyperos.handheld=<id>` on the kernel's line, which the launcher wears
+(`src/profile.c`). On the R36S's card it is a line in `r36s-boot.txt`
+(`zy_handheld=<id>`, or the Plus's panel, `zy_panel=plus`). On the Brick's
+card it is `zy_handheld=<id>` in `brick-boot.txt`, the only line its boot
+takes from that file; a handheld there whose board needs its own device
+tree has it in each slot beside `brick.dtb`, as `<id>.dtb`, which System
+Update's system pack carries with the rest, and a slot without it boots as
+the Brick (`make check-brick-carried`). ZyperOS Installer writes the line.
+
 **The card's script.** `sd/<id>/device.sh` is sourced by
 `sd/zyperos/launch.sh`: the card folder and the `HAS_*` switches for what
 is on. Copy the closest one and turn off what is not tried.

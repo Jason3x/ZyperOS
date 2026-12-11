@@ -48,7 +48,7 @@ cmp -s "$T/want" "$T/have" && ok "genimage.cfg is the Brick's with SMARTBOOT and
 	{ bad "genimage.cfg is not the Brick's with its two lines:"; diff "$T/want" "$T/have" | sed 's/^/       /'; }
 
 # 3. The slot's boot: the Brick's with smartpro.dtb; the prelude the Brick's own
-lines $B/board/brick/boot-slot.cmd | sed 's#/${slot}/brick.dtb; then#/${slot}/smartpro.dtb; then#' > "$T/want"
+lines $B/board/brick/boot-slot.cmd | sed 's#^setenv zy_dtb brick.dtb$#setenv zy_dtb smartpro.dtb#' > "$T/want"
 lines $B/board/smartpro/boot-slot.cmd > "$T/have"
 cmp -s "$T/want" "$T/have" && ok "boot-slot.cmd is the Brick's with smartpro.dtb" ||
 	{ bad "boot-slot.cmd is not the Brick's with smartpro.dtb:"; diff "$T/want" "$T/have" | sed 's/^/       /'; }
