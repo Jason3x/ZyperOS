@@ -30,10 +30,11 @@
  *     back; a new portkeys after one killed with the layer up turns it off
  *     as it opens, and so does the launcher's clear (sunxi_layer_clear);
  *
- * and: a turn or a panel shape the overlay does not know is no overlay; the
- * system heap when the CMA heap has no room, no frame when neither has; the
- * window cut at each edge of the panel with the crop moved with it; no
- * request the driver would not know. */
+ * and: a turn or a panel shape the overlay does not know is no overlay; no
+ * frame when the CMA heap has no room, and never the system heap, whose
+ * buffers the engine cannot map in one piece; the window cut at each edge
+ * of the panel with the crop moved with it; no request the driver would not
+ * know. */
 #include "pklayer_sunxi.c"   /* its state, to start it again as a new process would */
 
 #include <errno.h>
@@ -56,7 +57,7 @@ static int fails;
 #define MAX_BUF 32
 
 static int panel_w, panel_h, rotate;
-static bool cma_full, all_full, no_ion;
+static bool cma_full, no_ion;
 static char opened[32][32];
 static int nopened, nbad, ncfg, nalloc, shares, frees, closes_disp, closes_ion, closes_buf, unmaps;
 static sunxi_layer_config2 cfg[64];
@@ -111,7 +112,7 @@ static int fake_ioctl(int fd, unsigned long request, void *arg)
 			struct pk_ion_alloc *al = arg;
 
 			if (nalloc < 32) alloc[nalloc++] = *al;
-			if (all_full || (cma_full && al->heap_id_mask == PK_ION_HEAP_CMA)) {
+			if (cma_full || al->heap_id_mask != PK_ION_HEAP_CMA) {
 				errno = ENOMEM;
 				return -1;
 			}
@@ -456,22 +457,16 @@ static void refusals(void)
 	printf("memory:\n");
 	new_process();
 	cma_full = true;
-	CHECK(pklayer_sunxi.open(&p) && frame(&p, 0, &w) && nalloc == 6 &&
-	      alloc[0].heap_id_mask == PK_ION_HEAP_CMA && alloc[1].heap_id_mask == PK_ION_HEAP_SYS,
-	      "no room on the CMA heap: the system heap, through the engine's IOMMU");
-	pklayer_sunxi.close();
-	cma_full = false;
-	new_process();
-	all_full = true;
-	CHECK(pklayer_sunxi.open(&p) && !frame(&p, 0, &w) && ncfg == 1 && closes_ion == 1,
-	      "no room on either: no frame, the layer left off");
+	CHECK(pklayer_sunxi.open(&p) && !frame(&p, 0, &w) && ncfg == 1 && closes_ion == 1 && nalloc == 1 &&
+	      alloc[0].heap_id_mask == PK_ION_HEAP_CMA,
+	      "no room on the CMA heap: no frame, the layer left off, and never the system heap");
 	{
 		const int was = nalloc;
 
 		CHECK(!frame(&p, 0, &w) && nalloc == was && ncfg == 1, "and no more asking after");
 	}
 	pklayer_sunxi.close();
-	all_full = false;
+	cma_full = false;
 	new_process();
 	no_ion = true;
 	CHECK(pklayer_sunxi.open(&p) && !frame(&p, 0, &w) && ncfg == 1, "no /dev/ion: no frame");

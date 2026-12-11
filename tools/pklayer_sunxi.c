@@ -26,13 +26,20 @@
  * other turn, or a panel whose shape does not match it, is no turn this
  * knows: no overlay, said once, rather than a picture on its side.
  *
- * THE BUFFERS are a dma-buf each of the engine's own ION heaps, the CMA heap
- * first and the system heap with the IOMMU second, uncached, as the display
- * driver allocates fb0 itself (dev_disp.c's __disp_ion_alloc_coherent):
- * made at the first frame, as big as the largest window (the panel's width
- * padded to 16 pixels, by its height), kept until portkeys ends. The driver
- * keeps its maps of the last few frames' buffers until later commits let them
- * go, so their memory goes back only with the next portkeys's frames.
+ * THE BUFFERS are a dma-buf each of ION's CMA heap, uncached, the heap the
+ * display driver takes fb0 itself from (dev_disp.c's
+ * __disp_ion_alloc_coherent, ION_HEAP_TYPE_DMA): made at the first frame, as
+ * big as the largest window (the panel's width padded to 16 pixels, by its
+ * height), kept until portkeys ends. The CMA heap alone, never the system
+ * heap the driver falls back on for fb0: the engine takes a buffer only in
+ * one piece (disp_dma_map_core refuses a map of more than one segment), the
+ * system heap's pages map to several through the engine's IOMMU (the display
+ * device sets no dma_parms, so 64 KiB is its longest segment), and
+ * disp_mgr_set_layer_config2 copies a refused map's item before it looks at
+ * it, a NULL pointer in the kernel. With no room on the CMA heap there is
+ * no overlay, said once. The driver keeps its maps of the last few frames'
+ * buffers until later commits let them go, so their memory goes back only
+ * with the next portkeys's frames.
  *
  * THREE OF THEM, AND NO WAIT FOR THE BLANK. A frame is written into a buffer
  * neither on the panel nor the one before it, then one ioctl switches the
@@ -68,8 +75,8 @@
 
 /* ION as the 4.9 kernel has it (drivers/staging/android/uapi/ion.h): a
  * handle for an allocation, a dma-buf fd shared from it, the handle let go
- * of (the dma-buf keeps the memory). The heaps are the device tree's: heap_cma
- * id 4 (ION_HEAP_TYPE_DMA), heap_sys_user id 0. */
+ * of (the dma-buf keeps the memory). The heap is the device tree's heap_cma,
+ * id 4 (ION_HEAP_TYPE_DMA). */
 struct pk_ion_alloc  { size_t len, align; unsigned int heap_id_mask, flags; int handle; };
 struct pk_ion_fd     { int handle, fd; };
 struct pk_ion_handle { int handle; };
@@ -77,7 +84,6 @@ struct pk_ion_handle { int handle; };
 #define PK_ION_IOC_FREE  0xc0044901u
 #define PK_ION_IOC_SHARE 0xc0084904u
 #define PK_ION_HEAP_CMA  (1u << 4)
-#define PK_ION_HEAP_SYS  (1u << 0)
 _Static_assert(sizeof(struct pk_ion_alloc) == 32, "ion_allocation_data is 32 bytes on arm64");
 #ifdef __linux__
 _Static_assert(PK_ION_IOC_ALLOC == _IOWR('I', 0, struct pk_ion_alloc) &&
@@ -186,8 +192,10 @@ static void buffers_free(void)
 	L.cur = L.prev = -1;
 }
 
-/* One allocation on `ion`: the CMA heap, else the system heap; its dma-buf,
- * -1 when neither gave one */
+/* One allocation on `ion`, on the CMA heap: its dma-buf, -1 for none. The
+ * handle is let go of at once, the dma-buf keeping the memory; one the
+ * kernel would not let go of goes with the client, /dev/ion's file, which
+ * buffers() closes right after. */
 static int ion_buffer(int ion, size_t len)
 {
 	const pklayer_sys *os = pklayer_sunxi_sys;
@@ -196,11 +204,7 @@ static int ion_buffer(int ion, size_t len)
 	struct pk_ion_handle fr;
 	int ok;
 
-	if (os->ioctl(ion, PK_ION_IOC_ALLOC, &al) < 0) {
-		al.heap_id_mask = PK_ION_HEAP_SYS;
-		al.handle = 0;
-		if (os->ioctl(ion, PK_ION_IOC_ALLOC, &al) < 0) return -1;
-	}
+	if (os->ioctl(ion, PK_ION_IOC_ALLOC, &al) < 0) return -1;
 	sh.handle = al.handle;
 	sh.fd = -1;
 	ok = os->ioctl(ion, PK_ION_IOC_SHARE, &sh) >= 0 && sh.fd >= 0;

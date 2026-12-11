@@ -6,8 +6,8 @@ CHECKS += check-pklayer
 #| crop and window pixel for pixel, never fb0's channel 1 and never /dev/fb0; its pixels the cursor
 #| window's byte for byte, on the Smart Pro's panel where the kernel's own turn for degree0 3 puts fb0's;
 #| never written into the buffer on the panel or the one before it; hide and close turn it off, a new
-#| portkeys and the launcher too after one killed with it up; an unknown turn or shape no overlay; the
-#| system heap when the CMA heap is full; the window cut at the panel's edges
+#| portkeys and the launcher too after one killed with it up; an unknown turn or shape no overlay; no
+#| frame and never the system heap when the CMA heap is full; the window cut at the panel's edges
 check-pklayer: build-native/pklayer-check
 	@./build-native/pklayer-check
 
