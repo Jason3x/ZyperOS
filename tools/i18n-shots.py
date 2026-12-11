@@ -301,6 +301,10 @@ EXTRA = {
     # Achievements offline: the list with unlocks waiting, Zyper saying they
     # went, and the rows of a game never played with a network
     "cheevos-waiting": ("demo", "PS1", ["--cheevos-screen", "0", "--cheevos-waiting", "2"]),
+    # The list moved down to its last titles: "Blazing through the Skies"
+    # fits English's panel, and a language's panel narrower than English's
+    # cut it (Chinese's, before the floor took English's, menu_shelf_width)
+    "cheevos-end": ("demo", "PS1", ["--cheevos-screen", "6"]),
     "ranews": ("demo", "PS1", ["--ranews", "3"]),
     "ranews-one": ("demo", "PS1", ["--ranews", "1"]),
     "gamemenu-unchecked": ("demo", "PS1", ["--gamemenu", "0", "--cheevos-unchecked"]),
@@ -416,6 +420,8 @@ EXTRA = {
     # asks MusicBrainz, which no shot can hold still)
     "mp4-menu-art": ("media", "MP4", ["--screen", "games", "--menu", "Album Art"]),
     "mp4-locked": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--locked"]),
+    # ...with music playing: how to turn off, POWER held, under the bar
+    "mp4-locked-music": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--locked-music"]),
     # MENU+L2's lock on any screen (src/menukeys_screen.h), its unlock held
     # half way; and MENU+L1's notice over the shelf
     "menu-locked": ("demo", "PS1", ["--menu-lock", ".5"]),
@@ -1853,6 +1859,12 @@ UPDATE_STATES = {
     "update-space-old": ("state space\nversion 0.2.0\ndownload 14200000\ntime {now}\n", True),
     "update-available-offline": ("state available\nversion 0.1.1\ndownload 83000000\nkind system\ntime {now}\n", False),
     "update-ready": ("state ready\nversion 0.1.1\nkind system\ntime {now}\n", True),
+    # Roll Back to the other system slot: going back with this folder, which
+    # runs on that system, said in full; and one refused, as this folder does
+    # not run on it (docs/updates.md, "A system update")
+    "update-rollback-stays": ("state rollback\nversion 0.0.9\nkind system\nother 0.0.9\n"
+                              "rollback-folder stays\ntime {now}\n", True),
+    "update-no-rollback": ("state no-rollback\nother 0.0.9\nrollback-folder refused\ntime {now}\n", True),
     # The update channel (docs/updates.md, "Channels"): a test build on
     # Stable waits for a newer stable release, said where the bar goes
     # (UPDATE_VERSION's installed version); and the Test channel, said there

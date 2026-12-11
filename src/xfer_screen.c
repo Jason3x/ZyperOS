@@ -528,7 +528,7 @@ static bool pack_logs(char *path, size_t pn, char *name, size_t nn)
 	wifi_net   nets[WIFI_MAX_NETS];
 	bt_device  bt[BT_MAX];
 	const char *secrets[WIFI_MAX_NETS + BT_MAX + 5];
-	char       now_ssid[WIFI_SSID_MAX] = "", ip[64], logs[CFG_STR * 2], ports[CFG_STR * 2] = "";
+	char       now_ssid[WIFI_SSID_MAX] = "", ip[64], logs[CFG_STR * 2], update[CFG_STR * 2], ports[CFG_STR * 2] = "";
 	char       folder[64], about[8192 + HWREPORT_KIT_ROOM], err[128], stamp[32], sysver[64] = "-",
 	           hw[3072 + HWREPORT_KIT_ROOM];
 	hw_facts   facts;
@@ -597,6 +597,8 @@ static bool pack_logs(char *path, size_t pn, char *name, size_t nn)
 #undef ABOUT
 
 	snprintf(logs, sizeof logs, "%s/logs", P_USERDATA);
+	/* System Update's state folder (update/main.c's C.state), its log in it */
+	snprintf(update, sizeof update, "%s/update", P_USERDATA);
 	/* The kernel's log as it is now, into the pack too (masked as the rest):
 	 * the panel, the GPU's and the Wi-Fi chip's own lines in full */
 	{
@@ -632,7 +634,7 @@ static bool pack_logs(char *path, size_t pn, char *name, size_t nn)
 	snprintf(path, pn, "/tmp/%s", name);
 	/* tar, waited for as long as it takes (wdog.h) */
 	wdog_hold("Download logs");
-	if (!logpack_build(logs, ports, about, slog, secrets, n, folder, path, err, sizeof err)) {
+	if (!logpack_build(logs, update, ports, about, slog, secrets, n, folder, path, err, sizeof err)) {
 		wdog_release();
 		fprintf(stderr, "logs: could not pack them: %s\n", err);
 		return false;
@@ -1256,7 +1258,7 @@ static void up_jstr(char *out, size_t n, const char *s)
 static const char *const SU_NAME[] = {
 	"idle", "unsupported", "checking", "uptodate", "available", "needs-system",
 	"copying", "downloading", "verifying", "installing", "ready", "stopped",
-	"error", "battery", "space", "rollback", "too-big",
+	"error", "battery", "space", "rollback", "too-big", "no-rollback",
 };
 
 /* What the page shows: whether updates work here and why not, the versions,

@@ -76,11 +76,10 @@ ALLOW = {
 # every handheld (it named the R36S and the Pixel 2 alone until
 # config/handhelds): how many each file has, and why. More fails; fewer
 # says to lower the number, so the debt only goes down. usbdrive takes the
-# Brick's facts and keys on -DUSBDRIVE_BRICK and USBDRIVE_SMARTPRO
-# (usbdrive.mk); moving them into per-board files is a known gap
-# (docs/porting.md, "Known gaps")
+# Brick's facts and keys on -DUSBDRIVE_BRICK (usbdrive.mk); moving them into
+# per-board files is a known gap (docs/porting.md, "Known gaps")
 KNOWN = {
-    'plastron/buildroot/package/usbdrive/src/device.h': 2,
+    'plastron/buildroot/package/usbdrive/src/device.h': 1,
     'plastron/buildroot/package/usbdrive/src/usbdrive.c': 4,
 }
 

@@ -186,7 +186,12 @@ never guesses, each with where it came from.
 - **Screen:** the panel's pixels as it scans, its `turn`, the lit area in
   millimetres, the aspect. The canvas follows from it (`src/canvas.h`):
   768 units high and as wide as the shape, 1024 on 4:3, 1368 on 16:9, any
-  shape from 1:1 to 2:1 (`check-devices` takes what the canvas takes).
+  shape from 1:1 to 2:1 (`check-devices` takes what the canvas takes). The
+  aspect must be the panel's own shape: Diatom and portkeys know only the
+  panel, and make the same canvas from it (`src/canvasfit.h`, which the
+  launcher's copy onto the panel, Diatom's level bar, On-Screen Stats and
+  notices, and portkeys all take their place and scale from;
+  `check-canvasfit` holds each profile to it).
 - **Buttons as printed** (`dev_button`): every control once, its label as
   the case prints it ("FN" where the R36S's MENU says FN), its cap (round,
   pill, rocker, d-pad, shoulder, stick) and its mark (DESIGN.md 11.9). A
@@ -460,9 +465,8 @@ yet. Each is said here so a port does not take it for a rule.
   download, DESIGN.md's sleep rules). Say so in the "New device" issue
   rather than reading the lid's switch in the platform file.
 - **Some of plastron's packages still name a device:** `package/usbdrive`
-  takes the Brick's facts with `-DUSBDRIVE_BRICK` and `USBDRIVE_SMARTPRO`
-  (`devices-lint` counts those six conditions as known, so they only go
-  down), `package/diatom/diatom.mk` picks the GPU libraries on `brick`,
+  takes the Brick's facts with `-DUSBDRIVE_BRICK` (`devices-lint` counts
+  those five conditions as known, so they only go down), `package/diatom/diatom.mk` picks the GPU libraries on `brick`,
   `package/zyperos/zyperos.mk` installs the SSH tools on `pixel2` alone,
   and `plastron/Makefile` has a target a handheld. A new board reads what
   it needs from its own files; one of these that does not fit is moved

@@ -174,21 +174,33 @@ it. Its picture shows until its model is ready, and stays in its place when
 the computer's web view can't draw 3D (WebKitGTK on some Linux systems has
 no WebGL) or a model can't be read: the window never waits for it.
 
-**The Brick's graphics and Wi-Fi files.** The Brick needs closed files for
-its graphics and its Wi-Fi and Bluetooth: Imagination's PowerVR driver and
-GPU firmware, and XRadio's firmware, which come with its chip and which
-ZyperOS does not pass on. For a Brick card, Install and Update first get
-them from where they are published, Creality's Sonic Pad SDK on GitHub (at
-commit 7f37a7f), and for the Wi-Fi firmware itself TrimUI's own, which
-Knulli carries on GitHub (at commit 7dabcbb), check each against the sums
-plastron's build checks, and put them only on that card, in `closed/` on its
-boot partition, each by its name on the card (its sum's first 16 digits
-and its own name), as plastron's `board/brick/closed-files.txt` lists them.
-System Update never writes over one: when a new system needs other bytes,
-it fetches them from the same place, under their own name, before it
-switches (docs/updates.md, "Closed files"). They are fetched before anything is written:
-when one can't be had, the installer says which and why, and writes nothing.
-A copy is kept on the computer, so the next Brick card needs no download.
+**The Brick's graphics and Wi-Fi files.** The Brick (and the Smart Pro,
+which runs its system) needs closed files for its graphics and its Wi-Fi
+and Bluetooth: Imagination's PowerVR driver and GPU firmware, and XRadio's
+firmware, which come with its chip and which ZyperOS does not pass on. The
+image says which: its system's own lists, `/usr/share/zyperos/closed/*.list`,
+which the handheld checks the card against at every start. So for such a
+card, Install and Update first read those lists out of the image itself
+(the system partition is a squashfs; `squashfs.rs` reads just the lists,
+which takes the image's decompression once, a few seconds), then get each
+file they name from where they say it is published, check it against
+their size and SHA-256, and put it only on that card, in `closed/` on its
+boot partition, under the name the list gives it. An image whose lists
+name other files than this installer's release did gets its own, so an
+installer never writes a card its image can't start; an image from before
+the lists (1.0.5 and older) carries its own copies and gets none. Images
+from 1.0.6 to 1.1.0 list only each file's size and name: for those the
+installer knows the sum and URL they were built against (Creality's Sonic
+Pad SDK on GitHub, at commit 7f37a7f). From 1.1.1 on, each line has its
+sum and URL too (the Wi-Fi firmware itself is TrimUI's own, which Knulli
+carries on GitHub, at commit 7dabcbb). System Update never writes over a
+file: when a new system needs other bytes, it fetches them from the same
+place, under their own name, before it switches (docs/updates.md, "Closed
+files"). They are fetched before anything is written: when one can't be
+had, the installer says which and why, and writes nothing. A copy is kept
+on the computer, so the next card needs no download. On Linux, where the
+write runs as root through `pkexec`, the helper reads the lists from the
+image again itself and checks each file against them.
 
 Everything written is read back and compared. When it's done, the card is
 ejected, ready to go in the handheld, and **Done** goes to the Card step for
@@ -206,6 +218,14 @@ card now, and **Back** goes to the review with every choice as it was.
   the one confirmed, at the size confirmed. A card swapped in the same reader
   meanwhile is refused.
 - A card with its lock switch down is shown, but can't be chosen.
+- A handheld's Flash Drive is shown, but can't be chosen. It is only the
+  ZYPEROS part of the card in the handheld, shared as a disk of its own with
+  no partition table and no system around it, so a card image written there
+  would land inside ZYPEROS and the card would no longer start. The
+  installer knows it by what the drive says it is (its vendor, ZyperOS, the
+  same from every ZyperOS that has Flash Drive), not by what is on it, and
+  says to put the card in a card reader. A write asked of it anyway is
+  refused before anything is opened.
 
 ### Its own updates
 

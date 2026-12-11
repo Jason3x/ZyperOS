@@ -619,7 +619,12 @@ link_page_end link_page(app *a, SDL_Texture *bg)
 
 		plat_input_poll(&a->in);
 		ui_sounds_follow();
-		if (menu_leaving(a)) done = true;
+		/* MENU closes every screen. B is this page's own (below): it
+		 * closes the tiles and a link that is up, and while the page hosts
+		 * or joins it stops that and the tiles come back. Left to
+		 * menu_leaving, B closed the page with the network still up, and
+		 * the game's end stopped it */
+		if (menu_leaving(a) && menu_closing()) done = true;
 		levels_keys(&a->in, BOOST_HIDE);
 		/* Power stops the game from here, as from the in-game menu's
 		 * other pages; the game's end stops the link */
@@ -722,12 +727,8 @@ link_page_end link_page(app *a, SDL_Texture *bg)
 			if (a->in.pressed[IN_BACK]) {
 				/* Linked, B closes the page and the link stays; otherwise it
 				 * stops what it started, back to the tiles */
-				if (st == LINK_LINKED) {
-					done = true;
-				} else {
-					uisound_play(DS_SOUND_BACK);
-					stop_shown(a, bg);
-				}
+				if (st == LINK_LINKED) done = true;
+				else stop_shown(a, bg);   /* heard as back by menu_leaving */
 			}
 		}
 		if (a->in.pressed[IN_ACCEPT] || a->in.pressed[IN_BACK]) {

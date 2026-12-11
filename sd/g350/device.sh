@@ -65,7 +65,6 @@ device_log() {
 		dmesg 2> /dev/null | grep -iE 'jackswitch' | sed 's/^/kernel: /'
 		device_bootstage
 	} >> "$LOG" 2>&1 &
-	device_usb_follow >> "$LOG" 2>&1 &
 	device_jack_follow >> "$LOG" 2>&1 &
 }
 
@@ -101,25 +100,5 @@ device_jack_follow() {
 		fi
 		n=$((n + 1))
 		sleep 1
-	done
-}
-
-device_usb_follow() {
-	cat /dev/kmsg 2> /dev/null | while IFS= read -r rec; do
-		case "$rec" in
-		" "*) continue ;;
-		esac
-		msg=${rec#*;}
-		case "$msg" in
-		*"Mode Mismatch"*) continue ;;
-		*usbrole*|*dwc2*|*"usb "[0-9]*|*usb[0-9]*|*gadget*|*udc*|*UDC*|*ncm*|*extcon*|*charger*|*jackswitch*) ;;
-		"VFS: Mounted root"*|"splash: "*|"zyperos: first frame at "*|"zyboot: "*) ;;
-		*) continue ;;
-		esac
-		us=$(echo "${rec%%;*}" | cut -d, -f3)
-		case "$us" in
-		''|*[!0-9]*) echo "kernel: $msg" ;;
-		*) printf 'kernel: [%5d.%06d] %s\n' $((us / 1000000)) $((us % 1000000)) "$msg" ;;
-		esac
 	done
 }

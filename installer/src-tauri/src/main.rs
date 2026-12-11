@@ -17,6 +17,7 @@ mod portmaster;
 mod r36s;
 mod release;
 mod selfupdate;
+mod squashfs;
 mod writer;
 
 use std::path::{Path, PathBuf};
@@ -400,6 +401,10 @@ fn find(card_id: &str, size: u64) -> Result<cards::Card, String> {
     if card.size_bytes != size {
         return Err("The card in that reader changed. Choose it again.".into());
     }
+    // Only the ZYPEROS part of a card, which no update, erase or Add is for
+    if card.flash_drive {
+        return Err(cards::flash_drive_refused());
+    }
     if card.locked {
         return Err("This card is locked: slide the lock switch on its side up, put it back in, and try again.".into());
     }
@@ -500,9 +505,10 @@ fn portmaster_file(
 /// size the player confirmed, and an update must be onto that device's
 /// system. The player's PICO-8 zip is checked first, so a zip that changed
 /// writes nothing. PortMaster's file (`portmaster`: an update of a started
-/// card, of a device that runs ports) is downloaded next, then for the Brick
-/// its closed files (closed.rs), into `cache`, so a failed download writes
-/// nothing; then the image, with PICO-8 and PortMaster's file copied to a
+/// card, of a device that runs ports) is downloaded next, then the image,
+/// then for the Brick's system the closed files that image's own lists name
+/// (closed.rs), into `cache`, so a failed download writes nothing; then the
+/// image is written, with PICO-8 and PortMaster's file copied to a
 /// started card's games partition just before it (the system write unmounts
 /// it), or PICO-8 riding along in the image's boot partition for a card that
 /// never started, as every fresh install is; a download is removed after,
@@ -547,23 +553,11 @@ fn write(
         games_volume(&card)?;
     }
     let pm_file = portmaster.then(|| portmaster_file(cache, progress, cancel)).transpose()?;
-    let closed = if device.on_brick_system() {
-        let cancelled = || cancel.load(Ordering::Relaxed);
-        let cache = cache.ok_or("This computer has no folder for the installer's own files. Nothing was written.")?;
-        closed::fetch(
-            closed::LIST,
-            &cache.join("brick-closed"),
-            &closed::http_get,
-            &mut |done, total| progress(writer::Progress::Fetching { done, total }),
-            &cancelled,
-        )?
-    } else {
-        Vec::new()
-    };
     let (path, folder) = source(device, local, progress, cancel)?;
-    // Found again after the download, which can take minutes: still there,
-    // still the same card
-    let result = find(card_id, card_size).and_then(|card| {
+    let result = closed_files(device, &path, cache, progress, cancel).and_then(|closed| {
+        // Found again after the download, which can take minutes: still
+        // there, still the same card
+        let card = find(card_id, card_size)?;
         let action = match action {
             install::Action::Update if device.on_brick_system() => install::Action::BrickUpdate,
             a => a,
@@ -586,6 +580,32 @@ fn write(
         let _ = std::fs::remove_dir_all(dir);
     }
     result
+}
+
+/// The closed files the image at `path` needs, for a device on the Brick's
+/// system: its own lists, read from the image, and each file they name
+/// fetched into the installer's cache and checked (closed.rs). Nothing for
+/// every other device, whose images need none.
+fn closed_files(
+    device: cards::Device,
+    path: &Path,
+    cache: Option<&Path>,
+    progress: &mut dyn FnMut(writer::Progress),
+    cancel: &AtomicBool,
+) -> Result<closed::Fetched, String> {
+    if !device.on_brick_system() {
+        return Ok(closed::Fetched::default());
+    }
+    // A Cell, as both progress closures below tell the one `progress`
+    let progress = std::cell::RefCell::new(progress);
+    closed::for_image(
+        &|| image::open(path),
+        cache.map(|c| c.join("brick-closed")).as_deref(),
+        &closed::http_get,
+        &mut |done, total| (*progress.borrow_mut())(writer::Progress::Reading { done, total }),
+        &mut |done, total| (*progress.borrow_mut())(writer::Progress::Fetching { done, total }),
+        &|| cancel.load(Ordering::Relaxed),
+    )
 }
 
 /// Add: the player's PICO-8 into Bios/PICO-8, and PortMaster's file into
@@ -694,6 +714,7 @@ fn start(app: AppHandle, running: State<Running>, card: String, size: u64, devic
             let (phase, done, total) = match p {
                 writer::Progress::Downloading { done, total } => ("downloading", done, total),
                 writer::Progress::Verifying { done, total } => ("verifying", done, total),
+                writer::Progress::Reading { done, total } => ("reading", done, total),
                 writer::Progress::Fetching { done, total } => ("fetching", done, total),
                 writer::Progress::Writing { done, total } => ("writing", done, total),
                 writer::Progress::Checking { done, total } => ("checking", done, total),

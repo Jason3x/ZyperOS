@@ -83,6 +83,14 @@ DEVICE=$DEVICE sh "$ROOT/mk/card-scripts.sh" "$P"
 if [ -n "${VERSION:-}" ]; then
 	echo "$VERSION" > "$P/VERSION"
 fi
+# And the oldest system it runs on, beside it: the device's own
+# res/update/min-system-<id>, the min-system tools/update-pack.py signs into
+# its list. Roll Back to the other system slot leaves this folder in place
+# only on a system it runs on (update/main.c's rollback_plan,
+# docs/updates.md). A device with no System Update has none.
+if [ -f "$ROOT/res/update/min-system-$DEVICE" ]; then
+	cp "$ROOT/res/update/min-system-$DEVICE" "$P/MIN-SYSTEM"
+fi
 # Only systems.cfg is shipped now. zyperos.cfg, turbo.cfg and coreopts.cfg are
 # compiled into the launcher and seed the settings database on first run, so
 # there is no file to ship and none to drift from the code that reads it.
@@ -179,6 +187,11 @@ cp "$DIATOM_ELF" "$P/diatom"
 # language patch, and the Game Language row did nothing (mk/core-stamp.sh)
 sh "$ROOT/mk/core-stamp.sh" check "$VENDOR_DIR" ||
 	{ echo "payload: a patched core in $VENDOR_DIR is stale or unstamped" >&2; exit 1; }
+# ...and no core, built here or fetched, with libco's old aarch64 co_switch,
+# which handed the frontend's d8-d15 and the core's cothread's to each other
+# at every switch (mk/libco-aarch64.sh)
+sh "$ROOT/mk/libco-aarch64.sh" scan "$VENDOR_DIR/cores/"*.so ||
+	{ echo "payload: a core in $VENDOR_DIR has libco's old co_switch" >&2; exit 1; }
 cp "$VENDOR_DIR/cores/"*.so "$P/cores/"
 # ScummVM's engine data and GUI theme, from mk/build-scummvm.sh with its core.
 # The core reads them from Bios/scummvm, which launch.sh fills from here: a

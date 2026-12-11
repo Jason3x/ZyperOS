@@ -245,6 +245,7 @@ lowbatt.charging
 
 # mp4: no shot draws it yet
 mp4.hold_unlock
+mp4.hold_off  # drawn in pieces round the POWER key (lock_panel), as mp4.hold_unlock round its pair, so no drawn line is the string; mp4-locked-music draws its pieces, and a cut one fails as anywhere
 
 # mp4: no shot draws it yet
 mp4.chapter_of
@@ -465,8 +466,6 @@ update.files_of
 update.installing
 update.checking_files
 update.downloaded_checked
-update.going_back_to
-update.goes_back_next_start
 update.back_on
 update.went_back_itself
 update.roll_back_to

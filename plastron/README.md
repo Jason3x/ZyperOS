@@ -166,9 +166,9 @@ TrimUI publishes only inside its firmware image, from Knulli's copy of it in
 [`board/allwinner/a133/fsoverlay/lib/firmware`](https://github.com/knulli-cfw/knulli-linux/tree/7dabcbbfaa93512530e99a130e40ab1e4166987a/board/allwinner/a133/fsoverlay/lib/firmware).
 Only those copies match the checksums the build checks them against.
 `buildroot/board/brick/closed-files.txt` is the one list of them, with
-each file's sum, its name on the card and its URL: the packages, `make
-brick-fetch` (which gets them all), the ZyperOS Installer and System Update
-all read it.
+each file's sum, its name on the card and its URL: the packages and `make
+brick-fetch` (which gets them all) read it, and the image's lists made
+from it are what the ZyperOS Installer and System Update read.
 
 To get SSH access, put a public key in `local/authorized_keys` before
 building. `local/` is not tracked, so a worktree has none of its own: a
