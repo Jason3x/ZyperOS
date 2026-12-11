@@ -191,7 +191,11 @@ int main(int argc, char **argv)
 	unlink(ctl);
 	CHECK(!mkfifo(ctl, 0600), "no FIFO made: %s", strerror(errno));
 	CHECK(!sc_request(ctl, CS_REQ_HOLD), "a word written with nobody reading (no cardslot)");
-	rd = open(ctl, O_RDONLY | O_NONBLOCK);
+	/* Read and write, as cardslot opens its FIFO: read only, the end reads
+	 * as hung up whenever no writer has it open after one did, so the
+	 * stand-in below could wake before the hold was asked and write its
+	 * answer first, and the hold then waited for one that had already come */
+	rd = open(ctl, O_RDWR | O_NONBLOCK);
 	CHECK(sc_request(ctl, CS_REQ_RELEASE), "release not written");
 	drain(rd, word, sizeof word);
 	CHECK(!strcmp(word, CS_REQ_RELEASE "\n"), "the FIFO got \"%s\", not release", word);
