@@ -339,9 +339,10 @@ static void read_request(void)
  * computer's session: "configured"), and the USB devices on the bus. What a
  * rule for that port can be built from: whether a computer's power reaches
  * anything the system can read (my R36S, 2026-11-28). Nothing written
- * to any of them. Each second since test.3, whose logs had none of it from
- * the session the cable went in: the card's log now follows the kernel's
- * (sd/r36s/device.sh), with the kernel's time on each line. A USB supply's
+ * to any of them. Looked at each second since test.3, whose logs had none
+ * of it from the session the cable went in, and said only when a fact
+ * changed: the card's log now follows the kernel's (launch.sh's follow,
+ * src/kfollow.h), with the kernel's time on each line. A USB supply's
  * voltage_avg in words too (the RK817's VUSB ADC: 5.0 V in test.3 with
  * online 0, the RK817 feeding the pin itself), and the controller's
  * registers in words (rule.c, ur_dwc2_line). */
@@ -423,7 +424,7 @@ static int dwc2_bound(unsigned long base)
 	return found;
 }
 
-static int dwc2_line(char *out, size_t n)
+static int dwc2_line(char *out, size_t n, char *lines, size_t ln)
 {
 	char regs[160];
 	unsigned gintsts;
@@ -433,6 +434,7 @@ static int dwc2_line(char *out, size_t n)
 		dwc2_tried = 1;
 		dwc2_regs = map_named_page("FACTS_DWC2", &dwc2_base, dwc2_why, sizeof dwc2_why);
 	}
+	if (ln) snprintf(lines, ln, "-");
 	if (!dwc2_regs && !dwc2_why[0])
 		return 0;
 	if (!dwc2_regs) {
@@ -452,6 +454,7 @@ static int dwc2_line(char *out, size_t n)
 		snprintf(regs + k, sizeof regs - (size_t)k, "DCTL = 0x%08x\nDSTS = 0x%08x\n",
 		         dwc2_regs[0x804 / 4], dwc2_regs[0x808 / 4]);
 	ur_dwc2_line(regs, out, n);
+	if (ln) ur_dwc2_lines(regs, lines, ln);
 	return 1;
 }
 
@@ -466,7 +469,7 @@ static int line_probe(void)
 {
 	DIR *d;
 	struct dirent *e;
-	char path[320], words[700], line[800];
+	char path[320], words[700], lines[96], line[900];
 	int ran = 0;
 
 	if (!fixed_role || !(d = opendir("/sys/class/udc")))
@@ -484,20 +487,16 @@ static int line_probe(void)
 		}
 		usleep(100000);
 		words[0] = '\0';
-		dwc2_line(words, sizeof words);        /* device mode: DCTL, DSTS */
+		dwc2_line(words, sizeof words, lines, sizeof lines);   /* device mode: DCTL, DSTS */
 		if (write(fd, "connect", 7) != 7) { /* said by the facts that follow */ }
 		close(fd);
-		/* the device side's part alone: the host port's lines follow it */
-		k = strstr(words, "device side");
-		{
-			char *semi = k ? strchr(k, ';') : NULL;
-
-			if (semi) *semi = '\0';
-		}
-		snprintf(line, sizeof line, "usbrole: the line probe, %s's pull-up off: %s: %s\n", e->d_name,
+		/* the device side's lines */
+		k = strstr(lines, "device side");
+		snprintf(line, sizeof line, "usbrole: the line probe, %s's pull-up off: %s: %s; %s\n", e->d_name,
 		         !k ? "the lines unreadable" : strstr(k, "D+ 1") ? "D+ high, something pulls it up "
 		         "(a powered hub's or a device's upstream port on the lines)"
-		         : "D+ low (nothing pulls it up: no powered hub on the lines)", words[0] ? words : "-");
+		         : "D+ low (nothing pulls it up: no powered hub on the lines)", words[0] ? words : "-",
+		         lines);
 		log_to_kernel(line);
 		ran = 1;
 	}
@@ -560,24 +559,19 @@ static void regulator_words(const char *name, char *out, size_t n)
 	if (d) closedir(d);
 }
 
-/* Each second for FACTS_BURST_MS after the role is set, or after a USB
- * device or the gadget controller comes or goes, the facts said even when
- * none changed: a plug's first
- * seconds, where a line or a session can come and go between two changes */
-#define FACTS_BURST_MS 10000u
-static unsigned burst_until, burst_said;
-static void facts_burst(void)
-{
-	burst_until = now_ms() + FACTS_BURST_MS;
-	burst_said = now_ms() - FACTS_MS;
-}
-
+/* The port's facts, a block in the kernel's log when one changed
+ * (ur_facts_head), and the D+ D- lines of that moment under it, which move
+ * with the bus's traffic and never make a block of their own. A block each
+ * second for ten seconds after a plug or a role (1.1.1), and the
+ * lines in the facts, made one each second a stick was in, and 8 in 0.35 s
+ * as a stick's uevents came: more than the kernel's 32 KB ring, so its
+ * other lines were gone before a log pack read them. */
 static void log_facts(void)
 {
 	static char last[4096];
 	static int said;
-	int each = (int)(burst_until - now_ms()) > 0 && now_ms() - burst_said >= FACTS_MS - 50;
-	char all[4096] = "", path[320], v[512], line[700];
+	const char *head;
+	char all[4096] = "", path[320], v[512], line[700], dl[96] = "-", pl[96] = "";
 	size_t used = 0;
 	DIR *d;
 	struct dirent *e;
@@ -653,7 +647,7 @@ static void log_facts(void)
 	 * the mode, the sessions and the ID it sees, a forced role, then the
 	 * pull-up and the device side's state and lines, or the host port's
 	 * power, connection and lines */
-	if (dwc2_line(v, sizeof v))
+	if (dwc2_line(v, sizeof v, dl, sizeof dl))
 		ADD("controller", v);
 	{
 		char names[256], *tok, *save = NULL;
@@ -671,6 +665,7 @@ static void log_facts(void)
 	if (phy_grf) {
 		ur_usb2phy_line((long)phy_grf[0x120 / 4], (long)phy_grf[0x100 / 4], v, sizeof v);
 		ADD("PHY otg-port", v);
+		ur_usb2phy_lines((long)phy_grf[0x120 / 4], pl, sizeof pl);
 	} else if (phy_grf_why[0]) {
 		ADD("PHY otg-port", phy_grf_why);
 	}
@@ -692,18 +687,20 @@ static void log_facts(void)
 		closedir(d);
 	}
 #undef ADD
-	if (said && !strcmp(all, last) && !each)
+	if (!(head = ur_facts_head(said, all, last)))
 		return;
-	if (each) burst_said = now_ms();
-	log_to_kernel(!said ? "usbrole: the port's facts, at the start:\n"
-	              : strcmp(all, last) ? "usbrole: the port's facts changed:\n"
-	              : "usbrole: the port's facts, the same a second on (10 s after a role or a plug):\n");
+	log_to_kernel(head);
 	snprintf(last, sizeof last, "%s", all);
 	said = 1;
 	for (char *l = all, *nl; *l; l = nl + 1) {
 		if (!(nl = strchr(l, '\n'))) break;
 		*nl = '\0';
 		snprintf(line, sizeof line, "usbrole:   %s\n", l);
+		log_to_kernel(line);
+	}
+	if (strcmp(dl, "-") || pl[0]) {
+		snprintf(line, sizeof line, "usbrole:   lines now: controller %s%s%s\n", dl,
+		         pl[0] ? "; PHY otg-port " : "", pl);
 		log_to_kernel(line);
 	}
 }
@@ -924,7 +921,6 @@ static unsigned follow_pin(void)
 				         want, why, udc[0] ? udc : "-");
 				log_to_kernel(line);
 				snprintf(role, sizeof role, "%s", want);
-				facts_burst();
 			}
 			close(fd);
 		}
@@ -1128,9 +1124,6 @@ int main(void)
 		 * after it */
 		if (strstr(msg, "/extcon/") || strstr(msg, "/power_supply/") ||
 		    strstr(msg, "/usb1/1-") || (fixed_role && (strstr(msg, "/udc/") || strstr(msg, "/usb")))) {
-			/* a plug's first seconds said each second (log_facts) */
-			if (fixed_role && (strstr(msg, "/usb1/1-") || strstr(msg, "/udc/")))
-				facts_burst();
 			again = follow_pin();
 		}
 		else if (!strncmp(msg, "add@", 4) && last && !strncmp(last, "/controlC", 9) &&

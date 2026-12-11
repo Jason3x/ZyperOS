@@ -218,6 +218,7 @@
 #include "zyperdraw.h"
 #include "zypermark.h"
 #include "klog.h"
+#include "kfollow.h"
 #include "wdog.h"
 #include "levels.h"
 #ifdef ZYPEROS_DESK
@@ -6998,6 +6999,8 @@ int main(int argc, char *argv[])
 	canvas_init(plat_profile());
 	if (argc > 1 && !strcmp(argv[1], PORT_MENU_ARG)) return port_menu_main(argc, argv);
 	if (argc > 1 && !strcmp(argv[1], MP4_FOLLOW_ARG)) return mp4_follow_main();
+	/* The kernel's log into the start's log, from launch.sh (src/kfollow.h) */
+	if (argc > 1 && !strcmp(argv[1], KFOLLOW_ARG)) return kfollow_main(NULL);
 	if (argc > 1 && !strcmp(argv[1], STATS_PORT_PLAYED_ARG)) return port_played_main();
 	if (argc > 1 && !strcmp(argv[1], ALSA_TRY_ARG)) return alsa_try_main(argc, argv);
 	/* The launcher before this one crashed: its record made a report, as a
