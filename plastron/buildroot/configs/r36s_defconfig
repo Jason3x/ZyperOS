@@ -30,8 +30,9 @@ BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_PX2_PATH)/board/r36s/post-image.sh"
 
 # Kernel: the Pixel 2's, kernel.org 7.1.2 with ROCKNIX's patches and config
 # from their 20260901 release, with the R36S's changes (board/r36s/
-# linux-r36s.fragment) and device trees: ZyperOS's, which boots, and
-# ROCKNIX's beside it (board/r36s/dts)
+# linux-r36s.fragment) and device trees: ZyperOS's, which boots, ROCKNIX's
+# beside it, and ZyperOS's for the clone boards, which r36s-boot.txt's
+# zy_clone= boots (board/r36s/dts)
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_VERSION=y
 BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="7.1.2"
@@ -40,7 +41,7 @@ BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
 BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="$(BR2_EXTERNAL_PX2_PATH)/board/px2/linux.config"
 BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_PX2_PATH)/board/r36s/linux-r36s.fragment"
 BR2_LINUX_KERNEL_DTS_SUPPORT=y
-BR2_LINUX_KERNEL_INTREE_DTS_NAME="rockchip/rk3326-gameconsole-r36s-zyperos rockchip/rk3326-gameconsole-r36s"
+BR2_LINUX_KERNEL_INTREE_DTS_NAME="rockchip/rk3326-gameconsole-r36s-zyperos rockchip/rk3326-gameconsole-r36s rockchip/rk3326-gameconsole-r36s-clone-zyperos"
 BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
 BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
 
@@ -121,6 +122,7 @@ BR2_PACKAGE_E2FSPROGS=y
 # which ZyperOS drives (src/wifi.c), over nl80211, as on the Brick
 BR2_PACKAGE_LINUX_FIRMWARE=y
 BR2_PACKAGE_LINUX_FIRMWARE_RTL_81XX=y
+BR2_PACKAGE_LINUX_FIRMWARE_RTL_87XX=y
 BR2_PACKAGE_LINUX_FIRMWARE_RTL_RTW88=y
 BR2_PACKAGE_WPA_SUPPLICANT=y
 BR2_PACKAGE_WPA_SUPPLICANT_NL80211=y
@@ -130,6 +132,11 @@ BR2_PACKAGE_WPA_SUPPLICANT_WPA3=y
 # rules rather than the kernel's conservative world ones (the kernel takes it
 # unsigned: linux-px2.config)
 BR2_PACKAGE_WIRELESS_REGDB=y
+# And usb_modeswitch with its data, for an adapter that starts as a CD drive
+# with its Windows driver on it (an RTL8821CU's 0bda:1a2b): its dispatcher
+# ejects it and it comes back as the Wi-Fi device. There is no udev to run
+# the data's rule; usbrole runs the rule's program (package/usbrole)
+BR2_PACKAGE_USB_MODESWITCH_DATA=y
 # curl, which ZyperOS's online features run (src/net.c: scraping,
 # RetroAchievements), over OpenSSL, as on the Brick; ZyperOS brings its own CA
 # bundle

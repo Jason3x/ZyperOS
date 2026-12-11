@@ -34,6 +34,7 @@ typedef enum {
 	CARD2_HELD,        /* "held": lent to Flash Drive */
 	CARD2_UNREADABLE,  /* "unreadable": no exFAT, FAT or ext partition */
 	CARD2_FAILED,      /* "failed": the mount failed */
+	CARD2_REPAIRING,   /* "repairing": the asked repair and its check run */
 } card2_word;
 
 typedef struct {
@@ -50,6 +51,10 @@ typedef struct {
 	bool checked;        /* a check ran at its last read */
 	int status;          /* the check's exit status */
 	long check_ms, mount_ms;
+	/* The asked repair (card2_request("repair")): its status, and the
+	 * read-only check's right after it (0: nothing wrong now); -1 for
+	 * none since the card was read */
+	int repaired, left;
 	char refused[64];    /* "eject busy": the last request that could not be done */
 } card2_state;
 
@@ -68,7 +73,7 @@ const char *card2_state_path(void);
 const char *card2_ctl_path(void);
 const char *card2_mount_path(void);
 
-/* A request to cardslot: "eject", "hold" or "release" (cardslot.h's
+/* A request to cardslot: "eject", "hold", "release" or "repair" (cardslot.h's
  * CS_REQ_*), one write on its FIFO. False when nothing reads the FIFO (no
  * cardslot) or the write failed; the answer comes in the state file. */
 bool card2_request(const char *word);
