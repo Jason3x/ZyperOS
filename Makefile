@@ -30,6 +30,9 @@ NATIVE_J = $(if $(filter -j%,$(MAKEFLAGS))$(findstring j,$(filter-out -%,$(first
 # offsets moved with every string anyone added, and every open pull request
 # that touched a string conflicted with every other after each merge.
 I18N_SRC := src/i18n.c src/i18n_tables.c
+# A game's files on either card, the second card's through src/pathat.h
+# (src/card2io.h): every check that links a file which opens them
+CARD2IO_SRC := src/card2io.c src/pathat.c
 src/i18n_tables.c: $(wildcard res/strings/*.txt) tools/i18n.py
 	@python3 tools/i18n.py
 
@@ -47,11 +50,14 @@ src/i18n_tables.c: $(wildcard res/strings/*.txt) tools/i18n.py
 # table, which each such PR added a line to the end of, conflicted every
 # time (2026-11-20: #421 twice, #422 and #428 once).
 CHECKS :=
-# The handhelds in the tree, in their order (config/handhelds): every list
-# here that names each handheld is made from it (DEVICE_PROFILES,
-# DEVICE_BUILDS, check-device-compile's loops), and check-devicegen holds the
-# rest to it (tools/handhelds.py check)
-DEVICE_IDS := $(shell sed -e 's/\#.*//' config/handhelds)
+# The handhelds in the tree with an image of their own, in their order
+# (config/handhelds): every list here that names each handheld is made from
+# it (DEVICE_PROFILES, DEVICE_BUILDS, check-device-compile's loops), and
+# check-devicegen holds the rest to it (tools/handhelds.py check)
+DEVICE_IDS := $(shell awk '{ sub(/\#.*/, "") } NF == 1 { print $$1 }' config/handhelds)
+# The handhelds another's image carries (a line "id image" there): a profile
+# of their own, the image's build
+DEVICE_CARRIED := $(shell awk '{ sub(/\#.*/, "") } NF == 2 { print $$1 }' config/handhelds)
 include $(sort $(wildcard mk/checks/*.mk))
 
 # All of them at once, as many at a time as there are cores (CHECK_JOBS=1 for
@@ -180,6 +186,12 @@ check-desk: native
 # controller writes are slow (tools/xferopen-check.py, src/device/deskcable.h)
 check-xferopen: native
 	@python3 tools/xferopen-check.py
+
+# The second card left held by a usbdrive that did not end, given back to
+# cardslot at the launcher's start (src/usbdrive_screen.c, usb_drive_start):
+# the real launcher in desk mode, cardslot's state file and FIFO stand-ins
+check-drivehold: native
+	@python3 tools/drivehold-check.py
 
 # The home's d-pad held, in desk mode: the Grid's rows to each end, Spotlight's
 # groups forward
@@ -335,7 +347,7 @@ build-native/cheevos-check: tools/cheevos-check.c src/cheevos.c src/cheevos.h \
                             src/atomic.c src/atomic.h src/db.c src/db.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/cheevos-check.c src/cheevos.c src/atomic.c src/db.c -lsqlite3
+	      -o $@ tools/cheevos-check.c src/cheevos.c $(CARD2IO_SRC) src/atomic.c src/db.c -lsqlite3
 
 # Hare's routes: is anything reachable without the PIN? check-xfer proves a
 # path cannot climb out of a root; this proves the routes actually ask it, and
@@ -347,14 +359,18 @@ check-hare: build-native/hare-check
 # A game's picture and video in a listing are the launcher's lookup
 # (src/esmedia.h's game_media), so the lookup is linked as the launcher has it.
 HARE_GAME_MEDIA = src/esmedia.c src/library.c src/snaps.c src/db.c
+# And the second card's state as the launcher follows it, one follower for the
+# shelf and the page (src/card2lib.h's card2_follow), with what it links
+HARE_CARD2_LIB = src/card2lib.c src/folderpick.c src/config.c src/savedlib.c src/gamedel.c \
+                 src/portinfo.c src/favorites.c src/stats.c src/mediafile.c src/artsrc.c
 
-build-native/hare-check: tools/hare-check.c src/hare.c src/sheet.c src/clients.c src/httpd.c src/xfer.c src/mp4lib.c src/captive.c src/atomic.c $(HARE_GAME_MEDIA) $(I18N_SRC) FORCE
+build-native/hare-check: tools/hare-check.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c $(HARE_GAME_MEDIA) $(HARE_CARD2_LIB) $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -D_GNU_SOURCE -O1 -g \
 	      -DHARE_PORTS=0 -DPICK_TMP='"$(CURDIR)/build-native/hare-check-albumpick"' \
 	      -DART_NAMES_TMP='"$(CURDIR)/build-native/hare-check-artnames"' -DREPO_WEB='"$(CURDIR)/res/web"' \
-	      -o $@ tools/hare-check.c src/hare.c src/sheet.c src/clients.c src/httpd.c src/xfer.c src/mp4lib.c src/captive.c src/atomic.c \
-	      $(HARE_GAME_MEDIA) $(I18N_SRC) -lz -lsqlite3 -lpthread
+	      -o $@ tools/hare-check.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c \
+	      $(HARE_GAME_MEDIA) $(HARE_CARD2_LIB) $(I18N_SRC) -lz -lsqlite3 -lpthread
 
 # The File Transfer page on the host, over a scratch card: the same routes and
 # server, for a browser and for tools/readme-shots.py's pictures of the page.
@@ -365,13 +381,13 @@ build-native/hare-check: tools/hare-check.c src/hare.c src/sheet.c src/clients.c
 check-portal: build-native/portal-serve
 	@python3 tools/portal-check.py
 
-build-native/portal-serve: tools/portal-serve.c src/hare.c src/sheet.c src/clients.c src/httpd.c src/xfer.c src/mp4lib.c src/captive.c src/atomic.c src/look.c $(HARE_GAME_MEDIA) $(I18N_SRC) FORCE
+build-native/portal-serve: tools/portal-serve.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c src/look.c $(HARE_GAME_MEDIA) $(HARE_CARD2_LIB) $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -D_GNU_SOURCE -O1 -g \
 	      -DHARE_PORTS=0 -DPICK_TMP='"$(CURDIR)/build-native/portal-serve-albumpick"' \
 	      -DART_NAMES_TMP='"$(CURDIR)/build-native/portal-serve-artnames"' \
-	      -o $@ tools/portal-serve.c src/hare.c src/sheet.c src/clients.c src/httpd.c src/xfer.c src/mp4lib.c src/captive.c src/atomic.c src/look.c \
-	      $(HARE_GAME_MEDIA) $(I18N_SRC) -lz -lm -lsqlite3 -lpthread
+	      -o $@ tools/portal-serve.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c src/look.c \
+	      $(HARE_GAME_MEDIA) $(HARE_CARD2_LIB) $(I18N_SRC) -lz -lm -lsqlite3 -lpthread
 
 # Hare's transport, driven by a real client over a real socket. An HTTP parser
 # is where "looks right" and "is right" part company: every browser sends the
@@ -687,12 +703,13 @@ check-dscache: build-native/dscache-check
 build-native/dscache-check: tools/dscache-check.c src/dscache.c src/dscache.h src/gamedel.c src/gamedel.h src/storage.c \
                             src/gamern.c src/gamern.h src/esmedia.c src/snaps.c \
                             src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c src/stats.c \
+                            src/card2.c src/card2lib.c src/folderpick.c src/config.c $(CARD2IO_SRC) \
                             src/atomic.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/dscache-check.c src/dscache.c src/storage.c src/gamedel.c src/gamern.c src/esmedia.c src/snaps.c \
-	      src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c src/stats.c src/atomic.c $(I18N_SRC) \
-	      -lsqlite3 -lpthread
+	      -o $@ tools/dscache-check.c src/dscache.c $(CARD2IO_SRC) src/storage.c src/gamedel.c src/gamern.c src/esmedia.c src/snaps.c \
+	      src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c src/stats.c src/atomic.c \
+	      src/card2.c src/card2lib.c src/folderpick.c src/config.c $(I18N_SRC) -lsqlite3 -lpthread
 
 # The patched cores' stamps (mk/core-stamp.sh): a stamp written for a core
 # passes, and a core built before a patch changed, a core changed after its
@@ -1365,7 +1382,7 @@ check-gamefile: build-native/gamefile-check
 build-native/gamefile-check: tools/gamefile-check.c src/gamefile.c src/gamefile.h src/biosfile.c src/biosfile.h src/config.c src/config.h $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/gamefile-check.c src/gamefile.c src/biosfile.c src/config.c $(I18N_SRC)
+	      -o $@ tools/gamefile-check.c src/gamefile.c $(CARD2IO_SRC) src/biosfile.c src/config.c $(I18N_SRC)
 
 # What the shelf says when a core would not load (src/startfail.h): another
 # machine's build, a library it needs, a library too old, a function nothing
@@ -1539,7 +1556,7 @@ build-native/screencard-check: tools/screencard-check.c src/screencard.c src/scr
                                src/cartlabel.c src/cartlabel.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags sdl2 SDL2_image SDL2_ttf) -Isrc \
-	      -o $@ tools/screencard-check.c src/screencard.c src/cartlabel.c $$(pkg-config --libs sdl2 SDL2_image) -lm
+	      -o $@ tools/screencard-check.c src/screencard.c src/cartlabel.c $(CARD2IO_SRC) $$(pkg-config --libs sdl2 SDL2_image) -lm
 
 # A PICO-8 cart as its own cover (src/cartlabel.h): its label cut out of the
 # cart, at the place PICO-8 draws it, and drawn nearest
@@ -1549,7 +1566,7 @@ check-cartlabel: build-native/cartlabel-check
 build-native/cartlabel-check: tools/cartlabel-check.c src/cartlabel.c src/cartlabel.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags sdl2 SDL2_image) -Isrc \
-	      -o $@ tools/cartlabel-check.c src/cartlabel.c $$(pkg-config --libs sdl2 SDL2_image)
+	      -o $@ tools/cartlabel-check.c src/cartlabel.c $(CARD2IO_SRC) $$(pkg-config --libs sdl2 SDL2_image)
 
 # Each zyperos.log held to about 2 MB (src/logcap.h): its boot, a marker
 # with the count, its newest lines, every line whole. Plain C
@@ -1682,7 +1699,13 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 # mkdir and rmdir); and a port that is a host by default (src/hostport.c, on
 # files in a folder): usbrole's request held and let go, the gadget's bus
 # suspended read, and the cable's end from it; and what the drive tells a
-# computer it is (src/inquiry.h). Host compiler only, no device.
+# computer it is (src/inquiry.h); and the second card as a second drive: the
+# function's LUNs made and removed in configfs's order on a stand-in folder
+# (src/luns.c, configfs's mkdir, rmdir, symlink and unlink faked), the end
+# once both drives are ejected, B taking both, and the card borrowed from
+# cardslot on a stand-in FIFO and state file (src/second.c), in the same
+# states the launcher draws its page for two drives in (tests/lend-check.sh).
+# Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
@@ -1701,6 +1724,20 @@ check-usbdrive:
 		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -o build-native/cfgaside-check/check \
 		plastron/buildroot/package/usbdrive/tests/cfgaside-check.c build-native/cfgaside-check/cfgaside.o && \
 		build-native/cfgaside-check/check "$(CURDIR)/build-native/cfgaside-check/gadgets"
+	@rm -rf build-native/luns-check && mkdir -p build-native/luns-check && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -Dmkdir=fake_mkdir -Drmdir=fake_rmdir \
+		-Dsymlink=fake_symlink -Dunlink=fake_unlink -c \
+		-o build-native/luns-check/luns.o plastron/buildroot/package/usbdrive/src/luns.c && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -o build-native/luns-check/check \
+		plastron/buildroot/package/usbdrive/tests/luns-check.c build-native/luns-check/luns.o \
+		plastron/buildroot/package/usbdrive/src/drive.c && \
+		build-native/luns-check/check "$(CURDIR)/build-native/luns-check/gadget"
+	@rm -rf build-native/second-check && mkdir -p build-native/second-check && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -Iplastron/buildroot/package/cardslot/src \
+		-o build-native/second-check/check plastron/buildroot/package/usbdrive/tests/second-check.c \
+		plastron/buildroot/package/usbdrive/src/second.c && \
+		build-native/second-check/check "$(CURDIR)/build-native/second-check/cardslot"
+	@sh plastron/buildroot/package/usbdrive/tests/lend-check.sh
 
 # plastron's gauge (the Pixel 2's side lights): every rule of what they
 # show, the battery's parts, the launcher's patterns and the wave while files
@@ -1738,6 +1775,22 @@ check-lstick:
 		src/lstick.c src/config.c src/stickpad.c src/p8pad.c src/remap.c diatom/src/stick.c \
 		src/db.c src/atomic.c -lsqlite3 && build-native/lstick-check
 
+# A second card in the real launcher (tools/card2-walk-check.py): desk mode's
+# dummy window as the R36S, cardslot a state file of the walk's own and the
+# card a folder as ROCKNIX leaves one: the question once a card, Add and its
+# games on the shelves as one library, the Card row, grey and refused while
+# it is out, back again, none after a start without it, Not Now; as the
+# Pixel 2, one slot, nothing of it
+check-card2-walk: native
+	@python3 tools/card2-walk-check.py
+
+# MENU > System > Storage with a tab for each card, in the real launcher
+# (tools/storage-walk-check.py): desk mode's dummy window as the R36S,
+# cardslot a state file and a FIFO of the walk's own; the tabs, Use for Games
+# both ways, Eject waiting for cardslot's answer, and the Pixel 2 with none.
+check-storage-walk: native
+	@python3 tools/storage-walk-check.py
+
 # Left Stick as D-pad in the real launcher (tools/lstick-tab-check.py): desk
 # mode's dummy window as the R36S, the Smart Pro, the Pixel 2 and the Brick,
 # started back into a game against a Diatom of the check's own: the row in a
@@ -1756,6 +1809,14 @@ check-lstick-tab: native
 # the gains the reader was given last and the reaches kept the same
 check-stickcal-try: native
 	@python3 tools/stickcal-try-check.py
+
+# A kind of download that needs an account (Videos, Names and Details,
+# Achievements) sends the player to MENU > Connections, the cursor on the
+# account's row (DESIGN.md 11.53): from MENU's Downloads, a console's and the
+# Achievements page, in desk mode's dummy window; B closes onto the shelf;
+# the row's sign-in is one keyboard, the user name then the password
+check-accounts-redirect: native
+	@python3 tools/accounts-redirect-check.py
 
 # The GKD Pixel 2's battery level at a start (plastron's kernel patch
 # 9-px2-rk817-start-soc.patch): the voltage at rest, with the current's drop
@@ -1791,6 +1852,57 @@ build-native/phonelink-check: tools/phonelink-check.c src/phonelink.c src/phonel
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
 	      -o $@ tools/phonelink-check.c src/phonelink.c
+
+# The second card slot's owner (plastron's cardslot, src/card.c): what the
+# real mkfs tools' exFAT, FAT32, FAT16, ext4 and ext2 cards say in their first
+# bytes (tests/fixtures, made by tests/make-fixtures.sh), each dirty mark, the
+# kernel's uevents, the board's facts, and its machine with stand-in system
+# calls. Host compiler only.
+CARDSLOT_DIR := plastron/buildroot/package/cardslot
+check-cardslot: build-native/cardslot-check
+	@mkdir -p build-native/cardslot-fixtures
+	@for f in $(CARDSLOT_DIR)/tests/fixtures/*.img.gz; do \
+		gzip -dc "$$f" > build-native/cardslot-fixtures/$$(basename "$$f" .gz) || exit 1; done
+	@cp $(CARDSLOT_DIR)/tests/fixtures/expected.txt build-native/cardslot-fixtures/
+	@./build-native/cardslot-check build-native/cardslot-fixtures
+
+build-native/cardslot-check: $(CARDSLOT_DIR)/tests/cardslot-check.c $(CARDSLOT_DIR)/src/card.c \
+                             $(CARDSLOT_DIR)/src/card.h $(CARDSLOT_DIR)/src/cardslot.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -O1 -g $(MEDIA_SAN) \
+	      -o $@ $(CARDSLOT_DIR)/tests/cardslot-check.c $(CARDSLOT_DIR)/src/card.c
+
+# A handheld's card slots, its profile's word and its image's the same: two
+# slots, then cardslot, fsck.fat, e2fsck and the board's etc/default/cardslot
+# naming the profile's slot; one, then none of it
+check-cardslot-image:
+	@python3 tools/cardslot-image-check.py
+
+# The second card, the launcher's half (src/card2.c): cardslot's state file
+# as cardslot writes it read back field by field, the watch, a request on
+# its FIFO, the games root (never a link), Use for Games by serial and the
+# let-go list. Host compiler only.
+check-card2: build-native/card2-check
+	@./build-native/card2-check
+
+build-native/card2-check: tools/card2-check.c src/card2.c src/card2.h src/db.c src/db.h \
+                          $(CARDSLOT_DIR)/src/card.c $(CARDSLOT_DIR)/src/card.h $(CARDSLOT_DIR)/src/cardslot.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc $(MEDIA_SAN) \
+	      -o $@ tools/card2-check.c src/card2.c src/db.c $(CARDSLOT_DIR)/src/card.c -lsqlite3
+
+# Files under a root with no link followed (src/pathat.c): the second card
+# can be ext4 and hold links that point off it, so every write, rename and
+# delete on it opens each folder from the one before with O_NOFOLLOW, the
+# file at the end with O_NOFOLLOW (O_EXCL for a new one), and names it in
+# its opened folder. Host compiler only.
+check-pathat: build-native/pathat-check
+	@./build-native/pathat-check
+
+build-native/pathat-check: tools/pathat-check.c src/pathat.c src/pathat.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc $(MEDIA_SAN) \
+	      -o $@ tools/pathat-check.c src/pathat.c
 
 check-usbpower: build-native/usbpower-check
 	@./build-native/usbpower-check
@@ -2037,10 +2149,11 @@ strings:
 
 # The device profiles' data (src/device/profile.h), for checks that pose a
 # device; src/profile.c is linked only where one is chosen (check-devices).
-# Each handheld's in config/handhelds (DEVICE_IDS), the host's, then the
-# models and core options the handhelds have
-DEVICE_PROFILES := $(foreach d,$(DEVICE_IDS),src/device/$(d)_profile.c) src/device/desktop_profile.c \
-                   src/device/td_model.c $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c)) \
+# Each handheld's in config/handhelds (DEVICE_IDS and DEVICE_CARRIED), the
+# host's, then the models (a carried handheld's too) and core options the
+# handhelds have
+DEVICE_PROFILES := $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_profile.c) src/device/desktop_profile.c \
+                   src/device/td_model.c $(wildcard $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_model.c)) \
                    $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_coreopts.c))
 # Each device's build and card (src/device/build.h): the generator and the
 # checks link them; the launcher never does
@@ -2083,7 +2196,8 @@ check-border-lists:
 	else echo "check-border-lists: skipped, no SDL2"; fi
 
 # How the Brick's initramfs (plastron's brick-rootswitch) reads the kernel's
-# line: the slot's root the boot script names, and a developer's root update
+# line: the slot's root the boot script names, and a developer's root update;
+# and that update's write, the watchdog petted all the way (src/rootwrite.h)
 check-rootswitch:
 	@mkdir -p build-native
 	@$(CC) -std=gnu11 -Wall -Wextra -O1 -g -Iplastron/buildroot/package/brick-rootswitch/src \
@@ -2573,9 +2687,12 @@ check-device-compile:
 		echo "  launcher: src/device/$$b.c, its hardware report and its sticks' reader, for $$d"; \
 		$(CC) $$F -Isrc $$S -DZYPEROS_DEVICE_ID=\"$$d\" src/device/$$b.c $$(ls src/device/$${b}_hw.c 2>/dev/null) \
 			$${k:+src/device/$${k}_sticks.c}; \
-		echo "  launcher: src/profile.c with src/device/$${d}_profile.c and its model"; \
-		$(CC) $$F -Isrc -DZYPEROS_PROFILE=device_profile_$$d src/profile.c src/device/$${d}_profile.c \
-			src/device/td_model.c $$(ls src/device/$${d}_model.c 2>/dev/null); \
+		c=$$(python3 tools/handhelds.py carried $$d); \
+		echo "  launcher: src/profile.c with src/device/$${d}_profile.c and its model$${c:+, and the profiles it carries ($$c)}"; \
+		$(CC) $$F -Isrc -DZYPEROS_PROFILE=device_profile_$$d -DZYPEROS_IMAGE_CARRIES=ZY_CARRIED_BY_$$d \
+			src/profile.c src/device/$${d}_profile.c \
+			src/device/td_model.c $$(ls src/device/$${d}_model.c 2>/dev/null) \
+			$$(for x in $$c; do echo src/device/$${x}_profile.c; ls src/device/$${x}_model.c 2>/dev/null; done); \
 	done; \
 	D="-Idiatom/include -Idiatom/src -Idiatom/vendor/rcheevos/include -Idiatom/vendor/lz4"; \
 	echo "  diatom: port/brick.c"; \
@@ -2611,17 +2728,19 @@ check-device-compile:
 		echo "    for $$d"; \
 		$(CC) -std=gnu11 -D_GNU_SOURCE -fsyntax-only -Werror=implicit-function-declaration -Werror=implicit-int \
 			-DZYPEROS_VERSION='"0.0"' -DZYPEROS_PROFILE=device_profile_$$d -DZYPEROS_DEVICE_ID=\"$$d\" \
+			-DZYPEROS_IMAGE_CARRIES=ZY_CARRIED_BY_$$d \
 			-Ibuild-native/device-compile -Isrc $$S $$(ls src/*.c src/ds/*.c | grep -v '^src/i18n_tables.c$$'); \
 	done; \
 	echo "ok: every device file compiles"
 
 # The handhelds' models (src/device/td_model.h): every key once, the GKD
 # Pixel 2's places, views and kept boxes as the drawing had them, and the
-# TrimUI Brick's and the R36S's as measured, their shoulders on the back ledge. No SDL.
+# TrimUI Brick's, the R36S's and the R36S Plus's as measured, their shoulders on
+# the back ledge. No SDL.
 check-model: build-native/model-check
 	@./build-native/model-check
 
-DEVICE_MODELS := $(wildcard $(foreach d,$(DEVICE_IDS),src/device/$(d)_model.c))
+DEVICE_MODELS := $(wildcard $(foreach d,$(DEVICE_IDS) $(DEVICE_CARRIED),src/device/$(d)_model.c))
 build-native/model-check: tools/model-check.c src/device/td_model.h src/device/td_model.c \
                           $(DEVICE_MODELS) src/tdkey.h FORCE
 	@mkdir -p build-native
@@ -2786,7 +2905,7 @@ build-native/artscrape-check: tools/artscrape-check.c src/artscrape.c src/artscr
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
 	      -DZYPEROS_VERSION='"check"' \
 	      -DINDEX_TMP='"$(CURDIR)/build-native/artscrape-check-artindex"' -DDAT_TMP='"$(CURDIR)/build-native/artscrape-check-artdat"' \
-	      -o $@ tools/artscrape-check.c src/artscrape.c src/artsrc.c src/net.c src/urlenc.c src/library.c src/sheet.c src/db.c $(I18N_SRC) -lsqlite3
+	      -o $@ tools/artscrape-check.c src/artscrape.c $(CARD2IO_SRC) src/artsrc.c src/net.c src/urlenc.c src/library.c src/sheet.c src/db.c $(I18N_SRC) -lsqlite3
 
 # Replace fetches over a cover rather than deleting it first. The real scraper
 # against a stubbed network, so a hit and a miss are both pinned with no device
@@ -2798,7 +2917,7 @@ build-native/artrun-check: tools/artrun-check.c src/artscrape.c src/artscrape.h 
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc -DSS_BUSY_WAIT=0 -DSGDB_BUSY_WAIT=0 -DART_QUIET \
 	      -DINDEX_TMP='"$(CURDIR)/build-native/artrun-check-artindex"' -DDAT_TMP='"$(CURDIR)/build-native/artrun-check-artdat"' \
-	      -o $@ tools/artrun-check.c src/artscrape.c src/artsrc.c src/urlenc.c src/library.c src/sheet.c src/db.c $(I18N_SRC) -lsqlite3
+	      -o $@ tools/artrun-check.c src/artscrape.c $(CARD2IO_SRC) src/artsrc.c src/urlenc.c src/library.c src/sheet.c src/db.c $(I18N_SRC) -lsqlite3
 
 # SteamGridDB on the device (src/sgdb.h): the real client and a whole run
 # against a fake API - the key in a header and never a URL, the match, the
@@ -2814,7 +2933,7 @@ build-native/sgdb-check: tools/sgdb-check.c src/sgdb.c src/sgdb.h src/sgdbrun.c 
 	      -DSGDB_GAP_MS=0 -DSGDB_BUSY_WAIT=0 -DART_QUIET -DSGDB_QUIET \
 	      -DSGDB_TMP='"build-native/sgdb-reply.json"' \
 	      -DINDEX_TMP='"$(CURDIR)/build-native/sgdb-check-artindex"' -DDAT_TMP='"$(CURDIR)/build-native/sgdb-check-artdat"' \
-	      -o $@ tools/sgdb-check.c src/sgdb.c src/sgdbrun.c src/artscrape.c src/artsrc.c src/rajson.c \
+	      -o $@ tools/sgdb-check.c src/sgdb.c src/sgdbrun.c src/artscrape.c $(CARD2IO_SRC) src/artsrc.c src/rajson.c \
 	      src/urlenc.c src/library.c src/sheet.c src/db.c $(I18N_SRC) -lsqlite3 -lpthread
 
 # Which systems get videos and for which games (src/snaps.h): off to start,
@@ -2825,7 +2944,7 @@ check-snaps: build-native/snaps-check
 build-native/snaps-check: tools/snaps-check.c src/snaps.c src/snaps.h src/db.c src/db.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/snaps-check.c src/snaps.c src/db.c -lsqlite3
+	      -o $@ tools/snaps-check.c src/snaps.c $(CARD2IO_SRC) src/db.c -lsqlite3
 
 # When the shelf's cover turns into its video snap and back (src/snapshelf.h),
 # on a clock the check moves by hand.
@@ -2864,7 +2983,7 @@ build-native/rahash-check: tools/rahash-check.c $(RAHASH_SRC) src/rahashjob.c sr
                           src/discimg.h src/chd.h src/flacdec.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(LZMA_CFLAGS) \
-	      -o $@ tools/rahash-check.c $(RAHASH_SRC) -lz $(LZMA_LIBS) -lpthread
+	      -o $@ tools/rahash-check.c $(RAHASH_SRC) $(CARD2IO_SRC) -lz $(LZMA_LIBS) -lpthread
 
 .PHONY: check-noticeq check-badges check-badge-shots check-radl check-dlq check-dl-recent check-dl-look check-dl-empty check-cheatsdl check-cheats check-rasubmit check-lowbatt check-battempty check-powerhold check-homesys check-collect check-shotname check-heat check-charging
 
@@ -2892,7 +3011,7 @@ check-badges:
 		  -DNET_TMP='"$(CURDIR)/build-native/badges-check-tmp"' \
 		  -DZYPEROS_VERSION='"check"' \
 		  -o build-native/rabadge-check tools/rabadge-check.c src/rabadge.c src/rapack.c src/noticeart.c \
-		  src/zyperhead.c src/blur.c src/cheevos.c src/atomic.c src/db.c \
+		  src/zyperhead.c src/blur.c src/cheevos.c $(CARD2IO_SRC) src/atomic.c src/db.c \
 		  $$(pkg-config --libs sdl2 SDL2_image) -lsqlite3 -lz -lpthread -lm && \
 		SDL_VIDEODRIVER=dummy ./build-native/rabadge-check; \
 	else echo "skipped: no SDL2 and SDL2_image for the badge check"; fi
@@ -2922,7 +3041,7 @@ build-native/signin-check: tools/signin-check.c src/rafetch.c src/rafetch.h src/
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -DZYPEROS_VERSION='"check"' \
 	      -DNET_TMP='"$(CURDIR)/build-native/signin-check-tmp"' \
-	      $(LZMA_CFLAGS) -o $@ tools/signin-check.c src/rafetch.c src/rajson.c $(RAHASH_SRC) src/atomic.c src/db.c $(I18N_SRC) -lsqlite3 -lz $(LZMA_LIBS)
+	      $(LZMA_CFLAGS) -o $@ tools/signin-check.c src/rafetch.c $(CARD2IO_SRC) src/rajson.c $(RAHASH_SRC) src/atomic.c src/db.c $(I18N_SRC) -lsqlite3 -lz $(LZMA_LIBS)
 
 # What a refused unlock means for the queue (ra_refusal): settled, the
 # account's, or that one row's. No request is made.
@@ -2932,7 +3051,7 @@ check-rasubmit: build-native/rasubmit-check
 build-native/rasubmit-check: tools/rasubmit-check.c src/rafetch.c src/rafetch.h src/rajson.c $(RAHASH_SRC) src/net.c src/atomic.c src/db.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -DZYPEROS_VERSION='"check"' \
-	      $(LZMA_CFLAGS) -o $@ tools/rasubmit-check.c src/rafetch.c src/rajson.c $(RAHASH_SRC) src/net.c src/atomic.c src/db.c $(I18N_SRC) -lsqlite3 -lz $(LZMA_LIBS)
+	      $(LZMA_CFLAGS) -o $@ tools/rasubmit-check.c src/rafetch.c $(CARD2IO_SRC) src/rajson.c $(RAHASH_SRC) src/net.c src/atomic.c src/db.c $(I18N_SRC) -lsqlite3 -lz $(LZMA_LIBS)
 
 # Achievements earned offline, sent when a network is back: the store, the
 # unlock queue's worker and the request, with this check's own binary for curl
@@ -2946,7 +3065,7 @@ check-raoffline:
 		  -DNET_TMP='"$(CURDIR)/build-native/raoffline-check-tmp"' \
 		  -DZYPEROS_VERSION='"check"' \
 		  -o build-native/raoffline-check tools/raoffline-check.c src/raqueue.c \
-		  src/cheevos.c src/rafetch.c src/rajson.c $(RAHASH_SRC) src/atomic.c src/db.c \
+		  src/cheevos.c $(CARD2IO_SRC) src/rafetch.c src/rajson.c $(RAHASH_SRC) src/atomic.c src/db.c \
 		  $(I18N_SRC) $(LZMA_CFLAGS) $$(pkg-config --libs sdl2) -lsqlite3 -lz $(LZMA_LIBS) -lpthread && \
 		./build-native/raoffline-check; \
 	else echo "skipped: no SDL2 for the offline achievements check"; fi
@@ -3030,7 +3149,7 @@ build-native/radl-check: tools/radl-check.c src/radl.c src/radl.h src/rapack.c s
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -DZYPEROS_VERSION='"check"' \
 	      -DNET_TMP='"$(CURDIR)/build-native/radl-check-tmp"' \
 	      -DRADL_TMP='"$(CURDIR)/build-native"' \
-	      $(LZMA_CFLAGS) -o $@ tools/radl-check.c src/radl.c src/rapack.c src/rafetch.c src/rajson.c src/cheevos.c \
+	      $(LZMA_CFLAGS) -o $@ tools/radl-check.c src/radl.c src/rapack.c src/rafetch.c $(CARD2IO_SRC) src/rajson.c src/cheevos.c \
 	      src/library.c src/sheet.c $(RAHASH_SRC) src/atomic.c src/db.c $(I18N_SRC) -lsqlite3 -lz $(LZMA_LIBS) -lpthread
 
 # The two set converters - one C on the device, one Python in the bulk tool -
@@ -3042,7 +3161,7 @@ check-raset: build-native/raset-check
 build-native/raset-check: tools/raset-check.c src/rafetch.c src/rajson.c $(RAHASH_SRC) src/net.c src/atomic.c src/db.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -DZYPEROS_VERSION='"check"' \
-	      $(LZMA_CFLAGS) -o $@ tools/raset-check.c src/rafetch.c src/rajson.c $(RAHASH_SRC) src/net.c src/atomic.c src/db.c $(I18N_SRC) -lsqlite3 -lz $(LZMA_LIBS)
+	      $(LZMA_CFLAGS) -o $@ tools/raset-check.c src/rafetch.c $(CARD2IO_SRC) src/rajson.c $(RAHASH_SRC) src/net.c src/atomic.c src/db.c $(I18N_SRC) -lsqlite3 -lz $(LZMA_LIBS)
 
 # Whether this build can reach ScreenScraper, and whether an account survives
 # a restart. The live half needs a network and .screenscraper.env, and skips
@@ -3055,7 +3174,7 @@ build-native/ss-check: tools/ss-check.c src/ss.c src/ss.h src/ssfetch.c src/ssfe
 	@$(MAKE) -f mk/native.mk VERSION=$(VERSION) creds
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Ibuild-native \
 	      -DZYPEROS_VERSION='"check"' \
-	      -o $@ tools/ss-check.c src/ss.c src/ssfetch.c src/db.c src/net.c src/urlenc.c src/rajson.c src/library.c src/sheet.c $(I18N_SRC) -lsqlite3 -lpthread
+	      -o $@ tools/ss-check.c src/ss.c src/ssfetch.c src/db.c src/net.c src/urlenc.c src/rajson.c src/library.c $(CARD2IO_SRC) src/sheet.c $(I18N_SRC) -lsqlite3 -lpthread
 
 # Scraped display names: SQLite upgrade, real parser/runner, library fallback,
 # and the actual main.c refresh hooks with headless view stubs.
@@ -3067,21 +3186,21 @@ check-titles: build-native/title-check build-native/title-refresh-check build-na
 build-native/title-check: tools/title-check.c src/db.c src/library.c src/sheet.c src/ssfetch.c src/ssrun.c src/rajson.c src/urlenc.c $(I18N_SRC) src/artsrc.c FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -DSS_TMP='"build-native/title-reply.json"' \
-	      -o $@ tools/title-check.c src/db.c src/library.c src/sheet.c src/ssfetch.c src/ssrun.c src/artsrc.c src/rajson.c src/urlenc.c $(I18N_SRC) -lsqlite3
+	      -DSS_TMP='"build-native/title-reply.json"' -DSS_RAM='"build-native/title-ram-"' \
+	      -o $@ tools/title-check.c src/db.c src/library.c $(CARD2IO_SRC) src/sheet.c src/ssfetch.c src/ssrun.c src/artsrc.c src/rajson.c src/urlenc.c $(I18N_SRC) -lsqlite3
 
 build-native/title-bulk-check: tools/title-bulk-check.c src/artscrape.c src/db.c src/library.c src/sheet.c src/ssfetch.c src/ssrun.c src/rajson.c src/urlenc.c $(I18N_SRC) src/artsrc.c FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc -DSS_BUSY_WAIT=0 -DSGDB_BUSY_WAIT=0 -DART_QUIET \
 	      -DSS_TMP='"build-native/title-bulk-reply.json"' \
 	      -DINDEX_TMP='"$(CURDIR)/build-native/title-bulk-check-artindex"' -DDAT_TMP='"$(CURDIR)/build-native/title-bulk-check-artdat"' \
-	      -o $@ tools/title-bulk-check.c src/artscrape.c src/artsrc.c src/db.c src/library.c src/sheet.c src/ssfetch.c src/ssrun.c src/rajson.c src/urlenc.c $(I18N_SRC) -lsqlite3
+	      -o $@ tools/title-bulk-check.c src/artscrape.c $(CARD2IO_SRC) src/artsrc.c src/db.c src/library.c src/sheet.c src/ssfetch.c src/ssrun.c src/rajson.c src/urlenc.c $(I18N_SRC) -lsqlite3
 
 build-native/title-refresh-check: tools/title-refresh-check.c tools/title-refresh-hooks.py src/main.c src/scraper_screen.c src/library.c src/sheet.c src/db.c src/stats.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	python3 tools/title-refresh-hooks.py src/main.c src/scraper_screen.c build-native/title-refresh-hooks.h
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Ibuild-native \
-	      -o $@ tools/title-refresh-check.c src/library.c src/sheet.c src/db.c src/stats.c $(I18N_SRC) -lsqlite3
+	      -o $@ tools/title-refresh-check.c src/library.c $(CARD2IO_SRC) src/sheet.c src/db.c src/stats.c $(I18N_SRC) -lsqlite3
 
 # MENU > Display > Game Names (DESIGN.md 11.71): Short, or the file's whole
 # name over a downloaded one, by the real scan, database and refresh
@@ -3091,7 +3210,7 @@ check-gamenames: build-native/gamenames-check
 build-native/gamenames-check: tools/gamenames-check.c src/db.c src/library.c src/sheet.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/gamenames-check.c src/db.c src/library.c src/sheet.c $(I18N_SRC) -lsqlite3
+	      -o $@ tools/gamenames-check.c src/db.c src/library.c $(CARD2IO_SRC) src/sheet.c $(I18N_SRC) -lsqlite3
 
 # Host build of the launcher, for working on how the shelf looks.
 native:
@@ -3282,7 +3401,7 @@ build-native/savedlib-check: tools/savedlib-check.c src/savedlib.c src/savedlib.
                              src/db.c src/db.h src/atomic.c FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/savedlib-check.c src/savedlib.c src/library.c src/sheet.c src/db.c src/atomic.c -lsqlite3 -lpthread
+	      -o $@ tools/savedlib-check.c src/savedlib.c src/library.c $(CARD2IO_SRC) src/sheet.c src/db.c src/atomic.c -lsqlite3 -lpthread
 
 build-native/db-check: tools/db-check.c src/db.c src/db.h src/atomic.c src/strength.c src/strength.h FORCE
 	@mkdir -p build-native
@@ -3314,8 +3433,28 @@ build-native/gamern-check: tools/gamern-check.c src/gamern.c src/gamern.h src/ga
                            src/portinfo.c src/atomic.c src/snaps.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/gamern-check.c src/gamern.c src/gamedel.c src/sheet.c src/esmedia.c src/library.c src/db.c \
+	      -o $@ tools/gamern-check.c src/gamern.c $(CARD2IO_SRC) src/gamedel.c src/sheet.c src/esmedia.c src/library.c src/db.c \
 	      src/favorites.c src/stats.c src/portinfo.c src/atomic.c src/snaps.c $(I18N_SRC) -lsqlite3 -lpthread
+
+# A second card's games in the library as one with the system card's
+# (src/card2lib.h, DESIGN.md "A second card"): its tree read as it is, each
+# system's folder by the shelves' rule, the games on both cards kept apart,
+# the join, each game's keys by its card, and the rules as it comes and goes
+check-card2-library: build-native/card2lib-check
+	@./build-native/card2lib-check
+
+build-native/card2lib-check: tools/card2lib-check.c src/card2lib.c src/card2lib.h src/card2.c src/card2.h \
+                             src/folderpick.c src/folderpick.h src/library.c src/library.h src/sheet.c \
+                             src/config.c src/config.h src/db.c src/db.h src/esmedia.c src/esmedia.h src/snaps.c \
+                             src/savedlib.c src/savedlib.h src/atomic.c src/card2io.c src/card2io.h src/pathat.c \
+                             tools/card2io-eio.c \
+                             src/gamedel.c src/gamedel.h src/mediafile.c src/artsrc.c $(I18N_SRC) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/card2lib-check.c src/card2lib.c tools/card2io-eio.c src/pathat.c src/card2.c src/folderpick.c src/library.c src/sheet.c \
+	      src/config.c src/db.c src/esmedia.c src/snaps.c src/savedlib.c src/atomic.c \
+	      src/gamedel.c src/portinfo.c src/favorites.c src/stats.c src/mediafile.c src/artsrc.c \
+	      $(I18N_SRC) -lsqlite3 -lpthread
 
 # EmulationStation's folders and media (src/esmedia.h): covers, videos,
 # details and the import on a card of small files in three ES layouts
@@ -3326,7 +3465,7 @@ build-native/esmedia-check: tools/esmedia-check.c src/esmedia.c src/esmedia.h sr
                             src/db.c src/db.h src/snaps.c src/snaps.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/esmedia-check.c src/esmedia.c src/library.c src/sheet.c src/db.c src/snaps.c -lsqlite3 -lpthread
+	      -o $@ tools/esmedia-check.c src/esmedia.c $(CARD2IO_SRC) src/library.c src/sheet.c src/db.c src/snaps.c -lsqlite3 -lpthread
 	@if pkg-config --exists sdl2 SDL2_image SDL2_ttf 2>/dev/null; then \
 		$(MAKE) --no-print-directory native || exit 1; \
 	fi
@@ -3337,7 +3476,7 @@ build-native/gamedel-check: tools/gamedel-check.c src/gamedel.c src/sheet.c src/
                             src/atomic.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/gamedel-check.c src/gamedel.c src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c \
+	      -o $@ tools/gamedel-check.c src/gamedel.c $(CARD2IO_SRC) src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c \
 	      src/stats.c src/atomic.c $(I18N_SRC) -lsqlite3 -lpthread
 
 # A game's Cover and Video page (DESIGN.md 11.34), what a device cannot show
@@ -3357,7 +3496,7 @@ build-native/media-check: tools/media-check.c src/mediafile.c src/mediafetch.h s
                           src/db.c src/db.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
-	      -o $@ tools/media-check.c src/mediafile.c src/artsrc.c src/db.c -lsqlite3
+	      -o $@ tools/media-check.c src/mediafile.c $(CARD2IO_SRC) src/artsrc.c src/db.c -lsqlite3
 
 # MENU > Storage's numbers (src/storage.h) on a card made of small files:
 # every part, every game's bytes and the bar held to the clusters the card's
@@ -3365,10 +3504,14 @@ build-native/media-check: tools/media-check.c src/mediafile.c src/mediafetch.h s
 # again, a game added listing its own folder alone, a cache it cannot read
 # measured again; the two recommendations deleting exactly their files; the
 # media pages' albums, films and books coming to their folders and deleting
-# only themselves; and X's orders. Then the real launcher, headless: Delete
-# Game's question opening on the page from nothing, as the page is a base
-# (tools/storage-motion-check.py), and every list in each of X's orders with
-# the media pages, in both themes (tools/storage-pages-check.py).
+# only themselves; and X's orders; the second card measured from its own
+# tree into its own cache, and Games on Both Cards taking only its copies.
+# Then the real launcher, headless: Delete Game's question opening on the
+# page from nothing, as the page is a base, and the cards' tabs turning on
+# L1 and R1 with edge at their ends (tools/storage-motion-check.py), and
+# every list in each of X's orders with the media pages and the second
+# card's tab, and MENU's row with both cards, in both themes
+# (tools/storage-pages-check.py).
 check-storage: build-native/storage-check
 	@./build-native/storage-check
 	@if pkg-config --exists sdl2 SDL2_image SDL2_ttf 2>/dev/null; then \
@@ -3379,11 +3522,14 @@ check-storage: build-native/storage-check
 
 build-native/storage-check: tools/storage-check.c src/storage.c src/storage.h src/gamedel.c src/sheet.c src/portinfo.c \
                             src/gamedel.h src/library.c src/db.c src/favorites.c src/stats.c \
+                            src/card2.c src/card2.h src/card2lib.c src/card2lib.h src/folderpick.c src/config.c $(CARD2IO_SRC) src/pathat.h \
+                            tools/card2io-eio.c \
                             src/atomic.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/storage-check.c src/storage.c src/gamedel.c src/sheet.c src/portinfo.c src/library.c src/db.c \
-	      src/favorites.c src/stats.c src/atomic.c $(I18N_SRC) -lsqlite3 -lpthread
+	      -o $@ tools/storage-check.c src/storage.c src/gamedel.c tools/card2io-eio.c src/pathat.c src/sheet.c src/portinfo.c src/library.c src/db.c \
+	      src/favorites.c src/stats.c src/card2.c src/card2lib.c src/folderpick.c src/config.c src/atomic.c \
+	      $(I18N_SRC) -lsqlite3 -lpthread
 
 # Play time. The assertion that earns this its place is that a LAUNCH writes
 # nothing: that is a claim about a path nobody watches, and it stops being true
@@ -3940,7 +4086,7 @@ build-native/shelfdir-check: tools/shelfdir-check.c src/shelfdir.c src/shelfdir.
                              src/library.h src/db.c src/atomic.c FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/shelfdir-check.c src/shelfdir.c src/library.c src/sheet.c src/db.c src/atomic.c \
+	      -o $@ tools/shelfdir-check.c src/shelfdir.c src/library.c $(CARD2IO_SRC) src/sheet.c src/db.c src/atomic.c \
 	      -lsqlite3 -lpthread
 .PHONY: check-home
 check-home:
