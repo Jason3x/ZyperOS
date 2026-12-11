@@ -808,7 +808,7 @@ EXTRA.setdefault("lastboot-start", ("demo", "PS1", ["--lastboot", "stage=L1;reas
 EXTRA.setdefault("lastboot-froze", ("demo", "PS1", ["--lastboot", "stage=H;reason=P;kernel_time=18342.5"]))
 EXTRA.setdefault("about-0-restart", ("demo", "PS1", ["--about", "0"]))
 # Zyper's pop-up while a start reads the card again (src/libpop.h, DESIGN.md
-# 11.78): the games found so far, and at its end what changed, each count in
+# 11.79): the games found so far, and at its end what changed, each count in
 # its forms (one, many), or that nothing did
 EXTRA.setdefault("libpop-found", ("demo", "PS1", ["--libpop", "found:12345"]))
 EXTRA.setdefault("libpop-found-one", ("demo", "PS1", ["--libpop", "found:1"]))
@@ -1796,10 +1796,11 @@ SHOT_SETTINGS["hud-pick-corner-bottom-right"] = {"hud": "1"}
 # on_speed), each as it says: the slot saved, loaded, empty or failed, a game
 # whose core keeps no states, and the speed at a half step and a whole one;
 # the ones over a game started fresh: a DS game in a new Game Language, and
-# a game whose resume the shelf's other core left; and NES Player 2's, a
+# a game whose resume the shelf's other core left; "Battery almost empty",
+# which portkeys shows over a port (DESIGN.md 11.78); and NES Player 2's, a
 # friend's browser joining and leaving
 for _kind in ("saved", "loaded", "save_failed", "load_failed", "slot_empty", "no_states", "dslang",
-              "corestate", "stick_on", "stick_off", "player2_joined", "player2_left",
+              "corestate", "battsave", "stick_on", "stick_off", "player2_joined", "player2_left",
               "player2_stopped", "player2_same", "player2_off", "player2_same_off",
               "player2_waiting", "player2_cable", "shot", "shader", "display", "cheats", "cheats_one",
               "link_linked", "link_lost", "link_left"):

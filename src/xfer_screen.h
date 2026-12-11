@@ -88,7 +88,7 @@ bool up_supported(char *why, size_t wn);
 bool up_handheld_write(void);
 bool xs_moving(void);
 /* The card read again behind the shelves, Zyper's pop-up saying so
- * (DESIGN.md 11.78): lib_read_step once a pass of the shelf's loop (the
+ * (DESIGN.md 11.79): lib_read_step once a pass of the shelf's loop (the
  * start's read after its first frame, `drawn`; the count; a read that is done
  * applied); lib_read_again for a read asked for later, by the player
  * (`asked`: Rescan Folder, closing File Transfer; the pop-up at once and its

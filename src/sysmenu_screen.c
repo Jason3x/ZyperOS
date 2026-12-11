@@ -2848,7 +2848,7 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 			if (sys_menu_account_pending()) return MENU_DONE;
 		}
 		/* The card read again behind the shelf, as a start reads it, Zyper
-		 * saying so at once (lib_read_again, DESIGN.md 11.78): the menu
+		 * saying so at once (lib_read_again, DESIGN.md 11.79): the menu
 		 * closes, and the shelf works on while it reads */
 		if (sel == SM_RESCAN) {
 			lib_read_again(a, true);

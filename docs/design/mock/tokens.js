@@ -477,6 +477,10 @@ window.ZYPER_TOKENS = {
       "ms": 4000,
       "curve": "-"
     },
+    "hold-save-now": {
+      "ms": 6000,
+      "curve": "-"
+    },
     "hold-charge-lit": {
       "ms": 10000,
       "curve": "-"

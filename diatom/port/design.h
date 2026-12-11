@@ -234,6 +234,7 @@ static const char *const DS_TONE_ID[DS_THEMES][DS_TONES] = {
 #define DS_MS_HOLD_STEADY 1000
 #define DS_MS_HOLD_LOW_BATTERY 6000
 #define DS_MS_HOLD_HEAT 4000
+#define DS_MS_HOLD_SAVE_NOW 6000
 #define DS_MS_HOLD_CHARGE_LIT 10000
 
 /* out: arriving and moving. Quintic ease-out. */

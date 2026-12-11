@@ -49,7 +49,7 @@ lib_check *lib_check_begin(void);
 void lib_check_run(lib_check *c);
 /* While it runs, from any thread: the games it has found so far, counted
  * as it reads each folder (lib_scan_listing_seen), for the home to say
- * (DESIGN.md 11.78). It only grows, but for the discs a playlist beside
+ * (DESIGN.md 11.79). It only grows, but for the discs a playlist beside
  * them hides once their folder is read. */
 int lib_check_found(lib_check *c);
 /* What lib_check_apply found: the games new on the card and gone from it

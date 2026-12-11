@@ -493,7 +493,7 @@ static void shot_card2_pop(app *a)
 }
 int shot_songpop_ms = 1500;
 /* --libpop found:N|result:NEW,GONE,SYSTEMS|same [MS]: Zyper's pop-up while a
- * start reads the card again (DESIGN.md 11.78): the read with N games found
+ * start reads the card again (DESIGN.md 11.79): the read with N games found
  * so far, MS after it came up; or its end, MS after it, with that many new
  * games, games gone and new systems, or nothing new ("same"), the read's
  * state up before it. 1400 by default: in, his hop over, held. */
@@ -2639,6 +2639,13 @@ static void shot_compose_once(app *a)
 			 * (core_resume_fresh) */
 			shot_notice_head = T(S_POPUP_CORESTATE_HEAD);
 			snprintf(pbody, sizeof pbody, "%s", T(S_POPUP_CORESTATE_BODY));
+		} else if (!strcmp(shot_popup, "battsave")) {
+			/* "Battery almost empty" over a port (DESIGN.md 11.78): what
+			 * the launcher renders for portkeys as it hands over
+			 * (launch_port), the battery mark where a badge goes */
+			shot_notice_head = BATTSAVE_HEAD;
+			snprintf(pbody, sizeof pbody, "%s", BATTSAVE_BODY);
+			shot_notice_mark = NOTICE_MARK_BATTERY;
 		} else if (!strcmp(shot_popup, "player2_joined") || !strcmp(shot_popup, "player2_left")) {
 			/* A friend's browser joining NES Player 2 or leaving it
 			 * (p2op_notice): the player's name over what happened */
@@ -2724,10 +2731,10 @@ static void shot_compose_once(app *a)
 		snprintf(dt, sizeof dt, "%s.dtov", shot_path);
 		if ((shot_popup_pic ? notice_render_ex(shot_notice_head, shot_notice, shot_popup_pic, NOTICE_PICTURE,
 		                                        0, 0, dt, theme_index())
-		     : shot_popup ? notice_render(shot_notice_head, shot_notice, dt, theme_index())
 		     : shot_notice_mark
 		     ? notice_render_mark(shot_notice_head, shot_notice, (notice_mark)shot_notice_mark,
 		                          dt, theme_index())
+		     : shot_popup ? notice_render(shot_notice_head, shot_notice, dt, theme_index())
 		     : notice_render_ex(shot_notice_head, shot_notice, shot_notice_badge,
 		                        notice_look(shot_notice_kind), shot_notice_value,
 		                        shot_notice_target, dt, theme_index())) &&

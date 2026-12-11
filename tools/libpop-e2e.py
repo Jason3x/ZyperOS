@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """check-libpop's walk: Zyper's pop-up while a start reads the card again
-(src/libpop.h, DESIGN.md 11.78), on the real launcher (build-native/zyperos,
+(src/libpop.h, DESIGN.md 11.79), on the real launcher (build-native/zyperos,
 make native) in desk mode's dummy window as the Pixel 2.
 
 A start shows the saved library at once and reads the card again behind it

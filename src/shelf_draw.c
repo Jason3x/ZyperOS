@@ -1997,7 +1997,7 @@ void song_popup_draw(app *a, unsigned now)
 	g_songpop_drawn = now;
 }
 
-/* ---------- the library's pop-up (DESIGN.md 11.78, src/libpop.h) ---------- */
+/* ---------- the library's pop-up (DESIGN.md 11.79, src/libpop.h) ---------- */
 
 /* Zyper saying the start's read of the card again: on the song pop-up's
  * slab and in its place, never over a menu, a game or MP4's screens. One

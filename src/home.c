@@ -714,7 +714,7 @@ static SDL_Rect content_rect(const home *h)
     return (SDL_Rect){x0,y0,x1-x0,y1-y0};
 }
 
-/* ---- the row making room (home_arrive, DESIGN.md 11.78) ---------------- */
+/* ---- the row making room (home_arrive, DESIGN.md 11.79) ---------------- */
 
 static const home_spot *spot_of(const home_spot *spots, int n, const char *key)
 {

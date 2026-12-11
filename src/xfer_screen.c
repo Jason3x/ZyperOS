@@ -1511,7 +1511,7 @@ static void media_tidy(void)
 
 /* The card read again behind the shelves, against what they show (lib_check,
  * src/shelfbuild.h), on a thread of its own, with Zyper's pop-up saying so
- * (src/libpop.h, DESIGN.md 11.78). One path for every such read: the start's,
+ * (src/libpop.h, DESIGN.md 11.79). One path for every such read: the start's,
  * after its first frame, and the ones asked for later (lib_read_again):
  * Rescan Folder, File Transfer's end, the files it brought behind the shelf.
  * The shelves stay up and every press works while it reads; the shelves are

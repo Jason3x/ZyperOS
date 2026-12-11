@@ -114,7 +114,7 @@ bool lib_scan_listing(const char *roms_root, const char *folder, const char *ext
 /* The same, saying as it goes how many games it has found in the folder so
  * far: `seen(n, ctx)` each time that number grows, from the thread the read
  * runs on, so a screen can count with it while the card is read (the start's
- * read again, DESIGN.md 11.78). The top of the folder is counted as its
+ * read again, DESIGN.md 11.79). The top of the folder is counted as its
  * directory is read, a game a file the shelf takes, so a folder of thousands
  * counts up while it is read and not only once it has been; the folders in it
  * as each is gone through. The last number said can be a little over the
