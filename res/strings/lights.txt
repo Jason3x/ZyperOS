@@ -1,9 +1,9 @@
-# MENU > Side Lights (src/sidelights.c): the parts of what the lights on the
-# handheld's sides show, one row each, and the MENU row's value. On and Off
+# MENU > LED Lights (src/sidelights.c): the parts of what the handheld's LEDs
+# show, one row each, and the MENU row's value. On and Off
 # are menu.on_title and menu.off_title.
 
 [lights.bar]
-note = A Side Lights row: the lights fill as the battery charges
+note = An LED Lights row: the lights fill as the battery charges
 en = Charging Bar
 zh-Hans = 充电进度条
 es = Barra de carga
@@ -14,7 +14,7 @@ ja = 充電ゲージ
 it = Barra di carica
 
 [lights.low]
-note = A Side Lights row: the lights warn of a low battery
+note = An LED Lights row: the lights warn of a low battery
 en = Low Battery
 zh-Hans = 电量低
 es = Batería baja
@@ -25,7 +25,7 @@ ja = バッテリー低下
 it = Batteria scarica
 
 [lights.battery]
-note = A Side Lights row: the lights show the battery level all the time (the words of the L2+R2 hint, controls.battery)
+note = An LED Lights row: the lights show the battery level all the time (the words of the L2+R2 hint, controls.battery)
 en = Battery Level
 zh-Hans = 电量
 es = Nivel de batería
@@ -36,7 +36,7 @@ ja = バッテリー残量
 it = Livello batteria
 
 [lights.level]
-note = A Side Lights row: the lights show the level while it changes
+note = An LED Lights row: the lights show the level while it changes
 en = Volume and Brightness
 zh-Hans = 音量和亮度
 es = Volumen y brillo
@@ -47,7 +47,7 @@ ja = 音量と明るさ
 it = Volume e luminosità
 
 [lights.done]
-note = review: a Side Lights row: the lights move while files go to or from the card, and flash when a file transfer or a cover fetch ends. Files and covers, with no word for done or moving: the row is both.
+note = review: an LED Lights row: the lights move while files go to or from the card, and flash when a file transfer or a cover fetch ends. Files and covers, with no word for done or moving: the row is both.
 en = Files and Covers
 zh-Hans = 文件和封面
 es = Archivos y carátulas
@@ -58,7 +58,7 @@ ja = ファイルと画像
 it = File e copertine
 
 [lights.cheer]
-note = A Side Lights row: the lights flash for an achievement
+note = An LED Lights row: the lights flash for an achievement
 en = Achievements
 zh-Hans = 成就
 es = Logros
@@ -69,7 +69,7 @@ ja = 実績
 it = Obiettivi
 
 [lights.all_on]
-note = MENU > Side Lights' value: every part on
+note = MENU > LED Lights' value: every part on
 en = All on
 zh-Hans = 全部开启
 es = Todas activadas
@@ -80,7 +80,7 @@ ja = すべてオン
 it = Tutte attive
 
 [lights.some_on]
-note = MENU > Side Lights' value: how many parts are on, 1 to 4 (es, pt-BR, fr: las luces, as luzes, les lumières). tight: 15 bytes at most. English has one form for both.
+note = MENU > LED Lights' value: how many parts are on, 1 to 4 (es, pt-BR, fr: las luces, as luzes, les lumières). tight: 15 bytes at most. English has one form for both.
 en.one = %d on
 en.other = %d on
 zh-Hans = %d 项开启

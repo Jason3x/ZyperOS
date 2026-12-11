@@ -1550,6 +1550,8 @@ static void launch_on(app *a)
 					if (!strcmp(why, "quit")) gm_quit();
 					else if (!strcmp(why, "reset")) game_reset_ask(a);
 					else if (!strcmp(why, "lock")) game_lock(a);
+					/* POWER clicked with music playing: the same lock */
+					else if (!strcmp(why, "power")) { mk_lock_by_power(); game_lock(a); }
 					/* The other linked handheld's menu: this game is
 					 * held until it goes on (DESIGN.md 11.72) */
 					else if (!strcmp(why, "link")) game_link_held(a);

@@ -501,6 +501,8 @@ void pick_launch(app *a);
  * the last time), and its page up, which keeps the corner's mark off */
 void up_path(char *buf, size_t n, const char *name);
 void up_spawn(const char *cmd);
+/* The page said a folder from the computer (Flash Drive) was refused: once */
+void up_drive_refused_said(void);
 const su_view *up_view(bool now);
 extern unsigned g_up_read_at;
 extern bool g_up_shown;

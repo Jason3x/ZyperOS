@@ -1403,7 +1403,7 @@ Video Snaps, Menu Music:
 - **Left and Right step every row**, as before, and show the change at
   once, so a look before choosing is one press away. A scale (minutes,
   percent, volume) stops at its ends; a set of names goes round.
-- Not option rows: a row that opens a page (Theme, Side Lights, Player 2),
+- Not option rows: a row that opens a page (Theme, LED Lights, Player 2),
   Date & Time's year, month, day, hour and minute (digits of one value), and
   rows with a list of their own (Language, Time Zone, a Controls button).
 
@@ -1559,7 +1559,7 @@ where it was.)*
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
 | **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode |
-| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, Side Lights, Storage, System Update, Update Channel (11.17) |
+| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
 | **About** | About ZyperOS, Controls, Show Tutorial |
 
 **Wi-Fi and Bluetooth forget after asking.** X on a saved network (Wi-Fi)
@@ -2700,14 +2700,17 @@ percent and capped at 100, explicitly "100% estimate" rather than a measured
 wear claim. Missing, zero or invalid capacity readings show "unknown". On the
 GKD Pixel 2 the full charge was only ever the design's 1730 mAh, so health was
 100% on any battery. Its kernel now measures it (plastron's
-9-px2-rk817-wear.patch): a full charge marks the gauge's counter, and the next
-start after 30 minutes or more off, at 50% or under at rest, compares what went
+9-px2-rk817-wear.patch): a full charge marks the gauge's counter, and the first
+start after 30 minutes or more off at 50% or under at rest compares what went
 out with that level and moves the full charge half way to the measure, kept in
-the PMIC over updates, slots and cards. It says how many times it measured
-(charge_full_learned); until the first, Battery health and Full charge both
-read "Not measured yet", not a 100% that says nothing. The Brick's gauge does
-not say, and shows the estimate as before. *(Checked 2026-11-19:
-updates did not lose the battery's health; it had never been measured.)* Storage
+the PMIC over updates, slots and cards. A start over 50% at rest keeps the
+mark (9-px2-rk817-wear4-kept-level.patch): until then every rest after a full
+charge came near full, cleared it, and nothing was ever measured. It says how
+many times it measured (charge_full_learned); until the first, Battery health
+and Full charge both read "Not measured yet", not a 100% that says nothing.
+The Brick's gauge does not say, and shows the estimate as before. *(Checked
+2026-11-19: updates did not lose the battery's health; it had never been
+measured.)* Storage
 and capacity refresh every two seconds while About is open. The charge row
 uses the shared battery cache and follows the charging corner's timing.
 
@@ -2804,9 +2807,22 @@ keyed by the file, not the tag, and keep their names.
   while something is playing or paused, the same lock over the same picture
   drawn live. It is the system's one lock (11.61), MP4's picture under it.
   SELECT alone still closes MP4, as it is
-  let go rather than pressed, since it may be the first of the pair. Every
-  button is blocked, POWER too, but the volume keys; **SELECT** and **START**
-  held together for **hold-unlock** unlock. The lock screen - Now Playing
+  let go rather than pressed, since it may be the first of the pair. With
+  music or a book playing, a click of POWER locks too, on any screen, over a
+  game and over your PICO-8 (11.47).
+  Every button is blocked, POWER too, but the volume keys; **SELECT** and
+  **START** held together for **hold-unlock** unlock. While music plays POWER
+  is not blocked (11.47): as it goes down the lock screen lights, under the
+  bar a second line in the unlock line's words and style, "Hold (POWER) to
+  turn off" (**meta** **text-dim**, the POWER glyph of 11.9, broken over two
+  rows as the unlock line is where it does not fit; the panel grows by the
+  bar's 28 and the line), it stays lit while POWER is held and for the
+  pill's life after, as for a volume key, and the hold done turns the
+  handheld off through the lock, as Auto Off does. The line shows only while
+  music plays, when a hold is what turns off: it answers the player on
+  Press whose click, out of habit, locked rather than turned off (principle
+  2: a press nobody can act on says why, and how). Host shot:
+  `mp4-locked-music`. The lock screen - Now Playing
   under the menu scrim, and a panel 720 wide, wider only for a line no break
   fits: the padlock in **accent-ink**, "Locked" in **title**, "Hold (SELECT)
   + (START) to unlock" in **meta** **text-dim** with the glyphs of 11.9, on
@@ -3157,6 +3173,22 @@ when Wi-Fi is back." Every state's words are
 in tools/sysupdate-check.c. *(My picks in the update lab, 2026-11-05:
 its own row, the full page, once a day on Wi-Fi.)*
 
+**Over Flash Drive** *(2026-12-09)*. ZyperOS Installer can put an update in
+`.userdata/<device>/update/drive/` while the card is the computer's
+(docs/updates.md, "Over Flash Drive"). After the eject the launcher looks
+there at once, with no network, and Zyper says it once, as for Wi-Fi: "ZyperOS
+1.2.0 is on the card". The page reads as over Wi-Fi with
+three changes: A is **Install** where it would be Download (nothing comes
+from the network), the line under the versions says the size "From the
+computer · 300 MB", and the bar's word is "Installing"; then A **Restart
+Now** as always. The folder works as a network does for the page: no Wi-Fi
+is needed for Install, Continue or Look for Updates while it is there. A
+folder the update program refused (a file changed on the computer) is gone
+at once, and the page says it one time: "The update from the computer was
+not installed" under the versions, and as a problem in What's New's place
+"Its files did not pass the checks, so they were removed. Copy them again
+with the ZyperOS Installer." MENU's value is "Installing" while it runs.
+
 **Update Channel** *(My call, 2026-11-30, asked for on the
 Discord: "like if I want the latest stable or this nightly version")*. A
 MENU row in System right under System Update, and only with it (a card with
@@ -3238,7 +3270,13 @@ speed big in **title** **text**, and the total since the start under it in
 **meta** **text-soft**. A way that moved in the last 2 s has its mark in
 **accent-ink**; an idle one's is **text-dim** and its speed reads 0 MB/s.
 No status row: the two tiles say it. Under them "Eject it on the computer
-to finish." in **meta** **text-soft**, and at the foot two hints, the
+to finish." in **meta** **text-soft**, and a line under it, quieter, in
+**meta** **text-dim**: "To update, open ZyperOS Installer on the computer."
+(up to two balanced lines; the installer's Update over Flash Drive,
+docs/updates.md), the page's news step (48) under the eject line, as File
+Transfer's rest under its news: a blank **meta** row there left room above
+the keys for one line, and six of the eight languages take two *(2026-12-09: back with the update mode in the same
+release)*. At the foot two hints, the
 shelves' foot's size (11.9), centered as a pair: B "Eject" and POWER "Stop
 and power off". B ejects from the handheld (the medium taken away, so the
 computer lets go of it, then back as after the computer's eject); if the
@@ -3277,15 +3315,20 @@ both ways idle. Host shots: `--usb-ask N [plain] drive`, `--usb-drive N
 and `--usb-drive 4` for the atlas, which prints where everything is.
 
 **On a port that is a host from the start** (src/usbport.h: the R36S's,
-2026-12-04) no plug asks Computer Connected, so Flash Drive is a key on File
-Transfer's way in over the cable (11.35): **Y** "Flash Drive", first in the
-legend, beside B "Close", once the computer has taken the link and until
-someone comes in (a browser's PIN or SSH, which the drive would cut off).
-Y, as a screen's own second action (Wi-Fi's Rescan, Cheats' Search): A and
-B keep their meaning, X deletes where a screen has it, and START switches a
-view; the R36S prints Y on a face key, as B. Its word is the tile's. With
-no computer on the link the key is not there: the drive would wait for one
-in vain. Pressed,
+2026-12-04) no plug asks Computer Connected, and MENU's row cannot ask
+first (below): nothing sees a computer on the port before File Transfer
+holds it. File Transfer over the cable does: once the computer has
+configured the link, the moment ZyperOS knows a computer is there, it asks
+**the same question as MENU's row** (below: the panel, its rows, its
+marks, the cursor on Web Portal) in its way in's place (11.35), until
+someone comes in (a browser's PIN or SSH, which the drive would cut off;
+`usbport_xfer_ask`). Web Portal brings the way in back, and it is not asked
+again while that File Transfer is open; B or MENU close File Transfer, as on
+the way in. Asked each time File Transfer opens; the link going before an
+answer takes it down, and its return asks again. With no computer on the
+link it is not asked: the drive would wait for one in vain. *(2026-12-10:
+the question in place of a Y "Flash Drive" key, so the R36S offers Web
+Portal and Flash Drive as every other handheld does.)* Flash Drive chosen,
 the same pages as the tile's are saved and ZyperOS leaves; File Transfer's
 close lets its link go and then, in place of letting the port go, hands its
 hold to launch.sh (`usbport_hand_over`: usbrole's request written again
@@ -3304,8 +3347,30 @@ awake (package/usbdrive's drive.h, `drv_wait_bus`; hostport.h): no timer. A
 computer that goes to sleep suspends the bus too, and the card comes back to
 the handheld then as well. The image says it has this usbdrive (`has
 usbdrive-hold` in /etc/zyperos/system): with an image from before it, whose
-usbdrive has another handheld's facts, the key is never there. Host shot:
-`--hare-drive-key` with `--hare-steps usb taking`.
+usbdrive has another handheld's facts, it is never asked. Host shots: MENU's
+(`--usb-mode 0` and `1`), the same panel; `make check-usbmode` walks it as
+the R36S.
+
+**MENU > USB File Transfer asks first** (2026-12-09) where Flash Drive can
+take the card from there: a port that is a device first (not the R36S's,
+whose File Transfer asks, above), a computer on the cable (`usbpeer`, never
+a charger or a phone), usbdrive in the image, and File Transfer not already
+on behind the shelf (`usbport_drive_ask`, src/usb_mode_screen.c). Anywhere
+else the row opens File Transfer at once, as it always did. A closes the
+menu, and the question is up over the shelf, as What did you plug in?
+(11.36) is: a list panel headed with the row's name, two rows, each with
+its mark, its name in **menu** and a small line under it in **meta**:
+**Web Portal**, a globe (UI_GLYPH_GLOBE), "files in a browser, with the
+PIN", and **Flash Drive**, the tile's USB mark and word, "the card as a
+flash drive". It starts on Web Portal, so A, A is the page as before and
+the card never leaves on one quick press; Up and Down move round. Web
+Portal opens File Transfer; Flash Drive is the tile's (`usb_drive`, which
+ends File Transfer first). B, MENU, or the computer going close it back to
+the shelf with nothing opened. Asked on every press of the row, nothing
+remembered. Host shots: `--usb-mode 0` and `--usb-mode 1`. *(My picks in
+the USB mode lab, 2026-12-08: Web Portal and Flash Drive, the portal with
+ZyperOS's globe, starting on Web Portal, B back to the shelf, asked every
+time.)*
 
 MENU > **Developer Mode** (on or off, between Show Tutorial and System
 Update) is a development image's only: on, the link is always up and nothing
@@ -3829,11 +3894,20 @@ rules; a host shot: `--lowbatt MS [charging|off]`.
 
 The level a start reads is the battery gauge's. On the GKD Pixel 2 it is its
 kernel's (plastron's rk817 patches): after 30 minutes or more off, the
-battery's voltage at rest, with its current's drop taken out; after less, the
-gauge's counter; and at a charger's start, over 300 mA into the battery (the
-charger's own end of a charge), the level kept before the power-off. A sample
+battery's voltage at rest, with its current's drop taken out, unless the
+counter counts from a full charge and the voltage at rest is over 50%;
+otherwise, after less time off and at a charger's start (over 300 mA into the
+battery, the charger's own end of a charge), the level kept before the
+power-off, or the counter when it rose over it (a charge while off). A sample
 under a charger's current reads high (1.0.5: 85% at the power-off, 49% two
-hours later), and the counter falls about 100 mA while the handheld is off.
+hours later), and the counter is not the battery while the handheld is off: it
+falls 100 to 160 mA's worth, so in 1.1.1 a few minutes off took a point or two
+at each start (100% and then 98% after 10 minutes off). Near full the voltage
+is wrong too: the table's 100% (4.333 V) is a fuller charge than the charger's
+end, 300 mA at 4.35 V, so a Pixel 2 charged full read 97% after 40 minutes off
+(4.299 V at rest), and another 95% after 320 minutes (4.281 V). Rockchip's own
+U-Boot and kernel driver keep the level kept over a power-off too
+(9-px2-rk817-wear4-kept-level.patch).
 The line was 100 mA, and a Pixel 2 whose starts from POWER read +110 mA with
 no cable in kept a falling counter at every start: at 93% by its voltage it
 read 64%, 38% and 30%, and once 0%, and this screen powered it off *(a
@@ -3901,10 +3975,10 @@ My picks in the charge limit lab (on
 2026-11-06). A charge the battery stops at, to keep it healthy for longer: a
 lithium battery ages slower when it is not kept full.
 
-**Charge Limit** in MENU, directly under Auto Off and over Side Lights:
+**Charge Limit** in MENU, directly under Auto Off and over LED Lights:
 **Off**, the default on every card, a full charge as before; **80%**,
 **85%**, **90%**. Left and right step it round, A opens its list (11.3), heard as a
-ring, as Side Lights is. Only where the charger can stop short: plastron's
+ring, as LED Lights is. Only where the charger can stop short: plastron's
 rk817 driver on the GKD Pixel 2 (`charge_control_end_threshold`), and its
 AXP2202 driver on the TrimUI Brick (kernel patch 0047, 1.1.1: the USB input
 held to 100 mA the same way, the same band). Not on the R36S: its DC port
@@ -3948,7 +4022,7 @@ held at 100%: the screen says "Charged" and "Fully charged" as any full one,
 with the plug, and offers no full charge. The corner's battery has
 the plug while it is held, everywhere.
 
-### 11.27 Side lights
+### 11.27 LED lights
 
 My picks in the side lights lab (on
 2026-11-06), to light the lights one by one for
@@ -3967,7 +4041,7 @@ is lit and takes every LED in one write, `/sys/class/led/frame`): four groups
 of them, bottom to top, which its `/etc/default/gauge` names, in colour, the
 bottom group red or green (amber for both), the three above it green, at one
 low brightness (TrimUI's own limit). The same gauge and the same rules draw
-them; L2+R2 and MENU > Side Lights are the Brick's too (its profile's
+them; L2+R2 and MENU > LED Lights are the Brick's too (its profile's
 battery_chord). Which LED is where on the Brick is a first guess until a
 tester has seen them lit.
 
@@ -4058,7 +4132,7 @@ pattern included (it is the bottom light's red, which no pattern uses but
 silence), and is hidden only when Low Battery is off. L2+R2 flashes the
 battery level over all of it, four times in 2 s, in every setting.
 
-**Side Lights** in MENU, under Charge Limit, says how many parts are on ("All
+**LED Lights** in MENU, under Charge Limit, says how many parts are on ("All
 on", "3 on", "Off"); A opens its page ("A page of switches"): Charging Bar,
 Low Battery, Battery Level, Volume and Brightness, Files and Covers,
 Achievements (on the R36S the four its light shows), each On or Off, stepped by Left, Right or A and heard as a
@@ -5016,9 +5090,9 @@ says where the link is (**Cable** "unplugged" or "waiting", **Wi-Fi** "not
 connected", **Address** "waiting", **Browser** "waiting", or **PIN**
 "waiting" once a browser has the page), then the rule and the key legend
 (11.4), "B: Close". On a port that is a host from the start (the R36S),
-over the cable, once the computer has taken the link, the legend is "Y Flash
-Drive   B Close" under the loading bar, the way in and a stalled step's hint
-alike, until someone comes in (11.18).
+over the cable, once the computer has taken the link and until someone
+comes in, Web Portal or Flash Drive (11.18) is up in the place of the
+loading bar, the way in or a stalled step's hint, until it is answered.
 
 **Connecting** (2026-11-12: USB File Transfer takes a while to start, so it
 shows that it is loading). Over the cable the address and the PIN cannot work
@@ -5945,56 +6019,147 @@ approved on the sheet 2026-11-16; one row and its page for 1.0.6 rc.2, all
 of Night Mode's settings in Night Mode's row.)*
 
 ### 11.43 Player 2
-A friend plays an NES game's second controller in a browser, with nothing
-to install: a phone or a computer on the Wi-Fi network the handheld has
+Who plays the game's second player, in one place: nobody (**Off**), the
+handheld's own buttons (**Same Buttons**, for a game played in turns, the
+players passing the handheld), or a friend in a browser, with nothing to
+install: a phone or a computer on the Wi-Fi network the handheld has
 joined, a phone on the handheld's own Wi-Fi (its radio makes it, as
-11.16's), or a computer on the USB cable. The handheld's own buttons stay
-player 1. The Pixel 2 and, from 1.1.1, the Brick (`plat_player2`: the
-hotspot and the cable link Player 2 is built on; on the cable p2d binds the
-device's own address there, `plat_cable_addr`, the handheld's own on its
-cable, src/cableid.h), and only for a game on a core in the system table
-below: the NES's FCEUmm today. The Link Cable (11.72) has its own fact,
-`plat_link_wifi`, so Player 2 came to the Brick before it. *(The design was approved on 2026-11-12. This section
-is what is built: plain HTTP, the touch pad and the keyboard.)*
+11.16's), or a computer on the USB cable. One name for it everywhere,
+**Player 2**: the row, the notices and the friend's page (never
+Multiplayer). *(The phone's Player 2 was approved on 2026-11-12; Same
+Buttons and the one page are my picks in the Take Turns and Player 2 Row
+labs, 2026-12-10.)*
 
-**On the handheld.** The in-game menu has a **Player 2** row on its Game tab, after Quick Slot,
-its value `off`, `waiting` or `connected`. A opens its page over the paused
-game, a panel as the in-game menu's (11.3): **Player 2** in **label**
-**text-soft** over a rule in **edge**, a line that says what to do,
-a line for each player a friend can be ("Player 2" in **text-soft**, its
-state at the right in **text-dim**), a second rule and the key legend
-(11.4): A to turn it on or stop it, Y for the other Wi-Fi way on a network
-(below), B to close the page. X is Quit, as
-from any row of the in-game menu the page opened from (11.28's **X is
-Quit**, as on Core Settings, 11.65): the page closes and the game ends as
-Quit ends it, which stops Player 2. Continue goes back
-to the game with Player 2 on. On the hotspot, once it is up, the page is
-laid out as 11.16 lays out its code, 944 wide: "Scan with your phone's
-camera; the game opens." in **meta** **text-dim** under the rule, the
-Wi-Fi's QR code at the left at 9 units a module (333 units with its quiet
-zone, 4.1 cm on the Pixel 2), and beside it the network and its password as
-11.16's entries, with "Or open 10.42.1.1/play" under them in **meta**
-**text-dim** for a phone whose sign-in sheet does not open by itself. On the
-cable the line says "Open zyperos.local/play on the computer."; with
-neither plugged in, "Plug in a Wi-Fi adapter or a computer." and only B. A
-notice over the game (11.7), **Multiplayer** over "Player 2 joined" or
-"Player 2 left", says when a browser comes and goes, and "Player 2 stopped"
-when it stopped by itself. A guest is said to have left only once it has
-been gone 5 s (src/p2.c's LEAVE_GRACE_MS), the row saying connected until
-then: a link that drops and comes back by itself is never said to go. On
-the first test with an iPhone the handheld said "left" and "joined" one
-after the other over a game nobody had left, most likely such a drop as
-the iPhone set up its sign-in sheet; the launcher's log says "player 2:
-player N back after T ms" for each one, which shows how long they last. A
-page that goes quiet is let go by p2d after its own 5 s, so its "left"
-comes some 10 s after it went. src/p2panel.c draws the page; src/main.c's
-`player2_page` runs it.
+**Where it is offered.** The friend's phone on the Pixel 2 and, from 1.1.1,
+the Brick, the Smart Pro and the R36S (`plat_player2`: the hotspot and the
+cable link it is built on; on the cable p2d binds the device's own address
+there, `plat_cable_addr`, the handheld's own on its cable, src/cableid.h),
+and only for a game on a core in the system table below: the NES's FCEUmm
+today. The Link Cable (11.72) has its own fact, `plat_link_wifi`. Same
+Buttons needs no radio and no cable, so every handheld has it, on a game of
+a system in its list (src/p2.c's `SAME_SYSTEMS`, by the system's tag, not
+the core: Genesis Plus GX runs the Game Gear too, which had one
+controller): NES, SNES, Genesis, Master System, SG-1000, TurboGrafx-16,
+Atari 2600, 5200 and 7800, ColecoVision, Neo Geo, Arcade, MAME,
+PlayStation, Saturn, Sega CD, 32X, 3DO, Neo Geo CD, MSX2, Vectrex and
+TIC-80. Not the Nintendo 64 or the Dreamcast yet (each after a test of its
+own), and none with one controller: the Game Boy, Game Boy Color and Game
+Boy Advance play two players over the Link Cable. A core may say nothing
+of its ports before a game loads, so the list is data, not a count read
+from the core; tools/p2-check.c holds every system of config/systems.cfg
+to one list or the other.
+
+**The row.** The in-game menu has a **Player 2** row on its Game tab, after
+Quick Slot, on a game where either is offered. Its value says who and the
+state *(my pick: who and the state)*: `Off`, `Same Buttons`, `Phone ·
+Waiting`, `Phone · Connected`, and `Cable · Waiting` or `Cable ·
+Connected` while the USB cable is the way. The cable's word is the way's,
+not a device's: on the cable the handheld is the USB device, and its port
+tells a data port from a charger but not what the host on the other end is
+(a computer, or a phone on a USB-C-to-A adapter), so it says only what it
+knows. A phone on a USB-C to USB-C cable is never that host: it takes the
+waiting side and the handheld powers it, and Player 2 does not go over its
+USB tethering (File Transfer does). Left and Right on it turn
+Same Buttons on and off at once, as On-Screen Stats' row turns its line,
+move heard; deny while a friend's phone has player 2 (the phone wins). No
+hotkey.
+
+**The page.** A on the row opens one page over the paused game, a panel as
+the in-game menu's (11.3), always at the phone's code size (944 wide, the
+code's 333-unit square at the left) so it never changes size as the cursor
+moves. Its top is the choice, where a heading would be *(my pick: one page,
+the heading is the choice)*: **Off**, **Same Buttons** and, where the phone
+is offered, **Phone** (**Cable** while the USB cable is the way), raised
+slabs a row tall in **menu** type with their words, the cursor's filled
+with **accent** (gliding there in **quick**), the one in force with the
+option list's tick, and one that cannot be taken now in **text-dim** (Same
+Buttons while the phone is on, the phone with nothing to start it over);
+a language whose words are long gets less air in the slabs, then **meta**
+type. A rule in **edge** under them. Left and Right move along the choices
+(round at the ends on a press, the edge heard on a held one), the body
+shows the one under the cursor, and A takes it; B closes the page, X is
+Quit as from any row of the in-game menu the page opened from (11.28's **X
+is Quit**, as on Core Settings, 11.65): the page closes and the game ends
+as Quit ends it, which stops Player 2.
+
+The body: a line of two in **meta** **text-dim** under the rule that says
+what the choice is ("Nobody plays player 2.", "One handheld, two players,
+in turns.", "A friend plays player 2 on a phone."), then at the left the
+code or, in its place, a **raised** tile with a picture of the choice in the
+theme's own tones (a handheld, "1P" and "2P" over it in **accent-ink** when
+played and **text-dim** when not, a curve from one to the other for Same
+Buttons, a phone beside a smaller handheld for the friend's way, or the
+cable's cord, plug and USB mark on the cable, dimmed with nothing to start
+it over), and beside it a sentence in
+**menu** **text** with a smaller one under it in **meta** **text-dim** (Off:
+"Only your buttons play, as player 1.", and with the phone on "Choosing it
+stops your friend's Player 2."; Same Buttons: "Your buttons play player 1
+and player 2 together." over "Pass the handheld at each turn; nothing to
+press.", or with the phone on "Your friend has player 2 now: choose Off
+first."; the phone before A: what it is on this way, over "A starts it; the
+code shows here." or, on the cable, "the address shows here." and the
+port's word about which cable). The legend: **A** Choose on a choice that
+can be taken, **A** Start on the phone (it starts at once, no Turn On
+after it), **A** Stop on the phone while it is on, **Y** Switch Wi-Fi under
+the phone where both Wi-Fi ways are there, **B** Close.
+
+Under the phone, once on or on its way, the page is the phone's: on the
+hotspot, once it is up, laid out as 11.16 lays out its code: "Scan with
+your phone's camera; the game opens." in **meta** **text-dim** under the
+rule, the Wi-Fi's QR code at the left at 9 units a module (333 units with
+its quiet zone, 4.1 cm on the Pixel 2), and beside it the network and its
+password as 11.16's entries, with "Or open 10.42.1.1/play" under them in
+**meta** **text-dim** for a phone whose sign-in sheet does not open by
+itself; and a line for each player a friend can be ("Player 2" in
+**text-soft**, its state at the right in **text-dim**) at the column's
+foot. On the cable the line says "Open zyperos.local/play on the
+computer.", in the code's place the cable's picture: its cord, its plug
+and the USB mark. With neither
+plugged in (a Pixel 2 with no adapter and nothing on its port) the phone
+is drawn dim, its body says "Plug in a Wi-Fi adapter or a computer.", and A
+there is deny; Off and Same Buttons work as ever. The page sees one
+plugged in while it is open. Continue goes back to the game with it as
+chosen.
+
+**This play only.** Same Buttons is off at every start, in the launcher
+(p2_game_over) and in Diatom (each RUN and each end), as the phone's Player
+2 and the Link Cable are *(my pick)*, so a player who plays the game alone
+next time never meets it.
+
+**The phone wins.** Starting the phone turns Same Buttons off first
+(`SETSAME on=0`, then `SETPLAYER2 on=1`, which also turns it off in Diatom,
+the one owner of port 1 at both ends), and it does not come back when the
+phone stops; while the phone is on, Same Buttons is deny on the row and on
+the page.
+
+**Over the game.** As the game goes on after the menu, a change is said in
+the pop-up the FDS disk's and the Speed's are (11.22's kind, 11.58, 11.61:
+at once, a small line over a large one) *(my pick: a pop-up at each
+change)*: **Player 2** over **Same Buttons** or **Off**, and **Same
+Buttons** over **Off** when the phone took player 2 from it. A phone
+started from Off has no pop-up; instead, each time the menu closes with the
+phone's Player 2 on and nobody joined, the notice (11.7) says **Player 2**
+over **Phone · Waiting**, so a game played on after B never hides that the
+handheld waits for a friend (on its own Wi-Fi, with the internet off). The
+notice also says **Player 2** over **Joined the game** or **Left the game**
+as a browser comes and goes, and **Player 2** over **Stopped** when it
+stopped by itself. A guest is said to have left only once it has been gone
+5 s (src/p2.c's LEAVE_GRACE_MS), the row saying connected until then: a
+link that drops and comes back by itself is never said to go. On the
+first test with an iPhone the handheld said "left" and "joined" one after
+the other over a game nobody had left, most likely such a drop as the
+iPhone set up its sign-in sheet; the launcher's log says "player 2: player
+N back after T ms" for each one, which shows how long they last. A page
+that goes quiet is let go by p2d after its own 5 s, so its "left" comes
+some 10 s after it went. src/p2panel.c draws the page;
+src/player2_screen.c's `player2_page` runs it.
 
 **On the network the handheld has joined.** On a Wi-Fi network the handheld
 has joined, Player 2 plays there, as File Transfer does (11.35): p2d listens
 on `wlan0`'s address alone, and the radio stays as it is, the internet with
-it. The page is the hotspot's page with the network's name and a PIN where
-the network and its password are (the PIN at **title**, as 11.16's), and
+it. The page is the hotspot's page with the network's name and the game's
+PIN where the network and its password are, named **Game PIN** so it never
+reads as the network's password (the PIN at **title**, as 11.16's), and
 "Or open 192.168.1.73/play" under them; a value wider than the column
 slides, and the address, which a friend may type, takes a second line
 instead ("Oder öffne" over "192.168.100.200/play"). The code's link carries the PIN after `#`
@@ -6010,12 +6175,14 @@ page that comes back after a stop and a start plays again by itself, as on
 the cable; the next game has its own. The one exception is a PIN that had
 10 wrong ones (below): the next start makes a new one, and the code shows
 it, so the friend scans again; the play page said "Too many wrong PINs. Ask
-the host to turn multiplayer off and on again for a new code." **Y** "Own Wi-Fi" takes the handheld's
-own Wi-Fi instead, for a network that keeps phones apart (a hotel's, a guest
-network: the handheld cannot tell that from a friend who did not scan yet,
-so it never switches by itself), and on the handheld's own Wi-Fi **Y** with
-the network's name, cut past 14 letters, goes back. Off, Y only shows the
-other way, which A then starts; on, it stops the one and starts the other.
+the host to stop Player 2 and start it again for a new code." **Y** **Switch
+Wi-Fi** takes the handheld's own Wi-Fi instead, for a network that keeps
+phones apart (a hotel's, a guest network: the handheld cannot tell that from
+a friend who did not scan yet, so it never switches by itself), and on the
+handheld's own Wi-Fi the same **Y** goes back: one word both ways, and the
+page says which Wi-Fi is on (until 1.1.2 Y said "Own Wi-Fi" one way and the
+network's name the other). Before A, Y only shows the other way, which A
+then starts; on, it stops the one and starts the other.
 The way back waits for the network's address ("Joining MyHome...", the
 players' line "Starting"), 30 s at most (src/p2.c's `JOIN_MS`, as a Link
 Cable game's join), then says "Player 2 had a problem and stopped." The page
@@ -6050,9 +6217,9 @@ between the pad's halves. Picture off drops the picture and the pad grows
 into the room, for a friend who watches the handheld. A computer with a
 mouse shows its keys in the bar: the arrows, Z for B, X for A, Shift for
 SELECT, Enter for START, by the key printed on them on any layout. The
-status says "Connecting", "Player 2", "The game is full", "The host turned
-multiplayer off" or "The game ended". "The host turned multiplayer off" is
-the handheld stopping Player 2 while the game goes on: the page stays on it
+status says "Connecting", "Player 2", "The game is full", "The host stopped
+Player 2" or "The game ended". "The host stopped Player 2" is the handheld
+stopping Player 2 while the game goes on: the page stays on it
 and keeps trying every 2 seconds, so on the cable and on the network it
 plays again by itself when Player 2 is turned on again (on the network with
 the PIN the tab kept; on the hotspot, once the phone is on the new network:
@@ -6067,6 +6234,16 @@ handheld's language, and the page wears the handheld's theme (below).
 
 **The parts.**
 
+- **Same Buttons in Diatom** (diatom/src/env.c, `SETSAME on=1|0`, answered
+  `SAME on=1|0`): while on, port 1 answers exactly what port 0 answers, its
+  joypad and its sticks, through the same map, turbo and SELECT's chords,
+  so the game reads one pad as both controllers *(my pick: both at once)*;
+  port 1 is given port 0's device the first time in a game (the PlayStation's
+  DualShock too, as RUN controller= gives port 0). Refused between games,
+  while a guest of `SETPLAYER2` has port 1 (which wins in `cb_input_state`
+  whatever is said, and whose on=1 turns it off), and on a core that says
+  it has one port. Off at every RUN and every end. Off, nothing of it
+  runs; on, one more pass of port 0's answer when the core reads port 1.
 - **Diatom** (diatom/src/player2.c), on `SETPLAYER2 on=1` from the launcher
   while the game runs, makes the share, one file in /tmp mapped by both
   sides (src/p2share.h): three frame slots, each seqlocked, which it fills
@@ -6755,7 +6932,10 @@ when its change lands.
 - The shelf's menus draw about 849 wide in Lexend, not 5's 800: "Audio
   Output" and "auto (speaker)" are 741 of content with the row_h gap between
   them, and the panel widens rather than let a row scroll
-  (`menu_std_width`).
+  (`menu_std_width`). In every language at least as wide as in English: a
+  language whose rows are shorter (Chinese) keeps English's width, so a
+  game's or an achievement's name, the same in each, is never cut where
+  English shows it whole (`menu_shelf_width`).
 - The port loading screen's band (11.11) moves toward **text** where it is
   under 3:1 on the backdrop, a twentieth at a time (darker in Beard, lighter
   in Salt & Pepper): Ports' pink moves a twentieth over a dark cover in Beard,
@@ -6938,6 +7118,30 @@ not answer. With Hold on, Controls says "Hold: save and turn off" ("Hold:
 turn off", "Hold: quit and turn off" over a port), and the tutorial's POWER
 step says "Hold POWER to save and turn off." and lands on the hold.
 
+**While music plays** *(asked for on the Discord, 2026-12-02: a short press
+of POWER as a lock screen, to keep the music going; my pick, 2026-12-10)*,
+one rule for every player, on Press or on Hold: a click of POWER locks the
+handheld (11.61's one lock, as MENU+L2 on that screen) and the music goes
+on; POWER held for **hold-power** fills the pill as on Hold and turns the
+handheld off. So a player on Press sees the hold too, and learns it where a
+click no longer turns off. Music is MP4 playing a song or a book: not paused,
+not a video (it keeps the screen lit, and is watched), not the menu's own
+music (11.44). With none playing, the row is as above. Whether music plays is
+read as POWER goes down, and that press keeps its meaning if the music ends
+or starts while it is held (src/powerhold.h). On every screen of the
+launcher and over a Diatom game, where the launcher reads the key: over a
+game the launcher pauses it (PAUSE, and the PAUSED that answers it is the
+lock's) and locks over it as MENU+L2 does. Under the lock, music playing,
+POWER is no blocked key (11.14). Over your PICO-8, which MP4 plays on over
+(11.55), portkeys reads the key, and MP4 heard is the equalizer's shared
+file's cut that MP4's follower sets for PICO-8's quiet: a click starts the
+launcher's lock over the program as MENU+L2 does, and the lock reads the same
+cut. Every other program stops MP4, so POWER there keeps to the row; a game
+run the slow way (no resident Diatom) has no lock, and a click there does
+nothing. `make check-powerlock` walks it on the host launcher,
+`check-portkeys-flow` portkeys's half, `check-powerhold` and
+`check-mp4lock` the rules.
+
 ### 11.48 Home Systems and Recents
 *(Asked for on the Discord, 2026-11-15: "can we have the option to hide/reveal
 ROM sections on the main menu? I'd like to hide the Ports menu". My picks: a
@@ -7026,7 +7230,7 @@ a collection, as a system has one only with games) and Screenshots (11.68;
 its row once the card has a shot), a rule, then every system
 the card has games for, in the home's order (a system with none is not on the home, so not on
 the page either), each **On** or **Off**, Left, Right or A turning it over,
-heard as a ring, as Side Lights' parts are. Under a rule, the note: "Games
+heard as a ring, as LED Lights' parts are. Under a rule, the note: "Games
 stay on the card." All of them On as they ship. A system turned off leaves
 the home, and with it Random Game and Search; its games stay on Favorites,
 Recents and Collections (11.56), start from there on the system's own core and display, and resume
@@ -8583,11 +8787,14 @@ yet: their keys are portkeys'.
   Screenshots group too, as game screenshots are)*.
 - **The lock** is one for the whole system (`lock_run` in
   src/menukeys_screen.c): MENU+L2 on every screen, MP4's own keys (11.14),
-  over a game and over a program of its own (above). The same panel, the
-  same keys and the same light everywhere, MP4's rules (src/mp4lock.h): the
-  screen dark, every button blocked but the volume keys, a press showing the
-  panel and how to open it for **hold-lock-lit**, SELECT and START held to
-  unlock with the bar filling. Only what is under the panel changes, picked
+  over a game and over a program of its own (above); and, while music
+  plays, a click of POWER on every screen, over a game and over your PICO-8
+  (11.47). The same
+  panel, the same keys and the same light everywhere, MP4's rules
+  (src/mp4lock.h): the screen dark, every button blocked but the volume keys
+  (and POWER while music plays, its hold turning the handheld off, 11.14), a
+  press showing the panel and how to open it for **hold-lock-lit**, SELECT
+  and START held to unlock with the bar filling. Only what is under the panel changes, picked
   as it locks:
   - **Live**, where the screen goes on drawing itself: on any MP4 screen
     with something playing or paused, Now Playing or the video, drawn as it
@@ -8606,7 +8813,8 @@ yet: their keys are portkeys'.
   - **The theme's ground** only with no picture to show: a game with no
     preview, a program with no frame kept.
   Auto Off while it is locked turns the handheld off (over MP4's picture by
-  MP4's rule, over a game or a program by stopping it first). *(2026-12-05,
+  MP4's rule, over a game or a program by stopping it first), and so does
+  POWER held while music plays, the same way. *(2026-12-05,
   1.1.1-rc.11: MENU+L2 in MP4 locked over a blank page while the video went
   on, not MP4's own lock, and on the home over the theme's plain color. One
   lock code for the whole OS: the picture under it, live, where the screen
@@ -9631,7 +9839,14 @@ words.
 host's own name (`ZyperOS-Link-Pixel 2 7F2A`, `ZyperOS-Link-Brick 0C11`;
 `ZyperOS-Link-7F2A` until 1.1.1, which named every host a Pixel 2), so a
 scan tells it from File Transfer's `ZyperOS-7F2A` and the joiner lists each
-host by its model, and a code of four digits, new from the kernel's
+host by its model. A host under the joiner's own name is another handheld
+whose address ends in the same two bytes, and is listed: Join stops this
+handheld's own host before it scans, so its own network is never in the
+list (until 1.1.2 the joiner skipped its own name, and as every TrimUI had
+one address, a Brick never saw another Brick). Two hosts under one name at
+once (a third handheld that sees both) are one row, as the Wi-Fi scan
+keeps one row a network name, and the join goes by the name, so the
+supplicant picks one of them. The host has a code of four digits, new from the kernel's
 random each time it hosts, 0000 to 9999 each as likely: the host's page
 shows it and the joiner types it. The WPA2 password is `zyperlink` and the
 code, as WPA2 wants eight characters at least. *(The first build made the
