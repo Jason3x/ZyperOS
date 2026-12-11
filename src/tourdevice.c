@@ -122,9 +122,33 @@ static unsigned lock_key_bit(void)
 	return in && in->key < TD_KEYS ? 1u << in->key : 0u;
 }
 
+/* The key that opens MENU on the drawing: MENU's own, or the player's MENU
+ * Button (tourdev_menu_key: R3's stick, SELECT) */
+static td_key g_menu_key = TD_MENU;
+
+void tourdev_menu_key(td_key k)
+{
+	g_menu_key = k < TD_KEYS ? k : TD_MENU;
+}
+
+/* `keys` with MENU's bit on the key that opens MENU */
+unsigned tourdev_menu_bits(unsigned keys)
+{
+	if (g_menu_key == TD_MENU || !(keys & 1u << TD_MENU)) return keys;
+	return (keys & ~(1u << TD_MENU)) | 1u << g_menu_key;
+}
+
+static unsigned lit_raw(const tour *t, tour_step s);
+
+/* The keys lesson `s` lights, MENU's on the key that opens it */
+static unsigned lit_of(const tour *t, tour_step s)
+{
+	return tourdev_menu_bits(lit_raw(t, s));
+}
+
 /* The keys lesson `s` lights with `t`'s chords: Brightness's are MENU+VOL or
  * the device's own keys (F1 and F2) */
-static unsigned lit_of(const tour *t, tour_step s)
+static unsigned lit_raw(const tour *t, tour_step s)
 {
 	switch (s) {
 	/* The left stick too, which moves as the d-pad does, where the
@@ -1138,6 +1162,12 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
 
 		out->on[i] = now_lit && was_lit ? 1.0f : now_lit ? in : was_lit ? 1.0f - in : 0.0f;
 		out->press[i] = PART[i] < TP_PARTS ? tour_part_press(t, PART[i], now) : 0.0f;
+		/* The key that opens MENU shows MENU's press too */
+		if ((td_key)i == g_menu_key && g_menu_key != TD_MENU) {
+			const float mp = tour_part_press(t, TP_MENU, now);
+
+			if (mp > out->press[i]) out->press[i] = mp;
+		}
 	}
 	/* An arm's press shows only on the lit d-pad (dpad) */
 	for (i = 0; i < 4 && out->on[TD_DPAD] > 0.0f; i++)
