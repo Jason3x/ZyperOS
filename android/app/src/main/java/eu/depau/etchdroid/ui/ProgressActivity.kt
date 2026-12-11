@@ -1337,11 +1337,6 @@ fun ProgressViewPreview() {
                     viewModel.state.value.copy(showNotificationsBanner = false)
                 )
             },
-            cancelVerification = {
-                viewModel.setState(
-                    viewModel.state.value.copy(showNotificationsBanner = true)
-                )
-            }
         )
     }
 }

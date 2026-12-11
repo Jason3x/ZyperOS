@@ -52,6 +52,16 @@ public final class SquashFs {
         }
     }
 
+    /** Folder names with "/" between them, for what an error says (String.join is Android 8's) */
+    private static String joined(List<String> parts) {
+        StringBuilder b = new StringBuilder();
+        for (String p : parts) {
+            if (b.length() > 0) b.append('/');
+            b.append(p);
+        }
+        return b.toString();
+    }
+
     static CoreException bad(String what) {
         return new CoreException(CoreException.Kind.IMAGE,
                 "The image's system isn't a squashfs this installer can read (" + what + ").");
@@ -266,7 +276,7 @@ public final class SquashFs {
             long reference = s.root;
             for (int i = 0; i < path.size(); i++) {
                 Object node = inode(reference);
-                if (!(node instanceof Dir)) throw bad("/" + String.join("/", path.subList(0, i)) + " isn't a folder");
+                if (!(node instanceof Dir)) throw bad("/" + joined(path.subList(0, i)) + " isn't a folder");
                 byte[] want = path.get(i).getBytes(StandardCharsets.UTF_8);
                 Entry found = null;
                 for (Entry e : entries((Dir) node)) {
@@ -279,7 +289,7 @@ public final class SquashFs {
                 reference = found.reference;
             }
             Object node = inode(reference);
-            if (!(node instanceof Dir)) throw bad("/" + String.join("/", path) + " isn't a folder");
+            if (!(node instanceof Dir)) throw bad("/" + joined(path) + " isn't a folder");
             return entries((Dir) node);
         }
 
@@ -357,7 +367,7 @@ public final class SquashFs {
             }
             String name = new String(e.name, StandardCharsets.UTF_8);
             Object node = t.inode(e.reference);
-            if (!(node instanceof Place)) throw bad("/" + String.join("/", path) + "/" + name + " isn't a file this installer can read");
+            if (!(node instanceof Place)) throw bad("/" + joined(path) + "/" + name + " isn't a file this installer can read");
             Place p = (Place) node;
             total += p.size;
             if (total > MAX_TOTAL) throw bad("its files are too big");
