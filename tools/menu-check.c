@@ -2352,7 +2352,7 @@ static void ingame_rows(void)
 	   "a tab past the ends reads as the first");
 
 	/* An NES game: its Player 2, and no screens, shader or display on this tab */
-	u.player2 = true; u.player2_value = gm_player2_value(P2_OFF);
+	u.player2 = true; u.player2_value = gm_player2_value(P2_CHOICE_OFF, P2_OFF, P2_NO_LINK);
 	n = gm_rows(&u, GT_GAME, rows, &b);
 	printf("in-game menu, Game tab:\n");
 	ck(labels_are(rows, n, game, 9),
@@ -2364,7 +2364,8 @@ static void ingame_rows(void)
 	   "Quick Slot says its slot, Achievements counts the set");
 	ck(!strcmp(rows[5].label, "Core Settings") && rows[5].live && !rows[5].value,
 	   "Core Settings is a stop that opens its page");
-	ck(!strcmp(val(&rows[4]), "Off") && rows[4].live && !b.sound[4], "Player 2 says off, a plain stop");
+	ck(!strcmp(val(&rows[4]), "Off") && rows[4].live && b.sound[4] == MENU_SND_OWN,
+	   "Player 2 says off, a stop that plays its own sounds (Same Buttons on Left and Right)");
 	ck(reachable(rows, n, got, GM_MAX_ROWS) == 9, "every row is a stop");
 	/* X from anywhere is Quit's, and Quit alone carries X's glyph */
 	ck(gm_x_row() == GM_QUIT && rows[8].value == MENU_KEY_X, "X is Quit's, and Quit draws X's glyph");
@@ -3271,10 +3272,14 @@ static void ctl_tab(void)
 	}
 }
 
-/* NES Player 2 (src/p2.h): its row right after Shader's group, on a game
- * whose core the system table offers it on (gm_gather asks p2_offered), and
- * on no other game's menu; A opens its page, so it is a stop and plain. Its
- * value is the state: off, waiting for a player, or one connected. */
+/* Player 2 (src/p2.h): its row right after Quick Slot, on a game whose
+ * system Same Buttons is offered on or whose core the phone's Player 2 is
+ * (gm_gather asks p2_same_offered and p2_offered), and on no other game's
+ * menu; Left and Right turn Same Buttons and A opens its page, each heard
+ * from its handler (MENU_SND_OWN: move, or deny while a phone has player 2).
+ * Its value says who plays player 2 and, for a friend's, the state: Off,
+ * Same Buttons, Phone · Waiting, Phone · Connected, Cable · ... while the
+ * USB cable is the way. */
 static void player2_row_on_nes_only(void)
 {
 	gm_ui u = { 0 };
@@ -3287,7 +3292,7 @@ static void player2_row_on_nes_only(void)
 	ck(gm_row_at(&u, GT_GAME, GM_PLAYER2) == -1 && gm_tab_rows(&u, GT_GAME, (gm_row[GM_MAX_ROWS]){ 0 }) == 8,
 	   "no Player 2 row where it is not offered");
 	u.player2 = true;
-	u.player2_value = gm_player2_value(P2_OFF);
+	u.player2_value = gm_player2_value(P2_CHOICE_OFF, P2_OFF, P2_NO_LINK);
 	n = gm_rows(&u, GT_GAME, rows, &b);
 	at = gm_row_at(&u, GT_GAME, GM_PLAYER2);
 	ck(n == 9, "nine rows with it");
@@ -3295,15 +3300,22 @@ static void player2_row_on_nes_only(void)
 	   "right after Quick Slot, before Core Settings");
 	ck(at >= 0 && !strcmp(rows[at].label, "Player 2") && !strcmp(val(&rows[at]), "Off"),
 	   "Player 2, off until it is started");
-	ck(at >= 0 && rows[at].live && !b.sound[at], "a stop, and plain: A opens its page");
-	ck(!strcmp(gm_player2_value(P2_OFF), "Off") &&
-	   !strcmp(gm_player2_value(P2_WAITING), "Waiting") &&
-	   !strcmp(gm_player2_value(P2_CONNECTED), "Connected"),
-	   "its three values: off, waiting, connected");
-	ck(!strcmp(gm_player2_value(P2_FAILED), "Off"), "and a start that failed reads off");
-	u.player2_value = gm_player2_value(P2_CONNECTED);
+	ck(at >= 0 && rows[at].live && b.sound[at] == MENU_SND_OWN,
+	   "a stop whose handler is heard: Left and Right turn Same Buttons (or deny), A opens its page");
+	ck(!strcmp(gm_player2_value(P2_CHOICE_OFF, P2_OFF, P2_NO_LINK), "Off") &&
+	   !strcmp(gm_player2_value(P2_CHOICE_SAME, P2_OFF, P2_NO_LINK), "Same Buttons") &&
+	   !strcmp(gm_player2_value(P2_CHOICE_PHONE, P2_WAITING, P2_HOTSPOT), "Phone · Waiting") &&
+	   !strcmp(gm_player2_value(P2_CHOICE_PHONE, P2_CONNECTED, P2_NETWORK), "Phone · Connected") &&
+	   !strcmp(gm_player2_value(P2_CHOICE_PHONE, P2_WAITING, P2_CABLE), "Cable · Waiting") &&
+	   !strcmp(gm_player2_value(P2_CHOICE_PHONE, P2_CONNECTED, P2_CABLE), "Cable · Connected"),
+	   "its values say who and the state: Off, Same Buttons, Phone · Waiting, Phone · Connected, "
+	   "Cable · ... while the USB cable is the way (it cannot tell a computer from a phone there)");
+	ck(!strcmp(gm_player2_value(P2_CHOICE_OFF, P2_FAILED, P2_HOTSPOT), "Off"),
+	   "and a start that failed reads off");
+	u.player2_value = gm_player2_value(P2_CHOICE_PHONE, P2_CONNECTED, P2_HOTSPOT);
 	n = gm_rows(&u, GT_GAME, rows, &b);
-	ck(!strcmp(val(&rows[gm_row_at(&u, GT_GAME, GM_PLAYER2)]), "Connected"), "the row says the value it is given");
+	ck(!strcmp(val(&rows[gm_row_at(&u, GT_GAME, GM_PLAYER2)]), "Phone · Connected"),
+	   "the row says the value it is given");
 	/* Over a port, none */
 	u.port = true;
 	ck(gm_row_at(&u, GT_GAME, GM_PLAYER2) == -1, "and none over a port");

@@ -327,7 +327,9 @@ EXTRA = {
     # ...and of a game the launcher has no hash for: a PSP game ("system"),
     # a PlayStation .chd ("file"), one in each screen; the Achievements row
     # is on the in-game menu's Game tab
-    "gamemenu-nohash": ("demo", "PS1", ["--gamemenu", "0", "--cheevos-no-hash", "system"]),
+    # On the Achievements row (7: under Player 2, which the PlayStation's
+    # Game tab has since Same Buttons), so its value is in sight
+    "gamemenu-nohash": ("demo", "PS1", ["--gamemenu", "7", "--cheevos-no-hash", "system"]),
     # The Achievements tab (1.0.5), in every state it has: the list (with
     # unlocks waiting too), every one earned, and the sentence where a game
     # has no list (src/achtab.h)
@@ -1451,7 +1453,9 @@ EXTRA.setdefault("gamemenu-display-list", ("demo", "PS1", ["--gamemenu", "0", "-
 # on, the game's list (the player's file, libretro's two under their seams,
 # Turn All Off), its end, the first cheat's question, the Achievements tab
 # while paused, and the two lists with none: libretro has none, not checked
-EXTRA.setdefault("cheats-row", ("demo", "PS1", ["--gamemenu", "4", "--cheats"]))
+# On the Cheats row itself (6: under Player 2, which the PlayStation's Game
+# tab has since Same Buttons)
+EXTRA.setdefault("cheats-row", ("demo", "PS1", ["--gamemenu", "6", "--cheats"]))
 EXTRA.setdefault("cheats-page", ("demo", "PS1", ["--gamemenu", "0", "--cheats-page", "2"]))
 EXTRA.setdefault("cheats-page-end", ("demo", "PS1", ["--gamemenu", "0", "--cheats-page", "99"]))
 EXTRA.setdefault("cheats-ask", ("demo", "PS1", ["--gamemenu", "0", "--cheats-page", "4", "--cheats-ask"]))
@@ -1746,7 +1750,8 @@ SHOT_SETTINGS["hud-pick-corner-bottom-right"] = {"hud": "1"}
 # friend's browser joining and leaving
 for _kind in ("saved", "loaded", "save_failed", "load_failed", "slot_empty", "no_states", "dslang",
               "corestate", "stick_on", "stick_off", "player2_joined", "player2_left",
-              "player2_stopped", "shot", "shader", "display", "cheats", "cheats_one",
+              "player2_stopped", "player2_same", "player2_off", "player2_same_off",
+              "player2_waiting", "player2_cable", "shot", "shader", "display", "cheats", "cheats_one",
               "link_linked", "link_lost", "link_left"):
     EXTRA.setdefault("popup-" + _kind, ("demo", "PS1", ["--popup", _kind]))
 # A Famicom Disk System game's disk as L1 and R1 move it (src/diskpopup.h)
@@ -1793,19 +1798,34 @@ EXTRA.setdefault("hotkeys-ff-game", ("demo", "PS1", ["--screen", "games", "--hk-
                                                      "--hotkeys", "120"]))
 SHOT_LIB["hotkeys-ff-game"] = {"hotkeys": "1;ffwd:y,ffspeed:max"}
 EXTRA.setdefault("hotkeys-ff-capture", ("demo", "PS1", ["--hotkeys", "9", "--hk-capture", "2", "--hk-key", "3"]))
-# NES Player 2 (src/p2.h): its page over a paused NES game in every state
-# (--player2), the code on the hotspot with nobody yet and its address under
-# it, a player connected, the cable, before A on each link, with neither
-# plugged in, after a failure, the hotspot's start, and the stop on each
-# link; on the joined Wi-Fi network its code with the PIN, before A, coming
-# back from the hotspot, the hotspot with Y back to the network, and a long
-# network name; and the in-game menu on its row, which says connected
+# Player 2 (src/p2.h): its one page over a paused NES game in every state
+# (--player2), the choice of who plays player 2 at its top. Under the phone:
+# the code on the hotspot with nobody yet and its address under it, a player
+# connected, the cable, before A on each link, with neither plugged in,
+# after a failure, the hotspot's start, and the stop on each link; on the
+# joined Wi-Fi network its code with the game's PIN, before A, coming back
+# from the hotspot, the hotspot with Y back to the network, and a long
+# network name; a system with three players (two lines, one a friend's in).
+# Off and Same Buttons under the cursor, before A and once
+# on, each with a friend's phone on (Off stops it, Same Buttons cannot be
+# taken), Same Buttons on with the cursor on the phone, and a game with no
+# phone (two choices). The in-game menu on its row: connected (Phone ·
+# Connected), Same Buttons, the cable (Cable · Waiting and Connected),
+# and an SNES game's row, which has Same Buttons alone
 for _kind in ("hotspot", "connected", "cable", "off", "off-cable", "none", "failed", "starting",
               "closing", "closing-cable", "network", "network-off", "joining", "network-own",
-              "network-long"):
+              "network-long", "cable-connected", "players3", "pick-off", "pick-same", "same", "same-off", "same-phone", "taken",
+              "off-stops", "nophone", "nophone-same"):
     EXTRA.setdefault("player2-" + _kind, ("demo", "NES", ["--screen", "games", "--player2", _kind]))
 EXTRA.setdefault("gamemenu-player2", ("demo", "NES", ["--screen", "games", "--gamemenu", "4",
                                                        "--player2", "connected"]))
+EXTRA.setdefault("gamemenu-player2-same", ("demo", "NES", ["--screen", "games", "--gamemenu", "4",
+                                                            "--player2", "same"]))
+EXTRA.setdefault("gamemenu-player2-cable", ("demo", "NES", ["--screen", "games", "--gamemenu", "4",
+                                                             "--player2", "cable"]))
+EXTRA.setdefault("gamemenu-player2-cable-connected", ("demo", "NES", ["--screen", "games", "--gamemenu", "4",
+                                                                       "--player2", "cable-connected"]))
+EXTRA.setdefault("gamemenu-player2-snes", ("demo", "SFC", ["--screen", "games", "--gamemenu", "4"]))
 # The Game Boy's Link Cable (src/link.h, DESIGN.md 11.72): its page over a
 # paused Game Boy game in every state (--link), Host and Join, the host's
 # network starting and waiting, the joiner looking and the hosts found, joining,

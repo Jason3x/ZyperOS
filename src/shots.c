@@ -144,10 +144,12 @@ nq_kind shot_notice_kind = NQ_SET;
  * "Getting hot" is over a game (DESIGN.md 11.23) */
 int shot_notice_mark;
 /* --popup saved|loaded|save_failed|load_failed|slot_empty|no_states|dslang|corestate|stick_on|stick_off|
- * shot|shader|display|disk_side|disk_in|disk_out|disk_first|speed N:
+ * shot|shader|display|disk_side|disk_in|disk_out|disk_first|speed N|
+ * player2_joined|player2_left|player2_stopped|player2_same|player2_off|player2_same_off|
+ * player2_waiting|player2_cable:
  * the pop-up of the SELECT hotkeys, as on_quick and on_speed put it over a
- * game (notice_render, no badge, no Zyper); N is the step for speed, in
- * halves (3 is 1.5x) */
+ * game (notice_render, no badge, no Zyper), and Player 2's pop-ups and
+ * notices; N is the step for speed, in halves (3 is 1.5x) */
 const char *shot_popup;
 static const char *shot_popup_pic;   /* --popup shot: the picture in it */
 int shot_popup_half = 2;
@@ -2537,14 +2539,36 @@ static void shot_compose_once(app *a)
 			snprintf(pbody, sizeof pbody, "%s", T(S_POPUP_CORESTATE_BODY));
 		} else if (!strcmp(shot_popup, "player2_joined") || !strcmp(shot_popup, "player2_left")) {
 			/* A friend's browser joining NES Player 2 or leaving it
-			 * (p2op_notice) */
-			shot_notice_head = T(S_PLAYER2_NOTICE);
-			snprintf(pbody, sizeof pbody,
-			         T(!strcmp(shot_popup, "player2_joined") ? S_PLAYER2_JOINED : S_PLAYER2_LEFT), 2);
+			 * (p2op_notice): the player's name over what happened */
+			static char head[48];
+
+			snprintf(head, sizeof head, T(S_PLAYER2_PLAYER), 2);
+			shot_notice_head = head;
+			snprintf(pbody, sizeof pbody, "%s",
+			         T(!strcmp(shot_popup, "player2_joined") ? S_PLAYER2_JOINED : S_PLAYER2_LEFT));
 		} else if (!strcmp(shot_popup, "player2_stopped")) {
 			/* ...and Player 2 stopping by itself during the game */
-			shot_notice_head = T(S_PLAYER2_NOTICE);
+			shot_notice_head = T(S_PLAYER2_ROW);
 			snprintf(pbody, sizeof pbody, "%s", T(S_PLAYER2_STOPPED));
+		} else if (!strcmp(shot_popup, "player2_same") || !strcmp(shot_popup, "player2_off")) {
+			/* Player 2's change said as the game goes on after the menu
+			 * (ingame_screen.c's gm_p2_say): the row's words, Same
+			 * Buttons on and off */
+			shot_notice_head = T(S_PLAYER2_ROW);
+			snprintf(pbody, sizeof pbody, "%s",
+			         T(!strcmp(shot_popup, "player2_same") ? S_PLAYER2_SAME : S_MENU_OFF_TITLE));
+		} else if (!strcmp(shot_popup, "player2_same_off")) {
+			/* ...a friend's phone took player 2 from Same Buttons */
+			shot_notice_head = T(S_PLAYER2_SAME);
+			snprintf(pbody, sizeof pbody, "%s", T(S_MENU_OFF_TITLE));
+		} else if (!strcmp(shot_popup, "player2_waiting") || !strcmp(shot_popup, "player2_cable")) {
+			/* ...and the notice while the phone's Player 2 waits for a
+			 * friend (on the cable, a computer) */
+			shot_notice_head = T(S_PLAYER2_ROW);
+			snprintf(pbody, sizeof pbody,
+			         T(!strcmp(shot_popup, "player2_waiting") ? S_PLAYER2_PHONE_STATE
+			                                                  : S_PLAYER2_CABLE_STATE),
+			         T(S_PLAYER2_WAITING));
 		} else if (!strncmp(shot_popup, "link_", 5)) {
 			/* The Link Cable's (lop_notice): linked, lost, the other one
 			 * left */

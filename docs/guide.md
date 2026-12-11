@@ -370,7 +370,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **F1/F2** | brightness, everywhere, including in game |
 | **MENU** (on the systems row) | the ZyperOS menu - settings that are about the firmware |
 | **MENU** (inside a system) | that system's menu, below |
-| **MENU** (in game) | the in-game menu, in four tabs that L1 and R1 go round: **Game** (Continue, Save, Load, Undo Load after a load, Quick Slot, Disc in a game on more than one disc, Player 2 in an NES game, Link Cable in a Game Boy or Game Boy Color game on Gambatte, Core Settings, Cheats, Achievements, Reset, Quit), **Display** (Display, Shader, Strength while the shader is an old screen, a DS game's Screens, Swap Screens and Stylus, and On-Screen Stats), **Controls** (what each button does, Pak in a Nintendo 64 game) and **Achievements** (the game's list, A opening one, or why it has none; A on the Game tab's Achievements row turns to it). See **Changing a button** below and **Player 2**. It opens when you let go, so MENU can be held for brightness, and it opens on the tab and row you left while you play the same game |
+| **MENU** (in game) | the in-game menu, in four tabs that L1 and R1 go round: **Game** (Continue, Save, Load, Undo Load after a load, Quick Slot, Disc in a game on more than one disc, Player 2 in a game of a system with a second controller, Link Cable in a Game Boy or Game Boy Color game on Gambatte, Core Settings, Cheats, Achievements, Reset, Quit), **Display** (Display, Shader, Strength while the shader is an old screen, a DS game's Screens, Swap Screens and Stylus, and On-Screen Stats), **Controls** (what each button does, Pak in a Nintendo 64 game) and **Achievements** (the game's list, A opening one, or why it has none; A on the Game tab's Achievements row turns to it). See **Changing a button** below and **Player 2**. It opens when you let go, so MENU can be held for brightness, and it opens on the tab and row you left while you play the same game |
 | **X** (in the in-game menu) | Quit, from any row of any tab: the game ends and the shelf comes back, as A on Quit does. The Quit row shows the X button to remind you |
 | **SELECT+R1** (in game) | quick save: a state into the Quick Slot |
 | **SELECT+L1** (in game) | quick load: the state in the Quick Slot |
@@ -1855,15 +1855,40 @@ and neither has a system whose emulator has no disc tray.
 
 ## Player 2
 
-On the Pixel 2, the Brick, the Smart Pro and the R36S, a friend can play an NES game with you as
-player 2, on their phone or on a computer, with nothing to install. The handheld's own
-buttons stay player 1, and the sound stays on the handheld.
+Who plays the game's second player: nobody, your own buttons (**Same
+Buttons**, for a game played in turns, the players passing the handheld),
+or a friend on their phone or on a computer, with nothing to install.
+
+### Same Buttons
+
+<div align="center"><img src="../res/readme/player2-same.png" width="420" alt="The Player 2 page over a paused game: Off, Same Buttons and Phone at its top, Same Buttons in force. One handheld, two players, in turns. A handheld with 1P and 2P both lit; Your buttons play player 1 and player 2 together. Pass the handheld at each turn; nothing to press."></div>
+
+On every handheld, in a game of a system that had a second controller (NES,
+SNES, Genesis, Master System, SG-1000, TurboGrafx-16, Atari 2600, 5200 and
+7800, ColecoVision, Neo Geo, Arcade, MAME, PlayStation, Saturn, Sega CD,
+32X, 3DO, Neo Geo CD, MSX2, Vectrex and TIC-80), the handheld's buttons can
+be player 1 and player 2 at once. A game that takes turns (Super Mario
+Bros., a golf game, a puzzle game with two players) then hears player 2 on
+the same buttons: pass the handheld at each turn, with nothing to press.
+MENU, then **Player 2** on the Game tab, and Right: the row says `Same
+Buttons`, and back in the game a pop-up says **Player 2** over **Same
+Buttons**. Left turns it off again. It is for this play of the game only:
+the next start has it off. Not yet in Nintendo 64 and Dreamcast games, and
+not in Game Boy games, which play two players over the [Link
+Cable](#link-cable).
+
+### A friend's phone
+
+On the Pixel 2, the Brick, the Smart Pro and the R36S, a friend can play an
+NES game with you as player 2, on their phone or on a computer, with nothing
+to install. The handheld's own buttons stay player 1, and the sound stays on
+the handheld.
 
 <div align="center">
 
 <table>
   <tr>
-    <td align="center"><img src="../res/readme/player2-hotspot.png" width="320" alt="Player 2's page over a paused NES game: Scan with your phone's camera; the game opens. A QR code, the network ZyperOS-7A2B and its password, Or open 10.42.1.1/play, and Player 2 waiting"><br><sub>On the handheld: scan to join</sub></td>
+    <td align="center"><img src="../res/readme/player2-hotspot.png" width="320" alt="Player 2's page over a paused NES game: Off, Same Buttons and Phone at its top, Phone in force. Scan with your phone's camera; the game opens. A QR code, the network ZyperOS-7A2B and its password, Or open 10.42.1.1/play, and Player 2 waiting"><br><sub>On the handheld: scan to join</sub></td>
     <td align="center"><img src="../res/readme/play-phone.png" width="150" alt="The play page on a phone held upright: Player 2 and Picture off at the top, the game's picture, then a d-pad, B and A, SELECT and START"><br><sub>On the phone</sub></td>
     <td align="center"><img src="../res/readme/play-phone-side.png" width="330" alt="The play page on a phone on its side: the picture the whole height in the middle, the d-pad and SELECT at the left, B, A and START at the right"><br><sub>On its side</sub></td>
   </tr>
@@ -1871,40 +1896,52 @@ buttons stay player 1, and the sound stays on the handheld.
 
 </div>
 
-In an NES game, MENU, then **Player 2**, on the Game tab just under Quick Slot. Its value says
-`Off`, `Waiting` (on, with nobody playing yet) or `Connected`. A on the row
-opens its page over the paused game:
+In an NES game, MENU, then **Player 2**, on the Game tab just under Quick
+Slot. Its value says who plays player 2 and, for a friend, the state:
+`Off`, `Same Buttons`, `Phone · Waiting` (on, with nobody playing yet),
+`Phone · Connected`, or `Cable · Waiting` and `Cable · Connected` while the
+USB cable is the way. A on the row opens its page over the paused game. Its
+top is the choice: **Off**, **Same Buttons** and **Phone** (**Cable** when
+the USB cable is the way), the one in force with a tick. Left and Right move
+along them, the page shows what each one is, and **A** takes the one under
+the cursor. **A** on Phone starts it at once:
 
 | | |
 |---|---|
-| **On a Wi-Fi network** (the handheld joined your home Wi-Fi, say) | the page says a friend on that network plays on their phone or computer. **A** shows a QR code, the network's name and a four-digit PIN, with the address to open under them (`192.168.1.73/play`, say). The friend's phone or computer is on the same network: the phone's camera on the code opens the game at once, and a browser that opens the address asks for the PIN first. The handheld stays on its network, the internet too. The PIN is new for each game, and the same all game, so the friend's page comes back by itself after you stop and start Player 2 |
-| **With Wi-Fi** (an adapter in, on the Pixel 2 and the R36S; always, on the Brick and the Smart Pro) and no network joined | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
-| **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (the handheld's own address with `/play`, as the File Transfer page shows it, works too). Windows 10 has no driver for the link, as for USB File Transfer. The R36S's port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer: A holds the port, then plug the computer in |
-| **With neither** (a Pixel 2 with no adapter in, or an R36S with an accessory in its port that is no Wi-Fi adapter) | the page says to plug in a Wi-Fi adapter or a computer, and A does nothing until you do. The page sees one plugged in while it is open |
+| **On a Wi-Fi network** (the handheld joined your home Wi-Fi, say) | the page shows a QR code, the network's name and a four-digit **Game PIN**, with the address to open under them (`192.168.1.73/play`, say). The friend's phone or computer is on the same network: the phone's camera on the code opens the game at once, and a browser that opens the address asks for the PIN first. The handheld stays on its network, the internet too. The PIN is new for each game, and the same all game, so the friend's page comes back by itself after you stop and start Player 2 |
+| **With Wi-Fi** (an adapter in, on the Pixel 2 and the R36S; always, on the Brick and the Smart Pro) and no network joined | the handheld makes its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
+| **With a computer on the USB cable** | the cable's link comes up, as USB File Transfer's does, and the page says to open `zyperos.local/play` on the computer (the handheld's own address with `/play`, as the File Transfer page shows it, works too). Windows 10 has no driver for the link, as for USB File Transfer. The R36S's port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer: A holds the port, then plug the computer in |
+| **With neither** (a Pixel 2 with no adapter in, or an R36S with an accessory in its port that is no Wi-Fi adapter) | Phone is dim, the page says to plug in a Wi-Fi adapter or a computer, and A on it does nothing until you do. The page sees one plugged in while it is open. Off and Same Buttons still work |
+
+The phone wins: starting it turns Same Buttons off (back in the game a
+pop-up says **Same Buttons** over **Off**), and while the phone is on, Same
+Buttons cannot be chosen, on the page or with Left and Right on the row.
 
 On a hotel or guest network, phones often cannot reach each other, and the
-friend's page never opens: press **Y** (**Own Wi-Fi**) for the handheld's own
-Wi-Fi, and your friend scans that code instead. **Y** again, with your
-network's name beside it, goes back to the network; while Player 2 is on, Y
-stops the one and starts the other, and the way back waits a few seconds for
-the handheld to join the network again. Next time on that network the page
-opens on the way you last started there.
+friend's page never opens: press **Y** (**Switch Wi-Fi**) for the
+handheld's own Wi-Fi, and your friend scans that code instead. **Y** again
+goes back to the network; while Player 2 is on, Y stops the one and starts
+the other, and the way back waits a few seconds for the handheld to join
+the network again. Next time on that network the page opens on the way you
+last started there.
 
-Under that, a line for player 2: `Off`, `Waiting` or `Connected`. **B**
-closes the page and **Continue** goes back to the game with Player 2 on. A
-notice over the game says **Player 2 joined** when the friend's browser
-starts to play, and **Player 2 left** once it has been gone five seconds,
-the line saying `Connected` until then. A phone whose link drops for a
-moment and comes back by itself was never gone, and nothing is said. A
-phone that just goes quiet (it walked out of range) is let go after five
+Under that, a line for player 2: `Waiting` or `Connected`. **B** closes the
+page and **Continue** goes back to the game with Player 2 on; each time the
+menu closes while nobody has joined, a notice over the game says **Player
+2** over **Phone · Waiting**, so you never forget that it waits. A notice
+says **Player 2** over **Joined the game** when the friend's browser starts
+to play, and **Player 2** over **Left the game** once it has been gone five
+seconds, the line saying `Connected` until then. A phone whose link drops
+for a moment and comes back by itself was never gone, and nothing is said.
+A phone that just goes quiet (it walked out of range) is let go after five
 seconds of silence, so its notice comes about ten seconds after it went.
-**A** on the page again stops Player 2, and A once more starts it again.
-The game's end stops it too, however it ends: quit, POWER, a crash. The
-handheld's network goes, and Wi-Fi comes back as it was. If it stops by
-itself (the handheld's network, the Wi-Fi network it was on or the page's
-server went away), a notice
-says **Player 2 stopped**, the page says Player 2 had a problem, and A
-starts it again.
+**A** on Phone again (or on Off) stops Player 2, and A on Phone once more
+starts it again. The game's end stops it too, however it ends: quit,
+POWER, a crash. The handheld's network goes, and Wi-Fi comes back as it
+was. If it stops by itself (the handheld's network, the Wi-Fi network it
+was on or the page's server went away), a notice says **Player 2** over
+**Stopped**, the page says Player 2 had a problem, and A on Phone starts it
+again.
 
 **What the friend sees** is the game's picture, as large as the screen
 takes it, and an NES pad under it: the d-pad at the left, **B** and **A**
@@ -1920,10 +1957,10 @@ the handheld's language and wears the handheld's theme, light or dark with
 its accent and corners, whatever the phone is set to. At the top it says
 **Connecting**, **Player 2**, **The game is full** (someone else is player
 2; it keeps trying, and takes the place when it is free), **The host
-turned multiplayer off** (you stopped Player 2 and the game goes on) or
-**The game ended**. After **The host turned multiplayer off** the page
-keeps trying: on the cable and on a Wi-Fi network it plays again by itself
-when you turn Player 2 on again. On the hotspot the network's password is
+stopped Player 2** (you stopped Player 2 and the game goes on) or **The
+game ended**. After **The host stopped Player 2** the page keeps trying: on
+the cable and on a Wi-Fi network it plays again by itself when you start
+Player 2 again. On the hotspot the network's password is
 new each time, so the friend scans the new code first. A browser that
 opened the address by hand on a Wi-Fi network shows four boxes for the PIN
 on the handheld's screen first; five wrong PINs in a row make that browser
