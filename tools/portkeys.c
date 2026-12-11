@@ -930,7 +930,7 @@ static struct {
 
 /* ---- "Battery almost empty" over a port -----------------------------------
  *
- * DESIGN.md 11.77. A port keeps no save state: what the player has not saved
+ * DESIGN.md 11.78. A port keeps no save state: what the player has not saved
  * in the game itself is lost when the battery runs out and the port ends
  * (end_port, below). So at the first battery reading at the critical level,
  * status.h's STATUS_BATT_CRITICAL off the charger (batt_save_note, with the
@@ -984,7 +984,7 @@ static uint32_t *dtov_read(const char *path, int *pw, int *ph, int slot[4])
 	if (fread(hdr, 1, 8, f) != 8 || memcmp(hdr, "DTOV", 4)) goto done;
 	sw = hdr[4] | hdr[5] << 8;
 	sh = hdr[6] | hdr[7] << 8;
-	if (sw <= 0 || sh <= 0 || sw > CANVAS_W_MAX || sh > CANVAS_W_MAX) goto done;
+	if (sw <= 0 || sh <= 0 || sw > CANVAS_W_MAX || sh > CANVAS_H_MAX) goto done;
 	if (!(src = malloc((size_t)sw * sh * 4)) || fread(src, 4, (size_t)sw * sh, f) != (size_t)sw * sh) {
 		free(src);
 		src = NULL;
@@ -3496,7 +3496,7 @@ static batt_verdict batt_flat(bool ok, int pct, bool charging, int mv)
 	return was == BATT_FINE ? batt_said : BATT_FINE;
 }
 
-/* Before that, "Battery almost empty" (DESIGN.md 11.77, BN above), over any
+/* Before that, "Battery almost empty" (DESIGN.md 11.78, BN above), over any
  * port and your PICO-8 alike: at the first reading at the critical level
  * off the charger, status_batt_level's 2, the one that blinks the corner's
  * battery and your PICO-8's disc (batt_save_show); once a crossing, so

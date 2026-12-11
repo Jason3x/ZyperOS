@@ -780,7 +780,7 @@ int main(void)
 		   c == 1 ? "on the charger, an empty reading says no save-now notice" :
 		            "an empty battery's first reading says the save-now notice once, before any USR1");
 	}
-	/* "Battery almost empty" (DESIGN.md 11.77) over a port: the first reading
+	/* "Battery almost empty" (DESIGN.md 11.78) over a port: the first reading
 	 * at the critical level off the charger says it, once, and nothing else
 	 * changes: no USR1, the disc's readings as before (lowbat_reading, over
 	 * your PICO-8: the same reading says both). 8% is low, not critical. */

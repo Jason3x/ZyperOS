@@ -1,4 +1,4 @@
-# "Battery almost empty" over a port or your PICO-8 (DESIGN.md 11.77,
+# "Battery almost empty" over a port or your PICO-8 (DESIGN.md 11.78,
 # tools/portkeys.c): the notice at the critical battery, beside the empty
 # battery mark. A port keeps no save state, so the player saves in the game
 # itself before the handheld turns off at the empty battery.

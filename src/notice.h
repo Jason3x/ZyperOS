@@ -77,7 +77,7 @@ typedef enum {
 	NOTICE_MARK_HEAT,   /* a thermometer in **warning**: "Getting hot" */
 	NOTICE_MARK_BATTERY, /* the status corner's battery mark at the critical
 	                      * level, in **warning**: "Battery almost empty"
-	                      * over a port (DESIGN.md 11.77) */
+	                      * over a port (DESIGN.md 11.78) */
 } notice_mark;
 
 /* The slab with `mark` at its left as tall as the two lines, the lines
