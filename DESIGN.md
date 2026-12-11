@@ -753,6 +753,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **sharpen** | 200 | fade | a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it |
 | **hold-load** | 500 | - | a game's start or resume still loading this long after it was asked for, before its loading picture comes (DESIGN.md 11.73): a start or a resume that is done by then never shows it |
 | **load-in** | 200 | fade | ...and the loading picture coming in over what the panel showed |
+| **hold-scan** | 1000 | - | the card read again after a start still going this long after it began, before Zyper's pop-up says the library is updating (DESIGN.md 11.77): a read that is done by then never shows it |
 | **rest-read** | 600 | - | both sticks let go and still this long before the stick calibration reads their middle (DESIGN.md 11.74), a ring filling round its circle |
 | **hold-steady** | 1000 | - | ...and a stick's outline steady this long, every way reached, before that stick is done by itself |
 | **hold-low-battery** | 6000 | - | the low-battery start screen before the handheld powers off |
@@ -1101,7 +1102,9 @@ menu is over the home the glide waits at its start, drawing no more frames
 than the home would; it runs from the frame the menu starts to leave, so it
 is seen; a press during it moves the focus with its system. It runs only from a grid drawn last: never on the first frame, nor
 from Spotlight or Gallery. A frame of the glide is the same stills drawn at
-places between: nothing is decoded for it.
+places between: nothing is decoded for it. On Spotlight and Gallery the row
+makes room in the same way when a start's read of the card brings systems
+(11.77).
 
 MENU remains at the left footer with START after it, the position in the
 middle, and A at the right. SELECT still opens the player without another footer caption.
@@ -3809,7 +3812,9 @@ that scrolls has reached its end and rested there, whichever is longer; out
 over **fade-out**. A new song while it is up changes the words where it is,
 back to full at once if it was fading, with no second slide: songs do not
 queue behind one another. No sound of its own; an **L2**/**R2** press plays
-**move**, or **deny** with no music to move. It never takes a press.
+**move**, or **deny** with no music to move. It never takes a press. The
+library's pop-up (11.77) shares its place, one slab at a time: while a
+song's is up it has the place, and the library's comes in again after.
 
 **MP4's track.** While MP4 is heard behind the shelf, **L2**/**R2** move MP4
 (11.14), and the same pop-up says MP4's track as the press lands: music and
@@ -10432,3 +10437,72 @@ none with the setting Off or on the Pixel 2), `check-gamern` and
 `check-gamedel` (a game's key moved and removed with it), and the i18n shots
 of an NES game's Controls tab on the R36S and the Smart Pro, On and Off, in
 every language.
+
+### 11.77 Updating the library
+
+*(2026-12-06: a player copied thousands of games onto his card and the
+start's read of it took 15 to 20 s with nothing on screen to say so; he
+went into the menus thinking something had gone wrong, and back on the home
+everything was there. Its place, its words and its timing are my choices
+of 2026-12-11.)*
+
+**What.** A start shows the saved library at once (`src/savedlib.h`) and
+reads the card again on a thread of its own once the first frame's art is
+in (`after_start_step`, `lib_check`). While that read goes on, Zyper says
+so in a pop-up on the home and the games shelf: the song pop-up's slab
+(11.22) in its place, the top at y 96, with **"Updating the library"** in
+**label** **text** under the games found so far in **meta** **text-dim**
+("1240 games found", its digits tabular). Nothing waits for it: every press
+works as before, a game starts, a menu opens; the pop-up is never drawn over
+a menu, a game or MP4's screens, and comes in again when the shelf is back.
+
+**When.** Only a read still going **hold-scan** (1000 ms) after it began. On
+my card, 8,844 games with nothing changed, the read is 0.6 to 0.7 s, so a
+usual start never shows it. In over **quick** on **out**, sliding down 14 as
+it fades up, as the song's; Zyper hops as it comes and breathes and blinks
+while it stays.
+
+**The count.** The games the read has found so far, growing as it reads:
+each folder's games are said one by one while its directory is read
+(`lib_scan_listing_seen`), not only once the folder is done, so a folder of
+thousands counts up on a card that reads slowly. It never goes back.
+
+**At the end.** The shelves are built again, the place kept, and the
+pop-up says what changed, a fact a line, where it was: the new games
+("4307 new games"), or the games gone when none came, under the systems
+that came ("4 new systems"), else the games gone beside new ones, else "On
+the shelves now". A read that was up and found nothing new says "No new
+games" under "The card is as the shelves show it". A new and a gone game
+are counted by their files against what the shelf showed, so a renamed one
+is both. Held **hold-short** from the end, then out over **fade-out**; Zyper
+hops again as it changes, with no second slide. A read over before
+**hold-scan** says nothing unless games came or went, and then only what
+changed. A read whose answer is nobody's (the card read again meanwhile: a
+rescan, a game deleted or renamed) goes over **fade-out** with nothing
+said.
+
+**The row makes room.** On Spotlight and Gallery, when the end lands on
+the home, the row drawn last makes room: each system slides from where it
+was drawn to its new place in **move** on **out**, and a system that came
+rises 24 into its place from six tenths of its size as it fades up over the
+same time; the focused system's name and count fade up in **quick**. The
+Grid's own glide (11.1) moves its tiles. On a games shelf the shelf changes
+in place, as before.
+
+**One Zyper at a time.** The song's pop-up has the place while it is up;
+Zyper's bubbles with news (11.70, System Update's, Downloads') wait while
+the library's is up, as they wait for the song's. The thread that reads the
+card hands the count to the frame through one atomic number; the shelves
+are built on the frame's own thread, as before.
+
+**What it does not change.** MENU > a system > Rescan Folder, File
+Transfer's end and Home Systems keep their own "Scanning..." panel.
+
+**Checks.** `check-libpop`: the pop-up's life on the design's clocks and its
+words, the count said while a directory is read, and four starts of the
+launcher in desk mode, one on a card that reads slowly (`tools/slowcard.c`,
+each directory entry 1 ms): up a hold-scan in and not before, its count
+rising also inside a folder, a press moving the cursor meanwhile, the end's
+words and SNES coming into the row; an unchanged card that shows nothing;
+a game more that says only that. The i18n shots of each state in every
+language.

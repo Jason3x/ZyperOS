@@ -83,6 +83,15 @@ void desk_note_ram(bool slow);
  * waits for it to go (tools/lockground-check.py) */
 void desk_note_songpop(bool up);
 
+/* Zyper's library pop-up (src/libpop.h) as the shelf last drew it: up or
+ * not, how many ms into the start's read of the card that frame was, and
+ * its two lines, for `state`'s "libpop"; and the home's row making room
+ * for the systems that came (home_arrive): how many arrivals it has drawn
+ * and the systems that came in the last, for "arrivals" and "came"
+ * (tools/libpop-check.py) */
+void desk_note_libpop(bool up, unsigned ms, const char *head, const char *body);
+void desk_note_arrival(unsigned arrivals, const char *came);
+
 /* A game, from the launcher's device_display_release to its
  * device_display_take: Diatom's frames from the desk frame file
  * (ZYPEROS_DESK_FB, diatom/include/diatom_deskfb.h) in the window, the keys,

@@ -415,6 +415,13 @@ int shot_cheer = -1;
  * MS into its life, 1500 by default: in, his hop and pant over, held */
 const char *shot_songpop;
 int shot_songpop_ms = 1500;
+/* --libpop found:N|result:NEW,GONE,SYSTEMS|same [MS]: Zyper's pop-up while a
+ * start reads the card again (DESIGN.md 11.77): the read with N games found
+ * so far, MS after it came up; or its end, MS after it, with that many new
+ * games, games gone and new systems, or nothing new ("same"), the read's
+ * state up before it. 1400 by default: in, his hop over, held. */
+const char *shot_libpop;
+int shot_libpop_ms = 1400;
 const char *shot_song;
 bool shot_song_paused;
 /* --status's words into shot_st, the corner's stand-ins; false on a word it
@@ -2669,6 +2676,28 @@ static void shot_compose_once(app *a)
 		songpop_show(&g_songpop, head, body, song_hold(head, body), T0);
 		zr_works(&g_songpop_zyper, T0);
 		song_popup_draw(a, T0 + (unsigned)shot_songpop_ms);
+	}
+	/* The library's, on a clock of its own as the song's is: the read began
+	 * at T0 and came up a hold-scan later */
+	if (shot_libpop) {
+		const unsigned T0 = 100000, up = T0 + DS_MS_HOLD_SCAN, end = up + 2000;
+		int n[3] = { 0, 0, 0 }, found = 0;
+		float k, rise;
+
+		libpop_begin(&g_libpop, T0);
+		if (sscanf(shot_libpop, "found:%d", &found) == 1) {
+			libpop_found(&g_libpop, found);
+			libpop_at(&g_libpop, up, &k, &rise);
+			libpop_shot(a, up, up + (unsigned)shot_libpop_ms);
+		} else if (!strcmp(shot_libpop, "same") ||
+		           sscanf(shot_libpop, "result:%d,%d,%d", &n[0], &n[1], &n[2]) == 3) {
+			libpop_found(&g_libpop, 4454);
+			libpop_at(&g_libpop, up, &k, &rise);
+			libpop_end(&g_libpop, true, n[0], n[1], n[2], end);
+			libpop_shot(a, up, end + (unsigned)shot_libpop_ms);
+		} else {
+			fprintf(stderr, "--libpop: found:N, result:NEW,GONE,SYSTEMS or same, not %s\n", shot_libpop);
+		}
 	}
 	if (shot_heatpop >= 0) {
 		const unsigned T0 = 100000;

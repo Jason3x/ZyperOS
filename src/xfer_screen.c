@@ -29,6 +29,7 @@
 #include "rafetch.h"
 #include "sgdb.h"
 #include "shelfbuild.h"
+#include "shelf_draw.h"   /* g_libpop, no_games */
 #include "signin_screen.h"
 #include "ss.h"
 #include "spawn.h"
@@ -1476,12 +1477,16 @@ static void media_tidy(void)
  * and rmdir has to look inside it to find it is not empty, which after a cold
  * boot is a read off the card for each one, 150-195 ms on my card (35
  * folders, 2026-11-07). Both read the card, so both wait until the art the
- * first frame asked for is in (after_start_step). */
+ * first frame asked for is in (after_start_step). The check is done, and
+ * the shelves can be built again from it, before the tidying that follows
+ * it, which no shelf shows: Zyper's pop-up says the library is updating
+ * until then (DESIGN.md 11.77), and a card with loose achievement badges
+ * would otherwise hold it up for as long as their packing takes. */
 static struct {
 	lib_check   *check;
 	bool         begun, started;
 	unsigned     at;
-	SDL_atomic_t done;
+	SDL_atomic_t checked;
 } g_after;
 
 static int after_start_thread(void *unused)
@@ -1489,11 +1494,11 @@ static int after_start_thread(void *unused)
 	(void)unused;
 	if (g_after.check) lib_check_run(g_after.check);
 	if (g_after.check) lib_check_import(g_after.check);
+	SDL_AtomicSet(&g_after.checked, 1);
 	media_tidy();
 	/* A card's loose achievement badges into their sets' packs, once: a
 	 * hundred thousand files made fsck.exfat take minutes (src/rapack.h) */
 	radl_badges_migrate(P_ROMS);
-	SDL_AtomicSet(&g_after.done, 1);
 	return 0;
 }
 
@@ -1545,7 +1550,10 @@ static void es_imported(const char *folder, const es_import_list *l, void *ctx)
 /* A shelf pass's share of it: begun at the first pass after the first frame,
  * started once texload is idle or 3 s on (art that never settles is no
  * reason to wait for ever), and the check applied here, on this thread, when
- * it is done. `drawn`: the first frame is up. */
+ * it is done. `drawn`: the first frame is up. While it reads, Zyper's pop-up
+ * counts the games it has found, once it has gone on for **hold-scan**; at
+ * its end it says what changed, and on the home the row makes room for the
+ * systems that came (home_arrive). */
 void after_start_step(app *a, bool drawn)
 {
 	unsigned now;
@@ -1563,15 +1571,25 @@ void after_start_step(app *a, bool drawn)
 
 		if (!texload_idle() && now - g_after.at < 3000) return;
 		g_after.started = true;
+		if (g_after.check) libpop_begin(&g_libpop, now);
 		t = SDL_CreateThread(after_start_thread, "zyperos-after", NULL);
 		if (t) SDL_DetachThread(t);
 		else after_start_thread(NULL);
 		return;
 	}
-	if (g_after.check && SDL_AtomicGet(&g_after.done)) {
+	if (g_after.check) libpop_found(&g_libpop, lib_check_found(g_after.check));
+	if (g_after.check && SDL_AtomicGet(&g_after.checked)) {
 		es_apply ea = { a, false, false };
+		lib_change ch;
+		/* The home's row as it was drawn, for the systems that come to
+		 * arrive in it */
+		bool row = a->screen == SCREEN_SYSTEMS && !no_games(a);
 
-		if (lib_check_apply(a, g_after.check)) redraw_now();
+		if (lib_check_apply(a, g_after.check, &ch)) {
+			if (row && a->screen == SCREEN_SYSTEMS) home_arrive(&a->home);
+			redraw_now();
+		}
+		libpop_end(&g_libpop, ch.known, ch.added, ch.gone, ch.systems, plat_now_ms());
 		lib_check_imported(g_after.check, es_imported, &ea);
 		if (ea.fav) fav_save();
 		/* its copies of the games, with their names and the new ones */

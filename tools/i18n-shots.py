@@ -772,6 +772,17 @@ for _k in ("available", "ready", "drive"):
 EXTRA.setdefault("lastboot-start", ("demo", "PS1", ["--lastboot", "stage=L1;reason=W;kernel_time=118.4"]))
 EXTRA.setdefault("lastboot-froze", ("demo", "PS1", ["--lastboot", "stage=H;reason=P;kernel_time=18342.5"]))
 EXTRA.setdefault("about-0-restart", ("demo", "PS1", ["--about", "0"]))
+# Zyper's pop-up while a start reads the card again (src/libpop.h, DESIGN.md
+# 11.77): the games found so far, and at its end what changed, each count in
+# its forms (one, many), or that nothing did
+EXTRA.setdefault("libpop-found", ("demo", "PS1", ["--libpop", "found:12345"]))
+EXTRA.setdefault("libpop-found-one", ("demo", "PS1", ["--libpop", "found:1"]))
+EXTRA.setdefault("libpop-result", ("demo", "PS1", ["--libpop", "result:43070,0,12"]))
+EXTRA.setdefault("libpop-result-one", ("demo", "PS1", ["--libpop", "result:1,0,1"]))
+EXTRA.setdefault("libpop-result-gone", ("demo", "PS1", ["--libpop", "result:40,12345,0"]))
+EXTRA.setdefault("libpop-result-gone-one", ("demo", "PS1", ["--libpop", "result:0,1,0"]))
+EXTRA.setdefault("libpop-result-shelves", ("demo", "PS1", ["--libpop", "result:0,43070,0"]))
+EXTRA.setdefault("libpop-same", ("demo", "PS1", ["--libpop", "same"]))
 EXTRA.setdefault("hotspot-waiting", ("demo", "PS1", ["--hotspot", "ZyperOS-7A2B", "q7mx-3kpa", "0 joined", "waiting"]))
 EXTRA.setdefault("gamemenu-dual", ("demo", "PS1", ["--gamemenu", "0", "dual"]))
 # ...and its Display tab, where the screens' three rows are, on the Stylus row

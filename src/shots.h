@@ -150,6 +150,8 @@ extern const char *shot_lang;
 extern int shot_cheer;
 extern const char *shot_songpop;
 extern int shot_songpop_ms;
+extern const char *shot_libpop;
+extern int shot_libpop_ms;
 extern const char *shot_song;
 extern bool shot_song_paused;
 extern int shot_flip;
