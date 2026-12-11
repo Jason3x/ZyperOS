@@ -60,6 +60,8 @@ Have another handheld? Work on more of them happens with their owners in [the Di
 
 Then add games over Wi-Fi, the USB cable or the card itself. [The guide](docs/guide.md#installing) covers the card image, updates and the Wi-Fi adapter.
 
+No computer? ZyperOS Installer for Android, by [Jason3x](https://github.com/Jason3x), writes the card from a phone with a USB card reader: the same steps, the same checks. It is `ZyperOS-Installer-<version>-Android.apk` in [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest), and [android/README.md](android/README.md) says more.
+
 Questions, ideas, or want to help build it? Come say hi on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm).
 
 <!-- tour-video: the tour on zyperos.com (video/README.md) -->

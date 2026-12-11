@@ -445,6 +445,15 @@ mod tests {
     use super::*;
     use crate::cards::dev;
 
+    /// The Android app reads the same repository's releases and the same
+    /// sums file (installer-data.json)
+    #[test]
+    fn the_android_app_reads_the_same_releases() {
+        let data = crate::cards::installer_data();
+        assert_eq!(data["release"]["repo"], REPO);
+        assert_eq!(data["release"]["sums"], SUMS);
+    }
+
     fn release(tag: &str, names: &[&str]) -> Release {
         Release {
             tag_name: tag.into(),

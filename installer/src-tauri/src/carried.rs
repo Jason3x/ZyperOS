@@ -116,6 +116,17 @@ mod tests {
 
     /// The line plastron's boot-prelude.cmd imports: zy_handheld=ID, the one
     /// variable it takes from the file
+    /// The Android app names a carried handheld the same way
+    /// (installer-data.json): the same file, key and device tree
+    #[test]
+    fn the_android_app_names_it_the_same_way() {
+        let data = crate::cards::installer_data();
+        let c = &data["carried"];
+        assert_eq!(c["boot_txt"], BRICK_BOOT_TXT);
+        assert_eq!(format!("{}=", c["key"].as_str().unwrap()), KEY);
+        assert_eq!(c["tree"].as_str().unwrap().replace("{id}", "brickpro"), tree("brickpro"));
+    }
+
     #[test]
     fn the_line_is_the_boots() {
         let prelude = include_str!("../../../plastron/buildroot/board/brick/boot-prelude.cmd");
