@@ -225,9 +225,20 @@ const char *cs_fsck_prog(const char *fs)
 	return !strcmp(fs, "exfat") ? "fsck.exfat" : !strcmp(fs, "vfat") ? "fsck.fat" : "e2fsck";
 }
 
+/* Read only, for all three: the second card is another system's or a
+ * computer's, and the person decides what is changed on it, not a start.
+ * A repair can cost files: on a stock R36S card (2026-12-11) fsck.exfat -n
+ * found, besides folders whose clusters the bitmap calls free (which -p
+ * mends in the bitmap alone, tests/live.sh), a file sharing its clusters
+ * with another, which -p cuts to 0 bytes (exfatprogs' repair.c,
+ * ER_FILE_DUPLICATED_CLUS), and entries it deletes (ER_DE_UNKNOWN); fsck.fat
+ * -a and e2fsck -p cut and delete in the same way. So the check only says
+ * what it finds (the report on the system card), the kernel replays an ext
+ * journal at the mount itself, and a repair is a step the person asks for. */
 const char *cs_fsck_opt(const char *fs)
 {
-	return !strcmp(fs, "vfat") ? "-a" : "-p";
+	(void)fs;
+	return "-n";
 }
 
 const char *cs_mount_data(const char *fs)

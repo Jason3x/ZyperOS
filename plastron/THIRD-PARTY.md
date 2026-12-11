@@ -3,7 +3,11 @@
 plastron's own code (its build scripts, board files, init scripts, packages
 and patches written for it) is licensed under the GNU General Public License,
 version 3 or later; see `LICENSE`. It was MIT until 2026-10-25. Patches to the
-kernel and U-Boot are under their GPL, as the code they change is.
+kernel and U-Boot are under their GPL, as the code they change is. Patches to
+SDL2 (`buildroot/board/zyperos/patches/sdl2` and
+`buildroot/board/brick/patches/sdl2`) are under SDL2's zlib license for the
+same reason, so SDL2 stays under its own terms for every program that loads
+it, PortMaster's closed-source ports among them.
 
 The images plastron builds carry a great deal that isn't plastron's: the
 Linux kernel, boot loaders, Buildroot's system and the libraries ZyperOS runs
@@ -148,6 +152,26 @@ Diatom's.
   https://github.com/sudowaffles/dtb-r36s-v30-20251811 (GPL-2.0).
   `board/r36s/overlays/README` lists which file each comes from.
 
+## BatleXP G350
+
+- **The device tree**, `rk3326-batlexp-g350.dts` (GPL-2.0-or-later or MIT,
+  (c) 2025 lcdyk) and `retrogame_joypad_s2_f1.dtsi` (the file has no
+  license or copyright line), as ROCKNIX's 20260901 release has them
+  (https://github.com/ROCKNIX/distribution, `projects/ROCKNIX/devices/
+  RK3326/linux/dts/rockchip/`), unchanged, on the R36S's
+  `rk3326-gameconsole-r3xs.dtsi` (above: the same file in that release) and
+  the Pixel 2's `rk3326.dtsi`.
+- **Linux** as the Pixel 2's, above, with `board/g350/linux-g350.fragment`.
+- **The panels' overlays**, `board/g350/overlays/panel-0.dts`, `panel-1.dts`
+  and their `.dtbo` builds: panel facts (init sequences, modes, physical size
+  and DSI flags) extracted by `scripts/r36s-panel.py` from the two stock
+  BatleXP G350 device trees, `rk3326-batlexp-linux.dtb` and
+  `rk3326-batlexp-linux1.dtb`, from the G350's stock firmware, provided by
+  vibeveloper (https://github.com/vibeveloper). Panel 0's ST7703 init
+  sequence is also in https://github.com/lcdyk0517/arkos4clone (MIT, (c)
+  2025 lcdyk) and ROCKNIX's `rk3326-batlexp-g350.dts`.
+  `board/g350/overlays/README` lists both panels.
+
 ## Files in this repository that aren't plastron's
 
 ```
@@ -167,6 +191,19 @@ Diatom's.
                    The R36S panels' overlays, made by scripts/r36s-panel.py
                    from the stock device trees in lcdyk0517/arkos4clone
                    (MIT). Its README says which panel comes from which.
+
+  buildroot/board/g350/dts/
+                   The BatleXP G350 device tree, from ROCKNIX, (c) 2025 lcdyk.
+                   GPL-2.0+ OR MIT, as the file states; its joypad's
+                   retrogame_joypad_s2_f1.dtsi has no license line. On the
+                   R36S's rk3326-gameconsole-r3xs.dtsi (board/r36s/dts).
+
+  buildroot/board/g350/overlays/
+                   The BatleXP G350 panels' overlays, made by
+                   scripts/r36s-panel.py from the two device trees of the
+                   G350's stock firmware, provided by vibeveloper (Panel 0
+                   also in lcdyk0517/arkos4clone, MIT). Its README says
+                   which panel comes from which.
 
   buildroot/board/px2/linux.config.rocknix
                    ROCKNIX's kernel config for the RK3326, which
