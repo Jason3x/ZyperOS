@@ -741,8 +741,18 @@ static float row_arrive(home *h, const home_item *items, row_draw *row, int nr, 
 
     if (h->arrive_due) {
         size_t at = 0;
+        bool same = nr == h->row_from_n;
 
         h->arrive_due = false;
+        /* A row the same as before (the shelves built again, the systems
+         * as they were) has nothing to make room for */
+        for (int i = 0; i < nr && same; i++) {
+            const home_spot *f = spot_of(h->row_from, h->row_from_n, items[row[i].item].key);
+
+            same = f && fabsf(f->dst.x - row[i].dst.x) < .5f && fabsf(f->dst.y - row[i].dst.y) < .5f &&
+                   fabsf(f->dst.w - row[i].dst.w) < .5f;
+        }
+        if (same) return 1;
         h->arriving = true;
         h->arrive_at = now;
         h->arrivals++;

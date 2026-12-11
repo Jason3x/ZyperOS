@@ -1,5 +1,5 @@
 # The library's shelves (src/shelfbuild.c, src/main.c): the Favorites shelf's
-# name, and the wait while a folder is read again.
+# name, and the wait while MP4's folders are read again.
 
 [library.favorites]
 note = The name of the shelf of favorite games, where a system's name goes on the home and over the shelf
@@ -46,7 +46,7 @@ ja = スクショ
 it = Screenshot
 
 [library.scanning]
-note = A wait panel under a system's name (or "MP4") while its folder is read again (Rescan Folder)
+note = A wait panel under MP4's name while its music, books and videos are read again (its menu's Rescan Folder), and under Home Systems while the shelves are built again
 en = Scanning...
 zh-Hans = 正在扫描…
 es = Escaneando...

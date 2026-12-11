@@ -783,6 +783,9 @@ EXTRA.setdefault("libpop-result-gone", ("demo", "PS1", ["--libpop", "result:40,1
 EXTRA.setdefault("libpop-result-gone-one", ("demo", "PS1", ["--libpop", "result:0,1,0"]))
 EXTRA.setdefault("libpop-result-shelves", ("demo", "PS1", ["--libpop", "result:0,43070,0"]))
 EXTRA.setdefault("libpop-same", ("demo", "PS1", ["--libpop", "same"]))
+# ...and over a games shelf, where MENU > Rescan Folder reads the card again
+EXTRA.setdefault("libpop-shelf", ("demo", "PS1", ["--screen", "games", "--libpop", "found:600"]))
+EXTRA.setdefault("libpop-shelf-result", ("demo", "PS1", ["--screen", "games", "--libpop", "result:600,0,1"]))
 EXTRA.setdefault("hotspot-waiting", ("demo", "PS1", ["--hotspot", "ZyperOS-7A2B", "q7mx-3kpa", "0 joined", "waiting"]))
 EXTRA.setdefault("gamemenu-dual", ("demo", "PS1", ["--gamemenu", "0", "dual"]))
 # ...and its Display tab, where the screens' three rows are, on the Stylus row

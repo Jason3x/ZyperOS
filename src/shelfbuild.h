@@ -55,7 +55,10 @@ typedef struct {
 	bool known;
 	int  added, gone, systems;
 } lib_change;
-bool lib_check_apply(app *a, lib_check *c, lib_change *ch);
+/* `force`: every shelf built again from what it read even when the card is
+ * what they show (a read asked for: MP4's albums and the covers are not in
+ * what it compares). True when the shelves were built again. */
+bool lib_check_apply(app *a, lib_check *c, lib_change *ch, bool force);
 /* After lib_check_run, on its thread: each folder's gamelist.xml, where
  * EmulationStation left one, into the card's library for its games with no
  * row there (es_import, src/esmedia.h). And after lib_check_apply, on the

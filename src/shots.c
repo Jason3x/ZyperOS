@@ -2684,7 +2684,7 @@ static void shot_compose_once(app *a)
 		int n[3] = { 0, 0, 0 }, found = 0;
 		float k, rise;
 
-		libpop_begin(&g_libpop, T0);
+		libpop_begin(&g_libpop, T0, false);
 		if (sscanf(shot_libpop, "found:%d", &found) == 1) {
 			libpop_found(&g_libpop, found);
 			libpop_at(&g_libpop, up, &k, &rise);

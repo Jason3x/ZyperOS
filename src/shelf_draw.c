@@ -1889,7 +1889,10 @@ static void zyper_slab_draw(app *a, const char *head, const char *body, bool own
 	tx = x + padx + zw + padx;
 
 	/* Lifted as a menu panel is (**elevation.panel**): over the shelf, not
-	 * over a game as the notice is, it is a layer laid on what it covers */
+	 * over a game as the notice is, it is a layer laid on what it covers,
+	 * a games shelf's heading too, which is another layer's to the host's
+	 * fit check, as under a scrim */
+	ui_fit_frame();
 	ui_lift_k(a->r, &(SDL_Rect){ x, y, w, h }, CFG_NO_COLOR, UI_LIFT_PANEL, k);
 	ui_round_rect(a->r, &(SDL_Rect){ x, y, w, h }, DS_RADIUS_PANEL,
 	              ui_col(t->surface, (Uint8)(217 * k + 0.5f)));

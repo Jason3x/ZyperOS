@@ -2790,7 +2790,7 @@ static bool tag_in(const char (*tags)[16], int n, const char *tag)
 	return false;
 }
 
-bool lib_check_apply(app *a, lib_check *c, lib_change *ch)
+bool lib_check_apply(app *a, lib_check *c, lib_change *ch, bool force)
 {
 	saved_lib pre;
 	char home[CFG_MAX_SYSTEMS][16];
@@ -2803,10 +2803,16 @@ bool lib_check_apply(app *a, lib_check *c, lib_change *ch)
 		fprintf(stderr, "saved library: the card is as the shelves show it (%d shelves read in %u ms)\n",
 		        c->n, c->ms);
 		ch->known = true;
+		if (!force) return false;
+	}
+	if (c->gen != SDL_AtomicGet(&g_lib_gen)) {                  /* read again since */
+		ch->known = false;
 		return false;
 	}
-	if (c->gen != SDL_AtomicGet(&g_lib_gen)) return false;      /* read again since */
-	fprintf(stderr, "saved library: the card changed (%s), the shelves read again\n", c->changed);
+	if (c->behind)
+		fprintf(stderr, "saved library: the card changed (%s), the shelves read again\n", c->changed);
+	else
+		fprintf(stderr, "saved library: the shelves built again, as asked\n");
 	change_count(a, c, ch);
 	/* The systems on the home now, to count the ones that come */
 	for (int i = 0; i < a->sys.count && nhome < CFG_MAX_SYSTEMS; i++)

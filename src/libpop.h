@@ -4,19 +4,23 @@
  * src/shelf_draw.c's (libpop_draw), on the song pop-up's slab (11.22).
  *
  * A start shows the saved library at once (src/savedlib.h) and reads the card
- * again behind it (lib_check, src/shelfbuild.h). A read still going
- * **hold-scan** after it began comes up: "Updating the library" in **label**
- * under the games it has found so far in **meta**, the count growing as the
- * card is read. At its end the shelves are built again and the pop-up says
+ * again behind it (lib_check, src/shelfbuild.h); Rescan Folder and File
+ * Transfer read it again the same way (lib_read_again, src/xfer_screen.h). A
+ * start's read still going **hold-scan** after it began comes up, and a read
+ * the player asked for (Rescan Folder, closing File Transfer) at once:
+ * "Updating the library" in **label** under the games it has found so far in
+ * **meta**, the count growing as the card is read. At its end the shelves are built again and the pop-up says
  * what changed, a fact a line: the new games, or the games gone when none
  * came, under the systems that came ("4307 new games" under "4 new
  * systems"), else the games gone beside new ones, else "On the shelves
  * now"; or "No new games" under "The card is as the shelves show it" when
  * it was up and nothing changed; held
- * **hold-short** from the end, then out over **fade-out**. A read that ended
- * before the hold says nothing unless games came or went, and then only what
- * changed. A read whose answer is nobody's (the card read again meanwhile:
- * a rescan, a game deleted) puts the pop-up away over **fade-out**.
+ * **hold-short** from the end, then out over **fade-out**. A read nobody
+ * asked for that ended before the hold says nothing unless games came or
+ * went, and then only what changed; an asked one always says its end. A read
+ * whose answer is nobody's (the card read again meanwhile: a game deleted)
+ * puts the pop-up away over **fade-out**. A read begun while the last one's
+ * words are still up takes the slab where it is.
  *
  * In over **quick** on **out**, sliding down LIBPOP_RISE as it fades up, as
  * the song's; again when it comes back after another screen had the display
@@ -43,6 +47,8 @@ typedef enum {
 typedef struct {
 	bool     reading;   /* the read is under way */
 	unsigned began;     /* when it began */
+	unsigned hold;      /* how long after that it comes up: hold-scan, or 0 */
+	bool     asked;     /* the player asked for it: up at once, its end said */
 	int      found;     /* the most games it has said it found */
 	bool     seen;      /* its state has been up */
 	bool     result;    /* its end is being said */
@@ -55,8 +61,13 @@ typedef struct {
 	bool     on;        /* the slab is up, or due to be */
 } libpop;
 
-/* The read began at `now`: nothing up yet */
-void libpop_begin(libpop *p, unsigned now);
+/* A read began at `now`: nothing up yet for a start's, up at once for one
+ * the player `asked` for. Over the last read's words still up, it takes the
+ * slab where it is. */
+void libpop_begin(libpop *p, unsigned now, bool asked);
+/* The read under way is one the player asked for too (Rescan Folder while
+ * the start's runs): up at once, and its end said */
+void libpop_ask(libpop *p);
 /* The games it has found so far; the count only grows */
 void libpop_found(libpop *p, int games);
 /* It ended at `now`: `known` false when its answer is nobody's, else the

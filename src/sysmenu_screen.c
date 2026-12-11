@@ -32,6 +32,7 @@
 #include "esmedia.h"
 #include "folderart.h"
 #include "homesys_screen.h"
+#include "xfer_screen.h"     /* lib_read_again */
 #include "hotspot.h"
 #include "linebreak.h"
 #include "look.h"
@@ -2750,12 +2751,11 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		 * else. */
 		if (sel == SM_BOXART)
 			downloads_page(a, a->sys.systems[a->sys_cursor].folder);
+		/* The card read again behind the shelf, as a start reads it, Zyper
+		 * saying so at once (lib_read_again, DESIGN.md 11.77): the menu
+		 * closes, and the shelf works on while it reads */
 		if (sel == SM_RESCAN) {
-			wait_panel(a, a->sys.systems[a->sys_cursor].name, T(S_LIBRARY_SCANNING));
-			rescan_all(a);
-			/* Close, rather than redraw this menu over a shelf that may have
-			 * just lost the system it was built for. Acting and closing is
-			 * also what pressing it means. */
+			lib_read_again(a, true);
 			return MENU_DONE;
 		}
 		return MENU_STAY;

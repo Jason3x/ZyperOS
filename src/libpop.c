@@ -9,12 +9,31 @@
 #include "design.h"
 #include "i18n.h"
 
-void libpop_begin(libpop *p, unsigned now)
+void libpop_begin(libpop *p, unsigned now, bool asked)
 {
+	/* The last read's words still up: this one takes the slab where it is,
+	 * with no second slide */
+	bool up = p->on && p->seen;
+	unsigned shown = p->shown_at, serial = p->serial;
+
 	memset(p, 0, sizeof *p);
 	p->reading = true;
 	p->began = now;
+	p->asked = asked;
+	p->hold = asked || up ? 0 : DS_MS_HOLD_SCAN;
 	p->on = true;
+	p->serial = serial;
+	if (up) {
+		p->seen = true;
+		p->shown_at = shown;
+	}
+}
+
+void libpop_ask(libpop *p)
+{
+	if (!p->reading) return;
+	p->asked = true;
+	p->hold = 0;
 }
 
 void libpop_found(libpop *p, int games)
@@ -29,9 +48,9 @@ void libpop_end(libpop *p, bool known, int added, int gone, int systems, unsigne
 	if (!p->reading) return;
 	p->reading = false;
 	p->ended = now;
-	/* Said when it was up, or when the card changed: a start that showed
-	 * nothing and changed nothing says nothing */
-	if (known && (up || added > 0 || gone > 0)) {
+	/* Said when it was up or asked for, or when the card changed: a start
+	 * that showed nothing and changed nothing says nothing */
+	if (known && (up || p->asked || added > 0 || gone > 0)) {
 		p->result = true;
 		p->added = added;
 		p->gone = gone;
@@ -63,7 +82,7 @@ libpop_show libpop_at(libpop *p, unsigned now, float *alpha, float *rise)
 
 	if (!p->on) return LIBPOP_NONE;
 	if (p->reading) {
-		if (now - p->began < DS_MS_HOLD_SCAN) return LIBPOP_NONE;
+		if (now - p->began < p->hold) return LIBPOP_NONE;
 		if (!p->seen) {
 			p->seen = true;
 			p->shown_at = now;
@@ -93,7 +112,7 @@ void libpop_again(libpop *p, unsigned now)
 
 unsigned libpop_due(const libpop *p)
 {
-	return p->on && p->reading && !p->seen ? p->began + DS_MS_HOLD_SCAN : UINT_MAX;
+	return p->on && p->reading && !p->seen ? p->began + p->hold : UINT_MAX;
 }
 
 void libpop_words(const libpop *p, libpop_show what, char *head, size_t hn, char *body, size_t bn)

@@ -8623,7 +8623,7 @@ int main(int argc, char *argv[])
 	 *
 	 * The folders' listings come from the saved library when there is one
 	 * (src/savedlib.h), and the card is read again once the shelf is up
-	 * (after_start_step): after a cold boot, 742 ms to the first frame on
+	 * (lib_read_step): after a cold boot, 742 ms to the first frame on
 	 * My card became 506-521 ms (2026-11-07). */
 	SDL_Thread *scanner = SDL_CreateThread(scan_thread, "zyperos-scan", &a);
 
@@ -9140,7 +9140,7 @@ int main(int argc, char *argv[])
 	g_ram_idle = true;
 	ram_idle_set(false);
 	/* An update the page brought over the cable that is installed now. The
-	 * card's empty .media folders go once the shelf is up (after_start_step). */
+	 * card's empty .media folders go once the shelf is up (lib_read_step). */
 	up_cable_tidy();
 	up_drive_tidy();
 
@@ -9163,7 +9163,7 @@ int main(int argc, char *argv[])
 	while (a.running) {
 		plat_input_poll(&a.in);
 		if (a.in.quit_requested || want_quit) break;
-		after_start_step(&a, last_render != 0);
+		lib_read_step(&a, last_render != 0);
 		/* What became of a PICO-8 zip copied by hand, once the home is up */
 		if (g_p8_said[0] && last_render) {
 			char said[sizeof g_p8_said];
@@ -9220,11 +9220,9 @@ int main(int argc, char *argv[])
 			redraw_now();
 		}
 		/* Files that arrived over a File Transfer behind the shelf, once
-		 * they have been still a moment, and the shelf after one ended */
-		if (xs_shelf_due()) {
-			rescan_all(&a);
-			redraw_now();
-		}
+		 * they have been still a moment, and the shelf after one ended:
+		 * read again behind it (lib_read_again) */
+		if (xs_shelf_due()) lib_read_again(&a, false);
 
 		/* Auto Off is the same line as the power button, on every screen
 		 * that draws. Diatom watches it during a game, because it owns the

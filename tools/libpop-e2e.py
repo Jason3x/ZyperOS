@@ -5,7 +5,7 @@
 make native) in desk mode's dummy window as the Pixel 2.
 
 A start shows the saved library at once and reads the card again behind it
-(src/savedlib.h, after_start_step). Copy thousands of games on and that read
+(src/savedlib.h, lib_read_step). Copy thousands of games on and that read
 takes many seconds, and before this nothing on screen said it was going on:
 the new games and systems appeared later with no sign of where they came
 from. Four starts on a scratch card:
@@ -22,7 +22,13 @@ from. Four starts on a scratch card:
    system", and the home's row makes room, SNES coming into it; then it goes;
 3. the same card at its own pace, nothing changed: nothing comes up;
 4. one NES game more, at its own pace: nothing while it reads, and at its
-   end "1 new game" under "On the shelves now".
+   end "1 new game" under "On the shelves now";
+5. MENU > Rescan Folder on the SNES shelf, the card reading slowly again,
+   with 400 SNES and 200 Genesis games copied on while the launcher runs:
+   the menu closes at once and no "Scanning..." panel is drawn; the pop-up
+   comes up at once, the read being asked for, and counts; a press on the
+   shelf moves its cursor meanwhile; at its end "600 new games" under "1 new
+   system", the shelf there with its new games and the cursor where it was.
 
 What the pop-up said and how far into the read, from the launcher's log
 ("library: said HEAD / BODY, N ms into the read"); its count, the cursor and
@@ -237,6 +243,55 @@ def fast_changed(binary, card, tmp):
         s.end()
 
 
+def rescan(binary, card, tmp, slow):
+    print('MENU > Rescan Folder on the SNES shelf, games copied on while it runs, a card that reads slowly')
+    s = Start(binary, card, tmp, '5-rescan', slow)
+    seen, moved = [], None
+    try:
+        # the start's own read over first (slow too, nothing changed)
+        if not (s.w.up('systems') and dw.until(lambda: s.checked() and s.w.state().get('libpop', {}).get('up') is False,
+                                               ceiling=dw.CEILING * 2)):
+            check(False, 'the launcher up and the start\'s read over')
+            return
+        games(card / 'Roms/SNES', 400, 'sfc', first=1000)
+        games(card / 'Roms/Genesis', 200, 'md')
+        ok = s.w.to('right', 'SFC', screen='systems') and s.w.step('a', screen='games') and \
+            s.w.step('menu', screen='SNES') and s.w.to('down', 'Rescan Folder', screen='SNES')
+        check(ok, 'the SNES shelf\'s menu on Rescan Folder')
+        if not ok:
+            return
+        said = len(s.said())
+        s.w.press('a')
+        closed = dw.until(lambda: s.w.at('games'))
+        check(closed, 'A: the menu closes, back on the shelf')
+        def watch():
+            nonlocal moved
+            st = s.w.state()
+            lp = st.get('libpop') or {}
+            if lp.get('up'):
+                seen.append((lp.get('head', ''), lp.get('body', '')))
+                if moved is None and lp.get('body') == 'Updating the library':
+                    was = st.get('cursor')
+                    s.w.press('right')
+                    moved = dw.until(lambda: s.w.state().get('cursor') not in (None, was))
+            return any(b != 'Updating the library' for _, b, _ in s.said()[said:]) and not lp.get('up')
+        dw.until(watch, ceiling=dw.CEILING * 2)
+        after = s.said()[said:]
+        up = [ms for h, b, ms in after if b == 'Updating the library']
+        check(bool(up) and up[0] < HOLD_SCAN, f'the pop-up up at once, asked for ({after[:1] or "nothing said"})')
+        check('Scanning...' not in s.w.drawn(), 'no "Scanning..." panel')
+        counts = sorted({int(m.group(1)) for h, b in seen if b == 'Updating the library'
+                         for m in [re.fullmatch(r'(\d+) games? found', h)] if m})
+        check(len(counts) >= 3, f'its count rose while it read ({len(counts)} counts)')
+        check(moved is True, 'a press on the shelf moved its cursor while it read')
+        check(any(h == '1 new system' and b == '600 new games' for h, b, _ in after),
+              f'at its end: "600 new games" under "1 new system" ({after[-1:]})')
+        check(s.w.at('games') and 'Rescan Folder' not in (s.w.state().get('focus') or ''),
+              'and the shelf is still there')
+    finally:
+        s.end()
+
+
 def main():
     global HOLD_SCAN
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
@@ -267,6 +322,7 @@ def main():
         slow_start(binary, card, tmp, shim(tmp))
         fast_unchanged(binary, card, tmp)
         fast_changed(binary, card, tmp)
+        rescan(binary, card, tmp, shim(tmp))
     finally:
         if not args.keep and not fails:
             shutil.rmtree(tmp, ignore_errors=True)

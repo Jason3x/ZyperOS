@@ -88,7 +88,7 @@ unsigned song_hold(const char *head, const char *body);
 void song_watch(void);
 void song_popup_draw(app *a, unsigned now);
 /* The library's pop-up (src/libpop.h, DESIGN.md 11.77): its life, which the
- * start's read of the card again moves (after_start_step); drawn by render,
+ * start's read of the card again moves (lib_read_step); drawn by render,
  * after the song's; whether the last frame drew it */
 extern libpop g_libpop;
 void libpop_draw(app *a, unsigned now);
