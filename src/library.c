@@ -5,6 +5,7 @@
 #include "titletext.h"
 
 #include <dirent.h>
+#include <errno.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -131,6 +132,7 @@ typedef struct {
 	int   *at;         /* each entry's name in the pool */
 	unsigned char *type;   /* DT_REG, DT_DIR, or 0 for anything else */
 	int    n, ncap;
+	int    err;        /* why it could not be read whole: an errno, or 0 */
 } dir_list;
 
 static void dir_free(dir_list *l)
@@ -170,11 +172,25 @@ static bool dir_read(const char *path, dir_list *l)
 	bool ok = true;
 
 	memset(l, 0, sizeof *l);
-	if (!d) return false;
-	while ((e = readdir(d))) {
+	if (!d) {
+		l->err = errno;
+		return false;
+	}
+	for (;;) {
 		char full[LIB_PATH * 3];
-		size_t len = strlen(e->d_name) + 1;
+		size_t len;
 		int type;
+
+		/* the end, or a folder the card cannot read on (a damaged
+		 * exFAT's EIO): readdir says which by errno alone. What was
+		 * read before it stays the listing, as it always was; the
+		 * error is kept for the second card's listing to say. */
+		errno = 0;
+		if (!(e = readdir(d))) {
+			l->err = errno;
+			break;
+		}
+		len = strlen(e->d_name) + 1;
 
 		if (e->d_name[0] == '.') continue;
 		snprintf(full, sizeof full, "%s/%s", path, e->d_name);
@@ -184,9 +200,9 @@ static bool dir_read(const char *path, dir_list *l)
 			int *at = realloc(l->at, (size_t)more * sizeof *at);
 			unsigned char *ty;
 
-			if (!at) { ok = false; break; }
+			if (!at) { l->err = ENOMEM; ok = false; break; }
 			l->at = at;
-			if (!(ty = realloc(l->type, (size_t)more))) { ok = false; break; }
+			if (!(ty = realloc(l->type, (size_t)more))) { l->err = ENOMEM; ok = false; break; }
 			l->type = ty;
 			l->ncap = more;
 		}
@@ -195,7 +211,7 @@ static bool dir_read(const char *path, dir_list *l)
 			char *p;
 
 			while (more < l->used + len) more *= 2;
-			if (!(p = realloc(l->pool, more))) { ok = false; break; }
+			if (!(p = realloc(l->pool, more))) { l->err = ENOMEM; ok = false; break; }
 			l->pool = p;
 			l->cap = more;
 		}
@@ -731,6 +747,12 @@ void lib_free(game_list *l)
 	l->items = NULL;
 	l->count = 0;
 	l->scanned = false;
+	l->err = 0;
+}
+
+bool lib_read_fault(int err)
+{
+	return err && err != ENOENT && err != ENOTDIR && err != ELOOP && err != ENOMEM;
 }
 
 /* lib_refresh_title's answer for a fresh entry, from the folder's names
@@ -1190,6 +1212,7 @@ bool lib_scan_listing(const char *roms_root, const char *folder, const char *ext
 	out->skipped = 0;
 	snprintf(dirpath, sizeof dirpath, "%s/%s", roms_root, folder);
 	if (!dir_read(dirpath, &top)) {
+		out->err = top.err;
 		dir_free(&top);
 		/* What was read before memory ran out is no listing: none */
 		return false;
@@ -1201,6 +1224,7 @@ bool lib_scan_listing(const char *roms_root, const char *folder, const char *ext
 	w.discs = shelf_discs(exts);
 	w.out = out;
 	walk_folder(&w, dirpath, "", &top, 0);
+	out->err = top.err;
 	dir_free(&top);
 	hide_m3u_discs(dirpath, exts, out);
 	if (out->count == 0) { free(out->items); out->items = NULL; return false; }

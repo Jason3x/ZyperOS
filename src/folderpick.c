@@ -5,6 +5,7 @@
 #include "card2io.h"
 
 #include <dirent.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,8 +20,17 @@ void roms_dirs_read(const char *root, roms_dirs *d)
 
 	d->read = true;
 	/* the second card's with no link on the way (src/card2io.h) */
-	if (!(dh = card2io_opendir(root))) return;
-	while ((e = readdir(dh))) {
+	if (!(dh = card2io_opendir(root))) {
+		d->err = errno;
+		return;
+	}
+	for (;;) {
+		/* the end, or the card failing to read on (errno) */
+		errno = 0;
+		if (!(e = readdir(dh))) {
+			d->err = errno;
+			break;
+		}
 		if (e->d_name[0] == '.') continue;
 		if (e->d_type != DT_DIR && e->d_type != DT_UNKNOWN) continue;
 		if (e->d_type == DT_UNKNOWN) {
@@ -49,6 +59,23 @@ void roms_dirs_free(roms_dirs *d)
 	memset(d, 0, sizeof *d);
 }
 
+void roms_unread_add(roms_unread *u, const char *name)
+{
+	char (*bigger)[LIB_NAME];
+
+	for (int i = 0; i < u->n; i++)
+		if (!strcmp(u->name[i], name)) return;
+	if (!(bigger = realloc(u->name, (size_t)(u->n + 1) * sizeof *bigger))) return;
+	u->name = bigger;
+	snprintf(u->name[u->n++], LIB_NAME, "%s", name);
+}
+
+void roms_unread_free(roms_unread *u)
+{
+	free(u->name);
+	memset(u, 0, sizeof *u);
+}
+
 const char *roms_dirs_find(const roms_dirs *d, const char *name)
 {
 	for (int i = 0; i < d->n; i++)
@@ -61,7 +88,7 @@ const char *roms_dirs_find(const roms_dirs *d, const char *name)
 void lib_folder_choose(const char *root, const char *log, const char *shown,
                        const char *tag, const char *home, const char *es,
                        const char *exts, const roms_dirs *d,
-                       char *folder, size_t fn, game_list *out)
+                       char *folder, size_t fn, game_list *out, roms_unread *unread)
 {
 	system_cfg one;
 	const char *there[ES_PICK_MAX];
@@ -77,12 +104,14 @@ void lib_folder_choose(const char *root, const char *log, const char *shown,
 		if (on_card && strcasecmp(on_card, home)) there[n++] = on_card;
 	}
 	lib_scan_listing(root, home, exts, out);
+	if (unread && lib_read_fault(out->err)) roms_unread_add(unread, home);
 	snprintf(folder, fn, "%s", home);
 	if (n == 0) return;
 	home_games = out->count;
 	memset(lists, 0, sizeof lists);
 	for (k = 0; k < n; k++) {
 		lib_scan_listing(root, there[k], exts, &lists[k]);
+		if (unread && lib_read_fault(lists[k].err)) roms_unread_add(unread, there[k]);
 		games[k] = lists[k].count;
 	}
 	pick = lib_folder_pick(home_games, games, n);

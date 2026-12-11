@@ -100,6 +100,7 @@ bool card2_listing_read(const systems_cfg *s, const char *sys_roms, const char *
                         card2_listing *out)
 {
 	roms_dirs dirs = { 0 };
+	roms_unread unread = { 0 };
 	unsigned t0 = ms_now();
 	struct stat st;
 
@@ -107,6 +108,7 @@ bool card2_listing_read(const systems_cfg *s, const char *sys_roms, const char *
 	snprintf(out->root, sizeof out->root, "%s", root);
 	if (!s || card2io_stat(root, &st) != 0 || !S_ISDIR(st.st_mode)) return false;
 	roms_dirs_read(root, &dirs);
+	if (lib_read_fault(dirs.err)) roms_unread_add(&unread, "");
 	for (int i = 0; i < s->count; i++) {
 		const system_cfg *sc = &s->systems[i];
 		const char *home;
@@ -123,7 +125,7 @@ bool card2_listing_read(const systems_cfg *s, const char *sys_roms, const char *
 		 * the case it was given */
 		home = roms_dirs_find(&dirs, sc->home);
 		lib_folder_choose(root, "card2", root, sc->tag, home ? home : sc->home,
-		                  sc->es, sc->exts, &dirs, sh.folder, sizeof sh.folder, &sh.list);
+		                  sc->es, sc->exts, &dirs, sh.folder, sizeof sh.folder, &sh.list, &unread);
 		if (sh.list.count <= 0) {
 			lib_free(&sh.list);
 			continue;
@@ -162,6 +164,10 @@ bool card2_listing_read(const systems_cfg *s, const char *sys_roms, const char *
 		out->both += sh.both.count;
 	}
 	roms_dirs_free(&dirs);
+	out->unread = unread.name;
+	out->unread_n = unread.n;
+	for (int i = 0; i < out->unread_n; i++)
+		fprintf(stderr, "card2: %s/%s cannot be read: no games from it\n", root, out->unread[i]);
 	out->ms = ms_now() - t0;
 	return true;
 }
@@ -175,6 +181,7 @@ void card2_listing_free(card2_listing *l)
 		free(l->shelves[i].both_bytes);
 	}
 	free(l->shelves);
+	free(l->unread);
 	memset(l, 0, sizeof *l);
 }
 
@@ -187,6 +194,9 @@ static uint64_t fnv(uint64_t h, const char *s)
 uint64_t card2_listing_digest(const card2_listing *l)
 {
 	uint64_t sum = 0;
+
+	/* a folder that could not be read, or now can, is a change too */
+	for (int i = 0; l && i < l->unread_n; i++) sum += fnv(14695981039346656037ULL ^ 1, l->unread[i]);
 
 	for (int i = 0; l && i < l->count; i++) {
 		const card2_shelf *sh = &l->shelves[i];
