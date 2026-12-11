@@ -14,6 +14,10 @@ cp "$BOARD_DIR/r36s-boot.txt" "$BINARIES_DIR/"
 # The known panels' overlays (overlays/*.dts says where each comes from),
 # which r36s-boot.txt's zy_panel= picks from
 cp "$BOARD_DIR"/overlays/panel-*.dtbo "$BINARIES_DIR/"
+# Built-in Wi-Fi on the clones with Rockchip's RK915 (package/rk915): the
+# root has its driver for the card's SDIO alias and both firmware files,
+# each with its sum, or the image is not made
+python3 -I "$BR2_EXTERNAL_PX2_PATH/../scripts/r36s-rk915-check.py" --target "$TARGET_DIR"
 # boot.scr (with the R36S's own tail, board/r36s/boot-slots.cmd),
 # bootstate.txt, genimage, and root B as partition 4
 sh "$BR2_EXTERNAL_PX2_PATH/board/zyperos/post-image-slots.sh" "$BOARD_DIR" "$BOARD_DIR/boot-slots.cmd"
