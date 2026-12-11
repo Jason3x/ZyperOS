@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Zyper's pop-up while a start reads the card again, on the home and the
- * games shelf (DESIGN.md 11.77): its life and its words, the drawing being
+ * games shelf (DESIGN.md 11.78): its life and its words, the drawing being
  * src/shelf_draw.c's (libpop_draw), on the song pop-up's slab (11.22).
  *
  * A start shows the saved library at once (src/savedlib.h) and reads the card

@@ -1,5 +1,5 @@
 /* Zyper's pop-up while a start reads the card again (src/libpop.h, DESIGN.md
- * 11.77), held on a build machine: its life on the design's clocks (nothing
+ * 11.78), held on a build machine: its life on the design's clocks (nothing
  * until **hold-scan**, in over **quick**, the end's words in place, held
  * **hold-short**, out over **fade-out**), what a read that is over sooner
  * says, its words in English; and the count it says, lib_scan_listing_seen

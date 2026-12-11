@@ -28,6 +28,7 @@
 #include "place.h"
 #include "rafetch.h"
 #include "sgdb.h"
+#include "card2_shelf.h"  /* card2_shelf_reread */
 #include "shelfbuild.h"
 #include "shelf_draw.h"   /* g_libpop, no_games */
 #include "signin_screen.h"
@@ -101,7 +102,10 @@
  * do not fit one line of a heading `room` wide (**label**; the steps' panel
  * in Chinese, with the cable's own name), the PIN moves up beside the
  * address and the name has the second line, so neither slides, as
- * hot_head does; `room` 0 for a heading that has the room. */
+ * hot_head does; `room` 0 for a heading that has the room. The page's
+ * heading beside Zyper (xs_page_head_room) is such a line too: a 1024-unit
+ * canvas with the R36S Plus's longer name ("r36splus-4f2a.local") slid
+ * there in Chinese, whose dot and spaces set wider. */
 void hare_head(char *out, size_t n, int room, const char *name, const char *addr,
                const char *pin)
 {
@@ -116,6 +120,16 @@ void hare_head(char *out, size_t n, int room, const char *name, const char *addr
 		snprintf(out, n, "%s\nPIN %s · %s", addr, pin, name);
 	else
 		snprintf(out, n, "%s · PIN %s\n%s", addr, pin, name);
+}
+
+/* The room of the page's heading, ds_page_head's DS_HEAD_TWO line: from
+ * where it starts, beside Zyper or with him off where the tiles start, to
+ * the page's right edge (page_top's frame) */
+static int xs_page_head_room(void)
+{
+	const ds_page_frame f = ds_page_frame_of(!look_zyper_off());
+
+	return f.x1 - f.head_x;
 }
 
 /* THE WAY IN (DESIGN.md 11.35, 2026-11-12: until someone gives the PIN,
@@ -845,6 +859,31 @@ static const char *xfer_folder_icon(const char *folder)
 	return s ? home_art_key(s->tag) : NULL;
 }
 
+/* A folder directly in the second card's games folder, as hare_set_card2
+ * asks: a system's when it is named as the system's own folder or as one of
+ * its EmulationStation names, in any case ("psx", "Roms/PS1"), which is how
+ * the shelves read that card; its name, art and color as its folder on the
+ * system card has them */
+static bool xfer_card2_system(const char *folder, const char **name, const char **icon,
+                              unsigned *color)
+{
+	int i, k;
+
+	for (i = 0; g_xfer_sys_ok && i < g_xfer_sys.count; i++) {
+		const system_cfg *s = &g_xfer_sys.systems[i];
+		char es[CFG_STR];
+		bool is = !strcasecmp(s->home, folder) || !strcasecmp(s->folder, folder);
+
+		for (k = 0; !is && cfg_es_at(s, k, es, sizeof es); k++) is = !strcasecmp(es, folder);
+		if (!is) continue;
+		if (name) *name = s->name;
+		if (icon) *icon = home_art_key(s->tag);
+		if (color) *color = look_folder_rgb(s->accent);
+		return true;
+	}
+	return false;
+}
+
 /* The server, and over the cable SSH with it: both end with the screen, and
  * the cable goes back to charging only unless Developer Mode keeps it. Off
  * the cable this screen runs no SSH, and Developer Mode's over Wi-Fi, which
@@ -997,7 +1036,7 @@ void hare_preview(app *a, const char *name, const char *addr, const char *pin,
 	char head[192];
 	int n = xs_page_rows(rows, who, ssh, now, word);
 
-	hare_head(head, sizeof head, 0, name, addr, pin);
+	hare_head(head, sizeof head, xs_page_head_room(), name, addr, pin);
 	draw_shelf(a);
 	ui_scrim(a->r, 0);
 	xs_page_show(a, head, rows, n);
@@ -1472,7 +1511,7 @@ static void media_tidy(void)
 
 /* The card read again behind the shelves, against what they show (lib_check,
  * src/shelfbuild.h), on a thread of its own, with Zyper's pop-up saying so
- * (src/libpop.h, DESIGN.md 11.77). One path for every such read: the start's,
+ * (src/libpop.h, DESIGN.md 11.78). One path for every such read: the start's,
  * after its first frame, and the ones asked for later (lib_read_again):
  * Rescan Folder, File Transfer's end, the files it brought behind the shelf.
  * The shelves stay up and every press works while it reads; the shelves are
@@ -1670,6 +1709,9 @@ void lib_read_step(app *a, bool drawn)
 			if (row && a->screen == SCREEN_SYSTEMS) home_arrive(&a->home);
 			redraw_now();
 		}
+		/* ...and the second card's, when it is in and used, after a read
+		 * asked for, as after any rescan of the system card */
+		if (g_read.force) card2_shelf_reread();
 		g_read.sum.known = ch.known;
 		g_read.sum.added += ch.added;
 		g_read.sum.gone += ch.gone;
@@ -1796,6 +1838,11 @@ static bool xs_open(app *a, int way)
 	/* A console's own folder stays put (xfer_console); without systems.cfg,
 	 * every folder at the top of ROMs is taken for one */
 	xfer_set_systems(g_xfer_sys_ok ? xfer_folder_known : NULL);
+	/* The second card's place, on a handheld with a slot for one: the
+	 * page's place for it, by the slot's printed name, its consoles known
+	 * by EmulationStation's names too (hare_set_card2) */
+	hare_set_card2(plat_card_slots() > 1 ? plat_slot2_name() : NULL,
+	               g_xfer_sys_ok ? xfer_card2_system : NULL);
 	snprintf(path, sizeof path, "%s/system-icons", P_ROOT);
 	hare_set_icons(path);
 	t_sys = plat_now_ms();
@@ -2457,7 +2504,7 @@ void xfer_screen_way(app *a, int way)
 			if (hare_port() == 80) snprintf(name, sizeof name, "%s", mdns_name());
 			else snprintf(name, sizeof name, "%s:%d", mdns_name(), hare_port());
 		}
-		hare_head(head, sizeof head, 0, name, g_xs.addr, g_xs.pin);
+		hare_head(head, sizeof head, xs_page_head_room(), name, g_xs.addr, g_xs.pin);
 		/* Until someone comes in, the way in, or the steps while one before
 		 * the browser stalls; after, the news, whoever leaves (DESIGN.md
 		 * 11.35). The hotspot's way in is its own screen (hot_show). */

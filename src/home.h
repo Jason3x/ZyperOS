@@ -83,7 +83,7 @@ typedef struct {
     bool grid_live, grid_gliding, grid_held;
     /* Spotlight's and Gallery's row as drawn last (row_was: each sprite's
      * system and place; row_live: the last home drawn was one of them), and
-     * an arrival from it (DESIGN.md 11.77): armed by home_arrive, run from
+     * an arrival from it (DESIGN.md 11.78): armed by home_arrive, run from
      * the next frame drawn in ms.move, each system sliding from where it was
      * drawn to its place now and one that was not drawn coming in.
      * `arrivals` counts the arrivals drawn, `came` names the systems that
