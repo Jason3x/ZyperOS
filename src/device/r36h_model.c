@@ -119,10 +119,11 @@ const td_model td_model_r36h = {
 	.tab = { 8.0f, 1.5f, 0.0f },
 	/* Every vertex of every pose and turn, a halo's faint edge too, as
 	 * --handheld-box measures it under --device r36h (src/tourdevice.c,
-	 * td_box_holds), with a unit or more to spare: the tutorial's reaches
-	 * x 5.7 to 270.3 and y 183.0 to 326.0 on the screen, the Controls
-	 * tab's x -132.4 to 132.4 and y -94.2 to 86.4 about its middle */
-	.keep_tour = { 4, 182, 268, 146 },
-	.keep_tab = { 134, 96, 268, 184 },
+	 * td_box_holds), in the perspective every 3D handheld is drawn in,
+	 * with two units or more to spare: the tutorial's reaches x 2.4 to
+	 * 273.6 and y 183.2 to 325.7 on the screen, the Controls tab's x -135.8
+	 * to 135.8 and y -92.1 to 92.9 about its middle */
+	.keep_tour = { 0, 181, 276, 147 },
+	.keep_tab = { 138, 96, 276, 191 },
 	.flat = &r36h_flat,
 };
