@@ -47,7 +47,7 @@ const device_profile device_profile_desktop = {
 	/* As the Pixel 2 it stands in for in the shots and desk mode */
 	.short_name = "Pixel 2",
 	/* The Pixel 2's, as the host's About shots always showed */
-	.kernel = { "ROCKNIX", "Pixel 2" },
+	.kernel = "ROCKNIX",
 	.userdata = "brick",
 	.boot_label = "BRICKBOOT",
 	.screen = {

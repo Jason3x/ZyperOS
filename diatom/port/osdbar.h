@@ -58,11 +58,12 @@ enum { OSDBAR_BRIGHT = 1, OSDBAR_VOLUME = 2, OSDBAR_POWER = 3 };   /* plat_osd_s
 /* The buffer: the pill (452 x 64), room for it to grow by its boost cells
  * (src/boost.h: up to 117 units wider, the six volume cells and the push at
  * the end), and a margin around it its shadow falls into, in units.
- * OSDBAR_X/Y are where the buffer's top left goes on the screen, which puts
- * the pill 22 units under the top edge, centered, at every width. */
+ * OSDBAR_X_ON(cw), OSDBAR_Y are where the buffer's top left goes on a
+ * canvas cw units wide (src/canvasfit.h), which puts the pill 22 units under
+ * the top edge, in the middle, at every width. */
 #define OSDBAR_W 596
 #define OSDBAR_H 92
-#define OSDBAR_X ((1024 - OSDBAR_W) / 2)
+#define OSDBAR_X_ON(cw) (((cw) - OSDBAR_W) / 2)
 #define OSDBAR_Y 10
 
 /* Its life, the same everywhere, on the design's motion tokens: in over

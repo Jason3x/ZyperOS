@@ -197,6 +197,12 @@ LOG=$LOGS_PATH/zyperos.log
 	[ -f "$LOG.prev" ] && mv -f "$LOG.prev" "$LOG.1"
 ) &
 device_log
+# The kernel's log into this one for the whole session, every handheld's
+# the same way (zyperos.elf --kernel-follow, src/kfollow.h): its lines but
+# the debug ones, with the kernel's time, and a word when a burst went
+# round the kernel's ring before they were read. One of this script's
+# jobs: USB Drive's kill and the power-off's end it before the card goes.
+"$ZYPEROS_DIR/zyperos.elf" --kernel-follow >> "$LOG" 2>&1 &
 
 # What ZyperOS Installer left in the image's boot partition for a fresh
 # install's first start, as a card that never started has no games partition
@@ -266,10 +272,17 @@ boot_env
 # DHCP client beside the supplicant (plastron's /usr/lib/zyperos/wifi-dhcp,
 # run by wpa_cli on each join and drop). Nothing here starts one: this and
 # the launcher each did as they saw a join, and at a Smart Pro's start
-# (2026-11-30) both saw the same one and wlan0 had two clients.
+# (2026-11-30) both saw the same one and wlan0 had two clients. One that did
+# not come up says so, and then what the script said about why (the Brick's
+# names the chip driver's kernel lines and its firmware files' sums): the log
+# is all a player with no network has to send. Its standard error only, and
+# only after a failure. Nothing the script leaves running keeps it open (the
+# launcher's Wi-Fi On reads the same to its end, src/wifi.c).
 wifi_on() {
-	/etc/init.d/wpa_supplicant start > /dev/null 2>&1 ||
+	said=$(/etc/init.d/wpa_supplicant start 2>&1 > /dev/null) || {
 		echo "wifi: $WIFI_DOWN" >> "$LOG"
+		[ -n "$said" ] && echo "$said" >> "$LOG"
+	}
 }
 
 # Running already? By the pid file and /proc, rather than pidof's walk of

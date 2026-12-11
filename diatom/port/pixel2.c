@@ -100,6 +100,7 @@
 
 #include "diatom_port.h"
 #include "ladder.h"
+#include "canvasfit.h"
 #include "hud.h"
 #include "osdbar.h"
 #include "panelgamma.h"
@@ -168,10 +169,6 @@ static int                 g_gamma_lift;
 #include "gles_state.h"
 
 /* ---------- the overlay and the level bar ----------------------------------- */
-
-/* The overlay's scale: ZyperOS's 1024-unit screen to the surface, as the
- * level bar's (draw_level_bar); 1 where the surface is that screen */
-static float ov_scale(void);
 
 /* The overlay from diatom_port_overlay: a borrowed pointer, not a copy (see
  * diatom_port.h). The thread uploads it under g_mx, and the host's next call

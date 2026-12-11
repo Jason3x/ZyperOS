@@ -24,6 +24,10 @@ more updates this list.
   The kernel turns each page of fb0 onto the panel with the G2D, which probes
   before the display driver (`linux/patches/0005-The-G2D-probes-before-the-display-driver.patch`
   and the `g2d@06480000` node); without it the kernel hangs at fb_init.
+  Each pan turns the page it goes to
+  (`linux/patches/0008-The-G2D-turns-the-page-the-pan-goes-to.patch`); before,
+  the G2D turned the page of the pan before, and the panel showed each frame
+  one present late (`make check-g2d-pan`).
 - Both halves' pads on uart3 and uart4 (the nodes and their serial3 and
   serial4 aliases), which sppad reads as one gamepad.
 - The GPU systems (Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP, Saturn),
