@@ -23,7 +23,7 @@ file (DIATOM_DESKFB), which is how the launcher's desk mode sees them.
 
     python3 test/loading.py [diatom stubcore.so]
 """
-import os, socket, struct, subprocess, sys, tempfile, time
+import os, re, socket, struct, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = sys.argv[1] if len(sys.argv) > 2 else f"{ROOT}/build/desktop/diatom"
@@ -134,6 +134,7 @@ LOAD = f"\tloading={PIC}\tloadhold=300\tloadin=100"
 
 # ---- a slow start ----------------------------------------------------------
 d = Diatom("slow", STUBCORE_LOAD_MS="1500")
+first = None
 t0 = time.monotonic()
 d.send(RUN + LOAD)
 got = d.lines("LOADING", 10)
@@ -151,15 +152,16 @@ if asked:
     while time.monotonic() - t0 < 0.27:
         time.sleep(0.005)
     check("nothing is shown before the hold", d.pixel()[1] == before, d.pixel()[1] - before)
-    # the first frames come in from `from`; by the load-in's end, `to`
-    first, seen, end = None, set(), time.time() + 1.0
+    # the first frames come in from `from`; by the load-in's end, `to`:
+    # waited for, under a ceiling only a machine that never shows them reaches
+    first, seen, end = None, set(), time.time() + 10
     while time.time() < end:
         c, n = d.pixel()
-        if first is None and n != before: first = time.monotonic() - t0
-        seen.add(c)
+        if n != before:
+            if first is None: first = time.monotonic() - t0
+            seen.add(c)
+            if c == TO: break
         time.sleep(0.005)
-    check("its first frame at the hold, the picture ready (within two frames of 300 ms)",
-          first is not None and 0.29 <= first <= 0.38, f"{(first or 0) * 1000:.0f} ms")
     check("its frames reach the panel: from what it showed to the picture",
           FROM in seen or any(c not in (TO, 0) for c in seen), sorted(hex(c) for c in seen)[:6])
     check("...and end on the picture", d.pixel()[0] == TO, hex(d.pixel()[0]))
@@ -170,6 +172,22 @@ if asked:
 d.send("STOP")
 d.lines("EXIT", 10)
 log = d.close()
+# The first frame at the hold, the picture ready for it: by Diatom's own
+# clock and count, as its log says them (src/loading.c, show). Its first look
+# after the hold found the launcher's file complete and drew it, so the
+# picture was not waited for past the hold; and never before the hold, by
+# Diatom's clock or by this side's (which began before Diatom's). How late
+# after the hold the thread woke is the machine's: with Diatom off the CPU
+# 400 ms around the hold this side saw the first frame at 510 ms, as a train's
+# check-linux did at a load of 70, while Diatom drew it at its first look.
+hold = re.search(r"loading: the hold, (\d+) ms, at (\d+) ms in: its picture's file (complete|not there yet)", log)
+look = re.search(r"loading: its picture at look (\d+) ", log)
+check("its first frame at the hold, the picture ready (the hold's first look found it and drew it)",
+      first is not None and first >= 0.29 and hold is not None and look is not None
+      and int(hold.group(2)) >= int(hold.group(1)) == 300 and hold.group(3) == "complete"
+      and look.group(1) == "1",
+      f"{(first or 0) * 1000:.0f} ms here; Diatom: {hold.group(0) if hold else None}, "
+      f"{look.group(0) if look else None}")
 check("Diatom says the picture came and what it cost",
       "its picture shown" in log and "of CPU" in log,
       [l for l in log.splitlines() if "loading" in l])
