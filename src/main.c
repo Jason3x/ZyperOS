@@ -6005,14 +6005,14 @@ static int sm_pos(const app *a, int sys, sm_row which)
 	return -1;
 }
 
-static int menu_shelf_width(app *a)
+/* The widest row of every menu reached from the shelf, in the language
+ * that is on and its faces (menu_shelf_width) */
+static int menu_rows_widest(app *a)
 {
 	menu_row rows[MENU_MAX_ROWS];
 	menu_bufs bufs;
 	const char *heading;
 	int w, n, i, k;
-
-	if (a->menu_w) return a->menu_w;
 
 	/* MENU's every tab, so the panel is one width on all of them, and on
 	 * the tab with Shader every value of it, so stepping it does not resize
@@ -6287,6 +6287,49 @@ static int menu_shelf_width(app *a)
 			}
 		}
 	}
+	return w;
+}
+
+/* The floor of every menu's width from the shelf (menu_std_width): the
+ * widest of its rows in the language that is on, and never under English's.
+ *
+ * A language whose words are short has a narrower floor: Chinese's rows
+ * measured 688 units of content against English's 791, where "Audio Output"
+ * and "auto (speaker)" set it. But a menu's rows are not all words of the
+ * language. A game's name, an achievement's title, a network's or a
+ * headset's are the same in every language, and in Chinese's narrower panel
+ * more of them were cut than in English: "Blazing through the Skies", the
+ * eighth of a set's achievements, whole in English and cut in Chinese on
+ * every handheld, as check-i18n-shots holds every language's cut names to
+ * English's. So the rows are measured once more in English, with its faces,
+ * and the floor is the wider: a language never shows a name in less room
+ * than English does, and one whose words run longer (German) keeps its own.
+ *
+ * English is on for that measure alone and on this thread, which draws
+ * every frame: no frame is drawn and no string kept between the two
+ * i18n_set calls (menu_build's rows and the lists' pool are built again in
+ * the language that is on, below), and the text memo keeps each face's
+ * widths apart, so nothing of English's is left behind. */
+static int menu_shelf_width(app *a)
+{
+	menu_row rows[MENU_MAX_ROWS];
+	menu_bufs bufs;
+	const char *heading;
+	lang on = i18n_lang();
+	int w;
+
+	if (a->menu_w) return a->menu_w;
+	w = menu_rows_widest(a);
+	if (on != LANG_EN) {
+		int en;
+
+		i18n_set(LANG_EN);
+		ui_fonts_for(LANG_EN);
+		en = menu_rows_widest(a);
+		i18n_set(on);
+		ui_fonts_for(on);
+		if (en > w) w = en;
+	}
 	/* A system's menu keeps its lists' words in one pool for every shelf
 	 * (sysmenu_screen.c's menu_choices), and the loop above built every
 	 * shelf's: the last with a Border row wrote its words over the shown
@@ -6294,7 +6337,8 @@ static int menu_shelf_width(app *a)
 	 * said the Advance's three words over its own five ("Off, Handheld,
 	 * Handheld, Whole, Handheld, Whole, Your Own" on the Brick, where the
 	 * game's menu said "Off, Blur, Handheld, Handheld, Whole, Your Own").
-	 * So the shown shelf's menu is built again, last. */
+	 * So the shown shelf's menu is built again, last, in the language that
+	 * is on. */
 	menu_build(a, a->screen == SCREEN_SYSTEMS ? SCREEN_SYSTEMS : SCREEN_GAMES, a->sys_cursor, rows, &bufs,
 	           &heading);
 	a->menu_w = w;
@@ -6330,7 +6374,10 @@ static int menu_shelf_width(app *a)
  * menus draw about 850 wide: within DESIGN.md 5's rule that content stops at
  * the screen less two insets and two paddings (868), and not the 800 it
  * names. max() is the whole reason a longer name costs air instead of a cut,
- * and the reason the panel is wider now rather than a row scrolling.
+ * and the reason the panel is wider now rather than a row scrolling. The
+ * floor is English's in a language whose rows are narrower (Chinese's): a
+ * game's or an achievement's name is the same in each, and gets as much
+ * room in each (menu_shelf_width).
  *
  * Not for the one-row notices - "Scanning...", "Could not start". Those are
  * messages, and a message stretched to menu width reads as a menu that failed
