@@ -189,6 +189,9 @@ SHOTS={
     # handheld's own Wi-Fi: its code, nobody joined yet (the launcher's
     # made-up frame behind it, not a game's)
     'player2-hotspot':('demo','NES',['--screen','games','--player2','hotspot']),
+    # ...and Same Buttons in force, the cursor on it: the handheld's own
+    # buttons player 2's too, for a game played in turns
+    'player2-same':('demo','NES',['--screen','games','--player2','same']),
     'usb-ask':('demo','PS1',['--usb-ask','0']),
     # USB File Transfer's steps (DESIGN.md 11.35): the cable ticked, the
     # address waited on too long, and its hint

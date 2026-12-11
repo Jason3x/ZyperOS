@@ -147,6 +147,7 @@ def launch_sh(tmp):
         put(zy / 'diatom', '#!/bin/sh\nexit 0\n')
         put(zy / 'zyperos.elf', f'''#!/bin/sh
 case $1 in
+--kernel-follow) exit 0 ;;
 --mp4-follow)
 	echo "follow start $$" >> "{calls}"
 	trap 'echo "follow TERM" >> "{calls}"; exit 0' TERM

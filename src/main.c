@@ -206,6 +206,7 @@
 #include "about_screen.h"
 #include "usbdrive_screen.h"
 #include "xfer_screen.h"
+#include "rmtree.h"
 #include "radl_screen.h"
 #include "scraper_screen.h"
 #include "gameinfo_screen.h"
@@ -218,6 +219,7 @@
 #include "zyperdraw.h"
 #include "zypermark.h"
 #include "klog.h"
+#include "kfollow.h"
 #include "wdog.h"
 #include "levels.h"
 #ifdef ZYPEROS_DESK
@@ -4473,7 +4475,7 @@ void snap_draw(app *a, mm_pose pose)
 		return;
 	}
 	if (s->kind == PANEL_P2) {
-		p2_panel(a, s->heading, s->rows, s->n, s->accent, pose);
+		p2_panel(a, s->heading, s->rows, s->n, s->sel, s->accent, pose);
 		return;
 	}
 	if (s->kind == PANEL_LINK) {
@@ -4574,7 +4576,7 @@ void panel_show(app *a, int kind, const char *heading,
 	            visits_all, loop_at, heading_note);
 	if (panel_is_tiles(kind)) tiles_panel(a, kind, heading, rows, g_snap->marks, n, sel, f.panel);
 	else if (kind == PANEL_HOT) hot_panel(a, heading, rows, n, f.panel);
-	else if (kind == PANEL_P2) p2_panel(a, heading, rows, n, accent, f.panel);
+	else if (kind == PANEL_P2) p2_panel(a, heading, rows, n, sel, accent, f.panel);
 	else if (kind == PANEL_LINK) link_panel(a, heading, rows, n, sel, accent, f.panel);
 	else if (kind == PANEL_MOVE) move_page(a, heading, rows, n, f.panel);
 	else if (kind == PANEL_CONFIRM) confirm_panel_draw(a, heading, rows, g_snap->marks, sel, fixed_w, true, f.panel);
@@ -4877,6 +4879,48 @@ static bool up_network(void)
 static su_view g_up;
 unsigned g_up_read_at;
 
+/* The folder ZyperOS Installer puts on the card over Flash Drive
+ * (docs/updates.md, "Over Flash Drive"): the update program's source while
+ * it holds this device's list, and the program's to remove once it is used
+ * or refused. Flash Drive hands the card over by ending the launcher, so a
+ * new folder only ever comes before a start: a look at it once a start
+ * (g_up_drive_looked, su_auto_step) is every look it needs. */
+static bool g_up_drive_looked;
+
+static bool up_drive_has_list(void)
+{
+	const char *slash = strrchr(P_USERDATA, '/'), *dev = slash ? slash + 1 : P_USERDATA;
+	char p[600];
+
+	snprintf(p, sizeof p, "%s/update/drive/ZyperOS-%s-update.txt", P_USERDATA, dev);
+	if (access(p, R_OK) == 0) return true;
+	snprintf(p, sizeof p, "%s/update/drive/ZyperOS-%s-system.txt", P_USERDATA, dev);
+	return access(p, R_OK) == 0;
+}
+
+/* What Flash Drive left, once the launcher is back: its note on this
+ * handheld for the installer (up_handheld_write), and a copy the installer
+ * did not finish (it writes drive.new/ and renames it whole to drive/) */
+static void up_drive_tidy(void)
+{
+	char p[512];
+
+	snprintf(p, sizeof p, "%s/%s", P_CARD, UP_HANDHELD_FILE);
+	unlink(p);
+	up_path(p, sizeof p, "drive.new");
+	if (access(p, F_OK) == 0 && rm_tree(p)) fprintf(stderr, "update: a copy from the computer cut short, removed\n");
+}
+
+/* The page said a folder from the computer was refused: said once */
+void up_drive_refused_said(void)
+{
+	char p[512];
+
+	up_path(p, sizeof p, "drive-refused");
+	unlink(p);
+	g_up_read_at = 0;
+}
+
 /* MENU > Update Channel (docs/updates.md, "Channels"): Stable as it ships,
  * or Test, release candidates too. Kept in the device's settings as
  * update_channel, which an update leaves where it is (.userdata), and said
@@ -4961,6 +5005,10 @@ const su_view *up_view(bool now)
 	su_status_parse(text, &g_up.st);
 	g_up.running = up_running();
 	g_up.wifi = up_network();
+	g_up.drive = up_drive_has_list();
+	g_up.drive_looked = g_up_drive_looked;
+	up_path(p, sizeof p, "drive-refused");
+	g_up.drive_refused = access(p, F_OK) == 0;
 	/* Over a phone's mobile data a download cut short waits for A
 	 * (su_auto_step) */
 	{
@@ -5035,6 +5083,8 @@ void up_spawn(const char *cmd)
 
 	snprintf(prog, sizeof prog, "%s/zyperos-update", P_ROOT);
 	snprintf(dev, sizeof dev, "%s", slash ? slash + 1 : P_USERDATA);
+	/* A look or an install on the folder from the computer: it is looked at */
+	if ((!strcmp(cmd, "check") || !strcmp(cmd, "download")) && up_drive_has_list()) g_up_drive_looked = true;
 	fprintf(stderr, "update: %s%s\n", cmd, g_up_test ? " (test channel)" : "");
 	plat_spawn_detached(argv, NULL, P_ROOT);
 	g_up_read_at = 0;
@@ -5181,7 +5231,8 @@ void tick_update_daily(bool in_game)
 	if (v->st.state == SU_UNSUPPORTED) return;
 	/* The news: a release found, and one ready */
 	if (!v->running && v->st.state == SU_AVAILABLE)
-		up_news("update.told", T(S_UPDATE_NEWS_AVAILABLE), v->st.version, in_game);
+		up_news("update.told", v->st.drive && v->drive ? T(S_UPDATE_NEWS_DRIVE) : T(S_UPDATE_NEWS_AVAILABLE),
+		        v->st.version, in_game);
 	if (!v->running && v->st.state == SU_READY)
 		up_news("update.ready_told", T(S_UPDATE_NEWS_READY), v->st.version, in_game);
 	if (g_up_channel_due && !v->running) {
@@ -6943,8 +6994,15 @@ static int port_menu_main(int argc, char **argv)
 	/* Next Display over your PICO-8 (portkeys's hotkey): its question
 	 * alone, no menu; and Reset Game's, the same way; and MENU's lock over
 	 * any program of its own */
-	if (lock)
+	if (lock) {
+		/* POWER while MP4 plays behind the program (src/powerhold.h): its
+		 * hold turns the handheld off through the lock, which says so. MP4
+		 * as the follower beside your PICO-8 tells the port's plugin, the
+		 * shared file's cut: this process holds no queue of MP4's. A click
+		 * locks nothing more here (no hook). */
+		plat_power_on_music(eq_share_cut_on, NULL);
 		how = port_lock(&a);
+	}
 	else if (argc > 4 && !strcmp(argv[4], PORT_MENU_DISPLAY_ARG) && port_menu_display(s->tag))
 		how = port_display_next(&a);
 	else if (argc > 4 && !strcmp(argv[4], PORT_MENU_RESET_ARG) && port_resets(s->tag))
@@ -6998,6 +7056,8 @@ int main(int argc, char *argv[])
 	canvas_init(plat_profile());
 	if (argc > 1 && !strcmp(argv[1], PORT_MENU_ARG)) return port_menu_main(argc, argv);
 	if (argc > 1 && !strcmp(argv[1], MP4_FOLLOW_ARG)) return mp4_follow_main();
+	/* The kernel's log into the start's log, from launch.sh (src/kfollow.h) */
+	if (argc > 1 && !strcmp(argv[1], KFOLLOW_ARG)) return kfollow_main(NULL);
 	if (argc > 1 && !strcmp(argv[1], STATS_PORT_PLAYED_ARG)) return port_played_main();
 	if (argc > 1 && !strcmp(argv[1], ALSA_TRY_ARG)) return alsa_try_main(argc, argv);
 	/* The launcher before this one crashed: its record made a report, as a
@@ -7134,6 +7194,8 @@ int main(int argc, char *argv[])
 		/* --np-bench N: N frames of the look timed before the shot */
 		else if (!strcmp(argv[i], "--np-bench") && i + 1 < argc) shot_np_bench = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--locked")) shot_locked = 1;
+		/* ...with music playing: how to turn off under the bar */
+		else if (!strcmp(argv[i], "--locked-music")) shot_locked = 2;
 		else if (!strcmp(argv[i], "--video")) {
 			/* "controls": with the controls up; "hidden" ("full" before
 			 * the one view) or nothing: the picture alone, as it is 3 s
@@ -7738,6 +7800,13 @@ int main(int argc, char *argv[])
 		}
 		/* Zyper's offer of Automatic after a second USB Accessory */
 		else if (!strcmp(argv[i], "--usb-offer")) shot_usb_offer = true;
+		/* --usb-mode [N]: MENU > USB File Transfer's question, row N (and
+		 * File Transfer's over the cable on a port that is a host by
+		 * default, the same panel over the shelf) */
+		else if (!strcmp(argv[i], "--usb-mode")) {
+			shot_usb_mode = 0;
+			if (i + 1 < argc && (argv[i + 1][0] == '0' || argv[i + 1][0] == '1')) shot_usb_mode = atoi(argv[++i]);
+		}
 		else if (!strcmp(argv[i], "--usb-power")) {
 			shot_power = UP_COMPUTER;
 			if (i + 1 < argc && !strcmp(argv[i + 1], "said")) { shot_power = UP_TILES; i++; }
@@ -7777,6 +7846,10 @@ int main(int argc, char *argv[])
 			memset(v, 0, sizeof *v);
 			v->st = P2_WAITING;
 			v->link = P2_HOTSPOT;
+			/* The phone's states with the cursor on the phone; the kinds
+			 * below move it to Off or Same Buttons */
+			v->phone = true;
+			v->cur = P2_CHOICE_PHONE;
 			v->other = P2_NO_LINK;          /* no Y: only the network's kinds have one */
 			v->players = 2;
 			v->ssid = "ZyperOS-7A2B";
@@ -7786,9 +7859,38 @@ int main(int argc, char *argv[])
 			v->url = P2_HOTSPOT_ADDR "/play";
 			if (!strcmp(kind, "connected"))      { v->st = P2_CONNECTED; v->guests = 1; }
 			else if (!strcmp(kind, "cable"))     { v->link = P2_CABLE; v->url = "zyperos.local/play"; }
+			/* A system with three players, as the page lays out up to
+			 * four (p2.h's p2_system): player 2 in, player 3 waiting */
+			else if (!strcmp(kind, "players3")) { v->st = P2_CONNECTED; v->guests = 1; v->players = 3; }
+			else if (!strcmp(kind, "cable-connected")) {
+				v->st = P2_CONNECTED;
+				v->guests = 1;
+				v->link = P2_CABLE;
+				v->url = "zyperos.local/play";
+			}
 			else if (!strcmp(kind, "off"))       v->st = P2_OFF;
 			else if (!strcmp(kind, "off-cable")) { v->st = P2_OFF; v->link = P2_CABLE; }
 			else if (!strcmp(kind, "none"))      { v->st = P2_OFF; v->link = P2_NO_LINK; }
+			/* The choices at the top (my pick in the Player 2 Row lab,
+			 * 2026-12-10): Off under the cursor with nothing on, Same
+			 * Buttons under it before A and once on, each with a friend's
+			 * phone on (Off stops it; Same Buttons cannot be taken), a
+			 * game whose handheld or core has no phone (two choices, Off
+			 * and Same Buttons), and the phone on the cable before A */
+			else if (!strcmp(kind, "pick-off"))  { v->st = P2_OFF; v->cur = P2_CHOICE_OFF; }
+			else if (!strcmp(kind, "pick-same")) { v->st = P2_OFF; v->cur = P2_CHOICE_SAME; }
+			else if (!strcmp(kind, "same"))      { v->st = P2_OFF; v->same = true; v->cur = P2_CHOICE_SAME; }
+			else if (!strcmp(kind, "same-off"))  { v->st = P2_OFF; v->same = true; v->cur = P2_CHOICE_OFF; }
+			else if (!strcmp(kind, "same-phone")) { v->st = P2_OFF; v->same = true; }
+			else if (!strcmp(kind, "taken"))     v->cur = P2_CHOICE_SAME;
+			else if (!strcmp(kind, "off-stops")) v->cur = P2_CHOICE_OFF;
+			else if (!strcmp(kind, "nophone"))   { v->st = P2_OFF; v->phone = false; v->cur = P2_CHOICE_OFF; }
+			else if (!strcmp(kind, "nophone-same")) {
+				v->st = P2_OFF;
+				v->phone = false;
+				v->same = true;
+				v->cur = P2_CHOICE_SAME;
+			}
 			else if (!strcmp(kind, "failed"))    v->st = P2_FAILED;
 			else if (!strcmp(kind, "starting"))  v->starting = true;
 			else if (!strcmp(kind, "closing"))   v->closing = true;
@@ -7850,10 +7952,6 @@ int main(int argc, char *argv[])
 		 * which cable, as on a port that is a host until File Transfer
 		 * (usbport.h, cable_hint) */
 		else if (!strcmp(argv[i], "--hare-cable-note")) shot_steps_cable_note = true;
-		/* --hare-drive-key: the way in over the cable with Y for Flash
-		 * Drive in its legend, as on a port that is a host by default once
-		 * a computer has the link (usb_drive_key) */
-		else if (!strcmp(argv[i], "--hare-drive-key")) shot_steps_drive_key = true;
 		else if (!strcmp(argv[i], "--hare-steps") && i + 2 < argc) {
 			shot_steps_way = argv[++i];
 			shot_steps_state = argv[++i];
@@ -9034,6 +9132,7 @@ int main(int argc, char *argv[])
 	/* An update the page brought over the cable that is installed now. The
 	 * card's empty .media folders go once the shelf is up (after_start_step). */
 	up_cable_tidy();
+	up_drive_tidy();
 
 	/* A test of MENU > Downloads (dl_test): the page at once, and the steps
 	 * behind it once it closes */
