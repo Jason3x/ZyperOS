@@ -3359,10 +3359,11 @@ build-native/card2lib-check: tools/card2lib-check.c src/card2lib.c src/card2lib.
                              src/folderpick.c src/folderpick.h src/library.c src/library.h src/sheet.c \
                              src/config.c src/config.h src/db.c src/db.h src/esmedia.c src/esmedia.h src/snaps.c \
                              src/savedlib.c src/savedlib.h src/atomic.c src/card2io.c src/card2io.h src/pathat.c \
+                             tools/card2io-eio.c \
                              src/gamedel.c src/gamedel.h src/mediafile.c src/artsrc.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/card2lib-check.c src/card2lib.c $(CARD2IO_SRC) src/card2.c src/folderpick.c src/library.c src/sheet.c \
+	      -o $@ tools/card2lib-check.c src/card2lib.c tools/card2io-eio.c src/pathat.c src/card2.c src/folderpick.c src/library.c src/sheet.c \
 	      src/config.c src/db.c src/esmedia.c src/snaps.c src/savedlib.c src/atomic.c \
 	      src/gamedel.c src/portinfo.c src/favorites.c src/stats.c src/mediafile.c src/artsrc.c \
 	      $(I18N_SRC) -lsqlite3 -lpthread

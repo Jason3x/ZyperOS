@@ -25,7 +25,18 @@ typedef struct {
 	char (*name)[LIB_NAME];
 	int  n;
 	bool read;
+	int  err;      /* why the root could not be read whole: an errno, or 0 */
 } roms_dirs;
+
+/* The folders of a root a choice could not read (lib_read_fault: a damaged
+ * card's EIO), by their names as the card spells them, each once */
+typedef struct {
+	char (*name)[LIB_NAME];
+	int  n;
+} roms_unread;
+
+void roms_unread_add(roms_unread *u, const char *name);
+void roms_unread_free(roms_unread *u);
 
 void roms_dirs_read(const char *root, roms_dirs *d);
 void roms_dirs_free(roms_dirs *d);
@@ -37,10 +48,12 @@ const char *roms_dirs_find(const roms_dirs *d, const char *name);
  * EmulationStation names are `es` reads, into `folder` (`fn` bytes), with
  * its listing in `out` (lib_scan_listing). The losers are named in the log
  * as "<log>: <tag> does not read <shown>/<folder>", `shown` being how the
- * log names the root ("Roms"). `tag` is for the log only. */
+ * log names the root ("Roms"). `tag` is for the log only. A folder it reads
+ * that the card cannot (lib_read_fault) has no games for the choice and is
+ * named in `unread` when given (the second card's listing says them). */
 void lib_folder_choose(const char *root, const char *log, const char *shown,
                        const char *tag, const char *home, const char *es,
                        const char *exts, const roms_dirs *d,
-                       char *folder, size_t fn, game_list *out);
+                       char *folder, size_t fn, game_list *out, roms_unread *unread);
 
 #endif

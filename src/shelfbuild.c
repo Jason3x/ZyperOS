@@ -1870,7 +1870,7 @@ static void shelf_folder_choose(const char *tag, const char *home, const char *e
                                 const char *exts, const roms_dirs *d,
                                 char *folder, size_t fn, game_list *out)
 {
-	lib_folder_choose(P_ROMS, "scan", "Roms", tag, home, es, exts, d, folder, fn, out);
+	lib_folder_choose(P_ROMS, "scan", "Roms", tag, home, es, exts, d, folder, fn, out, NULL);
 }
 
 void shelf_folders_from_card(systems_cfg *s)

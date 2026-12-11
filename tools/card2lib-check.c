@@ -36,7 +36,13 @@
  *     sheet's names. The listing lists none of them; Delete Game and a cover
  *     written through them are refused, with the system card as it was; a
  *     start of each is refused (card2_game_plain); a sheet that is a FIFO is
- *     never waited on. */
+ *     never waited on.
+ *   - A damaged card's folders (an exFAT's "cluster marked as free", which
+ *     the kernel refuses with EIO; tools/card2io-eio.c stands in for it):
+ *     a system's folder that gives EIO is named among those that cannot be
+ *     read (card2_listing.unread), never an empty one and never the end of
+ *     the read, the rest of the card read; a folder of no system is never
+ *     named; the games root that gives EIO is named as "". */
 #include "../src/artsrc.h"
 #include "../src/card2.h"
 #include "../src/card2io.h"
@@ -510,6 +516,54 @@ static void links(systems_cfg *s)
 	card2io_mount(NULL);
 }
 
+/* tools/card2io-eio.c: the folders under the mount that give EIO */
+extern const char *const *card2io_eio;
+
+static bool unread_has(const card2_listing *l, const char *name)
+{
+	for (int i = 0; i < l->unread_n; i++)
+		if (!strcmp(l->unread[i], name)) return true;
+	return false;
+}
+
+/* A damaged exFAT card, as Tarik's stock card is */
+static void damaged(systems_cfg *s)
+{
+	static const char *const SOME[] = { "roms/gba", "roms/megadrive", "roms/themes", NULL };
+	static const char *const ROOT[] = { "roms", NULL };
+	char root[512];
+	card2_listing l;
+	card2_shelf *gbc;
+
+	printf("a damaged card's folders that cannot be read:\n");
+	put("dmg/roms/gba/Lost (World).gba", 8);
+	put("dmg/roms/megadrive/Lost (World).md", 8);
+	put("dmg/roms/gbc/Kept (World).gbc", 8);
+	put("dmg/roms/themes/theme.xml", 8);
+	card2io_mount(at("dmg"));
+	CHECK(card2_games_root(at("dmg"), root, sizeof root), "its games root");
+	card2io_eio = SOME;
+	CHECK(card2_listing_read(s, at("hold/Roms"), root, &l), "read, two of its folders giving EIO");
+	CHECK(l.unread_n == 2 && unread_has(&l, "gba") && unread_has(&l, "megadrive"),
+	      "the two systems' folders that give EIO named as cannot be read");
+	CHECK(!unread_has(&l, "themes"), "a folder of no system never named");
+	CHECK(!card2_listing_find(&l, "GBA") && !card2_listing_find(&l, "MD"), "no games from them");
+	gbc = card2_listing_find(&l, "GBC");
+	CHECK(gbc && listed(&gbc->list, "Kept (World).gbc"), "and the rest of the card read: the GBC game");
+	card2_listing_free(&l);
+	card2io_eio = NULL;
+	CHECK(card2_listing_read(s, at("hold/Roms"), root, &l) && l.unread_n == 0 &&
+	      card2_listing_find(&l, "GBA") && card2_listing_find(&l, "MD"),
+	      "mended (a repair): read again, none named, their games there");
+	card2_listing_free(&l);
+	card2io_eio = ROOT;
+	CHECK(card2_listing_read(s, at("hold/Roms"), root, &l) && l.unread_n == 1 && !l.unread[0][0] &&
+	      l.count == 0, "the games root that gives EIO: named as \"\", no games");
+	card2_listing_free(&l);
+	card2io_eio = NULL;
+	card2io_mount(NULL);
+}
+
 int main(void)
 {
 	char dev[512], lib[512];
@@ -525,6 +579,7 @@ int main(void)
 	join(s);
 	rules();
 	links(s);
+	damaged(s);
 	free(s);
 	db_shutdown();
 	{
@@ -535,7 +590,8 @@ int main(void)
 	}
 	if (fails) return 1;
 	printf("ok card2-library: the second card's games found as its tree has them, joined as one, "
-	       "kept by their own card, the rules as it comes and goes, and no link or FIFO on it "
-	       "listed, written through, deleted through, started or waited on\n");
+	       "kept by their own card, the rules as it comes and goes, no link or FIFO on it "
+	       "listed, written through, deleted through, started or waited on, and a damaged "
+	       "card's folders that cannot be read named\n");
 	return 0;
 }

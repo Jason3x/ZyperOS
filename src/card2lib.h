@@ -73,6 +73,15 @@ typedef struct {
 	int games;              /* on the shelves, the both copies not counted */
 	int both;               /* the copies the system card also has */
 	unsigned ms;            /* how long the read took */
+	/* The folders it reads that the card could not (lib_read_fault: a
+	 * damaged exFAT's EIO): each one's name under `root` ("gba"), "" for
+	 * `root` itself. Not empty folders and not an error that stops the
+	 * read: they have no games, and the rest of the card is read. Only the
+	 * folders a listing reads: the root and each system's, by ZyperOS's
+	 * name and its EmulationStation names on the card. Under the card's
+	 * mount, card2_root_shown(root) "/" name. */
+	char (*unread)[LIB_NAME];
+	int unread_n;
 } card2_listing;
 
 /* Read the second card's games root `root` (card2_games_root) for every

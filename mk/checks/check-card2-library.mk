@@ -9,4 +9,6 @@ CHECKS += check-card2-library
 #| after a start without it, Use for Games off and on, and an ext4 card's links
 #| and FIFOs (a system folder, a game and a .media that are links to a made-up system card, FIFOs
 #| under a game's and a sheet's names): none listed, Delete Game and a cover through them refused
-#| with the system card as it was, none started, no sheet waited on
+#| with the system card as it was, none started, no sheet waited on; and a damaged card's system
+#| folders that give EIO (a stand-in, tools/card2io-eio.c) named as cannot be read, never empty and
+#| never the end of the read, none once mended, the games root's as ""

@@ -66,7 +66,17 @@ typedef struct {
 	 * are not counted: nobody put those there expecting a game. */
 	int skipped;
 	char skipped_eg[LIB_SKIPS_SHOWN][LIB_NAME];
+	/* Why its folder could not be read, its listing's errno (opendir,
+	 * readdir), 0 when it was: lib_read_fault says which of them are the
+	 * card's own fault, as a damaged exFAT's EIO */
+	int err;
 } game_list;
+
+/* Whether a listing's error is the card failing to read a folder that is
+ * there (EIO, a damaged card's; EACCES; anything else), rather than the
+ * folder not there (ENOENT), not a folder (ENOTDIR), a link (ELOOP, on the
+ * second card) or memory running out (ENOMEM) */
+bool lib_read_fault(int err);
 
 /* Scan Roms/<folder> for files whose extension appears in exts (a comma or
  * space separated list, without dots; empty means take everything). */
