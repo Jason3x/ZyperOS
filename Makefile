@@ -1625,9 +1625,10 @@ check-mdns: build-native/mdns-check
 # Each handheld's own place on its USB cable's network (src/cableid.h): one
 # serial always the same address, MACs and name, two serials two of each,
 # every block a /30 in 10.42.2.0 to 10.42.255.255; with no serial one random
-# value kept on the card and in /run, two processes at once keeping one; and
-# the boot helper plastron's gadget scripts run saying what the launcher's
-# code says.
+# value kept on the card and in /run, two processes at once keeping one; the
+# built-in Wi-Fi's own MAC address from the same value (the TrimUI
+# handhelds' XR829); and the boot helper plastron's gadget and Wi-Fi scripts
+# run saying what the launcher's code says.
 check-cableid: build-native/cableid-check build-native/cableid
 	@./build-native/cableid-check build-native
 

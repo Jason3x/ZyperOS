@@ -9654,7 +9654,14 @@ words.
 host's own name (`ZyperOS-Link-Pixel 2 7F2A`, `ZyperOS-Link-Brick 0C11`;
 `ZyperOS-Link-7F2A` until 1.1.1, which named every host a Pixel 2), so a
 scan tells it from File Transfer's `ZyperOS-7F2A` and the joiner lists each
-host by its model, and a code of four digits, new from the kernel's
+host by its model. A host under the joiner's own name is another handheld
+whose address ends in the same two bytes, and is listed: Join stops this
+handheld's own host before it scans, so its own network is never in the
+list (until 1.1.2 the joiner skipped its own name, and as every TrimUI had
+one address, a Brick never saw another Brick). Two hosts under one name at
+once (a third handheld that sees both) are one row, as the Wi-Fi scan
+keeps one row a network name, and the join goes by the name, so the
+supplicant picks one of them. The host has a code of four digits, new from the kernel's
 random each time it hosts, 0000 to 9999 each as likely: the host's page
 shows it and the joiner types it. The WPA2 password is `zyperlink` and the
 code, as WPA2 wants eight characters at least. *(The first build made the
