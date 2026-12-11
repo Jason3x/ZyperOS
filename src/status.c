@@ -99,7 +99,7 @@ typedef struct {
 	                          left), toward the left for d < 0 */
 	float w;               /* half the width of a ring, a line or an arc */
 	int   n;               /* SH_LINES, SH_POLY: points in p */
-	float p[12];
+	float p[18];
 } shape;
 
 /* The distances themselves are src/ds/sdf.h's, which the cover badges
@@ -205,7 +205,7 @@ typedef struct {
 	float mw;            /* and its width */
 } canvas;
 
-static void apply(canvas *cv, const shape *s, const ds_rgb *col, float grow)
+static void apply(canvas *cv, const shape *s, const ds_rgb *col, float grow, float k)
 {
 	float soft = 1.0f / cv->scale;   /* a pixel, in units */
 	int x0 = (int)floorf((cv->ox - 1 + STATUS_PAD) * cv->scale);
@@ -218,7 +218,7 @@ static void apply(canvas *cv, const shape *s, const ds_rgb *col, float grow)
 		for (x = x0; x < x1; x++) {
 			float ux = (x + 0.5f) / cv->scale - STATUS_PAD - cv->ox;
 			float uy = (y + 0.5f) / cv->scale - STATUS_PAD;
-			float cov = clampf(0.5f - (sd(s, ux, uy) - grow) / soft, 0, 1);
+			float cov = clampf(0.5f - (sd(s, ux, uy) - grow) / soft, 0, 1) * k;
 			float *o = cv->f + ((size_t)y * cv->w + x) * 4;
 			int k;
 
@@ -234,8 +234,8 @@ static void apply(canvas *cv, const shape *s, const ds_rgb *col, float grow)
 		}
 }
 
-static void paint(canvas *cv, const shape *s, ds_rgb col) { apply(cv, s, &col, 0); }
-static void cut(canvas *cv, const shape *s, float grow) { apply(cv, s, NULL, grow); }
+static void paint(canvas *cv, const shape *s, ds_rgb col) { apply(cv, s, &col, 0, 1.0f); }
+static void cut(canvas *cv, const shape *s, float grow) { apply(cv, s, NULL, grow, 1.0f); }
 
 /* `col` over the pixel at `o` with coverage `cov` */
 static void over(float *o, ds_rgb col, float cov)
@@ -528,6 +528,25 @@ static void muted_mark(canvas *cv, const ds_theme *th)
 	paint(cv, &b, th->text_soft);
 }
 
+/* The second card being read, in its 20: a microSD card, filled, its top
+ * right corner cut and a notch in its right side (src/ds/glyph.c's CARD,
+ * the lab's shape), in **text-soft** at its pulse's strength */
+float status_card2_alpha(int step)
+{
+	static const float K[STATUS_CARD2_STEPS] = { 1.0f, 0.68f, 0.35f, 0.68f };
+
+	return K[((step % STATUS_CARD2_STEPS) + STATUS_CARD2_STEPS) % STATUS_CARD2_STEPS];
+}
+
+static void card2_mark(canvas *cv, int step, const ds_theme *th)
+{
+	shape card = { .kind = SH_POLY, .n = 9, .p = {
+		3, 1.5f, 13.5f, 1.5f, 17.5f, 5.5f, 17.5f, 9.5f, 16, 11,
+		16, 13, 17.5f, 14.5f, 17.5f, 22.5f, 3, 22.5f } };
+
+	apply(cv, &card, &th->text_soft, 0, status_card2_alpha(step));
+}
+
 /* Online through a phone's USB tethering, in its 30 (My pick in the phone
  * tethering lab, 2026-11-30): two links of a chain, each half a circle of
  * radius 4.5 with arms 4 long toward the other, and a bar 10 long through
@@ -570,6 +589,7 @@ static void usb_mark(canvas *cv, const ds_theme *th)
 #define W_MUTED  26
 #define W_WIFI 36
 #define W_TETHER 30
+#define W_CARD2 20
 
 static int wifi_of(const status_marks *m)
 {
@@ -589,6 +609,7 @@ int status_marks_width(const status_marks *m)
 	if (wifi_of(m) != STATUS_WIFI_NONE) { w += W_WIFI; n++; }
 	if (m->tether) { w += W_TETHER; n++; }
 	if (m->muted) { w += W_MUTED; n++; }
+	if (m->card2) { w += W_CARD2; n++; }
 	if (m->batt >= 0) { w += status_batt_width(m); n++; }
 	if (m->batt >= 0 && m->pct_w > 0) w += m->pct_w + STATUS_PCT_GAP;
 	return n ? w + (n - 1) * STATUS_GAP : 0;
@@ -614,8 +635,8 @@ void status_marks_render(uint32_t *px, int w, int h, int stride, float scale,
 	th = theme_at(theme);
 
 	/* Left to right: a plug waiting, File Transfer, the rune, headphones,
-	 * the fan, the phone's link, the mute switch down, the battery, at the
-	 * row's right end */
+	 * the fan, the phone's link, the mute switch down, the second card being
+	 * read, the battery, at the row's right end */
 	if (m->usb) {
 		cv.mw = W_USB;
 		usb_mark(&cv, th);
@@ -655,6 +676,11 @@ void status_marks_render(uint32_t *px, int w, int h, int stride, float scale,
 		cv.mw = W_MUTED;
 		muted_mark(&cv, th);
 		cv.ox += W_MUTED + STATUS_GAP;
+	}
+	if (m->card2) {
+		cv.mw = W_CARD2;
+		card2_mark(&cv, m->card2_step, th);
+		cv.ox += W_CARD2 + STATUS_GAP;
 	}
 	if (m->batt >= 0) {
 		if (m->pct_w > 0) cv.ox += m->pct_w + STATUS_PCT_GAP;   /* the time's room */

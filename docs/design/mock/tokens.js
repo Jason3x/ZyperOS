@@ -305,6 +305,10 @@ window.ZYPER_TOKENS = {
       "ms": 2200,
       "curve": "-"
     },
+    "hold-line": {
+      "ms": 600,
+      "curve": "-"
+    },
     "zyper-hop": {
       "ms": 280,
       "curve": "out"

@@ -477,8 +477,9 @@ grep -q 'g_want = !g_asked && fed_lets_ask();' src/usblink.c &&
 D=plastron/buildroot/package/usbdrive
 dfn() { awk -v f="$1" 'index($0, f) == 1 { on = 1 } on { print } on && /^}/ { exit }' $D/src/usbdrive.c; }
 dfn 'static bool export_on(void)' | awk '/if \(cfg_aside\(GADGET, &aside\)\) \{/ { a = NR } a && !r && /return false;/ { r = NR }
-	/configs\/c\.1\/mass_storage\.0/ { m = NR } /gadget_bind\(true\);/ { b = NR }
+	/luns_on\(GADGET, / { m = NR } /gadget_bind\(true\);/ { b = NR }
 	END { exit !(a && r && m && b && a < r && r < m && m < b) }' &&
+	grep -q '"%s/configs/c.1/mass_storage.0"' $D/src/luns.c &&
 	dfn 'static void export_off(void)' | grep -q 'if (cfg_back(GADGET, &aside))' &&
 	grep -q '$(@D)/cfgaside.c' $D/usbdrive.mk &&
 	ok "USB Drive offers the drive alone: the other configurations (the Pixel 2's c.2) set aside before it goes in c.1, made again after" ||
