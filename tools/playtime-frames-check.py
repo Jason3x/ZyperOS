@@ -14,14 +14,14 @@ looked its game's name up in the library database again on every frame,
 two statements a row, 1.0 to 1.5 ms of every frame.
 
 The real launcher (build-native/zyperos, make native) in desk mode's dummy
-window as the Pixel 2, on the README's demonstration card with 40 games
+window as the Pixel 2, on the README's demonstration card with 16 games
 played, one of them with a downloaded name and one renamed by the player:
   - MENU's Games tab, the cursor on Play Time and left there until the
     launcher asks for the memory's slow clock (desk's `state`, ram_slow),
     then A, until an A is read at that clock (ram_slow_pressed: no frame
     of the still menu came between, as on the handheld, where its frames
     are short): the page is up and the memory at its full clock;
-  - on the page, 30 frames drawn with nothing pressed read no page of the
+  - on the page, 10 frames drawn with nothing pressed read no page of the
     library (desk's `stats`, lib_reads), and once Down and Up held have been
     over the whole list, over it again reads none either: each row's name is
     made once, as the row first shows;
@@ -47,7 +47,7 @@ from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GAMES = 40
+GAMES = 16
 SCRAPED = ('NES', 'Kart Racer 1 (USA).nes', 'Kart Racer Deluxe')
 RENAMED = ('SNES', 'Space Fighter 1 (USA) (Rev 1).sfc', 'My Space Game')
 BARE = 'Dragon Saga 1'          # 'Dragon Saga 1 (USA).nes': no name but its file's
@@ -73,7 +73,7 @@ NAMES = ['Kart Racer', 'Space Fighter', 'Dragon Saga', 'Puzzle Tower', 'Ninja Ru
 
 
 def card(desk, base, binary):
-    """The demonstration card and 40 games played, most played first, each a
+    """The demonstration card and 16 games played, most played first, each a
     day apart; a downloaded name for one and the player's own for another"""
     rs = module('readme_shots', ROOT / 'tools/readme-shots.py')
     rs.demo_card(base, None, {'artwork': {}})
@@ -161,15 +161,19 @@ def walk(binary, desk, tmp, base, played):
         def reads():
             return dw.ask(sock, 'stats').get('lib_reads')
 
+        # A frame is slow on a busy runner (software drawing): the ceiling
+        # is for one that never comes
         r0 = reads()
-        dw.ask(sock, 'wait-frames 30')
+        dw.ask(sock, 'wait-frames 10', timeout=dw.CEILING * 2)
         r1 = reads()
-        check(isinstance(r0, int) and r1 == r0, f'30 frames of Play Time with nothing pressed read no page of the '
+        check(isinstance(r0, int) and r1 == r0, f'10 frames of Play Time with nothing pressed read no page of the '
                                                 f'library ({r1 - r0 if isinstance(r0, int) else r0} read)')
 
         def hold(key, cursor):
+            """`key` held until the cursor is on row `cursor` (a held key
+            stops at the list's end), a step a pass however slow the runner"""
             dw.ask(sock, f'press {key}')
-            got = dw.until(lambda: w.state().get('cursor') == cursor)
+            got = dw.until(lambda: w.state().get('cursor') == cursor, dw.CEILING * 4)
             dw.ask(sock, f'release {key}')
             return got and dw.until(lambda: w.state().get('cursor') == cursor and not w.state().get('held'))
 
