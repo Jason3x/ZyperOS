@@ -53,6 +53,7 @@
     <string name="zy_err_closed_wrong">A GPU or Wi-Fi file isn\'t the one the image needs: %1$s. Nothing was written.</string>
     <string name="zy_err_no_room">The GPU and Wi-Fi files don\'t fit in the image\'s boot partition (%1$s). Nothing was written.</string>
     <string name="zy_err_no_overlay">This image has nothing for that board (%1$s). Pick another board, or use a newer ZyperOS. Nothing was written.</string>
+    <string name="zy_err_older">This image is older than this handheld: it has no %1$s. Choose a newer ZyperOS. Nothing was written.</string>
     <string name="zy_err_read_back">The image\'s boot partition didn\'t read back as written (%1$s). Nothing was written.</string>
     <string name="zy_err_checksum">The download can\'t be checked: %1$s. Try again. Nothing was written.</string>
     <string name="zy_err_no_image">The latest ZyperOS release has no image for the %1$s.</string>

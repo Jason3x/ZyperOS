@@ -29,6 +29,11 @@ public final class InstallerData {
         public final long updateSkip;
         /** It has boards to pick (the R36S) */
         public final boolean boards;
+        /**
+         * The handheld whose card image carries it, with a line naming it on the card (the Brick
+         * Pro, on the Brick's image), or "" for one with an image of its own
+         */
+        public final String carriedBy;
 
         Handheld(Map<String, Object> o) {
             id = Json.str(o, "id");
@@ -38,6 +43,11 @@ public final class InstallerData {
             brickSystem = Json.bool(o, "brick_system");
             updateSkip = Json.num(o, "update_skip");
             boards = Json.bool(o, "boards");
+            carriedBy = Json.str(o, "carried_by");
+        }
+
+        public boolean carried() {
+            return !carriedBy.isEmpty();
         }
     }
 
@@ -54,6 +64,8 @@ public final class InstallerData {
         public final String clone;
         /** A clone board known to run its stock tree */
         public final boolean tested;
+        /** The handheld its zy_handheld= line names (the R36H's boards), or null */
+        public final String handheld;
 
         Board(Map<String, Object> o) {
             id = Json.str(o, "id");
@@ -62,6 +74,7 @@ public final class InstallerData {
             panel = Json.strOrNull(o, "panel");
             clone = Json.strOrNull(o, "clone");
             tested = Json.bool(o, "tested");
+            handheld = Json.strOrNull(o, "handheld");
         }
 
         /** The value written in r36s-boot.txt: its panel or its clone board; null for nothing */
@@ -117,6 +130,8 @@ public final class InstallerData {
         public final String defaultPanel;
         public final List<String> panels;
         public final List<String> clones;
+        /** The handhelds a board's zy_handheld= line may name */
+        public final List<String> handhelds;
         public final List<Board> boards;
 
         R36s(Map<String, Object> o) {
@@ -124,6 +139,7 @@ public final class InstallerData {
             defaultPanel = Json.str(o, "default_panel");
             panels = Collections.unmodifiableList(Json.strings(o, "panels"));
             clones = Collections.unmodifiableList(Json.strings(o, "clones"));
+            handhelds = Collections.unmodifiableList(Json.strings(o, "handhelds"));
             List<Board> b = new ArrayList<>();
             for (Object v : Json.list(o.get("boards"), "boards")) b.add(new Board(Json.obj(v, "a board")));
             boards = Collections.unmodifiableList(b);
@@ -140,6 +156,31 @@ public final class InstallerData {
         }
     }
 
+    /** How a card names a handheld another's image carries: a file at the boot partition's top with one line */
+    public static final class Carried {
+        /** The file (brick-boot.txt) */
+        public final String bootTxt;
+        /** Its line's key (zy_handheld) */
+        public final String key;
+        /** The file in the image's boot partition that says it carries handheld {id} */
+        private final String tree;
+
+        Carried(Map<String, Object> o) {
+            bootTxt = Json.str(o, "boot_txt");
+            key = Json.str(o, "key");
+            tree = Json.str(o, "tree");
+        }
+
+        public String treeOf(String id) {
+            return tree.replace("{id}", id);
+        }
+
+        /** The file naming handheld {@code id} */
+        public String text(String id) {
+            return key + "=" + id + "\n";
+        }
+    }
+
     /** owner/name of the repository the releases are in */
     public final String repo;
     /** The release's checksums file */
@@ -147,6 +188,7 @@ public final class InstallerData {
     public final List<Handheld> handhelds;
     /** The partition an update ends with, counted from 1 */
     public final int updateThrough;
+    public final Carried carried;
     public final R36s r36s;
     public final Closed closed;
     /** The SCSI inquiry vendor a handheld's Flash Drive gives */
@@ -160,6 +202,7 @@ public final class InstallerData {
         for (Object v : Json.list(o.get("handhelds"), "handhelds")) h.add(new Handheld(Json.obj(v, "a handheld")));
         handhelds = Collections.unmodifiableList(h);
         updateThrough = (int) Json.num(o, "update_through");
+        carried = new Carried(Json.obj(o.get("carried"), "carried"));
         r36s = new R36s(Json.obj(o.get("r36s"), "r36s"));
         closed = new Closed(Json.obj(o.get("closed"), "closed"));
         flashDriveVendor = Json.str(o, "flash_drive_vendor");
@@ -174,10 +217,19 @@ public final class InstallerData {
         return null;
     }
 
-    /** The handheld whose boot partition is named `label`, or null */
+    /**
+     * The handheld whose image's boot partition is named {@code label}, or null: one with an image of
+     * its own (a carried one shares its image's label)
+     */
     public Handheld byBootLabel(String label) {
-        for (Handheld h : handhelds) if (h.bootLabel.equals(label)) return h;
+        for (Handheld h : handhelds) if (!h.carried() && h.bootLabel.equals(label)) return h;
         return null;
+    }
+
+    /** The handheld whose card image {@code h} is written with: its own, or the one that carries it */
+    public Handheld imageOf(Handheld h) {
+        Handheld carrier = h.carried() ? handheld(h.carriedBy) : null;
+        return carrier != null ? carrier : h;
     }
 
     /** The handhelds a release carries an image for, in their order */

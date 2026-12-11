@@ -12,7 +12,8 @@
       "released": true,
       "brick_system": false,
       "update_skip": 32768,
-      "boards": false
+      "boards": false,
+      "carried_by": ""
     },
     {
       "id": "brick",
@@ -21,7 +22,8 @@
       "released": true,
       "brick_system": true,
       "update_skip": 131072,
-      "boards": false
+      "boards": false,
+      "carried_by": ""
     },
     {
       "id": "smartpro",
@@ -30,7 +32,8 @@
       "released": true,
       "brick_system": true,
       "update_skip": 131072,
-      "boards": false
+      "boards": false,
+      "carried_by": ""
     },
     {
       "id": "r36s",
@@ -39,7 +42,18 @@
       "released": true,
       "brick_system": false,
       "update_skip": 32768,
-      "boards": true
+      "boards": true,
+      "carried_by": ""
+    },
+    {
+      "id": "brickpro",
+      "name": "TrimUI Brick Pro",
+      "boot_label": "BRICKBOOT",
+      "released": true,
+      "brick_system": true,
+      "update_skip": 131072,
+      "boards": false,
+      "carried_by": "brick"
     },
     {
       "id": "g350",
@@ -48,10 +62,16 @@
       "released": false,
       "brick_system": false,
       "update_skip": 32768,
-      "boards": false
+      "boards": false,
+      "carried_by": ""
     }
   ],
   "update_through": 2,
+  "carried": {
+    "boot_txt": "brick-boot.txt",
+    "key": "zy_handheld",
+    "tree": "a/{id}.dtb"
+  },
   "r36s": {
     "boot_txt": "r36s-boot.txt",
     "default_panel": "4",
@@ -61,7 +81,8 @@
       "2",
       "3",
       "4",
-      "4v22"
+      "4v22",
+      "plus"
     ],
     "clones": [
       "v1p3a",
@@ -73,6 +94,9 @@
       "g80p8",
       "g80p9"
     ],
+    "handhelds": [
+      "r36h"
+    ],
     "boards": [
       {
         "id": "not-sure",
@@ -80,7 +104,8 @@
         "group": "common",
         "panel": null,
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "v12-panel4",
@@ -88,7 +113,8 @@
         "group": "common",
         "panel": "4",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "v12-panel0",
@@ -96,7 +122,8 @@
         "group": "common",
         "panel": "0",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "v21",
@@ -104,7 +131,8 @@
         "group": "common",
         "panel": "4v22",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "v21-2537",
@@ -112,7 +140,8 @@
         "group": "common",
         "panel": "4",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "v22",
@@ -120,7 +149,8 @@
         "group": "common",
         "panel": "4v22",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "v30",
@@ -128,23 +158,35 @@
         "group": "common",
         "panel": "4v22",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
+      },
+      {
+        "id": "plus-v20",
+        "name": "R36S Plus-V20",
+        "group": "common",
+        "panel": "plus",
+        "clone": null,
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "hl-r36h-v20",
         "name": "HL-R36H-V20",
-        "group": "other",
+        "group": "common",
         "panel": "4",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": "r36h"
       },
       {
         "id": "hl-r36h-v21",
         "name": "HL-R36H-V21",
-        "group": "other",
+        "group": "common",
         "panel": "4v22",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": "r36h"
       },
       {
         "id": "y02",
@@ -152,7 +194,8 @@
         "group": "other",
         "panel": "0",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "r36xx-v21",
@@ -160,7 +203,8 @@
         "group": "other",
         "panel": "4v22",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "rk3326-d3",
@@ -168,7 +212,8 @@
         "group": "other",
         "panel": "4",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "v1p3a",
@@ -176,7 +221,8 @@
         "group": "clone",
         "panel": null,
         "clone": "v1p3a",
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "v1p8a",
@@ -184,7 +230,8 @@
         "group": "clone",
         "panel": null,
         "clone": "v1p8a",
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "v2p1",
@@ -192,7 +239,8 @@
         "group": "clone",
         "panel": null,
         "clone": "v2p1",
-        "tested": true
+        "tested": true,
+        "handheld": null
       },
       {
         "id": "v2p1a",
@@ -200,7 +248,8 @@
         "group": "clone",
         "panel": null,
         "clone": "v2p1a",
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "v3p3",
@@ -208,7 +257,8 @@
         "group": "clone",
         "panel": null,
         "clone": "v3p3",
-        "tested": true
+        "tested": true,
+        "handheld": null
       },
       {
         "id": "v3pa",
@@ -216,7 +266,8 @@
         "group": "clone",
         "panel": null,
         "clone": "v3pa",
-        "tested": true
+        "tested": true,
+        "handheld": null
       },
       {
         "id": "g80p8",
@@ -224,7 +275,8 @@
         "group": "clone",
         "panel": null,
         "clone": "g80p8",
-        "tested": true
+        "tested": true,
+        "handheld": null
       },
       {
         "id": "g80p9",
@@ -232,7 +284,8 @@
         "group": "clone",
         "panel": null,
         "clone": "g80p9",
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "panel-0",
@@ -240,7 +293,8 @@
         "group": "panel",
         "panel": "0",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "panel-1",
@@ -248,7 +302,8 @@
         "group": "panel",
         "panel": "1",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "panel-2",
@@ -256,7 +311,8 @@
         "group": "panel",
         "panel": "2",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "panel-3",
@@ -264,7 +320,8 @@
         "group": "panel",
         "panel": "3",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "panel-4",
@@ -272,7 +329,8 @@
         "group": "panel",
         "panel": "4",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
       },
       {
         "id": "panel-4v22",
@@ -280,7 +338,17 @@
         "group": "panel",
         "panel": "4v22",
         "clone": null,
-        "tested": false
+        "tested": false,
+        "handheld": null
+      },
+      {
+        "id": "panel-plus",
+        "name": "Panel Plus (720x720)",
+        "group": "panel",
+        "panel": "plus",
+        "clone": null,
+        "tested": false,
+        "handheld": null
       }
     ]
   },

@@ -260,7 +260,9 @@ class ZyperHomeActivity : ComponentActivity() {
                         val (title, line) = when {
                             value == null -> stringResource(R.string.zy_board_not_sure) to
                                 stringResource(R.string.zy_board_not_sure_desc, r.defaultPanel)
-                            b.group == "panel" -> stringResource(R.string.zy_board_panel, b.panel ?: "") to null
+                            // A panel by its own name: the short ones in the player's words
+                            b.group == "panel" -> (if (b.name == "Panel " + b.panel) stringResource(R.string.zy_board_panel, b.panel)
+                                else b.name) to null
                             b.clone != null -> b.name to stringResource(
                                 if (b.tested) R.string.zy_board_clone_tested else R.string.zy_board_clone_untested
                             )

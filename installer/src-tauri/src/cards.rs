@@ -1561,8 +1561,9 @@ mod tests {
     }
 
     /// The Android app's copy of the devices (installer-data.json) is this
-    /// table's, in its order, with the ones a release carries
-    /// (config/devices) marked, and the Flash Drive's vendor is this one
+    /// table's, in its order, with the ones a release carries the image of
+    /// (config/devices) marked and the image that carries each, and the
+    /// Flash Drive's vendor is this one
     #[test]
     fn the_android_app_has_the_same_devices() {
         let data = installer_data();
@@ -1579,7 +1580,8 @@ mod tests {
             assert_eq!(row["boot_label"], s.boot_label, "{}", s.id);
             assert_eq!(row["brick_system"], s.brick_system, "{}", s.id);
             assert_eq!(row["boards"], !s.boards.is_empty(), "{}", s.id);
-            assert_eq!(row["released"], released.contains(&s.id), "{}", s.id);
+            assert_eq!(row["carried_by"], s.carried_by, "{}", s.id);
+            assert_eq!(row["released"], released.contains(&d.image().id()), "{}", s.id);
         }
         assert_eq!(data["flash_drive_vendor"], FLASH_DRIVE_VENDOR);
     }

@@ -53,6 +53,7 @@
     <string name="zy_err_closed_wrong">GPU または Wi-Fi のファイルが、イメージに必要なものではありません：%1$s。何も書き込まれていません。</string>
     <string name="zy_err_no_room">GPU と Wi-Fi のファイルがイメージのブートパーティションに収まりません（%1$s）。何も書き込まれていません。</string>
     <string name="zy_err_no_overlay">このイメージにはその基板用のデータがありません（%1$s）。別の基板を選ぶか、新しい ZyperOS を使ってください。何も書き込まれていません。</string>
+    <string name="zy_err_older">このイメージはこのゲーム機より古く、%1$s がありません。新しい ZyperOS を選んでください。何も書き込まれていません。</string>
     <string name="zy_err_read_back">イメージのブートパーティションを読み戻すと、書き込んだ内容と一致しませんでした（%1$s）。何も書き込まれていません。</string>
     <string name="zy_err_checksum">ダウンロードを確認できません：%1$s。もう一度お試しください。何も書き込まれていません。</string>
     <string name="zy_err_no_image">最新の ZyperOS リリースには %1$s 用のイメージがありません。</string>

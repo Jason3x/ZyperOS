@@ -53,6 +53,7 @@
     <string name="zy_err_closed_wrong">Un file GPU o Wi-Fi non è quello che serve all\'immagine: %1$s. Non è stato scritto nulla.</string>
     <string name="zy_err_no_room">I file GPU e Wi-Fi non entrano nella partizione di avvio dell\'immagine (%1$s). Non è stato scritto nulla.</string>
     <string name="zy_err_no_overlay">Questa immagine non contiene nulla per quella scheda madre (%1$s). Scegline un\'altra o usa uno ZyperOS più recente. Non è stato scritto nulla.</string>
+    <string name="zy_err_older">Questa immagine è più vecchia di questa console: non ha %1$s. Scegli uno ZyperOS più recente. Non è stato scritto nulla.</string>
     <string name="zy_err_read_back">La partizione di avvio dell\'immagine non è stata riletta come scritta (%1$s). Non è stato scritto nulla.</string>
     <string name="zy_err_checksum">Impossibile controllare il download: %1$s. Riprova. Non è stato scritto nulla.</string>
     <string name="zy_err_no_image">L\'ultima versione di ZyperOS non ha un\'immagine per %1$s.</string>

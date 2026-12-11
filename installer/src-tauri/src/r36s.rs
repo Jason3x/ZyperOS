@@ -374,8 +374,10 @@ mod tests {
         assert_eq!(r["default_panel"], DEFAULT_PANEL);
         assert_eq!(r["panels"], serde_json::json!(PANELS));
         assert_eq!(r["clones"], serde_json::json!(CLONES));
+        assert_eq!(r["handhelds"], serde_json::json!(HANDHELDS));
         assert_eq!(r["boards"], serde_json::to_value(BOARDS.iter().map(|b| serde_json::json!({
             "id": b.id, "name": b.name, "group": b.group, "panel": b.panel, "clone": b.clone, "tested": b.tested,
+            "handheld": b.handheld,
         })).collect::<Vec<_>>()).unwrap());
     }
 

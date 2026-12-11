@@ -8,7 +8,7 @@ same way, file for file where it can:
 | `core/UpdatePlanner.java` | `writer.rs` (`plan_update`, `table_of`) | An update's span, the card's table checked against the image's, the boot partition's name |
 | `core/SquashFs.java`, `core/ClosedLists.java` | `squashfs.rs`, `closed.rs` | The closed files an image's own system lists, its 1.0.6 to 1.1.0 table, each file checked |
 | `core/BootFat.java` | `closed.rs` `into_boot` (the fatfs crate) | Files into the image's boot partition, written over, read back |
-| `core/R36sBoot.java` | `r36s.rs` | The R36S's board line in `r36s-boot.txt` |
+| `core/R36sBoot.java`, `core/BootLines.java` | `r36s.rs`, `carried.rs` | The R36S's board lines in `r36s-boot.txt`, the line naming a handheld another's image carries (`brick-boot.txt`), each read back |
 | `core/ImageHead.java` | `image.rs` `device_of` | Which handheld an image is for, from its boot partition's label |
 | `core/Inquiry.java`, `FlashDrive.kt` | `cards.rs` (`FLASH_DRIVE_VENDOR`) | A handheld's Flash Drive, known by its SCSI inquiry |
 | `Releases.kt`, `core/Sums.java` | `release.rs` | The latest release, its `SHA256SUMS`, a download checked against it |

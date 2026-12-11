@@ -17,7 +17,8 @@ public class ImageHeadTest {
             UpdatePlannerTest.mbr(image, new long[][]{{0x0C, BootFatTest.PART_AT / 512, volume.length / 512},
                     {0x83, (BootFatTest.PART_AT + volume.length) / 512, 2048}});
             System.arraycopy(volume, 0, image, BootFatTest.PART_AT, volume.length);
-            assertEquals(h.id, h, ImageHead.deviceOf(Repo.source(image), data));
+            // A handheld another's image carries shares its label: the image is that one's
+            assertEquals(h.id, data.imageOf(h), ImageHead.deviceOf(Repo.source(image), data));
             assertArrayEquals(new long[]{BootFatTest.PART_AT, BootFatTest.PART_AT + volume.length},
                     ImageHead.bootSpan(ImageHead.head(Repo.source(image))));
         }

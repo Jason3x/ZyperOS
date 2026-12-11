@@ -78,6 +78,34 @@ public class R36sBootTest {
         assertEquals("overlays/panel-4v22.dtbo", R36sBoot.overlayOf(r, "4v22"));
     }
 
+    /** The R36H's boards name it, a line under its own example; another board takes it out */
+    @Test
+    public void namesTheR36hOnItsBoardsAndOnNoOther() throws Exception {
+        InstallerData.R36s r = Repo.data().r36s;
+        String cards = Repo.text("plastron/buildroot/board/r36s/" + r.bootTxt);
+        assertNull("the card as built names none", R36sBoot.handheldIn(cards));
+        String text = R36sBoot.forBoard(r, cards, r.board("hl-r36h-v21"));
+        assertEquals("4v22", R36sBoot.panelIn(text));
+        assertEquals("r36h", R36sBoot.handheldIn(text));
+        List<String> l = lines(text);
+        int at = l.indexOf("#zy_handheld=r36h");
+        assertEquals("zy_handheld=r36h", l.get(at + 1));
+        List<String> without = new ArrayList<>(l);
+        without.remove(at + 1);
+        assertEquals(lines(R36sBoot.withBoard(r, cards, "4v22")), without);
+        // A card made again for another board names no handheld: an R36S, a clone, a panel, the Plus
+        for (String other : new String[]{"v21", "v2p1", "panel-4", "plus-v20"}) {
+            String again = R36sBoot.forBoard(r, text, r.board(other));
+            assertNull(other, R36sBoot.handheldIn(again));
+        }
+        // And for the R36H again: one line, never two
+        String twice = R36sBoot.forBoard(r, text, r.board("hl-r36h-v20"));
+        assertEquals(1, count(twice, "\nzy_handheld="));
+        assertEquals("4", R36sBoot.panelIn(twice));
+        assertEquals("zy_panel=4\nzy_handheld=r36h\n", R36sBoot.withHandheld("zy_panel=4\n", "r36h"));
+        assertEquals("zy_panel=4\n", R36sBoot.withHandheld("zy_handheld=r36h\nzy_panel=4\n", null));
+    }
+
     @Test
     public void writesThePanelInAnyFile() throws Exception {
         InstallerData.R36s r = Repo.data().r36s;

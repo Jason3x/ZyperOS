@@ -105,7 +105,8 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         start {
             val release = Releases.latest(data)
-            val asset = release.imageFor(h) ?: throw NoImage(h.name)
+            // A handheld another's image carries (the Brick Pro) is written with that image
+            val asset = release.imageFor(data.imageOf(h)) ?: throw NoImage(h.name)
             val sum = Releases.sumFor(data, release, asset)
             val file = File(Preparer.imagesDir(app), asset.name)
             // One already here from an earlier try is used when it is still this image
@@ -184,6 +185,7 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
                 CoreException.Kind.CLOSED_WRONG -> R.string.zy_err_closed_wrong
                 CoreException.Kind.NO_ROOM -> R.string.zy_err_no_room
                 CoreException.Kind.NO_OVERLAY -> R.string.zy_err_no_overlay
+                CoreException.Kind.OLDER -> R.string.zy_err_older
                 CoreException.Kind.READ_BACK -> R.string.zy_err_read_back
                 CoreException.Kind.CHECKSUM -> R.string.zy_err_checksum
                 null -> R.string.zy_err_other

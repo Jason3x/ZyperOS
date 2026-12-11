@@ -24,6 +24,8 @@ public final class CoreException extends IOException {
         NO_ROOM,
         /** The image has no overlay for the board picked */
         NO_OVERLAY,
+        /** The image is older than the handheld picked: it has nothing for it */
+        OLDER,
         /** The boot partition didn't read back as written */
         READ_BACK,
         /** The release has no checksum for the image, or the download isn't it */

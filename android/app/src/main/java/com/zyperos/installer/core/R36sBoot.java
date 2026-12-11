@@ -6,8 +6,10 @@ package com.zyperos.installer.core;
  * unit has. The card's boot partition holds an overlay for each known panel,
  * overlays/panel-NAME.dtbo, which the line zy_panel=NAME picks, and one for each clone board,
  * overlays/clone-ID.dtbo, which zy_clone=ID picks; with neither line the card drives its own
- * default panel. The player picks the name printed on the board, and the line for it goes into
- * the image's boot partition on its way to the card ({@link BootFat}): no card is mounted.
+ * default panel. A handheld the R36S's card runs beside it on the R36S's panels (the R36H) is
+ * named by its own line, zy_handheld=ID. The player picks the name printed on the board, and the
+ * lines for it go into the image's boot partition on its way to the card ({@link BootFat}): no
+ * card is mounted.
  */
 public final class R36sBoot {
     private R36sBoot() {
@@ -49,17 +51,20 @@ public final class R36sBoot {
         return valueIn(text, "zy_clone");
     }
 
+    /** The handheld r36s-boot.txt names: its last zy_handheld= line, or null */
+    public static String handheldIn(String text) {
+        return valueIn(text, "zy_handheld");
+    }
+
     /**
-     * r36s-boot.txt picking {@code value}, a panel or a clone board: its own zy_panel= and
-     * zy_clone= lines taken out (a board is one or the other), and one with {@code value} put
-     * after the commented-out example of its line (#zy_panel= or #zy_clone=), where its help says
-     * to set it, or at its end. Everything else as it was, the file's own line ends kept.
+     * {@code text} with its lines setting any of {@code outKeys} taken out, and, with a value,
+     * {@code key}=value put after the commented-out example of its line (#key=), where its help
+     * says to set it, or at its end. Everything else as it was, the file's own line ends kept.
      */
-    public static String withBoard(InstallerData.R36s r, String text, String value) {
-        String key = keyOf(r, value);
+    static String withLine(String text, String[] outKeys, String key, String value) {
         String example = "#" + key + "=";
         StringBuilder out = new StringBuilder(text.length() + 32);
-        boolean placed = false;
+        boolean placed = value == null;
         int at = 0;
         while (at < text.length()) {
             int nl = text.indexOf('\n', at);
@@ -68,7 +73,9 @@ public final class R36sBoot {
             String bare = line;
             if (bare.endsWith("\n")) bare = bare.substring(0, bare.length() - 1);
             if (bare.endsWith("\r")) bare = bare.substring(0, bare.length() - 1);
-            if (sets(bare, "zy_panel") || sets(bare, "zy_clone")) continue;
+            boolean drop = false;
+            for (String k : outKeys) drop |= sets(bare, k);
+            if (drop) continue;
             out.append(line);
             if (!placed && bare.replaceFirst("^\\s+", "").startsWith(example)) {
                 if (!line.endsWith("\n")) out.append('\n');
@@ -82,5 +89,29 @@ public final class R36sBoot {
             out.append(key).append('=').append(value).append('\n');
         }
         return out.toString();
+    }
+
+    /**
+     * r36s-boot.txt picking {@code value}, a panel or a clone board: its own zy_panel= and
+     * zy_clone= lines taken out (a board is one or the other), and one with {@code value} put
+     * after the commented-out example of its line (#zy_panel= or #zy_clone=), where its help says
+     * to set it, or at its end. Everything else as it was, the file's own line ends kept.
+     */
+    public static String withBoard(InstallerData.R36s r, String text, String value) {
+        return withLine(text, new String[]{"zy_panel", "zy_clone"}, keyOf(r, value), value);
+    }
+
+    /**
+     * r36s-boot.txt naming {@code handheld}, or none: its own zy_handheld= lines taken out, so a
+     * card made again for another board names no handheld, and with one, its line put after the
+     * commented-out example (#zy_handheld=), or at its end
+     */
+    public static String withHandheld(String text, String handheld) {
+        return withLine(text, new String[]{"zy_handheld"}, "zy_handheld", handheld);
+    }
+
+    /** The whole file for {@code board}: its panel's or clone board's line, and the handheld it names or none */
+    public static String forBoard(InstallerData.R36s r, String text, InstallerData.Board board) {
+        return withHandheld(withBoard(r, text, board.value()), board.handheld);
     }
 }

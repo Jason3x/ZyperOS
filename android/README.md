@@ -22,7 +22,9 @@ or newer, and a USB card reader: the phone's own card slot can't be written.
 ## What it does
 
 1. **Handheld:** each one a ZyperOS release carries an image for
-   (`config/devices`).
+   (`config/devices`), and each one another's image carries (the TrimUI
+   Brick Pro, on the Brick's), whose card gets a line naming it
+   (`brick-boot.txt`); an image older than it is refused.
 2. **What to do:**
    - **Erase and install:** the latest release's image for the handheld,
      downloaded and used only when the release's `SHA256SUMS` names it and it
@@ -33,9 +35,10 @@ or newer, and a USB card reader: the phone's own card slot can't be written.
      `plan_update`). The games partition and the table are never written.
    - **Image file:** a ZyperOS image on the phone, `.img` or `.img.xz`, used
      only when its boot partition says it is ZyperOS for the handheld picked.
-3. **Board** (the R36S): the name printed on its board, a clone board, or a
-   panel by its name; the line for it goes into the image's `r36s-boot.txt`,
-   and an image with no overlay for it is refused.
+3. **Board** (the R36S): the name printed on its board (the R36S Plus's and
+   the R36H's among them), a clone board, or a panel by its name; its lines
+   go into the image's `r36s-boot.txt` (the R36H's boards also name it), and
+   an image with no overlay for it is refused.
 4. **The write:** the image's boot partition is unpacked on the phone, and
    the rest is unpacked from the `.xz` as it is written, so the phone never
    holds the whole image. For a handheld on the Brick's system (the TrimUI

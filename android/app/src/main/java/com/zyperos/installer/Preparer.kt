@@ -2,13 +2,13 @@ package com.zyperos.installer
 
 import android.content.Context
 import com.zyperos.installer.core.BootFat
+import com.zyperos.installer.core.BootLines
 import com.zyperos.installer.core.Cache
 import com.zyperos.installer.core.ClosedLists
 import com.zyperos.installer.core.CoreException
 import com.zyperos.installer.core.ImageHead
 import com.zyperos.installer.core.ImageSource
 import com.zyperos.installer.core.InstallerData
-import com.zyperos.installer.core.R36sBoot
 import java.io.EOFException
 import java.io.File
 import java.io.FileOutputStream
@@ -44,8 +44,9 @@ data class PreparedImage(
  * Makes a card image ready for a handheld's card, as the desktop installer's install.rs does
  * before it opens the card: the image checked to be ZyperOS for that handheld; for a handheld
  * on the Brick's system, the closed files its own lists name, fetched and checked (ClosedLists);
- * its boot partition unpacked from the image's first bytes, those files and the R36S's board
- * line put in it (BootFat, R36sBoot), and all of it read back from what was written. Only the
+ * its boot partition unpacked from the image's first bytes, those files, the R36S's board lines
+ * and the line naming a handheld another's image carries put in it (BootFat, BootLines), and all
+ * of it read back from what was written. Only the
  * boot partition is unpacked on the phone: the rest of the image is read from the .xz as it is
  * written. When anything can't be had or isn't right, nothing is written, and the error says
  * which.
@@ -87,8 +88,11 @@ object Preparer {
     ): PreparedImage {
         val image = ref.open(context)
         progress(Stage.READ, 0, -1)
+        // ZyperOS for the handheld picked: its own image, or the one that carries it
         val found = ImageHead.deviceOf(image, data)
-        if (found == null || found.id != handheld.id) throw CoreException(CoreException.Kind.WRONG_IMAGE, handheld.name)
+        if (found == null || found.id != data.imageOf(handheld).id) {
+            throw CoreException(CoreException.Kind.WRONG_IMAGE, handheld.name)
+        }
         val span = ImageHead.bootSpan(ImageHead.head(image))
         val bootAt = span[0]
         val headLen = span[1]
@@ -97,8 +101,9 @@ object Preparer {
         val closed = if (handheld.brickSystem) ClosedLists.ofImage(image, data) else emptyList()
         val files = fetchClosed(context, closed, data, progress)
 
-        // The R36S's board line: a panel or a clone board, or nothing for the card's own default
-        val value = if (handheld.boards) board?.value() else null
+        // The R36S's board lines: a panel or a clone board and the handheld it names, or nothing
+        // for the card's own default
+        val picked = board?.takeIf { handheld.boards && it.value() != null }
         val dir = workDir(context).apply { mkdirs() }
         val head = File(dir, "head-${System.currentTimeMillis()}.img")
         try {
@@ -116,7 +121,8 @@ object Preparer {
                     }
                     for ((n, b) in files) fat.put(folder, n, b)
                 }
-                if (value != null) writeBoard(fat, data.r36s, value)
+                if (picked != null) BootLines.board(fat, data.r36s, picked)
+                if (handheld.carried()) BootLines.carried(fat, data.carried, handheld.id)
                 fat.flush()
                 f.fd.sync()
             }
@@ -128,13 +134,14 @@ object Preparer {
                         throw CoreException(CoreException.Kind.READ_BACK, n)
                     }
                 }
-                if (value != null) checkBoard(fat, data.r36s, value)
+                if (picked != null) BootLines.checkBoard(fat, data.r36s, picked)
+                if (handheld.carried()) BootLines.checkCarried(fat, data.carried, handheld.id)
             }
         } catch (e: Exception) {
             head.delete()
             throw e
         }
-        return PreparedImage(handheld, head, headLen, image.size(), ref, name, files.size, board?.takeIf { value != null })
+        return PreparedImage(handheld, head, headLen, image.size(), ref, name, files.size, picked)
     }
 
     /** The closed files of [list], each from the app's own copy when it is still the one the list names, else fetched and checked */
@@ -186,27 +193,6 @@ object Preparer {
                 out.fd.sync()
             }
         }
-    }
-
-    /**
-     * r36s-boot.txt picking [value], a panel or a clone board, as r36s.rs's into_boot: refused when
-     * the image has no overlay for it (an image older than the clone boards has none of theirs)
-     * or no r36s-boot.txt
-     */
-    private fun writeBoard(fat: BootFat, r: InstallerData.R36s, value: String) {
-        if (!r.known(value)) throw CoreException(CoreException.Kind.NO_OVERLAY, value)
-        val text = fat.read(r.bootTxt)?.toString(Charsets.UTF_8)
-            ?: throw CoreException(CoreException.Kind.IMAGE, "its boot partition has no ${r.bootTxt}")
-        val overlay = R36sBoot.overlayOf(r, value)
-        if (fat.read(overlay) == null) throw CoreException(CoreException.Kind.NO_OVERLAY, overlay)
-        fat.put("", r.bootTxt, R36sBoot.withBoard(r, text, value).toByteArray(Charsets.UTF_8))
-    }
-
-    private fun checkBoard(fat: BootFat, r: InstallerData.R36s, value: String) {
-        val text = fat.read(r.bootTxt)?.toString(Charsets.UTF_8)
-            ?: throw CoreException(CoreException.Kind.READ_BACK, r.bootTxt)
-        val picked = if (r.clones.contains(value)) R36sBoot.cloneIn(text) else R36sBoot.panelIn(text)
-        if (picked != value) throw CoreException(CoreException.Kind.READ_BACK, r.bootTxt)
     }
 
     /** The image handed to the writer: its head, and its .xz in the cache when it is one */
