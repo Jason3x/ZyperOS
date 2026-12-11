@@ -248,7 +248,9 @@ bool card2_games_root(const char *mount, char *out, size_t n)
 		r = !strcmp(e->d_name, "Roms") ? 3 : !strcmp(e->d_name, "roms") ? 2 : 1;
 		if (r < rank || (r == rank && strcmp(e->d_name, best) >= 0)) continue;
 		snprintf(path, sizeof path, "%s/%s", mount, e->d_name);
-		if (stat(path, &st) || !S_ISDIR(st.st_mode)) continue;
+		/* lstat: a link named roms is not the card's games folder (it
+		 * can point off the card: src/pathat.h) */
+		if (lstat(path, &st) || !S_ISDIR(st.st_mode)) continue;
 		rank = r;
 		snprintf(best, sizeof best, "%s", e->d_name);
 	}
