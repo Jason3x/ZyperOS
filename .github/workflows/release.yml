@@ -306,7 +306,10 @@ jobs:
           for v in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             eval "test -n \"\$$v\"" || { echo "no $v: set the Android signing secrets (android/README.md, Releases and signing)" >&2; exit 1; }
           done
-          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+          # The unit tests android.yml runs for a pull request: the Android Gradle Plugin makes
+          # them for the tested build type only, debug, and they run the same code R8 then
+          # shrinks into the release
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease
       # What a phone will check an update against: the key it was signed
       # with. A secret holding another key, or an APK at another version,
       # stops the release here, before anything is uploaded
