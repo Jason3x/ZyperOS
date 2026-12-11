@@ -194,7 +194,8 @@ typedef struct device_profile {
 } device_profile;
 
 /* Each handheld's, device_profile_<id> in src/device/<id>_profile.c, for
- * every id in config/handhelds (src/device/handhelds.h), and the host's */
+ * every id in config/handhelds (src/device/handhelds.h), one another's image
+ * carries among them, and the host's */
 #define ZY_PROFILE_EXTERN(id) extern const device_profile device_profile_##id;
 ZY_HANDHELDS(ZY_PROFILE_EXTERN)
 #undef ZY_PROFILE_EXTERN

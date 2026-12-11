@@ -1048,8 +1048,8 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
 	memset(out, 0, sizeof *out);
 	out->model = m;
 	/* in the column, which a wider canvas widens by its difference */
-	out->cx = TOURDEV_X + (ZYPEROS_SCREEN_W - 1024) / 2;
-	out->cy = TOURDEV_Y;
+	out->cx = TOURDEV_X + canvas_col_x();
+	out->cy = TOURDEV_Y + canvas_row_y();
 	out->scale = p0.s + (p1.s - p0.s) * k;
 	out->deg = deg;
 	/* ...and tilts back to show its top, or level again, in the same turn

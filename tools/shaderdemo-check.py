@@ -38,7 +38,7 @@ TOOL = ROOT / "build-native" / "shaderdemo"
 # What a build carries where its .shaderdemo says none (mk/payload.sh)
 DEFAULT_PANEL = "1024x768"
 sys.path.insert(0, str(ROOT / "tools"))
-from handhelds import ids  # noqa: E402
+from handhelds import images  # noqa: E402
 
 
 def panel_of(dev):
@@ -58,8 +58,10 @@ def carried(dev):
     return m.group(1) if m else DEFAULT_PANEL
 
 
-# Every panel a handheld has
-PANELS = sorted({panel_of(d) for d in ids() if panel_of(d)}, key=lambda p: [int(n) for n in p.split("x")])
+# Every panel a handheld with an image of its own has: a payload carries its
+# own panel's pictures (a handheld another's image carries, config/handhelds'
+# second word, has no payload of its own)
+PANELS = sorted({panel_of(d) for d in images() if panel_of(d)}, key=lambda p: [int(n) for n in p.split("x")])
 
 
 def between(path, start, end):
@@ -115,8 +117,8 @@ def main():
             bad.append("%s changed since res/shaderdemo was made: port it into tools/shaderdemo.c, "
                        "make shaderdemo, look, compare on a Pixel 2 (tools/shaderdemo-device.sh), and record it "
                        "(tools/shaderdemo-check.py --write)" % k)
-    # Every handheld's panel, and its build carrying that panel's pictures
-    for dev in ids():
+    # Every image's handheld's panel, and its build carrying that panel's pictures
+    for dev in images():
         size = panel_of(dev)
         if not size:
             bad.append("src/device/%s_profile.c: no .panel_w, .panel_h and .turn to read its panel from" % dev)

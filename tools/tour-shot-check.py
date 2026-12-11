@@ -111,7 +111,7 @@ def shot(name, *args):
     if st != 0 or not os.path.isfile(path):
         ck(False, "%s: the shot failed (exit %d), see %s" % (name, st, os.path.join(D, "log")))
         return None
-    return zc.load(path, 768)
+    return zc.load(path, 1024)   # every row: a canvas is at most 1024 high (src/canvasfit.h)
 
 
 def count(img, col, box):
@@ -467,16 +467,19 @@ def quit_checks():
             if None in (wait, menu, done):
                 continue
             # the stage keeps to the canvas's right: on a wide one (the
-            # Smart Pro's 1368, src/canvas.h) it is that much further right
+            # Smart Pro's 1368, src/canvas.h) it is that much further right;
+            # and to its middle: on a tall one (the R36S Plus's 1024) half
+            # the added height lower
             bpp, rows = done
             dx = len(rows[0]) // bpp - 1024
-            box = (QUIT_CHECKS[0] + dx, QUIT_CHECKS[1], QUIT_CHECKS[2] + dx, QUIT_CHECKS[3])
+            dy = (len(rows) - 768) // 2
+            box = (QUIT_CHECKS[0] + dx, QUIT_CHECKS[1] + dy, QUIT_CHECKS[2] + dx, QUIT_CHECKS[3] + dy)
             w, m, d = (accent_runs(i, box) for i in (wait, menu, done))
             ck(not w, "%s %s: no glyph's check while Leave a Game waits (%s)" % (dev, th, w))
             ck(len(m) == 1, "%s %s: MENU counted, one check, MENU's (%s)" % (dev, th, m))
             ck(len(d) == 2 and m and d[0] == m[0],
                "%s %s: X landed, its check beside MENU's, both there (%s)" % (dev, th, d))
-            ck(count(done, ACCENT, (852 + dx, 40, 1000 + dx, 130)) > 1000,
+            ck(count(done, ACCENT, (852 + dx, 40 + dy, 1000 + dx, 130 + dy)) > 1000,
                "%s %s: and the reward's check disc, at the stage's top right" % (dev, th))
 
 

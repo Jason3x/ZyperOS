@@ -81,8 +81,10 @@ grep -qx "ONLINE=$ONLINE" $B/rootfs-overlay/etc/default/lastoff &&
 # USB-C port feed a standalone charger IC beside the RK817 (proven on real
 # hardware for both: dc-charger/online=1 while rk817-charger/online=0 and
 # in=0 V), so their profiles hide Charge Limit and the launcher sets no limit.
-# Verify the G350's dc-charger chain matches the R36S's, and every other
-# handheld keeps the default.
+# That charger is its image's device tree's, so every handheld the image runs
+# has it (config/handhelds: the R36S Plus on the R36S's, whose stock tree has
+# the same dc_det_gpio, gpio0 PB3). Verify the G350's dc-charger chain matches
+# the R36S's, and every other handheld keeps the default.
 G=plastron/buildroot/board/g350
 GZ=$G/dts/rk3326-batlexp-g350-zyperos.dts
 code "$GZ" | grep -q 'compatible = "gpio-charger";' &&
@@ -105,15 +107,19 @@ grep -q "^#define DEV_VBUS_IN[[:space:]]*\"$ONLINE\"" $G/usbdrive.h &&
 [ ! -e "$G/rootfs-overlay/etc/default/gauge" ] &&
 	ok "the G350 ships no etc/default/gauge (no side lights; gauge parks idle)" ||
 	bad "board/g350 ships etc/default/gauge even though g350_profile.c sets side_lights = 0"
-grep -q '^	\.no_charge_limit = true,' src/device/r36s_profile.c &&
-	ok "the R36S's profile offers no Charge Limit (no_charge_limit)" ||
-	bad "src/device/r36s_profile.c does not set .no_charge_limit = true"
-grep -q '^	\.no_charge_limit = true,' src/device/g350_profile.c &&
-	ok "the G350's profile offers no Charge Limit (no_charge_limit)" ||
-	bad "src/device/g350_profile.c does not set .no_charge_limit = true"
 for f in src/device/*_profile.c; do
-	[ "$f" = src/device/r36s_profile.c ] || [ "$f" = src/device/g350_profile.c ] && continue
-	grep -q 'no_charge_limit' "$f" && bad "$f sets no_charge_limit: only the R36S and G350 DC chargers have no limit"
+	d=$(basename "$f" _profile.c)
+	[ "$d" = desktop ] && continue
+	img=$(python3 tools/handhelds.py image "$d") || { bad "$f is not a handheld in config/handhelds"; continue; }
+	case $img in
+	r36s|g350)
+		grep -q '^	\.no_charge_limit = true,' "$f" &&
+			ok "$d, on the $img's image, offers no Charge Limit (no_charge_limit)" ||
+			bad "$f does not set .no_charge_limit = true: it runs on the $img's image, with its DC charger" ;;
+	*)
+		grep -q 'no_charge_limit' "$f" &&
+			bad "$f sets no_charge_limit: only the R36S and G350 images' DC chargers have no limit" ;;
+	esac
 done
 M=src/main.c
 mfn() { awk -v f="$1" 'index($0, f) == 1 { on = 1 } on { print } on && /^}/ { exit }' "$M"; }
