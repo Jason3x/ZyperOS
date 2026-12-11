@@ -199,6 +199,16 @@ never guesses, each with where it came from.
   Player 2 and the Link Cable. A feature is on when it was tried on one, not
   before.
 - **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`.
+- **Card slots:** `card_slots`, 1, or 2 where a second microSD slot holds
+  games beside the system card, and then `slot2_name`, the second slot's
+  name as the case prints it ("TF2"). A second slot also needs its image's
+  side: plastron's `cardslot` in its defconfig (it selects fsck.fat and
+  e2fsck) and `etc/default/cardslot` in its board's overlay, naming the
+  slot's disk as the device tree's mmc alias fixes it (`DISK=mmcblk1`), the
+  same `SLOT=` and `CHECK_LOG=` on the system card
+  (`plastron/buildroot/package/cardslot/src/cardslot.h`). A handheld that
+  another's image carries states its own slots in its profile.
+  `make check-cardslot-image` holds the two sides to each other.
 - **Model:** `.model = &td_model_<id>`, or `NULL` until step 5.
 
 With its id in `config/handhelds` (step 1), the host build links it,
@@ -223,7 +233,7 @@ computer:
 
     python3 tools/i18n-shots.py --lang en --device <id> --keep /tmp/shots gamemenu-shader-list-crt
 
-Checks: `make check-devices`, `make check-inmodel`, `make check-shaderdemo`
+Checks: `make check-devices`, `make check-cardslot-image`, `make check-inmodel`, `make check-shaderdemo`
 (it fails on a listed handheld whose panel has no set, or whose build
 carries another panel's).
 
