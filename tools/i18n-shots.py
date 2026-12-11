@@ -93,7 +93,7 @@ class Strings:
                 if i18n.FMT_RE.search(piece):
                     pattern, pos, literal = "", 0, 0
                     for m in i18n.FMT_RE.finditer(piece):
-                        pattern += re.escape(piece[pos:m.start()]) + (r"%" if m.group(0) == "%%" else r"(.+?)")
+                        pattern += re.escape(piece[pos:m.start()]) + conv_pattern(m)
                         literal += m.start() - pos
                         pos = m.end()
                     pattern += re.escape(piece[pos:])
@@ -153,6 +153,24 @@ COMPOSED = ("controls.page.", "audio.", "tour.key.", "art.why_", "clock.short_",
             "slots.sep", "slots.oct", "slots.nov", "slots.dec", "slots.am", "slots.pm")
 
 STRINGS = {}
+
+
+def conv_pattern(m):
+    """What a conversion of a format (an i18n.FMT_RE match) stands for in a
+    drawn text: a number for an integer's (printf writes its digits alone;
+    a count drawn apart from its unit leaves the unit's " folders" or "s"),
+    anything for a string's or another. "%d folder" is "7 folders"' format,
+    never "NES: no such folder"'s."""
+    conv = m.group(6)
+    if conv == "%":
+        return r"%"
+    if conv in "di":
+        return r"( *-?\d*)"          # a width pads with spaces ("%2d")
+    if conv == "u":
+        return r"( *\d*)"
+    if conv in "xXo":
+        return r"( *[0-9A-Fa-f]*)"
+    return r"(.+?)"
 
 
 def strings_of(code):
@@ -597,11 +615,9 @@ EXTRA = {
     "downloads-all-done": ("demo", "PS1", ["--downloads", "17"]),
     "downloads-stopped": ("demo", "PS1", ["--downloads", "18"]),
     "downloads-on-the-card": ("demo", "PS1", ["--downloads", "19"]),
-    "downloads-ra-account": ("demo", "PS1", ["--downloads", "20"]),
     "downloads-console": ("demo", "PS1", ["--downloads", "21"]),
     "downloads-videos-for": ("demo", "PS1", ["--downloads", "22"]),
     "downloads-cheats": ("demo", "PS1", ["--downloads", "23"]),
-    "downloads-ra-signed-out": ("demo", "PS1", ["--downloads", "24"]),
     "downloads-on-names": ("demo", "PS1", ["--downloads", "25"]),
     "downloads-covers-complete": ("demo", "PS1", ["--downloads", "26"]),
     "downloads-no-accounts": ("demo", "PS1", ["--downloads", "27"]),
@@ -756,9 +772,28 @@ CONFIRM_QUESTIONS = (
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
-    "link-gambatte", "update-test", "phone-net")
+    "link-gambatte", "update-test", "phone-net", "card2-ask")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
+# A second card (DESIGN.md "A second card", 2026-12-10): its question with
+# one game and with its games at the card's top; its pop-ups; a game of it
+# grey while it is out (A's word, the List's grey row) and its details' Card
+# row in each state; the corner while it is read
+EXTRA.setdefault("ask-card2-ask-one", ("demo", "PS1", ["--ask", "card2-ask", "1"]))
+EXTRA.setdefault("ask-card2-ask-top", ("demo", "PS1", ["--ask", "card2-ask", "top"]))
+EXTRA.setdefault("ask-card2-ask-top-one", ("demo", "PS1", ["--ask", "card2-ask", "top1"]))
+for _p in ("joined", "joined-1", "not-now", "out", "put-back", "back", "ready", "ready-1",
+           "joined-unread", "back-unread-1", "ready-unread-some",
+           "joined-put-in", "not-now-put-in", "back-unread-put-in", "put-in"):
+    EXTRA.setdefault("card2-pop-" + _p, ("demo", "PS1", ["--card2", "pop-" + _p]))
+EXTRA.setdefault("card2-grey", ("demo", "PS1", ["--screen", "games", "--card2", "grey"]))
+EXTRA.setdefault("card2-grey-list", ("demo", "PS1", ["--screen", "games", "--view", "list", "--card2", "grey"]))
+EXTRA.setdefault("card2-grey-grid", ("demo", "PS1", ["--screen", "games", "--view", "grid", "--card2", "grey"]))
+EXTRA.setdefault("card2-grey-video", ("demo", "PS1", ["--screen", "games", "--view", "video", "--card2", "grey"]))
+EXTRA.setdefault("card2-info-second", ("demo", "PS1", ["--screen", "games", "--info", "--card2", "second"]))
+EXTRA.setdefault("card2-info-system", ("demo", "PS1", ["--screen", "games", "--info", "--card2", "system"]))
+EXTRA.setdefault("card2-info-out", ("demo", "PS1", ["--screen", "games", "--info", "--card2", "grey"]))
+EXTRA.setdefault("card2-corner", ("demo", "PS1", ["--status", "10:08 24h wifi=3 batt=82", "--card2", "busy"]))
 # System Update (DESIGN.md 11.17, 2026-11-11): What's New scrolled to its
 # end, the corner's mark of a download behind the shelf, and Zyper's news
 # (drive: a release ZyperOS Installer put on the card over Flash Drive)
@@ -1968,6 +2003,12 @@ UPDATE_PROGRAM |= set(UPDATE_ROW)
 # measure: "Not measured yet") and measured worn ("81% estimate"). The
 # launcher reads these files for the gauge's folder (ZYPEROS_BATTERY_DIR,
 # plat_battery_info_path), made for the shot.
+# The shots that draw a second card (by their names' starts): the image's
+# "has" line names cardslot for them (ZYPEROS_SYSTEM_FILE), as a system with
+# cardslot has it, and nothing of a second card shows without it
+# (card2_offered, src/card2lib.h)
+CARDSLOT_SHOTS = ("card2-", "ask-card2-", "storage-tabs", "storage-card2", "menu-storage-two")
+
 BATTERY_DIRS = {
     "about-1-unmeasured": {"charge_full": "1730000\n", "charge_full_design": "1730000\n",
                            "charge_full_learned": "0\n"},
@@ -1976,6 +2017,69 @@ BATTERY_DIRS = {
 }
 for _name in BATTERY_DIRS:
     EXTRA.setdefault(_name, ("demo", "PS1", ["--about", "1"]))
+
+# MENU > System > Storage on a handheld with a second card slot (the R36S,
+# DESIGN.md 11.32): a tab for each card, the second card's tab in each of
+# cardslot's states, Eject's wait and refusal, Games on Both Cards' question
+# and the pop-ups, on the launcher's stand-in cards (--storage card2...,
+# src/storage_screen.c). A handheld with one slot draws the page as it was.
+for _name, _flags in {
+    "storage-tabs": ["main"],
+    "storage-card2": ["card2"],
+    "storage-card2-off": ["card2-off"],
+    "storage-card2-eject": ["card2", "eject"],
+    "storage-card2-both-row": ["card2", "both"],
+    "storage-card2-system": ["card2", "system"],
+    "storage-card2-other": ["card2", "other"],
+    "storage-card2-both": ["card2-both"],
+    "storage-card2-many": ["card2-many", "both"],
+    "storage-card2-both-many": ["card2-both-many"],
+    "storage-card2-ejecting": ["card2-ejecting"],
+    "storage-card2-busy": ["card2-busy"],
+    "storage-card2-out": ["card2-out"],
+    "storage-card2-ejected": ["card2-ejected"],
+    "storage-card2-reading": ["card2-reading"],
+    "storage-card2-checking": ["card2-checking"],
+    "storage-card2-unreadable": ["card2-unreadable"],
+    "storage-card2-held": ["card2-held"],
+    "storage-card2-first": ["card2-first"],
+    "storage-card2-pop-joined": ["card2-pop-joined"],
+    "storage-card2-pop-left": ["card2-pop-left"],
+    "storage-card2-pop-ejected": ["card2-pop-ejected"],
+    "storage-card2-unread": ["card2-unread", "unread"],
+    "storage-card2-unread-many": ["card2-unread-many", "unread"],
+    "storage-card2-unread-one": ["card2-unread-one", "unread"],
+    "storage-card2-repair-row": ["card2-unread", "repair"],
+    "storage-card2-checked": ["card2-checked", "repair"],
+    "storage-card2-repair": ["card2-repair"],
+    "storage-card2-repairing": ["card2-repairing"],
+    "storage-card2-repaired": ["card2-repaired"],
+    "storage-card2-repaired-some": ["card2-repaired-some"],
+    "storage-card2-repaired-unread": ["card2-repaired-unread"],
+    "storage-card2-repaired-unread-one": ["card2-repaired-unread-one"],
+    "storage-card2-repair-busy": ["card2-repair-busy"],
+    "storage-card2-repair-refused": ["card2-repair-refused"],
+    "storage-card2-pop-unread": ["card2-pop-unread", "unread"],
+}.items():
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--storage", *_flags]))
+
+# cardslot's state file for a shot (src/card2.h's stand-ins): the text of
+# ZYPEROS_CARDSLOT_STATE, and a folder made for ZYPEROS_CARD2, the mount.
+# MENU > System's Storage row with a second card in: "36.2 + 76.8 GB free".
+# Flash Drive's page for two drives (DESIGN.md 11.18), on a handheld with a
+# second card slot (the R36S; one with a single slot draws its page for one):
+# the second card's state as plastron's cardslot writes it, the card's own
+# label, and with no label "the second card"
+CARD2_STATES = {
+    "menu-storage-two": "seq 3\nstate mounted\nslot TF2\nfs exfat\nkind exFAT\nlabel GAMES\n"
+                        "serial 1A2B-3C4D\nsize 255869321216\n",
+    "usb-drive-two": "seq 3\nstate mounted\nslot TF2\ndisk mmcblk1\ndev /dev/mmcblk1p1\nfs exfat\nkind exFAT\n"
+                     "label GAMES\nserial 1A2B-3C4D\nsize 255869321216\nmount /mnt/SDCARD2\n",
+    "usb-drive-two-unnamed": "seq 3\nstate unreadable\nslot TF2\ndisk mmcblk1\ndev \nlabel \nsize 255869321216\n",
+}
+EXTRA.setdefault("menu-storage-two", ("demo", "PS1", ["--menu-tab", "4", "--menu", "Storage"]))
+for _name in ("usb-drive-two", "usb-drive-two-unnamed"):
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--usb-drive", "0", "two"]))
 
 # The Install PortMaster page (src/pminstall.c) in its states with the
 # longest words: its status as res/portmaster/pm-install.py writes it, and
@@ -2434,6 +2538,16 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 pm.mkdir(exist_ok=True)
                 (pm / "status").write_text(PM_STATES[name][0])
                 env["ZYPEROS_PM_STATUS"] = str(pm / "status")
+            if name in CARD2_STATES:
+                c2 = Path(tmp) / ("card2-" + name)
+                (c2 / "mount").mkdir(parents=True, exist_ok=True)
+                (c2 / "state").write_text(CARD2_STATES[name])
+                env["ZYPEROS_CARDSLOT_STATE"] = str(c2 / "state")
+                env["ZYPEROS_CARD2"] = str(c2 / "mount")
+            if name.startswith(CARDSLOT_SHOTS):
+                system = Path(tmp) / "system-cardslot"
+                system.write_text("has cardslot\n")
+                env["ZYPEROS_SYSTEM_FILE"] = str(system)
             if name in BATTERY_DIRS:
                 bat = Path(tmp) / ("battery-" + name)
                 bat.mkdir(exist_ok=True)

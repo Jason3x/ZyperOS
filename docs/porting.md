@@ -135,6 +135,16 @@ card folder or `config/device` files. The image's build links its profile,
 the shots and the checks wear it as any other, and `make device-files`
 writes it into `ZY_HANDHELDS` but not `ZY_IMAGES`.
 
+The card tells the boot which handheld it is, and the boot puts
+`zyperos.handheld=<id>` on the kernel's line, which the launcher wears
+(`src/profile.c`). On the R36S's card it is a line in `r36s-boot.txt`
+(`zy_handheld=<id>`, or the Plus's panel, `zy_panel=plus`). On the Brick's
+card it is `zy_handheld=<id>` in `brick-boot.txt`, the only line its boot
+takes from that file; a handheld there whose board needs its own device
+tree has it in each slot beside `brick.dtb`, as `<id>.dtb`, which System
+Update's system pack carries with the rest, and a slot without it boots as
+the Brick (`make check-brick-carried`). ZyperOS Installer writes the line.
+
 **The card's script.** `sd/<id>/device.sh` is sourced by
 `sd/zyperos/launch.sh`: the card folder and the `HAS_*` switches for what
 is on. Copy the closest one and turn off what is not tried.
@@ -218,6 +228,16 @@ never guesses, each with where it came from.
   Player 2 and the Link Cable. A feature is on when it was tried on one, not
   before.
 - **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`.
+- **Card slots:** `card_slots`, 1, or 2 where a second microSD slot holds
+  games beside the system card, and then `slot2_name`, the second slot's
+  name as the case prints it ("TF2"). A second slot also needs its image's
+  side: plastron's `cardslot` in its defconfig (it selects fsck.fat and
+  e2fsck) and `etc/default/cardslot` in its board's overlay, naming the
+  slot's disk as the device tree's mmc alias fixes it (`DISK=mmcblk1`), the
+  same `SLOT=` and `CHECK_LOG=` on the system card
+  (`plastron/buildroot/package/cardslot/src/cardslot.h`). A handheld that
+  another's image carries states its own slots in its profile.
+  `make check-cardslot-image` holds the two sides to each other.
 - **Model:** `.model = &td_model_<id>`, or `NULL` until step 5.
 
 With its id in `config/handhelds` (step 1), the host build links it,
@@ -242,7 +262,7 @@ computer:
 
     python3 tools/i18n-shots.py --lang en --device <id> --keep /tmp/shots gamemenu-shader-list-crt
 
-Checks: `make check-devices`, `make check-inmodel`, `make check-shaderdemo`
+Checks: `make check-devices`, `make check-cardslot-image`, `make check-inmodel`, `make check-shaderdemo`
 (it fails on a listed handheld whose panel has no set, or whose build
 carries another panel's).
 

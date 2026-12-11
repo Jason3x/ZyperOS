@@ -120,7 +120,13 @@ Diatom's.
   SDK's AXP2202 charger driver, among the Brick's own changes.
 - **The device tree**, `buildroot/board/brick/dts`: **Allwinner's** A133
   device tree as it came on the Brick, decompiled and cut down to what
-  plastron uses, with Allwinner's names for its parts.
+  plastron uses, with Allwinner's names for its parts. The TrimUI Brick
+  Pro's (`sun50iw10p1-trimui-brickpro.dts`) is the Brick's with the values
+  where **TrimUI's** own Brick Pro tree (its firmware 1.1.1) has others:
+  facts (the panel's timings, pins, the sticks' bus).
+- **The panels' init tables** in `brick_panel.c` (kernel patches 0012 and
+  0053): facts (each panel's commands and waits, and how it is told apart)
+  read from **TrimUI's** U-Boot for the Brick and for the Brick Pro.
 - **U-Boot** at 5e3b01c (GPL-2.0-or-later), https://u-boot.org, with
   plastron's patches for the A133 and the Brick
   (`buildroot/board/brick/u-boot/patches`).
