@@ -6,10 +6,13 @@
  * press. Part of the design system (src/ds/, DESIGN.md "Where each part
  * lives").
  *
- * As wide as its line and at most the standard panel; a longer line is two,
- * balanced. In over **quick** on **out**, sliding down 24 as it fades up;
- * held **hold-short**; out over **fade-out**. Its clock is the caller's `now`
- * (plat_now_ms), so a host shot can stand it at any moment. */
+ * A further fact, after a '\n', is a line of its own under the first (at
+ * most three facts). As wide as its longest line and at most the standard
+ * panel; a fact longer than that is two lines, balanced. In over **quick**
+ * on **out**, sliding down 24 as it fades up; held **hold-short** for one
+ * line, **hold-long** for two and **hold-line** more for each line after;
+ * out over **fade-out**. Its clock is the caller's `now` (plat_now_ms), so a
+ * host shot can stand it at any moment. */
 #ifndef ZYPEROS_DS_POP_H
 #define ZYPEROS_DS_POP_H
 

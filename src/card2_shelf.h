@@ -24,6 +24,7 @@
 #define ZYPEROS_CARD2_SHELF_H
 
 #include "app.h"
+#include "card2lib.h"
 
 #include <stdbool.h>
 
@@ -77,6 +78,17 @@ void card2_shelf_reread(void);
  * its paths from these. */
 const char *game_roms_root(const system_cfg *s, const game_entry *g);
 const char *game_folder(const system_cfg *s, const game_entry *g);
+
+/* The line of a pop-up that names the folders the card could not read
+ * (card2_listing.unread), three at most: "2 folders on it cannot be read:
+ * gba, megadrive"; "" for none */
+void card2_unread_text(const card2_listing *l, char *out, size_t n);
+
+/* A pop-up's words: `fact` ("9 games joined from the second card"; NULL for
+ * none), then the folders of `l` the card could not read (NULL for none),
+ * then, with `put_in`, "Next time, put it in with the handheld off.", each
+ * after a '\n' (src/ds/pop.h) */
+void card2_facts_text(const char *fact, const card2_listing *l, bool put_in, char *out, size_t n);
 
 /* The question's words for a card of `bytes`, of format `kind`, with
  * `count` games in its folder `shown` ("roms"; "" at its top): "256 GB ·

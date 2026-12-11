@@ -161,7 +161,19 @@ typedef struct {
 	char serial[40];   /* the card whose games are on the shelves; "" for none */
 	bool out;          /* ...and it is out of its slot: they are grey */
 	bool away;         /* the slot was empty, or its card unusable, since the start */
+	/* ...and it is in its slot for the repair Storage asked for (cardslot's
+	 * "repairing"): grey too, and nothing said, as it did not leave */
+	bool repairing;
+	/* The slot was seen empty (cardslot's "absent"), so the card in it now
+	 * went in while the handheld ran: the first pop-up after it says to
+	 * put it in with the handheld off next time, and takes this
+	 * (card2_put_in_take). A card in at the start never sets it. */
+	bool put_in;
 } card2_lib;
+
+/* Whether a card went in while the handheld ran and that is not said yet;
+ * false after it is asked once (until the slot is empty again) */
+bool card2_put_in_take(card2_lib *lib);
 
 typedef enum {
 	CARD2_DO_NOTHING,
@@ -171,6 +183,8 @@ typedef enum {
 	CARD2_DO_BACK,     /* in again, or put in later, and used: "Second card back" */
 	CARD2_DO_JOIN,     /* Use for Games turned on: listed and joined (Storage says so) */
 	CARD2_DO_DROP,     /* another card in, or Use for Games off: its games leave */
+	CARD2_DO_REPAIR,   /* the asked repair begun: its games grey, nothing said */
+	CARD2_DO_MENDED,   /* mounted after the repair: read again, nothing said */
 } card2_do;
 
 /* The state as it moved, `use` the card's Use for Games (card2_use): what

@@ -23,28 +23,66 @@
 #define POP_GAP   (DS_GRID * 2)
 #define POP_PAD_R 32
 #define POP_RISE  24.0f
+/* Its facts, each on a line of its own, and each a line or two */
+#define POP_FACTS 3
+#define POP_LINES (POP_FACTS * 2)
 
 static struct {
-	char text[256];
+	char text[768];
+	char lines[POP_LINES][LB_LINE];
+	int n;            /* its lines, laid out as it is said */
+	unsigned hold;
 	int mark;
 	unsigned at;
 	bool on;
 } g_pop;
 
+/* The line's room: the standard panel, less the pads and the mark */
+static int pop_room(int mark)
+{
+	return DS_PANEL_W - POP_PAD_L - (mark >= 0 ? POP_MARK + POP_GAP : 0) - POP_PAD_R;
+}
+
+/* Its lines: each fact (a '\n' between two) on a line of its own, a fact
+ * longer than the room two, balanced, never cut nor sliding (DESIGN.md 12:
+ * a UI string is never cut to fit) */
+static int pop_lay(TTF_Font *f, const char *text, int room, char (*lines)[LB_LINE])
+{
+	char fact[sizeof g_pop.text];
+	const char *at = text;
+	int n = 0;
+
+	for (int k = 0; k < POP_FACTS && *at; k++) {
+		const char *end = strchr(at, '\n');
+		size_t len = end ? (size_t)(end - at) : strlen(at);
+
+		snprintf(fact, sizeof fact, "%.*s", (int)len, at);
+		n += ui_balance_lines(f, fact, room, 2, lines + n);
+		at += len + (end ? 1 : 0);
+	}
+	return n;
+}
+
 void ds_pop_say(int mark, const char *text, unsigned now)
 {
 	/* A new line while it is up stays where it is: back to full, no slide */
 	bool up = ds_pop_up(now);
+	TTF_Font *f = ui_font(UI_F_META);
 
 	snprintf(g_pop.text, sizeof g_pop.text, "%s", text ? text : "");
 	g_pop.mark = mark;
+	g_pop.n = f ? pop_lay(f, g_pop.text, pop_room(mark), g_pop.lines) : 0;
+	/* As long as there is to read: hold-short for one line, hold-long for
+	 * two, hold-line more for each line after */
+	g_pop.hold = g_pop.n <= 1 ? DS_MS_HOLD_SHORT
+	           : DS_MS_HOLD_LONG + (unsigned)(g_pop.n - 2) * DS_MS_HOLD_LINE;
 	g_pop.at = up ? now - DS_MS_QUICK : now;
 	g_pop.on = true;
 }
 
 bool ds_pop_up(unsigned now)
 {
-	if (g_pop.on && now - g_pop.at >= DS_MS_QUICK + DS_MS_HOLD_SHORT + DS_MS_FADE_OUT)
+	if (g_pop.on && now - g_pop.at >= DS_MS_QUICK + g_pop.hold + DS_MS_FADE_OUT)
 		g_pop.on = false;
 	return g_pop.on;
 }
@@ -63,10 +101,9 @@ void ds_pop_draw(SDL_Renderer *r, unsigned now)
 {
 	const ds_theme *t = theme();
 	TTF_Font *f = ui_font(UI_F_META);
-	char lines[2][LB_LINE];
 	unsigned since;
 	float k, rise = 0.0f;
-	int tw = 0, w, h, x, y, mx, room, n, lh, i;
+	int tw = 0, w, h, x, y, mx, n = g_pop.n, lh, i;
 
 	if (!ds_pop_up(now) || !f) return;
 	since = now - g_pop.at;
@@ -75,22 +112,19 @@ void ds_pop_draw(SDL_Renderer *r, unsigned now)
 
 		k = e;
 		rise = POP_RISE * (1.0f - e);
-	} else if (since < DS_MS_QUICK + DS_MS_HOLD_SHORT) {
+	} else if (since < DS_MS_QUICK + g_pop.hold) {
 		k = 1.0f;
 	} else {
-		k = 1.0f - (float)(since - DS_MS_QUICK - DS_MS_HOLD_SHORT) / DS_MS_FADE_OUT;
+		k = 1.0f - (float)(since - DS_MS_QUICK - g_pop.hold) / DS_MS_FADE_OUT;
 	}
 	if (k <= 0.0f) return;
 	ui_fit_frame();   /* the pill is a layer over what was drawn (the host's fit check) */
-	/* As wide as its line and at most the standard panel, as the song
-	 * pop-up is: a line longer than that is two, balanced, never cut nor
-	 * sliding (DESIGN.md 12: a UI string is never cut to fit) */
+	/* As wide as its longest line and at most the standard panel, as the
+	 * song pop-up is (pop_lay) */
 	mx = g_pop.mark >= 0 ? POP_MARK + POP_GAP : 0;
-	room = DS_PANEL_W - POP_PAD_L - mx - POP_PAD_R;
-	n = ui_balance_lines(f, g_pop.text, room, 2, lines);
 	if (n < 1) return;
 	for (i = 0; i < n; i++)
-		if (ui_text_width(f, lines[i]) > tw) tw = ui_text_width(f, lines[i]);
+		if (ui_text_width(f, g_pop.lines[i]) > tw) tw = ui_text_width(f, g_pop.lines[i]);
 	lh = ui_font_line(UI_F_META);
 	w = POP_PAD_L + mx + tw + POP_PAD_R;
 	h = POP_H + (n - 1) * lh;
@@ -106,6 +140,6 @@ void ds_pop_draw(SDL_Renderer *r, unsigned now)
 		ui_glyph_draw(r, (ui_glyph)g_pop.mark, x + POP_PAD_L + POP_MARK / 2, y + h / 2, POP_MARK,
 		              ui_fade(ui_col(t->text_soft, 255), k));
 	for (i = 0; i < n; i++)
-		ui_text(r, f, lines[i], x + POP_PAD_L + mx, ui_cap_y(f, y + h / 2 - (n - 1) * lh / 2 + i * lh), -1,
+		ui_text(r, f, g_pop.lines[i], x + POP_PAD_L + mx, ui_cap_y(f, y + h / 2 - (n - 1) * lh / 2 + i * lh), -1,
 		        ui_fade(ui_col(t->text, 255), k));
 }

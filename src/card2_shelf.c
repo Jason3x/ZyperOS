@@ -129,6 +129,51 @@ static void say(int mark, const char *text)
 	redraw_now();
 }
 
+void card2_unread_text(const card2_listing *l, char *out, size_t n)
+{
+	char names[3 * (LIB_NAME + 2)] = "";
+	int k;
+
+	out[0] = '\0';
+	if (!l || l->unread_n <= 0) return;
+	for (k = 0; k < l->unread_n && k < 3; k++) {
+		char name[LIB_NAME];
+		size_t at = strlen(names);
+
+		/* "" is the games root itself, as a person reads it ("roms") */
+		if (l->unread[k][0]) snprintf(name, sizeof name, "%s", l->unread[k]);
+		else card2_root_shown(l->root, card2_mount_path(), name, sizeof name);
+		snprintf(names + at, sizeof names - at, "%s%s", k ? ", " : "", name[0] ? name : "/");
+	}
+	snprintf(out, n, TN(l->unread_n > 3 ? S_CARD2_POP_UNREAD_SOME : S_CARD2_POP_UNREAD, l->unread_n),
+	         l->unread_n, names);
+}
+
+void card2_facts_text(const char *fact, const card2_listing *l, bool put_in, char *out, size_t n)
+{
+	char unread[320];
+	size_t at;
+
+	card2_unread_text(l, unread, sizeof unread);
+	snprintf(out, n, "%s", fact ? fact : "");
+	at = strlen(out);
+	if (unread[0]) snprintf(out + at, n - at, "%s%s", at ? "\n" : "", unread);
+	at = strlen(out);
+	if (put_in) snprintf(out + at, n - at, "%s%s", at ? "\n" : "", T(S_CARD2_POP_PUT_IN));
+}
+
+/* A pop-up of the card going in or its games joining: its fact, then the
+ * folders the card could not read, then, for a card put in while the
+ * handheld runs, to put it in with it off next time, each on a line of its
+ * own (DESIGN.md "A second card") */
+static void say_joined(const char *fact, const card2_listing *l)
+{
+	char text[768];
+
+	card2_facts_text(fact, l, card2_put_in_take(&g_st), text, sizeof text);
+	say(UI_GLYPH_CARD, text);
+}
+
 /* The library's listing replaced by `got` (emptied), and the shelves built
  * again with its games; NULL for none, its games leaving */
 static void hold(app *a, card2_listing *got, const char *serial)
@@ -192,12 +237,12 @@ static void job_take(app *a)
 		} else {
 			hold(a, &g_job.got, g_job.serial);
 		}
-		if (g_job.why == J_BACK) say(UI_GLYPH_CARD, T(S_CARD2_POP_BACK));
+		if (g_job.why == J_BACK) say_joined(T(S_CARD2_POP_BACK), &g_lib);
 		break;
 	case J_READY:
 		hold(a, &g_job.got, g_job.serial);
 		snprintf(line, sizeof line, TN(S_CARD2_POP_READY, n), n);
-		say(UI_GLYPH_CARD, line);
+		say_joined(line, &g_lib);
 		break;
 	case J_QUIET:
 		hold(a, &g_job.got, g_job.serial);
@@ -229,6 +274,15 @@ static void state_moved(app *a)
 			return;
 		}
 		switch (d) {
+		case CARD2_DO_REPAIR:
+			g_out = true;
+			fprintf(stderr, "card2: the card's repair begun: its %d games grey\n", g_lib.games);
+			pictures_again(a);
+			return;
+		case CARD2_DO_MENDED:
+			/* its folders that could not be read may be read now */
+			job_start(J_REREAD, st);
+			return;
 		case CARD2_DO_GREY:
 			g_out = true;
 			fprintf(stderr, "card2: the card is out (state %d): its %d games grey\n", (int)st->state,
@@ -248,8 +302,12 @@ static void state_moved(app *a)
 		case CARD2_DO_BACK:  job_start(J_BACK, st); return;
 		case CARD2_DO_JOIN:  job_start(J_QUIET, st); return;
 		case CARD2_DO_NOTHING:
-			if (mounted(st) && !g_lib_serial[0] && card2_use(db_dev(), st->serial) == CARD2_USE_OFF)
+			if (mounted(st) && !g_lib_serial[0] && card2_use(db_dev(), st->serial) == CARD2_USE_OFF) {
 				fprintf(stderr, "card2: %s in, its games not used (Storage's Use for Games)\n", st->serial);
+				/* nothing else is said of it: the one line, when it went
+				 * in while the handheld ran */
+				if (g_st.put_in) say_joined(NULL, NULL);
+			}
 			return;
 		}
 	}
@@ -338,13 +396,13 @@ static void ask(app *a)
 		if (mounted(st) && !strcmp(st->serial, g_ask.serial)) {
 			hold(a, &g_ask.got, g_ask.serial);
 			snprintf(line, sizeof line, TN(S_CARD2_POP_JOINED, n), n);
-			say(UI_GLYPH_CARD, line);
+			say_joined(line, &g_lib);
 		}
 	} else if (answer == CQ_LEFT) {
 		card2_use_set(db_dev(), g_ask.serial, false);
 		g_use_seen = card2_use_changes();
 		fprintf(stderr, "card2: %s: Not Now\n", g_ask.serial);
-		say(UI_GLYPH_CARD, T(S_CARD2_POP_NOT_NOW));
+		say_joined(T(S_CARD2_POP_NOT_NOW), NULL);
 	}
 	card2_listing_free(&g_ask.got);
 }
@@ -407,6 +465,8 @@ bool card2_shelf_deny(const game_entry *g)
 
 	if (!card2_shelf_grey(g)) return false;
 	uisound_play(DS_SOUND_DENY);
+	/* In its slot for the asked repair: nothing to put back */
+	if (g_st.repairing) return true;
 	snprintf(line, sizeof line, T(S_CARD2_POP_PUT_BACK), plat_slot2_name());
 	say(UI_GLYPH_CARD_OUT, line);
 	return true;
@@ -447,7 +507,8 @@ bool card2_shelf_busy(void)
 	bool busy;
 
 	if (!offered()) return false;
-	busy = g_posed_busy || g_job.on || st->state == CARD2_READING || st->state == CARD2_CHECKING;
+	busy = g_posed_busy || g_job.on || st->state == CARD2_READING || st->state == CARD2_CHECKING ||
+	       st->state == CARD2_REPAIRING;
 	if (!busy) g_busy_since = 0;
 	else if (!g_busy_since) g_busy_since = plat_now_ms() | 1;
 	return busy;

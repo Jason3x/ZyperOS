@@ -138,6 +138,51 @@ ja = 2枚目のカードから %d 本のゲームを追加しました
 it.one = %d gioco aggiunto dalla seconda scheda
 it.other = %d giochi aggiunti dalla seconda scheda
 
+[card2.pop_unread]
+note = A further line of the pop-up when a second card's games join ("9 games joined from the second card", "Second card ready", "Second card back"): %d is how many of the folders the listing reads the card cannot read (a damaged card's), %s their names joined by ", " as the card spells them ("gba, megadrive"), three at most.
+en.one = %d folder on it cannot be read: %s
+en.other = %d folders on it cannot be read: %s
+zh-Hans = 其中有 %d 个文件夹无法读取：%s
+es.one = %d carpeta de la tarjeta no se puede leer: %s
+es.other = %d carpetas de la tarjeta no se pueden leer: %s
+pt-BR.one = %d pasta do cartão não pode ser lida: %s
+pt-BR.other = %d pastas do cartão não podem ser lidas: %s
+fr.one = %d dossier de la carte est illisible : %s
+fr.other = %d dossiers de la carte sont illisibles : %s
+de.one = %d Ordner darauf ist nicht lesbar: %s
+de.other = %d Ordner darauf sind nicht lesbar: %s
+ja = 読み込めないフォルダが %d 個あります：%s
+it.one = %d cartella della scheda non si può leggere: %s
+it.other = %d cartelle della scheda non si possono leggere: %s
+
+[card2.pop_unread_some]
+note = card2.pop_unread when more than three folders cannot be read: %d is how many, %s the first three's names joined by ", ".
+en.one = %d folder on it cannot be read, %s among them
+en.other = %d folders on it cannot be read, %s among them
+zh-Hans = 其中有 %d 个文件夹无法读取，包括 %s
+es.one = %d carpeta de la tarjeta no se puede leer, entre ellas %s
+es.other = %d carpetas de la tarjeta no se pueden leer, entre ellas %s
+pt-BR.one = %d pasta do cartão não pode ser lida, entre elas %s
+pt-BR.other = %d pastas do cartão não podem ser lidas, entre elas %s
+fr.one = %d dossier de la carte est illisible, dont %s
+fr.other = %d dossiers de la carte sont illisibles, dont %s
+de.one = %d Ordner darauf ist nicht lesbar, darunter %s
+de.other = %d Ordner darauf sind nicht lesbar, darunter %s
+ja = 読み込めないフォルダが %d 個あります（%s など）
+it.one = %d cartella della scheda non si può leggere, tra cui %s
+it.other = %d cartelle della scheda non si possono leggere, tra cui %s
+
+[card2.pop_put_in]
+note = The last line of the pop-up for a second card put in while the handheld runs ("9 games joined from the second card", "Second card back", "Not now"), or the pop-up's one line for a card whose games are not used: the slots share their power, and the system card resets when a card touches the second slot. Never said for a card in at the start. "it" is the second card (feminine in es, fr, de, it; masculine cartão in pt-BR); the handheld is "console" in es, pt-BR, fr, it, "Konsole" in de, "本体" in ja, "掌机" in zh-Hans, as hare.txt has them.
+en = Next time, put it in with the handheld off.
+zh-Hans = 下次请在掌机关机时插入。
+es = La próxima vez, ponla con la consola apagada.
+pt-BR = Da próxima vez, coloque-o com o console desligado.
+fr = La prochaine fois, insérez-la avec la console éteinte.
+de = Steck sie nächstes Mal bei ausgeschalteter Konsole ein.
+ja = 次からは本体の電源を切ってから入れてください。
+it = La prossima volta, inseriscila con la console spenta.
+
 [card2.pop_not_now]
 note = A pop-up after Not Now: the second card's games are not on the shelves; MENU > System > Storage (storage.title's word) can add them.
 en = Not now: Storage can add it later

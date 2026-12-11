@@ -295,18 +295,40 @@ static bool is_mounted(const card2_state *st)
 
 card2_do card2_decide(card2_lib *lib, const card2_state *st, int use)
 {
+	bool mended;
+
 	if (!is_mounted(st)) {
+		/* The slot empty: a card in it later went in while it ran */
+		if (st && st->state == CARD2_ABSENT) lib->put_in = true;
+		/* The asked repair: the card is in its slot, its games grey while
+		 * cardslot has it, and nothing is said of it leaving */
+		if (st && st->state == CARD2_REPAIRING) {
+			lib->repairing = true;
+			return lib->serial[0] && !lib->out ? CARD2_DO_REPAIR : CARD2_DO_NOTHING;
+		}
 		/* reading and checking are on their way in; NONE is no cardslot
 		 * yet: neither leaves the slot empty */
-		if (st && st->state != CARD2_READING && st->state != CARD2_CHECKING && st->state != CARD2_NONE)
+		if (st && st->state != CARD2_READING && st->state != CARD2_CHECKING && st->state != CARD2_NONE) {
 			lib->away = true;
+			lib->repairing = false;
+		}
 		return lib->serial[0] && !lib->out ? CARD2_DO_GREY : CARD2_DO_NOTHING;
 	}
+	mended = lib->repairing;
+	lib->repairing = false;
 	if (lib->serial[0] && strcmp(lib->serial, st->serial)) return CARD2_DO_DROP;
-	if (lib->serial[0]) return lib->out ? CARD2_DO_BACK : CARD2_DO_NOTHING;
+	if (lib->serial[0]) return lib->out ? (mended ? CARD2_DO_MENDED : CARD2_DO_BACK) : CARD2_DO_NOTHING;
 	if (use == CARD2_USE_UNASKED) return CARD2_DO_ASK;
 	if (use == CARD2_USE_ON) return lib->away ? CARD2_DO_BACK : CARD2_DO_READY;
 	return CARD2_DO_NOTHING;
+}
+
+bool card2_put_in_take(card2_lib *lib)
+{
+	bool was = lib->put_in;
+
+	lib->put_in = false;
+	return was;
 }
 
 card2_do card2_decide_use(const card2_lib *lib, const card2_state *st, int use)
