@@ -1,141 +1,134 @@
-# ZyperOS Installer — Android
+# ZyperOS Installer for Android
 
-![Platform](https://img.shields.io/badge/Platform-Android-green)
-![Handhelds](https://img.shields.io/badge/Handhelds-R36S%20%7C%20Pixel%202%20%7C%20Brick%20%7C%20Smart%20Pro-blue)
-![Writer](https://img.shields.io/badge/USB%20writer-EtchDroid-orange)
-![License](https://img.shields.io/badge/License-GPL--3.0-lightgrey)
+Puts [ZyperOS](../README.md) on a microSD card from a phone, with a USB card
+reader, or updates a card that already has it without touching the games,
+saves and settings on it: the [desktop installer](../installer/README.md)'s
+steps and checks, with no computer. By [Jason3x](https://github.com/Jason3x),
+built on [EtchDroid](https://github.com/EtchDroid/EtchDroid)'s USB writer.
 
-Install or update ZyperOS on your handheld's SD card straight from your phone, with the same steps as ZyperOS Installer on Windows, macOS and Linux.
-No computer needed — just a USB card reader.
+Its screens are in ZyperOS's design ([DESIGN.md](../DESIGN.md): Lexend, the
+Beard and Salt & Pepper themes, lime for what is on), in the firmware's eight
+languages ([res/strings/GLOSSARY.md](../res/strings/GLOSSARY.md)).
 
-[🇫🇷 Version française](README.fr.md)
+## Download
 
----
+Every ZyperOS release on the
+[releases page](https://github.com/tarikbc/ZyperOS/releases/latest) carries
+the app with the card images and the desktop installer, at ZyperOS's version:
+`ZyperOS-Installer-<version>-Android.apk`, with its sum in the release's
+`SHA256SUMS`. Open it on the phone and allow the install. It needs Android 6.0
+or newer, and a USB card reader: the phone's own card slot can't be written.
 
-## ✨ Features
+## What it does
 
-- 🎮 **Four handhelds** — GKD Pixel 2, R36S, TrimUI Brick and TrimUI Smart Pro
-- ⬇️ **Latest release, checked** — the image comes from GitHub, is unpacked while it downloads and its SHA-256 is verified in the same pass
-- 💾 **Erase and install** — writes the whole image over USB (OTG), no root
-- 🔄 **Update card** — rewrites only the system part and keeps your games, music and saves *(experimental)*
-- 🛡️ **Checks the card first** — wrong partitions or wrong handheld? Nothing is written
-- 📂 **Image file** — write your own image, a test card for example (`.img` `.img.xz` `.img.gz`)
-- 🖥️ **R36S board and screen** — pick your board before flashing: the setting is written into the image itself, so the card never has to be mounted. You can still change it later without flashing again
-- ✅ **Optional card check** — read the card back after writing to catch a faulty card or reader (on by default, can be switched off)
-- 👆 **Few taps** — *Download and write to the card* does it all in one go
-- 📦 **Compressed image written on the fly** — the `.xz` is checked then unpacked while writing, so the phone never stores the full 1 GB image
-- 🔌 **Reader kept after writing** — the phone does not mount the card again, so you can pull it out safely
-- 🧩 **Brick and Smart Pro closed files** — GPU and Wi-Fi files fetched from where they are published, checked one by one and written into the image before flashing, so nothing to do afterwards
-- 🧹 **Self-cleaning cache** — the decompressed image is deleted after a successful flash (and leftovers older than 12 h at launch)
-- 🌍 **16 languages** — follows your phone's language
+1. **Handheld:** each one a ZyperOS release carries an image for
+   (`config/devices`).
+2. **What to do:**
+   - **Erase and install:** the latest release's image for the handheld,
+     downloaded and used only when the release's `SHA256SUMS` names it and it
+     is exactly its size and its sum.
+   - **Update card:** the same image, written from its bootloader through its
+     system partition only, after the card's own partition table and boot
+     partition's name say it is this handheld's ZyperOS card (the desktop's
+     `plan_update`). The games partition and the table are never written.
+   - **Image file:** a ZyperOS image on the phone, `.img` or `.img.xz`, used
+     only when its boot partition says it is ZyperOS for the handheld picked.
+3. **Board** (the R36S): the name printed on its board, a clone board, or a
+   panel by its name; the line for it goes into the image's `r36s-boot.txt`,
+   and an image with no overlay for it is refused.
+4. **The write:** the image's boot partition is unpacked on the phone, and
+   the rest is unpacked from the `.xz` as it is written, so the phone never
+   holds the whole image. For a handheld on the Brick's system (the TrimUI
+   Brick and Smart Pro), the GPU and Wi-Fi files ZyperOS can't include are the
+   ones the image's own system lists (`/usr/share/zyperos/closed/*.list`, read
+   from the image; the 1.0.6 to 1.1.0 images' table is in the shared data),
+   each downloaded from where it is published and checked, and put in the
+   boot partition with the board line. That boot partition is read back
+   before anything goes on the card, and the whole card is read back after.
+   When a file can't be had or isn't right, nothing is written.
 
----
+A ZyperOS handheld's **Flash Drive** is never written: it is only the
+ZYPEROS part of the card in the handheld, and the app knows it by what it says
+it is (its SCSI inquiry's vendor), as the desktop installer does. After a
+write the app keeps the card reader, so the phone doesn't mount the card or
+say it is damaged: unplug it and put the card in the handheld.
 
-## 🚀 Installation
+The app sends nothing about you or your phone: it downloads ZyperOS's
+releases from GitHub and the closed files from their publishers.
 
-1. Download **`ZyperOSInstaller.apk`** and open it on your phone (allow installs from unknown sources)
-2. Plug a USB card reader with your SD card into the phone
-3. Open **ZyperOS Installer**, pick your handheld and what you want to do
+Not here yet, the desktop installer has them: the BatleXP G350 and handhelds
+still in testing, Update over Flash Drive, PICO-8 and PortMaster without
+Wi-Fi on a new card, the Systems step, a notice when a newer installer is
+out, and the table written last on a fresh install with the Brick's GPT
+fitted to the card.
 
-That's it. Write, put the card in your handheld, enjoy.
+## How it is made
 
-Needs Android 6.0 or newer. The phone's own SD slot can't be used: it has to be a USB reader.
+| Where | What |
+|---|---|
+| `app/src/main/java/com/zyperos/installer/` | The installer: its home screen, the release download, the image made ready for the card, the image handed to the writer, the Flash Drive check, the reader kept after a write |
+| `app/src/main/java/com/zyperos/installer/core/` | Plain Java, no Android, held by the unit tests: the update's plan, the boot partition's FAT edits, the image's closed-file lists (its squashfs), the R36S's board line, the shared data |
+| `app/src/main/java/eu/depau/etchdroid/` | EtchDroid's USB writer and its screens: the card reader, the check before the write, the write and the read-back |
+| `app/src/main/assets/installer-data.json` | What both installers know of the handhelds, written by `tools/installer-data.py` |
+| `app/src/main/res/values*/design.xml`, `ui/Design.kt` | ZyperOS's colors and sizes, written by `tools/designdef.py` |
 
----
+The handhelds, the R36S's boards, the update's span, the closed files' rules
+and the Flash Drive's vendor come from one file, `installer-data.json`, which
+`tools/installer-data.py` writes from `config/handhelds`, the device profiles
+and the desktop installer's tables. `make check-installer-data` fails when it
+is not what the script writes, and the desktop installer's cargo tests hold
+the same file to their tables, so a change on one side and not the other
+fails. Run `make installer-data` after a handheld, a board or a closed-file
+rule changes. The colors are the same: `make design` writes them,
+`make check-design` holds them, and `installer/tools/check-design.sh` holds the
+font and the lockups to `res/`. The launcher icons are Zyper's head on lime,
+drawn by `sh installer/tools/icons.sh android`.
 
-## 📋 Menu
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the notes for working on it.
 
-| Entry | What it does |
-|-------|--------------|
-| **Handheld** | GKD Pixel 2, TrimUI Brick, R36S or TrimUI Smart Pro |
-| **Erase and install** | Erases the card and installs the latest ZyperOS |
-| **Update card** | Rewrites the system part, keeps your games, music and saves |
-| **Image file** | Writes an image you already have |
-| **After flashing → R36S board** | Sets the screen for your board, any time |
-| **After flashing → Closed files** | Fallback only: the files are already in the image for a new install or an update |
+## Building and testing
 
----
-
-## 📂 What gets written
-
-| Action | What it touches |
-|--------|-----------------|
-| **Erase and install** | The whole card |
-| **Update card** | Bootloader, boot partition and root partition — about the first 600 MB. Games, music, saves and the partition table are left alone |
-| **After flashing** | A few files on the boot partition: `r36s-boot.txt` for the screen, the `closed/` folder for the Brick and Smart Pro |
-
-After an update, the boot partition is back to the image's defaults: set your R36S board again, or add the closed files again.
-
----
-
-## ☁️ Repository content
-
-| Path | Contents |
-|------|----------|
-| `app/src/main/java/io/github/jason3x/zyperflasher/` | ZyperOS Installer code (home screen, image download, update planner, boot patcher) |
-| `app/src/main/java/eu/depau/etchdroid/` | EtchDroid USB writing engine, lightly modified |
-| `app/src/main/assets/closed-files.txt` | Pinned list of the Brick and Smart Pro closed files |
-| `app/src/main/res/values-*/zyper_strings.xml` | Translations (16 languages) |
-| `docs/` | Development notes and how to publish a release |
-
----
-
-## 💡 Tips
-
-**Black screen on the R36S?** Open the *After flashing* tab and pick your board (the name printed under the back cover). Still black? Try the panels in this order: `0`, `4v22`, `2`, `3`, `1`.
-
-**Update card refused?** The app compares the card's partitions and its boot name with the image first. If they differ it writes nothing — run **Erase and install** instead.
-
-**Brick or Smart Pro with no graphics or no Wi-Fi?** They are normally included in the image automatically; if that step failed, add them from *After flashing*.
-
-**The boot partition doesn't show up?** Re-plug the reader after flashing so Android mounts it, then choose its root.
-
----
-
-## 🔧 Build
-
-```bash
-./gradlew assembleFossDebug
+```sh
+./gradlew testDebugUnitTest   # the unit tests, on the JVM
+./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The APK is copied to `app/build/outputs/zyper/fossDebug/ZyperOSInstaller.apk`. More in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+The unit tests read the repository's own files (the desktop installer's
+squashfs fixtures, the R36S's `r36s-boot.txt`), so run them from inside it.
+`.github/workflows/android.yml` runs both, and the release build unsigned,
+for every pull request that changes the app.
 
----
+## Releases and signing
 
-## 🌍 Languages
+`.github/workflows/release.yml` builds the APK for each ZyperOS release, next
+to the desktop apps, at the Makefile's `VERSION` (`tools/set-version.sh` sets
+the app's `versionName` with it, and the version code follows from it), signs
+it with the project's key, checks the APK against that key and the version,
+and adds it to the release and its `SHA256SUMS`. Android installs an update
+only over an app signed with the same key, so the key never changes: keep
+the keystore and its passwords safe, outside the repository. A key is never in
+the tree (`.gitignore`).
 
-The app follows your **system language** automatically. Supported: 🇬🇧 English · 🇫🇷 Français · 🇩🇪 Deutsch · 🇪🇸 Español · 🇮🇹 Italiano · 🇵🇹 Português · 🇳🇱 Nederlands · 🇵🇱 Polski · 🇷🇺 Русский · 🇺🇦 Українська · 🇹🇷 Türkçe · 🇯🇵 日本語 · 🇰🇷 한국어 · 🇨🇳 简体中文 · 🇹🇼 繁體中文 · 🇸🇦 العربية
+The key comes from four repository secrets, which only a tag's build reads:
 
-Any other language falls back to English. Translations other than English and French were written with AI help: corrections are welcome. To add a language, copy `app/src/main/res/values-fr/zyper_strings.xml` to `values-xx/` and translate it.
+| Secret | What |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | The keystore file, in base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | The keystore's password |
+| `ANDROID_KEY_ALIAS` | The key's alias in it |
+| `ANDROID_KEY_PASSWORD` | The key's password (for a PKCS12 keystore, the keystore's) |
 
----
+A pull request that changes `release.yml` signs its APK with a throwaway key
+made in the run, as the desktop apps' updates are.
 
-## 📜 Licenses
+## Licenses
 
-ZyperOS Installer is free software released under the **[GPL-3.0](LICENSE)**.
-
-| Component | License | Notes |
-|-----------|---------|-------|
-| ZyperOS Installer (this app) | GPL-3.0 | Derived from EtchDroid, so it must stay GPL-3.0 |
-| [EtchDroid](https://github.com/EtchDroid/EtchDroid) | GPL-3.0 | USB writing engine, © Depau and contributors |
-| [ZyperOS](https://github.com/tarikbc/ZyperOS) | GPL-3.0 | `assets/closed-files.txt` is copied from its `plastron` folder |
-| [libaums](https://github.com/magnusja/libaums) | Apache-2.0 | USB mass storage access |
-| [XZ for Java](https://tukaani.org/xz/java.html) | 0BSD / public domain | `.img.xz` decompression |
-| Jetpack Compose, Material 3, AndroidX | Apache-2.0 | UI |
-| Closed GPU and Wi-Fi files (Brick, Smart Pro) | Proprietary | **Not redistributed.** The app downloads them from their publishers (Creality Sonic Pad SDK, Knulli); their own licenses apply |
-
-> The ZyperOS logo and name belong to the ZyperOS project. The app icon is used here to identify the tool it installs.
-
----
-
-## 🙏 Thanks
-
-- [tarikbc](https://github.com/tarikbc) for ZyperOS and its installer
-- [EtchDroid](https://github.com/EtchDroid/EtchDroid) for the USB writing engine this app is built on
-- [Claude](https://claude.ai) by Anthropic for the help writing the code and this page
-
----
-
-## ☕ Support the project
-
-[![Ko-fi](https://img.shields.io/badge/☕_Buy_me_a_coffee-jason3x-red?style=for-the-badge)](https://ko-fi.com/jason3x)
+The app is under the GNU General Public License, version 3 ([LICENSE](LICENSE),
+the repository's text), with ZyperOS's notice and additional terms in
+[NOTICE](../NOTICE), except the code it takes from EtchDroid, which stays
+under EtchDroid's own GPL-3.0. The name ZyperOS Installer, Zyper and the
+ZyperOS logo are trademarks ([TRADEMARK.md](../TRADEMARK.md)).
+[THIRD-PARTY.md](THIRD-PARTY.md) names EtchDroid and every library the app is
+built with, at its version and license. The GPU and Wi-Fi files for the Brick
+and the Smart Pro are not in the app or in ZyperOS: the app downloads them from
+their publishers, and their own licenses apply.
