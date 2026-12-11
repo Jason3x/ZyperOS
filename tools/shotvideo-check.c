@@ -399,8 +399,9 @@ int main(int argc, char **argv)
 		  false },
 		{ "smartpro", "the Smart Pro under CRT Curved (the picture in the frame)", 1368, 768, 1280, 720, true,
 		  true },
-		{ "brick", "the TrimUI Brick (its 1024 x 768 panel is the canvas)", 1024, 768, 1024, 768, false, false },
-		{ "brick", "the TrimUI Brick under CRT Curved", 1024, 768, 1024, 768, false, true },
+		{ "brick brickpro", "the TrimUI Brick and the Brick Pro (a 1024 x 768 panel is the canvas)", 1024, 768,
+		  1024, 768, false, false },
+		{ "brick brickpro", "the TrimUI Brick and the Brick Pro under CRT Curved", 1024, 768, 1024, 768, false, true },
 	};
 #endif
 	SDL_Renderer *probe;

@@ -60,6 +60,8 @@ Have another handheld? Work on more of them happens with their owners in [the Di
 
 Then add games over Wi-Fi, the USB cable or the card itself. [The guide](docs/guide.md#installing) covers the card image, updates and the Wi-Fi adapter.
 
+No computer? ZyperOS Installer for Android, by [Jason3x](https://github.com/Jason3x), writes the card from a phone with a USB card reader: the same steps, the same checks. It is `ZyperOS-Installer-<version>-Android.apk` in [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest), and [android/README.md](android/README.md) says more.
+
 Questions, ideas, or want to help build it? Come say hi on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm).
 
 <!-- tour-video: the tour on zyperos.com (video/README.md) -->
@@ -138,7 +140,7 @@ Each line has its details in [the guide](docs/guide.md).
 - **An equalizer for everything you hear:** Bass, Voice, Treble or five bands of your own, one preset for the speaker and one for headphones, heard live as you tune it ([equalizer](docs/guide.md#equalizer)).
 - **MP4 and menu music:** a player for your music, audiobooks and videos that keeps playing behind the shelf and comes back paused where it was after a power-off, its albums as covers, a grid or a list (START turns them), showing a song as its cover, a cassette whose reels turn, a record in the cover's color, or bars that move to the music, and ten free 8-bit tracks, or your own, behind the menus ([MP4](docs/guide.md#mp4)).
 - **The top bar and side lights:** the clock, Wi-Fi and the battery with its time left, and side lights for the battery, volume, transfers and achievements, on the Pixel 2 and, from 1.1.1, on the Brick's and the Smart Pro's LEDs; the R36S's one light shows charging, low battery, transfers and achievements.
-- **Battery care:** a charging screen while it is off, a charge limit of 80, 85 or 90% (both on the Brick from 1.1.1), a warning before it gets hot, a Power Button that asks for a hold, and clocks for each system that save battery ([battery and power](docs/guide.md#battery-and-power)).
+- **Battery care:** a charging screen while it is off, a charge limit of 80, 85 or 90% (both on the Brick from 1.1.1), a warning before it gets hot, a notice over a port to save in the game before the battery runs out, a Power Button that asks for a hold, and clocks for each system that save battery ([battery and power](docs/guide.md#battery-and-power)).
 - **A start that says what it does** (1.1.1): what a slow start is doing, a card check after a bad power-off that shows its time, the time left and a bar, and after a restart a **Last Restart** code and a crash report to send ([questions](docs/guide.md#a-start-that-takes-too-long-or-a-restart)).
 - **Play Time,** **Continue** or start from the start, favorites, sorting, a QWERTY keyboard that keeps up with the d-pad, and **MENU + START** for a way out of anything.
 

@@ -81,10 +81,31 @@ Diatom's.
   https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git:
   the ten `rtw88/rtw*.bin` that Buildroot's
   `BR2_PACKAGE_LINUX_FIRMWARE_RTL_RTW88` installs (837,776 bytes), for the
-  kernel's rtw88 driver; the RTL8822BU AC1200 USB adapters load
-  `rtw8822b_fw.bin`, the RTL8821CU AC600 ones `rtw8821c_fw.bin`. Closed,
-  and redistributable: linux-firmware's `WHENCE` says so of every one of
-  them, under `LICENCE.rtlwifi_firmware.txt`.
+  kernel's rtw88 driver. Each USB chip it drives here loads its own:
+  `rtw8822b_fw.bin` (RTL8822BU), `rtw8821c_fw.bin` (RTL8821CU),
+  `rtw8821a_fw.bin` (RTL8821AU, RTL8811AU), `rtw8812a_fw.bin` (RTL8812AU),
+  `rtw8814a_fw.bin` (RTL8814AU), `rtw8822c_fw.bin` and `rtw8822c_wow_fw.bin`
+  (RTL8822CU) and `rtw8723d_fw.bin` (RTL8723DU). Closed, and
+  redistributable: linux-firmware's `WHENCE` says so of every one of them,
+  under `LICENCE.rtlwifi_firmware.txt`.
+- **MediaTek's and Ralink's Wi-Fi firmware**, from the same linux-firmware,
+  for the kernel's USB drivers of their chips: `mediatek/mt7601u.bin`
+  (`BR2_PACKAGE_LINUX_FIRMWARE_MEDIATEK_MT7601U`, with the link `mt7601u.bin`
+  `WHENCE` names) for mt7601u; `mediatek/mt7610e.bin`
+  (`BR2_PACKAGE_LINUX_FIRMWARE_MEDIATEK_MT7610E`) for mt76x0u, which asks
+  for it first and for `mt7610u.bin` only without it; `mediatek/mt7662.bin`
+  and `mediatek/mt7662_rom_patch.bin`
+  (`BR2_PACKAGE_LINUX_FIRMWARE_MEDIATEK_MT76X2E`, with the links
+  `mt7662.bin` and `mt7662_rom_patch.bin`, the names mt76x2u asks for) for
+  mt76x2u; and `rt2870.bin` for rt2800usb, which
+  `BR2_PACKAGE_LINUX_FIRMWARE_RALINK_RT2XX` installs with `rt2860.bin` and
+  `rt3071.bin` (for drivers not built here) and the links `rt3070.bin` and
+  `rt3090.bin`. 254,830 bytes in all. Closed, and redistributable, as
+  `WHENCE` says of each: `mt7601u.bin` and the two `mt7662` files under
+  `LICENCE.ralink_a_mediatek_company_firmware`, `mt7610e.bin` under
+  `LICENCE.mediatek` (Buildroot's legal-info names the first for it; the
+  second is in the linux-firmware source a release's sources carry), and
+  the Ralink files under `LICENCE.ralink-firmware.txt`.
 - **Realtek's rtlwifi firmware**, from the same linux-firmware: the
   `rtlwifi/*.bin` that Buildroot's `BR2_PACKAGE_LINUX_FIRMWARE_RTL_81XX` (15
   files, 357,344 bytes) and `BR2_PACKAGE_LINUX_FIRMWARE_RTL_87XX` (11 files,

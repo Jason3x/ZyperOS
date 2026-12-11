@@ -20,6 +20,7 @@
 #include "levels.h"
 #include "panelgamma.h"
 #include "panelgamma_sunxi.h"
+#include "sunxi_layer.h"
 #include "portmenu.h"   /* plat_load_screen: the still's form */
 #include "platform.h"
 #include "screenfx_draw.h"
@@ -1760,6 +1761,12 @@ static void apply_brightness(int b)
 	ioctl(disp_fd, DISP_LCD_SET_BRIGHTNESS, a);
 }
 
+/* /dev/disp's ioctl as src/sunxi_layer.h takes it */
+static int disp_ioctl(int fd, unsigned long request, void *arg)
+{
+	return ioctl(fd, request, arg);
+}
+
 void plat_settings_init(void)
 {
 	int v = -1, b = -1;
@@ -1768,6 +1775,12 @@ void plat_settings_init(void)
 	disp_fd  = open("/dev/disp", O_RDWR);
 	if (mixer_fd < 0) fprintf(stderr, "settings: no /dev/snd/controlC0\n");
 	if (disp_fd  < 0) fprintf(stderr, "settings: no /dev/disp\n");
+	/* The display engine's layer portkeys puts its overlay on over a port
+	 * (src/sunxi_layer.h) off: a frame a portkeys killed with it up left
+	 * there, which the engine would keep over everything after, as the
+	 * Pixel 2's launcher hides the cursor frame one leaves there */
+	if (disp_fd >= 0 && sunxi_layer_clear(disp_fd, disp_ioctl) < 0)
+		fprintf(stderr, "settings: the overlay's layer cannot be turned off (%s)\n", strerror(errno));
 	mixer_defaults();
 	if (jack_fd < 0) input_scan();
 	if (jack_fd < 0) fprintf(stderr, "settings: no headphone jack input node; "
@@ -2204,7 +2217,16 @@ bool plat_screen_saturation_here(void) { return true; }
 static bool desk_sticks_here(void) { return plat_profile()->stick_gains; }
 static int desk_sticks_none(void) { return 0; }
 static bool desk_sticks_read(int g[STICKCAL_DIRS]) { (void)g; return false; }
-static int desk_sticks_write(const int g[STICKCAL_DIRS]) { (void)g; return 0; }
+static int desk_sticks_write(const int g[STICKCAL_DIRS])
+{
+#ifdef ZYPEROS_DESK
+	/* held for desk's `state`, as a handheld's driver holds them */
+	desk_note_stick_gains(g);
+#else
+	(void)g;
+#endif
+	return 0;
+}
 static const stickcal_gains desk_sticks = {
 	.here = desk_sticks_here, .measure = desk_sticks_none, .read = desk_sticks_read,
 	.write = desk_sticks_write, .own = desk_sticks_none,

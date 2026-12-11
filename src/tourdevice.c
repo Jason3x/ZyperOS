@@ -34,6 +34,7 @@
 #include "inmodel.h"   /* the key a button lights */
 #include "ui.h"
 #include "device/r36splus_measures.h"   /* SLAB_R36SPLUS */
+#include "device/brickpro_measures.h"   /* SLAB_BRICKPRO */
 
 /* ---- the model ----------------------------------------------------------- */
 
@@ -224,8 +225,9 @@ static const tour_part PART[TD_KEYS] = {
 	[TD_VOLUP] = TP_VOLUP, [TD_VOLDN] = TP_VOLDN, [TD_POWER] = TP_POWER,
 	[TD_L1] = TP_L1, [TD_R1] = TP_R1, [TD_L2] = TP_L2, [TD_R2] = TP_R2,
 	[TD_F1] = TP_F1, [TD_F2] = TP_F2,
-	/* The sticks' caps have no part of the lesson's: they never show a press */
-	[TD_L3] = TP_PARTS, [TD_R3] = TP_PARTS };
+	/* The sticks' caps have no part of the lesson's: they never show a press;
+	 * nor HOME, which no lesson teaches */
+	[TD_L3] = TP_PARTS, [TD_R3] = TP_PARTS, [TD_HOME] = TP_PARTS };
 static const tour_part ARM_PART[4] = { TP_UP, TP_DOWN, TP_LEFT, TP_RIGHT };
 
 /* Where a spinning lesson's handheld is sent by the player's own hand: a
@@ -1179,7 +1181,7 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
 
 /* ---- the TrimUI Brick and the R36S ----------------------------------------------- */
 
-/* The slab handhelds' art (TD_ART_BRICK, TD_ART_R36S, TD_ART_R36SPLUS, TD_ART_G350): a body of two
+/* The slab handhelds' art (TD_ART_BRICK, TD_ART_BRICKPRO, TD_ART_R36S, TD_ART_R36SPLUS, TD_ART_G350): a body of two
  * blocks, the thin part, the whole outline from the front, and behind it a
  * thicker part below a ledge across the back, which carries the shoulders.
  * Each one's measures and marks are its own `slab`, below; its keys are
@@ -1202,7 +1204,13 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
  * lit; POWER a pill and the reset hole under it.
  *
  * The R36S Plus: the R36S's, longer and thinner, the thin part 13.9 deep,
- * the grip to 20.2, the ledge lower (z -1.5) and the shoulders taller. */
+ * the grip to 20.2, the ledge lower (z -1.5) and the shoulders taller.
+ *
+ * The TrimUI Brick Pro: the Brick's, larger (86 x 130), the thin part 12.0
+ * deep and the grip to 22.0, the ledge lower (z 5.3) and the shoulders
+ * taller blocks on it; the Brick's pills, marks, grilles, slider over
+ * POWER and light bar; two sticks with a light ring round each; HOME, a
+ * pill under the volume keys; ribs across the grip's back. */
 typedef struct {
 	float w, top, rt, rb, rb_r;        /* the body, its half height, its corners (rb_r 0: same as rb) */
 	float front, thin, back, ledge;    /* depths from the middle; the ledge's z */
@@ -1334,6 +1342,27 @@ static const slab SLAB_R36SPLUS = {
 	.key_low = R36SP_KEY_LOW, .key_press = 1.2f, .key_out = R36SP_KEY_OUT,
 	.panel_w = R36SP_PANEL_W, .panel_h = R36SP_PANEL_H, .panel_z = R36SP_PANEL_Z,
 	.rib_z = R36SP_RIB_Z, .rib_gap = R36SP_RIB_GAP, .rib_w = R36SP_RIB_W, .rib_n = R36SP_RIB_N,
+};
+
+/* Its measures, each with where it comes from, and the few guessed, in
+ * src/device/brickpro_measures.h */
+static const slab SLAB_BRICKPRO = {
+	.w = BRICKPRO_BODY_W, .top = BRICKPRO_BODY_H / 2.0f, .rt = BRICKPRO_CORNER_TOP, .rb = BRICKPRO_CORNER_BOT,
+	.front = -BRICKPRO_DEPTH / 2.0f, .thin = -BRICKPRO_DEPTH / 2.0f + BRICKPRO_THIN, .back = BRICKPRO_DEPTH / 2.0f,
+	.ledge = BRICKPRO_LEDGE_Z,
+	.glass_w = BRICKPRO_GLASS_W, .glass_h = BRICKPRO_GLASS_H, .glass_x = 0.0f, .glass_z = BRICKPRO_GLASS_Z,
+	.glass_r = 0.6f, .screen_w = BRICKPRO_SCREEN_W, .screen_h = BRICKPRO_SCREEN_H,
+	.arm = BRICKPRO_DPAD_ARM, .pill_h = BRICKPRO_PILL_H, .icon = 1.6f,
+	.grille_x = { -BRICKPRO_GRILLE_X, BRICKPRO_GRILLE_X }, .grille_z = BRICKPRO_GRILLE_Z, .dot_r = 0.4f,
+	.grille_n = 6,
+	.stick_x = BRICKPRO_STICK_X, .stick_z = BRICKPRO_STICK_Z, .stick_well = BRICKPRO_STICK_WELL,
+	.stick_cap = BRICKPRO_STICK_CAP, .stick_ring = BRICKPRO_STICK_RING,
+	.vol_w = BRICKPRO_SIDE_W,
+	.fn_z = BRICKPRO_SWITCH_Z, .fn_l = BRICKPRO_SWITCH_L, .fn_w = 3.0f,
+	.bar_w = BRICKPRO_BAR_W,
+	.key_low = BRICKPRO_KEY_LOW, .key_press = 1.2f,
+	.rib_z = BRICKPRO_RIB_Z, .rib_gap = BRICKPRO_RIB_GAP, .rib_w = BRICKPRO_RIB_W, .rib_n = BRICKPRO_RIB_N,
+	.usb_w = BRICKPRO_USB_W, .usb_rise = 0.6f, .port_w = BRICKPRO_PORT_W, .port_h = BRICKPRO_PORT_H,
 };
 
 /* The G350's six diagonal DMG speaker slots in the curved bottom-right corner */
@@ -1818,10 +1847,17 @@ static void bk_side_spots(const view *v, spot *spots, int *ns)
 		n = bk_power_pts(v, 1.0f, pt);
 		spots[(*ns)++] = spot_of(v, TD_POWER, pt, n, vis);
 	}
+	if (bk_side_of(v, TD_HOME) == side && v->on[TD_HOME] > 0.0f) {
+		const td_part *pa = &v->part[TD_HOME];
+
+		n = bk_side_rr(v, side, g_slab->vol_w, 2.0f * pa->r, pa->x, pa->z, pt);
+		spots[(*ns)++] = spot_of(v, TD_HOME, pt, n, vis);
+	}
 }
 
 /* The side that shows, its keys on its own plane: the volume keys with
- * their + and -; POWER, and what is drawn by it and never lit, the Brick's
+ * their + and -; HOME, a pill as they are, where the model has it (the
+ * Brick Pro's); POWER, and what is drawn by it and never lit, the Brick's
  * FN slider above it, the R36S's reset hole under it */
 static void bk_side_keys(const view *v)
 {
@@ -1839,6 +1875,13 @@ static void bk_side_keys(const view *v)
 			face_shape(v, pt, n, key_fill(v, i), key_edge(v, i), DS_FRAME);
 			if (thinness(pt, n) >= DS_FRAME) bk_vol_sign(v, i, q);
 		}
+	if (bk_side_of(v, TD_HOME) == side && v->part[TD_HOME].r > 0.0f) {
+		const td_part *pa = &v->part[TD_HOME];
+		const float q = 1.0f - 0.08f * v->press[TD_HOME];
+
+		n = bk_side_rr(v, side, g_slab->vol_w * q, 2.0f * pa->r * q, pa->x, pa->z, pt);
+		face_shape(v, pt, n, key_fill(v, TD_HOME), key_edge(v, TD_HOME), DS_FRAME);
+	}
 	if (bk_side_of(v, TD_POWER) == side) {
 		const td_part *pw = &v->part[TD_POWER];
 		const float l = g_slab->fn_l, w = g_slab->fn_w;
@@ -2693,10 +2736,12 @@ static void draw_view(SDL_Renderer *r, view *vp)
 
 	if (!v.m) return;
 	v.r = r;
-	if (v.m->art == TD_ART_BRICK || v.m->art == TD_ART_R36S || v.m->art == TD_ART_R36SPLUS || v.m->art == TD_ART_G350) {
+	if (v.m->art == TD_ART_BRICK || v.m->art == TD_ART_R36S || v.m->art == TD_ART_R36SPLUS ||
+	    v.m->art == TD_ART_BRICKPRO || v.m->art == TD_ART_G350) {
 		slab_draw(&v, v.m->art == TD_ART_G350 ? &SLAB_G350 :
-		              v.m->art == TD_ART_R36S ? &SLAB_R36S :
-		              v.m->art == TD_ART_R36SPLUS ? &SLAB_R36SPLUS : &SLAB_BRICK);
+			      v.m->art == TD_ART_R36S ? &SLAB_R36S :
+			      v.m->art == TD_ART_R36SPLUS ? &SLAB_R36SPLUS :
+			      v.m->art == TD_ART_BRICKPRO ? &SLAB_BRICKPRO : &SLAB_BRICK);
 		flush(r);
 		return;
 	}

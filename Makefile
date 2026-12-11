@@ -6,7 +6,8 @@
 # docs/building.md says how to work on a device.
 
 .PHONY: all clean native desk desk-brick desk-r36s desk-g350 handhelds px2-payload vendor boot system-art check yuvtarget \
-        landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc
+        landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc \
+        installer-data
 
 all: check
 
@@ -784,6 +785,13 @@ build-native/battempty-check: tools/battempty-check.c src/battempty.c src/battem
 check-charging: build-native/charging-check
 	@./build-native/charging-check
 
+# The charging screen's z's are Zyper's pixel z's (tools/charging-zees-check.py):
+# the real launcher's shot as the Brick, its panel the screen's pixels, in
+# both themes, the first z whole: the beard's white on his head's cells with
+# his outline round it, and no letter z drawn
+check-charging-zees: native
+	@python3 tools/charging-zees-check.py
+
 build-native/charging-check: tools/charging-check.c src/charging.c src/charging.h src/design.h \
                             $(I18N_SRC) FORCE
 	@mkdir -p build-native
@@ -1285,8 +1293,9 @@ build-native/zyperos-update: $(UPDATE_SRC) update/update.h FORCE
 # file only when the database cannot be read - against scratch databases that
 # are missing, empty, not databases or locked. SQLite, no SDL, no device.
 # MENU+START's chord (tools/zychord.h): a second's hold, either order, once
-# per hold, nothing for a tap of both; and MENU and START from each
-# handheld's input table
+# per hold, nothing for a tap of both; HOME's press, once a press, where a
+# handheld has it; and MENU, START and HOME from each handheld's input
+# table and each image's
 check-zyhome: build-native/zyhome-check
 	@./build-native/zyhome-check
 
@@ -1807,6 +1816,14 @@ check-storage-walk: native
 # question to start the cart again and the pads' lines written
 check-lstick-tab: native
 	@python3 tools/lstick-tab-check.py
+
+# Try It leaves the stick calibration as it was (tools/stickcal-try-check.py):
+# desk mode's dummy window as the R36S, MENU > System > Sticks measured from a
+# fresh card twice, the same way each time, then in Try It once with Zyper
+# asleep and flown off and back, once with the same pushes too short for it;
+# the gains the reader was given last and the reaches kept the same
+check-stickcal-try: native
+	@python3 tools/stickcal-try-check.py
 
 # A kind of download that needs an account (Videos, Names and Details,
 # Achievements) sends the player to MENU > Connections, the cursor on the
@@ -2743,7 +2760,8 @@ check-device-compile:
 		echo "    for $$d (tools/pkdev_$$b.c)"; \
 		$(CC) $$F -Isrc -Idiatom/src -Idiatom/include -DZYPEROS_PROFILE=device_profile_$$d \
 			tools/portkeys.c tools/pkkeys.c tools/pkfeel.c src/menukeys.c src/menubutton.c src/ctl.c src/hotkeys.c \
-			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$b.c tools/pkfb.c; \
+			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$b.c tools/pkfb.c \
+			tools/pklayer.c tools/pklayer_sunxi.c; \
 	done; \
 	echo "  launcher: every src/*.c and src/ds/*.c as a device builds them (mk/cross.mk, no ZYPEROS_DESK),"; \
 	echo "    a call to an undeclared function an error, as plastron's GCC makes it"; \
@@ -3380,11 +3398,11 @@ build-native/stickcal-sppad-check: tools/stickcal-sppad-check.c src/stickcal.c s
 check-stickhero: build-native/stickhero-check
 	@./build-native/stickhero-check
 
-build-native/stickhero-check: tools/stickhero-check.c src/stickhero.c src/stickhero.h src/zyperbody.c \
+build-native/stickhero-check: tools/stickhero-check.c src/stickhero.c src/stickhero.h src/zyperhead.c src/zyperbody.c \
                               src/zyper.h src/design.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/stickhero-check.c src/stickhero.c src/zyperbody.c -lm
+	      -o $@ tools/stickhero-check.c src/stickhero.c src/zyperhead.c src/zyperbody.c -lm
 
 # Zyper's pixel head in C (src/zyperhead.c) against tools/zyperdef.py, the
 # definition: the definition's frames in, each made in C and compared cell

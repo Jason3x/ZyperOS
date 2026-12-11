@@ -7,6 +7,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cards;
+mod carried;
 mod closed;
 mod device;
 mod drive;
@@ -107,8 +108,12 @@ async fn latest_zyperos() -> Result<Latest, String> {
 }
 
 fn latest() -> Result<Latest, String> {
-    let local: Vec<(cards::Device, PathBuf)> =
-        cards::Device::all().filter_map(|d| local_release(d).map(|p| (d, p))).collect();
+    // A carried handheld's variable is its image's: offered where that
+    // image carries it
+    let local: Vec<(cards::Device, PathBuf)> = cards::Device::all()
+        .filter_map(|d| local_release(d).map(|p| (d, p)))
+        .filter(|(d, p)| !d.carried() || image::carries(p, d.image()).is_ok_and(|c| c.contains(d)))
+        .collect();
     let Some((_, path)) = local.first() else {
         let r = release::latest()?;
         return Ok(Latest { version: r.version().to_string(), devices: r.devices() });
@@ -287,6 +292,9 @@ struct LocalImage {
     file_bytes: u64,
     image_bytes: u64,
     device: cards::Device,
+    /// The handhelds another's image carries that this one has the files
+    /// for (image::carries): the Brick Pro in a Brick image from after it
+    carries: Vec<cards::Device>,
     /// Whether a SHA256SUMS beside it names it: then it is checked against
     /// that before it is written. Without one, an .xz still checks itself as
     /// it unpacks (each block has its own check), a plain .img nothing
@@ -312,12 +320,14 @@ fn inspect(path: &Path) -> Result<LocalImage, String> {
     let device = image::device_of(path)
         .map_err(|e| format!("Reading {name}: {e}"))?
         .ok_or_else(|| format!("{name} isn't a ZyperOS card image: it has no PX2BOOT or BRICKBOOT partition."))?;
+    let carries = image::carries(path, device).map_err(|e| format!("Reading {name}: {e}"))?;
     Ok(LocalImage {
         path: path.to_string_lossy().into_owned(),
         name,
         file_bytes: meta.len(),
         image_bytes,
         device,
+        carries,
         checksum: release::local_sum(path).is_some(),
     })
 }
@@ -451,8 +461,11 @@ fn source(
     let (path, folder) = match local.or_else(|| local_release(device)) {
         Some(path) => {
             let image = inspect(&path)?;
-            if image.device != device {
+            if image.device != device.image() {
                 return Err(format!("{} is for {}, not {}.", image.name, device_name(image.device), device_name(device)));
+            }
+            if device.carried() && !image.carries.contains(&device) {
+                return Err(older(&image.name, device));
             }
             if let Some(want) = release::local_sum(&path) {
                 release::check_local(&path, &want, progress, &cancelled)?;
@@ -461,7 +474,7 @@ fn source(
         }
         None => {
             let latest = release::latest()?;
-            let asset = latest.asset(device)?;
+            let asset = latest.asset(device.image())?;
             let dir = private_dir()?;
             match release::download(&latest, asset, &dir, progress, &cancelled) {
                 Ok(path) => (path, Some(dir)),
@@ -472,11 +485,16 @@ fn source(
             }
         }
     };
-    // A release for the wrong device, or not ZyperOS's at all, never goes on
+    // A release for the wrong device, or not ZyperOS's at all, never goes on,
+    // nor one from before a handheld it is to carry
     if let Some(dir) = &folder {
-        if image::device_of(&path).ok().flatten() != Some(device) {
+        if image::device_of(&path).ok().flatten() != Some(device.image()) {
             let _ = std::fs::remove_dir_all(dir);
             return Err(format!("The download isn't ZyperOS for {}. Nothing was written.", device_name(device)));
+        }
+        if device.carried() && !image::carries(&path, device.image()).is_ok_and(|c| c.contains(&device)) {
+            let _ = std::fs::remove_dir_all(dir);
+            return Err(older("The download", device));
         }
     }
     Ok((path, folder))
@@ -484,6 +502,13 @@ fn source(
 
 fn device_name(d: cards::Device) -> &'static str {
     d.spec().the
+}
+
+/// An image from before a handheld another's image carries: it has no files
+/// for it (carried.rs)
+fn older(what: &str, device: cards::Device) -> String {
+    format!("{what} is older than {}: it has no {}. Choose a newer image. Nothing was written.", device_name(device),
+            carried::tree(device.id()))
 }
 
 /// What the PICO-8 row says when the card's games partition can't be
@@ -541,7 +566,8 @@ fn write(
     cancel: &AtomicBool,
 ) -> Result<(), String> {
     let card = find(card_id, card_size)?;
-    if action == install::Action::Update && card.device != Some(device) {
+    // A carried handheld's card is its image's handheld's system
+    if action == install::Action::Update && card.device != Some(device.image()) {
         return Err(format!("This card doesn't have ZyperOS for {} on it to update.", device_name(device)));
     }
     let p8 = zip.as_deref().map(pico8::load).transpose()?;
@@ -584,7 +610,9 @@ fn write(
         if let Some(file) = &pm_file {
             portmaster::copy_to(&games_volume(&card)?, file, progress, &cancelled)?;
         }
-        install::run(card_id, action, &path, card_size, &closed, rides, board, home_off, progress, cancel)
+        // A handheld another's image carries is named in its card's file
+        let handheld = device.carried().then(|| device.id());
+        install::run(card_id, action, &path, card_size, &closed, rides, board, handheld, home_off, progress, cancel)
     });
     if let Some(dir) = folder {
         let _ = std::fs::remove_dir_all(dir);

@@ -102,6 +102,9 @@ typedef enum {
 	S_AUDIO_MONO,
 	S_AUDIO_MONO_LEFT,
 	S_AUDIO_MONO_RIGHT,
+	/* res/strings/battsave.txt */
+	S_BATTSAVE_HEAD,
+	S_BATTSAVE_BODY,
 	/* res/strings/bgm.txt */
 	S_BGM_NOW_PLAYING,
 	/* res/strings/books.txt */
@@ -1568,6 +1571,7 @@ typedef enum {
 	S_STICKS_LOOK_DOWN,
 	S_STICKS_JUMP,
 	S_STICKS_LIE_DOWN,
+	S_STICKS_CRAWL,
 	S_STICKS_LEFT_PCT,
 	S_STICKS_RIGHT_PCT,
 	S_STICKS_UP_PCT,

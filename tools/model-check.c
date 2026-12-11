@@ -9,8 +9,8 @@
  * their places and sizes, the shoulders on the back ledge, and the back
  * view that shows them; the TrimUI Smart Pro's (src/device/smartpro_model.c);
  * the R36S's (src/device/r36s_model.c), the R36S Plus's
- * (src/device/r36splus_model.c) and the R36H's (src/device/r36h_model.c).
- * Built with every handheld's profile (config/handhelds): a handheld whose
+ * (src/device/r36splus_model.c), the R36H's (src/device/r36h_model.c) and
+ * the TrimUI Brick Pro's (src/device/brickpro_model.c). Built with every handheld's profile (config/handhelds): a handheld whose
  * profile has a model of its own and no row in FACTS fails, never passes
  * unlooked at. No SDL. */
 #include <math.h>
@@ -22,6 +22,7 @@
 #include "../src/device/profile.h"
 #include "../src/device/r36splus_measures.h"   /* the thin part */
 #include "../src/device/r36h_measures.h"
+#include "../src/device/brickpro_measures.h"   /* the Brick Pro's, from TrimUI's sheet and views */
 #include "../src/design.h"
 
 static int fails, checks;
@@ -365,6 +366,90 @@ static void r36splus(void)
 	ck(td_spins(m, 1u << TD_DPAD | 1u << TD_L1), "r36splus: the d-pad's lesson turns round to L1");
 }
 
+/* The TrimUI Brick Pro: TrimUI's sheet's 86 x 130 body and the key places
+ * its straight views give (src/device/brickpro_measures.h), the Brick's
+ * layout with two sticks, HOME on the left side, and the Brick's views at
+ * its size */
+static void brickpro(void)
+{
+	const td_model *m = &td_model_brickpro, *br = &td_model_brick;
+	const td_part *dp = td_part_of(m, TD_DPAD), *a = td_part_of(m, TD_A), *b = td_part_of(m, TD_B);
+	const td_part *x = td_part_of(m, TD_X), *y = td_part_of(m, TD_Y), *mn = td_part_of(m, TD_MENU);
+	const td_part *se = td_part_of(m, TD_SELECT), *st = td_part_of(m, TD_START);
+	const td_part *f1 = td_part_of(m, TD_F1), *f2 = td_part_of(m, TD_F2);
+	const td_part *l3 = td_part_of(m, TD_L3), *r3 = td_part_of(m, TD_R3);
+	const td_part *up = td_part_of(m, TD_VOLUP), *dn = td_part_of(m, TD_VOLDN), *home = td_part_of(m, TD_HOME);
+	const td_part *pw = td_part_of(m, TD_POWER);
+	const td_part *l1 = td_part_of(m, TD_L1), *l2 = td_part_of(m, TD_L2);
+	const td_part *r2 = td_part_of(m, TD_R2), *r1 = td_part_of(m, TD_R1);
+	const float half_w = m->body_w / 2.0f, half_h = m->body_h / 2.0f;
+	const float glass_low = m->flat ? m->flat->glass.y - m->flat->glass.h / 2.0f : 0.0f;
+	const td_part *front[] = { dp, a, b, x, y, mn, se, st, f1, f2, l3, r3 };
+	bool inside = true, apart = true, under = true;
+	unsigned i, j;
+	int k;
+
+	keys_once(m);
+	ck(m->art == TD_ART_BRICKPRO && m->body_w == 86.0f && m->body_h == 130.0f,
+	   "brickpro: its own art, TrimUI's 86 x 130 body");
+	for (i = 0; i < sizeof front / sizeof front[0]; i++) {
+		const td_part *p = front[i];
+
+		if (!p || p->face != TD_FACE_FRONT) { inside = false; continue; }
+		inside &= p->x - p->r > -half_w && p->x + p->r < half_w && p->z - p->r > -half_h;
+		under &= p->z + p->r < glass_low;
+		for (j = i + 1; j < sizeof front / sizeof front[0]; j++)
+			if (front[j]) apart &= clear(p, front[j]);
+	}
+	ck(inside, "brickpro: every front key on the front, inside the body");
+	ck(under, "brickpro: every front key under the glass");
+	ck(apart, "brickpro: no two front keys over each other");
+	ck(dp && a && b && x && y && dp->x < 0.0f && a->x > y->x && x->z > b->z && y->x > 0.0f &&
+	   near(x->x, b->x) && near(a->z, y->z) && x->x > y->x && x->x < a->x,
+	   "brickpro: the d-pad on the left, A B X Y on the right, A right, B bottom, X top, Y left");
+	ck(dp && a && fabsf(dp->z - a->z) < 0.5f && near(dp->x, -25.7f) && near(dp->r, 10.3f) && near(a->r, 3.95f),
+	   "brickpro: the d-pad and A B X Y on one line, the views' sizes");
+	ck(f1 && f2 && near(f1->x, -f2->x) && f1->z == f2->z && f1->x > dp->x + dp->r && f2->x < y->x - y->r &&
+	   near(f1->r, br->parts[5].r), "brickpro: F1 and F2 between the d-pad and Y, the Brick's pills");
+	ck(l3 && r3 && near(l3->x, -r3->x) && l3->z == r3->z && l3->z < dp->z - dp->r && l3->z > mn->z + mn->r,
+	   "brickpro: the sticks under the d-pad and A B X Y, either side, over the bottom keys");
+	ck(mn && se && st && mn->x < se->x && se->x < st->x && near(se->x, 0.0f) && mn->z == se->z &&
+	   se->z == st->z && near(mn->x, -st->x), "brickpro: MENU, SELECT and START along the bottom, SELECT in the middle");
+	ck(up && dn && home && up->face == TD_FACE_LEFT && dn->face == TD_FACE_LEFT && home->face == TD_FACE_LEFT &&
+	   up->z > dn->z && dn->z - dn->r > home->z + home->r, "brickpro: VOL+, VOL- and then HOME on the left side");
+	ck(pw && pw->face == TD_FACE_RIGHT && pw->z + pw->r < BRICKPRO_SWITCH_Z - BRICKPRO_SWITCH_L / 2.0f,
+	   "brickpro: POWER on the right side, under the slide switch");
+	for (k = 0; k < m->n_parts; k++)
+		if (m->parts[k].face == TD_FACE_LEFT || m->parts[k].face == TD_FACE_RIGHT)
+			ck(near(m->parts[k].x, pw->x) && pw->x > -BRICKPRO_DEPTH / 2.0f &&
+			   pw->x < -BRICKPRO_DEPTH / 2.0f + BRICKPRO_THIN, "brickpro: a side key across the thin part");
+	ck(l1 && l2 && r2 && r1 && l1->face == TD_FACE_LEDGE && l2->face == TD_FACE_LEDGE &&
+	   r2->face == TD_FACE_LEDGE && r1->face == TD_FACE_LEDGE, "brickpro: L1 L2 R2 R1 on the ledge");
+	ck(l1 && l2 && r2 && r1 && l1->x + l1->r <= l2->x - l2->r && l2->x + l2->r <= -BRICKPRO_USB_W / 2.0f &&
+	   r2->x - r2->r >= BRICKPRO_USB_W / 2.0f && r2->x + r2->r <= r1->x - r1->r &&
+	   l1->x - l1->r >= -half_w && r1->x + r1->r <= half_w && l1->z < half_h,
+	   "brickpro: L1, L2, the USB-C housing, R2, R1 from left to right, inside the body");
+	ck(m->lean_centre > st->x + st->r - 0.01f && m->lean_centre < y->x - y->r,
+	   "brickpro: MENU, SELECT, START, F1 and F2 the middle, Y not");
+	ck(view_is(m->right, br->right.deg, m->right.s, 0.0f) && view_is(m->left, br->left.deg, m->left.s, 0.0f) &&
+	   m->back.deg == br->back.deg && m->back.pitch == br->back.pitch, "brickpro: the Brick's turns");
+	ck(m->front.s * m->body_h > 0.97f * 81.0f * 3.55f && m->front.s * m->body_h < 1.03f * 81.0f * 3.55f,
+	   "brickpro: as tall in the tutorial as the Pixel 2");
+	ck(m->tab.s * m->body_h > 0.97f * 81.0f * 3.15f && m->tab.s * m->body_h < 1.03f * 81.0f * 3.15f,
+	   "brickpro: as tall on the Controls tab as the Pixel 2");
+	ck(m->right.s * m->body_h > 0.97f * br->right.s * br->body_h &&
+	   m->right.s * m->body_h < 1.03f * br->right.s * br->body_h &&
+	   m->back.s * m->body_h > 0.97f * br->back.s * br->body_h && m->back.s * m->body_h < 1.03f * br->back.s * br->body_h,
+	   "brickpro: its sides and back as tall as the Brick's");
+	ck(m->flat && m->keep_tour.w > 0 && m->keep_tab.w > 0, "brickpro: drawn flat, its kept boxes");
+	ck(m->flat && m->flat->screen.w < m->flat->glass.w && m->flat->screen.h < m->flat->glass.h &&
+	   near(m->flat->screen.w / m->flat->screen.h, 4.0f / 3.0f), "brickpro: a 4:3 screen inside its glass");
+	ck(m->flat && m->flat->n_sticks == 2, "brickpro: its two sticks drawn flat");
+	ck(td_spins(m, 1u << TD_DPAD | 1u << TD_L1), "brickpro: the d-pad's lesson turns round to L1");
+	ck(!td_part_of(&td_model_brick, TD_HOME) && !td_part_of(&td_model_brick, TD_L3),
+	   "brick: no HOME and no sticks");
+}
+
 static void g350(void)
 {
 	const td_model *m = &td_model_g350;
@@ -479,6 +564,7 @@ static const struct { const char *id; const td_model *model; void (*facts)(void)
 	{ "g350", &td_model_g350, g350 },
 	{ "r36splus", &td_model_r36splus, r36splus },
 	{ "r36h", &td_model_r36h, r36h },
+	{ "brickpro", &td_model_brickpro, brickpro },
 };
 
 #define ZY_PROFILE(id) &device_profile_##id,
