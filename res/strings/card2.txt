@@ -156,21 +156,15 @@ it.one = %d cartella della scheda non si può leggere: %s
 it.other = %d cartelle della scheda non si possono leggere: %s
 
 [card2.pop_unread_some]
-note = card2.pop_unread when more than three folders cannot be read: %d is how many, %s the first three's names joined by ", ".
-en.one = %d folder on it cannot be read, %s among them
-en.other = %d folders on it cannot be read, %s among them
+note = card2.pop_unread when more than three folders cannot be read: %d is how many, always more than three (so the plural in each language), %s the first three's names joined by ", ".
+en = %d folders on it cannot be read, %s among them
 zh-Hans = 其中有 %d 个文件夹无法读取，包括 %s
-es.one = %d carpeta de la tarjeta no se puede leer, entre ellas %s
-es.other = %d carpetas de la tarjeta no se pueden leer, entre ellas %s
-pt-BR.one = %d pasta do cartão não pode ser lida, entre elas %s
-pt-BR.other = %d pastas do cartão não podem ser lidas, entre elas %s
-fr.one = %d dossier de la carte est illisible, dont %s
-fr.other = %d dossiers de la carte sont illisibles, dont %s
-de.one = %d Ordner darauf ist nicht lesbar, darunter %s
-de.other = %d Ordner darauf sind nicht lesbar, darunter %s
+es = %d carpetas de la tarjeta no se pueden leer, entre ellas %s
+pt-BR = %d pastas do cartão não podem ser lidas, entre elas %s
+fr = %d dossiers de la carte sont illisibles, dont %s
+de = %d Ordner darauf sind nicht lesbar, darunter %s
 ja = 読み込めないフォルダが %d 個あります（%s など）
-it.one = %d cartella della scheda non si può leggere, tra cui %s
-it.other = %d cartelle della scheda non si possono leggere, tra cui %s
+it = %d cartelle della scheda non si possono leggere, tra cui %s
 
 [card2.pop_put_in]
 note = The last line of the pop-up for a second card put in while the handheld runs ("9 games joined from the second card", "Second card back", "Not now"), or the pop-up's one line for a card whose games are not used: the slots share their power, and the system card resets when a card touches the second slot. Never said for a card in at the start. "it" is the second card (feminine in es, fr, de, it; masculine cartão in pt-BR); the handheld is "console" in es, pt-BR, fr, it, "Konsole" in de, "本体" in ja, "掌机" in zh-Hans, as hare.txt has them.
