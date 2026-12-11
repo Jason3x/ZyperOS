@@ -391,13 +391,16 @@ int shot_osd_boost;              /* ... +CELLS: the boost open past the top */
  * a press of the wrong button KEY, MS ago; --fn-volume the Pixel 2's keys,
  * whose brightness is MENU+VOL. --tour-pick N [MS]: in a choice step, the
  * focus moved to choice N MS ago (default long since); --tour-music a card
- * with menu music, so the strip counts its step. */
+ * with menu music, so the strip counts its step. --tour-ids: the handheld's
+ * keys each in a color of its own (td_ids), each color said on stderr
+ * ("TOUR-ID: l2 047df8"), so a check reads where the drawing puts a key. */
 int shot_tour = -2;          /* -2 none, -1 the skip message */
 int shot_tour_ms = 2000, shot_tour_done = -1;
 int shot_tour_wrong = -1, shot_tour_wrong_ms = 300;
 int shot_tour_pick = -1, shot_tour_pick_ms = 5000;
 int shot_tour_held = -1;
 bool shot_tour_music;
+bool shot_tour_ids;
 int shot_fn_volume;
 /* The chords a shot draws with: the profile's, or with --fn-volume the
  * Pixel 2's brightness chord, MENU on release and Home over them */
@@ -3262,6 +3265,18 @@ static void shot_tour_draw(app *a)
 	} else {
 		const dev_chords c = shot_chords();
 
+		if (shot_tour_ids) {
+			static const char *const NAME[] = {
+				"dpad", "a", "b", "x", "y", "select", "start", "menu", "volup", "voldn", "power",
+				"l1", "r1", "l2", "r2", "f1", "f2", "l3", "r3",
+				"menu-dot-low", "menu-dot-middle", "menu-dot-high", "rest"
+			};
+			int i;
+
+			_Static_assert(sizeof NAME / sizeof NAME[0] == TD_IDS, "a name for each of td_ids' colors");
+			for (i = 0; i < TD_IDS; i++) fprintf(stderr, "TOUR-ID: %s %06x\n", NAME[i], td_id_color(i));
+			td_ids(true);
+		}
 		tour_menu_word(dev_menu_word(plat_profile()));
 		tour_pose(&t, (tour_step)shot_tour, now, shot_tour_ms, shot_tour_done,
 		          &c, dev_tutorial_model(plat_profile(), &c));
@@ -3294,6 +3309,7 @@ static void shot_tour_draw(app *a)
 			tour_pose_wrong(&t, (tour_key)shot_tour_wrong, now, shot_tour_wrong_ms);
 		if (shot_tour_held >= 0) tour_pose_held(&t, now, shot_tour_held);
 		tour_draw(a->r, &t, now, &hk);
+		td_ids(false);
 	}
 	if (shot_osd_kind) {
 		levels_shot(shot_osd_kind, shot_osd_val, shot_osd_boost);

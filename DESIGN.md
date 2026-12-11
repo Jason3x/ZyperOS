@@ -2228,12 +2228,15 @@ of the player's own goes on from wherever the loop was.
   nothing); a key on the top edge tilts it back, keys on both
   sides face it front with their tabs out of the edges, one side's turn it
   to that side, and the rest face front. It draws into a texture of its
-  model's size (the Pixel 2's 304 x 382, the Brick's 256 x 334)
+  model's size (the Pixel 2's 304 x 382, the Brick's 256 x 355)
   kept while it does not change (it changes only as it
   turns, a key lights or presses, and in the first lesson's fade-in): drawn
   every frame it cost the Pixel 2 a third of the lesson's frame rate, kept
   it costs nothing measurable. `check-tour-shots` holds each lesson's lit key on its side of the
-  handheld, the shoulders lit in Move Around and Music and no others, the
+  handheld, the shoulders lit in Move Around and Music and no others and
+  MENU's three dots, each read where the drawing puts that key in that
+  frame (`--tour-ids` draws each key's face in a color of its own, so no
+  place is measured by hand off one camera), the
   figure inside its texture in every frame of every turn
   (`--handheld-box tour`), its words clear of the inset, and the block
   moved and otherwise the Brick's, in both themes.
@@ -2272,8 +2275,11 @@ of the player's own goes on from wherever the loop was.
     brightness step's keys had no + and -; the model's chevrons are not
     drawn)*. The
     handheld's own green is not drawn: lime is the lit key's alone (3.3).
-  - **Turned to the key**: orthographic, turned about its upright axis, its
-    middle at (138, 262). The D-pad, A, B, Y, X and SELECT: 10 degrees to
+  - **Turned to the key**: turned about its upright axis, its middle at
+    (138, 262), and seen in perspective by the one camera below, so a
+    turned handheld's near side is larger than its far side; the units a
+    millimetre are at its middle. A side shows only once the eye is past
+    its plane. The D-pad, A, B, Y, X and SELECT: 10 degrees to
     show its right side, 3.55 units a millimetre. MENU and POWER: 52 degrees
     to the right, VOL 52 degrees to the left, both at 3.95, a little nearer.
     Brightness needs MENU and VOL, on opposite sides, so it faces front at
@@ -2292,6 +2298,21 @@ of the player's own goes on from wherever the loop was.
     tutorial page)*. A step turns it, and tilts it, from the last lesson's
     pose in **turn**, as the step comes on; the first lesson fades it in
     with the stage.
+  - **One camera** for every 3D handheld *(my pick, 2026-12-10, B of
+    three: the orthographic view of before, a mild perspective and a strong
+    one; the orthographic view drew a turning handheld's far side as large
+    as its near side, which reads as the far side growing as it turns
+    away)*: the tutorial's and the Controls tab's (src/tourdevice.c,
+    EYE_LONG), zyperos.com's and ZyperOS Installer's copy of it
+    (site/pixel2.js), the site's posters, thumbnails and music pictures
+    (tools/build-<id>-model.py) and the videos' handhelds
+    (video/device/render-device.py) are seen by an eye 3.7 times the
+    handheld's longest side from its middle: about 20 degrees across a frame
+    a third larger than the handheld, a mild perspective. Each frames the
+    handheld at its middle as it did before. Which faces show follows from
+    where the eye is, not from the turn alone, and the kept textures' boxes
+    hold what the nearer side reaches in every frame of every turn
+    (`--handheld-box`).
   - **The lit key**: **accent**, ringed in **accent-ink** (Beard) or
     **accent**, a soft **accent** halo under it (0.35, 0.75 while pressed),
     and a 3-unit ring 9 units out in the same ink so a 5 mm key is found
@@ -2967,6 +2988,44 @@ block. *(My picks in the File Transfer lab, 2026-11-05.)*
   that does not come leaves the line mark on the tile.
 - **Hidden folders**: a name that starts with a dot (`.media`, where covers
   go) is not listed, unless Settings' **Show hidden folders** is on.
+- **The second card** *(My pick, second card lab, 2026-12-10: "Both":
+  `portal=both`)*: on a handheld with a slot for one (the profile's
+  `card_slots`, src/card2.h), the card is a place of its own after ROMs,
+  **Second Card** (the glossary's), once cardslot has a state to read; a
+  one-slot handheld, and a two-slot one whose cardslot has said nothing, keep
+  the eight places. It wears the card's mark (the second card lab's microSD
+  card, filled, as the handheld draws it) at the pixel art's 30, in the place's own color, where the others wear their
+  pixel art. It is the card's whole tree from its top as the card has it,
+  another system's names and all (`roms/psx`): an upload lands in the card's
+  own folders, and under its list one **meta** **text-dim** line says so:
+  "The card as it is: its own folder names, as the handheld reads them."
+  (web.card2.note). In its games folder (`roms/` or `Roms/`, any case, else
+  the card's top: card2_games_root) a system's folder by its own name or one
+  of EmulationStation's wears the system's art on its tile and the system's
+  name under it in **meta** **text-dim** ("psx" over "PlayStation"), and
+  stays where it is as a console's folder in ROMs does (xfer_console); the
+  games folder itself stays too. ROMs's heading says whose it is beside a
+  second card: "ROMs · system card", the part after the name in **text-dim**
+  at the crumb's regular weight (web.crumb.system_card). The card may be
+  ext4: a path through a link anywhere on it is refused, and a link is not
+  listed. A folder the card will not open or describe (a damaged exFAT
+  folder gives EIO) is listed in its folder with the rest, and opening it
+  says "could not look" in the toast; the listing is never refused for it.
+  - **Out** (pulled out, ejected, lent to Flash Drive): the place stays,
+    dimmed to **text-dim** with the card-out mark (the outline, crossed).
+    Opening it shows its heading and, in the list's place, the card-out
+    mark at 64 over the handheld's words in **text-soft**, "The second card
+    is not in TF2." (hare.card2_out, the slot named as the profile prints
+    it), with no Upload or New folder; anything asked of it is answered 410
+    with the same words, so an upload sent to it fails saying so. Its room
+    line goes. The page hears it at its next question to the handheld
+    (the room after a batch, a folder opened); the handheld follows
+    cardslot's state file by its changes (card2_changed), never by asking.
+  - **Let go**: before Eject or Flash Drive takes the card
+    (card2_on_let_go), the handheld counts it out at once and ends what the
+    page has open on it: an upload that says which file it is pauses with
+    its part kept on the card, to go on from once the card is back; any
+    other upload's part goes; a download is cut.
 - **The uploads** *(pick: "One line and one bar")*: the heading, "Sending 3
   of 12", over one **meta** **text-dim** line, what is left in size and time,
   "4.2 GB left · about 6 min", and an 8-high bar for the whole queue in
@@ -2979,12 +3038,18 @@ block. *(My picks in the File Transfer lab, 2026-11-05.)*
   the panel stays until the next batch.
 - **The room** *(pick: "Send what fits")*: under the folders, "88.4 GB free
   of 119 GB", the size in **text-soft** SemiBold, and a 6-high meter of how
-  full the card is in **text-dim** on **track**. The free is what files may
+  full the card is in **text-dim** on **track**. Beside a second card, a
+  line and a meter for each card by its name, the second's 8 below the
+  first's: "System Card: 26.1 GB free of 64.0 GB", "Second Card: 76.7 GB free
+  of 256.0 GB" (web.room.card), each its own card's room; the second's only
+  while it is in. A line too long for the sidebar wraps in two even halves,
+  a size never apart from its unit. The free is what files may
   have: the handheld keeps 100 MB for saves, states and the databases
   (`HARE_RESERVE`). A batch that does not fit is asked about before a byte
   goes: "Not enough room on the card" and what it needs against what is free,
   with "Send the 9 that fit" (the files that fit, in their order) or Cancel;
-  with none that fits, a note and OK.
+  with none that fits, a note and OK. A batch is added up against the room
+  of the card it goes to, less what waits to go to that card.
 - **Settings** *(pick: "A page")*: a page in the main area, opened from the
   sidebar's foot (a phone's **⋯**) as a folder is, at `#settings`. A
   **surface** panel per thing, 18 x 20 inside, **label** SemiBold headings:
