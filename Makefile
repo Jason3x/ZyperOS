@@ -5,7 +5,7 @@
 # the offline checks, a host build of the launcher, the cores, and the assets.
 # docs/building.md says how to work on a device.
 
-.PHONY: all clean native desk desk-brick desk-r36s handhelds px2-payload vendor boot system-art check yuvtarget \
+.PHONY: all clean native desk desk-brick desk-r36s desk-g350 handhelds px2-payload vendor boot system-art check yuvtarget \
         landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc
 
 all: check
@@ -168,6 +168,9 @@ desk-brick:
 
 desk-r36s:
 	@tools/desk run --device r36s
+
+desk-g350:
+	@tools/desk run --device g350
 
 # Desk mode in SDL's dummy window, every handheld, over its control socket
 check-desk: native
@@ -1033,12 +1036,21 @@ check-pmhelper:
 	@python3 -I tools/pminstall-run.py
 
 # The libraries PortMaster's ports and their runtimes load from the system
-# (plastron's board/zyperos/ports-libs.txt), and the commands their scripts
-# run from it (ports-cmds.txt), asked for in the image of each device that
+# (plastron's board/zyperos/ports-libs.txt), the commands their scripts
+# run from it (ports-cmds.txt) and the Python modules they import
+# (ports-python.txt), asked for in the image of each device that
 # runs ports, and plastron's release check of a built root
 # (scripts/ports-libs.sh) over made-up roots. No image is built.
 check-portlibs:
 	@sh tools/portlibs-check.sh
+
+# The Brick's and the Smart Pro's SDL2 video driver, pvrfb (plastron's
+# board/brick/patches/sdl2), answers SDL_GetWindowWMInfo as SDL's drivers
+# without a window system do, and both handhelds' configs take it. The
+# driver's function is cut out of the patch and run against this computer's
+# SDL 2 headers (skipped without SDL 2). No SDL source, no image.
+check-pvrfb:
+	@CC="$(CC)" python3 tools/pvrfb-check.py
 
 # What a port's own files say for its Controls pages over it (src/portdoc.c:
 # port.json, its gptokeyb keymap, its README's controls), and the pages they
@@ -1252,9 +1264,24 @@ check-zyhome: build-native/zyhome-check
 
 build-native/zyhome-check: tools/zyhome-check.c tools/zychord.h src/device/devinput.h src/device/evcode.h \
                            src/device/pixel2_input.h src/device/brick_input.h src/device/r36s_input.h \
-                           src/device/smartpro_input.h
+                           src/device/g350_input.h src/device/smartpro_input.h
 	@mkdir -p build-native
 	@$(CC) -Wall -Wextra -Werror -std=gnu11 -o $@ tools/zyhome-check.c
+
+# The launcher's canvas on a panel (src/canvasfit.h) as the launcher, its
+# copy onto the panel, Diatom and portkeys take it: each profile's canvas the
+# one its panel makes and a unit the pixels it always was, a 720x720 panel's
+# 1:1 canvas whole, a canvas of another shape in the middle, and none of
+# those programs with a panel size or scale of its own.
+check-canvasfit: build-native/canvasfit-check
+	@./build-native/canvasfit-check
+
+build-native/canvasfit-check: tools/canvasfit-check.c src/canvasfit.h src/canvas.c src/canvas.h src/profile.c \
+                              src/device/profile.h $(DEVICE_PROFILES) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -DZYPEROS_PROFILE=device_profile_desktop -DZYPEROS_PROFILES_ALL \
+	      -o $@ tools/canvasfit-check.c src/profile.c src/canvas.c $(DEVICE_PROFILES) -lm
 
 # portkeys's picture on the cursor window (tools/pkover.h): the bar alone and
 # the heat notice alone where and as they went before, the low-battery disc
@@ -1646,12 +1673,16 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 # configuration (src/cfgaside.c, on a gadget made in a folder with configfs's
 # mkdir and rmdir); and a port that is a host by default (src/hostport.c, on
 # files in a folder): usbrole's request held and let go, the gadget's bus
-# suspended read, and the cable's end from it. Host compiler only, no device.
+# suspended read, and the cable's end from it; and what the drive tells a
+# computer it is (src/inquiry.h). Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
 		plastron/buildroot/package/usbdrive/src/drive.c plastron/buildroot/package/usbdrive/src/drivestat.c \
 		plastron/buildroot/package/usbdrive/src/atlas.c && build-native/usbdrive-check
+	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 \
+		-o build-native/inquiry-check plastron/buildroot/package/usbdrive/tests/inquiry-check.c && \
+		build-native/inquiry-check
 	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -O1 \
 		-o build-native/hostport-check plastron/buildroot/package/usbdrive/tests/hostport-check.c \
 		plastron/buildroot/package/usbdrive/src/hostport.c plastron/buildroot/package/usbdrive/src/drive.c && \
@@ -2544,6 +2575,8 @@ check-device-compile:
 		diatom/port/pixel2.c diatom/port/rumble_evdev.c diatom/port/panelgamma.c; \
 	echo "  diatom: port/r36s.c (port/pixel2.c with the R36S's keys)"; \
 	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) diatom/port/r36s.c; \
+	echo "  diatom: port/g350.c (port/pixel2.c with the BatleXP G350's keys and sticks)"; \
+	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) diatom/port/g350.c; \
 	echo "  portkeys: tools/portkeys.c, whole, for each handheld that carries it (ZYDEV_HELPERS),"; \
 	echo "    with its platform layer's hardware (tools/pkdev_<backend>.c)"; \
 	for d in $(DEVICE_IDS); do \

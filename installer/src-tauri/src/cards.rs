@@ -13,6 +13,13 @@
 // 2's, BRICKBOOT on the Brick's, each device's own (DEVICES). Its games partition is ZYPEROS, made by its
 // first start (TORTOS on a card from before ZyperOS, which updates in place).
 // ZyperOS/VERSION there says which ZyperOS (TortOS/VERSION, which TortOS).
+//
+// A handheld's Flash Drive is removable media too, and it is no card: the
+// handheld shares one partition of its card, ZYPEROS, as a disk of its own,
+// with no partition table and no system around it. A card image written
+// there lands inside ZYPEROS, and the card no longer starts. It is known by
+// what the drive itself says it is (FLASH_DRIVE_VENDOR), listed so the page
+// can say what it is, and never chosen or written.
 
 use serde::Serialize;
 use std::fs;
@@ -53,9 +60,10 @@ pub struct Spec {
 }
 
 /// Every handheld this installer knows, in the order the page shows them.
-/// A test handheld is here too: it is offered only for an image file that
-/// is for it, until a release carries its image (config/devices).
-pub static DEVICES: [Spec; 4] = [
+/// A test handheld is here too: the page offers it as In testing, and its
+/// card is written only from an image file that is for it, until a release
+/// carries its image (config/devices).
+pub static DEVICES: [Spec; 5] = [
     Spec {
         id: "pixel2",
         name: "GKD Pixel 2",
@@ -100,6 +108,18 @@ pub static DEVICES: [Spec; 4] = [
         image_var: "ZYPEROS_R36S_IMAGE",
         brick_system: false,
         boards: &crate::r36s::BOARDS,
+        ports: true,
+    },
+    // The BatleXP G350, on the RK3326 card layout with its own boot partition
+    // (plastron's board/g350) and PortMaster support
+    Spec {
+        id: "g350",
+        name: "BatleXP G350",
+        the: "the BatleXP G350",
+        boot_label: "G350BOOT",
+        image_var: "ZYPEROS_G350_IMAGE",
+        brick_system: false,
+        boards: &[],
         ports: true,
     },
 ];
@@ -184,6 +204,10 @@ pub struct Card {
     pub volume: Option<String>,
     /// Read-only media: an SD card with its lock switch down
     pub locked: bool,
+    /// A ZyperOS handheld's Flash Drive (FLASH_DRIVE_VENDOR): only the
+    /// ZYPEROS partition of the card in it, not the card. Shown, never
+    /// chosen, never written (writable)
+    pub flash_drive: bool,
     /// False for a card with ZyperOS's own system that has never been
     /// started: its games partition is made by its first start, and until
     /// then there is no ZyperOS/ and no version to read
@@ -209,6 +233,27 @@ pub fn system_of(label: &str) -> Option<Device> {
 fn is_games(label: &str) -> bool {
     matches!(label, "ZYPEROS" | "TORTOS")
 }
+
+/// The vendor a ZyperOS handheld's Flash Drive gives the computer in its
+/// SCSI inquiry (plastron's package/usbdrive/src/inquiry.h, held to this by
+/// a test): ZyperOS on every handheld, and in every ZyperOS that has Flash
+/// Drive, the ones that named the drive "ZyperOS <handheld> card" included.
+/// No card reader and no flash drive says it. By the drive's own word, not
+/// by what is on it: a card in a reader has ZYPEROS too, and a flash drive
+/// formatted with no partition table is a disk like this one.
+pub const FLASH_DRIVE_VENDOR: &str = "ZyperOS";
+
+/// Whether a disk's vendor, as the system read it from the drive, is a
+/// ZyperOS handheld's Flash Drive's. SCSI pads it with spaces to 8
+/// characters, and a system may pass them on.
+fn flash_drive_vendor(vendor: &str) -> bool {
+    vendor.trim() == FLASH_DRIVE_VENDOR
+}
+
+/// What the page says of a handheld's Flash Drive (app.js's FLASH_DRIVE,
+/// held to this by a test)
+pub const FLASH_DRIVE: &str =
+    "A handheld's Flash Drive: only the ZYPEROS part of its card. To install or update, put the card in a card reader.";
 
 const AUDIO: &[&str] = &["mp3", "m4a", "m4b", "aac", "flac", "ogg", "opus", "wav"];
 
@@ -360,59 +405,85 @@ mod system {
             }
             let Some(info) = diskutil(&["info", "-plist", &id]) else { continue };
             let Some(info) = info.as_dictionary() else { continue };
-            // A card: removable media, a real device, not a disk image
-            if !flag(info, "RemovableMedia")
-                || text(info, "VirtualOrPhysical") == "Virtual"
-                || text(info, "BusProtocol") == "Disk Image"
-            {
-                continue;
-            }
-            let partitions: Vec<&plist::Dictionary> = disk
-                .get("Partitions")
-                .and_then(Value::as_array)
-                .map(|a| a.iter().filter_map(Value::as_dictionary).collect())
-                .unwrap_or_default();
-            let system = partitions.iter().find_map(|p| system_of(&text(p, "VolumeName")));
-            let started = system.is_none() || partitions.iter().any(|p| is_games(&text(p, "VolumeName")));
-            let size = info.get("TotalSize").and_then(Value::as_unsigned_integer).unwrap_or(0);
-            let mut card = Card {
-                id: id.clone(),
-                name: text(info, "MediaName"),
-                size_bytes: size,
-                reader: text(info, "MediaName"),
-                // An SD card's lock switch, down
-                locked: info.get("WritableMedia").and_then(Value::as_boolean) == Some(false),
-                device: None,
-                os: None,
-                version: None,
-                games: 0,
-                songs: 0,
-                books: 0,
-                volume: None,
-                started,
-                pico8: None,
-                portmaster: false,
-            };
-            // Where the games are: ZYPEROS on a card with ZyperOS's own system
-            // (on a Brick card not started yet the largest is its root), else
-            // the largest partition
-            let main = if system.is_some() {
-                partitions.iter().find(|p| is_games(&text(p, "VolumeName")))
-            } else {
-                partitions
-                    .iter()
-                    .max_by_key(|p| p.get("Size").and_then(Value::as_unsigned_integer).unwrap_or(0))
-            };
-            if let Some(name) = main.map(|p| text(p, "VolumeName")).filter(|n| !n.is_empty()) {
-                card.name = name;
-            }
-            match main.map(|p| text(p, "MountPoint")).filter(|m| !m.is_empty()) {
-                Some(m) => read_contents(&mut card, Path::new(&m), system),
-                None => card.device = system,
-            }
-            cards.push(card);
+            cards.extend(card_of(disk, info));
         }
         cards
+    }
+
+    /// A ZyperOS handheld's Flash Drive, by the name macOS gives the medium:
+    /// "<vendor> <product> Media", which IOBlockStorageDriver::acceptNewMedia
+    /// makes from the drive's own inquiry (IOStorageFamily), so "ZyperOS
+    /// Games partition Media", and "ZyperOS R36S card Media" from a handheld
+    /// that named its drive so
+    pub(super) fn flash_drive_media(name: &str) -> bool {
+        name.strip_prefix(FLASH_DRIVE_VENDOR).is_some_and(|rest| rest.starts_with(' '))
+    }
+
+    /// The card a whole disk is, from its entry in `diskutil list -plist`
+    /// and its `diskutil info -plist`; None for a disk that is no card
+    pub(super) fn card_of(disk: &plist::Dictionary, info: &plist::Dictionary) -> Option<Card> {
+        // A card: removable media, a real device, not a disk image
+        if !flag(info, "RemovableMedia")
+            || text(info, "VirtualOrPhysical") == "Virtual"
+            || text(info, "BusProtocol") == "Disk Image"
+        {
+            return None;
+        }
+        let partitions: Vec<&plist::Dictionary> = disk
+            .get("Partitions")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_dictionary).collect())
+            .unwrap_or_default();
+        let system = partitions.iter().find_map(|p| system_of(&text(p, "VolumeName")));
+        let started = system.is_none() || partitions.iter().any(|p| is_games(&text(p, "VolumeName")));
+        let size = info.get("TotalSize").and_then(Value::as_unsigned_integer).unwrap_or(0);
+        let mut card = Card {
+            id: text(disk, "DeviceIdentifier"),
+            name: text(info, "MediaName"),
+            size_bytes: size,
+            reader: text(info, "MediaName"),
+            // An SD card's lock switch, down
+            locked: info.get("WritableMedia").and_then(Value::as_boolean) == Some(false),
+            flash_drive: false,
+            device: None,
+            os: None,
+            version: None,
+            games: 0,
+            songs: 0,
+            books: 0,
+            volume: None,
+            started,
+            pico8: None,
+            portmaster: false,
+        };
+        // A handheld's Flash Drive: the whole disk is its ZYPEROS, with no
+        // partition table, which macOS mounts as the disk itself. Nothing of
+        // a card to read on it
+        if flash_drive_media(&text(info, "IORegistryEntryName")) {
+            card.flash_drive = true;
+            if let Some(name) = Some(text(disk, "VolumeName")).filter(|n| !n.is_empty()) {
+                card.name = name;
+            }
+            return Some(card);
+        }
+        // Where the games are: ZYPEROS on a card with ZyperOS's own system
+        // (on a Brick card not started yet the largest is its root), else
+        // the largest partition
+        let main = if system.is_some() {
+            partitions.iter().find(|p| is_games(&text(p, "VolumeName")))
+        } else {
+            partitions
+                .iter()
+                .max_by_key(|p| p.get("Size").and_then(Value::as_unsigned_integer).unwrap_or(0))
+        };
+        if let Some(name) = main.map(|p| text(p, "VolumeName")).filter(|n| !n.is_empty()) {
+            card.name = name;
+        }
+        match main.map(|p| text(p, "MountPoint")).filter(|m| !m.is_empty()) {
+            Some(m) => read_contents(&mut card, Path::new(&m), system),
+            None => card.device = system,
+        }
+        Some(card)
     }
 }
 
@@ -436,7 +507,7 @@ mod system {
 
     pub(super) fn lsblk() -> Option<String> {
         let out = Command::new("lsblk")
-            .args(["-J", "-b", "-o", "NAME,PATH,SIZE,RM,HOTPLUG,RO,TYPE,MODEL,LABEL,FSTYPE,MOUNTPOINT"])
+            .args(["-J", "-b", "-o", "NAME,PATH,SIZE,RM,HOTPLUG,RO,TYPE,VENDOR,MODEL,LABEL,FSTYPE,MOUNTPOINT"])
             .output()
             .ok()?;
         out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
@@ -557,6 +628,7 @@ mod system {
                 size_bytes: size,
                 reader: model.to_string(),
                 locked: truthy(d.get("ro")),
+                flash_drive: false,
                 device: None,
                 os: None,
                 version: None,
@@ -568,6 +640,18 @@ mod system {
                 pico8: None,
                 portmaster: false,
             };
+            // A handheld's Flash Drive, by its vendor (lsblk's VENDOR, the
+            // drive's inquiry as the kernel keeps it in the disk's
+            // device/vendor): the whole disk is its ZYPEROS, with no partition
+            // table. Nothing of a card to read on it
+            if flash_drive_vendor(text(d, "vendor")) {
+                card.flash_drive = true;
+                if let Some(l) = Some(text(d, "label")).filter(|l| !l.is_empty()) {
+                    card.name = l.to_string();
+                }
+                cards.push(card);
+                continue;
+            }
             // Where the games are: ZYPEROS on a card with ZyperOS's own system,
             // never its root, which a desktop may mount too (and whose label,
             // rootfs, once named the card); else the largest partition
@@ -674,10 +758,9 @@ mod system {
         Some(String::from_utf16_lossy(&name[..len]))
     }
 
-    /// Whether the disk's media is removable, and the reader's name, from
-    /// STORAGE_DEVICE_DESCRIPTOR: RemovableMedia at byte 10, the product's
-    /// offset at 16. A card reader says removable; a USB hard drive doesn't.
-    fn describe(disk: u32) -> Option<(bool, String)> {
+    /// What the disk says of itself (Described): STORAGE_DEVICE_DESCRIPTOR,
+    /// asked with no access to the disk
+    fn describe(disk: u32) -> Option<Described> {
         let h = open(&format!("\\\\.\\PhysicalDrive{disk}"))?;
         // STORAGE_PROPERTY_QUERY: StorageDeviceProperty, PropertyStandardQuery
         let query = [0u8; 12];
@@ -689,18 +772,10 @@ mod system {
         }
         .is_ok();
         unsafe { let _ = CloseHandle(h); }
-        if !ok || n < 36 {
+        if !ok {
             return None;
         }
-        let at = u32::from_le_bytes(out[16..20].try_into().unwrap()) as usize;
-        let product = match out.get(at..n as usize) {
-            Some(rest) if at > 0 => {
-                let end = rest.iter().position(|&b| b == 0).unwrap_or(rest.len());
-                String::from_utf8_lossy(&rest[..end]).trim().to_string()
-            }
-            _ => String::new(),
-        };
-        Some((out[10] != 0, product))
+        described(&out[..(n as usize).min(out.len())])
     }
 
     /// How many polls have given letters to a disk's partitions since its card
@@ -765,10 +840,14 @@ mod system {
             if system_disks.contains(&disk) {
                 continue;
             }
-            let Some((removable, product)) = describe(disk) else {
+            let Some(Described { removable, vendor, product }) = describe(disk) else {
                 mounted.retain(|&(d, _)| d != disk);
                 continue;
             };
+            // A handheld's Flash Drive, by its vendor: the whole disk is its
+            // ZYPEROS, with no partition table. Nothing of a card to read on
+            // it, and no letters to give it here
+            let flash_drive = flash_drive_vendor(&vendor);
             // An empty slot in a reader answers, but has no size: no card
             let size = disk_size(disk);
             if !removable || size == 0 {
@@ -782,7 +861,7 @@ mod system {
                 letters.get(&disk).into_iter().flatten().filter_map(|(_, l)| l.as_deref()).collect();
             let games_missing = named.iter().any(|l| system_of(l).is_some()) && !named.iter().any(|l| is_games(l));
             let n = mounted.iter().find(|(d, _)| *d == disk).map_or(0, |(_, n)| *n);
-            if (named.is_empty() || games_missing) && n < TRIES {
+            if !flash_drive && (named.is_empty() || games_missing) && n < TRIES {
                 mount_unlettered(disk);
                 letters = self::letters();
                 match mounted.iter_mut().find(|(d, _)| *d == disk) {
@@ -804,6 +883,7 @@ mod system {
                 size_bytes: size,
                 reader,
                 locked: false,
+                flash_drive,
                 device: None,
                 os: None,
                 version: None,
@@ -815,6 +895,13 @@ mod system {
                 pico8: None,
                 portmaster: false,
             };
+            if flash_drive {
+                if let Some((_, l)) = volumes.iter().find(|(_, l)| !l.is_empty()) {
+                    card.name = l.clone();
+                }
+                cards.push(card);
+                continue;
+            }
             match games {
                 Some((letter, l)) => {
                     card.name = if l.is_empty() { format!("{letter}:") } else { l };
@@ -830,20 +917,69 @@ mod system {
     }
 }
 
+/// What a disk says of itself on Windows, from STORAGE_DEVICE_DESCRIPTOR:
+/// whether its media is removable (a card reader says so; a USB hard drive
+/// doesn't), and its vendor and product as the drive gave them in its
+/// inquiry, for a card the reader's
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, PartialEq)]
+struct Described {
+    removable: bool,
+    vendor: String,
+    product: String,
+}
+
+/// STORAGE_DEVICE_DESCRIPTOR's bytes as Windows returns them: RemovableMedia
+/// at byte 10, the offsets of the vendor's and the product's strings at 12
+/// and 16 (0 for none), each ended by a zero, within the 36-byte head and
+/// what follows it. None when it is too short to be one.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn described(out: &[u8]) -> Option<Described> {
+    if out.len() < 36 {
+        return None;
+    }
+    let string = |offset_at: usize| -> String {
+        let at = u32::from_le_bytes(out[offset_at..offset_at + 4].try_into().unwrap()) as usize;
+        match out.get(at..) {
+            Some(rest) if at > 0 => {
+                let end = rest.iter().position(|&b| b == 0).unwrap_or(rest.len());
+                String::from_utf8_lossy(&rest[..end]).trim().to_string()
+            }
+            _ => String::new(),
+        }
+    };
+    Some(Described { removable: out[10] != 0, vendor: string(12), product: string(16) })
+}
+
 pub fn list() -> Vec<Card> {
     system::list()
 }
 
-/// Whether `id` is a card of `size` bytes this computer has now: asked again
-/// right before a disk is opened for writing, so nothing but a card from the
-/// list, the one the player confirmed, is ever written. On Linux this runs in
-/// the helper, as root: lsblk alone, mounting nothing.
-pub fn is_card(id: &str, size: u64) -> bool {
+/// Whether `id` is a card of `size` bytes this computer has now, one that can
+/// be written: asked again right before a disk is opened for writing, so
+/// nothing but a card from the list, the one the player confirmed, is ever
+/// written, and never a handheld's Flash Drive. On Linux this runs in the
+/// helper, as root: lsblk alone, mounting nothing. Else why not.
+pub fn writable(id: &str, size: u64) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     let cards = system::lsblk().map(|json| system::parse(&json)).unwrap_or_default();
     #[cfg(not(target_os = "linux"))]
     let cards = list();
-    cards.iter().any(|c| c.id == id && c.size_bytes == size && !c.locked)
+    writable_in(&cards, id, size)
+}
+
+/// writable, of the cards listed
+fn writable_in(cards: &[Card], id: &str, size: u64) -> Result<(), String> {
+    match cards.iter().find(|c| c.id == id && c.size_bytes == size) {
+        Some(c) if c.flash_drive => Err(flash_drive_refused()),
+        Some(c) if !c.locked => Ok(()),
+        _ => Err("That card isn't there anymore, or it changed. Choose it again.".into()),
+    }
+}
+
+/// What a write asked of a handheld's Flash Drive says
+pub fn flash_drive_refused() -> String {
+    format!("This is {} Nothing was written.", FLASH_DRIVE.replacen("A handheld's", "a handheld's", 1))
 }
 
 #[cfg(test)]
@@ -853,7 +989,7 @@ mod tests {
 
     fn card() -> Card {
         Card { id: "t".into(), name: String::new(), size_bytes: 0, reader: String::new(), locked: false,
-               device: None, os: None, version: None, games: 0, songs: 0, books: 0, volume: None, started: true,
+               flash_drive: false, device: None, os: None, version: None, games: 0, songs: 0, books: 0, volume: None, started: true,
                pico8: None, portmaster: false }
     }
 
@@ -1020,6 +1156,35 @@ mod tests {
         assert!(system::unmounted(json).is_empty(), "nothing of the live stick's is mounted by the installer");
     }
 
+    /// A handheld's Flash Drive beside a card in a reader: the drive is the
+    /// whole disk's ZYPEROS (exFAT, no partition table, mounted as the disk
+    /// itself), and lsblk's VENDOR is the drive's inquiry vendor, padded to
+    /// its 8 characters (sysfs device/vendor). Listed, never writable; and
+    /// one from a handheld that named its drive "ZyperOS R36S card" too
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn knows_a_flash_drive_lsblk() {
+        let json = r#"{"blockdevices": [
+          {"name":"sdb","path":"/dev/sdb","size":59861106688,"rm":true,"hotplug":true,"ro":false,"type":"disk","vendor":"ZyperOS ","model":"Games partition","label":"ZYPEROS","fstype":"exfat","mountpoint":"/media/user/ZYPEROS"},
+          {"name":"sdc","path":"/dev/sdc","size":62534975488,"rm":true,"hotplug":true,"ro":false,"type":"disk","vendor":"Generic-","model":"SD/MMC","label":null,"fstype":null,"mountpoint":null,
+           "children":[{"name":"sdc1","path":"/dev/sdc1","size":62533926912,"rm":true,"hotplug":true,"ro":false,"type":"part","vendor":null,"model":null,"label":"ZYPEROS","fstype":"exfat","mountpoint":"/media/user/ZYPEROS1"}]}
+        ]}"#;
+        let cards = system::parse(json);
+        assert_eq!(cards.len(), 2, "both listed: the page says what the Flash Drive is");
+        assert!(cards[0].flash_drive, "{:?}", cards[0]);
+        assert_eq!((cards[0].name.as_str(), cards[0].device, cards[0].volume.as_deref()), ("ZYPEROS", None, None));
+        assert!(!cards[1].flash_drive, "a card in a reader with a ZYPEROS partition is a card");
+        assert_eq!(writable_in(&cards, "/dev/sdb", 59861106688), Err(flash_drive_refused()));
+        assert_eq!(writable_in(&cards, "/dev/sdc", 62534975488), Ok(()));
+        assert!(system::unmounted(json).is_empty(), "nothing of the Flash Drive's is mounted by the installer");
+        // A handheld from before, whose drive said it was the card
+        let old = json.replace(r#""model":"Games partition""#, r#""model":"R36S card""#);
+        assert!(system::parse(&old)[0].flash_drive);
+        // And with no VENDOR at all (a column lsblk had empty), not one
+        let none = json.replace(r#""vendor":"ZyperOS ""#, r#""vendor":null"#);
+        assert!(!system::parse(&none)[0].flash_drive);
+    }
+
     /// lsblk output captured on a real machine, parsed: LSBLK_JSON=file
     /// cargo test lsblk_file -- --ignored --nocapture
     #[cfg(target_os = "linux")]
@@ -1042,6 +1207,78 @@ mod tests {
         }
     }
 
+    /// Windows' STORAGE_DEVICE_DESCRIPTOR for a handheld's Flash Drive, as
+    /// USBSTOR fills it from the drive's inquiry: removable, its vendor and
+    /// product at the offsets the head gives
+    #[test]
+    fn reads_the_windows_descriptor() {
+        let mut out = vec![0u8; 36];
+        out[10] = 1;
+        let at = |out: &mut Vec<u8>, field: usize, s: &str| {
+            let offset = out.len() as u32;
+            out[field..field + 4].copy_from_slice(&offset.to_le_bytes());
+            out.extend_from_slice(s.as_bytes());
+            out.push(0);
+        };
+        at(&mut out, 12, "ZyperOS ");
+        at(&mut out, 16, "Games partition ");
+        let d = described(&out).unwrap();
+        assert_eq!(d, Described { removable: true, vendor: "ZyperOS".into(), product: "Games partition".into() });
+        assert!(flash_drive_vendor(&d.vendor));
+        // A card reader's: no vendor string at all (offset 0)
+        out[12..16].copy_from_slice(&0u32.to_le_bytes());
+        assert_eq!(described(&out).unwrap().vendor, "");
+        assert!(!flash_drive_vendor(""));
+        assert_eq!(described(&out[..20]), None, "too short to be one");
+    }
+
+    /// Nothing but a card, there now at the size confirmed and not locked,
+    /// is written; a handheld's Flash Drive never, and the reason is its own
+    #[test]
+    fn writes_only_a_card() {
+        let mut flash = card();
+        flash.flash_drive = true;
+        flash.size_bytes = 8;
+        let mut locked = card();
+        locked.id = "l".into();
+        locked.locked = true;
+        let mut ok = card();
+        ok.id = "c".into();
+        let cards = [flash, locked, ok];
+        assert_eq!(writable_in(&cards, "c", 0), Ok(()));
+        assert_eq!(writable_in(&cards, "t", 8), Err(flash_drive_refused()));
+        assert!(flash_drive_refused().starts_with("This is a handheld's Flash Drive: only the ZYPEROS part of its card."));
+        assert!(flash_drive_refused().ends_with("Nothing was written."));
+        assert!(writable_in(&cards, "l", 0).is_err());
+        assert!(writable_in(&cards, "c", 1).is_err(), "another size: another card");
+        assert!(writable_in(&cards, "x", 0).is_err());
+    }
+
+    /// The page says what the installer says of a Flash Drive (app.js's
+    /// FLASH_DRIVE)
+    #[test]
+    fn the_page_says_what_a_flash_drive_is() {
+        let js = include_str!("../../ui/app.js");
+        assert!(js.contains(&format!("const FLASH_DRIVE = {};", serde_json::to_string(FLASH_DRIVE).unwrap())),
+                "app.js's FLASH_DRIVE is not cards.rs's");
+    }
+
+    /// The vendor the installer knows a Flash Drive by is the one a handheld
+    /// gives it: usbdrive's inquiry (plastron's package/usbdrive/src/
+    /// inquiry.h), as f_mass_storage splits it, its first 8 characters
+    #[test]
+    fn knows_the_flash_drive_by_what_usbdrive_says() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let header = fs::read_to_string(repo.join("plastron/buildroot/package/usbdrive/src/inquiry.h")).unwrap();
+        let inquiry = header
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("#define INQUIRY ").map(str::trim))
+            .and_then(|v| v.strip_prefix('"')?.strip_suffix('"'))
+            .expect("inquiry.h's INQUIRY");
+        let vendor: String = format!("{inquiry:<8}").chars().take(8).collect();
+        assert!(flash_drive_vendor(&vendor), "usbdrive's vendor is {vendor:?}, not {FLASH_DRIVE_VENDOR}");
+    }
+
     #[test]
     fn a_blank_card_is_no_device() {
         let root = std::env::temp_dir().join("zyperos-installer-cards-blank");
@@ -1061,6 +1298,7 @@ mod tests {
         assert_eq!(system_of("BRICKBOOT"), Some(dev("brick")));
         assert_eq!(system_of("SMARTBOOT"), Some(dev("smartpro")));
         assert_eq!(system_of("R36SBOOT"), Some(dev("r36s")));
+        assert_eq!(system_of("G350BOOT"), Some(dev("g350")));
         assert_eq!(system_of("EMUELEC"), None);
     }
 
@@ -1126,6 +1364,7 @@ mod tests {
                 ("brick", "TrimUI Brick", "the TrimUI Brick", "BRICKBOOT", "ZYPEROS_BRICK_IMAGE", true, false),
                 ("smartpro", "TrimUI Smart Pro", "the TrimUI Smart Pro", "SMARTBOOT", "ZYPEROS_SMARTPRO_IMAGE", true, false),
                 ("r36s", "R36S", "the R36S", "R36SBOOT", "ZYPEROS_R36S_IMAGE", false, true),
+                ("g350", "BatleXP G350", "the BatleXP G350", "G350BOOT", "ZYPEROS_G350_IMAGE", false, false),
             ]
         );
         assert_eq!(dev("r36s").spec().boards, &crate::r36s::BOARDS[..]);
@@ -1181,10 +1420,56 @@ mod tests {
             .map(|d| {
                 let s = d.spec();
                 serde_json::json!({ "id": s.id, "name": s.name, "the": s.the, "boards": !s.boards.is_empty(),
-                                    "ports": s.ports })
+                                    "ports": s.ports, "closed": s.brick_system })
             })
             .collect();
         assert_eq!(page, serde_json::Value::from(want), "app.js's DEVICES is not cards.rs's DEVICES");
+    }
+
+    /// diskutil's two plists for one whole disk, as XML
+    #[cfg(target_os = "macos")]
+    fn dict(xml: &str) -> plist::Dictionary {
+        plist::Value::from_reader_xml(xml.as_bytes()).unwrap().into_dictionary().unwrap()
+    }
+
+    /// A handheld's Flash Drive on a Mac: a whole disk whose ZYPEROS is the
+    /// disk itself, with no Partitions and its volume on the disk's own
+    /// entry, as diskutil lists such a disk (captured 2026-12-09 from an
+    /// exFAT image made with no partition table, disk13). Its medium is named
+    /// "<vendor> <product> Media" from the drive's inquiry
+    /// (IOBlockStorageDriver::acceptNewMedia); the image's was "Apple
+    /// read/write Media", a USB drive's bus and kind are a USB drive's.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn knows_a_flash_drive_diskutil() {
+        let disk = dict(r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
+            <key>Content</key><string></string><key>DeviceIdentifier</key><string>disk13</string>
+            <key>MountPoint</key><string>/Volumes/ZYPEROS</string><key>OSInternal</key><false/>
+            <key>Size</key><integer>59861106688</integer><key>VolumeName</key><string>ZYPEROS</string>
+            </dict></plist>"#);
+        let info = |name: &str| {
+            dict(&format!(r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
+                <key>BusProtocol</key><string>USB</string><key>Content</key><string></string>
+                <key>DeviceIdentifier</key><string>disk13</string><key>FilesystemType</key><string>exfat</string>
+                <key>IORegistryEntryName</key><string>{name}</string><key>MediaName</key><string>{name}</string>
+                <key>MountPoint</key><string>/Volumes/ZYPEROS</string><key>RemovableMedia</key><true/>
+                <key>TotalSize</key><integer>59861106688</integer><key>VirtualOrPhysical</key><string>Physical</string>
+                <key>VolumeName</key><string>ZYPEROS</string><key>WholeDisk</key><true/>
+                <key>WritableMedia</key><true/></dict></plist>"#))
+        };
+        let flash = system::card_of(&disk, &info("ZyperOS Games partition Media")).unwrap();
+        assert!(flash.flash_drive, "{flash:?}");
+        assert_eq!((flash.name.as_str(), flash.device, flash.volume.as_deref()), ("ZYPEROS", None, None));
+        assert_eq!(writable_in(&[flash], "disk13", 59861106688), Err(flash_drive_refused()));
+        // A handheld from before, whose drive said it was the card
+        assert!(system::card_of(&disk, &info("ZyperOS R36S card Media")).unwrap().flash_drive);
+        // The same disk from another drive: a flash drive formatted with no
+        // partition table, which the installer may erase
+        let stick = system::card_of(&disk, &info("SanDisk Cruzer Blade Media")).unwrap();
+        assert!(!stick.flash_drive);
+        assert_eq!(writable_in(&[stick], "disk13", 59861106688), Ok(()));
+        assert!(system::flash_drive_media("ZyperOS Games partition Media"));
+        assert!(!system::flash_drive_media("ZyperOSX Media") && !system::flash_drive_media("Generic ZyperOS Media"));
     }
 
     #[cfg(target_os = "macos")]

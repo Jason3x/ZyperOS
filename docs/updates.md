@@ -53,7 +53,10 @@ sign <key id> <base64 Ed25519 signature>
   (`res/update/min-system-<id>`, which `tools/update-pack.py` reads for the
   device it packs). Raise a device's in the commit that makes its folder need
   something new from its image (a library, a kernel driver); a device with an
-  older image is then told to use the installer.
+  older image is then told to use the installer. The folder carries it too,
+  as `MIN-SYSTEM` beside `VERSION` (`mk/payload.sh` writes it from the same
+  file, and `update-pack.py` refuses a folder whose `MIN-SYSTEM` is not the
+  list's): Roll Back to the other system slot reads it on the card.
 - Unknown keywords before `end` are read past, so a later format can add a
   line. A change an old updater must not read past changes the first line.
   Format 2 (`zyperos-update 2`) is the one such change so far: a system's
@@ -82,7 +85,9 @@ sign <key id> <base64 Ed25519 signature>
 `zyperos-update` (`update/`, shipped in the folder, linked to the image's
 libcurl, OpenSSL and zlib) does the work beside the launcher, so a download
 goes on when the player leaves the screen. The launcher starts it and reads
-its status file (`.userdata/pixel2/update/status`).
+its status file (`.userdata/pixel2/update/status`). Its log, and the boot
+switch's, is `update/log` beside it (`log.1` the one before, at 256 KB);
+both go into Settings' logs pack as `update.log` and `update.log.1`.
 
 The launcher looks by itself each time Wi-Fi connects (unless it looked in
 the last 5 minutes) and once a day, and says a new release once, by Zyper
@@ -153,7 +158,10 @@ point leaves a state the next start finishes:
 **Roll Back** (one step) asks the next start to swap `ZyperOS/` and
 `ZyperOS.prev/`, so a step forward is the same again. Refused when the
 previous version is older than the image's own ZyperOS, which the init
-script would copy straight back over it.
+script would copy straight back over it. On a card with two system slots
+and a system in the other one, Roll Back goes to that system instead, and
+the folder goes back with it only when it is that system's own (layer 2,
+"A system update").
 
 What it costs: the download is the changed files only (a launcher-only
 release is a few MB; a release that changes cores, more). The card holds up
@@ -324,7 +332,7 @@ and `make check-update` installs from a `cable/` folder with the program.
 ## Layer 2: the system image (two slots)
 
 **Approved by me on 2026-11-05** in the system image lab
-(`docs/design/mock/system-update-lab.html`): two full root slots, the
+(System Update's layer 2): two full root slots, the
 layout on new installs only, the bootloader through the installer only.
 Built and tested in QEMU and on the Pixel 2 (`docs/device-test-ab.md`).
 **512 MB slots since 2026-11-06**: the root with ZyperOS's payload
@@ -430,8 +438,24 @@ the page looks again.
   trial), not by copying over the card's: a system that falls back gets the
   folder that went with it back too.
 - **Roll Back** on a card with slots goes to the system in the other slot
-  (`rollback`: `slot=<other>`), and the folder that came with the newer
-  system goes back with it.
+  (`rollback`: `slot=<other>`). The older image's start never puts its own
+  ZyperOS over a newer one, so the folder is decided here, and the status
+  says which (`rollback-folder`):
+  - `back`: `ZyperOS.prev` is that system's own folder (its `VERSION` is the
+    system's version: the one its first start switched out). It goes back
+    with it: `update/rollback`, which that system's first start swaps in.
+  - `stays`: there is none (an update took the folder alone in between, as
+    an updater too old to read a system's list does), and the running
+    folder runs on that system: its `MIN-SYSTEM` is not newer. The page
+    says the folder stays.
+  - `refused`: neither, or a folder with no `MIN-SYSTEM`. The restart would
+    leave a launcher on a system it does not run on, so there is no Roll
+    Back: the page offers none (the check says `refused`), and a `rollback`
+    asked for anyway changes nothing and says why (`state no-rollback`,
+    `ZyperOS 0.2.0 needs system 0.2.0 or newer, and slot a holds 0.1.0`).
+
+  The step is done once the system it went to runs: a status `rollback`
+  with `kind system` is about the system, not the folder.
 - The loader is never written over the air.
 
 ### Closed files
@@ -450,8 +474,15 @@ System Update brings them.
   the card, and where it is published. The packages check against it and
   write the image's lists from it (`/usr/share/zyperos/closed/*.list`: size,
   name, sum and URL a line), which `init.d/brick` checks the card against at
-  every start. `make brick-fetch` and the installer's `build.rs` read the
-  same file, and `make check-brick-closed` holds them all to it.
+  every start, each file by its size only: reading all their bytes costs boot
+  time. Their sums are read only when the Wi-Fi radio did not come up: the
+  Wi-Fi script (`init.d/wpa_supplicant`) then says in `zyperos.log` which of
+  the XR829's files is whole, damaged or missing, and how to put it back
+  (Update card in the installer, or a System Update to a newer system, below).
+  `make brick-fetch` reads the same file, and `make check-brick-closed` holds
+  them all to it. The installer reads the image's own lists, out of its system
+  partition, so a card always gets the files the system it writes needs,
+  whatever release the installer came with.
 - **Its name is its bytes.** A file's name on the card is its SHA-256's
   first 16 digits, a dash and its own name (`f702cd028538830b-fw_xr829.bin`).
   A file whose bytes change is a new name beside the old one, never written

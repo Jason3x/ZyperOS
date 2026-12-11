@@ -48,7 +48,6 @@ def ask(sock, line, timeout=30):
     s.settimeout(timeout)
     s.connect(str(sock))
     s.sendall((line + '\n').encode())
-    s.shutdown(socket.SHUT_WR)
     out = b''
     while True:
         b = s.recv(4096)
@@ -177,6 +176,7 @@ def main():
         run(desk, tmp, 'pixel2', (640, 480))
         run(desk, tmp, 'brick', (1024, 768))
         run(desk, tmp, 'r36s', (640, 480))
+        run(desk, tmp, 'g350', (640, 480))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f'desk: {"all passed" if not fails else f"{len(fails)} failed"}')

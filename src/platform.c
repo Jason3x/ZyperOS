@@ -850,14 +850,13 @@ void plat_draw_osd(SDL_Renderer *r)
 		osd_dirty = false;
 	}
 	SDL_SetTextureAlphaMod(osd_tex, (Uint8)(a * 255 + 0.5f));
-	/* In the canvas's middle (OSDBAR_X is a 4:3 canvas's, which Diatom and
-	 * portkeys share) */
+	/* In the canvas's middle, as Diatom and portkeys put it on theirs */
 	SDL_RenderCopyF(r, osd_tex, NULL,
-	                &(SDL_FRect){ (ZYPEROS_SCREEN_W - OSDBAR_W) / 2, OSDBAR_Y - rise, OSDBAR_W, OSDBAR_H });
+	                &(SDL_FRect){ OSDBAR_X_ON(ZYPEROS_SCREEN_W), OSDBAR_Y - rise, OSDBAR_W, OSDBAR_H });
 	/* Muted, the word after the mark, in **menu** **text**, at the bar's
 	 * opacity, in the same frame as the pill it was measured for */
 	if (look.muted) {
-		const int x0 = (ZYPEROS_SCREEN_W - OSDBAR_W) / 2 + (int)(osdbar_word_x(&look) + 0.5f);
+		const int x0 = OSDBAR_X_ON(ZYPEROS_SCREEN_W) + (int)(osdbar_word_x(&look) + 0.5f);
 		const int mid = (int)(OSDBAR_Y - rise + 0.5f) + OSDBAR_WORD_CY;
 
 		ui_text(r, wf, word, x0, ui_cap_y(wf, mid), -1,
