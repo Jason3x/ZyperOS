@@ -78,6 +78,15 @@
 		twi-supply = <&reg_aldo2>;
 		twi_vol = <0x325aa0>;
 	};
+
+	/* The SoC's watchdog, as the Brick's tree has it (the same A133): said
+	 * here again so this tree's own text shows it on, for hwdog */
+	watchdog@030090a0 {
+		compatible = "allwinner,sun50i-wdt";
+		reg = <0x00 0x30090a0 0x00 0x20>;
+		interrupts = <0x00 0x35 0x04>;
+		phandle = <0x15b>;
+	};
 };
 
 &ledc {
