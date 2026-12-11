@@ -7,9 +7,10 @@
  * as the 4.9 ION answers it (a handle, a dma-buf shared from it, the handle
  * let go of), and fb0's turn in sysfs as fb_g2d_rot.c writes it.
  *
- * For the Brick (1024 x 768, nothing turned), the Brick Pro (its panel and
- * its kernel are the Brick's) and the Smart Pro (720 x 1280, fb0 turned by
- * the G2D for degree0 3, G2D_ROT_270):
+ * For the Brick (1024 x 768, nothing turned), the Brick Pro (its own
+ * 1024 x 768 panel, the Brick's kernel) and the Smart Pro (720 x 1280, fb0
+ * turned by the G2D for degree0 3, G2D_ROT_270), each panel as its profile
+ * says it (src/device/<id>_profile.c):
  *
  *   - opening turns the layer off and nothing else: one SET_CONFIG2 on
  *     channel 2, layer 0, enable 0; no memory yet; /dev/fb0 never opened;
@@ -43,6 +44,7 @@
 #include <string.h>
 
 #include "../src/canvasfit.h"
+#include "../src/device/profile.h"
 #include "../src/osdbar.h"
 
 static int fails;
@@ -305,11 +307,26 @@ typedef struct {
 	bool turned;
 } handheld;
 
-static const handheld HH[] = {
-	{ "the Brick", 1024, 768, 0, false },
-	{ "the Brick Pro", 1024, 768, 0, false },
-	{ "the Smart Pro", 720, 1280, 0x300, true },
+/* The handhelds on the A133's display engine (the Brick's backend: the
+ * Brick, the Brick Pro its image carries, the Smart Pro), each as its
+ * profile says its panel: as the engine scans it, and the clockwise turn
+ * to the picture. A turn of 270 is fb0 turned for degree0 3, G2D_ROT_270
+ * in its var.rotate (fb_g2d_rot.c); 90 would be G2D_ROT_90, which the
+ * overlay does not turn, so a handheld with it fails here first. */
+extern const device_profile device_profile_brick, device_profile_brickpro, device_profile_smartpro;
+static const struct { const char *name; const device_profile *dev; } A133[] = {
+	{ "the Brick", &device_profile_brick },
+	{ "the Brick Pro", &device_profile_brickpro },
+	{ "the Smart Pro", &device_profile_smartpro },
 };
+
+static handheld from_profile(const char *name, const device_profile *d)
+{
+	const int turn = d->screen.turn;
+
+	return (handheld){ name, d->screen.panel_w, d->screen.panel_h,
+	                   turn == 270 ? 0x300 : turn == 90 ? 0x100 : turn == 180 ? 0x200 : 0, turn != 0 };
+}
 
 static void handheld_checks(const handheld *h)
 {
@@ -509,7 +526,11 @@ int main(void)
 	canvas = malloc(ROOM * 4);
 	panel_px = malloc(ROOM * 4);
 	if (!out || !scratch || !ref || !canvas || !panel_px) return 2;
-	for (i = 0; i < sizeof HH / sizeof HH[0]; i++) handheld_checks(&HH[i]);
+	for (i = 0; i < sizeof A133 / sizeof A133[0]; i++) {
+		const handheld h = from_profile(A133[i].name, A133[i].dev);
+
+		handheld_checks(&h);
+	}
 	refusals();
 	printf("no request the driver would not know:\n");
 	CHECK(nbad == 0, "none");
