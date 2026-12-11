@@ -2056,11 +2056,20 @@ for _name, _flags in {
 # cardslot's state file for a shot (src/card2.h's stand-ins): the text of
 # ZYPEROS_CARDSLOT_STATE, and a folder made for ZYPEROS_CARD2, the mount.
 # MENU > System's Storage row with a second card in: "36.2 + 76.8 GB free".
+# Flash Drive's page for two drives (DESIGN.md 11.18), on a handheld with a
+# second card slot (the R36S; one with a single slot draws its page for one):
+# the second card's state as plastron's cardslot writes it, the card's own
+# label, and with no label "the second card"
 CARD2_STATES = {
     "menu-storage-two": "seq 3\nstate mounted\nslot TF2\nfs exfat\nkind exFAT\nlabel GAMES\n"
                         "serial 1A2B-3C4D\nsize 255869321216\n",
+    "usb-drive-two": "seq 3\nstate mounted\nslot TF2\ndisk mmcblk1\ndev /dev/mmcblk1p1\nfs exfat\nkind exFAT\n"
+                     "label GAMES\nserial 1A2B-3C4D\nsize 255869321216\nmount /mnt/SDCARD2\n",
+    "usb-drive-two-unnamed": "seq 3\nstate unreadable\nslot TF2\ndisk mmcblk1\ndev \nlabel \nsize 255869321216\n",
 }
 EXTRA.setdefault("menu-storage-two", ("demo", "PS1", ["--menu-tab", "4", "--menu", "Storage"]))
+for _name in ("usb-drive-two", "usb-drive-two-unnamed"):
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--usb-drive", "0", "two"]))
 
 # The Install PortMaster page (src/pminstall.c) in its states with the
 # longest words: its status as res/portmaster/pm-install.py writes it, and
