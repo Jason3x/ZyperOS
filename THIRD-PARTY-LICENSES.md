@@ -185,6 +185,9 @@ MP4's music, audiobooks and videos, with dav1d (BSD-2-Clause) for AV1
 videos and libmodplug (Public Domain) under it, ALSA and glibc.
 plastron's package list on the card,
 `Licenses/plastron-packages.md`, gives their versions and licenses.
+plastron's own patches to SDL2 (the TrimUI Brick's and Smart Pro's pvrfb
+video driver, and fixes to its evdev input and KMSDRM output) are under
+SDL2's zlib license, as SDL2 itself is.
 
 The Pixel 2's PortMaster installer (`res/portmaster/pm-install.py`, ZyperOS's
 own) runs on the system's Python 3. It downloads **PortMaster**

@@ -26,7 +26,8 @@ typedef bool (*cs_read_fn)(void *ctx, unsigned long long off, void *buf, size_t 
 bool cs_probe(cs_read_fn rd, void *ctx, unsigned long long size, cs_fs *out);
 
 /* The fsck that checks it ("fsck.exfat", "fsck.fat", "e2fsck") and its
- * repair option ("-p", "-a", "-p"), which never asks a question */
+ * option: "-n", read only, for all three (card.c says why); it never asks
+ * a question and never changes the card */
 const char *cs_fsck_prog(const char *fs);
 const char *cs_fsck_opt(const char *fs);
 /* mount(2)'s data for it: names as UTF-8 on exFAT and FAT */

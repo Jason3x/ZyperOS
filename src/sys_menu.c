@@ -734,7 +734,7 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	full[PM_SAVER]        = (menu_row){ T(S_SYSMENU_SCREENSAVER), b->sv, true };
 	full[PM_HOME] = (menu_row){ T(S_SYSMENU_HOME_SCREEN), u->home ? u->home : T(S_HOME_SPOTLIGHT), true };
 	/* The systems' order on the home, A to Z or by release date, stepped
-	 * round like Home Screen (docs/design/mock/controls-lab.html) */
+	 * round like Home Screen (the controls lab, 2026-11-06) */
 	full[PM_ORDER] = (menu_row){ T(S_SYSMENU_SYSTEM_ORDER), u->order ? u->order : sys_menu_order_name(false), true };
 	/* Which shelves the home shows (src/homesys.h); A opens the switches */
 	full[PM_HOMESYS] = (menu_row){ T(S_SYSMENU_HOME_SYSTEMS),
