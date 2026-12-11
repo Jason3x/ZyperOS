@@ -2401,6 +2401,37 @@ int main(void)
 				remove(p);
 			}
 
+			/* A folder the card will not open or describe (a damaged exFAT
+			 * folder gives EIO; here, a folder with no read or no search
+			 * permission stands in, where the check is not root): listed in
+			 * its parent, which lists the rest; opening it says why */
+			if (geteuid() != 0) {
+				char locked[400], blind[400];
+
+				snprintf(locked, sizeof locked, "%s/roms/psx/Locked", c2);
+				snprintf(blind, sizeof blind, "%s/roms/psx/Blind", c2);
+				mkdir(locked, 0777);
+				mkdir(blind, 0777);
+				snprintf(p, sizeof p, "%s/Inner", blind);    mkdir(p, 0777);
+				snprintf(p, sizeof p, "%s/g.bin", blind);    mkfile(p, "G");
+				chmod(locked, 0);
+				chmod(blind, 0444);
+				CHECK(req("GET", "/api/list?p=card2/roms/psx", g_cookie, NULL, 0, b, sizeof b) == 200 && json_ok(b) &&
+				      strstr(b, "\"name\":\"Locked\",\"path\":\"card2/roms/psx/Locked\"") &&
+				      strstr(b, "\"name\":\"Crash.chd\""), "a folder that will not open stopped its parent's listing: %s", b);
+				CHECK(req("GET", "/api/list?p=card2/roms/psx/Locked", g_cookie, NULL, 0, b, sizeof b) == 500 &&
+				      strstr(b, "could not look"), "opening a folder that will not open: %s", b);
+				CHECK(req("GET", "/api/list?p=card2/roms/psx/Blind", g_cookie, NULL, 0, b, sizeof b) == 200 && json_ok(b) &&
+				      strstr(b, "\"name\":\"Inner\",\"path\":\"card2/roms/psx/Blind/Inner\",\"dir\":true") &&
+				      strstr(b, "\"name\":\"g.bin\""), "names the card will not describe were left out: %s", b);
+				chmod(locked, 0755);
+				chmod(blind, 0755);
+				snprintf(p, sizeof p, "%s/Inner", blind);    rmdir(p);
+				snprintf(p, sizeof p, "%s/g.bin", blind);    remove(p);
+				rmdir(blind);
+				rmdir(locked);
+			}
+
 			/* FIFOs, last: a FIFO opened as a file holds its opener until
 			 * the other end comes, which would be the server, for good.
 			 * A download refuses; a resume refuses at once; a fresh upload

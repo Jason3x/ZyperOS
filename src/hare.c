@@ -1138,16 +1138,26 @@ static void route_list(httpd_req *r)
 		return;
 	}
 	/* The folder opened from its root with no link followed, and each name
-	 * looked at in it (src/pathat.h) */
+	 * looked at in it (src/pathat.h). One that will not open says why in
+	 * the words the page shows: not there; a link, nowhere to look; else
+	 * (a damaged card's folder gives EIO) the card would not show it. */
 	{
 		const char *rel;
-		int root = card_at(abs, &rel), fd = root < 0 ? -1 : at_dir(root, rel, false);
+		int root = card_at(abs, &rel), fd = root < 0 ? -1 : at_dir(root, rel, false), err = errno;
 
 		if (root >= 0) close(root);
 		d = fd < 0 ? NULL : fdopendir(fd);
-		if (!d && fd >= 0) close(fd);
+		if (!d && fd >= 0) {
+			err = errno;
+			close(fd);
+		}
+		if (!d) {
+			if (err == ENOENT || err == ENOTDIR) httpd_reply_status(r, 404, T(S_HARE_NO_FOLDER));
+			else if (err == ELOOP || err == EPERM) httpd_reply_status(r, 403, T(S_HARE_CANNOT_LOOK));
+			else httpd_reply_status(r, 500, T(S_HARE_COULD_NOT_LOOK));
+			return;
+		}
 	}
-	if (!d) { httpd_reply_status(r, 404, T(S_HARE_NO_FOLDER)); return; }
 	systems = !strcmp(req, "roms") || !strcmp(req, "states");
 	card2 = !strncmp(req, "card2", 5) && (!req[5] || req[5] == '/');
 	card2_games = card2 && !strcmp(abs, xfer_card2_games());
@@ -1170,10 +1180,21 @@ static void route_list(httpd_req *r)
 		if (n > 5 && !strcmp(e->d_name + n - 5, ".part")) continue;
 		if (snprintf(full, sizeof full, "%s/%s", abs, e->d_name) >= (int)sizeof full)
 			continue;
-		if (card2 && (fstatat(dirfd(d), e->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0 ||
-		              S_ISLNK(st.st_mode)))
-			continue;
-		if (fstatat(dirfd(d), e->d_name, &st, 0) != 0) continue;
+		/* On the second card a link is not listed; elsewhere a name is
+		 * described as it always was */
+		if (card2 && e->d_type == DT_LNK) continue;
+		if (fstatat(dirfd(d), e->d_name, &st, card2 ? AT_SYMLINK_NOFOLLOW : 0) == 0) {
+			if (card2 && S_ISLNK(st.st_mode)) continue;
+		} else {
+			/* Gone since the folder was read: not listed. One the card
+			 * will not describe (a damaged exFAT folder gives EIO) is
+			 * listed as the folder names it, a folder unless it says a
+			 * file, so the rest of the listing comes and opening it says
+			 * why; never the whole listing refused for it. */
+			if (errno == ENOENT || (card2 && e->d_type == DT_LNK)) continue;
+			memset(&st, 0, sizeof st);
+			st.st_mode = e->d_type == DT_REG ? S_IFREG : S_IFDIR;
+		}
 
 		{
 			char child[XFER_PATH_MAX];

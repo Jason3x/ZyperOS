@@ -19,4 +19,6 @@ CHECKS += check-hare
 #| nothing outside it written, deleted or read and the server never held: a `.part` that is a link out
 #| (fresh and resumed uploads), a folder swapped for a link between an upload's head and its body, a
 #| link renamed, moved into or deleted, a folder with a link in it deleted whole, a socket (a device
-#| node as root) and a FIFO for a download, a resume and an upload
+#| node as root) and a FIFO for a download, a resume and an upload; a folder the card will not open or
+#| describe (a damaged card's EIO; one with no read or search permission stands in) listed in its parent
+#| with the rest, and opening it says why

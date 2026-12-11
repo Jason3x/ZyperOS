@@ -2938,7 +2938,9 @@ block. *(My picks in the File Transfer lab, 2026-11-05.)*
   second card: "ROMs · system card", the part after the name in **text-dim**
   at the crumb's regular weight (web.crumb.system_card). The card may be
   ext4: a path through a link anywhere on it is refused, and a link is not
-  listed.
+  listed. A folder the card will not open or describe (a damaged exFAT
+  folder gives EIO) is listed in its folder with the rest, and opening it
+  says "could not look" in the toast; the listing is never refused for it.
   - **Out** (pulled out, ejected, lent to Flash Drive): the place stays,
     dimmed to **text-dim** with the card-out mark (the outline, crossed).
     Opening it shows its heading and, in the list's place, the card-out
