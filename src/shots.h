@@ -150,6 +150,15 @@ extern int shot_home;
 extern const char *shot_lang;
 extern int shot_cheer;
 extern const char *shot_songpop;
+/* --card2 NAME: the second card as a shot shows it (DESIGN.md "A second
+ * card"), on a handheld with two slots (one with one shows the screen as
+ * it is): grey (the game under the cursor a second card's, its card out),
+ * second (the same, its card in), system (a system card's game, the Card
+ * row on), busy (the status corner's card), or a pop-up: pop-joined,
+ * pop-joined-1, pop-not-now, pop-out, pop-put-back, pop-back, pop-ready,
+ * pop-ready-1 */
+extern const char *shot_card2;
+void shot_card2_set(app *a);
 extern int shot_songpop_ms;
 extern const char *shot_song;
 extern bool shot_song_paused;

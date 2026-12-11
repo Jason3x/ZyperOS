@@ -754,9 +754,28 @@ CONFIRM_QUESTIONS = (
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
-    "link-gambatte", "update-test", "phone-net")
+    "link-gambatte", "update-test", "phone-net", "card2-ask")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
+# A second card (DESIGN.md "A second card", 2026-12-10): its question with
+# one game and with its games at the card's top; its pop-ups; a game of it
+# grey while it is out (A's word, the List's grey row) and its details' Card
+# row in each state; the corner while it is read
+EXTRA.setdefault("ask-card2-ask-one", ("demo", "PS1", ["--ask", "card2-ask", "1"]))
+EXTRA.setdefault("ask-card2-ask-top", ("demo", "PS1", ["--ask", "card2-ask", "top"]))
+EXTRA.setdefault("ask-card2-ask-top-one", ("demo", "PS1", ["--ask", "card2-ask", "top1"]))
+for _p in ("joined", "joined-1", "not-now", "out", "put-back", "back", "ready", "ready-1",
+           "joined-unread", "back-unread-1", "ready-unread-some",
+           "joined-put-in", "not-now-put-in", "back-unread-put-in", "put-in"):
+    EXTRA.setdefault("card2-pop-" + _p, ("demo", "PS1", ["--card2", "pop-" + _p]))
+EXTRA.setdefault("card2-grey", ("demo", "PS1", ["--screen", "games", "--card2", "grey"]))
+EXTRA.setdefault("card2-grey-list", ("demo", "PS1", ["--screen", "games", "--view", "list", "--card2", "grey"]))
+EXTRA.setdefault("card2-grey-grid", ("demo", "PS1", ["--screen", "games", "--view", "grid", "--card2", "grey"]))
+EXTRA.setdefault("card2-grey-video", ("demo", "PS1", ["--screen", "games", "--view", "video", "--card2", "grey"]))
+EXTRA.setdefault("card2-info-second", ("demo", "PS1", ["--screen", "games", "--info", "--card2", "second"]))
+EXTRA.setdefault("card2-info-system", ("demo", "PS1", ["--screen", "games", "--info", "--card2", "system"]))
+EXTRA.setdefault("card2-info-out", ("demo", "PS1", ["--screen", "games", "--info", "--card2", "grey"]))
+EXTRA.setdefault("card2-corner", ("demo", "PS1", ["--status", "10:08 24h wifi=3 batt=82", "--card2", "busy"]))
 # System Update (DESIGN.md 11.17, 2026-11-11): What's New scrolled to its
 # end, the corner's mark of a download behind the shelf, and Zyper's news
 # (drive: a release ZyperOS Installer put on the card over Flash Drive)
@@ -1956,6 +1975,12 @@ UPDATE_PROGRAM |= set(UPDATE_ROW)
 # measure: "Not measured yet") and measured worn ("81% estimate"). The
 # launcher reads these files for the gauge's folder (ZYPEROS_BATTERY_DIR,
 # plat_battery_info_path), made for the shot.
+# The shots that draw a second card (by their names' starts): the image's
+# "has" line names cardslot for them (ZYPEROS_SYSTEM_FILE), as a system with
+# cardslot has it, and nothing of a second card shows without it
+# (card2_offered, src/card2lib.h)
+CARDSLOT_SHOTS = ("card2-", "ask-card2-")
+
 BATTERY_DIRS = {
     "about-1-unmeasured": {"charge_full": "1730000\n", "charge_full_design": "1730000\n",
                            "charge_full_learned": "0\n"},
@@ -2414,6 +2439,10 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 pm.mkdir(exist_ok=True)
                 (pm / "status").write_text(PM_STATES[name][0])
                 env["ZYPEROS_PM_STATUS"] = str(pm / "status")
+            if name.startswith(CARDSLOT_SHOTS):
+                system = Path(tmp) / "system-cardslot"
+                system.write_text("has cardslot\n")
+                env["ZYPEROS_SYSTEM_FILE"] = str(system)
             if name in BATTERY_DIRS:
                 bat = Path(tmp) / ("battery-" + name)
                 bat.mkdir(exist_ok=True)
