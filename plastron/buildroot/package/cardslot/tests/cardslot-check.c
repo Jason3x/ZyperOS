@@ -229,7 +229,7 @@ static void pick(void)
 static struct {
 	bool find_ok, dirty;
 	int mount_err, umount_err, pid;
-	int checks_started, stopped, mounts, umounts, detached;
+	int checks_started, stopped, mounts, umounts, detached, repairs, rpid;
 	char state[1024];
 	int writes;
 	long now;
@@ -250,6 +250,7 @@ static bool f_find(void *ctx, cs_part *out)
 	return true;
 }
 static int f_check_start(void *ctx, const cs_part *p) { (void)ctx; (void)p; F.checks_started++; return F.pid; }
+static int f_repair_start(void *ctx, const cs_part *p) { (void)ctx; (void)p; F.repairs++; return F.rpid; }
 static void f_check_stop(void *ctx, int pid) { (void)ctx; (void)pid; F.stopped++; }
 static int f_mount(void *ctx, const cs_part *p) { (void)ctx; (void)p; F.now += 40; if (!F.mount_err) F.mounts++; return F.mount_err; }
 static int f_umount(void *ctx, bool detach) { (void)ctx; if (detach) { F.detached++; return 0; } if (!F.umount_err) F.umounts++; return F.umount_err; }
@@ -257,7 +258,8 @@ static void f_write(void *ctx, const char *text) { (void)ctx; snprintf(F.state, 
 static long f_now(void *ctx) { (void)ctx; return F.now; }
 static void f_log(void *ctx, const char *line) { (void)ctx; (void)line; }
 
-static const cs_ops ops = { NULL, f_find, f_check_start, f_check_stop, f_mount, f_umount, f_write, f_now, f_log };
+static const cs_ops ops = { .find = f_find, .check_start = f_check_start, .repair_start = f_repair_start,
+	.check_stop = f_check_stop, .mount = f_mount, .umount = f_umount, .write = f_write, .now_ms = f_now, .log = f_log };
 
 static bool has(const char *line) { return strstr(F.state, line) != NULL; }
 
@@ -362,13 +364,64 @@ static void machine(void)
 	F.mount_err = 0;
 	cs_removed(&m);
 
+	/* the asked repair */
+	F.rpid = 555;
+	cs_added(&m);
+	ck(m.state == CS_MOUNTED && !has("repaired"), "a card read: no repair said");
+	F.umount_err = EBUSY;
+	cs_request(&m, CS_REQ_REPAIR);
+	ck(m.state == CS_MOUNTED && has("refused repair busy\n") && !F.repairs, "a repair while a file is open: refused, nothing run");
+	F.umount_err = 0;
+	{
+		int um = F.umounts, mo = F.mounts, ch = F.checks_started;
+
+		cs_request(&m, CS_REQ_REPAIR);
+		ck(m.state == CS_REPAIRING && F.repairs == 1 && F.umounts == um + 1 && has("state repairing\n"),
+		   "a repair asked: unmounted first, then the repair runs");
+		cs_request(&m, CS_REQ_EJECT);
+		ck(m.state == CS_REPAIRING && has("refused eject repairing\n"), "Eject during the repair: refused");
+		cs_check_done(&m, 999, 0);
+		ck(m.state == CS_REPAIRING, "another process's end is not the repair's");
+		cs_check_done(&m, 555, 1);
+		ck(m.state == CS_REPAIRING && F.checks_started == ch + 1 && F.mounts == mo,
+		   "the repair's end: a read-only check of what is left, still unmounted");
+		cs_check_done(&m, 321, 0);
+		ck(m.state == CS_MOUNTED && F.mounts == mo + 1 && has("repaired 1\nleft 0\n"),
+		   "then mounted again, the repair's status and what is left said");
+	}
+	cs_request(&m, CS_REQ_REPAIR);
+	cs_removed(&m);
+	ck(m.state == CS_ABSENT && !has("repaired"), "pulled during a repair: the repair stopped, nothing said of it");
+	F.find_ok = false;
+	cs_added(&m);
+	cs_request(&m, CS_REQ_REPAIR);
+	ck(m.state == CS_UNREADABLE && has("refused repair unreadable\n") && F.repairs == 2,
+	   "no filesystem it knows: no repair");
+	cs_removed(&m);
+	F.find_ok = true;
+	F.mount_err = EINVAL;
+	cs_added(&m);
+	F.mount_err = 0;
+	cs_request(&m, CS_REQ_REPAIR);
+	ck(m.state == CS_REPAIRING, "a card whose mount failed can be repaired");
+	cs_check_done(&m, 555, 0);
+	cs_check_done(&m, 321, 0);
+	ck(m.state == CS_MOUNTED && has("repaired 0\nleft 0\n"), "...and mounts after it");
+	cs_removed(&m);
+	ck(!strcmp(cs_fsck_repair_opt("exfat"), "-p") && !strcmp(cs_fsck_repair_opt("vfat"), "-a") &&
+	   !strcmp(cs_fsck_repair_opt("ext4"), "-p"), "the asked repair's options, never a question");
+
 	seq = m.seq;
 	cs_added(&m);
 	ck(m.seq == seq + 2, "each write counts one more (reading, then mounted)");
 	cs_request(&m, "format");
 	ck(m.state == CS_MOUNTED, "an unknown request changes nothing");
-	cs_stop(&m);
-	ck(F.umounts == 4, "a stop unmounts the card");
+	{
+		int was = F.umounts;
+
+		cs_stop(&m);
+		ck(F.umounts == was + 1, "a stop unmounts the card");
+	}
 	{
 		int was = F.detached;
 

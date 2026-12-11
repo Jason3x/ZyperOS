@@ -241,6 +241,11 @@ const char *cs_fsck_opt(const char *fs)
 	return "-n";
 }
 
+const char *cs_fsck_repair_opt(const char *fs)
+{
+	return !strcmp(fs, "vfat") ? "-a" : "-p";
+}
+
 const char *cs_mount_data(const char *fs)
 {
 	return !strcmp(fs, "exfat") ? "iocharset=utf8" : !strcmp(fs, "vfat") ? "utf8" : "";
@@ -330,7 +335,7 @@ const char *cs_state_name(cs_state_word w)
 {
 	static const char *const names[] = { CS_STATE_ABSENT, CS_STATE_READING, CS_STATE_CHECKING,
 	                                     CS_STATE_MOUNTED, CS_STATE_EJECTED, CS_STATE_HELD,
-	                                     CS_STATE_UNREADABLE, CS_STATE_FAILED };
+	                                     CS_STATE_UNREADABLE, CS_STATE_FAILED, CS_STATE_REPAIRING };
 
 	return (unsigned)w < sizeof names / sizeof names[0] ? names[w] : CS_STATE_ABSENT;
 }
@@ -347,6 +352,8 @@ int cs_state_text(const cs_machine *m, char *out, size_t n)
 		card ? p->fs.label : "", card ? p->fs.serial : "", card ? p->size : 0ULL,
 		m->state == CS_MOUNTED ? CS_MOUNT : "", m->checked, m->status, m->check_ms, m->mount_ms);
 
+	if (w >= 0 && (size_t)w < n && m->repaired >= 0)
+		w += snprintf(out + w, n - (size_t)w, "repaired %d\nleft %d\n", m->repaired, m->left);
 	if (w >= 0 && (size_t)w < n && *m->refused)
 		w += snprintf(out + w, n - (size_t)w, "refused %s\n", m->refused);
 	return w;
@@ -397,6 +404,9 @@ static void read_card(cs_machine *m)
 	m->status = 0;
 	m->check_ms = m->mount_ms = 0;
 	m->refused[0] = 0;
+	m->repaired = m->left = -1;
+	m->repair_pid = 0;
+	m->repair_checking = false;
 	m->state = CS_READING;
 	m->have_part = false;
 	publish(m);
@@ -431,6 +441,7 @@ void cs_start(cs_machine *m, const cs_ops *ops, const cs_config *cfg, bool prese
 	m->ops = ops;
 	m->cfg = *cfg;
 	m->state = CS_ABSENT;
+	m->repaired = m->left = -1;
 	if (present) read_card(m);
 	else publish(m);
 }
@@ -445,7 +456,10 @@ void cs_removed(cs_machine *m)
 {
 	if (m->state == CS_ABSENT) return;
 	if (m->state == CS_CHECKING && m->check_pid > 0) m->ops->check_stop(m->ops->ctx, m->check_pid);
-	m->check_pid = 0;
+	if (m->state == CS_REPAIRING && m->repair_pid > 0) m->ops->check_stop(m->ops->ctx, m->repair_pid);
+	m->check_pid = m->repair_pid = 0;
+	m->repair_checking = false;
+	m->repaired = m->left = -1;
 	/* the device is gone: the mount comes off now, and its last user's
 	 * close ends it (the kernel's way for a removed disk) */
 	if (m->state == CS_MOUNTED) m->ops->umount(m->ops->ctx, true);
@@ -461,8 +475,39 @@ void cs_removed(cs_machine *m)
 	publish(m);
 }
 
+/* The asked repair's process ended: its follow-up read-only check, then the
+ * mount */
+static void repair_done(cs_machine *m, int pid, int status)
+{
+	if (!m->repair_checking) {
+		m->repaired = status;
+		m->repair_pid = 0;
+		say(m, "repair of %s finished with status %d; checking what is left", m->part.dev, status);
+		m->check_t0 = m->ops->now_ms(m->ops->ctx);
+		m->check_pid = m->ops->check_start(m->ops->ctx, &m->part);
+		if (m->check_pid > 0) {
+			m->repair_checking = true;
+			return;
+		}
+		m->left = -1;
+	} else {
+		if (pid != m->check_pid) return;
+		m->check_pid = 0;
+		m->left = status;
+		m->repair_checking = false;
+		say(m, "after the repair, the check says %d", status);
+	}
+	mount_now(m);
+	publish(m);
+}
+
 void cs_check_done(cs_machine *m, int pid, int status)
 {
+	if (m->state == CS_REPAIRING) {
+		if ((!m->repair_checking && pid == m->repair_pid) || (m->repair_checking && pid == m->check_pid))
+			repair_done(m, pid, status);
+		return;
+	}
 	if (m->state != CS_CHECKING || pid != m->check_pid) return;
 	m->check_pid = 0;
 	m->checked = true;
@@ -497,6 +542,48 @@ static void let_go(cs_machine *m, cs_state_word to, const char *req)
 
 void cs_request(cs_machine *m, const char *word)
 {
+	if (m->state == CS_REPAIRING &&
+	    (!strcmp(word, CS_REQ_EJECT) || !strcmp(word, CS_REQ_HOLD) || !strcmp(word, CS_REQ_REPAIR))) {
+		/* the person waits for the repair they asked for: nothing else
+		 * takes the card meanwhile */
+		snprintf(m->refused, sizeof m->refused, "%s repairing", word);
+		publish(m);
+		return;
+	}
+	if (!strcmp(word, CS_REQ_REPAIR)) {
+		if (!m->have_part || (m->state != CS_MOUNTED && m->state != CS_EJECTED && m->state != CS_FAILED)) {
+			snprintf(m->refused, sizeof m->refused, "repair %s", cs_state_name(m->state));
+			publish(m);
+			return;
+		}
+		m->refused[0] = 0;
+		if (m->state == CS_MOUNTED) {
+			int err = m->ops->umount(m->ops->ctx, false);
+
+			if (err) {
+				snprintf(m->refused, sizeof m->refused, "repair %s", err == EBUSY ? "busy" : strerror(err));
+				say(m, "repair refused: %s", m->refused);
+				publish(m);
+				return;
+			}
+		}
+		m->repaired = m->left = -1;
+		m->repair_checking = false;
+		m->check_t0 = m->ops->now_ms(m->ops->ctx);
+		m->repair_pid = m->ops->repair_start(m->ops->ctx, &m->part);
+		if (m->repair_pid <= 0) {
+			m->repair_pid = 0;
+			snprintf(m->refused, sizeof m->refused, "repair could not start");
+			mount_now(m);
+			publish(m);
+			return;
+		}
+		m->state = CS_REPAIRING;
+		say(m, "repair of %s asked; %s %s", m->part.dev, cs_fsck_prog(m->part.fs.fs),
+		    cs_fsck_repair_opt(m->part.fs.fs));
+		publish(m);
+		return;
+	}
 	if (!strcmp(word, CS_REQ_EJECT)) {
 		if (m->state == CS_CHECKING) { m->want_eject = true; return; }
 		if (m->state == CS_MOUNTED) let_go(m, CS_EJECTED, word);

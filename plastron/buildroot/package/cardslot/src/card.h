@@ -30,6 +30,9 @@ bool cs_probe(cs_read_fn rd, void *ctx, unsigned long long size, cs_fs *out);
  * a question and never changes the card */
 const char *cs_fsck_prog(const char *fs);
 const char *cs_fsck_opt(const char *fs);
+/* The asked repair's option: fsck.exfat -p, fsck.fat -a, e2fsck -p, which
+ * never ask a question; only on the person's "repair" */
+const char *cs_fsck_repair_opt(const char *fs);
 /* mount(2)'s data for it: names as UTF-8 on exFAT and FAT */
 const char *cs_mount_data(const char *fs);
 
@@ -65,7 +68,7 @@ int cs_pick(const cs_part *c, const bool *ok, int n);
 
 typedef enum {
 	CS_ABSENT, CS_READING, CS_CHECKING, CS_MOUNTED, CS_EJECTED, CS_HELD,
-	CS_UNREADABLE, CS_FAILED,
+	CS_UNREADABLE, CS_FAILED, CS_REPAIRING,
 } cs_state_word;
 /* cardslot.h's CS_STATE_* word for it */
 const char *cs_state_name(cs_state_word w);
@@ -77,6 +80,8 @@ typedef struct {
 	bool (*find)(void *ctx, cs_part *out);
 	/* Starts its check in the background: the process's id, or -1 */
 	int (*check_start)(void *ctx, const cs_part *p);
+	/* Starts the asked repair the same way: the process's id, or -1 */
+	int (*repair_start)(void *ctx, const cs_part *p);
 	/* Stops a running check (the card went) */
 	void (*check_stop)(void *ctx, int pid);
 	/* mount(2) at CS_MOUNT: 0, or the errno */
@@ -102,6 +107,10 @@ typedef struct {
 	long check_ms, mount_ms, check_t0;
 	/* a request that came during a check, done at its end */
 	bool want_eject, want_hold;
+	/* the asked repair: its process, its status (-1: none since the card
+	 * was read), and the read-only check's status after it */
+	int repair_pid, repaired, left;
+	bool repair_checking;
 	unsigned long seq;
 	char refused[64];
 } cs_machine;
