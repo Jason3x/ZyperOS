@@ -45,6 +45,15 @@
  * has too, with its art beside it, and its delete takes exactly that: never
  * the system card's copy, its save or its state, never another game.
  *
+ * And the second card as it can come, ext4 with links in it: a games root
+ * that is a link to the system card's Roms, and a system's folder that is a
+ * link to the system card's own (by its ZyperOS name and by its
+ * EmulationStation name), each where the system card holds the only copy of
+ * a game: no row, nothing counted, nothing deleted. In a folder of the
+ * card's own, a game that is a link to the system card's only copy, one that
+ * is the same file (a hard link), and a FIFO named as a game: none counted,
+ * opened or deleted; a real copy beside them is, alone.
+ *
  * Links src/storage.c and src/gamedel.c (with what gamedel.c links), the
  * second card's listing (src/card2lib.c), not SDL.
  */
@@ -56,6 +65,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/time.h>
+#include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -708,6 +718,100 @@ static void second_card(void)
 	st2_reset();
 }
 
+/* `rel` under the check's root as a link to `target` (absolute) */
+static void put_link(const char *target, const char *rel)
+{
+	char p[1200];
+
+	put(rel, 0);
+	snprintf(p, sizeof p, "%s/%s", root, rel);
+	unlink(p);
+	CHECK(symlink(target, p) == 0);
+}
+
+/* The second card's links: the walk and Games on Both Cards held to the
+ * card's own files */
+static void second_card_links(void)
+{
+	systems_cfg cfg;
+	st2_paths p2;
+	st_card c;
+	char mount[600], sysdir[600], path[1200], other[1200];
+	struct stat a, b;
+	int n, i;
+
+	printf("a second card with links to the system card: nothing of it counted or deleted\n");
+	if (!cfg_load_systems("config/systems.cfg", &cfg)) { CHECK(!"config/systems.cfg reads"); return; }
+	/* The system card holds the only copy of a game, and its art */
+	put("Roms/PlayStation/Only Copy.chd", 90000);
+	put("Roms/PlayStation/.media/Only Copy.png", 12000);
+	snprintf(sysdir, sizeof sysdir, "%s/Roms", root);
+
+	/* 1. its games root a link to the system card's Roms; 2. its games root
+	 * its own, with PlayStation (ZyperOS's name) and psx (EmulationStation's)
+	 * links to the system card's Roms/PlayStation */
+	put_link(sysdir, "card2l/roms");
+	snprintf(path, sizeof path, "%s/Roms/PlayStation", root);
+	put_link(path, "card2m/roms/PlayStation");
+	put_link(path, "card2m/roms/psx");
+	for (i = 0; i < 2; i++) {
+		const char *card = i ? "card2m" : "card2l";
+
+		snprintf(mount, sizeof mount, "%s/%s", root, card);
+		p2 = (st2_paths){ mount, i ? "1111-2222" : "3333-4444", shared, root, roms, false };
+		st2_reset();
+		st2_measure_now(&p2, &cfg, true);
+		st2_snapshot(&c);
+		printf("  %s: %d systems, %d games on both cards\n", i ? "a system's folder a link" : "its games root a link",
+		       c.nsys, c.both_games);
+		CHECK_EQ(c.nsys, 0);
+		CHECK_EQ(c.both_games, 0);
+		CHECK_EQ(c.both, 0);
+		CHECK_EQ(st2_delete_both(&p2, &cfg, &n), 0);
+		CHECK_EQ(n, 0);
+		CHECK(there("Roms/PlayStation/Only Copy.chd"));
+		CHECK(there("Roms/PlayStation/.media/Only Copy.png"));
+		CHECK(there("Roms/PlayStation/Both Game.chd"));
+	}
+
+	/* 3. a folder of its own: a real copy of a game the system card has
+	 * (Twin), a link to the system card's only copy, the system card's file
+	 * itself under a second name (a hard link), and a FIFO named as a game
+	 * the system card has: only Twin is the card's to count and delete */
+	put("Roms/PlayStation/Twin.chd", 60000);
+	put("card2f/roms/psx/Twin.chd", 60000);
+	put("Roms/PlayStation/Hard.chd", 70000);
+	put("Roms/PlayStation/Pipe.chd", 50000);
+	snprintf(path, sizeof path, "%s/Roms/PlayStation/Only Copy.chd", root);
+	put_link(path, "card2f/roms/psx/Only Copy.chd");
+	snprintf(path, sizeof path, "%s/Roms/PlayStation/Hard.chd", root);
+	snprintf(other, sizeof other, "%s/card2f/roms/psx/Hard.chd", root);
+	CHECK(link(path, other) == 0);
+	snprintf(other, sizeof other, "%s/card2f/roms/psx/Pipe.chd", root);
+	CHECK(mkfifo(other, 0644) == 0);
+	snprintf(mount, sizeof mount, "%s/card2f", root);
+	p2 = (st2_paths){ mount, "5555-6666", shared, root, roms, false };
+	st2_reset();
+	st2_measure_now(&p2, &cfg, true);
+	st2_snapshot(&c);
+	printf("  a folder of its own with a link, a hard link and a FIFO: %d games on both cards\n", c.both_games);
+	CHECK_EQ(c.both_games, 1);
+	CHECK_EQ(c.both, on("card2f/roms/psx/Twin.chd"));
+	CHECK_EQ(st2_delete_both(&p2, &cfg, &n), on("Roms/PlayStation/Twin.chd"));
+	CHECK_EQ(n, 1);
+	CHECK(!there("card2f/roms/psx/Twin.chd"));
+	CHECK(there("Roms/PlayStation/Twin.chd"));
+	CHECK(there("Roms/PlayStation/Only Copy.chd"));
+	CHECK(there("Roms/PlayStation/Hard.chd"));
+	CHECK(there("card2f/roms/psx/Hard.chd"));
+	CHECK(there("card2f/roms/psx/Pipe.chd"));
+	CHECK(there("Roms/PlayStation/Pipe.chd"));
+	snprintf(path, sizeof path, "%s/Roms/PlayStation/Hard.chd", root);
+	snprintf(other, sizeof other, "%s/card2f/roms/psx/Hard.chd", root);
+	CHECK(stat(path, &a) == 0 && stat(other, &b) == 0 && a.st_ino == b.st_ino);
+	st2_reset();
+}
+
 int main(void)
 {
 	st_card c;
@@ -891,6 +995,7 @@ int main(void)
 	media_pages();
 	orders();
 	second_card();
+	second_card_links();
 
 	{
 		char cmd[1200];

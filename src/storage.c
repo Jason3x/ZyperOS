@@ -7,6 +7,7 @@
 #include "card2.h"
 #include "card2lib.h"
 #include "gamedel.h"
+#include "pathat.h"
 #include "portinfo.h"
 
 #include <dirent.h>
@@ -281,6 +282,12 @@ typedef struct {
 	pthread_t th;
 	bool th_on, th_done;
 	char cache_name[64];              /* its cache, in the shared folder */
+	/* A card that can hold links (the second card can be ext4): every
+	 * folder walked is opened from the card's own descriptor, part by part,
+	 * with no link followed (src/pathat.h); a link is neither followed nor
+	 * counted. Off for the system card, which the system made. */
+	bool at;
+	int root_fd;
 	/* The second card's systems and Games on Both Cards, as its listing
 	 * last found them (src/card2lib.h), kept with its cache */
 	st2_sys s2[ST_MAX_SYS];
@@ -327,6 +334,32 @@ static const char *rel_of(st_store *w, const char *abs)
 	return abs;
 }
 
+/* A path under the card from the card's root: "" for the root itself */
+static const char *rel_in(st_store *w, const char *abs)
+{
+	return strcmp(abs, w->card_root) ? rel_of(w, abs) : "";
+}
+
+/* A folder's lstat: on a card that can hold links, each part of the way
+ * from the card's root with no link followed (a link on the way is no
+ * folder of the card's) */
+static int lstat_in(st_store *w, const char *abs, struct stat *st)
+{
+	return w->at ? at_lstat(w->root_fd, rel_in(w, abs), st) : lstat(abs, st);
+}
+
+/* A folder opened for its listing, as lstat_in reaches it */
+static DIR *opendir_in(st_store *w, const char *abs)
+{
+	DIR *dir;
+	int fd;
+
+	if (!w->at) return opendir(abs);
+	if ((fd = at_dir(w->root_fd, rel_in(w, abs), false)) < 0) return NULL;
+	if (!(dir = fdopendir(fd))) close(fd);
+	return dir;
+}
+
 /* List a folder again: its files' bytes and its folders' names */
 static dnode *relist(st_store *w, const char *abs, long long mt)
 {
@@ -349,7 +382,7 @@ static dnode *relist(st_store *w, const char *abs, long long mt)
 	d->audio_n = d->video_n = 0;
 	d->mtime = mt;
 	d->listed = (long)time(NULL);
-	if (!(dir = opendir(abs))) return d;
+	if (!(dir = opendir_in(w, abs))) return d;
 	fd = dirfd(dir);
 	while ((e = readdir(dir))) {
 		struct stat st;
@@ -404,7 +437,7 @@ static bool walk(st_store *w, const char *abs, bool skip_media, bool trust, bool
 		void **slot;
 		long long mt;
 
-		if (lstat(abs, &st) != 0 || !S_ISDIR(st.st_mode)) return true;
+		if (lstat_in(w, abs, &st) != 0 || !S_ISDIR(st.st_mode)) return true;
 		mt = mtime_ns(&st);
 		slot = smap_slot(&w->dirs, rel_of(w, abs), false);
 		d = slot ? *slot : NULL;
@@ -493,7 +526,7 @@ static long long dir_mtime(st_store *w, const char *abs, bool trust)
 
 		return slot && *slot ? ((dnode *)*slot)->mtime : 0;
 	}
-	return lstat(abs, &st) == 0 ? mtime_ns(&st) : 0;
+	return lstat_in(w, abs, &st) == 0 ? mtime_ns(&st) : 0;
 }
 
 /* Everything in a folder, uncached: a game that is a folder */
@@ -1969,20 +2002,194 @@ static bool copy_plan(const char *root, const card2_shelf *sh, const systems_cfg
 	return true;
 }
 
-/* The bytes a plan's paths hold now */
-static unsigned long long plan_bytes(st_store *w, const gd_plan *plan)
+/* ---- a copy on the second card, held to it ----------------------------------
+ *
+ * The second card can be ext4, so it can hold links, and a link can point
+ * at the system card: a games folder that is a link to the system card's
+ * Roms/PlayStation lists the system card's own games, every one "on both
+ * cards", and a delete through it would take the person's only copy. So a
+ * copy is counted and deleted only as the card itself holds it: each of its
+ * files reached from the card's root with no link on the way
+ * (src/pathat.h), on the card's own filesystem, and never the same file as
+ * its twin on the system card (the same path under the system card's folder
+ * for the system), by device and inode. A delete names the file in its
+ * opened folder (unlinkat), never by a path. */
+
+typedef struct {
+	int fd;                     /* the card's mount, from at_root */
+	dev_t dev;                  /* its filesystem */
+	char games[PATH_MAX_ST];    /* its games root under the mount: "roms", "" */
+	const char *root;           /* the same as a path: the plan's paths begin with it */
+	const char *sys_roms;       /* the system card's Roms/ */
+} c2_card;
+
+static bool c2_open(c2_card *k, const char *mount, const char *root, const char *sys_roms)
+{
+	struct stat st;
+
+	memset(k, 0, sizeof *k);
+	k->fd = at_root(mount);
+	if (k->fd < 0 || fstat(k->fd, &st) != 0) {
+		if (k->fd >= 0) close(k->fd);
+		k->fd = -1;
+		return false;
+	}
+	k->dev = st.st_dev;
+	k->root = root;
+	k->sys_roms = sys_roms;
+	card2_root_shown(root, mount, k->games, sizeof k->games);
+	return true;
+}
+
+/* Whether a shelf's folder is the card's own: reached from its root with
+ * no link on the way. A folder that is a link (to the system card, or
+ * anywhere) is no system of the card's: no row, nothing counted, nothing
+ * deleted. */
+static bool c2_folder_own(const c2_card *k, const char *folder)
+{
+	char rel[PATH_MAX_ST];
+	int fd;
+
+	if (snprintf(rel, sizeof rel, "%s%s%s", k->games, k->games[0] ? "/" : "", folder) >= (int)sizeof rel)
+		return false;
+	if ((fd = at_dir(k->fd, rel, false)) < 0) return false;
+	close(fd);
+	return true;
+}
+
+/* One path of a game copy's plan, held to the card: its folder opened from
+ * the card's root with no link on the way (*pfd) and its name there (*leaf,
+ * in `rel`), its lstat; a file or a folder on the card's own filesystem,
+ * and not its twin on the system card. For the game's own files (`own`) the
+ * twin must be there: without it this copy is the only one. */
+static bool copy_held(const c2_card *k, const card2_shelf *sh, const char *path, bool own,
+                      char *rel, size_t rn, int *pfd, const char **leaf, struct stat *st)
+{
+	char twin[PATH_MAX_ST];
+	size_t rl = strlen(k->root), fl = strlen(sh->folder);
+	const char *under;
+	struct stat ts;
+
+	*pfd = -1;
+	if (strncmp(path, k->root, rl) || path[rl] != '/' || strncmp(path + rl + 1, sh->folder, fl) ||
+	    path[rl + 1 + fl] != '/')
+		return false;
+	under = path + rl + 1 + fl + 1;
+	if (snprintf(rel, rn, "%s%s%s/%s", k->games, k->games[0] ? "/" : "", sh->folder, under) >= (int)rn ||
+	    snprintf(twin, sizeof twin, "%s/%s/%s", k->sys_roms, sh->sys_folder, under) >= (int)sizeof twin)
+		return false;
+	if ((*pfd = at_parent(k->fd, rel, false, leaf)) < 0) return false;
+	if (fstatat(*pfd, *leaf, st, AT_SYMLINK_NOFOLLOW) != 0 || st->st_dev != k->dev ||
+	    !(S_ISREG(st->st_mode) || S_ISDIR(st->st_mode)) ||
+	    (stat(twin, &ts) == 0 ? ts.st_dev == st->st_dev && ts.st_ino == st->st_ino : own)) {
+		close(*pfd);
+		*pfd = -1;
+		return false;
+	}
+	return true;
+}
+
+/* Everything in an opened folder of the card: its plain files' clusters
+ * and its folders', nothing of another filesystem, and nothing else (a
+ * link, a FIFO, a device node) followed, opened, counted or deleted; with
+ * `go`, deleted as it is counted */
+static unsigned long long tree_at(int fd, dev_t dev, bool go, int depth)
 {
 	unsigned long long sum = 0;
+	int dfd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+	struct dirent *e;
+	DIR *d;
 
-	for (int k = 0; k < plan->n; k++) {
+	if (dfd < 0) return 0;
+	if (depth > 16 || !(d = fdopendir(dfd))) {
+		close(dfd);
+		return 0;
+	}
+	while ((e = readdir(d))) {
 		struct stat st;
 
-		if (plan->kind[k] == GD_EMPTY_DIR || lstat(plan->path[k], &st) != 0) continue;
+		if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+		if (fstatat(fd, e->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0 || st.st_dev != dev) continue;
 		if (S_ISDIR(st.st_mode)) {
-			if (plan->kind[k] == GD_TREE) sum += folder_bytes(w, plan->path[k]);
-		} else if (S_ISREG(st.st_mode)) {
+			int sub = openat(fd, e->d_name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+
+			if (sub < 0) continue;
+			sum += tree_at(sub, dev, go, depth + 1);
+			close(sub);
+			if (go) unlinkat(fd, e->d_name, AT_REMOVEDIR);
+		} else if (!S_ISREG(st.st_mode)) {
+			/* a link, a FIFO, a device node: never opened, counted or
+			 * deleted, so the folder stays with it */
+			continue;
+		} else if (!go || unlinkat(fd, e->d_name, 0) == 0) {
 			sum += alloc_of(&st);
 		}
+	}
+	closedir(d);
+	return sum;
+}
+
+/* Its art: a plan path in the system's .media, which can be on the second
+ * card alone */
+static bool copy_art(const c2_card *k, const card2_shelf *sh, const char *path)
+{
+	size_t rl = strlen(k->root), fl = strlen(sh->folder);
+
+	return strlen(path) > rl + fl + 2 && !strncmp(path + rl + 1 + fl + 1, ".media/", 7);
+}
+
+/* A game's copy on the second card counted (`go` false) or deleted: every
+ * path of its plan held to the card (copy_held), and the game's own files
+ * all of them or none (one whose twin is not on the system card keeps the
+ * whole copy where it is). The bytes counted or given back; *whole when the
+ * game's own files were all held (and, deleted, all went). */
+static unsigned long long copy_at(const c2_card *k, const card2_shelf *sh, const gd_plan *plan, bool go,
+                                  bool *whole)
+{
+	char rel[PATH_MAX_ST];
+	unsigned long long sum = 0;
+	const char *leaf;
+	struct stat st;
+	int i, pfd, own_n = 0;
+
+	*whole = false;
+	for (i = 0; i < plan->n; i++) {
+		if (plan->kind[i] == GD_EMPTY_DIR || copy_art(k, sh, plan->path[i])) continue;
+		if (!copy_held(k, sh, plan->path[i], true, rel, sizeof rel, &pfd, &leaf, &st)) return 0;
+		close(pfd);
+		own_n++;
+	}
+	if (!own_n) return 0;
+	*whole = true;
+	for (i = 0; i < plan->n; i++) {
+		bool own = !copy_art(k, sh, plan->path[i]) && plan->kind[i] != GD_EMPTY_DIR;
+		unsigned long long b = 0;
+
+		if (!copy_held(k, sh, plan->path[i], own, rel, sizeof rel, &pfd, &leaf, &st)) {
+			if (own) *whole = false;
+			continue;
+		}
+		if (plan->kind[i] == GD_EMPTY_DIR) {
+			/* a folder the copy leaves empty, only when it is */
+			if (go && S_ISDIR(st.st_mode)) unlinkat(pfd, leaf, AT_REMOVEDIR);
+		} else if (S_ISDIR(st.st_mode)) {
+			int sub = plan->kind[i] == GD_TREE
+			          ? openat(pfd, leaf, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC) : -1;
+
+			if (sub >= 0) {
+				b = tree_at(sub, k->dev, go, 0);
+				close(sub);
+				if (go && unlinkat(pfd, leaf, AT_REMOVEDIR) != 0 && own) *whole = false;
+			}
+		} else if (!go) {
+			b = alloc_of(&st);
+		} else if (unlinkat(pfd, leaf, 0) == 0) {
+			b = alloc_of(&st);
+		} else if (own) {
+			*whole = false;
+		}
+		sum += b;
+		close(pfd);
 	}
 	return sum;
 }
@@ -2010,8 +2217,14 @@ static bool list_read(st_store *w, const job2 *j)
 	int both_games = 0, i, k, n = 0;
 	st2_sys got[ST_MAX_SYS];
 
+	c2_card card;
+
 	if (!card2_games_root(j->p.card, root, sizeof root)) return false;
 	if (!card2_listing_read(j->cfg, j->p.sys_roms, root, &l)) return false;
+	if (!c2_open(&card, j->p.card, root, j->p.sys_roms)) {
+		card2_listing_free(&l);
+		return false;
+	}
 	card2_root_shown(root, j->p.card, shown, sizeof shown);
 	snprintf(saves, sizeof saves, "%s/Saves", j->p.sys_card);
 	snprintf(states, sizeof states, "%s/.zyperos", j->p.shared);
@@ -2024,6 +2237,8 @@ static bool list_read(st_store *w, const job2 *j)
 		char folder[ST_FOLDER];
 		bool dup = false;
 
+		/* A folder that is not the card's own (a link) has no row */
+		if (!c2_folder_own(&card, sh->folder)) continue;
 		/* A folder or a system whose name is too long to keep whole has no
 		 * row: cut short, it would be another folder's */
 		if ((shown[0] ? snprintf(folder, sizeof folder, "%s/%s", shown, sh->folder)
@@ -2038,14 +2253,21 @@ static bool list_read(st_store *w, const job2 *j)
 			got[n].count = sh->list.count + sh->both.count;
 			n++;
 		}
-		for (k = 0; k < sh->both.count && plan && others && !w->cancel; k++)
-			if (copy_plan(root, sh, j->cfg, k, saves, states, others, plan) && plan->n > 0) {
-				both += plan_bytes(w, plan);
+		for (k = 0; k < sh->both.count && plan && others && !w->cancel; k++) {
+			bool whole;
+			unsigned long long b;
+
+			if (!copy_plan(root, sh, j->cfg, k, saves, states, others, plan)) continue;
+			b = copy_at(&card, sh, plan, false, &whole);
+			if (whole) {
+				both += b;
 				both_games++;
 			}
+		}
 	}
 	free(plan);
 	free(others);
+	close(card.fd);
 	card2_listing_free(&l);
 	if (w->cancel) return false;
 	memcpy(w->s2, got, (size_t)n * sizeof *got);
@@ -2146,7 +2368,11 @@ static void refresh2(st_store *w, const job2 *j)
 	}
 	c.walking = true;
 	publish(w, &c);
-	done = list_read(w, j) && measure2(w, j, &c, false, false, true);
+	/* Every folder of it walked from its own root, no link followed: it
+	 * can be ext4, and a link can point at the system card */
+	w->root_fd = at_root(j->p.card);
+	w->at = true;
+	done = w->root_fd >= 0 && list_read(w, j) && measure2(w, j, &c, false, false, true);
 	if (done && j->p.own_fs && w->have_prev &&
 	    (c.cat[STC_OTHER] > w->other_prev + ST_UNEXPLAINED || w->other_prev > c.cat[STC_OTHER] + ST_UNEXPLAINED)) {
 		fprintf(stderr, "storage: the second card's Other moved %llu to %llu; listing every folder again\n",
@@ -2159,6 +2385,9 @@ static void refresh2(st_store *w, const job2 *j)
 		w->have_prev = true;
 		c.measured = true;
 	}
+	if (w->root_fd >= 0) close(w->root_fd);
+	w->root_fd = -1;
+	w->at = false;
 	c.walking = false;
 	publish(w, &c);
 	if (use_cache && j->use_cache) cache_write(w, &j->sp);
@@ -2238,29 +2467,22 @@ void st2_measure_now(const st2_paths *p, const systems_cfg *cfg, bool use_cache)
 	job2_free(j);
 }
 
-/* What one path of a plan holds now: a file's clusters, a folder the plan
- * takes whole every file's in it */
-static unsigned long long path_bytes(const gd_plan *plan, int k)
-{
-	struct stat st;
-
-	if (plan->kind[k] == GD_EMPTY_DIR || lstat(plan->path[k], &st) != 0) return 0;
-	if (S_ISDIR(st.st_mode)) return plan->kind[k] == GD_TREE ? tree_bytes(plan->path[k]) : 0;
-	return S_ISREG(st.st_mode) ? alloc_of(&st) : 0;
-}
-
 unsigned long long st2_delete_both(const st2_paths *p, const systems_cfg *cfg, int *games)
 {
-	static unsigned long long held[GD_MAX];
 	char root[PATH_MAX_ST], saves[PATH_MAX_ST], states[PATH_MAX_ST];
 	card2_listing l;
 	gd_plan *plan;
 	gd_other *others;
+	c2_card card;
 	unsigned long long sum = 0;
 
 	*games = 0;
 	if (!card2_games_root(p->card, root, sizeof root) || !card2_listing_read(cfg, p->sys_roms, root, &l))
 		return 0;
+	if (!c2_open(&card, p->card, root, p->sys_roms)) {
+		card2_listing_free(&l);
+		return 0;
+	}
 	snprintf(saves, sizeof saves, "%s/Saves", p->sys_card);
 	snprintf(states, sizeof states, "%s/.zyperos", p->shared);
 	plan = malloc(sizeof *plan);
@@ -2268,29 +2490,27 @@ unsigned long long st2_delete_both(const st2_paths *p, const systems_cfg *cfg, i
 	for (int i = 0; i < l.count && plan && others; i++) {
 		const card2_shelf *sh = &l.shelves[i];
 
+		/* a folder that is a link is no system of the card's */
+		if (!c2_folder_own(&card, sh->folder)) continue;
 		for (int k = 0; k < sh->both.count; k++) {
-			gd_done done;
+			bool whole;
+			unsigned long long b;
 
 			if (!copy_plan(root, sh, cfg, k, saves, states, others, plan)) {
 				fprintf(stderr, "storage: both cards: %s/%s kept: Delete Game refuses it (%d)\n", sh->folder,
 				        sh->both.items[k].file, (int)plan->why);
 				continue;
 			}
-			if (plan->n == 0) continue;
-			/* What it gives back is the clusters what went held, as every
-			 * number of the page is (allocated bytes), path by path */
-			for (int j = 0; j < plan->n; j++) held[j] = path_bytes(plan, j);
-			gd_plan_run(plan, &done);
-			for (int j = 0; j < plan->n; j++)
-				if (done.went[j] == GD_WENT) sum += held[j];
-			if (done.game_gone) (*games)++;
-			if (done.failed)
-				fprintf(stderr, "storage: both cards: %s/%s: %d paths stayed\n", sh->folder,
-				        sh->both.items[k].file, done.failed);
+			b = copy_at(&card, sh, plan, true, &whole);
+			sum += b;
+			if (whole) (*games)++;
+			else fprintf(stderr, "storage: both cards: %s/%s kept: not the card's own copy, or not all of "
+			             "it went\n", sh->folder, sh->both.items[k].file);
 		}
 	}
 	free(plan);
 	free(others);
+	close(card.fd);
 	card2_listing_free(&l);
 	return sum;
 }

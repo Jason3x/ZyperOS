@@ -4659,7 +4659,14 @@ card's (its size sold, used and free, the bar, the legend), then its rows:
   (11.31: a disc set's tracks, its art in `.media` beside it, a file another
   game on that card shares kept) held to its folder on that card: never the
   system card's copy, never a save or a state. Read again from both cards
-  at that moment.
+  at that moment. The second card can be ext4, so it can hold links, and a
+  link can point at the system card: its games root, a system's folder or a
+  game that is a link is never followed, counted or deleted. Each file goes
+  only when it is reached from the card's root with no link on the way
+  (src/pathat.h), is a plain file or folder on the card's own filesystem,
+  and is not the same file as its twin on the system card (device and
+  inode); the game's own files go all of them or none, and each is deleted
+  by its name in its opened folder.
 - A rule, then what is on the card by the list's order (X: Size and A to Z;
   no Last Played, as its games' play time is no shelf's when it is not used
   for games): each system with its home sprite, its size, and under the
