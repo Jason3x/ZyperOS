@@ -68,6 +68,15 @@ const device_profile device_profile_r36h = {
 	/* OTG and DC, each a USB-C port of its own, printed so on its bottom
 	 * edge, as the R36S's two */
 	.usb_shared_port = true,
+	/* Two card slots, the R36S's: TF1-OS (sdmmc, the system card) and
+	 * TF2-GAME (sdio), the words printed beside each on its bottom edge.
+	 * Both stock trees for its boards (dArkOSen-R36S at 28f5427f,
+	 * boot/dtb/r36s/HL-R36H-V20 and HL-R36H-V21) turn both controllers on,
+	 * with the R36S's card-detect pins: gpio0 PA3 for sdmmc, gpio3 PB6 for
+	 * sdio. Its card runs the R36S's tree, so TF2 is mmcblk1 and the R36S's
+	 * cardslot mounts it. Not yet tried with a card in TF2 on an R36H */
+	.card_slots = 2,
+	.slot2_name = "TF2",
 	.no_charge_limit = true,
 	.screen_colors = true,
 	/* The V21's tree has the R36S V21's light line (the BSP charger's

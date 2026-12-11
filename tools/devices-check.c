@@ -383,6 +383,8 @@ static void r36h(void)
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->wifi == r->wifi &&
 	   p->batt_empty_mv == r->batt_empty_mv,
 	   "r36h: the R36S's chip, sound, power, light, USB and sensors: the same board");
+	ck(p->card_slots == r->card_slots && p->slot2_name && r->slot2_name && !strcmp(p->slot2_name, r->slot2_name),
+	   "r36h: the R36S's two card slots, TF1-OS and TF2-GAME, the second named as the R36S's: the same board");
 }
 
 /* Every handheld's drawing has a MENU key where its buttons have one, and
