@@ -62,8 +62,10 @@
  * And it loads the driver for anything plugged in that has one as a module,
  * by the alias the kernel gives the device, as udev would: a USB Wi-Fi
  * adapter's, whose driver and wireless stack are modules so a boot without
- * one starts none of it. Everything else here is built in, and modprobe
- * finds nothing to load for it.
+ * one starts none of it, and a Wi-Fi chip's on the board's SDIO slot (the
+ * RK915 on the R36S clones that carry one), which the kernel finds at boot.
+ * Everything else here is built in, and modprobe finds nothing to load for
+ * it.
  */
 #include <dirent.h>
 #include <errno.h>
@@ -1014,11 +1016,12 @@ static void dac_full(int card)
 	}
 }
 
-/* The driver for a device, by its alias ("usb:v0BDAp8179..."). Not waited
- * for: SIGCHLD is ignored, so nothing has to reap it. */
+/* The driver for a device, by its alias ("usb:v0BDAp8179...",
+ * "sdio:c00v0296d5347"; ur_module_alias). Not waited for: SIGCHLD is
+ * ignored, so nothing has to reap it. */
 static void load_driver(const char *alias)
 {
-	if (strncmp(alias, "usb:", 4) || fork() != 0)
+	if (!ur_module_alias(alias) || fork() != 0)
 		return;
 	execl("/sbin/modprobe", "modprobe", "-q", alias, (char *)NULL);
 	_exit(127);
@@ -1039,6 +1042,28 @@ static void load_present(void)
 		if (e->d_name[0] == '.')
 			continue;
 		snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/modalias", e->d_name);
+		if (read_line(path, alias, sizeof alias) == 0)
+			load_driver(alias);
+	}
+	closedir(d);
+}
+
+/* The SDIO cards the kernel found at boot, before this started: a Wi-Fi
+ * chip soldered on the sdio slot, which is there from the boot on. A card
+ * found later says so with its own event, as a USB device does. */
+static void load_present_sdio(void)
+{
+	DIR *d = opendir("/sys/bus/sdio/devices");
+	struct dirent *e;
+
+	if (!d)
+		return;
+	while ((e = readdir(d))) {
+		char path[320], alias[256];
+
+		if (e->d_name[0] == '.')
+			continue;
+		snprintf(path, sizeof path, "/sys/bus/sdio/devices/%s/modalias", e->d_name);
 		if (read_line(path, alias, sizeof alias) == 0)
 			load_driver(alias);
 	}
@@ -1079,6 +1104,7 @@ int main(void)
 	for (int card = 1; card < 8; card++)
 		dac_full(card);
 	load_present();
+	load_present_sdio();
 	/* The PHY's extcon announces each change of its cables as a uevent:
 	 * "change@/devices/.../extcon/extcon0". A sound card's controls arrive
 	 * as "add@/devices/.../sound/card1/controlC1", the node already made. */
