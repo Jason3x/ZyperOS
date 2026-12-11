@@ -22,7 +22,7 @@ const device_profile device_profile_brick = {
 	.name = "TrimUI Brick",
 	.short_name = "Brick",
 	/* Allwinner's Linux 4.9 for the A133 (plastron/THIRD-PARTY.md) */
-	.kernel = { "Allwinner", "Brick" },
+	.kernel = "Allwinner",
 	.userdata = "brick",
 	.boot_label = "BRICKBOOT",
 	.screen = {

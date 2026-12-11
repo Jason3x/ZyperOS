@@ -50,9 +50,10 @@ const ROOT: usize = 2;
 /// The write itself, with the card opened here. What the helper runs, and
 /// what macOS and Windows run in the window's process. `source` is the card
 /// image; `card_bytes` the card's size, which a GPT is fitted to; `closed`
-/// the Brick's closed files (closed.rs), fetched and checked already, which
-/// go into the image's boot partition on its way to the card (none for the
-/// Pixel 2); `pico8` the player's PICO-8 zip, for a card that never started,
+/// the closed files the image's own lists name (closed.rs), fetched and
+/// checked already, which go into the image's boot partition on its way to
+/// the card (none for an image that needs none, the Pixel 2's and the
+/// R36S's); `pico8` the player's PICO-8 zip, for a card that never started,
 /// whose PICO-8 rides along in the same boot partition (pico8.rs); `panel`
 /// the R36S's panel or clone board, picked by its board, which goes in that partition's
 /// r36s-boot.txt (r36s.rs; None for every other device, and for an R36S
@@ -65,7 +66,7 @@ pub fn write_here(
     action: Action,
     source: &Path,
     card_bytes: u64,
-    closed: &[PathBuf],
+    closed: &crate::closed::Fetched,
     pico8: Option<&Path>,
     panel: Option<&str>,
     home_off: &[String],
@@ -73,14 +74,12 @@ pub fn write_here(
     cancel: &AtomicBool,
 ) -> Result<(), String> {
     let cancelled = || cancel.load(Ordering::Relaxed);
-    if !crate::cards::is_card(card_id, card_bytes) {
-        return Err("That card isn't there anymore, or it changed. Choose it again.".into());
-    }
+    crate::cards::writable(card_id, card_bytes)?;
     let len = crate::image::size(source).map_err(|e| format!("Reading the image: {e}"))?;
     let plain = || crate::image::open(source);
     // Checked again here, which is root on Linux: exactly these bytes go on
     // the card
-    let checked = crate::closed::load_checked(crate::closed::LIST, closed)?;
+    let checked = crate::closed::load_checked(&closed.list, &closed.files)?;
     let p8 = pico8.map(crate::pico8::load).transpose()?;
     // An erase only: an update keeps the started card's own home
     let home = match action {
@@ -143,7 +142,7 @@ pub fn run(
     action: Action,
     source: &Path,
     card_bytes: u64,
-    closed: &[PathBuf],
+    closed: &crate::closed::Fetched,
     pico8: Option<&Path>,
     panel: Option<&str>,
     home_off: &[String],
@@ -185,7 +184,7 @@ fn run_helper(
     action: Action,
     source: &Path,
     card_bytes: u64,
-    closed: &[PathBuf],
+    closed: &crate::closed::Fetched,
     pico8: Option<&Path>,
     panel: Option<&str>,
     home_off: &[String],
@@ -203,7 +202,7 @@ fn run_helper(
         .arg(pico8.map_or_else(|| std::ffi::OsString::from(NO_PICO8), |p| p.as_os_str().to_owned()))
         .arg(panel.unwrap_or(NO_PANEL))
         .arg(home_arg(home_off))
-        .args(closed)
+        .args(&closed.files)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -234,7 +233,8 @@ fn run_helper(
 }
 
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-/// The helper's lines: `pico8 DONE TOTAL` while PICO-8 goes into the
+/// The helper's lines: `reading DONE TOTAL` while it reads the image's lists
+/// of its closed files, `pico8 DONE TOTAL` while PICO-8 goes into the
 /// image's boot partition, `writing DONE TOTAL`, `checking DONE TOTAL`, then
 /// `ok` or `error MESSAGE`.
 enum Line {
@@ -248,11 +248,12 @@ fn parse_line(line: &str) -> Option<Line> {
     let word = f.next()?;
     let num = |s: Option<&str>| s.and_then(|x| x.parse::<u64>().ok());
     match word {
-        "writing" | "checking" | "pico8" => {
+        "writing" | "checking" | "pico8" | "reading" => {
             let (done, total) = (num(f.next())?, num(f.next())?);
             Some(Line::Progress(match word {
                 "writing" => Progress::Writing { done, total },
                 "checking" => Progress::Checking { done, total },
+                "reading" => Progress::Reading { done, total },
                 _ => Progress::Pico8 { done, total },
             }))
         }
@@ -267,8 +268,8 @@ fn parse_line(line: &str) -> Option<Line> {
 /// PICO-8 zip for a card that never started, or `-`, PANEL the R36S's panel
 /// or clone board for its r36s-boot.txt (r36s::known), or `-`, HOME the tags of the
 /// systems an erase leaves off the home, with commas (home.rs), or `-`, and
-/// CLOSED the Brick's closed files the window fetched and checked. It checks
-/// them again itself.
+/// CLOSED the closed files the window fetched and checked. It reads the
+/// image's lists of them itself, and checks each against them again.
 /// Prints progress at most every few hundred milliseconds.
 pub fn helper(args: &[String]) -> i32 {
     let usage = "usage: zyperos-installer --write update|brick-update|fresh CARD SOURCE CARD_BYTES PICO8|- PANEL|- HOME|- [CLOSED...]";
@@ -290,7 +291,7 @@ pub fn helper(args: &[String]) -> i32 {
         eprintln!("{usage}");
         return 2;
     }
-    let closed: Vec<PathBuf> = args.iter().skip(7).map(PathBuf::from).collect();
+    let files: Vec<PathBuf> = args.iter().skip(7).map(PathBuf::from).collect();
     let mut last = std::time::Instant::now();
     let mut last_word = "";
     let mut progress = |p: Progress| {
@@ -305,6 +306,7 @@ pub fn helper(args: &[String]) -> i32 {
             | Progress::PortMaster { .. }
             | Progress::PortMasterCopy { .. }
             | Progress::PortMasterCheck { .. } => return,
+            Progress::Reading { done, total } => ("reading", done, total),
             Progress::Pico8 { done, total } => ("pico8", done, total),
             Progress::Writing { done, total } => ("writing", done, total),
             Progress::Checking { done, total } => ("checking", done, total),
@@ -316,7 +318,13 @@ pub fn helper(args: &[String]) -> i32 {
         }
     };
     let never = AtomicBool::new(false);
-    match write_here(card, action, &source, card_bytes, &closed, pico8.as_deref(), panel, &home, &mut progress, &never) {
+    // The list from the image itself, never the window's word: the files the
+    // window gives are each checked against it
+    let closed = needed_by(&source, &mut |done, total| progress(Progress::Reading { done, total }))
+        .map(|list| crate::closed::Fetched { list, files });
+    match closed.and_then(|closed| {
+        write_here(card, action, &source, card_bytes, &closed, pico8.as_deref(), panel, &home, &mut progress, &never)
+    }) {
         Ok(()) => {
             println!("ok");
             0
@@ -326,6 +334,17 @@ pub fn helper(args: &[String]) -> i32 {
             1
         }
     }
+}
+
+/// The closed files the image at `source` needs (closed.rs): its own lists,
+/// for an image of a device on the Brick's system, which has them; nothing
+/// for any other
+fn needed_by(source: &Path, progress: &mut dyn FnMut(u64, u64)) -> Result<Vec<crate::closed::ClosedFile>, String> {
+    let device = crate::image::device_of(source).map_err(|e| format!("Reading the image: {e}"))?;
+    if !device.is_some_and(|d| d.on_brick_system()) {
+        return Ok(Vec::new());
+    }
+    crate::closed::of_image(&|| crate::image::open(source), progress, &|| false)
 }
 
 #[cfg(test)]

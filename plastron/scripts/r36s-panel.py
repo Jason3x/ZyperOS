@@ -522,7 +522,7 @@ def main():
     text = dts_of(src)
     lines, t, fmt, no_enable, n_init = panel_description(text, src)
     dts = ['/dts-v1/;', '/plugin/;', '',
-           '/* An R36S panel, from %s, by plastron/scripts/r36s-panel.py */' % os.path.basename(src)]
+           '/* A panel, from %s, by plastron/scripts/r36s-panel.py */' % os.path.basename(src)]
     if no_enable:
         dts.append('/* %s: no enable wait (NO_ENABLE_WAIT in r36s-panel.py says why) */' % no_enable)
     size = PANEL_SIZE.get(hashlib.sha256('\n'.join(l for l in lines if l.startswith('I ')).encode()).hexdigest())
