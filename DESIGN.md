@@ -4755,7 +4755,7 @@ card's (its size sold, used and free, the bar, the legend), then its rows:
   firmware's own folders, its BIOS folder, its other partitions and the
   filesystem's tables. A on any of them is **deny**: the second card's
   folders are only read here (a game's delete is its details' Delete Game).
-- **Cannot Be Read** *(2026-12-10, Tarik's stock R36S card: a damaged exFAT
+- **Cannot Be Read** *(2026-12-10, my stock R36S card: a damaged exFAT
   whose kernel answers EIO for seven of its system folders)*: when folders
   of the card cannot be read, a rule under what it holds, whatever the
   order, then this row, its value how many ("7 folders") and under the list
