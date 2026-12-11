@@ -3983,6 +3983,14 @@ check-homesys-setup: native
 check-recents-played: native
 	@python3 tools/recents-played-check.py
 
+# MENU > Play Time's frames (tools/playtime-frames-check.py): desk mode's
+# dummy window as the Pixel 2 on a card with 16 games played; A after MENU
+# sat still opens the page at the memory's full clock, and its frames read
+# nothing from the library, each row's name made once as it first shows
+.PHONY: check-playtime-frames
+check-playtime-frames: native
+	@python3 tools/playtime-frames-check.py
+
 # A late frame left undrawn reaches Diatom when the launcher starts a Diatom
 # of its own for the game (no resident one), as RUN's frameskip=late does
 .PHONY: check-lateskip-launch
