@@ -32,9 +32,11 @@ first start forgets the tutorial. So this shoots the host build headless
     that light its shoulders on the back ledge, inside its own kept box in
     every frame of every turn, and the block moved as the Pixel 2's;
   - on the R36S (--device r36s) its own handheld the same way, its volume
-    rocker on the right and POWER on the left; on the Smart Pro (--device
-    smartpro) its own in the column a 16:9 canvas widens; and a handheld in
-    config/handhelds with a model of its own and no row in HANDHELD fails;
+    rocker on the right and POWER on the left; on the R36S Plus
+    (--device r36splus) its own, longer one, the column in the middle of
+    its taller canvas; on the Smart Pro (--device smartpro) its own in the
+    column a 16:9 canvas widens; and a handheld in config/handhelds with a
+    model of its own and no row in HANDHELD fails;
   - the choices after the lessons (Theme, Home Screen, Sounds, Menu Music)
     ring and name the focused choice alone and nothing else, put the
     reward's check on the kept one, show the home screen previews (Light at
@@ -116,7 +118,7 @@ def shot(name, *args):
     if st != 0 or not os.path.isfile(path):
         ck(False, "%s: the shot failed (exit %d), see %s" % (name, st, os.path.join(D, "log")))
         return None
-    return zc.load(path, 768)
+    return zc.load(path, 1024)   # every row: a canvas is at most 1024 high (src/canvasfit.h)
 
 
 def count(img, col, box):
@@ -407,10 +409,25 @@ R36S_LIT_SIDE = {"move": "L", "a": "r", "b": "r", "y": "r", "x": "r", "menu": "c
                  "select": "c", "vol": "r", "bright": "cr", "power": "l"}
 
 
+def down(box, img):
+    """`box` on the 4:3 block moved to the middle of a taller canvas (the
+    R36S Plus's 1024 rows), as the tutorial's stage moves"""
+    dy = (len(img[1]) - 768) // 2
+    return (box[0], box[1] + dy, box[2], box[3] + dy)
+
+
 def r36s():
     print("on the R36S: its own handheld beside each lesson, its key lit where it is, "
           "the shoulders from the back")
     slab_lessons("r36s", R36S_LIT_SIDE)
+
+
+def r36splus():
+    """The R36S Plus's own handheld: the R36S's layout, longer, on a canvas
+    1024 high"""
+    print("on the R36S Plus: its own handheld beside each lesson, its key lit where it is, "
+          "the shoulders from the back")
+    slab_lessons("r36splus", R36S_LIT_SIDE)
 
 
 # The BatleXP G350 (--device g350, src/device/g350_model.c), its own
@@ -436,7 +453,8 @@ def slab_lessons(dev, lit_side):
     the front, and the shoulders' lessons turned round to the back, both lit.
     A side: "l", "r" or "lr" those halves and no other; "c" a key in the
     middle, lit on either half; "cr" and "cl" a middle key and one on that
-    side, that half lit at least; "L" the left half judged alone."""
+    side, that half lit at least; "L" the left half judged alone. The boxes
+    are the 4:3 block's, moved down on a taller canvas."""
     handheld_box("--device", dev)
     for th in ("light", "dark"):
         for step, side in lit_side.items():
@@ -444,7 +462,7 @@ def slab_lessons(dev, lit_side):
                        "--tour", step, "2000")
             if img is None:
                 continue
-            left, right = count(img, ACCENT, COLUMN_L), count(img, ACCENT, COLUMN_R)
+            left, right = count(img, ACCENT, down(COLUMN_L, img)), count(img, ACCENT, down(COLUMN_R, img))
             ck(left + right > 30 if side == "c" else right > 30 if side == "cr" else
                left > 30 if side in ("cl", "L") else
                ("l" in side) == (left > 30) and ("r" in side) == (right > 30),
@@ -453,7 +471,7 @@ def slab_lessons(dev, lit_side):
                                   "cr": "middle and right", "cl": "middle and left", "L": "left"}[side],
                   left, right))
             if th == "light":
-                glass = count(img, GLASS, (0, 82, 276, 442))
+                glass = count(img, GLASS, down((0, 82, 276, 442), img))
                 ck(glass >= 400, "%s %s: facing front or a side, the glass showing (%d glass "
                    "pixels)" % (dev, step, glass))
         for step in BRICK_SPIN:
@@ -461,7 +479,7 @@ def slab_lessons(dev, lit_side):
                        "--tour", step, BRICK_BACK_MS)
             if img is None:
                 continue
-            left, right = count(img, ACCENT, COLUMN_L), count(img, ACCENT, COLUMN_R)
+            left, right = count(img, ACCENT, down(COLUMN_L, img)), count(img, ACCENT, down(COLUMN_R, img))
             ck(left > 30 and right > 30, "%s %s %s at %s ms: turned to its back, both shoulders "
                "lit (lit pixels left %d, right %d)" % (dev, th, step, BRICK_BACK_MS, left, right))
 
@@ -498,16 +516,19 @@ def quit_checks():
             if None in (wait, menu, done):
                 continue
             # the stage keeps to the canvas's right: on a wide one (the
-            # Smart Pro's 1368, src/canvas.h) it is that much further right
+            # Smart Pro's 1368, src/canvas.h) it is that much further right;
+            # and to its middle: on a tall one (the R36S Plus's 1024) half
+            # the added height lower
             bpp, rows = done
             dx = len(rows[0]) // bpp - 1024
-            box = (QUIT_CHECKS[0] + dx, QUIT_CHECKS[1], QUIT_CHECKS[2] + dx, QUIT_CHECKS[3])
+            dy = (len(rows) - 768) // 2
+            box = (QUIT_CHECKS[0] + dx, QUIT_CHECKS[1] + dy, QUIT_CHECKS[2] + dx, QUIT_CHECKS[3] + dy)
             w, m, d = (accent_runs(i, box) for i in (wait, menu, done))
             ck(not w, "%s %s: no glyph's check while Leave a Game waits (%s)" % (dev, th, w))
             ck(len(m) == 1, "%s %s: MENU counted, one check, MENU's (%s)" % (dev, th, m))
             ck(len(d) == 2 and m and d[0] == m[0],
                "%s %s: X landed, its check beside MENU's, both there (%s)" % (dev, th, d))
-            ck(count(done, ACCENT, (852 + dx, 40, 1000 + dx, 130)) > 1000,
+            ck(count(done, ACCENT, (852 + dx, 40 + dy, 1000 + dx, 130 + dy)) > 1000,
                "%s %s: and the reward's check disc, at the stage's top right" % (dev, th))
 
 
@@ -600,7 +621,7 @@ def choices():
 # .model, not borrowed: as check-model asks); one with a model and no row
 # fails, never passes unlooked at
 HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s,
-            "g350": g350}
+            "g350": g350, "r36splus": r36splus}
 
 
 def has_model(dev):

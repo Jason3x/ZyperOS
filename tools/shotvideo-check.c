@@ -58,7 +58,7 @@ static int fails;
 
 /* ---- what is around the cut code ------------------------------------------- */
 
-int canvas_w = 1024;
+int canvas_w = 1024, canvas_h = 768;
 
 static SDL_Window   *win;
 static SDL_Renderer *ren;
@@ -141,7 +141,7 @@ typedef struct {
 	const char *ids;             /* the handhelds it stands for (config/handhelds' ids, a space between):
 	                              * the same canvas on the same panel */
 	const char *name;
-	int         canvas;          /* canvas_w */
+	int         canvas, tall;    /* canvas_w, canvas_h */
 	int         win_w, win_h;    /* the window: the panel as SDL has it */
 	bool        screen;          /* a screen texture of the canvas's size */
 	bool        curve;           /* CRT Curved on */
@@ -233,6 +233,7 @@ static void got(SDL_Surface *s)
 static bool case_open(const sv_case *c)
 {
 	canvas_w = c->canvas;
+	canvas_h = c->tall;
 	fx_on = fx_curved = c->curve;
 	win = SDL_CreateWindow("shotvideo", 0, 0, c->win_w, c->win_h, SDL_WINDOW_HIDDEN);
 	ren = win ? SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE) : NULL;
@@ -386,17 +387,20 @@ int main(int argc, char **argv)
 {
 #if defined SV_PIXEL2
 	static const sv_case cases[] = {
-		{ "pixel2", "the GKD Pixel 2 (its 480 x 640 panel, turned)", 1024, 480, 640, true, false },
-		{ "r36s g350", "the R36S, the BatleXP G350 and QEMU (a 640 x 480 panel, not turned)", 1024, 640, 480,
+		{ "pixel2", "the GKD Pixel 2 (its 480 x 640 panel, turned)", 1024, 768, 480, 640, true, false },
+		{ "r36s g350", "the R36S, the BatleXP G350 and QEMU (a 640 x 480 panel, not turned)", 1024, 768, 640, 480,
 		  true, false },
+		{ "r36splus", "the R36S Plus (its 1024 x 1024 canvas on a 720 x 720 panel)", 1024, 1024, 720, 720, true,
+		  false },
 	};
 #else
 	static const sv_case cases[] = {
-		{ "smartpro", "the Smart Pro (its 1368 x 768 canvas on a 1280 x 720 panel)", 1368, 1280, 720, true,
+		{ "smartpro", "the Smart Pro (its 1368 x 768 canvas on a 1280 x 720 panel)", 1368, 768, 1280, 720, true,
 		  false },
-		{ "smartpro", "the Smart Pro under CRT Curved (the picture in the frame)", 1368, 1280, 720, true, true },
-		{ "brick", "the TrimUI Brick (its 1024 x 768 panel is the canvas)", 1024, 1024, 768, false, false },
-		{ "brick", "the TrimUI Brick under CRT Curved", 1024, 1024, 768, false, true },
+		{ "smartpro", "the Smart Pro under CRT Curved (the picture in the frame)", 1368, 768, 1280, 720, true,
+		  true },
+		{ "brick", "the TrimUI Brick (its 1024 x 768 panel is the canvas)", 1024, 768, 1024, 768, false, false },
+		{ "brick", "the TrimUI Brick under CRT Curved", 1024, 768, 1024, 768, false, true },
 	};
 #endif
 	SDL_Renderer *probe;

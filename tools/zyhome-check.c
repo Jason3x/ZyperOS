@@ -17,21 +17,39 @@ static int fails;
 /* MENU's and START's codes, as each handheld's keys send them: one row for
  * each handheld whose payload carries zyhome (DEV_HELPER_ZYHOME in its
  * src/device/<id>_build.c). FUNCTION on the Pixel 2; MENU on the Brick and
- * the Smart Pro, FN on the R36S and M on the BatleXP G350, all BTN_MODE;
- * START BTN_START on all five (each from its src/device/<id>_input.h's
- * source) */
+ * the Smart Pro, FN on the R36S and the R36S Plus (the same pins) and M
+ * on the BatleXP G350, all BTN_MODE; START BTN_START on all six (each from
+ * its src/device/<id>_input.h's source) */
 static const struct { const char *id; int menu, start; } FACTS[] = {
 	{ "pixel2", EVC_BTN_TRIGGER_HAPPY1, EVC_BTN_START },
 	{ "brick", EVC_BTN_MODE, EVC_BTN_START },
 	{ "smartpro", EVC_BTN_MODE, EVC_BTN_START },
 	{ "r36s", EVC_BTN_MODE, EVC_BTN_START },
 	{ "g350", EVC_BTN_MODE, EVC_BTN_START },
+	{ "r36splus", EVC_BTN_MODE, EVC_BTN_START },
 };
 
-/* Every handheld in config/handhelds, its profile and its build */
-#define ZY_ROW(id) { &device_profile_##id, &device_build_##id },
-static const struct { const device_profile *p; const dev_build *b; } HANDHELDS[] = { ZY_HANDHELDS(ZY_ROW) };
+/* Every handheld in config/handhelds, and every image's build */
+#define ZY_ROW(id) &device_profile_##id,
+static const device_profile *const HANDHELDS[] = { ZY_HANDHELDS(ZY_ROW) };
 #undef ZY_ROW
+#define ZY_ROW(id) &device_build_##id,
+static const dev_build *const IMAGES[] = { ZY_IMAGES(ZY_ROW) };
+#undef ZY_ROW
+
+/* The build of the image `p` runs: its own, or for a handheld another's
+ * image carries (a line "id image" in config/handhelds), the one its card
+ * folder names; NULL for none */
+static const dev_build *build_of(const device_profile *p)
+{
+	size_t i;
+
+	for (i = 0; i < sizeof IMAGES / sizeof IMAGES[0]; i++)
+		if (!strcmp(IMAGES[i]->id, p->id)) return IMAGES[i];
+	for (i = 0; p->userdata && i < sizeof IMAGES / sizeof IMAGES[0]; i++)
+		if (!strcmp(IMAGES[i]->id, p->userdata)) return IMAGES[i];
+	return NULL;
+}
 
 /* The table's MENU and START are the codes it maps to them, and nothing
  * else it sends is either */
@@ -58,11 +76,14 @@ int main(void)
 	int carried = 0;
 
 	for (i = 0; i < sizeof HANDHELDS / sizeof HANDHELDS[0]; i++) {
-		const device_profile *p = HANDHELDS[i].p;
+		const device_profile *p = HANDHELDS[i];
+		const dev_build *b = build_of(p);
 		char m[192];
 		bool found = false;
 
-		if (!(HANDHELDS[i].b->helpers & DEV_HELPER_ZYHOME)) continue;
+		snprintf(m, sizeof m, "%s (config/handhelds): no build of its own, and none its card folder names", p->id);
+		CHECK(b != NULL, m);
+		if (!b || !(b->helpers & DEV_HELPER_ZYHOME)) continue;
 		carried++;
 		for (j = 0; j < sizeof FACTS / sizeof FACTS[0]; j++) {
 			if (strcmp(FACTS[j].id, p->id)) continue;
@@ -70,7 +91,7 @@ int main(void)
 			table(p->id, &p->input, FACTS[j].menu, FACTS[j].start);
 		}
 		snprintf(m, sizeof m, "%s carries zyhome (src/device/%s_build.c) and has no row in tools/zyhome-check.c's "
-		         "FACTS: give it its MENU and START codes", p->id, p->id);
+		         "FACTS: give it its MENU and START codes", p->id, b->id);
 		CHECK(found, m);
 	}
 	CHECK(carried > 0, "no handheld in config/handhelds carries zyhome: this check held no table");
