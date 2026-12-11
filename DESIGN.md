@@ -9832,7 +9832,8 @@ safe to lose and to pause:
   `retro_zyperos_link_pause(true)`, and `false` as the game goes on; the
   core says HOLD `{0, 'H'}` and GO `{0, 'G'}` to the other core on the
   link. Every unit on it is two bytes, written and read whole, by the
-  game's thread alone on each side: a request `{value, 0 to 15}` (fastCgb,
+  game's thread on each side (and a reply between frames by the link's
+  own thread, below): a request `{value, 0 to 15}` (fastCgb,
   and the transfer's number, below), a reply `{value, 128}`, HOLD or GO. The second byte tells them apart, and no
   game's unit has 'H' or 'G' there, so wherever one comes (before a
   request, between a request and its reply) it is read as itself, never as
@@ -9884,6 +9885,35 @@ safe to lose and to pause:
   link's next start after the game went on alone or ended. Upstream
   Gambatte has no such thing: its master reads 0xFF from a lost link and
   connects again, the transfer gone.
+- **A request is answered between frames.** *(2026-12-09: a TrimUI Brick
+  linked with an R36S over Wi-Fi ran Tetris DX at 32 fps and Heiankyo
+  Alien at 22, unplayable on both.)* A handheld runs a frame in a burst (a
+  Brick's 2 ms of its 16.6), presents it and waits for its display. The
+  master waits in its transfer for the answer, and the slave's game looked
+  at the link only inside its own burst, so a transfer waited for the
+  slave's next frame: up to a frame, and as the two displays are never in
+  step that wait went round every value. The Brick's core waited 16.6 ms a
+  frame in Tetris DX and 33 in Heiankyo Alien, for 2.1 ms of its own work.
+  A slave's game that waits by reading SC also asked the socket at each
+  read (an ioctl() and a poll()), thousands of times a frame. Now the core
+  has a thread of the link's own. It waits on the socket (SO_RCVLOWAT, a
+  whole unit) and says when something is there, so the game's look makes
+  no system call until then. Between frames it makes the look the next
+  frame would make first, at the same cycle on the same state
+  (`GB::linkIdle`): a request the game is ready for is answered at once,
+  the game taking its byte as it would have at its next frame's start, and
+  the master waits for the Wi-Fi alone. Diatom's calls into the core (each
+  `retro_run`, the states, reset, load, unload, the pause) hold the core's
+  lock, which the thread only tries. It answers requests alone: HOLD, GO,
+  an error and the link's end stay with the game's thread, and nothing is
+  answered while the game is paused, so a menu still pauses both. A game
+  that makes one transfer a frame (Tetris's way) keeps both handhelds at
+  the display's rate. One that makes more still waits for the other's next
+  frame for each one after the first: the slave's game must run to be
+  ready for the next byte, and it runs only in its frame's burst. Past
+  that, the two games must run in step in Game Boy time, not each on its
+  own display, which is a design of its own. tools/gblink-pace.c measures
+  it (`check-gblink`).
 - **An option set keeps the link.** Any option set (a menu's, or the link's
   own sent again as the link is made again) started the link again,
   closing its connection, and the other handheld read its partner gone.
@@ -9902,7 +9932,18 @@ Diatom keeps up to 64 options a game (32 until the Link Cable's came).
 **The parts.** src/link.c (no SDL; every action through `link_ops`, which
 tools/link-check.c fakes: `check-link`), src/linknet.c (the datagram
 socket), src/link_screen.c (the row's state, the page, the ops on the
-device), src/linkpanel.c (the panel). tools/gblink-loopback.c links two
+device), src/linkpanel.c (the panel). tools/gblink-pace.c links two
+Gambatte cores built for a computer through a stand-in Wi-Fi (1.5 ms each
+way), each run as Diatom runs a game (its frame, a Brick's 6 ms present,
+the wait for its display, 60.235 Hz on one and 60 Hz on the other), with a
+slave's game that waits on SC and one that waits in HALT, one transfer a
+frame. It counts and never times: a frame rate on a computer is that
+computer's (the master's 60 fps read 46 to 55 beside a merge gate). No
+frame of the slave may start on a request its game was ready for with no
+thread of the core's own to answer it (the master's game then waits for
+the other's frame, not for the Wi-Fi); its core makes 8 system calls a
+frame or fewer on a Mac; every transfer made is taken. The frame rates,
+and two and three a frame, are measured and said. tools/gblink-loopback.c links two
 Gambatte cores built for a computer over the loopback and holds the core's
 side: bytes that cross whole both ways; a pause on one holding the other
 within half a second and letting it go within half a second of GO, both
