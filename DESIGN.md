@@ -15,8 +15,8 @@ those disagree, and when a text color falls under the contrast it is owed.
 To change a value, change `tools/designdef.py`, run `make design`, and say
 why in the commit.
 
-The choices here were made by me on 2026-11-04 in the design lab
-(`docs/design/mock/`), from options drawn on live screens: two themes,
+The choices here were made by me on 2026-11-04 in the first design lab,
+from options drawn on live screens: two themes,
 **Beard** (light, the default) and **Salt & Pepper** (dark); focus as an
 accent fill; Lexend; soft corners; snappy motion; Zyper as a companion; soft
 interface sounds; and a full reward in the tutorial. Where this document
@@ -858,7 +858,7 @@ The shutter is the same in all three: a camera's two clicks, each a snap of
 band-passed noise over a soft thump, 175 ms.
 **MENU > UI Sounds**, under Audio Channels, picks Wood, Glass, Bubble or Off,
 and a new device has **Wood**. The row plays each voice as it is chosen.
-*(2026-11-04, in the sound lab, docs/design/mock/sound-lab.html:
+*(2026-11-04, in the sound lab:
 Wood, with the voice a setting rather than one fixed set; the row with the
 audio rows.)*
 
@@ -1590,7 +1590,7 @@ a game's Controls) says which page it shows at the heading's right, in
 **meta** **text-dim**, "2 / 5", with the same room kept free on the
 heading's left so the centered title never meets it; and has no footer
 saying so ("Left/Right: more" is gone). 2026-11-06, for every panel of
-pages (docs/design/mock/controls-fit-lab.html). Without the footer six rows
+pages (the Controls pages lab). Without the footer six rows
 fit under the heading; a heading too wide beside the count gives way to a
 shorter name ("Controls: GBA"). A page with no cursor that does not fit
 scrolls itself, so every Controls page is measured with the font
@@ -1852,7 +1852,7 @@ metior: "Supressing redundant RetroAchievements")*; unlocks are as they were.
 The achievements list (a game's Achievements row) has the badge at the start
 of every row, greyed and faded until earned, and the count where the points
 are while it moves. *(My picks in the achievements lab,
-docs/design/mock/cheevos-lab.html, 2026-11-05: badge at the left, strip, on
+2026-11-05: badge at the left, strip, on
 every row.)*
 
 **The plain badge.** Where the card has no badge for an achievement, none yet
@@ -2062,7 +2062,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 
 | Step | Glyph | The demonstration | Done when |
 |---|---|---|---|
-| Language (11.30) | A on the focused row | Zyper says hello in the language under the cursor, which steps a language a second until a press | A on a language; START keeps the one moved to |
+| Language (11.30) | A on the focused row | Zyper says hello in the language under the cursor, which starts on the language that was on and moves only with UP and DOWN | A on a language; START keeps the one under the cursor |
 | Welcome | A | Zyper pops in and says "Hi! I'm Zyper." in his bubble | A |
 | Move Around | D-pad, and L1/R1 lit on the handheld (and the left stick, where there is one) | the little shelf steps one card right and back; "L1/R1 jump 3 systems." under the line | two moves, LEFT or RIGHT, the d-pad's or the left stick's; the little shelf follows them as far as it has cards. L1/R1 jump it 3 cards as on the home, as far as it has cards (edge at its end), and are neither a wrong press nor a move. The player's first move or jump ends the step-right-and-back, which stops where it is, and the shelf goes on from there (tour_move_shelf_pos). UP, DOWN, the right stick and every other button are wrong presses: "That's Up. Try LEFT or RIGHT.", "That's Left on the right stick. Try LEFT or RIGHT." (pt-BR "Moveu o analógico direito à esquerda.", as a stick is moved) |
 | Open a Game | A | the focused card grows into a playing game | A |
@@ -2177,7 +2177,7 @@ of the player's own goes on from wherever the loop was.
   key lit, so a player who has never seen MENU, the volume keys or POWER -
   all on its sides - finds them. *(My pick in the tutorial-buttons lab,
   2026-11-05: "Turns to the key", over a figure that faces front with the
-  side keys as tabs on its edges; `docs/design/mock/tutorial-buttons-lab.html`.)*
+  side keys as tabs on its edges.)*
   For it the lesson block - progress, stage, check, glyph, title and lines -
   moves right 104 units, so every x above is 104 more; Zyper's corner, his
   bubble and "START: Skip" stay. A title, line or note wider than that
@@ -2314,8 +2314,7 @@ of the player's own goes on from wherever the loop was.
   2026-11-06, so the first start asks for the theme, the display mode and
   the sounds, and picked in the onboarding lab: after the lessons, side by
   side, the Home Screen as the display mode, Menu Music a step of its own,
-  and the menu music playing in that step while it is on.
-  `docs/design/mock/onboarding-lab.html`.)*
+  and the menu music playing in that step while it is on.)*
   - **Choosing**: a step starts on the setting as it is (at the first start
     the defaults: Light, Spotlight, Wood, On). LEFT and RIGHT move the focus
     round its choices, **move**, or **edge** on the wrap, and the focused
@@ -2883,8 +2882,7 @@ colors are 3's roles, the radii 6's at the Pixel 2's 0.625 (panel 18, card
 14, row 9, key 8), the type 4's roles with **menu** at 16 px (**title** 20,
 **label** 18, **meta** 13.5, held there so a phone reads it), the motion 8's
 curves and times; `tools/designdef.py` writes them into the page's token
-block. *(My picks in the File Transfer lab, 2026-11-05:
-`docs/design/mock/transfer-lab.html`.)*
+block. *(My picks in the File Transfer lab, 2026-11-05.)*
 
 - **The PIN**: a **panel** over the ground, Zyper over the heading, four
   boxes of one digit (fields: **ground** in an **edge** line, **accent-ink**
@@ -3096,7 +3094,7 @@ until one foot, 1.0.6), "B: keep going or stop" while files move (11.23). No sta
   cannot do in **text** SemiBold, and the two steps to the real browser in
   **text-soft** with the address in **accent-ink** (res/web/captive.js).
 
-*(My picks in the hotspot lab, docs/design/mock/hotspot-lab.html,
+*(My picks in the hotspot lab,
 2026-11-05: "A whole screen", the adapter-tagged name, letters and digits, a
 note at the top. The Now line is this document's: the screen today says what
 the transfer is doing, and the lab's whole screen had room for it.)*
@@ -3212,7 +3210,7 @@ computer has, and never for another ZyperOS handheld that powers this one
 answers with a one-line message (11.8): "Developer link on. Unplug to end
 it." Opens and closes as every panel does (8.2). A host shot:
 `--shot out.png --usb-ask [N]`, tile N focused. *(My picks in the USB
-lab, `docs/design/mock/usb-lab.html`, 2026-11-05: Three tiles, starting on
+lab, 2026-11-05: Three tiles, starting on
 Charge Only.)*
 
 **Flash Drive** (2026-11-11; each language's everyday word for a USB
@@ -3367,7 +3365,7 @@ games!", and with the **reward** sound it holds **tour-reward** and leaves
 on **fade-out**. Any button ends it early. Host shots: `--ways
 usb|wifi|both|none[,brick]` on a card with no games, and `--cheer MS` over a
 home. *(My picks in the empty home lab,
-`docs/design/mock/empty-home-lab.html`, 2026-11-06: Two cards, with the USB
+2026-11-06: Two cards, with the USB
 trident; Follow the port; Zyper cheers first.)*
 
 ---
@@ -3543,7 +3541,7 @@ focused game's snap file, worked out when the focus moves, is worked out
 again under the same focus, so a snap the run brought for it plays after
 the wait as soon as the shelf is back (2026-11-14, on the Pixel 2: a video
 downloaded from A4 did not play by itself back on the game list).
-*(My picks in the Scraper lab, `docs/design/mock/scraper-lab.html`,
+*(My picks in the Scraper lab,
 2026-11-06: one list, a page per source, a Video Snaps page, the cover
 turns wide, sound a setting muted to start, 3 seconds. Later that day, on
 the Pixel 2: the bar under the cover, and 1 second.)*
@@ -3773,7 +3771,7 @@ itself is not said: the home header already names its song.
 ### 11.23 Getting hot
 The chip's temperature said when the kernel slows it down hard *(
 2026-11-06: both built; the picks in the battery and heat lab,
-docs/design/mock/battery-heat-lab.html: over a game, the notice with a
+over a game: the notice with a
 thermometer)*. The Pixel 2's kernel slows the CPU
 and GPU at 70 and 85 C and powers off at 115 C; at 85 C, the second step, a
 game gets visibly slower. src/heat.h: read every 5 s from the two thermal
@@ -3847,7 +3845,7 @@ level says (src/battempty.h).
 The screen of a handheld that is off and on a charger *(2026-11-06: a
 charging screen for a Pixel that is off but charging, with the charging
 speed and the time left; my picks in the charging lab,
-docs/design/mock/charging-lab.html: Zyper asleep over the numbers, the speed
+Zyper asleep over the numbers, the speed
 too, lit 10 seconds, hold POWER to start - with my note, to say press and
 hold as the unlock screen does - and the power-off on a charger going
 to it)*. Two ways in. A charger plugged into a Pixel 2 that is off wakes it:
@@ -3898,7 +3896,7 @@ shell: `/tmp/zyperos_fake_charge` and `/tmp/zyperos_charge_boot`.
 
 ### 11.26 Charge limit
 
-My picks in the charge limit lab (docs/design/mock/charge-limit-lab.html,
+My picks in the charge limit lab (on
 2026-11-06). A charge the battery stops at, to keep it healthy for longer: a
 lithium battery ages slower when it is not kept full.
 
@@ -3951,7 +3949,7 @@ the plug while it is held, everywhere.
 
 ### 11.27 Side lights
 
-My picks in the side lights lab (`docs/design/mock/side-lights-lab.html`,
+My picks in the side lights lab (on
 2026-11-06), to light the lights one by one for
 more modes. The GKD Pixel 2's four lights under POWER, bottom to top: the
 bottom one red or green (both at once read as yellow on the device, as I
@@ -4027,7 +4025,7 @@ rows, and "All on" counts those four (its profile's side_lights).
   for 2 s: the page sends a batch one file at a time) and when a Scraper run
   ends without a problem.
 - **Files and Covers**, files moving: my picks in the transfer lights lab
-  (`docs/design/mock/transfer-lights-lab.html`, 2026-11-13), for an upload
+  (2026-11-13), for an upload
   and download animation in Flash Drive and on the web page.
   While files move to or from the card, a wave fills the four lights and
   empties them ("Fill and empty"): from the top down while they come in to
@@ -4084,7 +4082,7 @@ covers files moving too, so the line needed no new word for it.
 
 ### 11.28 Controls in a game
 
-My picks in the controls lab (docs/design/mock/controls-lab.html,
+My picks in the controls lab (on
 2026-11-06), made over on 2026-11-13 for the in-game menu's tabs and button
 remapping (11.45).
 The in-game menu is MENU's tab row (11.3) over four tabs, in the order L1
@@ -4293,7 +4291,7 @@ systems with Release Date, a letter with A to Z.
 ZyperOS speaks **English**, **简体中文**, **Español**, **Português
 (Brasil)**, **Français**, **Deutsch**, **日本語** and **Italiano** *(
 2026-11-07: the five most spoken languages, Portuguese among them, my picks
-in the languages lab, docs/design/mock/languages-lab.html; then German,
+in the languages lab; then German,
 Italian and Japanese)*: in that order wherever they are listed, the five
 by how many speak them and the three I added after them, each named in its
 own words. Hindi and Arabic would need a text shaper and right to left.
@@ -4314,14 +4312,16 @@ in French what it cost in English.
 - **The first start** asks before anything else: Zyper as on the welcome,
   his bubble saying hello in the language under the cursor, the languages
   beside him in **menu** rows of 75 with an A on the focused one, five shown
-  and the panel's marks (11.3) where there are more. Until the first press
-  the cursor steps to the next language every second, so the screen greets
-  in each in turn *(My note)*; a press stops it, UP and DOWN look, the
-  screen speaks the focused language at once, and A keeps it and goes on to
-  the welcome in it, Zyper already there. START skips the rest, as it skips
-  every step, keeping the language UP or DOWN moved to, or else the one that
-  was on: the cursor going round alone chooses nothing. MENU > Show Tutorial
-  starts here too.
+  and the panel's marks (11.3) where there are more. The cursor starts on
+  the language that was on and holds still until the player moves it: UP
+  and DOWN look, the screen and Zyper's hello speak the focused language at
+  once, and A keeps it and goes on to the welcome in it, Zyper already
+  there. START skips the rest, as it skips every step, keeping the language
+  under the cursor. *(2026-12-09: until the first press the cursor used to
+  step to the next language every second, so the screen greeted in each in
+  turn; a press meant for one language could land on the next, and a
+  tester picked the wrong one that way. Nothing moves it now.)* MENU > Show
+  Tutorial starts here too.
 - **Capitals** are each language's own (12): Title Case is English's.
 - **The File Transfer page** speaks the handheld's language, served as a
   file a language with the page.
@@ -4407,7 +4407,7 @@ Host shots: `--info-delete` (the details, the cursor on Delete Game),
 MENU > **Storage**, just above System Update, is how the card is used, as a
 phone's Settings shows its storage *(2026-11-07: a page in the menu
 that shows the storage, as the iPhone's does; my picks in
-the Storage lab, `docs/design/mock/storage-lab.html`)*. The row's value is
+the Storage lab)*. The row's value is
 the room left, "7.4 GB free", asked of the card at most every 2 s, as About
 asks it.
 
@@ -6005,13 +6005,13 @@ handheld's language, and the page wears the handheld's theme (below).
   phone that locked mid-press), and when its socket closes. A guest with a
   frame waiting for its ack that has sent nothing for 5 seconds is gone (a
   phone out of range sends no FIN), so its place is free. p2d's log says
-  when each player came and went and why ("player 2 left at 10953 ms: 5 s
-  silent with a frame not acked"). A page that lost its link while it
-  played tries again after a quarter of a second, not 2 s, and sends the
-  buttons still held the moment it is back: a blip, or a phone so busy it
-  was let go, costs as few presses as can be. GitHub's macOS runner starved
-  Chrome long enough for p2d to let the page go mid-test, which is how
-  this was found.
+  when each player came and went and why ("player 2 left at 10953 ms (the
+  pass before at 10951 ms): 5 s silent with a frame not acked"). A page
+  that lost its link while it played tries again after a quarter of a
+  second, not 2 s, and sends the buttons still held the moment it is back:
+  a blip, or a phone so busy it was let go, costs as few presses as can
+  be. GitHub's macOS runner starved Chrome long enough for p2d to let the
+  page go mid-test, which is how this was found.
 - The page lets go of everything when it loses the focus or is hidden, and
   of its held keys when a Mac's Cmd goes down (macOS sends no key-up under
   it).
@@ -6632,7 +6632,7 @@ when its change lands.
 File Transfer is a session of its own, and its screen (the transfer panel,
 11.3, or the hotspot screen, 11.16) is a view of it *(2026-11-06: minimize
 the channel instead of closing it; my picks in the
-File Transfer 2 lab, `docs/design/mock/transfer2-lab.html`)*:
+File Transfer 2 lab)*:
 
 - **B with nothing moving** closes it, as before. The panel's legend says
   "B: Close".
@@ -7902,7 +7902,8 @@ offered in every mode.
   keeps anyway, cut to the screen's shape, blurred twice, its colors a little
   stronger, then 0.55 as bright, and the GPU stretches it smoothly). Only
   where the GPU draws every frame, as the device profile's `gpu_shaders` says:
-  the Pixel 2, and the Brick, whose releases draw on its GPU path since 1.1.0.
+  the Pixel 2, and the Brick, whose GPU path draws every frame with a Border
+  around it.
 - **Your Own**: the first PNG by name in `Borders/<the system's folder>/`
   on the card (`Borders/Game Boy/`), else in NextUI's `Overlays/<its tag>/`
   (`Overlays/GB/`; FC for the NES and PS for the PlayStation, as NextUI names
@@ -7921,10 +7922,15 @@ game the moment the menu closes.
 size and writes it as Diatom's overlay file (DTOV), and Diatom uploads it
 once (`SETBORDER path=`); Blur sends `SETBORDER blur=1`. On the GPU it is one
 quad where the clear was, under the game, and none while the picture covers
-the panel; on the Brick's CPU path it is painted into the pages when they are
-painted, and put back wherever a notice, the level bar or the low battery's
-dot comes down off the bars. The volume bar, On-Screen Stats, the low
-battery's dot and every notice stay on top of it.
+the panel. The Blur's new picture every sixth frame is one 32x24 upload. On
+the Brick a frame with a Border around it is the GPU path's for that reason:
+its CPU path would paint all three of fb0's pages again at each blur, and in
+1.1.1, which did, the games with room around them ran at 40 to 54 fps of 60
+with the sound broken up. Only with the GPU path off does the CPU path paint
+it, into the pages when they are painted, and put it back wherever a notice,
+the level bar or the low battery's dot comes down off the bars. The volume
+bar, On-Screen Stats, the low battery's dot and every notice stay on top of
+it.
 
 #### The handheld frames
 

@@ -58,7 +58,7 @@ void lib_check_imported(lib_check *c,
                         void (*fn)(const char *folder, const es_import_list *l, void *ctx), void *ctx);
 void lib_check_free(lib_check *c);
 
-/* MENU > System Order (2026-11-06, docs/design/mock/controls-lab.html,
+/* MENU > System Order (2026-11-06, the controls lab,
  * DESIGN.md 11.29): the home's systems A to Z by name, the default, or in
  * systems.cfg's own order, by US release date. The setting read once at
  * start; the systems sorted once each time the card is read

@@ -2284,7 +2284,9 @@ void render(app *a)
 		redraw_now();
 	redraw_at(plat_osd_until());
 #ifdef ZYPEROS_DESK
-	/* tools/desk's `state`: where the shelf's cursor is, as drawn */
+	/* tools/desk's `state`: the song's pop-up, as drawn (song_popup_draw
+	 * puts it out once it has faded), and where the shelf's cursor is */
+	desk_note_songpop(g_songpop.on);
 	if (a->sys.count > 0) {
 		sysview *v = &a->view[a->sys_cursor];
 		bool games = a->screen == SCREEN_GAMES;
