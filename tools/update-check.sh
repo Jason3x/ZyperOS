@@ -9,7 +9,10 @@
 #   the room it needs; a download cut short goes on from
 #   where it stopped; a changed list, a list signed by another key and a
 #   changed pack are all refused; the switch keeps the launcher's state; the
-#   step back and forward; a version that does not start goes back by itself;
+#   step back and forward; Roll Back to the other system slot and the folder:
+#   back with that system when it is its own, kept when it runs on it (its
+#   MIN-SYSTEM), refused with the reason when it does not or does not say;
+#   a version that does not start goes back by itself;
 #   a switch cut between its renames is finished; a release that needs a
 #   newer system image says so; a system's closed files (format 2): the ones
 #   the card lacks fetched and checked before the switch, a wrong or missing
@@ -356,9 +359,69 @@ printf 'version 0.2.0\nupdate 1\n' > "$T/system"
 run check --source "file://$T/rel2/"
 expect "  ...and the system is up to date, the check goes on to the folder" "$(field kind):$(field version):$(field other)" ":0.2.0:0.1.0"
 
-# Roll Back to the system in the other slot
+# Roll Back to the system in the other slot, and what becomes of the
+# ZyperOS folder: it goes back with the system when ZyperOS.prev is that
+# system's own, stays when it runs on that system (its MIN-SYSTEM, beside
+# VERSION), and there is no Roll Back otherwise. Running slot b's 0.2.0,
+# slot a holding 0.1.0; the folders as the two systems left them.
+RB=$CARD/.userdata/pixel2/update/rollback
+on_b() {
+	printf 'slot=b\ntrial=0\ntry=0\nfell=-\na=0.1.0\nb=0.2.0\n' > "$SL/boot/bootstate.txt"
+	echo "root=/dev/vda4 zyperos.slot=b zyperos.trial=0" > "$SL/cmdline"
+	printf 'version 0.2.0\nupdate 1\n' > "$T/system"
+	rm -f "$RB" "$CARD/.userdata/pixel2/update/result"
+}
+folders() { # folders VERSION MIN-SYSTEM PREV-VERSION: the running folder's, ZyperOS.prev's ("" none)
+	rm -rf "$CARD/ZyperOS.prev"
+	if [ -n "$3" ]; then
+		cp -R "$CARD/ZyperOS" "$CARD/ZyperOS.prev" && rm -f "$CARD/ZyperOS.prev/MIN-SYSTEM"
+		echo "$3" > "$CARD/ZyperOS.prev/VERSION"
+	fi
+	echo "$1" > "$CARD/ZyperOS/VERSION"
+	if [ -n "$2" ]; then echo "$2" > "$CARD/ZyperOS/MIN-SYSTEM"; else rm -f "$CARD/ZyperOS/MIN-SYSTEM"; fi
+}
+
+# A folder that needs a newer system than slot a's, with no folder of slot
+# a's to go back with it: the page offers no Roll Back, and one asked for
+# anyway is refused with the reason and changes nothing
+on_b
+folders 0.2.0 0.2.0 0.1.9
+run check --source "file://$T/rel2/"
+expect "slots: a folder too new for slot a's system: no Roll Back offered" "$(field other):$(field rollback-folder)" "0.1.0:refused"
 run rollback
-expect "slots: Roll Back goes to slot a's system" "$?:$(state):$(field version):$(bootstate slot):$(bootstate trial)" "0:rollback:0.1.0:a:0"
+expect "  ...Roll Back refused, slot b still next" "$?:$(state):$(field rollback-folder):$(bootstate slot):$(bootstate trial)" "2:no-rollback:refused:b:0"
+grep -q '^message ZyperOS 0.2.0 needs system 0.2.0 or newer, and slot a holds 0.1.0' "$CARD/.userdata/pixel2/update/status" &&
+	ok "  ...and the status says why" || bad "  ...the status does not say why: $(grep '^message' "$CARD/.userdata/pixel2/update/status")"
+[ -e "$RB" ] && bad "  ...a folder step back waits" || ok "  ...and no folder step back waits"
+folders 0.2.0 "" 0.1.9
+run rollback
+expect "  ...the same for a folder that does not say which system it needs" "$?:$(state):$(field rollback-folder):$(bootstate slot)" "2:no-rollback:refused:b"
+
+# A folder that runs on slot a's system: the system goes back, the folder stays
+on_b
+folders 0.2.0 0.1.0 0.1.9
+run check --source "file://$T/rel2/"
+expect "slots: a folder that runs on slot a's system stays on a Roll Back" "$(field other):$(field rollback-folder)" "0.1.0:stays"
+run rollback
+expect "  ...Roll Back goes to slot a's system, and says the folder stays" \
+	"$?:$(state):$(field version):$(field kind):$(field rollback-folder):$(bootstate slot):$(bootstate trial)" "0:rollback:0.1.0:system:stays:a:0"
+[ -e "$RB" ] && bad "  ...ZyperOS.prev would go in at the next start" || ok "  ...and no folder step back waits"
+
+# The folder that came with slot a's system (ZyperOS.prev, its version slot
+# a's): it goes back with the system, at slot a's first start
+on_b
+folders 0.2.0 0.2.0 0.1.0
+run check --source "file://$T/rel2/"
+expect "slots: slot a's own folder goes back with its system" "$(field other):$(field rollback-folder)" "0.1.0:back"
+run rollback
+expect "  ...Roll Back goes to slot a's system, its folder with it" \
+	"$?:$(state):$(field version):$(field rollback-folder):$(bootstate slot):$(bootstate trial):$(cat "$RB" 2>/dev/null)" "0:rollback:0.1.0:back:a:0:0.1.0"
+echo "root=/dev/vda2 zyperos.slot=a zyperos.trial=0" > "$SL/cmdline"
+printf 'version 0.1.0\nupdate 1\n' > "$T/system"
+apply
+expect "  ...and slot a's first start puts the folder back" \
+	"$(cat "$CARD/ZyperOS/VERSION"):$(cat "$CARD/ZyperOS.prev/VERSION"):$(cat "$CARD/.userdata/pixel2/update/result")" "0.1.0:0.2.0:rolled-back 0.2.0"
+rm -rf "$CARD/ZyperOS.prev"
 
 # U-Boot gave up on slot b and started slot a: the next confirm says so
 printf 'slot=a\ntrial=0\ntry=0\nfell=b\na=0.1.0\nb=0.2.0\n' > "$SL/boot/bootstate.txt"

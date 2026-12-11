@@ -234,6 +234,10 @@ const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 // A message from the app as a sentence, its full stop added when it has none
 const sentence = (t) => (/[.!?]$/.test(t) ? t : t + ".");
 const NOT_MOUNTED = "The card's ZYPEROS volume is not mounted.";
+// A handheld's Flash Drive (cards.rs's flash_drive): only the ZYPEROS part of
+// the card in it, never the card. Shown with this, never chosen (cards.rs's
+// FLASH_DRIVE, held to it by a test)
+const FLASH_DRIVE = "A handheld's Flash Drive: only the ZYPEROS part of its card. To install or update, put the card in a card reader.";
 const PM_FOLDER = "Roms/Ports/PortMaster-offline";
 // Add's name on the What to do step, before its extras are chosen
 const addName = (device) => (PORTS[device] ? "Add PICO-8 or PortMaster" : "Add PICO-8");
@@ -255,9 +259,15 @@ function contents(c) {
 	return parts;
 }
 
+// A card that can be chosen: not locked, and no handheld's Flash Drive
+function choosable(c) {
+	return !c.locked && !c.flash_drive;
+}
+
 // One line for a card's row: what is on it, and the reader it is in
 function describe(c) {
 	const parts = [];
+	if (c.flash_drive) return [FLASH_DRIVE, true];
 	if (c.locked) return ["Locked: slide the switch on its side up", true];
 	if (c.device) {
 		const os = c.os || "ZyperOS";
@@ -450,7 +460,12 @@ function problem(step, card) {
 	case "card":
 		if (!card && state.cardId) return { text: "The card isn't there anymore. Put it back in, or choose another.", warn: true };
 		if (!state.cards.length) return { text: state.listed ? "Put a card in this computer." : "Looking for cards." };
+		// A handheld's Flash Drive and no card that can be chosen: the card
+		// itself has to go in a reader
+		if (!card && !state.cards.some(choosable) && state.cards.some((c) => c.flash_drive))
+			return { text: "Put the card in a card reader." };
 		if (!card) return { text: "Choose the card." };
+		if (card.flash_drive) return { text: FLASH_DRIVE, warn: true };
 		if (card.locked) return { text: "This card is locked: slide the switch on its side up.", warn: true };
 		return null;
 	case "action":
@@ -703,7 +718,7 @@ function renderCards() {
 		b.className = "row";
 		b.dataset.id = c.id;
 		b.setAttribute("role", "radio");
-		b.disabled = c.locked;
+		b.disabled = !choosable(c);
 		const [what, warn] = describe(c);
 		b.innerHTML = `<span class="mark-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3.5h8l3.5 3.5v13.5h-11.5z M10.5 6.5v3 M13 6.5v3"/></svg></span>
 			<span class="text"><b></b><span></span></span><span class="value"></span>`;
@@ -1091,7 +1106,7 @@ async function refresh() {
 	// one is clicked. Past it, the card chosen stays chosen while it is out,
 	// and nothing else is chosen in its place
 	if (!cards.some((c) => c.id === state.cardId) && FLOW.indexOf(state.step) <= FLOW.indexOf("card"))
-		state.cardId = cards.length === 1 && !cards[0].locked ? cards[0].id : null;
+		state.cardId = cards.length === 1 && choosable(cards[0]) ? cards[0].id : null;
 	if (state.cardId !== before) cardChanged(); else render();
 }
 
@@ -1865,9 +1880,12 @@ function demo() {
 		};
 	}
 	// ?more: a started Brick card with PICO-8 and PortMaster's file on it, a
-	// new R36S card, a Pixel 2 card whose games partition isn't mounted, and
-	// a locked card, beside the two
-	const cards = q.has("nocard") ? [] : [
+	// new R36S card, a Pixel 2 card whose games partition isn't mounted, a
+	// locked card and a handheld's Flash Drive, beside the two; ?flash: the
+	// Flash Drive alone, as a handheld on the cable with no card reader shows
+	const flash = { id: "disk35", name: "ZYPEROS", size_bytes: 59861106688, reader: "Games partition", locked: false,
+		flash_drive: true, device: null, os: null, version: null, games: 0, songs: 0, books: 0, volume: null, started: true };
+	const cards = q.has("nocard") ? [] : q.has("flash") ? [flash] : [
 		{ id: "disk29", name: "ZYPEROS", size_bytes: 31914983424, reader: "USB3.0 CRW -SD", locked: false, device: "pixel2",
 			os: "ZyperOS", version: "0.1.0", games: 142, songs: 380, books: 3, volume: "/Volumes/ZYPEROS", started: true,
 				portmaster: false },
@@ -1883,6 +1901,7 @@ function demo() {
 			os: "ZyperOS", version: "0.1.0", games: 12, songs: 0, books: 0, volume: null, started: true },
 		{ id: "disk34", name: "NO NAME", size_bytes: 7948206080, reader: "USB Reader 3", locked: true, device: null,
 			os: null, version: null, games: 0, songs: 0, books: 0, volume: null, started: true },
+		flash,
 	]);
 	let stop = false;
 	// The R36S's boards for the demo: r36s.rs's BOARDS, as JSON

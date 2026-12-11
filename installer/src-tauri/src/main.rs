@@ -401,6 +401,10 @@ fn find(card_id: &str, size: u64) -> Result<cards::Card, String> {
     if card.size_bytes != size {
         return Err("The card in that reader changed. Choose it again.".into());
     }
+    // Only the ZYPEROS part of a card, which no update, erase or Add is for
+    if card.flash_drive {
+        return Err(cards::flash_drive_refused());
+    }
     if card.locked {
         return Err("This card is locked: slide the lock switch on its side up, put it back in, and try again.".into());
     }

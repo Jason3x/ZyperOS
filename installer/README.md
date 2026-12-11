@@ -218,6 +218,14 @@ card now, and **Back** goes to the review with every choice as it was.
   the one confirmed, at the size confirmed. A card swapped in the same reader
   meanwhile is refused.
 - A card with its lock switch down is shown, but can't be chosen.
+- A handheld's Flash Drive is shown, but can't be chosen. It is only the
+  ZYPEROS part of the card in the handheld, shared as a disk of its own with
+  no partition table and no system around it, so a card image written there
+  would land inside ZYPEROS and the card would no longer start. The
+  installer knows it by what the drive says it is (its vendor, ZyperOS, the
+  same from every ZyperOS that has Flash Drive), not by what is on it, and
+  says to put the card in a card reader. A write asked of it anyway is
+  refused before anything is opened.
 
 ### Its own updates
 
