@@ -23,4 +23,7 @@ CHECKS += check-usbdrive
 #| was and no drive; on a port with no power to read (the R36S's), the cable's end the gadget's bus
 #| suspended once the computer had it awake, at once, an earlier suspend never; and usbdrive's hold
 #| for usbrole (src/hostport.c) written whole, its owner's alone, never through a link, and let go,
-#| and the gadget's "suspended" read under the controller's device whatever its number
+#| and the gadget's "suspended" read under the controller's device whatever its number; and what the
+#| drive tells a computer it is (src/inquiry.h), split as the kernel answers INQUIRY with it: vendor
+#| ZyperOS, which ZyperOS Installer knows a Flash Drive by and never writes a card image onto, and
+#| the product, the games partition, whole, nothing cut into the revision

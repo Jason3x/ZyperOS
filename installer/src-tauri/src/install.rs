@@ -73,9 +73,7 @@ pub fn write_here(
     cancel: &AtomicBool,
 ) -> Result<(), String> {
     let cancelled = || cancel.load(Ordering::Relaxed);
-    if !crate::cards::is_card(card_id, card_bytes) {
-        return Err("That card isn't there anymore, or it changed. Choose it again.".into());
-    }
+    crate::cards::writable(card_id, card_bytes)?;
     let len = crate::image::size(source).map_err(|e| format!("Reading the image: {e}"))?;
     let plain = || crate::image::open(source);
     // Checked again here, which is root on Linux: exactly these bytes go on

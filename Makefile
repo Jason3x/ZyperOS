@@ -1043,6 +1043,14 @@ check-pmhelper:
 check-portlibs:
 	@sh tools/portlibs-check.sh
 
+# The Brick's and the Smart Pro's SDL2 video driver, pvrfb (plastron's
+# board/brick/patches/sdl2), answers SDL_GetWindowWMInfo as SDL's drivers
+# without a window system do, and both handhelds' configs take it. The
+# driver's function is cut out of the patch and run against this computer's
+# SDL 2 headers (skipped without SDL 2). No SDL source, no image.
+check-pvrfb:
+	@CC="$(CC)" python3 tools/pvrfb-check.py
+
 # What a port's own files say for its Controls pages over it (src/portdoc.c:
 # port.json, its gptokeyb keymap, its README's controls), and the pages they
 # make (src/controls.c), on the made-up ports in tools/fixtures/ports and on
@@ -1649,12 +1657,16 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 # configuration (src/cfgaside.c, on a gadget made in a folder with configfs's
 # mkdir and rmdir); and a port that is a host by default (src/hostport.c, on
 # files in a folder): usbrole's request held and let go, the gadget's bus
-# suspended read, and the cable's end from it. Host compiler only, no device.
+# suspended read, and the cable's end from it; and what the drive tells a
+# computer it is (src/inquiry.h). Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
 		plastron/buildroot/package/usbdrive/src/drive.c plastron/buildroot/package/usbdrive/src/drivestat.c \
 		plastron/buildroot/package/usbdrive/src/atlas.c && build-native/usbdrive-check
+	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 \
+		-o build-native/inquiry-check plastron/buildroot/package/usbdrive/tests/inquiry-check.c && \
+		build-native/inquiry-check
 	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -O1 \
 		-o build-native/hostport-check plastron/buildroot/package/usbdrive/tests/hostport-check.c \
 		plastron/buildroot/package/usbdrive/src/hostport.c plastron/buildroot/package/usbdrive/src/drive.c && \

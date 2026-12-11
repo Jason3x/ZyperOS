@@ -595,6 +595,11 @@ static bool g_quit_requested;   /* launcher said QUIT */
  * RUN: a game the launcher says nothing for is black around, as before. */
 static bool     g_border_blur;
 static unsigned g_border_frames;
+/* The blurs made this game, and what each cost on the frame loop's thread
+ * (the blur and the port's taking it), for the summary at its end: a log
+ * says whether a game ran with the Blur, and what it cost a frame */
+static long     g_border_made;
+static uint64_t g_border_us;
 /* A picture that says where the game goes (SETBORDER rect=, a handheld's
  * frame, whose window is the game at one LCD dot a game pixel): the game's
  * rect while it is on, whatever the display mode says (apply_display) */
@@ -614,11 +619,16 @@ static void border_off(void)
 static void border_make_blur(void)
 {
 	static uint8_t px[BORDER_BLUR_W * BORDER_BLUR_H * 4];
+	uint64_t t0;
 
 	if (!g_frame || g_frame_w <= 0 || diatom_hw_active()) return;
+	t0 = diatom_port_now_us();
 	if (border_blur(g_frame, g_frame_w, g_frame_h, g_frame_pitch, g_policy.pixfmt == DIATOM_PIX_RGB565,
-	                g_caps.surface_w, g_caps.surface_h, px))
+	                g_caps.surface_w, g_caps.surface_h, px)) {
 		diatom_port_border(px, BORDER_BLUR_W, BORDER_BLUR_H);
+		g_border_made++;
+		g_border_us += diatom_port_now_us() - t0;
+	}
 }
 
 static bool border_set(const diatom_msg *m)
@@ -3035,6 +3045,8 @@ static int run_session_inner(const diatom_session *sn)
 	g_audio_fast = false;
 	g_present_frames = 0;
 	g_present_us = 0;
+	g_border_made = 0;
+	g_border_us = 0;
 	g_frame_w = g_frame_h = 0;
 	g_frame_pitch = 0;
 	g_frame_fresh = false;
@@ -4339,6 +4351,9 @@ static int run_session_inner(const diatom_session *sn)
 			printf("diatom: present avg %.2f ms over %ld frames\n",
 			       (double)g_present_us / (double)g_present_frames / 1000.0,
 			       g_present_frames);
+		if (g_border_made)
+			printf("diatom: border blur made %ld time(s), %.2f ms each on average\n",
+			       g_border_made, (double)g_border_us / (double)g_border_made / 1000.0);
 		printf("diatom: audio dropped %llu frame(s)\n",
 		       (unsigned long long)diatom_audio_dropped());
 		if (diatom_audio_held_pushes())
