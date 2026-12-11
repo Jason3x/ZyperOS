@@ -5,7 +5,6 @@ pluginManagement {
         gradlePluginPortal()
         google()
         mavenCentral()
-        maven(url = "https://jitpack.io")
     }
 }
 
@@ -14,14 +13,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // libaums, at the commit EtchDroid builds with (gradle/libs.versions.toml)
         maven(url = "https://jitpack.io")
     }
 }
-
-// Read by the build scripts' plugins {} blocks, which Gradle runs before any other code in those
-// scripts, so it must be set here. Setting it on every run also overwrites the daemon's stale value.
-val isGPlayFlavor = gradle.startParameter.taskNames.any { it.lowercase().contains("gplay") }
-System.setProperty("etchdroid.isGPlayFlavor", isGPlayFlavor.toString())
 
 rootProject.name = "ZyperOS Installer"
 include(":app")

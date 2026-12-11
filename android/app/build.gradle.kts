@@ -1,59 +1,59 @@
 @file:Suppress("UnstableApiUsage")
 
-import com.android.build.api.artifact.SingleArtifact
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.compose.compiler)
-
-    if (System.getProperty("etchdroid.isGPlayFlavor") == "true" || System.getenv("ETCHDROID_ENABLE_SENTRY") == "true") {
-        println("EtchDroid: Sentry and Crashlytics enabled")
-        alias(libs.plugins.gplay.sentry.kotlin)
-        alias(libs.plugins.gplay.sentry.android.gradle)
-        alias(libs.plugins.google.gms.google.services)
-        alias(libs.plugins.google.firebase.crashlytics)
-    } else {
-        println("EtchDroid: Sentry and Crashlytics not enabled")
-    }
 }
 
-// APK standard : ZyperOSInstaller-<variante>.apk
-extensions.configure<org.gradle.api.plugins.BasePluginExtension>("base") {
-    archivesName.set("ZyperOSInstaller")
+/**
+ * The version code Android compares an update against, from the version name: 1.1.2 is 1010299,
+ * its release candidates and test kits (1.1.2-rc.8, 1.1.2-kit.2) come before it (1010208,
+ * 1010202), and every later version after. Android installs an update only over an older code.
+ */
+fun versionCodeOf(name: String): Int {
+    val m = Regex("""^(\d+)\.(\d+)\.(\d+)(?:-[a-z]+\.(\d+))?$""").matchEntire(name)
+        ?: error("versionName $name is not major.minor.patch, or that with -rc.N or -kit.N")
+    val g = m.groupValues
+    val pre = if (g[4].isEmpty()) 99 else g[4].toInt()
+    require(pre in 0..99 && g[2].toInt() < 100 && g[3].toInt() < 100) { "versionName $name is out of range" }
+    return ((g[1].toInt() * 100 + g[2].toInt()) * 100 + g[3].toInt()) * 100 + pre
 }
 
-// Et, après chaque assemble<Variante>, une copie nommée exactement ZyperOSInstaller.apk :
-// app/build/outputs/zyper/<variante>/ZyperOSInstaller.apk
-androidComponents {
-    onVariants { variant ->
-        val cap = variant.name.replaceFirstChar { it.uppercase() }
-        val copyApk = tasks.register<Copy>("zyperApk$cap") {
-            from(variant.artifacts.get(SingleArtifact.APK))
-            include("*.apk")
-            rename { "ZyperOSInstaller.apk" }
-            into(layout.buildDirectory.dir("outputs/zyper/${variant.name}"))
-        }
-        tasks.matching { it.name == "assemble$cap" }.configureEach { finalizedBy(copyApk) }
-    }
-}
+// The release key, from the environment: release.yml puts the project's keystore there from the
+// repository's secrets for a tag, and a throwaway one for a pull request that changes it
+// (android/README.md, "Releases and signing"). Without it the release build is unsigned. A key
+// is never in the tree (.gitignore).
+val releaseKeystore: String? = providers.environmentVariable("ANDROID_KEYSTORE").orNull
 
 android {
     val sdkMin = 23
     val sdkTarget = 36
 
+    // EtchDroid's, which its code and its resources' R class are in
     namespace = "eu.depau.etchdroid"
     compileSdk = sdkTarget
 
     defaultConfig {
-        applicationId = "io.github.jason3x.zyperflasher"
+        applicationId = "com.zyperos.installer"
         minSdk = sdkMin
         targetSdk = sdkTarget
-        versionCode = 100
-        versionName = "1.0.0"
+        // ZyperOS's version, written by tools/set-version.sh and held by tools/check-version.sh
+        versionName = "1.1.1"
+        versionCode = versionCodeOf(versionName!!)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").get()
+            }
         }
     }
     buildTypes {
@@ -64,33 +64,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.findByName("release")
         }
         debug {
             isMinifyEnabled = false
             isPseudoLocalesEnabled = true
-        }
-        create("optimized") {
-            // Optimized like release (minify + shrinkResources + proguard) but debug-signed
-            // and non-debuggable, so it installs in CI and runs fast on the slow e2e VM.
-            initWith(getByName("release"))
-            signingConfig = signingConfigs.getByName("debug")
-            isDebuggable = false
-            isMinifyEnabled = true
-            isShrinkResources = true
-        }
-    }
-    flavorDimensions += "store"
-    productFlavors {
-        create("foss") {
-            isDefault = true
-            dimension = "store"
-            buildConfigField("boolean", "PLAY_STORE", "false")
-        }
-        create("gplay") {
-            dimension = "store"
-            // Google Play forbids linking to donations; GitHub release builds opt out with -Petchdroid.githubRelease
-            val playStore = !providers.gradleProperty("etchdroid.githubRelease").isPresent
-            buildConfigField("boolean", "PLAY_STORE", playStore.toString())
         }
     }
     packaging {
@@ -122,17 +100,12 @@ kotlin {
 
 dependencies {
     implementation(libs.activity.compose)
-    implementation(libs.coil.compose)
-    implementation(libs.coil.gif)
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.constraintlayout.compose)
     implementation(libs.core.ktx)
-    implementation(libs.kotlinx.coroutines.debug)
     implementation(libs.libaums.core)
-    // TODO: re-enable once released
-    // implementation(libs.libaums.libusbcommunication)
     implementation(libs.lifecycle.runtime.ktx)
     implementation(libs.lifecycle.service)
     implementation(libs.localbroadcastmanager)
@@ -141,47 +114,17 @@ dependencies {
     implementation(libs.material.icons.extended)
     implementation(libs.material3)
     implementation(libs.material3.adaptive)
-    // ZyperFlasher: décompression .img.xz
-    implementation("org.tukaani:xz:1.10")
+    // The card images' .xz, unpacked on the phone as they are written
+    implementation(libs.xz)
     implementation(platform(libs.compose.bom))
-
-    "gplayImplementation"(libs.gplay.review)
-    "gplayImplementation"(libs.gplay.review.ktx)
-    "gplayImplementation"(libs.gplay.sentry.android)
-    "gplayImplementation"(libs.gplay.sentry.compose)
-    "gplayImplementation"(libs.firebase.crashlytics)
 
     debugImplementation(libs.compose.ui.test.manifest)
     debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(libs.junit4)
 
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(platform(libs.compose.bom))
-    androidTestImplementation(platform(libs.compose.bom))
-
-}
-
-if (System.getProperty("etchdroid.isGPlayFlavor") == "true" || System.getenv("ETCHDROID_ENABLE_SENTRY") == "true") {
-    tasks.matching {
-        (it.name.startsWith("uploadCrashlyticsMappingFile") || it.name.startsWith("uploadSentryProguardMappings")) &&
-                it.name.contains("Optimized")
-    }.configureEach { enabled = false }
-
-    // R8 merges classes and rewrites line numbers even with -dontobfuscate: without the mapping,
-    // Sentry shows wrong class names (e.g. IntentKt merged into coil.size.Dimension) and lines.
-    // The mapping UUID is always embedded; the upload needs SENTRY_AUTH_TOKEN (release lanes).
-    @Suppress("UNCHECKED_CAST")
-    extensions.getByName("sentry").withGroovyBuilder {
-        fun <T : Any> GroovyBuilderScope.prop(name: String) = getProperty(name) as Property<T>
-        prop<String>("org").set("etchdroid")
-        prop<String>("projectName").set("etchdroid")
-        prop<Boolean>("autoUploadProguardMapping")
-            .set(providers.environmentVariable("SENTRY_AUTH_TOKEN").isPresent)
-        prop<Boolean>("telemetry").set(false)
-        // Only the mapping upload is wanted: no bytecode instrumentation (it would swap the
-        // image I/O streams for Sentry's) and no extra dependencies.
-        getProperty("tracingInstrumentation")!!.withGroovyBuilder { prop<Boolean>("enabled").set(false) }
-        getProperty("autoInstallation")!!.withGroovyBuilder { prop<Boolean>("enabled").set(false) }
-    }
 }
