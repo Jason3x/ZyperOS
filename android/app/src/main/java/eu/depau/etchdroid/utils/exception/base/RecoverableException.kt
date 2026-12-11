@@ -4,7 +4,6 @@ import eu.depau.etchdroid.utils.ktexts.rootCause
 import me.jahnen.libaums.libusbcommunication.LibusbError
 import me.jahnen.libaums.libusbcommunication.LibusbException
 import eu.depau.etchdroid.utils.TimeoutExpiredException
-import eu.depau.etchdroid.utils.exception.FirmwareNotAcceptedException
 import eu.depau.etchdroid.utils.exception.NotEnoughSpaceException
 import eu.depau.etchdroid.utils.exception.UsbDriveTooLargeException
 
@@ -33,7 +32,7 @@ fun Throwable?.isEnvironmentalFault(): Boolean {
             is NullPointerException, is IllegalArgumentException, is IllegalStateException,
             is IndexOutOfBoundsException, is ClassCastException -> return false
             is RecoverableException, is LibusbException, is NotEnoughSpaceException,
-            is UsbDriveTooLargeException, is FirmwareNotAcceptedException -> environmental = true
+            is UsbDriveTooLargeException -> environmental = true
         }
         t = t.cause
     }

@@ -82,11 +82,8 @@ class ThemeViewModel : ViewModel(), SettingChangeListener, IThemeViewModel<Theme
 data class MainActivityState(
     override val dynamicColors: Boolean = false,
     override val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val showWindowsAlertForUri: Uri? = null,
     val openedImage: Uri? = null,
     val massStorageDevices: Set<UsbMassStorageDeviceDescriptor> = emptySet(),
-    val telemetry: Boolean = false,
-    val showTelemetry: Boolean = true,
 ) : IThemeState {
     companion object {
         val Empty: MainActivityState
@@ -109,12 +106,6 @@ class MainActivityViewModel : ViewModel(), SettingChangeListener, IThemeViewMode
 
     fun setState(state: MainActivityState) {
         _state.update { state }
-    }
-
-    fun setShowWindowsAlertUri(uri: Uri?) {
-        _state.update {
-            it.copy(showWindowsAlertForUri = uri)
-        }
     }
 
     fun setOpenedImage(uri: Uri?) {
@@ -149,18 +140,6 @@ class MainActivityViewModel : ViewModel(), SettingChangeListener, IThemeViewMode
         }
     }
 
-    fun setTelemetry(enabled: Boolean) {
-        _state.update {
-            it.copy(telemetry = enabled)
-        }
-    }
-
-    fun setTelemetryShown(shown: Boolean) {
-        _state.update {
-            it.copy(showTelemetry = shown)
-        }
-    }
-
     override fun toString(): String {
         return "MainActivityViewModel(state=${_state.value})"
     }
@@ -172,8 +151,6 @@ data class ConfirmOperationActivityState(
     val openedImage: Uri? = null,
     val selectedDevice: UsbMassStorageDeviceDescriptor? = null,
     val hasUsbPermission: Boolean = false,
-    /** Whether [openedImage] is UF2 microcontroller firmware. */
-    val isUf2: Boolean = false,
 ) : IThemeState {
     companion object {
         val Empty: ConfirmOperationActivityState
@@ -210,12 +187,6 @@ class ConfirmOperationActivityViewModel : ViewModel(), SettingChangeListener,
     fun setPermission(permission: Boolean) {
         _state.update {
             it.copy(hasUsbPermission = permission)
-        }
-    }
-
-    fun setUf2(isUf2: Boolean) {
-        _state.update {
-            it.copy(isUf2 = isUf2)
         }
     }
 }

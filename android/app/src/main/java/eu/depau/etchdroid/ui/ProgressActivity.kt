@@ -17,8 +17,9 @@ import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import io.github.jason3x.zyperflasher.CardHold
-import io.github.jason3x.zyperflasher.ZyperHomeActivity
+import com.zyperos.installer.FlashDriveRefusedException
+import com.zyperos.installer.UpdateRefusedException
+import com.zyperos.installer.ZyperHomeActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -116,32 +117,25 @@ import com.airbnb.lottie.compose.rememberLottieComposition
 import com.airbnb.lottie.compose.rememberLottieDynamicProperties
 import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import eu.depau.etchdroid.AppSettings
-import eu.depau.etchdroid.BuildConfig
 import eu.depau.etchdroid.Intents
 import eu.depau.etchdroid.R
 import eu.depau.etchdroid.getStartJobIntent
 import eu.depau.etchdroid.massstorage.EtchDroidUsbMassStorageDevice.Companion.isMassStorageDevice
 import eu.depau.etchdroid.massstorage.UsbMassStorageDeviceDescriptor
 import eu.depau.etchdroid.massstorage.doesNotMatch
-import eu.depau.etchdroid.plugins.reviews.WriteReviewHelper
 import eu.depau.etchdroid.plugins.telemetry.Telemetry
 import eu.depau.etchdroid.plugins.telemetry.Telemetry.telemetryTag
 import eu.depau.etchdroid.plugins.telemetry.TelemetryLevel
 import eu.depau.etchdroid.plugins.telemetry.TelemetryTraced
 import eu.depau.etchdroid.service.WorkerService
-import eu.depau.etchdroid.ui.composables.FeedbackSheet
-import eu.depau.etchdroid.ui.composables.GifImage
 import eu.depau.etchdroid.ui.composables.KeepScreenOn
 import eu.depau.etchdroid.ui.composables.MainView
 import eu.depau.etchdroid.ui.composables.ReconnectUsbDriveDialog
 import eu.depau.etchdroid.ui.composables.RecoverableExceptionExplanationCard
 import eu.depau.etchdroid.ui.composables.ScreenSizeLayoutSelector
 import eu.depau.etchdroid.ui.composables.appiumTag
-import eu.depau.etchdroid.ui.composables.feedbackJobSummary
-import eu.depau.etchdroid.ui.composables.feedbackSupported
 import eu.depau.etchdroid.ui.utils.rtlMirror
 import eu.depau.etchdroid.utils.broadcastReceiver
-import eu.depau.etchdroid.utils.exception.FirmwareNotAcceptedException
 import eu.depau.etchdroid.utils.exception.InitException
 import eu.depau.etchdroid.utils.exception.MissingPermissionException
 import eu.depau.etchdroid.utils.exception.NotEnoughSpaceException
@@ -149,7 +143,6 @@ import eu.depau.etchdroid.utils.exception.UsbCommunicationException
 import eu.depau.etchdroid.utils.exception.VerificationFailedException
 import eu.depau.etchdroid.utils.exception.base.FatalException
 import eu.depau.etchdroid.utils.exception.base.RecoverableException
-import eu.depau.etchdroid.utils.isUf2
 import eu.depau.etchdroid.utils.ktexts.activity
 import eu.depau.etchdroid.utils.ktexts.broadcastLocally
 import eu.depau.etchdroid.utils.ktexts.getDisplayName
@@ -159,7 +152,6 @@ import eu.depau.etchdroid.utils.ktexts.startForegroundServiceCompat
 import eu.depau.etchdroid.utils.ktexts.toHRSize
 import eu.depau.etchdroid.utils.ktexts.toast
 import eu.depau.etchdroid.utils.ktexts.usbDevice
-import eu.depau.etchdroid.websiteUrl
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.jahnen.libaums.libusbcommunication.LibusbError
@@ -293,60 +285,31 @@ class ProgressActivity : ActivityBase() {
                                 requestNotificationsPermission()
                             }, dismissNotificationsBanner = {
                                 mSettings.showNotificationsBanner = false
-                            }, cancelVerification = {
-                                Telemetry.addBreadcrumb("User skipped verification", "flow")
-                                Intent(Intents.SKIP_VERIFY).broadcastLocally(this@ProgressActivity)
                             })
                         }
                     }
 
                     JobState.SUCCESS -> {
                         BackHandler {
-                            startActivity(ZyperHomeActivity.intent(this@ProgressActivity, ZyperHomeActivity.TAB_AFTER, afterFlash = true))
+                            startActivity(ZyperHomeActivity.intent(this@ProgressActivity, written = true))
                             finish()
                         }
                         TelemetryTraced("success_screen") {
-                            SuccessView(isFirmware = rememberIsUf2(appState.sourceUri))
+                            SuccessView()
                         }
-                        // Écriture terminée : on réserve le lecteur pour qu'Android ne remonte pas la carte
+                        // The writer kept the card reader claimed (com.zyperos.installer.CardHold), so
+                        // Android leaves the card alone: it can be unplugged as it is
                         var showSafe by rememberSaveable { mutableStateOf(true) }
-                        var held by remember { mutableStateOf<Boolean?>(null) }
-                        LaunchedEffect(Unit) {
-                            var ok = false
-                            repeat(3) {
-                                if (!ok) {
-                                    kotlinx.coroutines.delay(2500) // le service libère le lecteur, Android scanne la carte
-                                    ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                        CardHold.acquire(applicationContext)
-                                    }
-                                }
-                            }
-                            held = ok
-                        }
-                        if (showSafe && held != null) {
-                            val ok = held == true
+                        if (showSafe) {
                             AlertDialog(
                                 onDismissRequest = { showSafe = false },
                                 title = { Text(stringResource(R.string.zy_safe_remove_title)) },
-                                text = {
-                                    Text(stringResource(if (ok) R.string.zy_safe_remove_held else R.string.zy_safe_remove_msg))
-                                },
+                                text = { Text(stringResource(R.string.zy_safe_remove_held)) },
                                 confirmButton = {
                                     TextButton(onClick = { showSafe = false }) {
                                         Text(stringResource(R.string.zy_safe_remove_ok))
                                     }
                                 },
-                                dismissButton = if (ok) null else ({
-                                    TextButton(onClick = {
-                                        try {
-                                            startActivity(Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
-                                        } catch (_: Exception) {
-                                        }
-                                        showSafe = false
-                                    }) {
-                                        Text(stringResource(R.string.zy_safe_remove_storage))
-                                    }
-                                }),
                             )
                         }
                     }
@@ -502,10 +465,8 @@ fun JobInProgressView(
     viewModel: ProgressActivityViewModel,
     requestNotificationsPermission: () -> Unit = {},
     dismissNotificationsBanner: () -> Unit = {},
-    cancelVerification: () -> Unit = {},
 ) {
     val uiState by viewModel.state.collectAsState()
-    val isFirmware = rememberIsUf2(uiState.sourceUri)
 
     KeepScreenOn()
     JobInProgressViewLayout(
@@ -519,11 +480,7 @@ fun JobInProgressView(
                         "write_progress_title"
                 ),
                 text = stringResource(
-                    when {
-                        uiState.isVerifying -> R.string.verifying_image
-                        isFirmware -> R.string.flashing_firmware
-                        else -> R.string.writing_image
-                    }
+                    if (uiState.isVerifying) R.string.verifying_image else R.string.writing_image
                 ),
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp),
                 textAlign = TextAlign.Center
@@ -537,168 +494,125 @@ fun JobInProgressView(
             )
         },
         graphic = { modifier ->
-            if (isFirmware) {
-                Icon(
-                    imageVector = Icons.TwoTone.Memory,
-                    contentDescription = null,
-                    modifier = modifier
-                        .fillMaxWidth()
-                        .height(256.dp)
-                        .padding(48.dp),
-                )
-            } else {
-                var clickLastTime by remember { mutableStateOf(0L) }
-                var clickCount by remember { mutableStateOf(0) }
-                var easterEgg by remember { mutableStateOf(false) }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clipToBounds()
+                    .then(modifier)
+            ) {
+                Box(Modifier.rtlMirror()) {
+                    ConstraintLayout(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(256.dp)
+                    ) {
+                        val (usbDrive, imagesRow, magnifyingGlass) = createRefs()
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clipToBounds()
-                        .clickable {
-                            val now = System.currentTimeMillis()
-                            if (now - clickLastTime < 500) {
-                                clickCount++
-                                if (clickCount >= 5) {
-                                    clickCount = 0
-                                    easterEgg = !easterEgg
-                                    Telemetry.addBreadcrumb {
-                                        message = "Easter egg activated: $easterEgg"
-                                        category = "easter_egg"
-                                        level = TelemetryLevel.DEBUG
-                                    }
-                                }
-                            } else {
-                                clickCount = 0
+                        val numberOfImages = 3
+                        val imageWidth = 64
+                        val density = LocalDensity.current
+                        var rowSize by remember { mutableStateOf(IntSize.Zero) }
+                        val repeatWidth by remember(rowSize) {
+                            derivedStateOf {
+                                val dpWidth = with(density) { rowSize.width.toDp() }.value
+                                (dpWidth - (imageWidth * numberOfImages)) / (numberOfImages - 1) + imageWidth
                             }
-                            clickLastTime = now
                         }
-                        .then(modifier)
-                ) {
-                    if (easterEgg) {
-                        GifImage(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(200.dp)
-                                .padding(bottom = 56.dp, start = 16.dp, end = 16.dp),
-                            gifRes = if (uiState.isVerifying) R.drawable.win_xp_verify else R.drawable.win_xp_copy
-                        )
-                    } else {
-                        Box(Modifier.rtlMirror()) {
-                            ConstraintLayout(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(256.dp)
-                            ) {
-                                val (usbDrive, imagesRow, magnifyingGlass) = createRefs()
 
-                                val numberOfImages = 3
-                                val imageWidth = 64
-                                val density = LocalDensity.current
-                                var rowSize by remember { mutableStateOf(IntSize.Zero) }
-                                val repeatWidth by remember(rowSize) {
-                                    derivedStateOf {
-                                        val dpWidth = with(density) { rowSize.width.toDp() }.value
-                                        (dpWidth - (imageWidth * numberOfImages)) / (numberOfImages - 1) + imageWidth
+                        val anchorTransition =
+                            rememberInfiniteTransition(label = "anchorTransition")
+                        val anchor by anchorTransition.animateValue(
+                            initialValue = if (uiState.isVerifying) 100.dp else (100 + repeatWidth).dp,
+                            targetValue = if (uiState.isVerifying) (100 + repeatWidth).dp else 100.dp,
+                            typeConverter = TwoWayConverter(
+                                convertToVector = {
+                                    AnimationVector1D(
+                                        it.value
+                                    )
+                                },
+                                convertFromVector = { it.value.dp }),
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(2000, easing = LinearEasing),
+                                repeatMode = RepeatMode.Restart
+                            ),
+                            label = "anchor"
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .constrainAs(imagesRow) {
+                                    centerVerticallyTo(usbDrive)
+                                    if (uiState.isVerifying) {
+                                        absoluteLeft.linkTo(usbDrive.absoluteLeft, anchor)
+                                    } else {
+                                        absoluteRight.linkTo(usbDrive.absoluteRight, anchor)
                                     }
                                 }
+                                .padding(bottom = 32.dp)
+                                .fillMaxWidth()
+                                .onSizeChanged {
+                                    rowSize = it
+                                }, horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            for (i in 0 until numberOfImages) Icon(
+                                imageVector = ImageVector.vectorResource(
+                                    id = R.drawable.ic_disk_image_large
+                                ),
+                                modifier = Modifier.size(imageWidth.dp),
+                                contentDescription = "",
+                            )
+                        }
 
-                                val anchorTransition =
-                                    rememberInfiniteTransition(label = "anchorTransition")
-                                val anchor by anchorTransition.animateValue(
-                                    initialValue = if (uiState.isVerifying) 100.dp else (100 + repeatWidth).dp,
-                                    targetValue = if (uiState.isVerifying) (100 + repeatWidth).dp else 100.dp,
-                                    typeConverter = TwoWayConverter(
-                                        convertToVector = {
-                                            AnimationVector1D(
-                                                it.value
+                        val bgColor = MaterialTheme.colorScheme.background
+                        Icon(
+                            imageVector = ImageVector.vectorResource(
+                                id = R.drawable.ic_usb_stick_large
+                            ),
+                            modifier = Modifier
+                                .constrainAs(usbDrive) {
+                                    centerTo(parent)
+                                }
+                                .padding(
+                                    // If we are verifying, the USB drive should be on the left
+                                    // Invert if we're in RTL mode
+                                    if (!(uiState.isVerifying xor (LocalLayoutDirection.current == LayoutDirection.Ltr)))
+                                        PaddingValues(end = 128.dp)
+                                    else
+                                        PaddingValues(start = 128.dp)
+                                )
+                                .drawBehind {
+                                    drawRect(
+                                        bgColor,
+                                        topLeft = with(density) {
+                                            Offset(
+                                                88.dp.toPx(),
+                                                22.dp.toPx()
                                             )
                                         },
-                                        convertFromVector = { it.value.dp }),
-                                    animationSpec = infiniteRepeatable(
-                                        animation = tween(2000, easing = LinearEasing),
-                                        repeatMode = RepeatMode.Restart
-                                    ),
-                                    label = "anchor"
-                                )
-
-                                Row(
-                                    modifier = Modifier
-                                        .constrainAs(imagesRow) {
-                                            centerVerticallyTo(usbDrive)
-                                            if (uiState.isVerifying) {
-                                                absoluteLeft.linkTo(usbDrive.absoluteLeft, anchor)
-                                            } else {
-                                                absoluteRight.linkTo(usbDrive.absoluteRight, anchor)
-                                            }
-                                        }
-                                        .padding(bottom = 32.dp)
-                                        .fillMaxWidth()
-                                        .onSizeChanged {
-                                            rowSize = it
-                                        }, horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    for (i in 0 until numberOfImages) Icon(
-                                        imageVector = ImageVector.vectorResource(
-                                            id = R.drawable.ic_disk_image_large
-                                        ),
-                                        modifier = Modifier.size(imageWidth.dp),
-                                        contentDescription = "",
-                                    )
+                                        size = with(density) {
+                                            DpSize(
+                                                80.dp,
+                                                180.dp
+                                            ).toSize()
+                                        })
                                 }
+                                .size(256.dp),
+                            contentDescription = "",
+                        )
 
-                                val bgColor = MaterialTheme.colorScheme.background
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(
-                                        id = R.drawable.ic_usb_stick_large
-                                    ),
-                                    modifier = Modifier
-                                        .constrainAs(usbDrive) {
-                                            centerTo(parent)
-                                        }
-                                        .padding(
-                                            // If we are verifying, the USB drive should be on the left
-                                            // Invert if we're in RTL mode
-                                            if (!(uiState.isVerifying xor (LocalLayoutDirection.current == LayoutDirection.Ltr)))
-                                                PaddingValues(end = 128.dp)
-                                            else
-                                                PaddingValues(start = 128.dp)
-                                        )
-                                        .drawBehind {
-                                            drawRect(
-                                                bgColor,
-                                                topLeft = with(density) {
-                                                    Offset(
-                                                        88.dp.toPx(),
-                                                        22.dp.toPx()
-                                                    )
-                                                },
-                                                size = with(density) {
-                                                    DpSize(
-                                                        80.dp,
-                                                        180.dp
-                                                    ).toSize()
-                                                })
-                                        }
-                                        .size(256.dp),
-                                    contentDescription = "",
-                                )
-
-                                if (uiState.isVerifying) {
-                                    Icon(
-                                        imageVector = ImageVector.vectorResource(
-                                            id = R.drawable.ic_magnifying_glass
-                                        ),
-                                        modifier = Modifier
-                                            .constrainAs(magnifyingGlass) {
-                                                top.linkTo(imagesRow.top, 24.dp)
-                                                absoluteLeft.linkTo(usbDrive.absoluteLeft, 224.dp)
-                                            }
-                                            .size(96.dp),
-                                        contentDescription = "",
-                                    )
-                                }
-                            }
+                        if (uiState.isVerifying) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(
+                                    id = R.drawable.ic_magnifying_glass
+                                ),
+                                modifier = Modifier
+                                    .constrainAs(magnifyingGlass) {
+                                        top.linkTo(imagesRow.top, 24.dp)
+                                        absoluteLeft.linkTo(usbDrive.absoluteLeft, 224.dp)
+                                    }
+                                    .size(96.dp),
+                                contentDescription = "",
+                            )
                         }
                     }
                 }
@@ -797,10 +711,10 @@ fun JobInProgressView(
                         .fillMaxWidth()
                         .padding(top = 8.dp),
                     text = when {
-                        isFirmware && uiState.percent >= 100 ->
-                            stringResource(R.string.waiting_for_the_board_to_restart)
-
-                        uiState.percent >= 0 -> "${uiState.processedBytes.toHRSize()} / ${uiState.totalBytes.toHRSize()}" + " ${if (uiState.isVerifying) "verified" else "written"}, ${uiState.speed.toHRSize()}/s"
+                        uiState.percent >= 0 -> stringResource(
+                            if (uiState.isVerifying) R.string.zy_progress_checked else R.string.zy_progress_written,
+                            uiState.processedBytes.toHRSize(), uiState.totalBytes.toHRSize(), uiState.speed.toHRSize()
+                        )
                         else -> stringResource(R.string.getting_ready)
                     },
                     style = MaterialTheme.typography.titleMedium,
@@ -808,7 +722,7 @@ fun JobInProgressView(
                 )
             }
 
-            if (uiState.percent >= 0 && !(isFirmware && uiState.percent >= 100)) {
+            if (uiState.percent >= 0) {
                 LinearProgressIndicator(
                     progress = { uiState.percent / 100f },
                     modifier = Modifier
@@ -824,19 +738,6 @@ fun JobInProgressView(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-
-            if (uiState.isVerifying) {
-                OutlinedButton(
-                    modifier = Modifier
-                        .appiumTag("skip_verification_button")
-                        .telemetryTag("skip_verification_button")
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp),
-                    onClick = cancelVerification
-                ) {
-                    Text(text = stringResource(R.string.skip_verification))
-                }
-            }
         },
     )
 
@@ -848,14 +749,7 @@ fun JobInProgressView(
             uiState.destDevice!!,
             uiState.processedBytes
         )
-        val context = LocalContext.current
-        val jobSummary = remember(uiState.sourceUri, uiState.destDevice) {
-            feedbackJobSummary(context, uiState.sourceUri!!, uiState.destDevice!!)
-        }
-        ReconnectUsbDriveDialog(
-            exception = uiState.exception as RecoverableException,
-            jobSummary = jobSummary,
-        )
+        ReconnectUsbDriveDialog(exception = uiState.exception as RecoverableException)
     }
 }
 
@@ -964,7 +858,7 @@ fun SuccessViewLayout(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SuccessView(isFirmware: Boolean = false) {
+fun SuccessView() {
     SuccessViewLayout(
         modifier = Modifier.fillMaxSize(),
         title = {
@@ -974,21 +868,10 @@ fun SuccessView(isFirmware: Boolean = false) {
             ) {
                 Text(
                     modifier = Modifier.appiumTag("success_write_title"),
-                    text = stringResource(
-                        if (isFirmware) R.string.firmware_flashed
-                        else R.string.image_written_successfully
-                    ),
+                    text = stringResource(R.string.image_written_successfully),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp),
                 )
-                if (isFirmware) {
-                    Text(
-                        text = stringResource(R.string.the_board_restarted),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         },
         animation = {
@@ -1024,84 +907,16 @@ fun SuccessView(isFirmware: Boolean = false) {
             }
         },
         buttons = {
-            val activity = LocalContext.current.activity
-            val reviewHelper = remember { activity?.let { WriteReviewHelper(it) } }
-
-            if (reviewHelper != null) {
-                OutlinedButton(onClick = { reviewHelper.launchReviewFlow() }) {
-                    Text(
-                        text = if (reviewHelper.isGPlayFlavor) stringResource(
-                            R.string.write_a_review
-                        )
-                        else stringResource(R.string.star_on_github)
-                    )
-                }
-            }
-            if (!BuildConfig.PLAY_STORE) {
-                OutlinedButton(onClick = {
-                    activity?.startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            "https://etchdroid.app/donate/".toUri()
-                        )
-                    )
-                }) {
-                    Text(stringResource(R.string.support_the_project))
-                }
-            }
             val context = LocalContext.current
+            val activity = context.activity
             Button(onClick = {
-                context.startActivity(ZyperHomeActivity.intent(context, ZyperHomeActivity.TAB_AFTER, afterFlash = true))
+                context.startActivity(ZyperHomeActivity.intent(context, written = true))
                 activity?.finish()
             }) {
                 Text(stringResource(R.string.zy_back_to_installer))
             }
         },
-        bottomCard = {
-            // The tip is about the drive notification Android shows for a freshly written image
-            if (!isFirmware) Card(modifier = Modifier.padding(16.dp)) {
-                Column(
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.got_an_unsupported_drive_notification),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-
-                    val annotatedString = buildAnnotatedString {
-                        val learnMoreStr = stringResource(R.string.learn_what_it_means)
-                        val str = stringResource(R.string.it_s_safe_to_ignore, learnMoreStr)
-                        val startIndex = str.indexOf(learnMoreStr)
-                        val endIndex = startIndex + learnMoreStr.length
-                        append(str)
-                        addStyle(
-                            style = SpanStyle(
-                                color = MaterialTheme.colorScheme.primary,
-                                textDecoration = TextDecoration.Underline
-                            ), start = startIndex, end = endIndex
-                        )
-                        addLink(
-                            LinkAnnotation.Url(websiteUrl("/broken_usb/")),
-                            startIndex,
-                            endIndex
-                        )
-                    }
-                    Text(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = annotatedString,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                }
-            }
-        },
+        bottomCard = {},
     )
 }
 
@@ -1202,17 +1017,6 @@ fun FatalErrorView(
     jobId: Int,
     device: UsbMassStorageDeviceDescriptor,
 ) {
-    val canSendFeedback = feedbackSupported && Telemetry.enabled
-    var feedbackOpen by rememberSaveable { mutableStateOf(false) }
-    if (feedbackOpen) {
-        val context = LocalContext.current
-        FeedbackSheet(
-            onDismissRequest = { feedbackOpen = false },
-            error = exception,
-            jobSummary = remember { feedbackJobSummary(context, imageUri, device) },
-        )
-    }
-
     FatalErrorViewLayout(
         modifier = Modifier.fillMaxSize(),
         title = {
@@ -1233,13 +1037,13 @@ fun FatalErrorView(
             )
         },
         suggestion = {
-            // Both are the user's to fix, not bugs to report
-            if (exception !is NotEnoughSpaceException && exception !is FirmwareNotAcceptedException) {
+            // The player's to fix, not a bug to report: a card too small, a Flash Drive, a card
+            // that isn't this handheld's
+            if (exception !is NotEnoughSpaceException && exception !is FlashDriveRefusedException &&
+                exception !is UpdateRefusedException
+            ) {
                 Text(
-                    text = stringResource(
-                        if (canSendFeedback) R.string.feedback_fatal_suggestion
-                        else R.string.please_report_fatal_issue
-                    ),
+                    text = stringResource(R.string.please_report_fatal_issue),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1258,21 +1062,10 @@ fun FatalErrorView(
         buttons = {
             val context = LocalContext.current
             val activity = context.activity
-            if (canSendFeedback) {
-                OutlinedButton(onClick = { feedbackOpen = true }) {
-                    Text(text = stringResource(R.string.send_feedback))
-                }
-            } else {
-                OutlinedButton(onClick = {
-                    activity?.startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            "https://github.com/etchdroid/etchdroid/issues".toUri()
-                        )
-                    )
-                }) {
-                    Text(text = stringResource(R.string.view_github_issues))
-                }
+            OutlinedButton(onClick = {
+                activity?.startActivity(Intent(Intent.ACTION_VIEW, com.zyperos.installer.ZyperLinks.ISSUES.toUri()))
+            }) {
+                Text(text = stringResource(R.string.view_github_issues))
             }
 
             if (exception is VerificationFailedException && activity != null) {
@@ -1294,7 +1087,7 @@ fun FatalErrorView(
             }
 
             Button({
-                context.startActivity(ZyperHomeActivity.intent(context, ZyperHomeActivity.TAB_INSTALL))
+                context.startActivity(ZyperHomeActivity.intent(context))
                 activity?.finish()
             }) {
                 Text(text = stringResource(R.string.zy_back_to_installer))
@@ -1303,12 +1096,6 @@ fun FatalErrorView(
     )
 }
 
-/** Whether [uri] is UF2 microcontroller firmware, read off the main thread. */
-@Composable
-private fun rememberIsUf2(uri: Uri?): Boolean {
-    val context = LocalContext.current
-    return produceState(false, uri) { value = uri?.isUf2(context) ?: false }.value
-}
 
 @Composable
 fun AutoJobRestarter(

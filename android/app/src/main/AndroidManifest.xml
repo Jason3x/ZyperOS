@@ -14,24 +14,22 @@
 
     <application
         android:name=".EtchDroidApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:largeHeap="true"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:resizeableActivity="true"
         android:theme="@style/AppTheme"
         tools:ignore="UnusedAttribute">
 
-        <!-- ZyperFlasher: écran d'accueil (télécharger/importer -> flasher -> patcher la FAT32) -->
+        <!-- The installer's home: the handheld, what to do, the board, the write -->
         <activity
-            android:name="io.github.jason3x.zyperflasher.ZyperHomeActivity"
+            android:name="com.zyperos.installer.ZyperHomeActivity"
             android:exported="true"
-            android:launchMode="singleTop"
-            android:theme="@style/Theme.ZyperHome">
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -39,92 +37,34 @@
             </intent-filter>
         </activity>
 
-        <!-- Expose l'image décompressée (cache) au flux d'écriture EtchDroid -->
+        <!-- The image the home prepared, read by the writer: never other apps -->
         <provider
-            android:name="io.github.jason3x.zyperflasher.ImageProvider"
+            android:name="com.zyperos.installer.ImageProvider"
             android:authorities="${applicationId}.zyperimage"
             android:exported="false"
             android:grantUriPermissions="true" />
-
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.zyperfiles"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/zyper_file_paths" />
-        </provider>
 
         <activity
             android:name=".ui.AboutActivity"
             android:exported="false"
             android:label="@string/about"
-            android:theme="@style/AppTheme"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.ConfirmOperationActivity"
             android:exported="false"
             android:label="@string/title_activity_confirm_operation"
-            android:theme="@style/AppTheme"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.ProgressActivity"
             android:exported="false"
             android:label="@string/writing_image"
-            android:theme="@style/AppTheme"
             android:windowSoftInputMode="adjustResize" />
+        <!-- The card reader to write to, for the image the home hands it: not reachable from
+             other apps, which can't hand it images of their own -->
         <activity
             android:name=".ui.MainActivity"
-            android:exported="true"
-            android:theme="@style/AppTheme"
-            android:windowSoftInputMode="adjustResize">
-            <!-- Open ISO files by mimetype -->
-            <intent-filter android:label="@string/app_name">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="file" />
-                <data android:scheme="content" />
-                <data android:mimeType="application/x-iso9660-image" />
-                <data android:host="*" />
-            </intent-filter>
-
-            <!-- Open ISO files by extension -->
-            <intent-filter android:label="@string/app_name">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="file" />
-                <data android:scheme="content" />
-                <data android:mimeType="*/*" />
-                <data android:host="*" />
-                <!--
-                     Work around Android's ugly primitive PatternMatcher
-                     implementation that can't cope with finding a . early in
-                     the path unless it's explicitly matched.
-                     https://stackoverflow.com/a/31028507/1124621
-                -->
-                <data android:pathPattern=".*\\.iso" />
-                <data android:pathPattern=".*\\..*\\.iso" />
-                <data android:pathPattern=".*\\..*\\..*\\.iso" />
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.iso" />
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.iso" />
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.iso" />
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\.iso" />
-                <data android:pathPattern=".*\\.img" />
-                <data android:pathPattern=".*\\..*\\.img" />
-                <data android:pathPattern=".*\\..*\\..*\\.img" />
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.img" />
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.img" />
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.img" />
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\.img" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <service
             android:name=".service.WorkerService"

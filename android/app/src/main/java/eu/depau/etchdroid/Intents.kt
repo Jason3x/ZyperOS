@@ -16,7 +16,6 @@ import java.util.Random
 object Intents {
     const val START_JOB = "eu.depau.etchdroid.action.START_JOB"
     const val USB_PERMISSION = "eu.depau.etchdroid.action.USB_PERMISSION"
-    const val SKIP_VERIFY = "eu.depau.etchdroid.action.CANCEL_VERIFY"
     const val JOB_PROGRESS = "eu.depau.etchdroid.broadcast.JOB_PROGRESS"
     const val ERROR = "eu.depau.etchdroid.broadcast.ERROR"
     const val FINISHED = "eu.depau.etchdroid.broadcast.FINISHED"
