@@ -80,8 +80,16 @@ Diatom's.
   the ten `rtw88/rtw*.bin` that Buildroot's
   `BR2_PACKAGE_LINUX_FIRMWARE_RTL_RTW88` installs (837,776 bytes), for the
   kernel's rtw88 driver; the RTL8822BU AC1200 USB adapters load
-  `rtw8822b_fw.bin`. Closed, and redistributable: linux-firmware's `WHENCE`
-  says so of every one of them, under `LICENCE.rtlwifi_firmware.txt`.
+  `rtw8822b_fw.bin`, the RTL8821CU AC600 ones `rtw8821c_fw.bin`. Closed,
+  and redistributable: linux-firmware's `WHENCE` says so of every one of
+  them, under `LICENCE.rtlwifi_firmware.txt`.
+- **Realtek's rtlwifi firmware**, from the same linux-firmware: the
+  `rtlwifi/*.bin` that Buildroot's `BR2_PACKAGE_LINUX_FIRMWARE_RTL_81XX` (15
+  files, 357,344 bytes) and `BR2_PACKAGE_LINUX_FIRMWARE_RTL_87XX` (11 files,
+  341,734 bytes) install, with the links `WHENCE` names for them, for the
+  kernel's rtl8xxxu driver; the RTL8723BU adapters load
+  `rtl8723bu_nic.bin`. Closed, and redistributable under the
+  same licence, as `WHENCE` says of every one of them.
 - **Python** 3.14 (PSF-2.0 and others), https://python.org, with
   **libffi** (MIT), **xz**'s liblzma (0BSD and public domain) and
   **SDL2_mixer** (Zlib), https://libsdl.org: what **PortMaster**
