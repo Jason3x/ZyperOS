@@ -72,4 +72,15 @@ int card2io_rename(const char *from, const char *to);
  * A download, made on the system card, goes onto the second card so. */
 bool card2io_copy(const char *from, const char *to);
 
+/* A file made off the second card (a download curl wrote by its path, in
+ * RAM) put at `dest`: renamed when the two are on one card; for `dest` on
+ * the second card, copied to `part` beside it (made new) and renamed over
+ * it, and `got` removed. False with `dest` as it was. */
+bool card2io_place(const char *got, const char *part, const char *dest);
+
+/* Where a download for `dest` is written: `dest` itself, or `ram` when
+ * `dest` is on the second card (curl opens by a path and follows a link),
+ * for card2io_place to bring it in */
+const char *card2io_landing(const char *dest, const char *ram);
+
 #endif

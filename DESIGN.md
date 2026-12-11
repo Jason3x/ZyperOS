@@ -10284,8 +10284,10 @@ with no link followed, and only a plain file opened, without waiting on a
 FIFO. Its listing lists no link, FIFO or node; Delete Game, Rename and a
 cover or a video written through one are refused, with the system card as it
 was; a game whose file, or a file its sheet names, is no plain file there is
-not started ("couldn't start it"). A video fetched for a second card's game
-comes to RAM and is copied onto it, since curl writes by a path. The core
+not started ("couldn't start it"), checked before any way it starts (a core,
+a script's or a port's request, Splore). A cover or a video fetched for a
+second card's game comes to RAM and is copied onto it beside its place and
+renamed over it (`card2io_place`), since curl writes by a path. The core
 (Diatom) and the snap player (mp4d) open a game's files by their paths: the
 launcher looks at each through src/pathat.h just before, and nothing on the
 handheld writes the card in between. A handheld with one slot opens

@@ -3043,7 +3043,7 @@ check-titles: build-native/title-check build-native/title-refresh-check build-na
 build-native/title-check: tools/title-check.c src/db.c src/library.c src/sheet.c src/ssfetch.c src/ssrun.c src/rajson.c src/urlenc.c $(I18N_SRC) src/artsrc.c FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -DSS_TMP='"build-native/title-reply.json"' \
+	      -DSS_TMP='"build-native/title-reply.json"' -DSS_RAM='"build-native/title-ram-"' \
 	      -o $@ tools/title-check.c src/db.c src/library.c $(CARD2IO_SRC) src/sheet.c src/ssfetch.c src/ssrun.c src/artsrc.c src/rajson.c src/urlenc.c $(I18N_SRC) -lsqlite3
 
 build-native/title-bulk-check: tools/title-bulk-check.c src/artscrape.c src/db.c src/library.c src/sheet.c src/ssfetch.c src/ssrun.c src/rajson.c src/urlenc.c $(I18N_SRC) src/artsrc.c FORCE

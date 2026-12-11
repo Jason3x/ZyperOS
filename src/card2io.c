@@ -218,3 +218,21 @@ bool card2io_copy(const char *from, const char *to)
 	if (!ok) card2io_unlink(to);
 	return ok;
 }
+
+bool card2io_place(const char *got, const char *part, const char *dest)
+{
+	if (!card2io_rel(dest) || card2io_rel(got)) return card2io_rename(got, dest) == 0;
+	card2io_unlink(part);
+	if (!card2io_copy(got, part)) return false;
+	if (card2io_rename(part, dest) != 0) {
+		card2io_unlink(part);
+		return false;
+	}
+	unlink(got);
+	return true;
+}
+
+const char *card2io_landing(const char *dest, const char *ram)
+{
+	return card2io_rel(dest) ? ram : dest;
+}
