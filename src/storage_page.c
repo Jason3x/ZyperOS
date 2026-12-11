@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* MENU > Storage's page: src/storage_page.h says what it draws. Every size is
- * the Storage lab's (docs/design/mock/storage-lab.html), in the launcher's
+ * the Storage lab's (2026-11-07), in the launcher's
  * 1024x768 units, from DESIGN.md's tokens. */
 #include "storage_page.h"
 

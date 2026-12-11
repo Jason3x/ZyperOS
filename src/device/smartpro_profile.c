@@ -62,7 +62,7 @@ const device_profile device_profile_smartpro = {
 	.short_name = "Smart Pro",
 	/* Allwinner's Linux 4.9 for the A133, the Brick's board's
 	 * (plastron/THIRD-PARTY.md) */
-	.kernel = { "Allwinner", "Smart Pro" },
+	.kernel = "Allwinner",
 	.userdata = "smartpro",
 	.boot_label = "SMARTBOOT",
 	.screen = {

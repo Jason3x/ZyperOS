@@ -31,6 +31,7 @@ import importlib.util
 import os
 import shutil
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -95,7 +96,7 @@ def rows(path, r0, r1, x0=0):
 def resume_row(card):
     """The power-off row as it stands while the launcher runs, read only"""
     try:
-        with sqlite3.connect(f'file:{card / "userdata/zyperos.db"}?mode=ro', uri=True, timeout=5) as db:
+        with closing(sqlite3.connect(f'file:{card / "userdata/zyperos.db"}?mode=ro', uri=True, timeout=5)) as db, db:
             r = db.execute('SELECT value FROM settings WHERE key=?', (KEY,)).fetchone()
     except sqlite3.Error:
         return None

@@ -71,6 +71,11 @@ void desk_note_colors(const screen_colors *c, bool keep);
 void desk_note_backlight(bool on);
 void desk_note_dim(bool dim);
 
+/* Zyper's song pop-up up or not, as the shelf last drew it (song_popup_draw),
+ * for `state`'s "songpop": a script that compares two shots of the home
+ * waits for it to go (tools/lockground-check.py) */
+void desk_note_songpop(bool up);
+
 /* A game, from the launcher's device_display_release to its
  * device_display_take: Diatom's frames from the desk frame file
  * (ZYPEROS_DESK_FB, diatom/include/diatom_deskfb.h) in the window, the keys,

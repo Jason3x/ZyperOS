@@ -179,7 +179,9 @@ and the log come back (step 10).
 never guesses, each with where it came from.
 
 - **Name:** `name` as people call it, `short_name` as one handheld names
-  another, `kernel` for About's thanks.
+  another and About's thanks name its kernel ("The G350 kernel": it fits
+  beside the maker in every language, where a long full name does not),
+  `kernel` who made that kernel.
 - **Folders:** `userdata` (the id) and `boot_label`.
 - **Screen:** the panel's pixels as it scans, its `turn`, the lit area in
   millimetres, the aspect. The canvas follows from it (`src/canvas.h`):
@@ -199,6 +201,16 @@ never guesses, each with where it came from.
   Player 2 and the Link Cable. A feature is on when it was tried on one, not
   before.
 - **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`.
+- **Card slots:** `card_slots`, 1, or 2 where a second microSD slot holds
+  games beside the system card, and then `slot2_name`, the second slot's
+  name as the case prints it ("TF2"). A second slot also needs its image's
+  side: plastron's `cardslot` in its defconfig (it selects fsck.fat and
+  e2fsck) and `etc/default/cardslot` in its board's overlay, naming the
+  slot's disk as the device tree's mmc alias fixes it (`DISK=mmcblk1`), the
+  same `SLOT=` and `CHECK_LOG=` on the system card
+  (`plastron/buildroot/package/cardslot/src/cardslot.h`). A handheld that
+  another's image carries states its own slots in its profile.
+  `make check-cardslot-image` holds the two sides to each other.
 - **Model:** `.model = &td_model_<id>`, or `NULL` until step 5.
 
 With its id in `config/handhelds` (step 1), the host build links it,
@@ -223,7 +235,7 @@ computer:
 
     python3 tools/i18n-shots.py --lang en --device <id> --keep /tmp/shots gamemenu-shader-list-crt
 
-Checks: `make check-devices`, `make check-inmodel`, `make check-shaderdemo`
+Checks: `make check-devices`, `make check-cardslot-image`, `make check-inmodel`, `make check-shaderdemo`
 (it fails on a listed handheld whose panel has no set, or whose build
 carries another panel's).
 
@@ -359,9 +371,10 @@ The tests hold the row to the profile's `name` and `boot_label` and to
 A handheld whose boards differ in a way the card must know (the R36S's
 panels) has a module of its own for the choice, as
 `installer/src-tauri/src/r36s.rs` is, named in its row's `boards`. The
-installer offers a test device only for an image file the tester picks,
-until a release carries it. At that first release its id joins
-`config/devices` and the `CARRIED` list in `app.js`.
+installer offers a test device to everyone, with In testing under its
+name, and writes its card only from an image file the tester picks, until a
+release carries it. At that first release its id joins `config/devices` and
+the `CARRIED` list in `app.js`.
 
 Checks: `make check-installer`, and the Rust tests (`cargo test --locked`
 in `installer/src-tauri`, which CI runs).
@@ -457,9 +470,8 @@ yet. Each is said here so a port does not take it for a rule.
   download, DESIGN.md's sleep rules). Say so in the "New device" issue
   rather than reading the lid's switch in the platform file.
 - **Some of plastron's packages still name a device:** `package/usbdrive`
-  takes the Brick's facts with `-DUSBDRIVE_BRICK` and `USBDRIVE_SMARTPRO`
-  (`devices-lint` counts those six conditions as known, so they only go
-  down), `package/diatom/diatom.mk` picks the GPU libraries on `brick`,
+  takes the Brick's facts with `-DUSBDRIVE_BRICK` (`devices-lint` counts
+  those five conditions as known, so they only go down), `package/diatom/diatom.mk` picks the GPU libraries on `brick`,
   `package/zyperos/zyperos.mk` installs the SSH tools on `pixel2` alone,
   and `plastron/Makefile` has a target a handheld. A new board reads what
   it needs from its own files; one of these that does not fit is moved

@@ -5,7 +5,7 @@
 # the offline checks, a host build of the launcher, the cores, and the assets.
 # docs/building.md says how to work on a device.
 
-.PHONY: all clean native desk desk-brick desk-r36s handhelds px2-payload vendor boot system-art check yuvtarget \
+.PHONY: all clean native desk desk-brick desk-r36s desk-g350 handhelds px2-payload vendor boot system-art check yuvtarget \
         landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc
 
 all: check
@@ -171,6 +171,9 @@ desk-brick:
 
 desk-r36s:
 	@tools/desk run --device r36s
+
+desk-g350:
+	@tools/desk run --device g350
 
 # Desk mode in SDL's dummy window, every handheld, over its control socket
 check-desk: native
@@ -1044,6 +1047,14 @@ check-pmhelper:
 check-portlibs:
 	@sh tools/portlibs-check.sh
 
+# The Brick's and the Smart Pro's SDL2 video driver, pvrfb (plastron's
+# board/brick/patches/sdl2), answers SDL_GetWindowWMInfo as SDL's drivers
+# without a window system do, and both handhelds' configs take it. The
+# driver's function is cut out of the patch and run against this computer's
+# SDL 2 headers (skipped without SDL 2). No SDL source, no image.
+check-pvrfb:
+	@CC="$(CC)" python3 tools/pvrfb-check.py
+
 # What a port's own files say for its Controls pages over it (src/portdoc.c:
 # port.json, its gptokeyb keymap, its README's controls), and the pages they
 # make (src/controls.c), on the made-up ports in tools/fixtures/ports and on
@@ -1256,7 +1267,7 @@ check-zyhome: build-native/zyhome-check
 
 build-native/zyhome-check: tools/zyhome-check.c tools/zychord.h src/device/devinput.h src/device/evcode.h \
                            src/device/pixel2_input.h src/device/brick_input.h src/device/r36s_input.h \
-                           src/device/smartpro_input.h
+                           src/device/g350_input.h src/device/smartpro_input.h
 	@mkdir -p build-native
 	@$(CC) -Wall -Wextra -Werror -std=gnu11 -o $@ tools/zyhome-check.c
 
@@ -1650,12 +1661,16 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 # configuration (src/cfgaside.c, on a gadget made in a folder with configfs's
 # mkdir and rmdir); and a port that is a host by default (src/hostport.c, on
 # files in a folder): usbrole's request held and let go, the gadget's bus
-# suspended read, and the cable's end from it. Host compiler only, no device.
+# suspended read, and the cable's end from it; and what the drive tells a
+# computer it is (src/inquiry.h). Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
 		plastron/buildroot/package/usbdrive/src/drive.c plastron/buildroot/package/usbdrive/src/drivestat.c \
 		plastron/buildroot/package/usbdrive/src/atlas.c && build-native/usbdrive-check
+	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 \
+		-o build-native/inquiry-check plastron/buildroot/package/usbdrive/tests/inquiry-check.c && \
+		build-native/inquiry-check
 	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -O1 \
 		-o build-native/hostport-check plastron/buildroot/package/usbdrive/tests/hostport-check.c \
 		plastron/buildroot/package/usbdrive/src/hostport.c plastron/buildroot/package/usbdrive/src/drive.c && \
@@ -1764,6 +1779,44 @@ build-native/phonelink-check: tools/phonelink-check.c src/phonelink.c src/phonel
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
 	      -o $@ tools/phonelink-check.c src/phonelink.c
+
+# The second card slot's owner (plastron's cardslot, src/card.c): what the
+# real mkfs tools' exFAT, FAT32, FAT16, ext4 and ext2 cards say in their first
+# bytes (tests/fixtures, made by tests/make-fixtures.sh), each dirty mark, the
+# kernel's uevents, the board's facts, and its machine with stand-in system
+# calls. Host compiler only.
+CARDSLOT_DIR := plastron/buildroot/package/cardslot
+check-cardslot: build-native/cardslot-check
+	@mkdir -p build-native/cardslot-fixtures
+	@for f in $(CARDSLOT_DIR)/tests/fixtures/*.img.gz; do \
+		gzip -dc "$$f" > build-native/cardslot-fixtures/$$(basename "$$f" .gz) || exit 1; done
+	@cp $(CARDSLOT_DIR)/tests/fixtures/expected.txt build-native/cardslot-fixtures/
+	@./build-native/cardslot-check build-native/cardslot-fixtures
+
+build-native/cardslot-check: $(CARDSLOT_DIR)/tests/cardslot-check.c $(CARDSLOT_DIR)/src/card.c \
+                             $(CARDSLOT_DIR)/src/card.h $(CARDSLOT_DIR)/src/cardslot.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -O1 -g $(MEDIA_SAN) \
+	      -o $@ $(CARDSLOT_DIR)/tests/cardslot-check.c $(CARDSLOT_DIR)/src/card.c
+
+# A handheld's card slots, its profile's word and its image's the same: two
+# slots, then cardslot, fsck.fat, e2fsck and the board's etc/default/cardslot
+# naming the profile's slot; one, then none of it
+check-cardslot-image:
+	@python3 tools/cardslot-image-check.py
+
+# The second card, the launcher's half (src/card2.c): cardslot's state file
+# as cardslot writes it read back field by field, the watch, a request on
+# its FIFO, the games root (never a link), Use for Games by serial and the
+# let-go list. Host compiler only.
+check-card2: build-native/card2-check
+	@./build-native/card2-check
+
+build-native/card2-check: tools/card2-check.c src/card2.c src/card2.h src/db.c src/db.h \
+                          $(CARDSLOT_DIR)/src/card.c $(CARDSLOT_DIR)/src/card.h $(CARDSLOT_DIR)/src/cardslot.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc $(MEDIA_SAN) \
+	      -o $@ tools/card2-check.c src/card2.c src/db.c $(CARDSLOT_DIR)/src/card.c -lsqlite3
 
 # Files under a root with no link followed (src/pathat.c): the second card
 # can be ext4 and hold links that point off it, so every write, rename and
@@ -2577,6 +2630,8 @@ check-device-compile:
 		diatom/port/pixel2.c diatom/port/rumble_evdev.c diatom/port/panelgamma.c; \
 	echo "  diatom: port/r36s.c (port/pixel2.c with the R36S's keys)"; \
 	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) diatom/port/r36s.c; \
+	echo "  diatom: port/g350.c (port/pixel2.c with the BatleXP G350's keys and sticks)"; \
+	$(CC) $$F $$D $$(pkg-config --cflags sdl2 egl glesv2 gbm libdrm) diatom/port/g350.c; \
 	echo "  portkeys: tools/portkeys.c, whole, for each handheld that carries it (ZYDEV_HELPERS),"; \
 	echo "    with its platform layer's hardware (tools/pkdev_<backend>.c)"; \
 	for d in $(DEVICE_IDS); do \
