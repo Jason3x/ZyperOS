@@ -14,8 +14,15 @@ typedef enum {
 	SU_IDLE, SU_UNSUPPORTED, SU_CHECKING, SU_UPTODATE, SU_AVAILABLE,
 	SU_NEEDS_SYSTEM, SU_COPYING, SU_DOWNLOADING, SU_VERIFYING, SU_INSTALLING, SU_READY,
 	SU_STOPPED, SU_ERROR, SU_BATTERY, SU_SPACE, SU_ROLLBACK,
-	SU_TOO_BIG               /* a system bigger than this card's slots */
+	SU_TOO_BIG,              /* a system bigger than this card's slots */
+	SU_NO_ROLLBACK           /* Roll Back to the other slot refused: this
+	                          * ZyperOS folder does not run on its system */
 } su_state;
+
+/* Roll Back to the other slot's system, what becomes of the ZyperOS folder
+ * (zyperos-update's rollback-folder, docs/updates.md): it goes back with
+ * that system, it stays, or there is no Roll Back */
+typedef enum { SU_RB_UNSAID, SU_RB_BACK, SU_RB_STAYS, SU_RB_REFUSED } su_rb_folder;
 
 /* The status file, as update/status.c writes it */
 typedef struct {
@@ -29,6 +36,7 @@ typedef struct {
 	bool system;              /* a system update (kind system): the root and
 	                           * kernel for the other slot, docs/updates.md */
 	char other[32];           /* the version in the other system slot */
+	su_rb_folder rb_folder;   /* and Roll Back there, the folder's part */
 	long long time;           /* when it was written, unix seconds */
 	bool drive;               /* source drive: the release is the one ZyperOS
 	                           * Installer put on the card over Flash Drive */

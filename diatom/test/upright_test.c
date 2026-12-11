@@ -80,10 +80,10 @@
 #define SURF_H  480
 #endif
 
+#include "canvasfit.h"   /* the scale the notices are drawn at (unit_scale) */
 #include "gles_state.h"
 
 /* What the shared drawing reads, as the ports keep it (port/pixel2.c) */
-static float ov_scale(void);
 static const uint8_t *g_ov;
 static int            g_ov_w, g_ov_h;
 static uint64_t       g_ov_until;
@@ -664,7 +664,7 @@ int main(int argc, char **argv)
 	{
 		enum { OW = 400, OH = 60 };
 		static uint8_t ov[OW * OH * 4];
-		const float s = ov_scale();
+		const float s = unit_scale();
 		const float ow = roundf(OW * s), oh = roundf(OH * s);
 		const int x0 = (int)roundf((SURF_W - ow) / 2.0f);
 		const int y0 = (int)roundf(SURF_H - oh - SURF_H / 24.0f);

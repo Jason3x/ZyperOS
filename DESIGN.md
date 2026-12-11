@@ -7938,7 +7938,8 @@ offered in every mode.
   keeps anyway, cut to the screen's shape, blurred twice, its colors a little
   stronger, then 0.55 as bright, and the GPU stretches it smoothly). Only
   where the GPU draws every frame, as the device profile's `gpu_shaders` says:
-  the Pixel 2, and the Brick, whose releases draw on its GPU path since 1.1.0.
+  the Pixel 2, and the Brick, whose GPU path draws every frame with a Border
+  around it.
 - **Your Own**: the first PNG by name in `Borders/<the system's folder>/`
   on the card (`Borders/Game Boy/`), else in NextUI's `Overlays/<its tag>/`
   (`Overlays/GB/`; FC for the NES and PS for the PlayStation, as NextUI names
@@ -7957,10 +7958,15 @@ game the moment the menu closes.
 size and writes it as Diatom's overlay file (DTOV), and Diatom uploads it
 once (`SETBORDER path=`); Blur sends `SETBORDER blur=1`. On the GPU it is one
 quad where the clear was, under the game, and none while the picture covers
-the panel; on the Brick's CPU path it is painted into the pages when they are
-painted, and put back wherever a notice, the level bar or the low battery's
-dot comes down off the bars. The volume bar, On-Screen Stats, the low
-battery's dot and every notice stay on top of it.
+the panel. The Blur's new picture every sixth frame is one 32x24 upload. On
+the Brick a frame with a Border around it is the GPU path's for that reason:
+its CPU path would paint all three of fb0's pages again at each blur, and in
+1.1.1, which did, the games with room around them ran at 40 to 54 fps of 60
+with the sound broken up. Only with the GPU path off does the CPU path paint
+it, into the pages when they are painted, and put it back wherever a notice,
+the level bar or the low battery's dot comes down off the bars. The volume
+bar, On-Screen Stats, the low battery's dot and every notice stay on top of
+it.
 
 #### The handheld frames
 

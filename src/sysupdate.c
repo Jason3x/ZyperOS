@@ -18,7 +18,7 @@ static const struct { const char *word; su_state st; } STATES[] = {
 	{ "installing", SU_INSTALLING },
 	{ "ready", SU_READY }, { "stopped", SU_STOPPED }, { "error", SU_ERROR },
 	{ "battery", SU_BATTERY }, { "space", SU_SPACE }, { "rollback", SU_ROLLBACK },
-	{ "too-big", SU_TOO_BIG },
+	{ "too-big", SU_TOO_BIG }, { "no-rollback", SU_NO_ROLLBACK },
 };
 
 void su_status_parse(const char *text, su_status *out)
@@ -63,6 +63,10 @@ void su_status_parse(const char *text, su_status *out)
 			out->system = !strcmp(val, "system");
 		} else if (!strcmp(line, "other")) {
 			snprintf(out->other, sizeof out->other, "%s", val);
+		} else if (!strcmp(line, "rollback-folder")) {
+			out->rb_folder = !strcmp(val, "back")    ? SU_RB_BACK :
+			                 !strcmp(val, "stays")   ? SU_RB_STAYS :
+			                 !strcmp(val, "refused") ? SU_RB_REFUSED : SU_RB_UNSAID;
 		} else if (!strcmp(line, "message")) {
 			snprintf(out->message, sizeof out->message, "%s", val);
 		} else if (!strcmp(line, "time")) {
@@ -210,7 +214,9 @@ static void download_key(su_page *p, const su_view *v, const char *label)
 static void rollback_key(su_page *p, const su_view *v)
 {
 	char l[sizeof p->keys[0].label];
-	if (!v->prev[0]) return;
+	/* None where the update program said it would refuse: the folder
+	 * does not run on the other slot's system */
+	if (!v->prev[0] || v->st.rb_folder == SU_RB_REFUSED) return;
 	snprintf(l, sizeof l, T(S_UPDATE_ROLL_BACK_TO), v->prev);
 	key(p, "Y", l, SUA_ROLLBACK);
 }
@@ -218,10 +224,13 @@ static void rollback_key(su_page *p, const su_view *v)
 /* The version a status is about. A system's (kind system) is the running
  * system's: the folder can be ahead of it, as after an updater too old to
  * read the system's list took the folder's alone, and the system is still
- * the one to update. A folder's, and a step back, the folder's. */
+ * the one to update. A step back to the other slot's system is a system's
+ * too: the folder may stay as it is (rollback-folder stays), and the step
+ * is done once that system runs. A folder's, and a folder's step back, the
+ * folder's. */
 static const char *have(const su_view *v)
 {
-	if (v->st.system && v->system[0] && v->st.state != SU_ROLLBACK) return v->system;
+	if (v->st.system && v->system[0]) return v->system;
 	return v->installed;
 }
 
@@ -410,9 +419,19 @@ void su_page_build(const su_view *v, su_page *p)
 	case SU_ROLLBACK:
 		snprintf(p->sub, sizeof p->sub, T(S_UPDATE_GOING_BACK_TO), v->st.version);
 		snprintf(p->line, sizeof p->line, "%s", T(S_UPDATE_GOES_BACK_NEXT_START));
+		/* Back to the other slot's system with this folder, which runs
+		 * on it: said, as the player may expect the folder to go too */
+		if (v->st.rb_folder == SU_RB_STAYS && v->installed[0])
+			snprintf(p->warn, sizeof p->warn, T(S_UPDATE_ROLLBACK_STAYS), v->installed);
 		key(p, "A", T(S_UPDATE_RESTART_NOW), SUA_RESTART);
 		key(p, "B", T(S_UPDATE_LATER), SUA_BACK);
 		return;
+	case SU_NO_ROLLBACK:
+		/* Asked for anyway (a page that had no word on the other slot
+		 * yet): refused, and why */
+		snprintf(p->warn, sizeof p->warn, T(S_UPDATE_NO_ROLLBACK), v->installed, v->st.other);
+		if (v->wifi && !running) key(p, "A", T(S_UPDATE_LOOK_AGAIN), SUA_CHECK);
+		break;
 	case SU_UNSUPPORTED:
 		break;
 	}

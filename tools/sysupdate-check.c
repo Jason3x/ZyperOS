@@ -254,6 +254,57 @@ int main(void)
 	su_page_build(&v, &pg);
 	CHECK(!pg.to[0] && is(&pg, "A", "Look Again", SUA_CHECK), "the system switched to it: up to date");
 
+	/* Roll Back to the other slot's system, and the folder's part as the
+	 * update program says it (rollback-folder): slot b runs 0.2.0 and its
+	 * folder, slot a holds 0.1.0. main.c gives the other slot's version as
+	 * the one Roll Back goes to. */
+	v = base("state uptodate\nkind system\nother 0.1.0\nrollback-folder back\n");
+	snprintf(v.installed, sizeof v.installed, "0.2.0");
+	snprintf(v.system, sizeof v.system, "0.2.0");
+	snprintf(v.prev, sizeof v.prev, "0.1.0");
+	CHECK(v.st.rb_folder == SU_RB_BACK, "the folder's part of a Roll Back reads back");
+	su_page_build(&v, &pg);
+	CHECK(is(&pg, "Y", "Roll Back to 0.1.0", SUA_ROLLBACK), "slot a's folder goes back with it: Y Roll Back to 0.1.0");
+	v.st.rb_folder = SU_RB_STAYS;
+	su_page_build(&v, &pg);
+	CHECK(is(&pg, "Y", "Roll Back to 0.1.0", SUA_ROLLBACK), "this folder runs on slot a's system: Y Roll Back to 0.1.0");
+	v.st.rb_folder = SU_RB_REFUSED;
+	su_page_build(&v, &pg);
+	CHECK(!btn(&pg, "Y"), "this folder does not run on slot a's system: no Roll Back");
+
+	/* Asked for: the system goes back, and the folder with it or not */
+	v = base("state rollback\nversion 0.1.0\nkind system\nother 0.1.0\nrollback-folder back\n");
+	snprintf(v.installed, sizeof v.installed, "0.2.0");
+	snprintf(v.system, sizeof v.system, "0.2.0");
+	su_page_build(&v, &pg);
+	CHECK(!strcmp(pg.from, "0.2.0") && !strcmp(pg.to, "0.1.0") && !strcmp(pg.sub, "Going back to 0.1.0") &&
+	      !pg.warn[0] && is(&pg, "A", "Restart Now", SUA_RESTART), "system rollback, its folder too: 0.2.0 to 0.1.0, A Restart Now");
+	v.st.rb_folder = SU_RB_STAYS;
+	su_page_build(&v, &pg);
+	CHECK(!strcmp(pg.sub, "Going back to 0.1.0") && !strcmp(pg.warn, "ZyperOS 0.2.0 stays: it runs on that system too.") &&
+	      is(&pg, "A", "Restart Now", SUA_RESTART), "system rollback, the folder stays: said in full");
+	CHECK(!strcmp(su_menu_value(&v, buf, sizeof buf), "Restart to go back"), "system rollback: MENU's row, Restart to go back");
+	/* Slot a's system runs, the folder still 0.2.0: the step is done */
+	snprintf(v.system, sizeof v.system, "0.1.0");
+	su_page_build(&v, &pg);
+	CHECK(!pg.to[0] && !pg.warn[0] && is(&pg, "A", "Look Again", SUA_CHECK), "the system it went back to runs: up to date");
+	CHECK(!strcmp(su_menu_value(&v, buf, sizeof buf), "0.2.0"), "the system it went back to runs: MENU's row is the version");
+
+	/* Asked for anyway, from a page with no word on the other slot yet:
+	 * refused, and why */
+	v = base("state no-rollback\nother 0.1.0\nrollback-folder refused\nmessage ZyperOS 0.2.0 needs system 0.2.0 or newer, and slot a holds 0.1.0\n");
+	snprintf(v.installed, sizeof v.installed, "0.2.0");
+	snprintf(v.system, sizeof v.system, "0.2.0");
+	snprintf(v.prev, sizeof v.prev, "0.1.0");
+	CHECK(v.st.state == SU_NO_ROLLBACK, "a refused Roll Back reads back");
+	su_page_build(&v, &pg);
+	CHECK(!pg.to[0] && !strcmp(pg.warn, "ZyperOS 0.2.0 does not run on system 0.1.0, so there is no Roll Back to it.") &&
+	      is(&pg, "A", "Look Again", SUA_CHECK) && is(&pg, "B", "Back", SUA_BACK) && !btn(&pg, "Y"),
+	      "Roll Back refused: why in full, A Look Again, no Roll Back");
+	v.wifi = false;
+	su_page_build(&v, &pg);
+	CHECK(pg.warn[0] && !btn(&pg, "A"), "Roll Back refused, no network: no Look Again");
+
 	/* A cut download, with no network: it says it goes on by itself */
 	v = base("state stopped\nversion 0.3.0\nkind system\ndone 50\ntotal 200\n");
 	v.wifi = false;
