@@ -32,7 +32,7 @@ const device_profile device_profile_brickpro = {
 	.name = "TrimUI Brick Pro",
 	.short_name = "Brick Pro",
 	/* The Brick's kernel, Allwinner's Linux 4.9 for the A133 */
-	.kernel = { "Allwinner", "Brick" },
+	.kernel = "Allwinner",
 	/* The Brick's card: its folder and boot partition */
 	.userdata = "brick",
 	.boot_label = "BRICKBOOT",

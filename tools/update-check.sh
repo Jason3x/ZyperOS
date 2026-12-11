@@ -9,7 +9,10 @@
 #   the room it needs; a download cut short goes on from
 #   where it stopped; a changed list, a list signed by another key and a
 #   changed pack are all refused; the switch keeps the launcher's state; the
-#   step back and forward; a version that does not start goes back by itself;
+#   step back and forward; Roll Back to the other system slot and the folder:
+#   back with that system when it is its own, kept when it runs on it (its
+#   MIN-SYSTEM), refused with the reason when it does not or does not say;
+#   a version that does not start goes back by itself;
 #   a switch cut between its renames is finished; a release that needs a
 #   newer system image says so; a system's closed files (format 2): the ones
 #   the card lacks fetched and checked before the switch, a wrong or missing
@@ -220,6 +223,60 @@ expect "a changed pack is refused" "$?:$(state)" "2:error"
 run download --source "file://$T/rel2/"
 expect "  ...and the good pack finishes it" "$?:$(state)" "0:ready"
 
+# --- over Flash Drive: the folder ZyperOS Installer put on the card ------------
+# (docs/updates.md, "Over Flash Drive"): the source of a check and a download
+# that name none, ahead of the state folder's own source file, here a folder
+# with nothing in it, so that nothing is looked for on the network. Once used
+# or refused it goes, dot files and all
+ST=$CARD/.userdata/pixel2/update
+DRIVE=$ST/drive
+drivecard() { # drivecard FILE...: a new card, with these in drive/
+	newcard
+	mkdir -p "$DRIVE"
+	echo "file://$T/nowhere/" > "$ST/source"
+	cp "$@" "$DRIVE/"
+	: > "$DRIVE/.DS_Store"
+	: > "$DRIVE/._ZyperOS-pixel2-update.txt"
+}
+kept() { [ -e "$DRIVE" ] && echo kept || echo gone; }
+drivecard "$T/rel2/ZyperOS-pixel2-update.txt" "$PACK2"
+run check
+expect "over Flash Drive: check finds 0.2.0 in drive/" "$?:$(state):$(field version):$(field source):$(kept)" \
+	"0:available:0.2.0:drive:kept"
+run download
+expect "  ...Install stages it from there, and the folder goes" "$?:$(state):$(kept)" "0:ready:gone"
+same_tree "$CARD/ZyperOS.next" "$T/r2/ZyperOS" && ok "  ...release 2, whole" || bad "  ...staged folder differs from release 2"
+drivecard "$T/rel2/ZyperOS-pixel2-update.txt" "$PACK2"
+run download
+expect "  ...Install with no look before it reads the folder's own list first" "$?:$(state):$(kept)" "0:ready:gone"
+drivecard "$T/rel1/ZyperOS-pixel2-update.txt" "$T/rel1/ZyperOS-v0.1.0-pixel2-update.zpk"
+run check
+expect "  ...the release the handheld has: up to date, and the folder goes" "$?:$(state):$(kept)" "1:uptodate:gone"
+drivecard "$T/tampered/ZyperOS-pixel2-update.txt" "$PACK2"
+run check
+expect "  ...a list changed on the computer: refused, the folder goes, the page is told" \
+	"$?:$(state):$(cat "$ST/drive-refused" 2> /dev/null):$(kept)" "2:idle:error:gone"
+drivecard "$T/badpack/ZyperOS-pixel2-update.txt" "$T/badpack/ZyperOS-v0.2.0-pixel2-update.zpk"
+run download
+expect "  ...a pack changed on the computer: the same" "$?:$(state):$(cat "$ST/drive-refused" 2> /dev/null):$(kept)" \
+	"2:idle:error:gone"
+[ -f "$CARD/ZyperOS.next/cores/b_libretro.so" ] && bad "  ...but the bad file is staged" || ok "  ...and the bad file is not staged"
+drivecard "$T/cut/ZyperOS-pixel2-update.txt" "$T/cut/ZyperOS-v0.2.0-pixel2-update.zpk"
+run download
+expect "  ...cut short: it waits there for the next try" "$?:$(state):$(kept)" "2:stopped:kept"
+[ -e "$ST/drive-refused" ] && bad "  ...told as refused" || ok "  ...and nothing is told as refused"
+rm -f "$DRIVE/ZyperOS-v0.2.0-pixel2-update.zpk"
+cp "$PACK2" "$DRIVE/"
+run download
+expect "  ...and goes on from there" "$?:$(state):$(kept)" "0:ready:gone"
+drivecard "$T/rel2/ZyperOS-pixel2-update.txt" "$PACK2"
+mkdir -p "$CABLE"
+cp "$T/rel1/ZyperOS-pixel2-update.txt" "$T/rel1/ZyperOS-v0.1.0-pixel2-update.zpk" "$CABLE/"
+run check --source "file://$CABLE/"
+expect "  ...a source named (the cable's) goes first, and the folder stays" "$?:$(state):$(field source):$(kept)" \
+	"1:uptodate::kept"
+rm -f "$ST/source"
+
 # --- a member that inflates past its listed size -----------------------------
 # Signed with the trusted (throwaway) key, so only the size check stops it
 newcard
@@ -356,9 +413,69 @@ printf 'version 0.2.0\nupdate 1\n' > "$T/system"
 run check --source "file://$T/rel2/"
 expect "  ...and the system is up to date, the check goes on to the folder" "$(field kind):$(field version):$(field other)" ":0.2.0:0.1.0"
 
-# Roll Back to the system in the other slot
+# Roll Back to the system in the other slot, and what becomes of the
+# ZyperOS folder: it goes back with the system when ZyperOS.prev is that
+# system's own, stays when it runs on that system (its MIN-SYSTEM, beside
+# VERSION), and there is no Roll Back otherwise. Running slot b's 0.2.0,
+# slot a holding 0.1.0; the folders as the two systems left them.
+RB=$CARD/.userdata/pixel2/update/rollback
+on_b() {
+	printf 'slot=b\ntrial=0\ntry=0\nfell=-\na=0.1.0\nb=0.2.0\n' > "$SL/boot/bootstate.txt"
+	echo "root=/dev/vda4 zyperos.slot=b zyperos.trial=0" > "$SL/cmdline"
+	printf 'version 0.2.0\nupdate 1\n' > "$T/system"
+	rm -f "$RB" "$CARD/.userdata/pixel2/update/result"
+}
+folders() { # folders VERSION MIN-SYSTEM PREV-VERSION: the running folder's, ZyperOS.prev's ("" none)
+	rm -rf "$CARD/ZyperOS.prev"
+	if [ -n "$3" ]; then
+		cp -R "$CARD/ZyperOS" "$CARD/ZyperOS.prev" && rm -f "$CARD/ZyperOS.prev/MIN-SYSTEM"
+		echo "$3" > "$CARD/ZyperOS.prev/VERSION"
+	fi
+	echo "$1" > "$CARD/ZyperOS/VERSION"
+	if [ -n "$2" ]; then echo "$2" > "$CARD/ZyperOS/MIN-SYSTEM"; else rm -f "$CARD/ZyperOS/MIN-SYSTEM"; fi
+}
+
+# A folder that needs a newer system than slot a's, with no folder of slot
+# a's to go back with it: the page offers no Roll Back, and one asked for
+# anyway is refused with the reason and changes nothing
+on_b
+folders 0.2.0 0.2.0 0.1.9
+run check --source "file://$T/rel2/"
+expect "slots: a folder too new for slot a's system: no Roll Back offered" "$(field other):$(field rollback-folder)" "0.1.0:refused"
 run rollback
-expect "slots: Roll Back goes to slot a's system" "$?:$(state):$(field version):$(bootstate slot):$(bootstate trial)" "0:rollback:0.1.0:a:0"
+expect "  ...Roll Back refused, slot b still next" "$?:$(state):$(field rollback-folder):$(bootstate slot):$(bootstate trial)" "2:no-rollback:refused:b:0"
+grep -q '^message ZyperOS 0.2.0 needs system 0.2.0 or newer, and slot a holds 0.1.0' "$CARD/.userdata/pixel2/update/status" &&
+	ok "  ...and the status says why" || bad "  ...the status does not say why: $(grep '^message' "$CARD/.userdata/pixel2/update/status")"
+[ -e "$RB" ] && bad "  ...a folder step back waits" || ok "  ...and no folder step back waits"
+folders 0.2.0 "" 0.1.9
+run rollback
+expect "  ...the same for a folder that does not say which system it needs" "$?:$(state):$(field rollback-folder):$(bootstate slot)" "2:no-rollback:refused:b"
+
+# A folder that runs on slot a's system: the system goes back, the folder stays
+on_b
+folders 0.2.0 0.1.0 0.1.9
+run check --source "file://$T/rel2/"
+expect "slots: a folder that runs on slot a's system stays on a Roll Back" "$(field other):$(field rollback-folder)" "0.1.0:stays"
+run rollback
+expect "  ...Roll Back goes to slot a's system, and says the folder stays" \
+	"$?:$(state):$(field version):$(field kind):$(field rollback-folder):$(bootstate slot):$(bootstate trial)" "0:rollback:0.1.0:system:stays:a:0"
+[ -e "$RB" ] && bad "  ...ZyperOS.prev would go in at the next start" || ok "  ...and no folder step back waits"
+
+# The folder that came with slot a's system (ZyperOS.prev, its version slot
+# a's): it goes back with the system, at slot a's first start
+on_b
+folders 0.2.0 0.2.0 0.1.0
+run check --source "file://$T/rel2/"
+expect "slots: slot a's own folder goes back with its system" "$(field other):$(field rollback-folder)" "0.1.0:back"
+run rollback
+expect "  ...Roll Back goes to slot a's system, its folder with it" \
+	"$?:$(state):$(field version):$(field rollback-folder):$(bootstate slot):$(bootstate trial):$(cat "$RB" 2>/dev/null)" "0:rollback:0.1.0:back:a:0:0.1.0"
+echo "root=/dev/vda2 zyperos.slot=a zyperos.trial=0" > "$SL/cmdline"
+printf 'version 0.1.0\nupdate 1\n' > "$T/system"
+apply
+expect "  ...and slot a's first start puts the folder back" \
+	"$(cat "$CARD/ZyperOS/VERSION"):$(cat "$CARD/ZyperOS.prev/VERSION"):$(cat "$CARD/.userdata/pixel2/update/result")" "0.1.0:0.2.0:rolled-back 0.2.0"
+rm -rf "$CARD/ZyperOS.prev"
 
 # U-Boot gave up on slot b and started slot a: the next confirm says so
 printf 'slot=a\ntrial=0\ntry=0\nfell=b\na=0.1.0\nb=0.2.0\n' > "$SL/boot/bootstate.txt"
@@ -635,6 +752,29 @@ cmp -s "$SL/boot/closed/$OLDFW" "$SL/have/fw_xr829.bin" && ok "  ...the running 
 [ -e "$SL/boot/closed/libEGL.so" ] && bad "  ...a file no system names is left" || ok "  ...and a file no system names is gone"
 ls "$SL/boot/closed" | grep -q '\.new$' && bad "  ...a .new is left" || ok "  ...nothing half written left"
 [ -d "$CARD/.zyperos-system" ] && bad "  ...the staging is left" || ok "  ...the staging is gone"
+
+# The update ZyperOS Installer puts on the card over Flash Drive: the release's
+# files and, in the folder's closed/ by their names on the card, the closed
+# files the computer fetched (docs/updates.md, "Over Flash Drive"). The
+# handheld has no internet: they are read from there, and checked all the
+# same; one that is not the list's bytes stops it, as a fetched one does.
+mkdir -p "$T/rel7/closed"
+cp "$T/rel5/ZyperOS-pixel2-system.txt" "$T/rel5/"*.zpk "$T/rel7/"
+cp "$PUB/fw_xr829.bin" "$T/rel7/closed/$FW"
+mv "$PUB/fw_xr829.bin" "$SL/fw.away"     # not to be had where it is published
+closedcard
+run check --source "file://$T/rel7/" > /dev/null
+run download --source "file://$T/rel7/"
+expect "closed: from the source folder's closed/, nothing published" "$?:$(state):$(bootstate slot):$(bootstate b)" "0:ready:b:0.5.0"
+cmp -s "$SL/boot/closed/$FW" "$SL/fw.away" && ok "  ...the folder's closed file in closed/" ||
+	bad "  ...closed/$FW is not the folder's file"
+noise 4000 "$T/rel7/closed/$FW"
+closedcard
+run check --source "file://$T/rel7/" > /dev/null
+run download --source "file://$T/rel7/"
+expect "closed: a wrong file in the source folder's closed/ stops it" "$?:$(state)" "2:error"
+untouched "a wrong file in the folder"
+mv "$SL/fw.away" "$PUB/fw_xr829.bin"
 
 # The running system's lists out of reach: nothing in closed/ goes
 closedcard

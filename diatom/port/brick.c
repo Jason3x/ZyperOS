@@ -61,6 +61,7 @@
 #include "osdbar.h"
 #include "panelgamma.h"
 #include "panelgamma_sunxi.h"
+#include "cpuborder.h"
 #include "port_clock.h"
 #include "port_cpufreq.h"
 #include "themefile.h"
@@ -709,15 +710,22 @@ static bool dot_visible(void)
 	return g_lowbat && (!g_lowbat_blink || (diatom_port_now_us() / 1000000u) % 2 == 0);
 }
 
-/* The Border (diatom_port_border) in the pages' pixels, xres x yres, or NULL
- * for black: what lies outside the picture. The bars are painted once, when
- * the pages are (clear_pages), and whatever was drawn over a bar and comes
- * down (the low battery's dot, a notice, the level bar) puts the border's
- * pixel back where black was. Never read from a page: from here. */
-static uint32_t *g_bd_px;
-/* A new border to paint, at the next frame this path draws: not from the
- * host's call, which may come while the launcher shows the pages (paused) */
-static bool      g_bd_repaint;
+/* The Border (diatom_port_border): the host's picture as it was handed, and
+ * the panel-size copy made from it when this path paints the pages
+ * (port/cpuborder.h). A frame with a Border and room around it is the GPU
+ * path's (gl_wanted), so this path paints one only when the GPU path is off.
+ * g_bd_px is what the pages were last painted with, xres x yres in the
+ * pages' pixels, or NULL for black: what lies outside the picture. The bars
+ * are painted once, when the pages are (clear_pages), and whatever was drawn
+ * over a bar and comes down (the low battery's dot, a notice, the level bar)
+ * puts the border's pixel back where black was. Never read from a page:
+ * from here. */
+static cpuborder       g_cpu_bd;
+static const uint32_t *g_bd_px;
+/* A new border to paint, at the next frame this path draws with room around
+ * it: not from the host's call, which may come while the launcher shows the
+ * pages (paused) */
+static bool            g_bd_repaint;
 
 static inline uint32_t bd_px(int x, int y)
 {
@@ -1067,7 +1075,7 @@ static uint8_t *page_base(int page)
 	return g_fb + (size_t)page * g_vinfo.yres * g_finfo.line_length;
 }
 
-static void clear_pages(void);
+static void clear_pages(bool border);
 
 /* The last frame parked where a launcher's two pages are not, after a stop
  * that had presented: the CPU path's, and the GPU path's give_display */
@@ -1426,7 +1434,7 @@ bool diatom_port_init(diatom_port_caps *out)
 		g_opaque = ((1u << g_vinfo.transp.length) - 1) << g_vinfo.transp.offset;
 
 	/* Opaque black, not memset zero: zero alpha is invisible, see g_opaque. */
-	clear_pages();
+	clear_pages(false);
 
 	/* Start from a known page. The mailbox needs three pages - front, in
 	 * flight, drawing; fewer, or a refused pan, means single-buffered
@@ -1851,15 +1859,19 @@ static void blit(uint8_t *page, const void *src, int w, int h, size_t pitch,
 }
 
 /* Wipe every page to opaque black. Needed when the rect shrinks, or the
- * previous mode's picture stays framing the new one. */
-static void clear_pages(void)
+ * previous mode's picture stays framing the new one. With `border` (the
+ * picture leaves room for it), the Border over every page's panel too, its
+ * panel-size copy made here if a new picture was handed since the last. */
+static void clear_pages(bool border)
 {
 	uint32_t *p = (uint32_t *)g_fb;
 	size_t n = g_fb_size / sizeof *p, i;
 	int pg, y;
 
 	for (i = 0; i < n; i++) p[i] = g_opaque;
-	/* And the Border over every page's panel, from the copy kept for it */
+	g_bd_px = border ? cpuborder_panel(&g_cpu_bd, (int)g_vinfo.xres, (int)g_vinfo.yres, g_vinfo.red.offset,
+	                                   g_vinfo.green.offset, g_vinfo.blue.offset, g_opaque)
+	                 : NULL;
 	if (!g_bd_px) return;
 	for (pg = 0; pg < g_pages; pg++)
 		for (y = 0; y < (int)g_vinfo.yres; y++)
@@ -1867,59 +1879,26 @@ static void clear_pages(void)
 			       g_bd_px + (size_t)y * g_vinfo.xres, (size_t)g_vinfo.xres * sizeof *p);
 }
 
-/* The host's picture in the pages' pixels at the panel's size: stretched,
- * smoothly (bilinear: a small picture is soft by being stretched, one of the
- * panel's size is itself), opaque. Built once a call. */
+/* The host's picture, kept: the panel-size copy is made when a CPU frame
+ * paints the pages (clear_pages), never here. The Blur calls this every
+ * sixth frame; the GPU path, which draws it then, never reads that copy. */
 static void cpu_border(const uint8_t *bgra, int w, int h)
 {
-	const unsigned ro = g_vinfo.red.offset, go = g_vinfo.green.offset, bo = g_vinfo.blue.offset;
-	const int W = (int)g_vinfo.xres, H = (int)g_vinfo.yres;
-	uint32_t *px;
-	int x, y;
-
 	g_bd_repaint = true;
-	if (!bgra || w <= 0 || h <= 0 || W <= 0 || H <= 0) {
-		free(g_bd_px);
-		g_bd_px = NULL;
-		return;
-	}
-	px = g_bd_px ? g_bd_px : malloc((size_t)W * (size_t)H * sizeof *px);
-	if (!px) return;
-	for (y = 0; y < H; y++) {
-		/* The panel pixel's centre in the picture's pixels */
-		const float fy = ((float)y + 0.5f) * (float)h / (float)H - 0.5f;
-		const int y0 = fy < 0 ? 0 : (int)fy, y1 = y0 + 1 < h ? y0 + 1 : h - 1;
-		const float ty = fy < 0 ? 0 : fy - (float)y0;
-
-		for (x = 0; x < W; x++) {
-			const float fx = ((float)x + 0.5f) * (float)w / (float)W - 0.5f;
-			const int x0 = fx < 0 ? 0 : (int)fx, x1 = x0 + 1 < w ? x0 + 1 : w - 1;
-			const float tx = fx < 0 ? 0 : fx - (float)x0;
-			const uint8_t *a = bgra + ((size_t)y0 * w + x0) * 4, *b = bgra + ((size_t)y0 * w + x1) * 4;
-			const uint8_t *c = bgra + ((size_t)y1 * w + x0) * 4, *d = bgra + ((size_t)y1 * w + x1) * 4;
-			unsigned ch[3];
-			int k;
-
-			for (k = 0; k < 3; k++) {
-				const float top = a[k] + (b[k] - a[k]) * tx, bot = c[k] + (d[k] - c[k]) * tx;
-
-				ch[k] = (unsigned)(top + (bot - top) * ty + 0.5f);
-			}
-			px[(size_t)y * W + x] = (ch[2] << ro) | (ch[1] << go) | (ch[0] << bo) | g_opaque;
-		}
-	}
-	g_bd_px = px;
+	if (!cpuborder_keep(&g_cpu_bd, bgra, w, h))
+		diatom_port_log(DIATOM_LOG_WARN, "brick: no memory for the Border; black around the game");
 }
 
 /* ---------- the GPU path ------------------------------------------------------
  *
  * The GPU draws a frame here when the frame needs it: an old screen's shader
  * or its strength (the CRT, the scanlines, the LCD grid, which the launcher
- * offers where plat_gpu_shaders says), a GPU core's frame (SET_HW_RENDER), or
- * every frame when told to (below). Nearest and Sharp-Shimmerless stay the
- * CPU's blit, as kit 2 proved them. Both paths put the frame in one of fb0's
- * pages and hand the page to the same flip thread, so the panel never knows
- * which one drew it.
+ * offers where plat_gpu_shaders says), a GPU core's frame (SET_HW_RENDER), a
+ * frame with a Border around it (gl_wanted), or every frame when told to
+ * (below). Nearest and Sharp-Shimmerless stay the CPU's blit, as kit 2
+ * proved them, where nothing is around the picture. Both paths put the
+ * frame in one of fb0's pages and hand the page to the same flip thread, so
+ * the panel never knows which one drew it.
  *
  * No window surface. The PowerVR's null window system has one swap chain on
  * this display, and the launcher's SDL window holds it while a game runs (the
@@ -2284,11 +2263,14 @@ static bool gl_ensure(void)
 
 /* The frame wanted from the GPU: an old screen drawn by a shader, a DS
  * frame's two screens (planes: the GPU draws each as its own quad, the CPU
- * blit only one), or every frame when told to */
-static bool gl_wanted(diatom_filter filter)
+ * blit only one), a Border around the picture (one quad where the clear
+ * was, however often the Blur moves it; the CPU path paints every page of
+ * fb0 again each time it moves), or every frame when told to */
+static bool gl_wanted(diatom_filter filter, diatom_rect dst)
 {
 	return (g_gl_all || g_nplanes > 0 ||
-	        (filter != DIATOM_FILTER_NEAREST && filter != DIATOM_FILTER_SHARP)) &&
+	        (filter != DIATOM_FILTER_NEAREST && filter != DIATOM_FILTER_SHARP) ||
+	        cpuborder_gpu(&g_cpu_bd, dst, (int)g_vinfo.xres, (int)g_vinfo.yres)) &&
 	       gl_ensure();
 }
 
@@ -2479,8 +2461,9 @@ void diatom_port_overlay(const uint8_t *bgra, int w, int h, unsigned ms)
 	if (g_thread_running) gl_overlay(bgra, w, h, ms);
 }
 
-/* The Border to both: the CPU path keeps it at the panel's size and paints
- * the pages with it at its next frame, the GPU path uploads it */
+/* The Border to both: the CPU path keeps the picture and makes its
+ * panel-size copy when it paints the pages, the GPU path uploads it at its
+ * next frame */
 void diatom_port_border(const uint8_t *bgra, int w, int h)
 {
 	cpu_border(bgra, w, h);
@@ -2516,7 +2499,7 @@ static void cpu_present(const void *src, int w, int h, size_t pitch,
                         diatom_filter filter)
 {
 	uint64_t t0 = 0, t1 = 0;
-	bool rect_changed;
+	bool rect_changed, room;
 	int page;
 
 	/* Planes (a DS frame's two screens) go to the GPU (gl_wanted). Only
@@ -2590,10 +2573,13 @@ static void cpu_present(const void *src, int w, int h, size_t pitch,
 		return;
 	}
 	/* A smaller rect leaves the old picture around the new one. Only on a mode
-	 * change, so the cost of wiping every page does not matter. */
-	if (rect_changed || g_bd_repaint) {
+	 * change, so the cost of wiping every page does not matter. A new Border
+	 * too, where there is room to see it: here only when the GPU path is off
+	 * (gl_wanted); with none, it waits for a rect that leaves room. */
+	room = cpuborder_room(dst, (int)g_vinfo.xres, (int)g_vinfo.yres);
+	if (rect_changed || (g_bd_repaint && room)) {
 		g_bd_repaint = false;
-		clear_pages();
+		clear_pages(room);
 		memset(g_bar_painted, 0, sizeof g_bar_painted);
 		memset(g_dot_painted, 0, sizeof g_dot_painted);
 		memset(g_ov_painted, 0, sizeof g_ov_painted);
@@ -2685,7 +2671,7 @@ void diatom_port_present(const void *src, int w, int h, size_t pitch,
                          diatom_pixfmt fmt, diatom_rect dst,
                          diatom_filter filter)
 {
-	bool gpu = gl_wanted(filter);
+	bool gpu = gl_wanted(filter, dst);
 
 	if (!src || w <= 0 || h <= 0) {
 		if (!gpu) cpu_present(src, w, h, pitch, fmt, dst, filter);
@@ -2699,7 +2685,7 @@ void diatom_port_present(const void *src, int w, int h, size_t pitch,
 		if (gl_drew_last()) {
 			drain();
 			flip_drain();
-			clear_pages();
+			clear_pages(cpuborder_room(dst, (int)g_vinfo.xres, (int)g_vinfo.yres));
 			g_map_valid = false;
 			memset(g_bar_painted, 0, sizeof g_bar_painted);
 			memset(g_ov_painted, 0, sizeof g_ov_painted);

@@ -39,6 +39,14 @@ if [ -f "$INIT" ] && [ -f "$SEED_VERSION" ]; then
 	grep "^SEED_V=" "$INIT"
 fi
 
+# The side lights' battery (package gauge) is in every image but that of a
+# handheld with no such lights (the BatleXP G350's, configs/g350_defconfig).
+# There, init would run the program it names again every second, and never
+# find it: the inittab line goes, with its comment.
+grep -qx 'BR2_PACKAGE_GAUGE=y' "$BR2_CONFIG" ||
+	sed -i -e '/^# The battery on the lights on the side$/d' \
+		-e '\#^::respawn:/usr/sbin/gauge$#d' "$TARGET_DIR/etc/inittab"
+
 # Finder leaves .DS_Store files in the overlay folders on a Mac
 find "$TARGET_DIR" -name .DS_Store -delete
 
@@ -49,6 +57,14 @@ mkdir -p "$TARGET_DIR/mnt/SDCARD"
 
 # The ports' part of the system, as on the Brick (board/zyperos/ports-post-build.sh)
 sh "$BR2_EXTERNAL_PX2_PATH/board/zyperos/ports-post-build.sh" "$TARGET_DIR"
+
+# D-Bus is here for its library, which the ports' FluidSynth loads
+# (board/zyperos/ports.config), not for a system bus: this system has no
+# Bluetooth, SDL2 is built without D-Bus, and nothing else here talks on
+# one. So the bus never starts at boot, as on the Brick it does for
+# bluetoothd. A program that asks for it gets "no bus", which libdbus's
+# users handle (FluidSynth only asks it for a real-time priority).
+rm -f "$TARGET_DIR/etc/init.d/S30dbus-daemon"
 
 # The licenses, on the card where a player can find them: a Licenses folder
 # beside ZyperOS's, which the first boot and every ZyperOS update copy onto the

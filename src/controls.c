@@ -324,7 +324,7 @@ int ctl_rows(ctl_page p, menu_row *out)
 	}
 	/* The page is one of several and says so at the heading's right, "2 / 5",
 	 * as About does (controls_screen, ctl_page_count): every panel of pages,
-	 * 2026-11-06 (docs/design/mock/controls-fit-lab.html). It said so
+	 * 2026-11-06 (the Controls pages lab). It said so
 	 * in a footer, "Left/Right: more" under a rule (Eric's, 2026-09-20),
 	 * which left four rows of room: In MP4, Anywhere and the Pixel 2's shelf
 	 * page have five, and scrolled by themselves. Without it six fit. */
