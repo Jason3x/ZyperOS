@@ -757,6 +757,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **hold-steady** | 1000 | - | ...and a stick's outline steady this long, every way reached, before that stick is done by itself |
 | **hold-low-battery** | 6000 | - | the low-battery start screen before the handheld powers off |
 | **hold-heat** | 4000 | - | "Getting hot", on the home and over a game |
+| **hold-save-now** | 6000 | - | "Battery almost empty" over a port or your PICO-8, which keep no save state: half again a notice's four seconds, so it is read in the middle of play |
 | **hold-charge-lit** | 10000 | - | the charging screen lit after the last button, before it goes dark |
 <!-- /generated:motion -->
 
@@ -10432,3 +10433,62 @@ none with the setting Off or on the Pixel 2), `check-gamern` and
 `check-gamedel` (a game's key moved and removed with it), and the i18n shots
 of an NES game's Controls tab on the R36S and the Smart Pro, On and Off, in
 every language.
+
+### 11.77 Battery almost empty, over a port
+
+*(My ask, 2026-12-11: a port keeps no save state, so what a player had not
+saved in it was lost when the battery ran out and the port ended, with
+nothing said before. Over a Diatom game nothing is lost that way: the
+launcher saves the game and its state as it powers off.)*
+
+**What.** Over any port (PortMaster's, OpenBOR, a standalone emulator) and
+your PICO-8, the notice over a game (11.7), as "Getting hot" is over a port
+(11.23): a slab of **surface** at 85%, **radius.panel**, at the bottom
+center, "Battery almost empty" in **meta** **text-dim** over "Save your game
+now." in **label** **text**, left-aligned beside a mark as tall as the two
+lines, where an achievement's badge goes. The mark is the status corner's
+battery (11.12), as wide as a badge, at the critical level off the charger:
+its outline and the sliver of its fill in **warning**, as the start with a
+battery too low draws it (11.24). Held **hold-save-now**, half again a
+notice's four seconds, since it comes in the middle of play and asks for
+something to be done. It takes no press, as no notice over a game does: in
+play there is a key down at almost every moment, and a press that took it
+down would take it down unread. No sound (9).
+
+**When.** portkeys reads the battery every 5 s, with the readings the empty
+battery is judged by (src/battempty.h), and says it at the first reading at
+the critical level off the charger, `status_batt_level`'s 5% or under: the
+level at which the corner's battery and your PICO-8's low-battery disc
+blink. Once a crossing: a gauge that reads 5, 6, then 5 again says it once.
+A reading on the charger lets it be said again at the next crossing, and
+lets go of one not up yet. A program still starting has no display to show
+it on, so it goes up as soon as the program's display has settled, and is
+held its time from then. A heat notice or a screenshot's pop-up that comes
+after it takes its place, as one notice over a port takes another's.
+
+**The end is as before.** At 2% on two readings in a row, or under the
+handheld's empty voltage on three, the port ends and the handheld turns off
+as POWER does (11.24, src/battempty.h). A worn battery whose level reads high
+and runs out by its voltage reaches that end with no notice first: the
+voltage has no "almost empty" line yet.
+
+**Where it shows.** On the handhelds whose display portkeys draws over: the
+Pixel 2, the R36S and the BatleXP G350, on the cursor window the volume bar
+uses (11.6). The TrimUI Brick and Smart Pro draw nothing over a port yet (their
+framebuffer has no master to borrow), as they draw neither the bar nor
+"Getting hot" there.
+
+**Made where.** The launcher renders it in both themes as it hands over to
+the port, beside the heat notice (`launch_port`; `src/portmenu.h`'s
+`PORT_BATT_LIGHT` and `PORT_BATT_DARK`; `NOTICE_MARK_BATTERY`), and portkeys
+scales it to the panel and shows it in the theme the bar would be in at
+that minute (`batt_save_note`, `batt_save_up`). Host shot: `--popup
+battsave`.
+
+**Checks.** `check-portkeys-flow` (the real loop: said once at the first
+critical reading over a port as over your PICO-8, the next pass at once to
+put it up, before the empty battery's end; never on the charger, at 10% or
+from no reading; once however the gauge wobbles over the line; again only
+after the charger came and went),
+`check-i18n-shots` (`popup-battsave` in every language on every handheld),
+`check-strings` and `check-design`.

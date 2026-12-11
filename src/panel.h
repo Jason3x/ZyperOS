@@ -641,6 +641,9 @@ const snap_names *snap_names_for(const char *folder);
  * is defined ---- */
 #define HEAT_HEAD T(S_HEAT_HEAD)
 #define HEAT_BODY T(S_HEAT_SLOWING)
+/* "Battery almost empty" over a port (DESIGN.md 11.77) */
+#define BATTSAVE_HEAD T(S_BATTSAVE_HEAD)
+#define BATTSAVE_BODY T(S_BATTSAVE_BODY)
 extern unsigned t_back0;
 extern long g_sync_game;
 extern bool g_sync_flush;
