@@ -435,6 +435,7 @@ MOTION = [
     ("hold-bar",    1500, "-",     "the bar after the last press"),
     ("hold-short",  1600, "-",     "a one-line message"),
     ("hold-long",   2200, "-",     "a two-line message"),
+    ("hold-line",   600,  "-",     "each further line of a message after its second, on top of hold-long"),
     ("zyper-hop",   280,  "out",   "Zyper's hop"),
     ("zyper-tilt",  160,  "out",   "Zyper's head cocking"),
     ("zyper-tongue", 160, "out",   "Zyper's tongue"),
