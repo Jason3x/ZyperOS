@@ -185,6 +185,7 @@ static const char *const DS_TONE_ID[DS_THEMES][DS_TONES] = {
 #define DS_MS_HOLD_BAR 1500
 #define DS_MS_HOLD_SHORT 1600
 #define DS_MS_HOLD_LONG 2200
+#define DS_MS_HOLD_LINE 600
 #define DS_MS_ZYPER_HOP 280
 #define DS_MS_ZYPER_TILT 160
 #define DS_MS_ZYPER_TONGUE 160

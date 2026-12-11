@@ -102,6 +102,16 @@ BR2_PACKAGE_UTIL_LINUX=y
 BR2_PACKAGE_UTIL_LINUX_BINARIES=y
 BR2_PACKAGE_UTIL_LINUX_PARTX=y
 BR2_PACKAGE_EXFATPROGS=y
+# The second card slot, TF2 (package/cardslot, board/r36s's
+# etc/default/cardslot): it checks a FAT card with dosfstools' fsck.fat and an
+# ext2/3/4 card with e2fsprogs' e2fsck after a power cut, as exfatprogs
+# checks an exFAT one. e2fsprogs' own fsck front end is not needed: cardslot
+# runs each check itself
+BR2_PACKAGE_CARDSLOT=y
+BR2_PACKAGE_DOSFSTOOLS=y
+BR2_PACKAGE_DOSFSTOOLS_FSCK_FAT=y
+BR2_PACKAGE_E2FSPROGS=y
+# BR2_PACKAGE_E2FSPROGS_FSCK is not set
 
 # Wi-Fi from a USB adapter on the OTG port, a host from the boot on (the
 # kernel's rtl8xxxu and rtw88's 8822BU, modules usbrole loads when one is
