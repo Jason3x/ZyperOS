@@ -157,18 +157,19 @@ STRINGS = {}
 
 def conv_pattern(m):
     """What a conversion of a format (an i18n.FMT_RE match) stands for in a
-    drawn text: a number for an integer's (printf writes its digits alone),
+    drawn text: a number for an integer's (printf writes its digits alone;
+    a count drawn apart from its unit leaves the unit's " folders" or "s"),
     anything for a string's or another. "%d folder" is "7 folders"' format,
     never "NES: no such folder"'s."""
     conv = m.group(6)
     if conv == "%":
         return r"%"
     if conv in "di":
-        return r"( *-?\d+)"          # a width pads with spaces ("%2d")
+        return r"( *-?\d*)"          # a width pads with spaces ("%2d")
     if conv == "u":
-        return r"( *\d+)"
+        return r"( *\d*)"
     if conv in "xXo":
-        return r"( *[0-9A-Fa-f]+)"
+        return r"( *[0-9A-Fa-f]*)"
     return r"(.+?)"
 
 
