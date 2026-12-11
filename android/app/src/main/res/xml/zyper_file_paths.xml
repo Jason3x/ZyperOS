@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- cacheDir/zyper/images/ : images décompressées prêtes à être écrites -->
+    <cache-path name="zyper_images" path="zyper/images/" />
+</paths>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home -->
+    <string name="zy_intro">Install ZyperOS on your handheld from Android. You need a USB (OTG) card reader: the phone’s built-in SD slot is not accessible.</string>
+    <string name="zy_tab_install">Install</string>
+    <string name="zy_tab_screen">After flashing</string>
+    <string name="zy_credit">ZyperOS Installer is free software (GPL-3.0). USB writing engine: EtchDroid, © Depau and contributors.</string>
+
+    <!-- Step 1: handheld -->
+    <string name="zy_step_handheld">Handheld</string>
+    <string name="zy_desktop_only">Needs closed GPU and Wi-Fi files: add them from the “After flashing” tab once the card is written.</string>
+
+    <!-- Step 2: action -->
+    <string name="zy_step_action">What do you want to do?</string>
+    <string name="zy_mode_erase">Erase and install</string>
+    <string name="zy_mode_erase_desc">Erases everything on the card and installs the latest ZyperOS.</string>
+    <string name="zy_mode_update">Update card</string>
+    <string name="zy_mode_update_desc">Rewrites only the system part of the card (bootloader to root partition) and keeps your games, music and saves. The card is checked first. Experimental on Android: try it on a spare card first.</string>
+    <string name="zy_mode_image">Image file</string>
+    <string name="zy_mode_image_desc">Writes an image you already have (.img, .img.xz, .img.gz), for example a test card. Erases the card.</string>
+
+    <!-- Step 3: image -->
+    <string name="zy_step_image">Image</string>
+    <string name="zy_choose_action">Choose an action above.</string>
+    <string name="zy_btn_download">Download and prepare</string>
+    <string name="zy_btn_searching">Looking up the latest release…</string>
+    <string name="zy_btn_pick_image">Choose an image file</string>
+    <string name="zy_stage_download">Downloading</string>
+    <string name="zy_stage_verify">Checking SHA-256</string>
+    <string name="zy_stage_extract">Decompressing</string>
+    <string name="zy_sha_ok">SHA-256 verified</string>
+    <string name="zy_sha_no">SHA-256 not verified</string>
+    <string name="zy_prepared">Ready: %1$s (%2$d MB) — %3$s\nSource: %4$s</string>
+    <string name="zy_origin_release">release %1$s: %2$s</string>
+    <string name="zy_origin_local">local file: %1$s</string>
+
+    <!-- Step 4: write -->
+    <string name="zy_step_write">Write to the card</string>
+    <string name="zy_write_hint">Plug in the USB reader with the SD card, then pick it on the next screen (EtchDroid engine). Everything on the card will be erased. When it is done, tap “Back to ZyperOS Installer”: it opens the “After flashing” tab (R36S screen, Brick and Smart Pro closed files).</string>
+    <string name="zy_btn_write">Start writing</string>
+
+    <!-- Screen (panel) tab -->
+    <string name="zy_screen_title">Boot partition</string>
+    <string name="zy_screen_intro">Works on any ZyperOS card, at any time: right after flashing, or later. Re-insert the reader so Android mounts the boot partition (FAT, the one with boot.scr), then pick its root.</string>
+    <string name="zy_btn_pick_boot">Choose the boot partition</string>
+    <string name="zy_chosen_folder">Folder: %1$s</string>
+    <string name="zy_scanning">Reading the partition…</string>
+    <string name="zy_panel_title">Screen (panel)</string>
+    <string name="zy_panel_current">Current: %1$s. Black screen? Try, in order: 0, 4v22, 2, 3, 1.</string>
+    <string name="zy_panel_default">%1$s (default)</string>
+    <string name="zy_btn_use_panel">Use this panel</string>
+    <string name="zy_dtb_title">Device tree (advanced)</string>
+    <string name="zy_dtb_current">Current: %1$s.</string>
+    <string name="zy_dtb_default">ZyperOS’s own (default)</string>
+    <string name="zy_btn_use_dtb">Use this DTB</string>
+    <string name="zy_profiles_title">Patch profiles</string>
+    <string name="zy_btn_apply_patch">Apply patch</string>
+    <string name="zy_patching">Working…</string>
+    <string name="zy_scan_empty">Nothing found: is this the root of the ZyperOS boot partition?</string>
+
+    <!-- Errors and logs -->
+    <string name="zy_err_github_http">GitHub answered HTTP %1$d</string>
+    <string name="zy_err_download_http">Download failed: HTTP %1$d</string>
+    <string name="zy_err_checksum">SHA-256 mismatch for %1$s: the download may be corrupted.</string>
+    <string name="zy_err_open_file">Could not open the chosen file</string>
+    <string name="zy_err_extract">Could not decompress the image (not enough storage?): %1$s</string>
+    <string name="zy_err_finalize">Could not finalize %1$s</string>
+    <string name="zy_err_no_image">This release has no image for %1$s. Use “Image file” with an image of your own.</string>
+    <string name="zy_err_file_not_found">File not found on the partition: %1$s</string>
+    <string name="zy_err_folder_not_found">Folder not found: %1$s (in %2$s)</string>
+    <string name="zy_err_read">Cannot read: %1$s</string>
+    <string name="zy_err_write">Cannot write: %1$s</string>
+    <string name="zy_err_create">Cannot create: %1$s</string>
+    <string name="zy_err_no_line">%1$s: no line matches /%2$s/ — nothing was changed</string>
+    <string name="zy_log_copy">✔ copied %1$s → %2$s (%3$d bytes)</string>
+    <string name="zy_log_lines">✔ %1$s: %2$d line(s) replaced</string>
+
+    <!-- Boards and closed files -->
+    <string name="zy_board_title">R36S board</string>
+    <string name="zy_board_hint">Pick the name printed on the board, under the back cover. It sets the panel below. Clone boards and the R36S Plus are not supported by ZyperOS.</string>
+    <string name="zy_board_not_sure">Not sure (default panel)</string>
+    <string name="zy_closed_title">Closed files (Brick and Smart Pro)</string>
+    <string name="zy_closed_intro">ZyperOS does not ship the GPU and Wi-Fi files these two need. The app downloads them from where they are published (Creality’s Sonic Pad SDK, Knulli) and checks each one against the list built into the app (plastron’s closed-files.txt) before writing it to the closed/ folder of the boot partition.</string>
+    <string name="zy_btn_closed">Download and add the closed files</string>
+    <string name="zy_closed_progress">Closed files: %1$d / %2$d</string>
+    <string name="zy_err_no_manifest">The latest release has no file list for %1$s.</string>
+    <string name="zy_err_closed_check">Wrong size or SHA-256 for %1$s: nothing was written.</string>
+    <string name="zy_log_closed">✔ %1$d closed files checked and written to %2$s/</string>
+
+    <!-- Update card -->
+    <string name="zy_write_hint_update">Plug in the USB reader with this handheld’s ZyperOS card, then pick it on the next screen. Only the system part is rewritten; your games, music and saves stay. The card’s partitions and boot label are checked first, and nothing is written if they do not match.</string>
+    <string name="zy_btn_update">Start the update</string>
+    <string name="zy_err_update_refused">Update cancelled, nothing was written. %1$s</string>
+
+    <string name="zy_update_title">Updating the card</string>
+    <string name="zy_update_warning">Only the system part of the card is rewritten: the bootloader, the boot partition and the root partition, about the first 600 MB. Your games, music and saves are not touched. The app first checks that this is the right ZyperOS card and writes nothing if it is not. The boot partition goes back to the image’s defaults, so afterwards re-apply the R36S board or add the closed files from the “After flashing” tab.</string>
+    <string name="zy_err_closed_unknown">The latest release needs a closed file this app does not know (%1$s). Update the app.</string>
+
+    <string name="zy_back_to_installer">Back to ZyperOS Installer</string>
+    <string name="zy_confirm_dtb">Write the device tree “%1$s” to the card? ZyperOS will boot with it from now on. A wrong choice can stop the console from booting; you can change it back here.</string>
+    <string name="zy_confirm_panel">Write panel-%1$s to the card? It sets the screen driver used at boot. A wrong panel gives a black screen; you can change it back here.</string>
+    <string name="zy_confirm_patch">Apply the patch “%1$s” to the boot partition? This changes files on the card: make sure you picked the right one.</string>
+    <string name="zy_confirm_closed">Download the closed GPU and Wi-Fi files for %1$s from their publishers and copy them into closed/ on the card? It needs an internet connection. Each file is checked first, and nothing is written if a check fails.</string>
+    <string name="zy_btn_download_write">Download and write to the card</string>
+    <string name="zy_err_preboard">Couldn\'t set the screen in the image: %1$s. Choose “Not sure” to flash without it, or set it later in “After flashing”.</string>
+    <string name="zy_replug_hint">Flash done. Unplug the card reader and plug it back in, then choose the boot partition: the closed files are added in one step.</string>
+    <string name="zy_verify_option">Check the card after writing (slower, safer)</string>
+    <string name="zy_already_flashed">Card already flashed?</string>
+    <string name="zy_safe_remove_title">Card written</string>
+    <string name="zy_safe_remove_msg">Writing is finished. If your phone mounts the card again, eject it from the notification or the storage settings, then remove it.</string>
+    <string name="zy_safe_remove_ok">OK</string>
+    <string name="zy_safe_remove_storage">Storage settings</string>
+    <string name="zy_safe_remove_held">The card is written and flushed, and the app keeps the reader so the phone does not mount it again. You can remove the card now.</string>
+</resources>
