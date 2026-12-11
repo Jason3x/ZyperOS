@@ -19,6 +19,7 @@
 #include "levels.h"
 #include "panelgamma.h"
 #include "panelgamma_sunxi.h"
+#include "sunxi_layer.h"
 #include "portmenu.h"   /* plat_load_screen: the still's form */
 #include "platform.h"
 #include "screenfx_draw.h"
@@ -1789,6 +1790,12 @@ static void apply_brightness(int b)
 	ioctl(disp_fd, DISP_LCD_SET_BRIGHTNESS, a);
 }
 
+/* /dev/disp's ioctl as src/sunxi_layer.h takes it */
+static int disp_ioctl(int fd, unsigned long request, void *arg)
+{
+	return ioctl(fd, request, arg);
+}
+
 void plat_settings_init(void)
 {
 	int v = -1, b = -1;
@@ -1797,6 +1804,12 @@ void plat_settings_init(void)
 	disp_fd  = open("/dev/disp", O_RDWR);
 	if (mixer_fd < 0) fprintf(stderr, "settings: no /dev/snd/controlC0\n");
 	if (disp_fd  < 0) fprintf(stderr, "settings: no /dev/disp\n");
+	/* The display engine's layer portkeys puts its overlay on over a port
+	 * (src/sunxi_layer.h) off: a frame a portkeys killed with it up left
+	 * there, which the engine would keep over everything after, as the
+	 * Pixel 2's launcher hides the cursor frame one leaves there */
+	if (disp_fd >= 0 && sunxi_layer_clear(disp_fd, disp_ioctl) < 0)
+		fprintf(stderr, "settings: the overlay's layer cannot be turned off (%s)\n", strerror(errno));
 	mixer_defaults();
 	if (jack_fd < 0) input_scan();
 	if (jack_fd < 0) fprintf(stderr, "settings: no headphone jack input node; "
