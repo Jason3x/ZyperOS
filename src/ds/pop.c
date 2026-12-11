@@ -63,6 +63,23 @@ static int pop_lay(TTF_Font *f, const char *text, int room, char (*lines)[LB_LIN
 	return n;
 }
 
+/* Each fact said whole to the host's fit check, as it is drawn in lines
+ * (a question's sentences are the same, confirm_show) */
+static void pop_said(void)
+{
+	char fact[sizeof g_pop.text];
+	const char *at = g_pop.text;
+
+	while (*at) {
+		const char *end = strchr(at, '\n');
+		size_t len = end ? (size_t)(end - at) : strlen(at);
+
+		snprintf(fact, sizeof fact, "%.*s", (int)len, at);
+		ui_fit_drawn(fact);
+		at += len + (end ? 1 : 0);
+	}
+}
+
 void ds_pop_say(int mark, const char *text, unsigned now)
 {
 	/* A new line while it is up stays where it is: back to full, no slide */
@@ -119,6 +136,7 @@ void ds_pop_draw(SDL_Renderer *r, unsigned now)
 	}
 	if (k <= 0.0f) return;
 	ui_fit_frame();   /* the pill is a layer over what was drawn (the host's fit check) */
+	pop_said();
 	/* As wide as its longest line and at most the standard panel, as the
 	 * song pop-up is (pop_lay) */
 	mx = g_pop.mark >= 0 ? POP_MARK + POP_GAP : 0;
