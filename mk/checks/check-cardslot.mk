@@ -7,4 +7,7 @@ CHECKS += check-cardslot
 #| board's facts; the largest partition chosen; and the machine with stand-in system calls: mounted,
 #| or checked first; a pull while mounted detaches it, during a check stops it; Eject done, refused
 #| while busy, or kept for a check's end; Flash Drive's hold and release (a dirty card checked at the
-#| release); an unreadable card still lent; a failed mount said; every write counted
+#| release); an unreadable card still lent; a failed mount said; every write counted; each check read only
+#| (-n), a damaged card (a folder's cluster free in the bitmap) read; the asked repair: refused while a file
+#| is open or with no filesystem, unmounted first, then fsck -p/-a, a read-only check of what is left, the
+#| mount again and both statuses said, Eject refused meanwhile, stopped when the card is pulled
