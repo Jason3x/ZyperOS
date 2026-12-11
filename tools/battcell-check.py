@@ -59,7 +59,9 @@ import designdef  # noqa: E402
 
 OUT = ROOT / 'build-native/battcell-check'
 BIN = ROOT / 'build-native/zyperos'
-BASE = '10:08 24h wifi=3'
+# Everything a shot shows that the host would give is fixed: the time and
+# the day (--status's 10:08 and date=), the radio, the battery
+BASE = '10:08 24h wifi=3 date=2026-11-28'
 COLORS = {t: {role: tuple(int(v[i][k:k + 2], 16) for k in (0, 2, 4))
               for role, *v in designdef.COLORS for i in [0 if t == 'light' else 1]}
           for t in designdef.THEMES}
@@ -113,9 +115,13 @@ def run(env, *args):
 
 SCREENS = {
     'home': ('--screen', 'systems'),
-    # MENU over the home, on a row of its own (Battery Icon's would say the
-    # value it is set to)
-    'menu': ('--screen', 'systems', '--menu', 'Language'),
+    # MENU over the home, on Sound's page: its rows are the card's own
+    # settings. Not Display's, where Battery Icon's row says the value being
+    # compared, nor System's, where Storage reads the host's free space
+    # (statvfs of the card's folder), which another program's writes change
+    # between two shots; the pixel gate calls such a frame unsteady, and
+    # check-flip compares a page with none either
+    'menu': ('--screen', 'systems', '--menu', 'UI Sounds'),
     'game': ('--screen', 'games', '--gamemenu', '0'),
 }
 
