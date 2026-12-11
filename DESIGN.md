@@ -56,15 +56,36 @@ settles something the lab did not ask about, it says so and gives the reason.
 
 | | |
 |---|---|
-| Design space (the canvas) | 768 units high on every handheld; as wide as the panel's shape makes it, to the grid: 1024 on 4:3, 1368 on 16:9 (`ZYPEROS_SCREEN_W/H`, `src/canvas.h`). A screen takes its places from the canvas's edges, middle and columns, never from a typed 1024 |
+| Design space (the canvas) | At least 1024 x 768 units on every handheld, the 4:3 block every screen is made in; a panel wider than 4:3 makes it wider, a narrower one taller, to the grid: 1024 x 768 on 4:3, 1368 x 768 on 16:9, 1024 x 1024 on 1:1 (`ZYPEROS_SCREEN_W/H`, `src/canvasfit.h`). A screen takes its places from the canvas's edges, middle, columns and rows, never from a typed 1024 or 768 |
 | GKD Pixel 2 panel | 640 x 480 shown, 0.625 px per unit; the panel is 480x640 portrait mounted turned, and the picture is turned onto it (`plat_save_screen`, plastron's SDL patch) |
 | TrimUI Brick | 1024 x 768, 1 px per unit |
 | TrimUI Smart Pro | the 1368 x 768 canvas on its 1280 x 720 panel (turned by its kernel), 0.9375 px per unit; no bars |
+| R36S Plus | the 1024 x 1024 canvas on its 720 x 720 panel, 0.703 px per unit; the R36S's image carries it (`config/handhelds`) |
 | Grid | 8 units, which is exactly 5 panel pixels; 4 units for fine steps |
 | Screen inset | 24 units from every edge for text and marks |
 
 Programs that do not draw in the design space - Diatom's overlay, portkeys -
 draw at 0.625 directly, from the same tokens.
+
+**The room a taller canvas adds** (1:1's 256 units under the 4:3 block) goes
+where each part of a screen already says it belongs, never to a gap:
+
+- The top bar stays at the top, and the key hints and a page's foot at the
+  bottom (`canvas_foot_y`).
+- A list or a grid shows more rows, each row and cell the size it is on
+  4:3: the game list (12 rows on 1:1), the shelf's grid (a third row), the
+  home's grid, Downloads, the Scraper's systems, Storage, a MENU panel.
+  Never more empty space under the last row.
+- A piece made as one composition - the shelf's covers and name, the home's
+  still and row, the tour's stage, the charging and low-battery screens, a
+  port's loading screen, the in-game menu's save slots - moves to the
+  middle as one (`canvas_row_y`).
+- A page keeps its header at the top and its foot at the bottom; its body
+  has the room between them, as a 4:3 page with a shorter body does.
+
+`check-i18n-shots` holds it: each English shot on the R36S Plus against the
+same shot on the R36S, the plain band at each edge growing by at most half
+the added height.
 
 ---
 
@@ -1557,7 +1578,7 @@ where it was.)*
 | **Games** | Search Games, Play Time, Random Game, Downloads (11.53) |
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
-| **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode |
+| **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode, ScreenScraper, RetroAchievements (the accounts, 11.53) |
 | **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
 | **About** | About ZyperOS, Controls, Show Tutorial |
 
@@ -1641,7 +1662,10 @@ saves presses on a D-pad: four rows of ten keys with the digits on every
 layer, three layers (letters, capitals, symbols), the grid wrapping at every
 edge; the face buttons are verbs - A types, B deletes, X shifts, Y goes to
 the symbols - L1/R1 move the cursor, START is done, MENU cancels; the text is
-never hidden.
+never hidden. A sign-in's two fields are one keyboard (`kb_prompt_fields`):
+Done on the user name goes on to the password under its own title, the
+panel staying up, and MENU cancels both. *(2026-12-09, the accounts lab: one
+credentials page; it was two keyboards, one closing and the next opening.)*
 
 Under the grid, an **action row** of keys that do the same as the buttons:
 shift, symbols, space, delete, done. Each shows its button's glyph beside its
@@ -2712,14 +2736,17 @@ percent and capped at 100, explicitly "100% estimate" rather than a measured
 wear claim. Missing, zero or invalid capacity readings show "unknown". On the
 GKD Pixel 2 the full charge was only ever the design's 1730 mAh, so health was
 100% on any battery. Its kernel now measures it (plastron's
-9-px2-rk817-wear.patch): a full charge marks the gauge's counter, and the next
-start after 30 minutes or more off, at 50% or under at rest, compares what went
+9-px2-rk817-wear.patch): a full charge marks the gauge's counter, and the first
+start after 30 minutes or more off at 50% or under at rest compares what went
 out with that level and moves the full charge half way to the measure, kept in
-the PMIC over updates, slots and cards. It says how many times it measured
-(charge_full_learned); until the first, Battery health and Full charge both
-read "Not measured yet", not a 100% that says nothing. The Brick's gauge does
-not say, and shows the estimate as before. *(Checked 2026-11-19:
-updates did not lose the battery's health; it had never been measured.)* Storage
+the PMIC over updates, slots and cards. A start over 50% at rest keeps the
+mark (9-px2-rk817-wear4-kept-level.patch): until then every rest after a full
+charge came near full, cleared it, and nothing was ever measured. It says how
+many times it measured (charge_full_learned); until the first, Battery health
+and Full charge both read "Not measured yet", not a 100% that says nothing.
+The Brick's gauge does not say, and shows the estimate as before. *(Checked
+2026-11-19: updates did not lose the battery's health; it had never been
+measured.)* Storage
 and capacity refresh every two seconds while About is open. The charge row
 uses the shared battery cache and follows the charging corner's timing.
 
@@ -3903,11 +3930,20 @@ rules; a host shot: `--lowbatt MS [charging|off]`.
 
 The level a start reads is the battery gauge's. On the GKD Pixel 2 it is its
 kernel's (plastron's rk817 patches): after 30 minutes or more off, the
-battery's voltage at rest, with its current's drop taken out; after less, the
-gauge's counter; and at a charger's start, over 300 mA into the battery (the
-charger's own end of a charge), the level kept before the power-off. A sample
+battery's voltage at rest, with its current's drop taken out, unless the
+counter counts from a full charge and the voltage at rest is over 50%;
+otherwise, after less time off and at a charger's start (over 300 mA into the
+battery, the charger's own end of a charge), the level kept before the
+power-off, or the counter when it rose over it (a charge while off). A sample
 under a charger's current reads high (1.0.5: 85% at the power-off, 49% two
-hours later), and the counter falls about 100 mA while the handheld is off.
+hours later), and the counter is not the battery while the handheld is off: it
+falls 100 to 160 mA's worth, so in 1.1.1 a few minutes off took a point or two
+at each start (100% and then 98% after 10 minutes off). Near full the voltage
+is wrong too: the table's 100% (4.333 V) is a fuller charge than the charger's
+end, 300 mA at 4.35 V, so a Pixel 2 charged full read 97% after 40 minutes off
+(4.299 V at rest), and another 95% after 320 minutes (4.281 V). Rockchip's own
+U-Boot and kernel driver keep the level kept over a power-off too
+(9-px2-rk817-wear4-kept-level.patch).
 The line was 100 mA, and a Pixel 2 whose starts from POWER read +110 mA with
 no cable in kept a falling counter at every start: at 93% by its voltage it
 read 64%, 38% and 30%, and once 0%, and this screen powered it off *(a
@@ -6749,6 +6785,12 @@ when its change lands.
   src/storage_page.c), and the video controls' keys with the one-view
   player, which keeps them in a band that grows. `check-i18n-shots` fails on
   any screen whose words meet a key or a mark (`KNOWN_KEYS` is empty).
+- Date & Time's note "Wi-Fi sets the clock when connected" is wider than
+  MENU's panel in English on every handheld. On a 768-unit canvas it is
+  under the six rows, seen only when the list goes round; the R36S Plus's
+  taller canvas has room for it in view, and it slides there as it does on
+  4:3 when seen. `check-i18n-shots` says it, not fails it (`KNOWN_SLIDES`),
+  until its own change.
 - A heart is drawn three ways: filled (`draw_heart`, `src/heart.c`, the
   favorites' mark), as a stroke mark (`UI_GLYPH_HEART`, the Favorites tile),
   and as a distance field for a cover badge that only its check draws
@@ -7116,11 +7158,12 @@ the Scraper's (11.19), in its look.)*
 
 MENU > Downloads > **Achievements** (11.53; MENU > **Achievements** until
 the Downloads row took its place) opens a page where A once went straight to the
-sign-in keyboard; the sign-in is now behind **Y** (**A** while nobody is
-signed in). Three states, as the Scraper's page:
+sign-in keyboard; the account is now MENU > Connections' **RetroAchievements**
+row (11.53), and **Y**, and **A** while nobody is signed in, close the page and
+open MENU there with the cursor on it. Three states, as the Scraper's page:
 
 **The plan.** The heading **Achievements**, under it about how long a
-download takes (`about 3 min`), `Every game checked`, `Sign in to download`
+download takes (`about 3 min`), `Every game checked`, `Link your account`
 or `needs Wi-Fi`. Each system with games RetroAchievements could know (a
 console id in src/radl.c's table) is its icon over one tick, lit when every
 game of it was asked about. Two tiles, Flash Drive's: **Ready Offline** (a
@@ -7150,8 +7193,8 @@ beside it; Y stops, and the next download starts from what is missing.
 own; **Stopped** when B stopped it, the card filled or RetroAchievements
 stopped answering, the reason under it (`Not enough room on the card`,
 `RetroAchievements is not answering`); **Sign in again** when it refused the
-account (`RetroAchievements refused the account`), and then A signs in and
-goes back to the plan. A wall of the first badge of each set that came, two
+account (`RetroAchievements refused the account`), and then A opens the
+account's row, which says **Sign in again**. A wall of the first badge of each set that came, two
 rows of seven; the counts as marks; over the keys `393 games ready offline ·
 57 earned on your account`. A Again, B Close. The side lights' **done** at a
 run that ended well.
@@ -7355,8 +7398,10 @@ a play mark), **Names and Details** (an open book), **Achievements** (a cup),
 **Cheats** (a wand) -
 its name in **menu** and its value in **meta** **text-dim**: `41 missing`,
 `63 to fetch`, `199 to look up`, `150 to download`, `Complete`, `Ready
-offline`, `Off` (the row in **text-dim**), `Needs ScreenScraper`, `Sign in
-first`, and while its lane runs how far it has got (`37%`). Download's value
+offline`, `Off` (the row in **text-dim**), `Link your account` (Videos and
+Names and Details with no ScreenScraper account, Achievements with no
+RetroAchievements one; below), and while its lane runs how far it has got
+(`37%`). Download's value
 is the size and the time of every kind that is in, the lanes side by side so
 the longer of the two (`186 MB · about 12 min`), `Nothing to fetch`, `Needs
 Wi-Fi` or `Downloading · 41%`. Over the keys: on Download what it adds and
@@ -7408,7 +7453,7 @@ says how long a count took (`downloads: counted 12 systems in 840 ms`).
 says so: the shelf mark and `No games yet` (the empty home's words) as the
 second line, Download and the kinds in **text-dim** with no value and no
 focus, over the keys the transfer mark and "Add games to the card first.",
-and the keys START Settings (the accounts can be set up first) and B Close;
+and the keys START Settings and B Close;
 A, Y, Up, Down, Left and Right play **deny**. MENU's row says `No games`.
 *(My R36S on 1.1.1-rc.1, an empty card: the page said `Counting…` for
 good. A card with no system was never counted, and the page took its turn
@@ -7446,14 +7491,50 @@ panel, each value `Getting…` until its file lands: names with the cover and
 the video in one ScreenScraper request, the set by the game's hash as a
 first play gets it.
 
-**Settings** (START), a panel: **ScreenScraper**, **RetroAchievements**,
-**SteamGridDB** with their accounts, **Video Snaps** (11.19's page),
-**Names and Details** (On or Off), **On the Card** (each kind's room; A on
-Videos or Achievements deletes them all after a question (11.3);
-Covers and Names say why they are not deleted here). RetroAchievements' page
-says who is signed in, signs in again, and **Sign Out** after a question:
-earned achievements stay on the account, unlocks still waiting stay in their
-queue for the next sign-in (there was no sign-out before).
+**Settings** (START), a panel: **SteamGridDB** with its key, **Video
+Snaps** (11.19's page), **Names and Details** (On or Off), **On the Card**
+(each kind's room; A on Videos or Achievements deletes them all after a
+question (11.3); Covers and Names say why they are not deleted here).
+
+**The accounts** are not Downloads' but MENU > Connections' last two rows,
+**ScreenScraper** and **RetroAchievements**, under Developer Mode, and each
+row is the account's page: no page opens from it. *(My picks in the accounts
+lab, 2026-12-08 and 12-09: the row carries the state and the action, at the
+bottom of Connections; a kind that needs an account opens Connections at its
+row; one phrase, `Link your account`, for both services. Until then they
+were rows of this Settings panel, where nothing said to look, and A on a
+kind that needed one was a **deny** and nothing else.)* The value says where
+the account is: **Link** (ScreenScraper) or **Sign in** (RetroAchievements)
+with none, `Linked as tarik` with one, **Sign in again** after the last
+sign-in from the row failed or RetroAchievements refused the account in a
+download (until a sign-in works or the account goes; not kept over a
+power-off), and `Not in this build` for ScreenScraper in a build made
+without its key. A does what the value says: with none, the sign-in, the
+user name and then the password on one keyboard (11.5's; Done on the name
+goes on to the password with the keyboard up, MENU leaves it), then
+`Signing in...` while the service is asked, and the row says how it went
+(Zyper's hop and `Linked as`, or a message why and **Sign in again**, Zyper's
+shrug); linked, one question, **Unlink** ("Unlink the ScreenScraper
+account?") or **Sign Out** ("Sign out of RetroAchievements?", earned
+achievements stay on the account and unlocks still waiting stay in their
+queue), and the row says **Link** or **Sign in** again; in a build with no
+key, a message that it has none. A on either is heard as **accept**, as a
+row that opens a page, not as one that goes round (they have no choices).
+A handheld with no radio and no phone's way
+out (a Pixel 2 with no Wi-Fi adapter) has neither row, as it has no Wi-Fi
+rows: an account nobody can reach is a row that can only fail.
+
+**A kind that needs an account sends the player to it.** A on Videos' or
+Names and Details' page with no ScreenScraper account, A on a Systems cell
+of such a kind, A on the Achievements page (11.49) with no RetroAchievements
+account or after it was refused, and A on **Sign in again** at a run's end
+play **accept**, close Downloads, and open MENU on Connections with the
+cursor on the account's row, the tab row sliding to it as L1 and R1 slide it.
+B closes MENU onto the shelf: the page is not kept. From a console's own
+menu (its Downloads row) the ZyperOS menu is the home's, so the shelf goes up
+to the systems row, as B would, and MENU opens there; B leaves the console's
+card under the cursor. A device with neither row plays **deny**.
+(`make check-accounts-redirect` walks the three ways in desk mode.)
 
 **The run**, one stream for every lane (src/dlq.h): the game being asked
 about as the heading (the art lane's, else the achievements lane's); under
@@ -7491,8 +7572,8 @@ Host shots: `--downloads STATE`, 0 the hub, 1 a run going on, 2 everything
 done, 3 no network and nobody signed in, 4 Settings, 5 counting, 6 on
 Covers, 7 Covers out, 8 to 10 the kinds' pages, 11 Systems, 12 a system's
 games, 13 a game's panel, 14 the run, 15 waiting for Wi-Fi, 16 paused, 17
-done, 18 stopped, 19 On the Card, 20 RetroAchievements' account, 21 a
-console's page, 22 Videos for, 23 Cheats' page.
+done, 18 stopped, 19 On the Card, 21 a console's page, 22 Videos for, 23
+Cheats' page.
 
 ### 11.54 Rumble
 *(Asked for on the Discord after 1.0.6: turn the motor down or off. My picks
@@ -9675,7 +9756,14 @@ words.
 host's own name (`ZyperOS-Link-Pixel 2 7F2A`, `ZyperOS-Link-Brick 0C11`;
 `ZyperOS-Link-7F2A` until 1.1.1, which named every host a Pixel 2), so a
 scan tells it from File Transfer's `ZyperOS-7F2A` and the joiner lists each
-host by its model, and a code of four digits, new from the kernel's
+host by its model. A host under the joiner's own name is another handheld
+whose address ends in the same two bytes, and is listed: Join stops this
+handheld's own host before it scans, so its own network is never in the
+list (until 1.1.2 the joiner skipped its own name, and as every TrimUI had
+one address, a Brick never saw another Brick). Two hosts under one name at
+once (a third handheld that sees both) are one row, as the Wi-Fi scan
+keeps one row a network name, and the join goes by the name, so the
+supplicant picks one of them. The host has a code of four digits, new from the kernel's
 random each time it hosts, 0000 to 9999 each as likely: the host's page
 shows it and the joiner types it. The WPA2 password is `zyperlink` and the
 code, as WPA2 wants eight characters at least. *(The first build made the
@@ -9834,7 +9922,8 @@ safe to lose and to pause:
   `retro_zyperos_link_pause(true)`, and `false` as the game goes on; the
   core says HOLD `{0, 'H'}` and GO `{0, 'G'}` to the other core on the
   link. Every unit on it is two bytes, written and read whole, by the
-  game's thread alone on each side: a request `{value, 0 to 15}` (fastCgb,
+  game's thread on each side (and a reply between frames by the link's
+  own thread, below): a request `{value, 0 to 15}` (fastCgb,
   and the transfer's number, below), a reply `{value, 128}`, HOLD or GO. The second byte tells them apart, and no
   game's unit has 'H' or 'G' there, so wherever one comes (before a
   request, between a request and its reply) it is read as itself, never as
@@ -9886,6 +9975,35 @@ safe to lose and to pause:
   link's next start after the game went on alone or ended. Upstream
   Gambatte has no such thing: its master reads 0xFF from a lost link and
   connects again, the transfer gone.
+- **A request is answered between frames.** *(2026-12-09: a TrimUI Brick
+  linked with an R36S over Wi-Fi ran Tetris DX at 32 fps and Heiankyo
+  Alien at 22, unplayable on both.)* A handheld runs a frame in a burst (a
+  Brick's 2 ms of its 16.6), presents it and waits for its display. The
+  master waits in its transfer for the answer, and the slave's game looked
+  at the link only inside its own burst, so a transfer waited for the
+  slave's next frame: up to a frame, and as the two displays are never in
+  step that wait went round every value. The Brick's core waited 16.6 ms a
+  frame in Tetris DX and 33 in Heiankyo Alien, for 2.1 ms of its own work.
+  A slave's game that waits by reading SC also asked the socket at each
+  read (an ioctl() and a poll()), thousands of times a frame. Now the core
+  has a thread of the link's own. It waits on the socket (SO_RCVLOWAT, a
+  whole unit) and says when something is there, so the game's look makes
+  no system call until then. Between frames it makes the look the next
+  frame would make first, at the same cycle on the same state
+  (`GB::linkIdle`): a request the game is ready for is answered at once,
+  the game taking its byte as it would have at its next frame's start, and
+  the master waits for the Wi-Fi alone. Diatom's calls into the core (each
+  `retro_run`, the states, reset, load, unload, the pause) hold the core's
+  lock, which the thread only tries. It answers requests alone: HOLD, GO,
+  an error and the link's end stay with the game's thread, and nothing is
+  answered while the game is paused, so a menu still pauses both. A game
+  that makes one transfer a frame (Tetris's way) keeps both handhelds at
+  the display's rate. One that makes more still waits for the other's next
+  frame for each one after the first: the slave's game must run to be
+  ready for the next byte, and it runs only in its frame's burst. Past
+  that, the two games must run in step in Game Boy time, not each on its
+  own display, which is a design of its own. tools/gblink-pace.c measures
+  it (`check-gblink`).
 - **An option set keeps the link.** Any option set (a menu's, or the link's
   own sent again as the link is made again) started the link again,
   closing its connection, and the other handheld read its partner gone.
@@ -9904,7 +10022,18 @@ Diatom keeps up to 64 options a game (32 until the Link Cable's came).
 **The parts.** src/link.c (no SDL; every action through `link_ops`, which
 tools/link-check.c fakes: `check-link`), src/linknet.c (the datagram
 socket), src/link_screen.c (the row's state, the page, the ops on the
-device), src/linkpanel.c (the panel). tools/gblink-loopback.c links two
+device), src/linkpanel.c (the panel). tools/gblink-pace.c links two
+Gambatte cores built for a computer through a stand-in Wi-Fi (1.5 ms each
+way), each run as Diatom runs a game (its frame, a Brick's 6 ms present,
+the wait for its display, 60.235 Hz on one and 60 Hz on the other), with a
+slave's game that waits on SC and one that waits in HALT, one transfer a
+frame. It counts and never times: a frame rate on a computer is that
+computer's (the master's 60 fps read 46 to 55 beside a merge gate). No
+frame of the slave may start on a request its game was ready for with no
+thread of the core's own to answer it (the master's game then waits for
+the other's frame, not for the Wi-Fi); its core makes 8 system calls a
+frame or fewer on a Mac; every transfer made is taken. The frame rates,
+and two and three a frame, are measured and said. tools/gblink-loopback.c links two
 Gambatte cores built for a computer over the loopback and holds the core's
 side: bytes that cross whole both ways; a pause on one holding the other
 within half a second and letting it go within half a second of GO, both
