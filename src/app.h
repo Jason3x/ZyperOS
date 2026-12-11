@@ -446,6 +446,9 @@ void fav_first_turn(app *a, int sys);
 void sort_all(app *a);
 /* Every texture of the renderer the launcher holds, let go */
 void free_all_textures(app *a);
+/* All of them but the home's systems' pictures, which are each system's art
+ * by its key and not by its place: what a rebuild of the shelves lets go */
+void free_shelf_textures(app *a);
 /* A copy that leaves the destination alone when the source is missing */
 void copy_file(const char *from, const char *to);
 bool file_nonempty(const char *p);

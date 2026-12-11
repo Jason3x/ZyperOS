@@ -162,6 +162,8 @@ extern const char *shot_songpop;
 extern const char *shot_card2;
 void shot_card2_set(app *a);
 extern int shot_songpop_ms;
+extern const char *shot_libpop;
+extern int shot_libpop_ms;
 extern const char *shot_song;
 extern bool shot_song_paused;
 extern int shot_flip;

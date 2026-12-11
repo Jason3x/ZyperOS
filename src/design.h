@@ -233,6 +233,7 @@ static const char *const DS_TONE_ID[DS_THEMES][DS_TONES] = {
 #define DS_MS_SHARPEN 200
 #define DS_MS_HOLD_LOAD 500
 #define DS_MS_LOAD_IN 200
+#define DS_MS_HOLD_SCAN 1000
 #define DS_MS_REST_READ 600
 #define DS_MS_HOLD_STEADY 1000
 #define DS_MS_HOLD_LOW_BATTERY 6000

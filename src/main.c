@@ -2969,11 +2969,16 @@ void mp4_show_only(sysview *v, ml_kind kind)
 
 void free_all_textures(app *a)
 {
+	free_shelf_textures(a);
+	home_free(&a->home);
+}
+
+void free_shelf_textures(app *a)
+{
 	/* Anything in flight was asked for against the shelf as it was. */
 	texload_bump();
 	if (g_panel_tex) { SDL_DestroyTexture(g_panel_tex); g_panel_tex = NULL; }
 	zyper_textures_free();
-	home_free(&a->home);
 	/* Now Playing's cover is a texture of this renderer too, and the fallback
 	 * that runs a game (launch) destroys the renderer after this: left,
 	 * g_np.tex would dangle, and np_cover, which sees it made, would draw it.
@@ -5187,7 +5192,7 @@ static void lastboot_watch(void)
 		}
 		g_lb_state = 1;
 	}
-	if (g_lb_state != 1 || g_heatpop.on || g_songpop.on) return;
+	if (g_lb_state != 1 || g_heatpop.on || g_songpop.on || g_libpop.on) return;
 	heatpop_show(plat_now_ms());
 	lastboot_bubble(&g_lb_say);
 	lastboot_code(&g_lb_say, code, sizeof code);
@@ -5202,7 +5207,7 @@ static void up_news_watch(void)
 {
 	unsigned now = plat_now_ms();
 
-	if (!g_up_news[0][0] || g_heatpop.on || g_songpop.on) return;
+	if (!g_up_news[0][0] || g_heatpop.on || g_songpop.on || g_libpop.on) return;
 	heatpop_show(now);
 	snprintf(g_heatpop.line1, sizeof g_heatpop.line1, "%s", g_up_news[0]);
 	snprintf(g_heatpop.line2, sizeof g_heatpop.line2, "%s", g_up_news[1]);
@@ -5225,7 +5230,7 @@ static void ra_news_watch(void)
 {
 	unsigned now = plat_now_ms();
 
-	if (g_ra_news <= 0 || g_heatpop.on || g_songpop.on || g_up_news[0][0]) return;
+	if (g_ra_news <= 0 || g_heatpop.on || g_songpop.on || g_libpop.on || g_up_news[0][0]) return;
 	heatpop_show(now);
 	snprintf(g_heatpop.line1, sizeof g_heatpop.line1, TN(S_CHEEVOS_SENT, g_ra_news), g_ra_news);
 	snprintf(g_heatpop.line2, sizeof g_heatpop.line2, "%s", T(S_CHEEVOS_SENT_WHERE));
@@ -5239,7 +5244,7 @@ static void dl_news_watch(void)
 {
 	char l1[96], l2[160];
 
-	if (g_heatpop.on || g_songpop.on || g_up_news[0][0]) return;
+	if (g_heatpop.on || g_songpop.on || g_libpop.on || g_up_news[0][0]) return;
 	if (!downloads_news(l1, sizeof l1, l2, sizeof l2)) return;
 	heatpop_show(plat_now_ms());
 	snprintf(g_heatpop.line1, sizeof g_heatpop.line1, "%s", l1);
@@ -7343,6 +7348,11 @@ int main(int argc, char *argv[])
 			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9')
 				shot_songpop_ms = atoi(argv[++i]);
 		}
+		else if (!strcmp(argv[i], "--libpop") && i + 1 < argc) {
+			shot_libpop = argv[++i];
+			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9')
+				shot_libpop_ms = atoi(argv[++i]);
+		}
 		else if (!strcmp(argv[i], "--ways") && i + 1 < argc) {
 			const char *w = argv[++i];
 
@@ -8669,7 +8679,7 @@ int main(int argc, char *argv[])
 	 *
 	 * The folders' listings come from the saved library when there is one
 	 * (src/savedlib.h), and the card is read again once the shelf is up
-	 * (after_start_step): after a cold boot, 742 ms to the first frame on
+	 * (lib_read_step): after a cold boot, 742 ms to the first frame on
 	 * My card became 506-521 ms (2026-11-07). */
 	/* The second card's mount, before any thread that opens a game's
 	 * files: every open there goes through src/pathat.h (src/card2io.h) */
@@ -9191,7 +9201,7 @@ int main(int argc, char *argv[])
 	g_ram_idle = true;
 	ram_idle_set(false);
 	/* An update the page brought over the cable that is installed now. The
-	 * card's empty .media folders go once the shelf is up (after_start_step). */
+	 * card's empty .media folders go once the shelf is up (lib_read_step). */
 	up_cable_tidy();
 	up_drive_tidy();
 
@@ -9214,7 +9224,7 @@ int main(int argc, char *argv[])
 	while (a.running) {
 		plat_input_poll(&a.in);
 		if (a.in.quit_requested || want_quit) break;
-		after_start_step(&a, last_render != 0);
+		lib_read_step(&a, last_render != 0);
 		/* The second card, on a handheld with a second slot: its state
 		 * followed, its games joined once listed, the question for a card
 		 * not seen (src/card2_shelf.h); after the first frame, which never
@@ -9276,11 +9286,9 @@ int main(int argc, char *argv[])
 			redraw_now();
 		}
 		/* Files that arrived over a File Transfer behind the shelf, once
-		 * they have been still a moment, and the shelf after one ended */
-		if (xs_shelf_due()) {
-			rescan_all(&a);
-			redraw_now();
-		}
+		 * they have been still a moment, and the shelf after one ended:
+		 * read again behind it (lib_read_again) */
+		if (xs_shelf_due()) lib_read_again(&a, false);
 
 		/* Auto Off is the same line as the power button, on every screen
 		 * that draws. Diatom watches it during a game, because it owns the
@@ -9465,7 +9473,7 @@ int main(int argc, char *argv[])
 				 * the moment it comes, not up to 16 ms later */
 				Uint32 rest = IDLE_POLL_MS;
 
-				if (texload_idle() && !mp4c_playing() && !g_xs.on && !g_songpop.on &&
+				if (texload_idle() && !mp4c_playing() && !g_xs.on && !g_songpop.on && !libpop_drawn() &&
 				    !g_heatpop.on && plat_osd_until() == UINT32_MAX) {
 					Uint32 due = g_redraw_at < g_focus_at ? g_redraw_at : g_focus_at;
 
@@ -9491,7 +9499,7 @@ int main(int argc, char *argv[])
 			/* The song pop-up too: a song changes by itself on a shelf
 			 * nobody has touched for minutes, and Zyper's hop is drawn
 			 * every frame for its two seconds */
-			if (touched || !texload_idle() || g_songpop.on || xs_moving()) last_busy = now;
+			if (touched || !texload_idle() || g_songpop.on || libpop_drawn() || xs_moving()) last_busy = now;
 			ram_idle_set(now - last_busy >= RAM_IDLE_MS);
 		}
 	}

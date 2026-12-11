@@ -3442,6 +3442,30 @@ check-savedlib: build-native/savedlib-check
 	fi
 	@sh tools/savedlib-e2e.sh
 
+# Zyper's pop-up while a start reads the card again (src/libpop.h, DESIGN.md
+# 11.77): its life on the design's clocks, its words, and the count a read
+# says as it goes (lib_scan_listing_seen, a folder's games while its
+# directory is read); then four starts of the real launcher in desk mode,
+# one on a card that reads slowly (tools/slowcard.c, a stand-in loaded into
+# the launcher, never built into it), in tools/libpop-e2e.py.
+check-libpop: build-native/libpop-check build-native/slowcard.so
+	@./build-native/libpop-check
+	@if pkg-config --exists sdl2 SDL2_image SDL2_ttf 2>/dev/null; then \
+		$(MAKE) --no-print-directory native || exit 1; \
+	fi
+	@python3 tools/libpop-e2e.py
+
+build-native/libpop-check: tools/libpop-check.c src/libpop.c src/libpop.h src/songpop.h src/library.c src/library.h \
+                           $(CARD2IO_SRC) src/sheet.c src/db.c src/db.h src/atomic.c src/design.h $(I18N_SRC) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/libpop-check.c src/libpop.c src/library.c $(CARD2IO_SRC) src/sheet.c src/db.c src/atomic.c \
+	      $(I18N_SRC) -lsqlite3 -lpthread
+
+build-native/slowcard.so: tools/slowcard.c
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -O1 -shared -fPIC -o $@ tools/slowcard.c -ldl
+
 build-native/savedlib-check: tools/savedlib-check.c src/savedlib.c src/savedlib.h src/library.c src/sheet.c src/library.h \
                              src/db.c src/db.h src/atomic.c FORCE
 	@mkdir -p build-native

@@ -493,6 +493,10 @@ window.ZYPER_TOKENS = {
       "ms": 200,
       "curve": "fade"
     },
+    "hold-scan": {
+      "ms": 1000,
+      "curve": "-"
+    },
     "rest-read": {
       "ms": 600,
       "curve": "-"
