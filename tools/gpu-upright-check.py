@@ -9,8 +9,9 @@
 The shared presenting code (diatom/port/gles_*.h) built by
 diatom/test/upright_test.c once for each handheld in config/handhelds whose
 profile has Diatom draw on the GPU (.gpu_shaders): with the TrimUI Brick's
-hooks at its 1024x768, with the same hooks at the TrimUI Smart Pro's 1280x720
-(the Brick's port runs there), with the GKD Pixel 2's, and with the same
+hooks at its 1024x768 and at the TrimUI Brick Pro's (the Brick's image runs
+it), with the same hooks at the TrimUI Smart Pro's 1280x720 (the Brick's
+port runs there), with the GKD Pixel 2's, and with the same
 hooks at the R36S's 640x480 (port/r36s.c is port/pixel2.c with its keys)
 and at the R36S Plus's square 720x720 and the R36H's 640x480 (the R36S's
 image runs both),
@@ -63,7 +64,9 @@ PORTS = {"brick": ("diatom/port/brick.c", "UPRIGHT_BRICK"),
          # the R36S Plus on the R36S's image: the R36S's port, its square panel
          "r36splus": ("diatom/port/pixel2.c", "UPRIGHT_R36SPLUS"),
          # the R36H on the R36S's image: the R36S's port and panels
-         "r36h": ("diatom/port/pixel2.c", "UPRIGHT_R36H")}
+         "r36h": ("diatom/port/pixel2.c", "UPRIGHT_R36H"),
+         # the Brick Pro on the Brick's image: the Brick's port, its 1024x768
+         "brickpro": ("diatom/port/brick.c", "UPRIGHT_BRICKPRO")}
 
 
 def skip(why):

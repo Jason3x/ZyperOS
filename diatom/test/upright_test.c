@@ -37,6 +37,8 @@
  *                     canvas 1024 x 1024, so the launcher's scale 720 / 1024.
  *   -DUPRIGHT_R36H    the R36H's: the R36S's port (the R36S's image runs it)
  *                     on the R36S's 640x480 panels, landscape as they scan.
+ *   -DUPRIGHT_BRICKPRO the TrimUI Brick Pro's: the Brick's port and target
+ *                     (the Brick's image runs it) on its 1024x768 panel.
  *
  * With PRESENT_TOP_DOWN where the port defines it. On each target: a frame
  * at Nearest to the pixel, at every other filter its bright corner where it
@@ -64,9 +66,9 @@
 #include "osdbar.h"
 
 /* The Smart Pro runs the Brick's port (port/brick.c): its hooks, its
- * panel; the R36S the Pixel 2's (port/r36s.c includes port/pixel2.c), and
- * the R36S Plus the R36S's */
-#ifdef UPRIGHT_SMARTPRO
+ * panel, and the Brick Pro the Brick's; the R36S the Pixel 2's (port/r36s.c
+ * includes port/pixel2.c), and the R36S Plus and the R36H the R36S's */
+#if defined(UPRIGHT_SMARTPRO) || defined(UPRIGHT_BRICKPRO)
 #define UPRIGHT_BRICK
 #endif
 #if defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_R36H)
@@ -74,7 +76,7 @@
 #endif
 
 #if defined(UPRIGHT_BRICK) == defined(UPRIGHT_PIXEL2)
-#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S, -DUPRIGHT_G350, -DUPRIGHT_R36SPLUS or -DUPRIGHT_R36H"
+#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S, -DUPRIGHT_G350, -DUPRIGHT_R36SPLUS, -DUPRIGHT_R36H or -DUPRIGHT_BRICKPRO"
 #endif
 
 /* Each one's panel and surface, and the launcher's scale on it (UNIT_S:
@@ -87,6 +89,13 @@
 #define SURF_W  1280
 #define SURF_H  720
 #define UNIT_S  (720.0f / 768.0f)
+#elif defined(UPRIGHT_BRICKPRO)
+#define PORT_NAME "brickpro"
+#define PANEL_W 1024
+#define PANEL_H 768
+#define SURF_W  1024
+#define SURF_H  768
+#define UNIT_S  1.0f
 #elif defined(UPRIGHT_BRICK)
 #define PORT_NAME "brick"
 #define PANEL_W 1024
