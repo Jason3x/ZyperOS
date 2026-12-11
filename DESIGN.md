@@ -8719,6 +8719,33 @@ here too: the header says "Snes9x 2010" or "Snes9x" (src/corestate.c). The
 current Snes9x has no frameskip option of its own, so fast forward draws
 every frame it runs on it (src/coreopts.c).
 
+The Game Boy Advance shelf has two cores the same way (my call, after
+1.1.1): **mgba**, the default it always was, or **gpsp**, libretro's gpSP
+(libretro/gpsp at 5819380, the commit ROCKNIX and Batocera pin), for its
+ARMv8 dynarec: a game too slow on mGBA on a weaker handheld, or a player's
+choice. Built in the same image by the same script, not patched, with
+platform=arm64 as Batocera builds it for aarch64: its plain unix build has
+the dynarec on x86 alone. mk/gpsp-check.sh, run on every build, holds the
+core to it (the JIT cache mapped and holding code), and to its name, its
+memory map, its save RAM and its states. The rest as the Game Boys':
+
+- **A resume point is one core's own:** "mGBA" or "gpSP" (src/corestate.c).
+- **The battery save is one file**, `<rom>.srm`. gpSP writes its whole save
+  memory, 128 KB, mGBA the save's own size, and the layouts are the same
+  (SRAM and flash byte for byte, EEPROM in 8-byte blocks); Diatom loads the
+  part that fits (diatom/src/save.c).
+- **The same clock:** gpSP's cartridge clock is the time of day, as mGBA's
+  is, where its own default counts emulated frames (src/coreopts.c), and its
+  fast forward skips drawing as mGBA's does.
+- **The BIOS:** gpSP reads Bios/gba_bios.bin when it is there and has an
+  open one of its own when not, and boots the game, not the BIOS's intro.
+- **The buttons:** X and Y are ZyperOS's turbo on both; L2 and R2 are mGBA's
+  own Turbo L and R, and nothing on gpSP, and the Controls tab says the
+  running core's (src/controls.c).
+- **Achievements:** RetroAchievements lists gpSP as unusable for them, and
+  its memory map leaves out the cartridge's save RAM, so the guide says to
+  play on mGBA for them.
+
 ### 11.63 Zipped games
 *(NextUI's top ten.)*
 

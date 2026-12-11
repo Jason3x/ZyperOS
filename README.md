@@ -94,6 +94,7 @@ Each line has its details in [the guide](docs/guide.md).
 - **Zipped games** read stored, Deflate or LZMA, and a zip it cannot read says so on the shelf.
 - **Two Game Boy cores:** mGBA, or Gambatte from the Game Boy and Game Boy Color shelves' Core row.
 - **Two SNES cores:** Snes9x 2010, or the current Snes9x from the SNES shelf's Core row.
+- **Two Game Boy Advance cores:** mGBA, or gpSP with its recompiler, for a game too slow on mGBA, from the GBA shelf's Core row.
 - **Smooth or exact timing** in the Game Boy, Game Boy Advance, DS and Genesis shelves: one game frame for each screen refresh, or the console's own speed for timers and rhythm games.
 - **Favorites First** (1.1.1): a shelf's favorites ahead of its other games, in its Sort By order, set for each shelf ([the system menu](docs/guide.md#the-system-menu)).
 - **Game Names** (1.1.1): each game by a short name, or by its file's whole name with every bracket, region, revision and disc, everywhere a game is named ([the shelf](docs/guide.md#the-shelf)).
