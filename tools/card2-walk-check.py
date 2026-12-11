@@ -28,8 +28,16 @@ Then:
     more;
   - another card (a new serial), Not Now: "Not now: Storage can add it
     later", none of its games, and no question at the next start;
+  - a card with an OpenBOR game (run as a program: a port's request), and
+    one with a PICO-8 cart, each joined, then the game a FIFO and the cart a
+    link to the system card, as an ext4 card can have them: A on each is
+    refused, "couldn't start it", before any way it starts;
   - as the Pixel 2, whose profile has one slot, with the same card in the
-    same state: nothing of it at all.
+    same state: nothing of it at all;
+  - as the R36S on a system older than its ZyperOS folder, whose "has" line
+    names no cardslot (ZYPEROS_SYSTEM_FILE stands for /etc/zyperos/system,
+    which names it in every walk above), a new card in: nothing of it at all
+    either (card2_offered).
 Every wait is for an event, never a time or a count of frames
 (tools/deskwalk.py): the panel a key lands on, as desk's `state` says it, a
 string drawn, or a line of the launcher's log.
@@ -160,7 +168,10 @@ def main():
             '    <name>Moss Garden Deluxe</name>\n  </game>\n</gameList>\n')
         state.write_text(mounted(SERIAL))
         env = desk.card_env(card, None)
-        env.update(ZYPEROS_CARDSLOT_STATE=str(state), ZYPEROS_CARD2=str(c2))
+        (tmp / 'system').write_text('has cardslot\n')
+        (tmp / 'system-old').write_text('has usbdrive hostapd\n')
+        env.update(ZYPEROS_CARDSLOT_STATE=str(state), ZYPEROS_CARD2=str(c2),
+                   ZYPEROS_SYSTEM_FILE=str(tmp / 'system'))
         env.pop('ZYPEROS_CARDSLOT_CTL', None)
         subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
 
@@ -236,9 +247,48 @@ def main():
               not w.at(ASK) and ASK not in w.drawn(), 'the next start: not asked again, its games not used')
         s.stop()
 
+        print('a card joined, then its game a FIFO; another, then its cart a link:')
+        cases = (('3333-CCCC', 'OpenBOR', 'OPENBOR', 'Brawl (World).pak', 'fifo'),
+                 ('4444-DDDD', 'PICO-8', 'PICO8', 'Cart (World).p8', 'link'))
+        for serial, folder, tag, name, kind in cases:
+            game = c2 / 'roms' / folder / name
+            game.parent.mkdir()
+            game.write_bytes(b'\0' * 4096)
+            state.write_text(mounted(serial))
+            s = start('r36s', serial)
+            w = s.walk
+            check(w.up() and dw.until(lambda: w.at(ASK), 20), f'the question for the card with {name}')
+            w.press('a')
+            check(drawn(w, 'games joined from the second card'), 'its games joined')
+            # as an ext4 card can have it once it is in: a FIFO under the
+            # game's name, or a link to the system card's game
+            game.unlink()
+            if kind == 'fifo':
+                os.mkfifo(game)
+            else:
+                game.symlink_to(gba[0] if gba else card / 'Roms')
+            check(dw.until(lambda: w.at('systems'), 10) and home_has(w, tag) and w.step('a', 'games') and
+                  w.to('right', name.split(' (')[0], 'games', most=40), f'on {name}')
+            w.press('a')
+            refused = f'refused: {name} is no plain file on the second card'
+            check(dw.until(lambda: refused in s.log.read_text(errors='replace'), 10) and
+                  drawn(w, "couldn't start it"), f'A on it ({kind}): "couldn\'t start it", nothing started')
+            s.stop()
+            game.unlink()
+            game.parent.rmdir()
+
         print('as the pixel2, one slot, the same card in:')
         state.write_text(mounted('5555-AAAA'))
         s = start('pixel2', 'pixel2')
+        w = s.walk
+        check(w.up('systems') and not home_has(w, 'GBC') and ASK not in w.drawn(), 'nothing of it')
+        check('card2:' not in s.log.read_text(errors='replace'), 'not a word of it in the log')
+        s.stop()
+
+        print('as the r36s on a system with no cardslot, a new card in:')
+        state.write_text(mounted('7777-BBBB'))
+        env['ZYPEROS_SYSTEM_FILE'] = str(tmp / 'system-old')
+        s = start('r36s', 'no-cardslot')
         w = s.walk
         check(w.up('systems') and not home_has(w, 'GBC') and ASK not in w.drawn(), 'nothing of it')
         check('card2:' not in s.log.read_text(errors='replace'), 'not a word of it in the log')
@@ -253,7 +303,8 @@ def main():
         return 1
     print('ok: a second card asked about once, its games joined as one library, its name in the '
           'details, grey and refused while it is out, back again, none after a start without it, '
-          'and nothing of it on a handheld with one slot')
+          'a game that became a FIFO or a link never started, '
+          'and nothing of it on a handheld with one slot or a system with no cardslot')
     return 0
 
 

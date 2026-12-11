@@ -1930,6 +1930,12 @@ UPDATE_PROGRAM |= set(UPDATE_ROW)
 # measure: "Not measured yet") and measured worn ("81% estimate"). The
 # launcher reads these files for the gauge's folder (ZYPEROS_BATTERY_DIR,
 # plat_battery_info_path), made for the shot.
+# The shots that draw a second card (by their names' starts): the image's
+# "has" line names cardslot for them (ZYPEROS_SYSTEM_FILE), as a system with
+# cardslot has it, and nothing of a second card shows without it
+# (card2_offered, src/card2lib.h)
+CARDSLOT_SHOTS = ("card2-", "ask-card2-")
+
 BATTERY_DIRS = {
     "about-1-unmeasured": {"charge_full": "1730000\n", "charge_full_design": "1730000\n",
                            "charge_full_learned": "0\n"},
@@ -2345,6 +2351,10 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 (c2 / "state").write_text(CARD2_STATES[name])
                 env["ZYPEROS_CARDSLOT_STATE"] = str(c2 / "state")
                 env["ZYPEROS_CARD2"] = str(c2 / "mount")
+            if name.startswith(CARDSLOT_SHOTS):
+                system = Path(tmp) / "system-cardslot"
+                system.write_text("has cardslot\n")
+                env["ZYPEROS_SYSTEM_FILE"] = str(system)
             if name in BATTERY_DIRS:
                 bat = Path(tmp) / ("battery-" + name)
                 bat.mkdir(exist_ok=True)

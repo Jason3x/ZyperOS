@@ -443,21 +443,13 @@ static bool is_mp4_file(const char *path)
 
 /* The video fetched, put in place: renamed, on the card it came onto, or
  * for the second card's game copied from RAM beside it and renamed over
- * it, through src/card2io.h */
+ * it (card2io_place) */
 static bool video_in(const char *got, const char *dest)
 {
 	char snap[MF_PATH];
 
-	if (!card2io_rel(dest) || card2io_rel(got)) return card2io_rename(got, dest) == 0;
-	if (!mf_media_path(G.roms, G.folder, G.stem, ".mp4.snap", snap, sizeof snap)) return false;
-	card2io_unlink(snap);
-	if (!card2io_copy(got, snap)) return false;
-	if (card2io_rename(snap, dest) != 0) {
-		card2io_unlink(snap);
-		return false;
-	}
-	unlink(got);
-	return true;
+	return mf_media_path(G.roms, G.folder, G.stem, ".mp4.snap", snap, sizeof snap) &&
+	       card2io_place(got, snap, dest);
 }
 
 static void video_done(int r)
@@ -579,14 +571,15 @@ bool mf_step(void)
 
 		g_video = false;
 		if (mf_media_path(G.roms, G.folder, G.stem, ".mp4.snap", dest, sizeof dest)) {
-			char media[sizeof G.dir + 16];
+			char media[sizeof G.dir + 16], ram[MF_PATH];
 
 			snprintf(media, sizeof media, "%s/.media", G.dir);
 			card2io_mkdir(media, 0777);
+
 			/* curl writes nothing on the second card: the video comes
 			 * to RAM and is copied onto it (video_in) */
-			if (card2io_rel(dest)) tmp_path(dest, sizeof dest, "video", -1);
-			if (get(G.video_url, dest, MF_VIDEO_S, F_VIDEO, -1)) return true;
+			tmp_path(ram, sizeof ram, "video", -1);
+			if (get(G.video_url, card2io_landing(dest, ram), MF_VIDEO_S, F_VIDEO, -1)) return true;
 		}
 		S.video_coming = false;
 		S.video_done = -1;

@@ -349,9 +349,19 @@ static void ask(app *a)
 	card2_listing_free(&g_ask.got);
 }
 
+/* card2_offered, asked once: the system's file does not change while the
+ * launcher runs, and the step asks every frame */
+static bool offered(void)
+{
+	static int known = -1;
+
+	if (known < 0) known = card2_offered();
+	return known == 1;
+}
+
 void card2_shelf_step(app *a)
 {
-	if (plat_card_slots() <= 1 || !a->running) return;
+	if (!offered() || !a->running) return;
 	if (!g_started) {
 		g_started = true;
 		card2_on_let_go(let_go);
@@ -436,7 +446,7 @@ bool card2_shelf_busy(void)
 	const card2_state *st = card2_now();
 	bool busy;
 
-	if (plat_card_slots() <= 1) return false;
+	if (!offered()) return false;
 	busy = g_posed_busy || g_job.on || st->state == CARD2_READING || st->state == CARD2_CHECKING;
 	if (!busy) g_busy_since = 0;
 	else if (!g_busy_since) g_busy_since = plat_now_ms() | 1;
@@ -458,7 +468,7 @@ int card2_shelf_pulse(unsigned now, unsigned *next)
 
 bool card2_shelf_seen(void)
 {
-	return plat_card_slots() > 1 && g_seen;
+	return offered() && g_seen;
 }
 
 int card2_shelf_join(const system_cfg *sc, game_list *l)
