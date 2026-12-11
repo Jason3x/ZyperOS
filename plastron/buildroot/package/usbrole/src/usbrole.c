@@ -516,8 +516,10 @@ static int line_probe(void)
  *
  * - FACTS_REGULATORS, regulators by their names, each one's state, voltage
  *   and users (/sys/class/regulator): the R36S's vcc_host, the OTG port's
- *   5 V as the controller's vbus-supply, usb_midu, the RK817's boost, and
- *   otg_switch, the RK817's switch out of its charger input (the DC side);
+ *   5 V as the controller's vbus-supply, usb_midu, the RK817's boost,
+ *   otg_switch, the RK817's switch out of its charger input (the DC side),
+ *   and the RK817's LDO9, vcc_wifi where a board's overlay names it (the
+ *   R36XX's Wi-Fi chip on the port's lines), LDO_REG9 where none does;
  * - FACTS_DWC2, the DWC2 controller's register base: the registers of the
  *   mode it is in (dwc2_line), through /dev/mem, read-only;
  * - FACTS_PX30_USB2PHY, the RK3326's USB2 PHY's GRF base: its OTG port's
