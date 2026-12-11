@@ -176,4 +176,13 @@ int card2_join(const card2_shelf *sh, game_list *l);
  * Card" (res/strings/card2.txt, GLOSSARY.md) */
 const char *card2_card_name(int card);
 
+/* Whether a second card's game can start: its launch file `file` in its
+ * system's folder `dir` opens as a plain file with no link on the way or
+ * at its end (src/card2io.h), and every file its sheet names (a .cue's
+ * tracks, an .m3u's discs and theirs, src/sheet.h) is one too, none of
+ * them out of the folder. The listing lists no link and no FIFO; this is
+ * the card as it is when the game would start, since the core opens these
+ * files by their paths itself. */
+bool card2_game_plain(const char *dir, const char *file);
+
 #endif

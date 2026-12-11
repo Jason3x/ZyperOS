@@ -4,10 +4,14 @@
 #define _GNU_SOURCE
 #endif
 #include "card2lib.h"
+#include "card2io.h"
 #include "folderpick.h"
+#include "sheet.h"
 #include "i18n.h"
 
 #include <dirent.h>
+#include <unistd.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,7 +31,7 @@ static unsigned ms_now(void)
 }
 
 /* The bytes of a file, or of a folder and everything in it, its links not
- * followed */
+ * followed: on the second card with no link on the way (src/card2io.h) */
 static unsigned long long tree_bytes(const char *path, int depth)
 {
 	struct stat st;
@@ -35,9 +39,9 @@ static unsigned long long tree_bytes(const char *path, int depth)
 	DIR *d;
 	struct dirent *e;
 
-	if (lstat(path, &st) != 0) return 0;
+	if (card2io_stat(path, &st) != 0) return 0;
 	if (!S_ISDIR(st.st_mode)) return S_ISREG(st.st_mode) ? (unsigned long long)st.st_size : 0;
-	if (depth > LIB_DEPTH || !(d = opendir(path))) return 0;
+	if (depth > LIB_DEPTH || !(d = card2io_opendir(path))) return 0;
 	while ((e = readdir(d))) {
 		char sub[LIB_PATH * 2];
 
@@ -101,7 +105,7 @@ bool card2_listing_read(const systems_cfg *s, const char *sys_roms, const char *
 
 	memset(out, 0, sizeof *out);
 	snprintf(out->root, sizeof out->root, "%s", root);
-	if (!s || stat(root, &st) != 0 || !S_ISDIR(st.st_mode)) return false;
+	if (!s || card2io_stat(root, &st) != 0 || !S_ISDIR(st.st_mode)) return false;
 	roms_dirs_read(root, &dirs);
 	for (int i = 0; i < s->count; i++) {
 		const system_cfg *sc = &s->systems[i];
@@ -379,4 +383,28 @@ void card2_root_shown(const char *root, const char *mount, char *out, size_t n)
 const char *card2_card_name(int card)
 {
 	return T(card ? S_CARD2_SECOND_CARD : S_CARD2_SYSTEM_CARD);
+}
+
+bool card2_game_plain(const char *dir, const char *file)
+{
+	char path[LIB_PATH * 3];
+	sheet_names *names;
+	struct stat st;
+	bool ok;
+	int fd;
+
+	if (snprintf(path, sizeof path, "%s/%s", dir, file) >= (int)sizeof path) return false;
+	if ((fd = card2io_open(path, O_RDONLY, 0)) < 0) return false;
+	close(fd);
+	if (!sheet_is(file)) return true;
+	if (!(names = malloc(sizeof *names))) return false;
+	names->n = 0;
+	names->outside = false;
+	sheet_read(dir, file, names, 0);
+	ok = !names->outside;
+	for (int k = 0; ok && k < names->n; k++)
+		ok = snprintf(path, sizeof path, "%s/%s", dir, names->name[k]) < (int)sizeof path &&
+		     card2io_stat(path, &st) == 0 && S_ISREG(st.st_mode);
+	free(names);
+	return ok;
 }

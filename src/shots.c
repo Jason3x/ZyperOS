@@ -418,6 +418,15 @@ void shot_card2_set(app *a)
 	bool grey = !strcmp(shot_card2, "grey"), second = grey || !strcmp(shot_card2, "second");
 	sysview *v = a->sys.count > 0 ? &a->view[a->sys_cursor] : NULL;
 
+	/* A handheld with one slot never shows any of it: its shot is the
+	 * screen as it is */
+	if (plat_card_slots() <= 1) return;
+	/* busy: the status corner's card, its pulse's first step */
+	if (!strcmp(shot_card2, "busy")) {
+		shot_st.m.card2 = true;
+		shot_st.m.card2_step = 0;
+		return;
+	}
 	if (strncmp(shot_card2, "pop-", 4) && v && v->list.count > 0) {
 		if (second) v->list.items[v->cursor].card = 1;
 		card2_shelf_pose(true, grey, false);
@@ -441,6 +450,7 @@ static void shot_card2_pop(app *a)
 	const unsigned T0 = 100000;
 	char line[256];
 
+	if (plat_card_slots() <= 1) return;
 	for (size_t i = 0; i < sizeof POPS / sizeof POPS[0]; i++) {
 		if (strcmp(shot_card2, POPS[i].name)) continue;
 		if (POPS[i].n > 0) snprintf(line, sizeof line, TN(POPS[i].s, POPS[i].n), POPS[i].n);
@@ -1213,6 +1223,9 @@ static void shot_ask_draw(app *a)
 		fprintf(stderr, "--ask: no question called %s\n", shot_ask);
 		return;
 	}
+	/* A question about the second slot, on a handheld with one: never
+	 * asked there, the screen as it is */
+	if ((cq_of(q)->flags & CQ_HEAD_SLOT2) && plat_card_slots() <= 1) return;
 	shot_ask_text(q, shot_ask_item, text, sizeof text);
 	ui_scrim(a->r, 0);
 	confirm_preview(a, q, text);

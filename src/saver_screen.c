@@ -3,6 +3,7 @@
 
 #include "app.h"
 #include "card2_shelf.h"
+#include "card2io.h"
 #include "cartlabel.h"
 #include "ctl_channel.h"
 #include "esmedia.h"
@@ -107,7 +108,8 @@ static char **saver_cover_stems(const char *roms, const char *folder, int *count
 
 	*count = 0;
 	snprintf(dir, sizeof dir, "%s/%s/.media", roms, folder);
-	if (!(d = opendir(dir))) return NULL;
+	/* the second card's through src/card2io.h */
+	if (!(d = card2io_opendir(dir))) return NULL;
 	while ((e = readdir(d))) {
 		size_t len = strlen(e->d_name);
 		char *stem;

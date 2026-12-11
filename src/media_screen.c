@@ -4,6 +4,7 @@
 #include "aout_route.h"
 #include "app.h"
 #include "card2_shelf.h"
+#include "card2io.h"
 #include "artscrape.h"
 #include "artshrink.h"
 #include "artsrc.h"
@@ -175,7 +176,7 @@ static void media_read_card(media_view *v)
 		artsrc_get_before(v->folder, v->stem, &v->before_as);
 	}
 	v->has_snap = snaps_path(v->roms, v->folder, v->stem, v->snap, sizeof v->snap) &&
-	              stat(v->snap, &st) == 0 && st.st_size > 0;
+	              card2io_stat(v->snap, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0;
 	v->snap_bytes = v->has_snap ? (long)st.st_size : 0;
 	v->snap_secs = v->has_snap ? mf_mp4_seconds(v->snap) : -1;
 	if (!v->has_snap) v->snap[0] = '\0';
@@ -639,7 +640,7 @@ static void media_row_act(media_view *v)
 		uisound_play(DS_SOUND_ACCEPT);
 		if (!confirm_ask(a, CQ_MEDIA_VIDEO_DELETE, T(S_MEDIA_DELETE_ASK))) break;
 		snap_off();
-		unlink(v->snap);
+		card2io_unlink(v->snap);
 		v->changed = true;
 		media_read_card(v);
 		v->row = 0;

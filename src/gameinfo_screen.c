@@ -3,6 +3,7 @@
 
 #include "app.h"
 #include "card2_shelf.h"
+#include "card2io.h"
 #include "card2lib.h"
 #include "cheevos.h"
 #include "ctltab_screen.h"
@@ -76,7 +77,7 @@ static void gi_gather(app *a, int owner, const game_entry *g, game_info *gi)
 	 * Splore's are ZyperOS's own, with no file behind them to name. One
 	 * stat, and for a set its folder or its .m3u read, as the page opens. */
 	snprintf(p, sizeof p, "%s/%s/%s", root, folder, g->file);
-	if (s->folder[0] && access(p, F_OK) == 0) {
+	if (s->folder[0] && card2io_access(p, F_OK) == 0) {
 		bool hooked = lib_shelf_hooked(s->exts);
 		int discs = lib_discs(root, folder, g->file, g->dir, hooked);
 

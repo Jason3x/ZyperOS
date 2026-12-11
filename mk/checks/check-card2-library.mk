@@ -6,4 +6,7 @@ CHECKS += check-card2-library
 #| card's copy's size, the join as one list titled by its own folder's rows, each game's root and
 #| folder by its card (its states in today's place), the saved library and EmulationStation's index
 #| kept apart by card, and the rules as it comes and goes: asked once a card, grey when out, none
-#| after a start without it, Use for Games off and on
+#| after a start without it, Use for Games off and on, and an ext4 card's links
+#| and FIFOs (a system folder, a game and a .media that are links to a made-up system card, FIFOs
+#| under a game's and a sheet's names): none listed, Delete Game and a cover through them refused
+#| with the system card as it was, none started, no sheet waited on

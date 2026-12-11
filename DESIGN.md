@@ -2572,7 +2572,7 @@ it has priority for direct volume or brightness feedback.
   pulses as the calculating dots fill, a step every 400 ms (full, two
   thirds, a third, two thirds), and asks for those frames for its first
   minute only, then stands at full: a check of a big card can take minutes.
-  Host shot: `card2-corner` (`--status card2=STEP`).
+  Host shot: `card2-corner` (`--card2 busy`; `--status card2=STEP` for a step of its pulse).
 - **USB plug**, 24 wide, leftmost, on the Pixel 2 while something on the
   USB port waits for an answer to What did you plug in? (11.36): a plug
   pointing up, its metal end with two slots over a body of radius 2.5 and a
@@ -10410,6 +10410,23 @@ finds the game on either card. The library's rows are the game's own
 folder's and file's; the saved library is the system card's alone;
 EmulationStation's index is a folder's under its own games root.
 
+**No link, FIFO or node on it is followed.** The second card can be ext4
+from another system, so it can hold a link that points at the system card or
+at the system's own files, and a FIFO or a device node under a game's, a
+cover's or a list's name. Every open (a read too), write, rename and delete
+the launcher makes of a path on it goes through src/pathat.h from the card's
+mount (src/card2io.h): each folder on the way opened from the one before
+with no link followed, and only a plain file opened, without waiting on a
+FIFO. Its listing lists no link, FIFO or node; Delete Game, Rename and a
+cover or a video written through one are refused, with the system card as it
+was; a game whose file, or a file its sheet names, is no plain file there is
+not started ("couldn't start it"). A video fetched for a second card's game
+comes to RAM and is copied onto it, since curl writes by a path. The core
+(Diatom) and the snap player (mp4d) open a game's files by their paths: the
+launcher looks at each through src/pathat.h just before, and nothing on the
+handheld writes the card in between. A handheld with one slot opens
+everything as before.
+
 **Details.** X gains a **Card** row after File and Discs (11.69): the card's
 mark and "System Card" or "Second Card" in the value's colour
 (`MENU_GLYPH_MARK`); while that card is out, its mark crossed and "Second
@@ -10425,8 +10442,8 @@ groups), is greyscale at 75% of its light (`card2_grey_surface`,
 `CARD2_GREY_LIGHT`), the same rule in both themes. A on one: **deny** and
 "Put the second card back in TF2", the slot as the profile prints it
 (`plat_slot2_name`), with the card-out mark; A's word on it is "Play (card
-out)", and on the cover row A's hint moves left as far as the word needs to
-end at the page's margin. Its card back and mounted: "Second card back: its
+out)", and on the cover row A's hint, on a grey game alone, moves left as far
+as the word needs to end at the page's margin. Its card back and mounted: "Second card back: its
 games are in", the same games, read again (and joined again only if they
 moved). The next start without it lists none of them.
 
