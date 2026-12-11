@@ -1,114 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- ZyperOS Installer's own words, in the desktop installer's terms ("write", never "flash") and the
+     firmware's (res/strings/GLOSSARY.md). Every language the firmware has: values-de, -es, -fr, -it,
+     -ja, -pt-rBR and -zh-rCN. -->
 <resources>
-    <!-- Accueil -->
-    <string name="zy_intro">Installez ZyperOS sur votre console depuis Android. Il faut un lecteur de carte USB (OTG) : le slot SD intégré du téléphone n’est pas accessible.</string>
-    <string name="zy_tab_install">Installer</string>
-    <string name="zy_tab_screen">Après le flashage</string>
-    <string name="zy_credit">ZyperOS Installer est un logiciel libre (GPL-3.0). Moteur d’écriture USB : EtchDroid, © Depau et contributeurs.</string>
+    <!-- Home -->
+    <string name="zy_product">Installateur</string>
+    <string name="zy_intro">Installez ZyperOS sur une carte microSD depuis votre téléphone. Il vous faut un lecteur de carte USB : le lecteur de carte du téléphone lui-même ne permet pas d\'écrire.</string>
+    <string name="zy_credit">ZyperOS Installer pour Android, par Jason3x. Basé sur EtchDroid.</string>
 
-    <!-- Étape 1 : console -->
-    <string name="zy_step_handheld">Console</string>
-    <string name="zy_desktop_only">Nécessite des fichiers GPU et Wi-Fi propriétaires : ajoutez-les depuis l’onglet « Après le flashage » une fois la carte écrite.</string>
-
-    <!-- Étape 2 : action -->
-    <string name="zy_step_action">Que voulez-vous faire ?</string>
+    <!-- The steps -->
+    <string name="zy_step_handheld">Console portable</string>
+    <string name="zy_step_action">Que faire</string>
     <string name="zy_mode_erase">Effacer et installer</string>
-    <string name="zy_mode_erase_desc">Efface toute la carte et installe la dernière version de ZyperOS.</string>
+    <string name="zy_mode_erase_desc">Le dernier ZyperOS sur une carte vierge. Tout ce qui se trouve sur la carte est effacé.</string>
     <string name="zy_mode_update">Mettre à jour la carte</string>
-    <string name="zy_mode_update_desc">Réécrit seulement la partie système de la carte (du bootloader à la partition racine) et conserve vos jeux, votre musique et vos sauvegardes. La carte est contrôlée avant. Expérimental sur Android : essayez d’abord sur une carte de rechange.</string>
+    <string name="zy_mode_update_desc">Le dernier ZyperOS sur la carte ZyperOS de cette console. Vos jeux, sauvegardes et réglages restent.</string>
     <string name="zy_mode_image">Fichier image</string>
-    <string name="zy_mode_image_desc">Écrit une image que vous avez déjà (.img, .img.xz, .img.gz), par exemple une carte de test. Efface la carte.</string>
+    <string name="zy_mode_image_desc">Une image ZyperOS sur ce téléphone (.img ou .img.xz). Tout ce qui se trouve sur la carte est effacé.</string>
 
-    <!-- Étape 3 : image -->
-    <string name="zy_step_image">Image</string>
-    <string name="zy_choose_action">Choisissez une action ci-dessus.</string>
-    <string name="zy_btn_download">Télécharger et préparer</string>
-    <string name="zy_btn_searching">Recherche de la dernière version…</string>
+    <!-- The R36S's board -->
+    <string name="zy_step_board">Carte mère</string>
+    <string name="zy_board_hint">Quelle carte mère équipe votre %1$s ? Son nom est imprimé sur la carte mère, sous la coque arrière. Il indique à la carte quel écran piloter.</string>
+    <string name="zy_board_group_common">Les plus courantes</string>
+    <string name="zy_board_group_other">Autres cartes mères</string>
+    <string name="zy_board_group_clone">Cartes mères clones</string>
+    <string name="zy_board_group_panel">Par dalle</string>
+    <string name="zy_board_clone_hint">Une carte mère avec une seule puce de RAM en haut à gauche, à côté de la puce Rockchip, est un clone, même si elle porte l\'inscription R36S-V12 (une V12 authentique en a deux). Les noms viennent de dArkOS. Aucune n\'a encore fait tourner ZyperOS.</string>
+    <string name="zy_board_not_sure">Je ne sais pas</string>
+    <string name="zy_board_not_sure_desc">N\'écrit rien : la carte pilote la dalle %1$s, sa valeur par défaut.</string>
+    <string name="zy_board_panel">Dalle %1$s</string>
+    <string name="zy_board_clone_tested">dArkOS fonctionne dessus. Pas encore essayée avec ZyperOS.</string>
+    <string name="zy_board_clone_untested">Pas encore essayée avec ZyperOS ni dArkOS.</string>
+
+    <!-- The write -->
+    <string name="zy_closed_note">Pour %1$s, il faut des fichiers GPU et Wi-Fi que ZyperOS ne peut pas inclure. L\'installateur les récupère là où ils sont publiés, vérifie chacun, et les place sur la carte avec ZyperOS.</string>
+    <string name="zy_btn_erase_write">Télécharger, effacer et écrire</string>
+    <string name="zy_btn_update">Télécharger et mettre à jour</string>
     <string name="zy_btn_pick_image">Choisir un fichier image</string>
-    <string name="zy_stage_download">Téléchargement</string>
-    <string name="zy_stage_verify">Vérification SHA-256</string>
-    <string name="zy_stage_extract">Décompression</string>
-    <string name="zy_sha_ok">SHA-256 vérifié</string>
-    <string name="zy_sha_no">SHA-256 non vérifié</string>
-    <string name="zy_prepared">Prête : %1$s (%2$d Mo) — %3$s\nSource : %4$s</string>
-    <string name="zy_origin_release">release %1$s : %2$s</string>
-    <string name="zy_origin_local">fichier local : %1$s</string>
+    <string name="zy_btn_write_again">Écrire à nouveau</string>
+    <string name="zy_stage_download">Téléchargement de ZyperOS</string>
+    <string name="zy_stage_check">Vérification du téléchargement</string>
+    <string name="zy_stage_read">Lecture de l\'image</string>
+    <string name="zy_stage_closed">Récupération des fichiers GPU et Wi-Fi</string>
+    <string name="zy_stage_unpack">Préparation de la partition de démarrage de la carte</string>
+    <string name="zy_prepared">Prêt : %1$s, %2$d Mo.</string>
 
-    <!-- Étape 4 : écriture -->
-    <string name="zy_step_write">Écrire sur la carte</string>
-    <string name="zy_write_hint">Branchez le lecteur USB avec la carte SD, puis choisissez-le sur l’écran suivant (moteur EtchDroid). Toutes les données de la carte seront effacées. Une fois terminé, touchez « Retour à ZyperOS Installer » : l’onglet « Après le flashage » s’ouvre (écran de la R36S, fichiers propriétaires du Brick et du Smart Pro).</string>
-    <string name="zy_btn_write">Lancer l’écriture</string>
+    <!-- What stops a write before it starts: each one writes nothing -->
+    <string name="zy_err_image">Cette image est illisible (%1$s). Rien n\'a été écrit.</string>
+    <string name="zy_err_wrong_image">Cette image n\'est pas ZyperOS pour %1$s. Rien n\'a été écrit.</string>
+    <string name="zy_err_closed_list">La liste des fichiers GPU et Wi-Fi de l\'image est inutilisable : %1$s. Rien n\'a été écrit.</string>
+    <string name="zy_err_closed_get">Un fichier GPU ou Wi-Fi n\'a pas pu être téléchargé : %1$s. Vérifiez la connexion et réessayez. Rien n\'a été écrit.</string>
+    <string name="zy_err_closed_wrong">Un fichier GPU ou Wi-Fi n\'est pas celui dont l\'image a besoin : %1$s. Rien n\'a été écrit.</string>
+    <string name="zy_err_no_room">Les fichiers GPU et Wi-Fi ne tiennent pas dans la partition de démarrage de l\'image (%1$s). Rien n\'a été écrit.</string>
+    <string name="zy_err_no_overlay">Cette image ne contient rien pour cette carte mère (%1$s). Choisissez-en une autre, ou utilisez un ZyperOS plus récent. Rien n\'a été écrit.</string>
+    <string name="zy_err_read_back">La partition de démarrage de l\'image n\'a pas été relue telle qu\'écrite (%1$s). Rien n\'a été écrit.</string>
+    <string name="zy_err_checksum">Le téléchargement ne peut pas être vérifié : %1$s. Réessayez. Rien n\'a été écrit.</string>
+    <string name="zy_err_no_image">La dernière version de ZyperOS n\'a pas d\'image pour %1$s.</string>
+    <string name="zy_err_not_an_image">%1$s n\'est pas une image de carte. Choisissez un fichier .img ou .img.xz.</string>
+    <string name="zy_err_other">Une erreur s\'est produite : %1$s. Rien n\'a été écrit.</string>
+    <string name="zy_err_update_refused">Rien n\'a été écrit. %1$s</string>
+    <string name="zy_err_flash_drive">Ceci est le Flash Drive d\'une console : seulement la partie ZYPEROS de sa carte. Pour installer ou mettre à jour, mettez la carte dans un lecteur de carte. Rien n\'a été écrit.</string>
 
-    <!-- Onglet Écran (panel) -->
-    <string name="zy_screen_title">Partition de démarrage</string>
-    <string name="zy_screen_intro">Fonctionne sur n’importe quelle carte ZyperOS, à tout moment : juste après le flashage, ou plus tard. Réinsérez le lecteur pour qu’Android monte la partition de démarrage (FAT, celle qui contient boot.scr), puis choisissez sa racine.</string>
-    <string name="zy_btn_pick_boot">Choisir la partition de démarrage</string>
-    <string name="zy_chosen_folder">Dossier : %1$s</string>
-    <string name="zy_scanning">Lecture de la partition…</string>
-    <string name="zy_panel_title">Écran (panel)</string>
-    <string name="zy_panel_current">Actuel : %1$s. Écran noir ? Essayez dans l’ordre : 0, 4v22, 2, 3, 1.</string>
-    <string name="zy_panel_default">%1$s (défaut)</string>
-    <string name="zy_btn_use_panel">Utiliser ce panel</string>
-    <string name="zy_dtb_title">Device tree (avancé)</string>
-    <string name="zy_dtb_current">Actuel : %1$s.</string>
-    <string name="zy_dtb_default">celui de ZyperOS (défaut)</string>
-    <string name="zy_btn_use_dtb">Utiliser ce DTB</string>
-    <string name="zy_profiles_title">Profils de patch</string>
-    <string name="zy_btn_apply_patch">Appliquer le patch</string>
-    <string name="zy_patching">En cours…</string>
-    <string name="zy_scan_empty">Rien trouvé : est-ce bien la racine de la partition de démarrage ZyperOS ?</string>
-
-    <!-- Erreurs et journal -->
-    <string name="zy_err_github_http">GitHub a répondu HTTP %1$d</string>
-    <string name="zy_err_download_http">Téléchargement impossible : HTTP %1$d</string>
-    <string name="zy_err_checksum">Somme SHA-256 incorrecte pour %1$s : téléchargement corrompu ?</string>
-    <string name="zy_err_open_file">Impossible d’ouvrir le fichier choisi</string>
-    <string name="zy_err_extract">Décompression impossible (espace disque insuffisant ?) : %1$s</string>
-    <string name="zy_err_finalize">Impossible de finaliser %1$s</string>
-    <string name="zy_err_no_image">Cette release n’a pas d’image pour %1$s. Utilisez « Fichier image » avec votre propre image.</string>
-    <string name="zy_err_file_not_found">Fichier introuvable sur la partition : %1$s</string>
-    <string name="zy_err_folder_not_found">Dossier introuvable : %1$s (dans %2$s)</string>
-    <string name="zy_err_read">Lecture impossible : %1$s</string>
-    <string name="zy_err_write">Écriture impossible : %1$s</string>
-    <string name="zy_err_create">Création impossible : %1$s</string>
-    <string name="zy_err_no_line">%1$s : aucune ligne ne correspond à /%2$s/ — rien n’a été modifié</string>
-    <string name="zy_log_copy">✔ copie %1$s → %2$s (%3$d octets)</string>
-    <string name="zy_log_lines">✔ %1$s : %2$d ligne(s) remplacée(s)</string>
-
-    <!-- Cartes mères et fichiers propriétaires -->
-    <string name="zy_board_title">Carte mère R36S</string>
-    <string name="zy_board_hint">Choisissez le nom imprimé sur la carte, sous la coque arrière. Il détermine le panel ci-dessous. Les clones et la R36S Plus ne sont pas pris en charge par ZyperOS.</string>
-    <string name="zy_board_not_sure">Pas sûr (panel par défaut)</string>
-    <string name="zy_closed_title">Fichiers propriétaires (Brick et Smart Pro)</string>
-    <string name="zy_closed_intro">ZyperOS ne fournit pas les fichiers GPU et Wi-Fi dont ces deux consoles ont besoin. L’appli les télécharge là où ils sont publiés (SDK Sonic Pad de Creality, Knulli) et vérifie chacun d’eux avec la liste intégrée à l’appli (le closed-files.txt de plastron) avant de l’écrire dans le dossier closed/ de la partition de démarrage.</string>
-    <string name="zy_btn_closed">Télécharger et ajouter les fichiers propriétaires</string>
-    <string name="zy_closed_progress">Fichiers propriétaires : %1$d / %2$d</string>
-    <string name="zy_err_no_manifest">La dernière release n’a pas de liste de fichiers pour %1$s.</string>
-    <string name="zy_err_closed_check">Taille ou SHA-256 incorrect pour %1$s : rien n’a été écrit.</string>
-    <string name="zy_log_closed">✔ %1$d fichiers propriétaires vérifiés et écrits dans %2$s/</string>
-
-    <!-- Mise à jour de la carte -->
-    <string name="zy_write_hint_update">Branchez le lecteur USB avec la carte ZyperOS de cette console, puis choisissez-le sur l’écran suivant. Seule la partie système est réécrite ; vos jeux, votre musique et vos sauvegardes restent. Les partitions et le nom de la partition de démarrage de la carte sont contrôlés avant, et rien n’est écrit s’ils ne correspondent pas.</string>
-    <string name="zy_btn_update">Lancer la mise à jour</string>
-    <string name="zy_err_update_refused">Mise à jour annulée, rien n’a été écrit. %1$s</string>
-
-    <string name="zy_update_title">Mise à jour de la carte</string>
-    <string name="zy_update_warning">Seule la partie système de la carte est réécrite : le bootloader, la partition de démarrage et la partition racine, soit environ les 600 premiers Mo. Vos jeux, votre musique et vos sauvegardes ne sont pas touchés. L’appli vérifie d’abord qu’il s’agit bien de la bonne carte ZyperOS et n’écrit rien sinon. La partition de démarrage revient aux réglages par défaut de l’image : ensuite, réappliquez la carte mère R36S ou ajoutez les fichiers propriétaires depuis l’onglet « Après le flashage ».</string>
-    <string name="zy_err_closed_unknown">La dernière release a besoin d’un fichier propriétaire que cette appli ne connaît pas (%1$s). Mettez l’appli à jour.</string>
-
-    <string name="zy_back_to_installer">Retour à ZyperOS Installer</string>
-    <string name="zy_confirm_dtb">Écrire le device tree « %1$s » sur la carte ? ZyperOS démarrera avec lui désormais. Un mauvais choix peut empêcher la console de démarrer ; vous pourrez le changer ici.</string>
-    <string name="zy_confirm_panel">Écrire panel-%1$s sur la carte ? Il définit le pilote d’écran utilisé au démarrage. Un mauvais panel donne un écran noir ; vous pourrez le changer ici.</string>
-    <string name="zy_confirm_patch">Appliquer le patch « %1$s » à la partition de démarrage ? Cela modifie des fichiers sur la carte : vérifiez que c’est la bonne.</string>
-    <string name="zy_confirm_closed">Télécharger les fichiers fermés GPU et Wi-Fi du %1$s chez leurs éditeurs et les copier dans closed/ sur la carte ? Une connexion internet est nécessaire. Chaque fichier est vérifié d’abord, et rien n’est écrit si une vérification échoue.</string>
-    <string name="zy_btn_download_write">Télécharger et écrire sur la carte</string>
-    <string name="zy_err_preboard">Impossible de régler l’écran dans l’image : %1$s. Choisissez « Pas sûr » pour flasher sans, ou réglez-le ensuite dans « Après le flashage ».</string>
-    <string name="zy_replug_hint">Flash terminé. Débranchez le lecteur de cartes puis rebranchez-le, et choisissez la partition de démarrage : les fichiers fermés sont ajoutés en une seule étape.</string>
-    <string name="zy_verify_option">Vérifier la carte après l’écriture (plus long, plus sûr)</string>
-    <string name="zy_already_flashed">Carte déjà flashée ?</string>
-    <string name="zy_safe_remove_title">Carte écrite</string>
-    <string name="zy_safe_remove_msg">L\'écriture est terminée. Si le téléphone remonte la carte, éjectez-la depuis la notification ou les réglages de stockage, puis retirez-la.</string>
+    <!-- The check and the write -->
+    <string name="zy_update_title">Mettre à jour la carte</string>
+    <string name="zy_update_warning">Seule la partie propre à ZyperOS de la carte est écrite : son début, sa partition de démarrage et son système. Vos jeux, sauvegardes et réglages restent. La carte est vérifiée d\'abord, et rien n\'est écrit si ce n\'est pas la carte ZyperOS de cette console.</string>
+    <string name="zy_progress_written">%1$s sur %2$s écrits, %3$s/s</string>
+    <string name="zy_progress_checked">%1$s sur %2$s vérifiés, %3$s/s</string>
+    <string name="zy_safe_remove_title">La carte est prête</string>
+    <string name="zy_safe_remove_held">Elle a été écrite et relue. L\'appli garde le lecteur de carte, donc le téléphone ne touche pas à la carte : débranchez-le et mettez la carte dans votre console.</string>
     <string name="zy_safe_remove_ok">OK</string>
-    <string name="zy_safe_remove_storage">Réglages de stockage</string>
-    <string name="zy_safe_remove_held">La carte est écrite et vidée, et l\'appli garde le lecteur pour que le téléphone ne la remonte pas. Vous pouvez la retirer maintenant.</string>
+    <string name="zy_back_to_installer">Retour à l\'installateur</string>
+
+    <!-- About: the app's legal notices -->
+    <string name="zy_about_app">ZyperOS Installer pour Android, par Jason3x.</string>
+    <string name="zy_about_copyright">ZyperOS : copyright © 2026 Tarik Caramanico. Cette appli est basée sur EtchDroid : copyright © Davide Depau et les contributeurs d\'EtchDroid.</string>
+    <string name="zy_about_license">Cette appli est un logiciel libre : vous pouvez la partager et la modifier selon la GNU General Public License, version 3. Les conditions supplémentaires de ZyperOS dans NOTICE s\'y appliquent, sauf au code d\'EtchDroid, qui reste uniquement sous la GNU GPL version 3. Elle est fournie sans aucune garantie, dans la mesure permise par la loi.</string>
+    <string name="zy_about_marks">ZyperOS, ZyperOS Installer, Zyper et le logo ZyperOS sont des marques déposées (NOTICE, TRADEMARK.md).</string>
+    <string name="zy_about_libraries">Elle utilise aussi libaums, XZ for Java, Android Jetpack et Compose, Material Components, Lottie et Kotlin, chacun sous sa propre licence, et la police Lexend, sous la SIL Open Font License.</string>
+    <string name="zy_about_privacy">L\'appli télécharge ZyperOS et les fichiers GPU et Wi-Fi des consoles, et n\'envoie rien sur vous ni sur votre téléphone.</string>
+    <string name="zy_about_license_button">Licence</string>
+    <string name="zy_about_notices_button">Avis de tiers</string>
+    <string name="zy_about_source_button">Code source</string>
 </resources>

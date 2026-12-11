@@ -1,95 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- ZyperOS Installer's own words, in the desktop installer's terms ("write", never "flash") and the
+     firmware's (res/strings/GLOSSARY.md). Every language the firmware has: values-de, -es, -fr, -it,
+     -ja, -pt-rBR and -zh-rCN. -->
 <resources>
-    <string name="zy_intro">Installiere ZyperOS von Android aus auf deinem Handheld. Du brauchst einen USB-Kartenleser (OTG): Der eingebaute SD-Steckplatz des Handys ist nicht zugänglich.</string>
-    <string name="zy_tab_install">Installieren</string>
-    <string name="zy_tab_screen">Nach dem Flashen</string>
-    <string name="zy_credit">ZyperOS Installer ist freie Software (GPL-3.0). USB-Schreibmodul: EtchDroid, © Depau und Mitwirkende.</string>
+    <!-- Home -->
+    <string name="zy_product">Installer</string>
+    <string name="zy_intro">Bring ZyperOS von deinem Handy auf eine microSD-Karte. Du brauchst einen USB-Kartenleser: Der Kartenschacht des Handys selbst kann nicht beschrieben werden.</string>
+    <string name="zy_credit">ZyperOS Installer für Android von Jason3x. Basiert auf EtchDroid.</string>
+
+    <!-- The steps -->
     <string name="zy_step_handheld">Handheld</string>
-    <string name="zy_desktop_only">Benötigt proprietäre GPU- und WLAN-Dateien: Füge sie im Tab „Nach dem Flashen“ hinzu, sobald die Karte beschrieben ist.</string>
-    <string name="zy_step_action">Was möchtest du tun?</string>
+    <string name="zy_step_action">Was tun</string>
     <string name="zy_mode_erase">Löschen und installieren</string>
-    <string name="zy_mode_erase_desc">Löscht alles auf der Karte und installiert das neueste ZyperOS.</string>
+    <string name="zy_mode_erase_desc">Das neueste ZyperOS auf einer frischen Karte. Alles auf der Karte wird gelöscht.</string>
     <string name="zy_mode_update">Karte aktualisieren</string>
-    <string name="zy_mode_update_desc">Überschreibt nur den Systemteil der Karte (vom Bootloader bis zur Root-Partition) und behält deine Spiele, Musik und Spielstände. Die Karte wird vorher geprüft. Auf Android experimentell: Teste es zuerst mit einer Ersatzkarte.</string>
+    <string name="zy_mode_update_desc">Das neueste ZyperOS auf der ZyperOS-Karte dieses Handhelds. Deine Spiele, Spielstände und Einstellungen bleiben erhalten.</string>
     <string name="zy_mode_image">Image-Datei</string>
-    <string name="zy_mode_image_desc">Schreibt ein vorhandenes Image (.img, .img.xz, .img.gz), zum Beispiel eine Testkarte. Löscht die Karte.</string>
-    <string name="zy_step_image">Image</string>
-    <string name="zy_choose_action">Wähle oben eine Aktion.</string>
-    <string name="zy_btn_download">Herunterladen und vorbereiten</string>
-    <string name="zy_btn_searching">Suche nach der neuesten Version…</string>
-    <string name="zy_btn_pick_image">Image-Datei auswählen</string>
-    <string name="zy_stage_download">Herunterladen</string>
-    <string name="zy_stage_verify">SHA-256 wird geprüft</string>
-    <string name="zy_stage_extract">Entpacken</string>
-    <string name="zy_sha_ok">SHA-256 geprüft</string>
-    <string name="zy_sha_no">SHA-256 nicht geprüft</string>
-    <string name="zy_prepared">Bereit: %1$s (%2$d MB) — %3$s\nQuelle: %4$s</string>
-    <string name="zy_origin_release">Release %1$s: %2$s</string>
-    <string name="zy_origin_local">lokale Datei: %1$s</string>
-    <string name="zy_step_write">Auf die Karte schreiben</string>
-    <string name="zy_write_hint">Stecke den USB-Reader mit der SD-Karte an und wähle ihn auf dem nächsten Bildschirm aus (EtchDroid-Modul). Alles auf der Karte wird gelöscht. Tippe danach auf „Zurück zu ZyperOS Installer“: Der Tab „Nach dem Flashen“ öffnet sich (R36S-Bildschirm, proprietäre Dateien für Brick und Smart Pro).</string>
-    <string name="zy_btn_write">Schreiben starten</string>
-    <string name="zy_screen_title">Boot-Partition</string>
-    <string name="zy_screen_intro">Funktioniert mit jeder ZyperOS-Karte, jederzeit: direkt nach dem Flashen oder später. Stecke den Reader neu ein, damit Android die Boot-Partition einhängt (FAT, die mit boot.scr), und wähle dann ihr Stammverzeichnis.</string>
-    <string name="zy_btn_pick_boot">Boot-Partition auswählen</string>
-    <string name="zy_chosen_folder">Ordner: %1$s</string>
-    <string name="zy_scanning">Partition wird gelesen…</string>
-    <string name="zy_panel_title">Display (Panel)</string>
-    <string name="zy_panel_current">Aktuell: %1$s. Schwarzer Bildschirm? Probiere der Reihe nach: 0, 4v22, 2, 3, 1.</string>
-    <string name="zy_panel_default">%1$s (Standard)</string>
-    <string name="zy_btn_use_panel">Dieses Panel verwenden</string>
-    <string name="zy_dtb_title">Device Tree (erweitert)</string>
-    <string name="zy_dtb_current">Aktuell: %1$s.</string>
-    <string name="zy_dtb_default">der von ZyperOS (Standard)</string>
-    <string name="zy_btn_use_dtb">Diesen DTB verwenden</string>
-    <string name="zy_profiles_title">Patch-Profile</string>
-    <string name="zy_btn_apply_patch">Patch anwenden</string>
-    <string name="zy_patching">Wird ausgeführt…</string>
-    <string name="zy_scan_empty">Nichts gefunden: Ist das wirklich das Stammverzeichnis der ZyperOS-Boot-Partition?</string>
-    <string name="zy_err_github_http">GitHub antwortete mit HTTP %1$d</string>
-    <string name="zy_err_download_http">Download fehlgeschlagen: HTTP %1$d</string>
-    <string name="zy_err_checksum">SHA-256 stimmt bei %1$s nicht überein: Der Download ist möglicherweise beschädigt.</string>
-    <string name="zy_err_open_file">Die gewählte Datei konnte nicht geöffnet werden</string>
-    <string name="zy_err_extract">Das Image konnte nicht entpackt werden (zu wenig Speicher?): %1$s</string>
-    <string name="zy_err_finalize">%1$s konnte nicht abgeschlossen werden</string>
-    <string name="zy_err_no_image">Diese Release enthält kein Image für %1$s. Nutze „Image-Datei“ mit einem eigenen Image.</string>
-    <string name="zy_err_file_not_found">Datei auf der Partition nicht gefunden: %1$s</string>
-    <string name="zy_err_folder_not_found">Ordner nicht gefunden: %1$s (in %2$s)</string>
-    <string name="zy_err_read">Lesen nicht möglich: %1$s</string>
-    <string name="zy_err_write">Schreiben nicht möglich: %1$s</string>
-    <string name="zy_err_create">Erstellen nicht möglich: %1$s</string>
-    <string name="zy_board_title">R36S-Board</string>
-    <string name="zy_board_hint">Wähle den auf dem Board aufgedruckten Namen (unter der Rückschale). Er bestimmt das Panel unten. Klon-Boards und die R36S Plus werden von ZyperOS nicht unterstützt.</string>
-    <string name="zy_board_not_sure">Nicht sicher (Standard-Panel)</string>
-    <string name="zy_closed_title">Proprietäre Dateien (Brick und Smart Pro)</string>
-    <string name="zy_closed_intro">ZyperOS liefert die GPU- und WLAN-Dateien, die diese beiden Geräte brauchen, nicht mit. Die App lädt sie dort herunter, wo sie veröffentlicht werden (Creality Sonic Pad SDK, Knulli), und prüft jede Datei anhand der in die App eingebauten Liste (closed-files.txt von plastron), bevor sie in den Ordner closed/ der Boot-Partition geschrieben wird.</string>
-    <string name="zy_btn_closed">Proprietäre Dateien herunterladen und hinzufügen</string>
-    <string name="zy_closed_progress">Proprietäre Dateien: %1$d / %2$d</string>
-    <string name="zy_err_no_manifest">Die neueste Release hat keine Dateiliste für %1$s.</string>
-    <string name="zy_err_closed_check">Falsche Größe oder falsches SHA-256 bei %1$s: Es wurde nichts geschrieben.</string>
-    <string name="zy_log_closed">✔ %1$d proprietäre Dateien geprüft und nach %2$s/ geschrieben</string>
-    <string name="zy_write_hint_update">Stecke den USB-Reader mit der ZyperOS-Karte dieses Handhelds an und wähle ihn auf dem nächsten Bildschirm aus. Nur der Systemteil wird überschrieben; Spiele, Musik und Spielstände bleiben erhalten. Partitionen und Boot-Name der Karte werden vorher geprüft; passen sie nicht, wird nichts geschrieben.</string>
-    <string name="zy_btn_update">Aktualisierung starten</string>
-    <string name="zy_err_update_refused">Aktualisierung abgebrochen, es wurde nichts geschrieben. %1$s</string>
-    <string name="zy_update_title">Karte wird aktualisiert</string>
-    <string name="zy_update_warning">Nur der Systemteil der Karte wird überschrieben: Bootloader, Boot-Partition und Root-Partition, etwa die ersten 600 MB. Spiele, Musik und Spielstände bleiben unberührt. Die App prüft zuerst, ob es die richtige ZyperOS-Karte ist, und schreibt sonst nichts. Die Boot-Partition kehrt zu den Standardwerten des Images zurück; wende danach das R36S-Board erneut an oder füge die proprietären Dateien im Tab „Nach dem Flashen“ hinzu.</string>
-    <string name="zy_err_closed_unknown">Die neueste Release braucht eine proprietäre Datei, die diese App nicht kennt (%1$s). Aktualisiere die App.</string>
-    <string name="zy_back_to_installer">Zurück zu ZyperOS Installer</string>
-    <string name="zy_err_no_line">%1$s: keine Zeile passt zu /%2$s/ — nichts wurde geändert</string>
-    <string name="zy_log_copy">✔ %1$s → %2$s kopiert (%3$d Bytes)</string>
-    <string name="zy_log_lines">✔ %1$s: %2$d Zeile(n) ersetzt</string>
-    <string name="zy_confirm_dtb">Device Tree „%1$s“ auf die Karte schreiben? ZyperOS startet ab jetzt damit. Eine falsche Wahl kann den Start der Konsole verhindern; du kannst sie hier zurückändern.</string>
-    <string name="zy_confirm_panel">panel-%1$s auf die Karte schreiben? Es legt den beim Start genutzten Display-Treiber fest. Ein falsches Panel ergibt ein schwarzes Bild; du kannst es hier zurückändern.</string>
-    <string name="zy_confirm_patch">Patch „%1$s“ auf die Boot-Partition anwenden? Dadurch werden Dateien auf der Karte geändert: Prüfe, ob es die richtige Karte ist.</string>
-    <string name="zy_confirm_closed">Die proprietären GPU- und WLAN-Dateien für %1$s bei den Herausgebern herunterladen und nach closed/ auf der Karte kopieren? Dazu ist eine Internetverbindung nötig. Jede Datei wird zuerst geprüft; bei einem Fehler wird nichts geschrieben.</string>
-    <string name="zy_btn_download_write">Herunterladen und auf die Karte schreiben</string>
-    <string name="zy_err_preboard">Der Bildschirm konnte nicht im Image eingestellt werden: %1$s. Wähle „Nicht sicher“, um ohne zu flashen, oder stelle ihn später unter „Nach dem Flashen“ ein.</string>
-    <string name="zy_replug_hint">Flash abgeschlossen. Ziehe den Kartenleser ab und stecke ihn wieder ein, wähle dann die Boot-Partition: Die proprietären Dateien werden in einem Schritt hinzugefügt.</string>
-    <string name="zy_verify_option">Karte nach dem Schreiben prüfen (langsamer, sicherer)</string>
-    <string name="zy_already_flashed">Karte bereits geflasht?</string>
-    <string name="zy_safe_remove_title">Karte geschrieben</string>
-    <string name="zy_safe_remove_msg">Das Schreiben ist abgeschlossen. Wenn das Telefon die Karte erneut einbindet, werfen Sie sie über die Benachrichtigung oder die Speichereinstellungen aus und entfernen Sie sie dann.</string>
+    <string name="zy_mode_image_desc">Ein ZyperOS-Image auf diesem Handy (.img oder .img.xz). Alles auf der Karte wird gelöscht.</string>
+
+    <!-- The R36S's board -->
+    <string name="zy_step_board">Platine</string>
+    <string name="zy_board_hint">Welche Platine steckt in deinem %1$s? Ihr Name ist auf die Platine gedruckt, unter der Rückabdeckung. Er sagt der Karte, welches Display sie ansteuern soll.</string>
+    <string name="zy_board_group_common">Am häufigsten</string>
+    <string name="zy_board_group_other">Andere Platinen</string>
+    <string name="zy_board_group_clone">Klon-Platinen</string>
+    <string name="zy_board_group_panel">Nach Panel</string>
+    <string name="zy_board_clone_hint">Eine Platine mit nur einem RAM-Chip oben links neben dem Rockchip-Chip ist ein Klon, auch wenn R36S-V12 aufgedruckt ist (eine echte V12 hat zwei). Die Namen stammen von dArkOS. Keine davon lief bisher mit ZyperOS.</string>
+    <string name="zy_board_not_sure">Nicht sicher</string>
+    <string name="zy_board_not_sure_desc">Schreibt nichts: Die Karte steuert Panel %1$s an, ihren eigenen Standard.</string>
+    <string name="zy_board_panel">Panel %1$s</string>
+    <string name="zy_board_clone_tested">dArkOS läuft darauf. Mit ZyperOS noch nicht getestet.</string>
+    <string name="zy_board_clone_untested">Mit ZyperOS und dArkOS noch nicht getestet.</string>
+
+    <!-- The write -->
+    <string name="zy_closed_note">Für %1$s braucht es GPU- und WLAN-Dateien, die ZyperOS nicht enthalten kann. Der Installer holt sie von dort, wo sie veröffentlicht sind, prüft jede einzelne und legt sie zusammen mit ZyperOS auf die Karte.</string>
+    <string name="zy_btn_erase_write">Herunterladen, löschen und schreiben</string>
+    <string name="zy_btn_update">Herunterladen und aktualisieren</string>
+    <string name="zy_btn_pick_image">Image-Datei wählen</string>
+    <string name="zy_btn_write_again">Erneut schreiben</string>
+    <string name="zy_stage_download">ZyperOS wird heruntergeladen</string>
+    <string name="zy_stage_check">Download wird geprüft</string>
+    <string name="zy_stage_read">Image wird gelesen</string>
+    <string name="zy_stage_closed">GPU- und WLAN-Dateien werden geholt</string>
+    <string name="zy_stage_unpack">Boot-Partition der Karte wird vorbereitet</string>
+    <string name="zy_prepared">Bereit: %1$s, %2$d MB.</string>
+
+    <!-- What stops a write before it starts: each one writes nothing -->
+    <string name="zy_err_image">Dieses Image kann nicht gelesen werden (%1$s). Es wurde nichts geschrieben.</string>
+    <string name="zy_err_wrong_image">Dieses Image ist nicht ZyperOS für %1$s. Es wurde nichts geschrieben.</string>
+    <string name="zy_err_closed_list">Die Liste der GPU- und WLAN-Dateien im Image ist nicht brauchbar: %1$s. Es wurde nichts geschrieben.</string>
+    <string name="zy_err_closed_get">Eine GPU- oder WLAN-Datei konnte nicht heruntergeladen werden: %1$s. Prüfe die Verbindung und versuche es erneut. Es wurde nichts geschrieben.</string>
+    <string name="zy_err_closed_wrong">Eine GPU- oder WLAN-Datei ist nicht die, die das Image braucht: %1$s. Es wurde nichts geschrieben.</string>
+    <string name="zy_err_no_room">Die GPU- und WLAN-Dateien passen nicht in die Boot-Partition des Images (%1$s). Es wurde nichts geschrieben.</string>
+    <string name="zy_err_no_overlay">Dieses Image enthält nichts für diese Platine (%1$s). Wähle eine andere Platine oder nutze ein neueres ZyperOS. Es wurde nichts geschrieben.</string>
+    <string name="zy_err_read_back">Die Boot-Partition des Images wurde nicht so zurückgelesen, wie sie geschrieben wurde (%1$s). Es wurde nichts geschrieben.</string>
+    <string name="zy_err_checksum">Der Download kann nicht geprüft werden: %1$s. Versuche es erneut. Es wurde nichts geschrieben.</string>
+    <string name="zy_err_no_image">Das neueste ZyperOS-Release hat kein Image für %1$s.</string>
+    <string name="zy_err_not_an_image">%1$s ist kein Karten-Image. Wähle eine .img- oder .img.xz-Datei.</string>
+    <string name="zy_err_other">Etwas ist schiefgelaufen: %1$s. Es wurde nichts geschrieben.</string>
+    <string name="zy_err_update_refused">Es wurde nichts geschrieben. %1$s</string>
+    <string name="zy_err_flash_drive">Das ist der Flash Drive eines Handhelds: nur der ZYPEROS-Teil seiner Karte. Zum Installieren oder Aktualisieren steck die Karte in einen Kartenleser. Es wurde nichts geschrieben.</string>
+
+    <!-- The check and the write -->
+    <string name="zy_update_title">Karte aktualisieren</string>
+    <string name="zy_update_warning">Nur der ZyperOS-eigene Teil der Karte wird geschrieben: ihr Anfang, ihre Boot-Partition und ihr System. Deine Spiele, Spielstände und Einstellungen bleiben erhalten. Die Karte wird zuerst geprüft, und es wird nichts geschrieben, wenn sie nicht die ZyperOS-Karte dieses Handhelds ist.</string>
+    <string name="zy_progress_written">%1$s von %2$s geschrieben, %3$s/s</string>
+    <string name="zy_progress_checked">%1$s von %2$s geprüft, %3$s/s</string>
+    <string name="zy_safe_remove_title">Die Karte ist bereit</string>
+    <string name="zy_safe_remove_held">Sie wurde geschrieben und zurückgelesen. Die App hält den Kartenleser fest, daher lässt das Handy die Karte in Ruhe: Zieh ihn ab und steck die Karte in deinen Handheld.</string>
     <string name="zy_safe_remove_ok">OK</string>
-    <string name="zy_safe_remove_storage">Speichereinstellungen</string>
-    <string name="zy_safe_remove_held">Die Karte ist geschrieben, und die App hält das Lesegerät, damit das Telefon sie nicht erneut einbindet. Sie können die Karte jetzt entfernen.</string>
+    <string name="zy_back_to_installer">Zurück zum Installer</string>
+
+    <!-- About: the app's legal notices -->
+    <string name="zy_about_app">ZyperOS Installer für Android von Jason3x.</string>
+    <string name="zy_about_copyright">ZyperOS: Copyright © 2026 Tarik Caramanico. Diese App basiert auf EtchDroid: Copyright © Davide Depau und die EtchDroid-Mitwirkenden.</string>
+    <string name="zy_about_license">Diese App ist freie Software: Du kannst sie unter der GNU General Public License, Version 3, weitergeben und ändern. Die zusätzlichen Bedingungen von ZyperOS in NOTICE gelten für sie, außer für den Code von EtchDroid, der allein unter der GNU GPL Version 3 bleibt. Sie kommt ohne Gewährleistung, soweit das Gesetz es erlaubt.</string>
+    <string name="zy_about_marks">ZyperOS, ZyperOS Installer, Zyper und das ZyperOS-Logo sind Marken (NOTICE, TRADEMARK.md).</string>
+    <string name="zy_about_libraries">Sie nutzt außerdem libaums, XZ for Java, Android Jetpack und Compose, Material Components, Lottie und Kotlin, jeweils unter ihrer eigenen Lizenz, sowie die Schrift Lexend unter der SIL Open Font License.</string>
+    <string name="zy_about_privacy">Die App lädt ZyperOS und die GPU- und WLAN-Dateien der Handhelds herunter und sendet nichts über dich oder dein Handy.</string>
+    <string name="zy_about_license_button">Lizenz</string>
+    <string name="zy_about_notices_button">Hinweise zu Drittanbietern</string>
+    <string name="zy_about_source_button">Quellcode</string>
 </resources>
