@@ -300,11 +300,20 @@ def r36s_walk(binary, tmp, base):
 
     def opened(m):
         """The row (MENU > Connections from the shelf), A: File Transfer
-        open, nothing asked"""
+        open, nothing asked before it opened. On the second and third opens
+        the computer stays on the cable, so the question rightly comes as
+        soon as the link is up, right after the open: what is held is the
+        order of the two lines in the log, not whether "asks" is there yet
+        when this reads it (a late read saw it and failed, on CI)"""
         if not (back() or to_row(w, HEADING)):
             return False
         w.press('a')
-        return dw.until(lambda: s.said(r'xfer: opened in \d+ ms', m)) and not asked(s, m)
+        if not dw.until(lambda: s.said(r'xfer: opened in \d+ ms', m)):
+            return False
+        t = s.walk.text()[m:]
+        o = re.search(r'xfer: opened in \d+ ms', t)
+        a = re.search(r'usb: USB File Transfer asks Web Portal or Flash Drive', t)
+        return a is None or a.start() > o.start()
 
     def bound():
         return (s.root / 'gadget/UDC').read_text().strip() == 'fake.udc'
