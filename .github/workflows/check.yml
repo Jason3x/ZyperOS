@@ -76,15 +76,17 @@ jobs:
   # What only a Mac can check, and nothing else: the simulator's Swift
   # tests (SimCore draws with CoreGraphics) and tools/qemu-run.sh start's
   # key (the script is a Mac's: hvf, hdiutil), which say they skipped on
-  # Linux. A few minutes on one runner.
+  # Linux; and check-libco, which runs aarch64 code and so needs this
+  # runner's Apple silicon (on the Ubuntu parts it says it skipped). A few
+  # minutes on one runner.
   check-macos:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
-      - name: make check-simulator check-qemu-image
-        run: make check-simulator check-qemu-image
+      - name: make check-simulator check-qemu-image check-libco
+        run: make check-simulator check-qemu-image check-libco
 
   # The suite's one line on a pull request, green only when every part and
   # the Mac's checks passed (the name the single job had, so "check" still

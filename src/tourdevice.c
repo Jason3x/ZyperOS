@@ -1072,7 +1072,7 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
 
 /* ---- the TrimUI Brick and the R36S ----------------------------------------------- */
 
-/* The slab handhelds' art (TD_ART_BRICK, TD_ART_R36S, TD_ART_R36SPLUS): a body of two
+/* The slab handhelds' art (TD_ART_BRICK, TD_ART_R36S, TD_ART_R36SPLUS, TD_ART_G350): a body of two
  * blocks, the thin part, the whole outline from the front, and behind it a
  * thicker part below a ledge across the back, which carries the shoulders.
  * Each one's measures and marks are its own `slab`, below; its keys are
@@ -1097,23 +1097,25 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
  * The R36S Plus: the R36S's, longer and thinner, the thin part 13.9 deep,
  * the grip to 20.2, the ledge lower (z -1.5) and the shoulders taller. */
 typedef struct {
-	float w, top, rt, rb;              /* the body, its half height, its corners */
+	float w, top, rt, rb, rb_r;        /* the body, its half height, its corners (rb_r 0: same as rb) */
 	float front, thin, back, ledge;    /* depths from the middle; the ledge's z */
 	/* The glass, and the lit screen centred in it */
 	float glass_w, glass_h, glass_x, glass_z, glass_r, screen_w, screen_h;
 	float arm;                         /* the d-pad's arms, half as wide as they are */
 	float pill_h;                      /* F1 and F2, pills this tall */
+	/* SELECT and START as angled pills (ss_pill_h 0: round) */
+	float ss_pill_h, ss_pill_deg;
 	/* SELECT's square and START's triangle, this big (0 none); in MENU's
 	 * dots' colors (on-accent lit, a soft text at rest) */
 	float icon;
 	/* Dot grilles: two rows of dots either side of the bottom keys (n 0 none) */
 	float grille_x[2], grille_z, dot_r;
 	int   grille_n;
-	/* A slot grille: each slot's middle and length, all slot_h tall
-	 * (n_slots 0 none) */
+	/* A slot grille: each slot's middle and length, all slot_h tall, turned
+	 * slot_deg degrees (n_slots 0 none) */
 	const float (*slots)[3];
 	int   n_slots;
-	float slot_h;
+	float slot_h, slot_deg;
 	/* A microphone's hole at (0, mic_z), its radius (0 none) */
 	float mic_z, mic_r;
 	/* A seam across the face at seam_z, where its mouldings meet (0 none) */
@@ -1227,6 +1229,32 @@ static const slab SLAB_R36SPLUS = {
 	.rib_z = R36SP_RIB_Z, .rib_gap = R36SP_RIB_GAP, .rib_w = R36SP_RIB_W, .rib_n = R36SP_RIB_N,
 };
 
+/* The G350's six diagonal DMG speaker slots in the curved bottom-right corner */
+static const float G350_SLOTS[6][3] = {
+	{ 26.1f, -59.6f, 3.7f }, { 28.0f, -58.5f, 3.7f }, { 30.0f, -57.4f, 3.7f },
+	{ 31.9f, -56.3f, 3.7f }, { 33.8f, -55.2f, 3.7f }, { 35.7f, -54.1f, 3.7f },
+};
+
+/* BatleXP G350 (81 x 128 x 22 mm, src/device/g350_model.c): measured on
+ * orthographic six-view product images (4.0 px/mm front, 1.61 px/mm sides/back) */
+static const slab SLAB_G350 = {
+	.w = 81.0f, .top = 128.0f / 2.0f, .rt = 2.8f, .rb = 2.8f, .rb_r = 12.5f,
+	.front = -11.0f, .thin = -11.0f + 14.5f, .back = 11.0f, .ledge = 15.0f,
+	.glass_w = 73.2f, .glass_h = 55.0f, .glass_x = 0.0f, .glass_z = 32.0f, .glass_r = 1.5f,
+	.screen_w = 70.0f, .screen_h = 52.5f,
+	.arm = 3.75f,
+	.ss_pill_h = 3.6f, .ss_pill_deg = 30.0f,
+	.slots = G350_SLOTS, .n_slots = 6, .slot_h = 0.8f, .slot_deg = -56.5f,
+	/* Recessed bezel line right under the screen glass */
+	.seam_z = 1.6f,
+	.stick_x = 21.6f, .stick_z = -44.8f, .stick_well = 11.5f, .stick_cap = 7.7f,
+	.vol_w = 3.0f, .power_pill = true,
+	.reset_z = 38.8f, .reset_r = 1.85f,
+	.key_low = 8.4f, .key_press = 1.2f, .key_out = 3.1f,
+	.panel_w = 38.6f, .panel_h = 15.5f, .panel_z = 47.2f,
+	.rib_z = -14.0f, .rib_gap = 12.0f, .rib_w = 48.0f, .rib_n = 3,
+};
+
 /* The slab being drawn (slab_draw) */
 static const slab *g_slab = &SLAB_BRICK;
 
@@ -1282,7 +1310,7 @@ static int bk_outline(float zt, float rt, float *xz)
 
 	for (q = 0; q < 4; q++) {
 		const bool top = q == 1 || q == 2;
-		const float r = top ? rt : BK_RB;
+		const float r = top ? rt : (q == 0 && g_slab->rb_r > 0.0f ? g_slab->rb_r : BK_RB);
 		const float cx = q < 2 ? BK_W / 2.0f - r : -BK_W / 2.0f + r;
 		const float cz = top ? zt - r : -BK_TOP + r;
 		const int steps = r > 1.0f ? 6 : r > 0.0f ? 2 : 0;
@@ -1372,6 +1400,23 @@ static int round_pts(const view *v, int k, float press, float y, SDL_FPoint *p)
 	const td_part *pa = &v->part[k];
 
 	return disc(v, 0, pa->x, y, pa->z, pa->r * (1.0f - 0.08f * press), p);
+}
+
+/* A slab front key: round, or an angled pill for SELECT/START when the slab sets ss_pill_h */
+static int bk_round_pts(const view *v, int k, float press, SDL_FPoint *p)
+{
+	if ((k == TD_SELECT || k == TD_START) && g_slab->ss_pill_h > 0.0f) {
+		const td_part *pa = &v->part[k];
+		const float q = 1.0f - 0.08f * press;
+		const float h = g_slab->ss_pill_h * q;
+		float ab[MAXP * 2];
+		const int n = rrect(2.0f * pa->r * q, h, h / 2.0f, g_slab->ss_pill_deg * (float)M_PI / 180.0f, 4, ab);
+		int i;
+
+		for (i = 0; i < n; i++) p[i] = at(v, pa->x + ab[i * 2], BK_FRONT, pa->z + ab[i * 2 + 1]);
+		return n;
+	}
+	return round_pts(v, k, press, BK_FRONT, p);
 }
 
 /* F1 or F2, a pill on the front, `press` of the way to 92% */
@@ -1468,7 +1513,7 @@ static void bk_front_face(const view *v)
 		const float x = g_slab->slots[i][0], z = g_slab->slots[i][1];
 		const float h = g_slab->slot_h;
 
-		n = rrect(g_slab->slots[i][2], h, h / 2.0f, 0.0f, 4, ab);
+		n = rrect(g_slab->slots[i][2], h, h / 2.0f, g_slab->slot_deg * (float)M_PI / 180.0f, 4, ab);
 		for (j = 0; j < n; j++) pt[j] = at(v, x + ab[j * 2], BK_FRONT, z + ab[j * 2 + 1]);
 		face_shape(v, pt, n, col(v, v->mark, 1.0f), col(v, 0, 0.0f), 0.0f);
 	}
@@ -1525,7 +1570,7 @@ static void bk_front_spots(const view *v, spot *spots, int *ns)
 	}
 	for (i = 0; i < BK_NROUND; i++)
 		if (v->on[BK_ROUND[i]] > 0.0f && v->part[BK_ROUND[i]].r > 0.0f) {
-			n = round_pts(v, BK_ROUND[i], 0.0f, BK_FRONT, pt);
+			n = bk_round_pts(v, BK_ROUND[i], 0.0f, pt);
 			spots[(*ns)++] = spot_of(v, BK_ROUND[i], pt, n, vis);
 		}
 	/* F1 and F2 lit together (the Brightness lesson): one ring round both,
@@ -1554,7 +1599,7 @@ static void bk_front_keys(const view *v)
 	cross(v, BK_FRONT, g_slab->arm);
 	for (i = 0; i < BK_NROUND; i++) {
 		if (v->part[BK_ROUND[i]].r <= 0.0f) continue;
-		n = round_pts(v, BK_ROUND[i], v->press[BK_ROUND[i]], BK_FRONT, pt);
+		n = bk_round_pts(v, BK_ROUND[i], v->press[BK_ROUND[i]], pt);
 		face_shape(v, pt, n, key_fill(v, BK_ROUND[i]), key_edge(v, BK_ROUND[i]), DS_FRAME);
 	}
 	if (g_slab->icon > 0.0f) {
@@ -1708,7 +1753,8 @@ static void bk_side_keys(const view *v)
 }
 
 /* Screws in a back, at (x, z) and (-x, z) for each of `n` heights `zs`,
- * marks as the light bar is, so the back reads as a back */
+ * marks as the light bar is, so the back reads as a back. When the bottom-right
+ * corner has a larger radius (`rb_r`), lift that corner's screw above the arc. */
 static void bk_screws(const view *v, float y, float x, const float *zs, int n)
 {
 	SDL_FPoint p[MAXP];
@@ -1716,7 +1762,11 @@ static void bk_screws(const view *v, float y, float x, const float *zs, int n)
 
 	for (i = 0; i < n; i++)
 		for (side = -1; side <= 1; side += 2) {
-			m = disc(v, 0, side * x, y, zs[i], 0.9f, p);
+			float z = zs[i];
+
+			if (side > 0 && z < -BK_TOP + g_slab->rb_r && g_slab->rb_r > BK_RB)
+				z = -BK_TOP + g_slab->rb_r;
+			m = disc(v, 0, side * x, y, z, 0.9f, p);
 			if (thinness(p, m) >= 0.8f) fill(v->r, p, m, col(v, v->mark, 1.0f));
 		}
 }
@@ -2290,9 +2340,10 @@ static void draw_view(SDL_Renderer *r, view *vp)
 
 	if (!v.m) return;
 	v.r = r;
-	if (v.m->art == TD_ART_BRICK || v.m->art == TD_ART_R36S || v.m->art == TD_ART_R36SPLUS) {
-		slab_draw(&v, v.m->art == TD_ART_R36S ? &SLAB_R36S :
-			      v.m->art == TD_ART_R36SPLUS ? &SLAB_R36SPLUS : &SLAB_BRICK);
+	if (v.m->art == TD_ART_BRICK || v.m->art == TD_ART_R36S || v.m->art == TD_ART_R36SPLUS || v.m->art == TD_ART_G350) {
+		slab_draw(&v, v.m->art == TD_ART_G350 ? &SLAB_G350 :
+		              v.m->art == TD_ART_R36S ? &SLAB_R36S :
+		              v.m->art == TD_ART_R36SPLUS ? &SLAB_R36SPLUS : &SLAB_BRICK);
 		flush(r);
 		return;
 	}

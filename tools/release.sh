@@ -289,6 +289,9 @@ fi
 # The patched cores against their stamps now, not an hour into the build,
 # where mk/payload.sh asks the same (mk/core-stamp.sh)
 sh mk/core-stamp.sh check "$VENDOR" || stop "a patched core in $VENDOR is stale or unstamped"
+# ...and libco's old aarch64 co_switch in no core, as mk/payload.sh asks too
+# (mk/libco-aarch64.sh)
+sh mk/libco-aarch64.sh scan "$VENDOR/cores/"*.so || stop "a core in $VENDOR has libco's old co_switch"
 # With no public key in res/update/keys the image has System Update off, and
 # the release has no update files. With one, a published release must carry a
 # signed list: the private key is checked for now, before the long build.
