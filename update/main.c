@@ -1032,40 +1032,101 @@ static int do_confirm(void)
 	return 0;
 }
 
+/* What Roll Back to the other slot's system (version `other`) does with the
+ * ZyperOS folder. The older image's start never puts its own folder over a
+ * newer one (zyperos.init copies only a newer seed), so the folder that
+ * runs after the restart is the one this decides:
+ * - RB_BACK: ZyperOS.prev is that system's own folder (its VERSION is the
+ *   system's: the image's, switched in at the system's first start), and it
+ *   goes back with it;
+ * - RB_STAYS: there is none, and this folder runs on that system: its
+ *   MIN-SYSTEM, the oldest system it runs on (mk/payload.sh writes it beside
+ *   VERSION from res/update/min-system-<id>, the min-system of its signed
+ *   list), is not newer;
+ * - RB_REFUSED: neither. The restart would leave a launcher on a system it
+ *   does not run on, or one that does not say which it needs. `why` says
+ *   which. */
+typedef enum { RB_BACK, RB_STAYS, RB_REFUSED } rb_plan;
+static const char *const RB_WORD[] = { "back", "stays", "refused" };
+
+static rb_plan rollback_plan(const char *other, char slot, char *why, size_t wn)
+{
+	char p[PATH_MAX], prev[32], have[32], min[32];
+
+	snprintf(p, sizeof p, "%s/VERSION", C.prev);
+	if (read_small(p, prev, sizeof prev) && !strcmp(prev, other)) return RB_BACK;
+	/* g_live_folder: C.live is elsewhere while a system is checked */
+	snprintf(p, sizeof p, "%s/VERSION", g_live_folder);
+	if (!read_small(p, have, sizeof have)) snprintf(have, sizeof have, "?");
+	snprintf(p, sizeof p, "%s/MIN-SYSTEM", g_live_folder);
+	if (!read_small(p, min, sizeof min)) {
+		snprintf(why, wn, "ZyperOS %s does not say which system it needs, and slot %c holds %s", have, slot, other);
+		return RB_REFUSED;
+	}
+	if (up_version_cmp(other, min) < 0) {
+		snprintf(why, wn, "ZyperOS %s needs system %s or newer, and slot %c holds %s", have, min, slot, other);
+		return RB_REFUSED;
+	}
+	snprintf(why, wn, "ZyperOS %s stays: it runs on system %s or newer", have, min);
+	return RB_STAYS;
+}
+
 /* Roll Back on a card with slots, when the other slot holds a system: the
- * next start boots it. The ZyperOS folder that came with the newer system
- * (the image's own, switched in at its first start) goes back with it. */
+ * next start boots it, and the folder goes back with it, stays, or keeps
+ * the system from going back (rollback_plan) */
 static int rollback_system(void)
 {
-	char err[200], p[PATH_MAX], prev[32];
+	char err[200], p[PATH_MAX], why[200];
 	const char *boot, *ver;
 	up_bootstate bs;
 	char other = up_slot_other();
+	rb_plan plan;
 
 	if (!(boot = up_boot_open(err, sizeof err))) { say("error", "%s", err); return 2; }
 	up_bootstate_read(boot, &bs);
 	ver = up_bootstate_version(&bs, other);
 	if (!strcmp(ver, "-")) { up_boot_close(); return 1; }
+	snprintf(S.slot, sizeof S.slot, "%c", up_slot_running());
+	snprintf(S.other, sizeof S.other, "%s", ver);
+	plan = rollback_plan(ver, other, why, sizeof why);
+	snprintf(S.rb_folder, sizeof S.rb_folder, "%s", RB_WORD[plan]);
+	/* Refused with the reason, as do_rollback refuses a folder; its own
+	 * word, so the page tells it from a look that failed */
+	if (plan == RB_REFUSED) { up_boot_close(); say("no-rollback", "%s", why); return 2; }
 	snprintf(S.version, sizeof S.version, "%s", ver);
+	snprintf(S.kind, sizeof S.kind, "system");
+	/* The folder's step back first: the next start's update-apply.sh swaps
+	 * it in once this slot's system runs */
+	snprintf(p, sizeof p, "%s/rollback", C.state);
+	if (plan == RB_BACK && !write_file(p, ver, strlen(ver))) {
+		up_boot_close();
+		say("error", "cannot write %s", p);
+		return 2;
+	}
 	snprintf(bs.slot, sizeof bs.slot, "%c", other);
 	strcpy(bs.trial, "0");
 	strcpy(bs.try_, "0");
-	if (!up_bootstate_write(boot, &bs)) { up_boot_close(); say("error", "cannot write bootstate.txt"); return 2; }
-	up_boot_close();
-	snprintf(p, sizeof p, "%s/VERSION", C.prev);
-	if (read_small(p, prev, sizeof prev) && !strcmp(prev, S.version)) {
-		snprintf(p, sizeof p, "%s/rollback", C.state);
-		write_file(p, prev, strlen(prev));
+	if (!up_bootstate_write(boot, &bs)) {
+		up_boot_close();
+		if (plan == RB_BACK) unlink(p);
+		say("error", "cannot write bootstate.txt");
+		return 2;
 	}
+	up_boot_close();
+	/* The folder stays: no step back of it from an earlier Roll Back waits */
+	if (plan == RB_STAYS) unlink(p);
 	sync();
-	say("rollback", "restart to go back to system %s", S.version);
+	if (plan == RB_STAYS) say("rollback", "restart to go back to system %s; %s", S.version, why);
+	else say("rollback", "restart to go back to system %s and ZyperOS %s", S.version, S.version);
 	return 0;
 }
 
-/* The other slot's version and the running slot, for the page */
+/* The other slot's version and the running slot, for the page, and what
+ * Roll Back there would do with the folder: none is offered where it would
+ * be refused */
 static void slots_status(void)
 {
-	char err[200];
+	char err[200], why[200];
 	const char *boot;
 	up_bootstate bs;
 
@@ -1074,7 +1135,11 @@ static void slots_status(void)
 	if (!(boot = up_boot_open(err, sizeof err))) return;
 	if (up_bootstate_read(boot, &bs)) {
 		const char *v = up_bootstate_version(&bs, up_slot_other());
-		if (strcmp(v, "-")) snprintf(S.other, sizeof S.other, "%s", v);
+		if (strcmp(v, "-")) {
+			snprintf(S.other, sizeof S.other, "%s", v);
+			snprintf(S.rb_folder, sizeof S.rb_folder, "%s",
+			         RB_WORD[rollback_plan(v, up_slot_other(), why, sizeof why)]);
+		}
 	}
 	up_boot_close();
 }

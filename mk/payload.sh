@@ -83,6 +83,14 @@ DEVICE=$DEVICE sh "$ROOT/mk/card-scripts.sh" "$P"
 if [ -n "${VERSION:-}" ]; then
 	echo "$VERSION" > "$P/VERSION"
 fi
+# And the oldest system it runs on, beside it: the device's own
+# res/update/min-system-<id>, the min-system tools/update-pack.py signs into
+# its list. Roll Back to the other system slot leaves this folder in place
+# only on a system it runs on (update/main.c's rollback_plan,
+# docs/updates.md). A device with no System Update has none.
+if [ -f "$ROOT/res/update/min-system-$DEVICE" ]; then
+	cp "$ROOT/res/update/min-system-$DEVICE" "$P/MIN-SYSTEM"
+fi
 # Only systems.cfg is shipped now. zyperos.cfg, turbo.cfg and coreopts.cfg are
 # compiled into the launcher and seed the settings database on first run, so
 # there is no file to ship and none to drift from the code that reads it.
