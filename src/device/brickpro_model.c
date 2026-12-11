@@ -123,10 +123,12 @@ const td_model td_model_brickpro = {
 	.tab = { 10.0f, 1.95f, 0.0f },
 	/* Every vertex of every pose and turn, a halo's faint edge too, as
 	 * --handheld-box measures it under --device brickpro
-	 * (src/tourdevice.c, td_box_holds), with units to spare: the tutorial's
-	 * reaches x 4.3 to 251.5 and y 4.9 to 332.5 of its box, the Controls
-	 * tab's x 2.9 to 219.5 and y 2.6 to 291.0 */
-	.keep_tour = { 12, 95, 256, 334 },
-	.keep_tab = { 111, 148, 224, 294 },
+	 * (src/tourdevice.c, td_box_holds), in the perspective every 3D
+	 * handheld is drawn in, with two units or more to spare: the tutorial's
+	 * reaches x 15.5 to 263.9 and y 88.9 to 433.2 on the screen, the
+	 * Controls tab's x -109.7 to 110.6 and y -139.8 to 150.1 about its
+	 * middle */
+	.keep_tour = { 12, 86, 256, 350 },
+	.keep_tab = { 112, 148, 225, 301 },
 	.flat = &brickpro_flat,
 };
