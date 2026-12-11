@@ -29,13 +29,34 @@ endif
 define R36S_LINUX_ADD_DTS
 	cp $(BR2_EXTERNAL_PX2_PATH)/board/px2/dts/rk3326.dtsi $(BR2_EXTERNAL_PX2_PATH)/board/r36s/dts/* \
 		$(@D)/arch/arm64/boot/dts/rockchip/
-	grep -q rk3326-gameconsole-r36s-zyperos $(@D)/arch/arm64/boot/dts/rockchip/Makefile || \
+	grep -q rk3326-gameconsole-r36s-clone-zyperos $(@D)/arch/arm64/boot/dts/rockchip/Makefile || \
 		printf '%s\n' 'dtb-$$(CONFIG_ARCH_ROCKCHIP) += rk3326-gameconsole-r36s.dtb rk3326-gameconsole-r36s-zyperos.dtb' \
+		'dtb-$$(CONFIG_ARCH_ROCKCHIP) += rk3326-gameconsole-r36s-clone-zyperos.dtb' \
 		'DTC_FLAGS_rk3326-gameconsole-r36s := -@' 'DTC_FLAGS_rk3326-gameconsole-r36s-zyperos := -@' \
+		'DTC_FLAGS_rk3326-gameconsole-r36s-clone-zyperos := -@' \
 		>> $(@D)/arch/arm64/boot/dts/rockchip/Makefile
 endef
 ifneq ($(findstring r36s,$(BR2_LINUX_KERNEL_INTREE_DTS_NAME)),)
 LINUX_PRE_BUILD_HOOKS += R36S_LINUX_ADD_DTS
+endif
+
+# The BatleXP G350's device trees (board/g350/dts: ROCKNIX's and ZyperOS's
+# over it), on the Pixel 2's rk3326.dtsi and the R36S's copy of ROCKNIX's
+# rk3326-gameconsole-r3xs.dtsi (the same file in ROCKNIX for both), built
+# with symbols (-@) so boot.scr can apply panel-0.dtbo / panel-1.dtbo /
+# mipi-panel.dtbo overlays.
+define G350_LINUX_ADD_DTS
+	cp $(BR2_EXTERNAL_PX2_PATH)/board/px2/dts/rk3326.dtsi \
+		$(BR2_EXTERNAL_PX2_PATH)/board/r36s/dts/rk3326-gameconsole-r3xs.dtsi \
+		$(BR2_EXTERNAL_PX2_PATH)/board/g350/dts/* \
+		$(@D)/arch/arm64/boot/dts/rockchip/
+	grep -q rk3326-batlexp-g350-zyperos $(@D)/arch/arm64/boot/dts/rockchip/Makefile || \
+		printf '%s\n' 'dtb-$$(CONFIG_ARCH_ROCKCHIP) += rk3326-batlexp-g350.dtb rk3326-batlexp-g350-zyperos.dtb' \
+		'DTC_FLAGS_rk3326-batlexp-g350 := -@' 'DTC_FLAGS_rk3326-batlexp-g350-zyperos := -@' \
+		>> $(@D)/arch/arm64/boot/dts/rockchip/Makefile
+endef
+ifneq ($(findstring batlexp-g350,$(BR2_LINUX_KERNEL_INTREE_DTS_NAME)),)
+LINUX_PRE_BUILD_HOOKS += G350_LINUX_ADD_DTS
 endif
 
 # The Brick's SDL2 draws through Imagination's EGL on the framebuffer, with
@@ -49,12 +70,13 @@ endif
 # large reads. Here, as Buildroot's squashfs options have no sort list (its
 # compression options follow the compressor and can't be set), and this file
 # is read after fs/*.mk. The Brick is told apart by its rootswitch, and its
-# list is written out (board/brick/squashfs-sort.txt). The GKD Pixel 2 and
-# the R36S, told apart by their usbrole, have theirs made as the image is
-# packed, from the image itself: board/px2/boot-order.txt with the libraries
-# each program loads (board/zyperos/boot-sort.sh), so a library's new
-# version or a new library is in it without anyone writing it in. The base
-# system alone (make base) has none of ZyperOS's files, and takes what it has.
+# list is written out (board/brick/squashfs-sort.txt). The GKD Pixel 2, the
+# R36S and the BatleXP G350, told apart by their usbrole, have theirs made as
+# the image is packed, from the image itself: board/px2/boot-order.txt with
+# the libraries each program loads (board/zyperos/boot-sort.sh), so a
+# library's new version or a new library is in it without anyone writing it
+# in. The base system alone (make base) has none of ZyperOS's files, and
+# takes what it has.
 ifeq ($(BR2_PACKAGE_BRICK_ROOTSWITCH),y)
 ROOTFS_SQUASHFS_ARGS += -sort $(BR2_EXTERNAL_PX2_PATH)/board/brick/squashfs-sort.txt
 else ifeq ($(BR2_PACKAGE_USBROLE),y)

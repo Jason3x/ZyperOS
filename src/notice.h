@@ -66,7 +66,7 @@ bool notice_render(const char *heading, const char *body, const char *path,
  * notice: the heading (the achievement's name) over a strip in
  * **accent-ink** on **track**, `value` of `target` filled, and `body` (the
  * count, "74 / 100") under it in **meta** **text**. My picks in the
- * achievements lab, 2026-11-05 (docs/design/mock/cheevos-lab.html). */
+ * achievements lab, 2026-11-05. */
 bool notice_render_ex(const char *heading, const char *body, const char *badge,
                       unsigned look, int value, int target, const char *path,
                       int theme_ix);

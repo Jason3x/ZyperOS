@@ -60,6 +60,7 @@
 #include "drivestat.h"
 #include "gbind.h"
 #include "hostport.h"
+#include "inquiry.h"
 #include "panel.h"
 
 #define CARD       "/mnt/SDCARD"
@@ -632,7 +633,7 @@ static bool export_on(void)
 	put(LUN "/removable", "1");
 	put(LUN "/ro", "0");
 	put(LUN "/nofua", "0");
-	put(LUN "/inquiry_string", DEV_INQUIRY);
+	put(LUN "/inquiry_string", INQUIRY);   /* its games partition, as the computer sees it (inquiry.h) */
 	if (put(LUN "/file", PART)) { say("usbdrive: the LUN did not take " PART "\n", NULL); return false; }
 	if (symlink(MS, GADGET "/configs/c.1/mass_storage.0") && errno != EEXIST) return false;
 	put(GADGET "/bcdDevice", "0x0301");

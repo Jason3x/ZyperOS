@@ -83,15 +83,14 @@ typedef enum {
 /* The first step asks for the language (DESIGN.md 11.30; my picks in
  * the languages lab, 2026-11-07): Zyper as on the welcome, his bubble saying
  * hello in the language under the cursor, the languages beside him, each in
- * its own words. Until a press, the cursor steps to the next language every
- * TOUR_LANG_STEP_MS, so the screen greets in each in turn (My note);
- * any press stops it there. UP and DOWN (LEFT and RIGHT too) move it, A
+ * its own words. The cursor starts on the language that was on and moves
+ * only when the player moves it (2026-12-09: it used to step to the next
+ * language every second until a press, and a press meant for one language
+ * could land on the next): UP and DOWN (LEFT and RIGHT too) move it, A
  * keeps it and goes on to the welcome, in it. START skips the rest, keeping
- * the one under the cursor if UP or DOWN put it there, else the one that was
- * on: going round alone chooses nothing. The caller draws each language as
- * the cursor reaches it (tour_lang_focus) and saves tour_lang_kept. */
-#define TOUR_LANGS        LANG_COUNT
-#define TOUR_LANG_STEP_MS 1000
+ * the one under the cursor. The caller draws each language as the cursor
+ * reaches it (tour_lang_focus) and saves tour_lang_kept. */
+#define TOUR_LANGS LANG_COUNT
 
 /* The thirteen steps that teach a button, or two pressed one after the
  * other (Leave a Game, MENU then X), together (Lock the Screen, MENU and
@@ -335,11 +334,10 @@ typedef struct {
 	int       pick[TOUR_CHOICES];
 	int       kept[TOUR_CHOICES];
 	bool      music;         /* the card has menu music: tour_set_music */
-	/* The language step (TOUR_LANG): the language that was on, the one the
-	 * cursor is on once a press stopped them going round, whether a press
-	 * did, whether UP or DOWN moved the cursor, and the one kept */
-	int       lang_start, lang_pick, lang_kept;
-	bool      lang_touched, lang_moved, from_lang;
+	/* The language step (TOUR_LANG): the one under the cursor and the one
+	 * kept; whether the welcome came from it */
+	int       lang_pick, lang_kept;
+	bool      from_lang;
 	/* When the welcome's words come in: his hello's moment, or the moment
 	 * the language step handed over to it, Zyper already there */
 	uint32_t  say_at;
@@ -357,8 +355,8 @@ typedef struct {
 /* The language that was on when the tutorial started, which the cursor
  * starts on and a skip goes back to (anything out of range: the first) */
 void tour_lang_from(tour *t, int lang);
-/* The language under the cursor at `now`, 0 to TOUR_LANGS - 1 */
-int  tour_lang_focus(const tour *t, uint32_t now);
+/* The language under the cursor, 0 to TOUR_LANGS - 1 */
+int  tour_lang_focus(const tour *t);
 /* The language to keep, once the step is left or the tutorial skipped */
 int  tour_lang_kept(const tour *t);
 

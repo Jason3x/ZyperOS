@@ -78,11 +78,13 @@ typedef struct device_profile {
 	const char *id;          /* "pixel2": --device, the build's DEVICE */
 	const char *name;        /* "GKD Pixel 2", as people call it */
 	/* "Pixel 2": the model alone, as one handheld names another (the Link
-	 * Cable's "Pixel 2 7F2A"); src/link.h's LINK_MODEL_MAX bytes at most */
+	 * Cable's "Pixel 2 7F2A") and as About's thanks say whose kernel it is
+	 * ("The G350 kernel", where the full name did not fit in every
+	 * language); src/link.h's LINK_MODEL_MAX bytes at most */
 	const char *short_name;
-	/* About's thanks for its kernel: who made it ("ROCKNIX"), and the short
-	 * name it is "the %s kernel" of ("Pixel 2"), in the thanks' own words */
-	struct { const char *by, *of; } kernel;
+	/* About's thanks for its kernel: who made it ("ROCKNIX"), beside "the
+	 * %s kernel" of its short_name */
+	const char *kernel;
 	const char *userdata;    /* the card's .userdata/<this> folder */
 	const char *boot_label;  /* the boot partition's FAT label */
 	/* The glass and its pixels: physical facts only. The layout system
@@ -145,6 +147,19 @@ typedef struct device_profile {
 	 * host for the other (usbrole) and the gadget at its own address (link.h) */
 	bool link_cable;
 	bool usb_shared_port;    /* one port for the computer and accessories */
+	/* That port's policy where it is not a USB device first (src/usbport.h,
+	 * usbport_of): a host until a screen holds it for a computer
+	 * (host_default), its far end then the gadget controller's state alone
+	 * (udc_peer: a PHY that cannot tell a computer), and a line on File
+	 * Transfer's way in over the cable about which cable (cable_hint, a
+	 * string id; 0 for none). Data, not code, so every program that links
+	 * the profiles links no USB code with them. All false: a USB device
+	 * first, whose PHY tells a computer by itself */
+	struct {
+		bool host_default;
+		bool udc_peer;
+		int  cable_hint;
+	} usb_port;
 	/* Its battery charges through a charger the system cannot stop: the
 	 * R36S's DC port feeds one of its own, beside the RK817's, which says
 	 * CHRG_OFF with nothing on its input while the battery takes the charge
