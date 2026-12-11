@@ -22,6 +22,16 @@
 # could not link. A helper that fails leaves the driver its own address,
 # and says so.
 #
+# And on the Brick, why the radio did not come up: a start or a radio whose
+# chip module does not load (insmod's "Connection timed out", as a Smart
+# Pro's did, 2026-12-08) says on standard error, which its callers put in
+# the log, the XR829 driver's kernel lines from its last load only (none of
+# an earlier load's, none of anything else's) and, with no wlan0, each of
+# the chip's firmware files against the image's list: whole, damaged (both
+# sums) or not on the card, and how to put them back. A start and a radio
+# that worked never read the kernel's log or a file's bytes (boot time),
+# and nor does a failure after the chip ran its firmware (wlan0 there).
+#
 # The stand-in supplicant does what wpa_supplicant 2.11 does when another one
 # already has its control socket: it gives up, and its deinit removes the -P
 # file whatever happened (wpa_supplicant_deinit: os_daemonize_terminate), the
@@ -42,6 +52,9 @@ have_flock=$(command -v flock)
 CABLEID=$TOP/cableid
 SERIAL1=5a17e2c04d9b3f61
 SERIAL2=1f6a00c3e2d4b809
+# And its SHA-256, under the stand-in that counts each look: sha256sum, or
+# macOS's shasum where there is none
+if real_sha=$(command -v sha256sum); then :; else real_sha="shasum -a 256"; fi
 
 cleanup() {
 	for p in $(cat "$TOP"/*/procs 2> /dev/null); do
@@ -63,6 +76,7 @@ setup() {
 	: > "$T/tries"
 	: > "$T/dhcp.log"
 	: > "$T/actions"
+	: > "$T/looks"
 
 	# wpa_supplicant -B -P FILE: the interface set up first (a moment, as
 	# nl80211's is), then its control socket. One there already is another
@@ -112,11 +126,27 @@ EOF
 echo "ifconfig \$*" >> "$T/actions"
 EOF
 	# The Brick's chip: each module a moment to load (the last uploads the
-	# chip's firmware)
+	# chip's firmware). INSMOD_FAIL names one that does not, as the Smart
+	# Pro's driver said when its chip did not answer
 	cat > "$T/bin/insmod" << EOF
 #!/bin/sh
 sleep 0.1
+if [ "\${1##*/}" = "\${INSMOD_FAIL:-}.ko" ]; then
+	echo "insmod: can't insert '\$1': Connection timed out" >&2
+	exit 1
+fi
 echo "insmod \${1##*/}\${2:+ \$2}" >> "$T/actions"
+EOF
+	# The kernel's log, and the SHA-256: each look said in looks
+	cat > "$T/bin/dmesg" << EOF
+#!/bin/sh
+echo dmesg >> "$T/looks"
+cat "$T/dmesg.txt" 2> /dev/null
+EOF
+	cat > "$T/bin/sha256sum" << EOF
+#!/bin/sh
+echo sha256sum >> "$T/looks"
+exec $real_sha "\$@"
 EOF
 	cat > "$T/bin/rmmod" << EOF
 #!/bin/sh
@@ -173,6 +203,9 @@ EOF
 }
 
 svc() { sh "$SCRIPT" "$@" > /dev/null 2>&1; }
+# The script's standard error, which its callers put in the log, in said
+svc_said() { sh "$SCRIPT" "$@" 2> "$T/said" > /dev/null; }
+said() { grep -qxF -- "$1" "$T/said"; }
 tries() { grep -c . "$T/tries"; }
 did() { grep -qx "$1" "$T/actions"; }
 # The line of the last action $1, 0 for none
@@ -364,6 +397,113 @@ else
 		bad "no helper: status $st, macaddr '$(given)', stderr '$(cat "$T/radio.err")'"
 	svc stop
 fi
+
+# Why the radio did not come up. The kernel's log: a load that worked, its
+# driver out again, other drivers' lines, and the last load, whose chip
+# never answered
+cat > "$T/dmesg.txt" << 'EOF'
+[    1.100000] sunxi-wlan soc@03000000:wlan@0: wlan_busnum (1)
+[    9.000000] ======== XRADIO WIFI OPEN ========
+[    9.100000] [XRADIO] Driver Label:XR_V02.16.83  Oct 31 2026 12:00:00
+[    9.200000] sunxi-wlan soc@03000000:wlan@0: check wlan wlan_power voltage: 1800000
+[    9.300000] mmc1: new high speed SDIO card at address 0001
+[    9.400000] [XRADIO] Firmware Startup Done.
+[   20.000000] usb 1-1: new high-speed USB device number 2 using ehci-platform
+[   30.000000] ======== XRADIO WIFI CLOSE ========
+[   40.000000] ======== XRADIO WIFI OPEN ========
+[   40.100000] [XRADIO] Driver Label:XR_V02.16.83  Oct 31 2026 12:00:00
+[   40.200000] sunxi-wlan soc@03000000:wlan@0: check wlan wlan_power voltage: 1800000
+[   40.300000] axp2202-power: charger at 500 mA
+[   42.300000] [SBUS] sdio probe timeout!
+[   42.300100] [XRADIO] xradio_core_init failed (-110)!
+EOF
+# The chip's firmware: the image's list, with boot_xr829.bin and
+# fw_xr829_bt.bin whole on the card, fw_xr829.bin damaged (one byte other,
+# its size the same) and sdd_xr829.bin not there
+mkdir -p "$T/closed"
+: > "$T/xr829.list"
+for f in boot_xr829.bin fw_xr829.bin sdd_xr829.bin fw_xr829_bt.bin; do
+	printf 'the bytes of %s' "$f" > "$T/$f"
+	sum=$($real_sha < "$T/$f" | cut -d ' ' -f 1)
+	name=$(echo "$sum" | cut -c1-16)-$f
+	echo "$(wc -c < "$T/$f" | tr -d ' ') $name $sum https://example.invalid/$f" >> "$T/xr829.list"
+	case $f in
+	fw_xr829.bin) fw_name=$name fw_sum=$sum; printf 'The bytes of %s' "$f" > "$T/closed/$name" ;;
+	sdd_xr829.bin) sdd_name=$name ;;
+	*) cp "$T/$f" "$T/closed/$name" ;;
+	esac
+done
+fw_have=$($real_sha < "$T/closed/$fw_name" | cut -d ' ' -f 1)
+fw_size=$(wc -c < "$T/closed/$fw_name" | tr -d ' ')
+WIFI_CLOSED_LIST=$T/xr829.list
+WIFI_CLOSED_DIR=$T/closed
+export WIFI_CLOSED_LIST WIFI_CLOSED_DIR
+
+svc stop
+: > "$T/looks"
+svc_said radio
+st=$?
+[ $st -eq 0 ] && [ ! -s "$T/looks" ] && ! grep -q '^wifi: ' "$T/said" &&
+	ok "a radio that came up: no look at the kernel's log or a file's bytes, nothing said" ||
+	bad "a radio that came up: status $st, looks '$(tr '\n' ',' < "$T/looks")', said '$(cat "$T/said")'"
+svc stop
+: > "$T/looks"
+svc_said start
+st=$?
+[ $st -eq 0 ] && [ ! -s "$T/looks" ] && ! grep -q '^wifi: ' "$T/said" &&
+	ok "a start that worked: no look at the kernel's log or a file's bytes, nothing said" ||
+	bad "a start that worked: status $st, looks '$(tr '\n' ',' < "$T/looks")', said '$(cat "$T/said")'"
+svc stop
+
+# The chip's last module does not load, and the chip never made wlan0
+rm -rf "$T/net/wlan0"
+INSMOD_FAIL=xr829_wlan
+export INSMOD_FAIL
+for how in radio start; do
+	: > "$T/looks"
+	svc_said $how
+	st=$?
+	[ $st -ne 0 ] && said "wifi: the XR829 driver at its last start, from the kernel log:" &&
+		said "kernel: [   40.000000] ======== XRADIO WIFI OPEN ========" &&
+		said "kernel: [   40.200000] sunxi-wlan soc@03000000:wlan@0: check wlan wlan_power voltage: 1800000" &&
+		said "kernel: [   42.300000] [SBUS] sdio probe timeout!" &&
+		said "kernel: [   42.300100] [XRADIO] xradio_core_init failed (-110)!" &&
+		ok "$how, the radio not up: the driver's kernel lines from its last load" ||
+		bad "$how, the radio not up: status $st, said '$(cat "$T/said")'"
+	! grep -q 'Firmware Startup Done\|9\.300000\|1\.100000\|usb 1-1\|axp2202' "$T/said" &&
+		ok "$how, the radio not up: no line of an earlier load, none of other drivers" ||
+		bad "$how, the radio not up: other lines said: '$(grep 'Firmware Startup Done\|9\.300000\|1\.100000\|usb 1-1\|axp2202' "$T/said")'"
+	said "wifi: the chip's fw_xr829.bin is damaged on the card (closed/$fw_name): $fw_size bytes, SHA-256 $fw_have; the system's: $fw_size bytes, $fw_sum" &&
+		said "wifi: the chip's sdd_xr829.bin is not on the card (closed/$sdd_name)" &&
+		said "wifi: the chip's boot_xr829.bin is whole (its SHA-256 is the system's)" &&
+		said "wifi: the chip's fw_xr829_bt.bin is whole (its SHA-256 is the system's)" &&
+		said "wifi: to put the chip's files back: Update card in the ZyperOS Installer on a computer, or a System Update to a newer system (each checks every file's SHA-256)" &&
+		ok "$how, the radio not up: each firmware file whole, damaged (both sums) or missing, and how to put them back" ||
+		bad "$how, the radio not up: the firmware's lines: '$(grep "chip's" "$T/said")'"
+	[ "$(grep -c '^dmesg$' "$T/looks")" -eq 1 ] && [ "$(grep -c '^sha256sum$' "$T/looks")" -eq 3 ] &&
+		ok "$how, the radio not up: the kernel's log read once, each file there summed once" ||
+		bad "$how, the radio not up: looks '$(tr '\n' ',' < "$T/looks")'"
+	svc stop
+done
+
+# The chip ran its firmware (wlan0 there) and still did not come up: the
+# kernel lines, and no file read for nothing
+mkdir -p "$T/net/wlan0"
+cat > "$T/bin/ifconfig" << EOF
+#!/bin/sh
+echo "ifconfig \$*" >> "$T/actions"
+[ "\$*" = "wlan0 up" ] && exit 1
+exit 0
+EOF
+INSMOD_FAIL=
+: > "$T/looks"
+svc_said radio
+st=$?
+[ $st -ne 0 ] && said "kernel: [   42.300000] [SBUS] sdio probe timeout!" &&
+	! grep -q '^sha256sum$' "$T/looks" && ! grep -q "chip's" "$T/said" &&
+	ok "a radio whose chip ran its firmware: the kernel lines, no file's bytes read" ||
+	bad "a radio whose chip ran its firmware: status $st, looks '$(tr '\n' ',' < "$T/looks")', said '$(cat "$T/said")'"
+svc stop
 
 if [ $fails -gt 0 ]; then
 	echo "wifi start and stop: $fails check(s) failed"

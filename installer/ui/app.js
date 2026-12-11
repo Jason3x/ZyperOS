@@ -30,23 +30,26 @@ const listen = TAURI ? TAURI.event.listen : demo().listen;
 
 // Every device the page knows, in its order: cards.rs's DEVICES, whose test
 // the_page_has_the_same_devices holds this copy to it. Its name, its name in
-// a sentence, whether its board is picked (boards), and whether its system
-// runs ports (ports: PortMaster's row).
+// a sentence, whether its board is picked (boards), whether its system
+// runs ports (ports: PortMaster's row), and whether its images need closed
+// files on the card (closed: the Brick's system's graphics and Wi-Fi files).
 // Which of them it offers is offered()'s
 const DEVICES = /* devices */[
-	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true},
-	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true},
-	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true},
-	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true}
+	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true, "closed": false},
+	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true, "closed": true},
+	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true, "closed": true},
+	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true, "closed": false},
+	{"id": "g350", "name": "BatleXP G350", "the": "the BatleXP G350", "boards": false, "ports": true, "closed": false}
 ]/* /devices */;
 const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));
 const PORTS = Object.fromEntries(DEVICES.map((d) => [d.id, d.ports]));
 const THE = Object.fromEntries(DEVICES.map((d) => [d.id, d.the]));
 const BOARDS = Object.fromEntries(DEVICES.map((d) => [d.id, d.boards]));
+const CLOSED = Object.fromEntries(DEVICES.map((d) => [d.id, d.closed]));
 // The devices this installer's own release carries (config/devices, which
 // tools/release.sh builds an image of each for; cards.rs's test holds this
 // copy to it). Every device stays in config/devices once it is there, so the
-// newest release carries them too: they are offered from the start, before
+// newest release carries them too: they are released from the start, before
 // GitHub answers and when it can't be reached, and the release only adds to
 // them (a test kit's image of a device no release carries yet)
 const CARRIED = /* carried-devices */["pixel2", "brick", "r36s", "smartpro"]/* /carried-devices */;
@@ -119,15 +122,15 @@ const TRACK = { device: "Handheld", card: "Card", action: "What to do", board: "
 // The device picks, a card a device, from DEVICES: its picture, to scale
 // with the others (its poster, once the site's list is in: readSite()), and
 // its name under it, with In testing for one no release carries
-// (released()). Those this installer's release carries are shown from the
-// first frame; render() shows the rest as each is offered. The chosen one's
-// picture turns into its model (renderSide())
+// (released()). All of them from the first frame (offered()), In testing on
+// those this installer's release does not carry until the newest release
+// says it has them too. The chosen one's picture turns into its model
+// (renderSide())
 for (const d of DEVICES) {
 	const b = document.createElement("button");
 	b.className = "pick";
 	b.dataset.value = d.id;
 	b.setAttribute("role", "radio");
-	b.hidden = !CARRIED.includes(d.id);
 	const pic = document.createElement("span");
 	pic.className = "pic";
 	pic.setAttribute("aria-hidden", "true");
@@ -141,7 +144,7 @@ for (const d of DEVICES) {
 	const test = document.createElement("span");
 	test.className = "test";
 	test.textContent = "In testing";
-	test.hidden = true;
+	test.hidden = CARRIED.includes(d.id);
 	name.append(b2, test);
 	b.append(pic, name);
 	document.querySelector("[data-group=device]").append(b);
@@ -231,6 +234,10 @@ const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 // A message from the app as a sentence, its full stop added when it has none
 const sentence = (t) => (/[.!?]$/.test(t) ? t : t + ".");
 const NOT_MOUNTED = "The card's ZYPEROS volume is not mounted.";
+// A handheld's Flash Drive (cards.rs's flash_drive): only the ZYPEROS part of
+// the card in it, never the card. Shown with this, never chosen (cards.rs's
+// FLASH_DRIVE, held to it by a test)
+const FLASH_DRIVE = "A handheld's Flash Drive: only the ZYPEROS part of its card. To install or update, put the card in a card reader.";
 const PM_FOLDER = "Roms/Ports/PortMaster-offline";
 // Add's name on the What to do step, before its extras are chosen
 const addName = (device) => (PORTS[device] ? "Add PICO-8 or PortMaster" : "Add PICO-8");
@@ -252,9 +259,15 @@ function contents(c) {
 	return parts;
 }
 
+// A card that can be chosen: not locked, and no handheld's Flash Drive
+function choosable(c) {
+	return !c.locked && !c.flash_drive;
+}
+
 // One line for a card's row: what is on it, and the reader it is in
 function describe(c) {
 	const parts = [];
+	if (c.flash_drive) return [FLASH_DRIVE, true];
 	if (c.locked) return ["Locked: slide the switch on its side up", true];
 	if (c.device) {
 		const os = c.os || "ZyperOS";
@@ -296,17 +309,17 @@ function boardLine(b) {
 	return b ? " Board: " + boardLabel(b) + "." : "";
 }
 
-// The devices to choose from: those this installer's release carries (known
-// from the start, GitHub or not), those the newest release has a card image
-// for once it answers, and a chosen image file's own device. A device with
-// none of these is not offered
+// The devices to choose from: every one the page knows, so a tester finds a
+// test handheld without an image file chosen first. One no release carries
+// is In testing on its pick (released()), and its card comes from an image
+// file: the Source step says the release has none for it
 function offered() {
-	return Object.keys(DEVICE).filter((d) => released(d) || (state.image && state.image.device === d));
+	return Object.keys(DEVICE);
 }
 
 // A device a release has a card image for: this installer's own release, or
-// the newest one once GitHub answers. One offered for an image file alone (a
-// test card's, as the Smart Pro's is) is in testing, and its pick says so
+// the newest one once GitHub answers. One with neither (a test handheld's,
+// as the BatleXP G350's is) is in testing, and its pick says so
 function released(d) {
 	return CARRIED.includes(d) || !!(state.devices && state.devices.includes(d));
 }
@@ -447,7 +460,12 @@ function problem(step, card) {
 	case "card":
 		if (!card && state.cardId) return { text: "The card isn't there anymore. Put it back in, or choose another.", warn: true };
 		if (!state.cards.length) return { text: state.listed ? "Put a card in this computer." : "Looking for cards." };
+		// A handheld's Flash Drive and no card that can be chosen: the card
+		// itself has to go in a reader
+		if (!card && !state.cards.some(choosable) && state.cards.some((c) => c.flash_drive))
+			return { text: "Put the card in a card reader." };
 		if (!card) return { text: "Choose the card." };
+		if (card.flash_drive) return { text: FLASH_DRIVE, warn: true };
 		if (card.locked) return { text: "This card is locked: slide the switch on its side up.", warn: true };
 		return null;
 	case "action":
@@ -700,7 +718,7 @@ function renderCards() {
 		b.className = "row";
 		b.dataset.id = c.id;
 		b.setAttribute("role", "radio");
-		b.disabled = c.locked;
+		b.disabled = !choosable(c);
 		const [what, warn] = describe(c);
 		b.innerHTML = `<span class="mark-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3.5h8l3.5 3.5v13.5h-11.5z M10.5 6.5v3 M13 6.5v3"/></svg></span>
 			<span class="text"><b></b><span></span></span><span class="value"></span>`;
@@ -1088,7 +1106,7 @@ async function refresh() {
 	// one is clicked. Past it, the card chosen stays chosen while it is out,
 	// and nothing else is chosen in its place
 	if (!cards.some((c) => c.id === state.cardId) && FLOW.indexOf(state.step) <= FLOW.indexOf("card"))
-		state.cardId = cards.length === 1 && !cards[0].locked ? cards[0].id : null;
+		state.cardId = cards.length === 1 && choosable(cards[0]) ? cards[0].id : null;
 	if (state.cardId !== before) cardChanged(); else render();
 }
 
@@ -1240,7 +1258,7 @@ function show(name) {
 // ---- the write -----------------------------------------------------------
 
 const STEPS = ["get", "pico8", "portmaster", "write", "check", "eject"];
-const STEP_OF = { fetching: "get", downloading: "get", verifying: "get", pmdownload: "get", pico8: "pico8",
+const STEP_OF = { reading: "get", fetching: "get", downloading: "get", verifying: "get", pmdownload: "get", pico8: "pico8",
 	pico8check: "pico8", pmcopy: "portmaster", pmcheck: "portmaster", writing: "write", checking: "check",
 	ejecting: "eject" };
 
@@ -1314,8 +1332,10 @@ function eta(seconds) {
 }
 
 const WORDS = {
+	reading: ["Reading the image",
+		"For the list of graphics and Wi-Fi files its own system needs, so this card gets exactly those."],
 	fetching: ["Getting the graphics and Wi-Fi files",
-		"From GitHub (Creality's Sonic Pad SDK, and TrimUI's Wi-Fi firmware as Knulli has it), each one checked, then put on this card only. ZyperOS can't include them itself."],
+		"From where the image's list says they are published, each one checked against its checksum, then put on this card only. ZyperOS can't include them itself."],
 	downloading: ["Downloading", "From GitHub, then checked against the release's SHA256SUMS."],
 	verifying: ["Checking the image", "Against the SHA256SUMS beside it, before anything is written."],
 	writing: ["Writing", null],
@@ -1329,7 +1349,11 @@ function progress(p) {
 		job.phase = p.phase;
 		job.samples = [];
 	}
-	step(STEP_OF[p.phase]);
+	// On Linux the writer reads the image's list again itself, after PICO-8
+	// or PortMaster may have gone onto the card: the steps never go back
+	const now = STEP_OF[p.phase];
+	if (p.phase !== "reading" || STEPS.indexOf(now) >= STEPS.indexOf(job.step)) job.step = now;
+	step(job.step);
 	const bar = $("bar-fill");
 	if (p.phase === "ejecting") {
 		bar.style.width = "100%";
@@ -1385,9 +1409,10 @@ function progress(p) {
 	$("detail").textContent = what || (job.action === "fresh"
 		? "The whole card: ZyperOS and the system under it."
 		: "The system part only. The games, music and saves stay.");
-	// The download is checked: next the card is opened, which asks for the
-	// password
-	if ((p.phase === "downloading" || p.phase === "verifying") && p.done === p.total)
+	// The download is checked (and the image's graphics and Wi-Fi files got,
+	// for a Brick or a Smart Pro): next the card is opened, which asks for the
+	// password. A phase after it says its own words at once
+	if (["downloading", "verifying", "reading", "fetching"].includes(p.phase) && p.done === p.total)
 		$("detail").textContent = "Your computer may ask for your password to write the card.";
 }
 
@@ -1855,9 +1880,12 @@ function demo() {
 		};
 	}
 	// ?more: a started Brick card with PICO-8 and PortMaster's file on it, a
-	// new R36S card, a Pixel 2 card whose games partition isn't mounted, and
-	// a locked card, beside the two
-	const cards = q.has("nocard") ? [] : [
+	// new R36S card, a Pixel 2 card whose games partition isn't mounted, a
+	// locked card and a handheld's Flash Drive, beside the two; ?flash: the
+	// Flash Drive alone, as a handheld on the cable with no card reader shows
+	const flash = { id: "disk35", name: "ZYPEROS", size_bytes: 59861106688, reader: "Games partition", locked: false,
+		flash_drive: true, device: null, os: null, version: null, games: 0, songs: 0, books: 0, volume: null, started: true };
+	const cards = q.has("nocard") ? [] : q.has("flash") ? [flash] : [
 		{ id: "disk29", name: "ZYPEROS", size_bytes: 31914983424, reader: "USB3.0 CRW -SD", locked: false, device: "pixel2",
 			os: "ZyperOS", version: "0.1.0", games: 142, songs: 380, books: 3, volume: "/Volumes/ZYPEROS", started: true,
 				portmaster: false },
@@ -1873,6 +1901,7 @@ function demo() {
 			os: "ZyperOS", version: "0.1.0", games: 12, songs: 0, books: 0, volume: null, started: true },
 		{ id: "disk34", name: "NO NAME", size_bytes: 7948206080, reader: "USB Reader 3", locked: true, device: null,
 			os: null, version: null, games: 0, songs: 0, books: 0, volume: null, started: true },
+		flash,
 	]);
 	let stop = false;
 	// The R36S's boards for the demo: r36s.rs's BOARDS, as JSON
@@ -1975,9 +2004,9 @@ function demo() {
 				let phase = 0, done = 0;
 				const p8 = args.pico8 ? ["pico8", "pico8check"] : [];
 				const pm = args.portmaster ? ["pmcopy", "pmcheck"] : [];
-				const closed = args.device === "brick" ? ["fetching"] : [];
+				const closed = CLOSED[args.device] ? ["reading", "fetching"] : [];
 				const phases = args.action === "add" ? (args.portmaster ? ["pmdownload"] : []).concat(p8, pm)
-					: (args.portmaster ? ["pmdownload"] : []).concat(closed, ["verifying"], p8, pm, ["writing", "checking"]);
+					: (args.portmaster ? ["pmdownload"] : []).concat(["verifying"], closed, p8, pm, ["writing", "checking"]);
 				const fail = q.get("fail");
 				const tick = () => {
 					if (stop) return emit("finished", { ok: false, cancelled: true, message: "cancelled" });

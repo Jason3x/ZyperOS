@@ -28,10 +28,11 @@
 # supplicant and the DHCP client's owner. One of them holding it would keep
 # every later start, stop and radio waiting for as long as it ran.
 #
-# WIFI_RUN, WIFI_NET, WIFI_DHCP, WIFI_CABLEID, WIFI_SYSTEM and WIFI_CARD are
-# for tools/wifi-start-check.sh, which runs this on a computer with
-# stand-ins for the supplicant, wpa_cli, ifconfig, insmod, rmmod and
-# wifi-dhcp, and the boot helper built there.
+# WIFI_RUN, WIFI_NET, WIFI_DHCP, WIFI_CABLEID, WIFI_SYSTEM, WIFI_CARD,
+# WIFI_CLOSED_LIST and WIFI_CLOSED_DIR are for tools/wifi-start-check.sh,
+# which runs this on a computer with stand-ins for the supplicant, wpa_cli,
+# ifconfig, insmod, rmmod, wifi-dhcp, dmesg, the chip's firmware files and
+# the boot helper built there.
 M=/usr/lib/brick
 CONF=${USERDATA_PATH:-/mnt/SDCARD/.userdata/brick}/wifi/wpa_supplicant.conf
 RUN=${WIFI_RUN:-/var/run}
@@ -42,6 +43,11 @@ DHCP=${WIFI_DHCP:-/usr/lib/zyperos/wifi-dhcp}
 CABLEID=${WIFI_CABLEID:-/usr/lib/zyperos/cableid}
 SYSTEM=${WIFI_SYSTEM:-/etc/zyperos/system}
 CARD=${WIFI_CARD:-/mnt/SDCARD}
+# The chip's firmware: the image's list of it (xr829-firmware's, a line a
+# file: size, name on the card, SHA-256, where it is published) and the boot
+# partition's closed/, where /lib/firmware's links go
+CLOSED_LIST=${WIFI_CLOSED_LIST:-/usr/share/zyperos/closed/xr829-firmware.list}
+CLOSED_DIR=${WIFI_CLOSED_DIR:-/boot/closed}
 
 # One address per handheld, its own, the same on every boot, through system
 # updates and a rewritten card. The XR829 has none: its driver otherwise
@@ -95,8 +101,63 @@ radio() {
 	ifconfig wlan0 up
 }
 
+# Why the radio did not come up, on standard error, which each caller puts
+# in ZyperOS's log, all a player with no network has to send: launch.sh at
+# boot and the launcher's Wi-Fi On (src/wifi.c, wifi_up) after a start that
+# failed, and the hotspot's radio (src/device/brick.c), whose standard error
+# is the log. A Smart Pro whose radio came up before a power-off and then
+# never again (insmod's "Connection timed out", the driver's -ETIMEDOUT,
+# 2026-12-08) logged only that it did not come up.
+#
+# The driver's kernel lines: its own ([XRADIO], [SBUS], [WSM]), the chip's
+# power (sunxi-wlan) and its SDIO bus (mmc1), from the driver's last load
+# (its "XRADIO WIFI OPEN") on, at most 80 of them. Then, with no wlan0 (the
+# driver makes it once the chip runs its firmware), the chip's firmware files
+# on the card against the system's sums: a damaged one is a cause, and
+# init.d/brick's check at every start reads only each one's size, as reading
+# all their bytes at every start costs boot time. Here they are read only
+# after the radio failed, never at a start that worked.
+why() {
+	dmesg 2> /dev/null | awk '
+		/XRADIO WIFI OPEN/ { n = 0 }
+		tolower($0) ~ /xradio|\[sbus\]|\[wsm\]|xr829|sunxi-wlan|mmc1/ { l[n++] = $0 }
+		END {
+			if (!n) { print "wifi: no line of the XR829 driver in the kernel log"; exit }
+			print "wifi: the XR829 driver at its last start, from the kernel log:"
+			for (i = (n > 80 ? n - 80 : 0); i < n; i++) print "kernel: " l[i]
+		}'
+	[ -d "$NET/wlan0" ] && return 0
+	if [ ! -f "$CLOSED_LIST" ]; then
+		echo "wifi: the chip's firmware not checked: no $CLOSED_LIST"
+		return 0
+	fi
+	bad=0
+	while read -r size name sum _; do
+		[ -n "$name" ] || continue
+		f=$CLOSED_DIR/$name
+		own=${name#*-}
+		if [ ! -f "$f" ]; then
+			echo "wifi: the chip's $own is not on the card (closed/$name)"
+			bad=1
+		else
+			have=$(sha256sum < "$f" | cut -d ' ' -f 1)
+			if [ "$have" = "$sum" ]; then
+				echo "wifi: the chip's $own is whole (its SHA-256 is the system's)"
+			else
+				echo "wifi: the chip's $own is damaged on the card (closed/$name):" \
+					"$(wc -c < "$f" | tr -d ' ') bytes, SHA-256 $have; the system's: $size bytes, $sum"
+				bad=1
+			fi
+		fi
+	done < "$CLOSED_LIST"
+	[ $bad = 1 ] &&
+		echo "wifi: to put the chip's files back: Update card in the ZyperOS Installer on a computer," \
+			"or a System Update to a newer system (each checks every file's SHA-256)"
+	return 0
+}
+
 start() {
-	radio || return 1
+	radio || { why >&2; return 1; }
 	mkdir -p "${CONF%/*}"
 	[ -f "$CONF" ] ||
 		printf 'ctrl_interface=/var/run/wpa_supplicant\nupdate_config=1\n' > "$CONF"
@@ -138,7 +199,7 @@ lock() {
 
 case "$1" in
 	start) lock; start ;;
-	radio) lock; radio ;;
+	radio) lock; radio || { why >&2; exit 1; } ;;
 	stop) lock; stop ;;
 	restart) lock; stop; start ;;
 	*) echo "usage: $0 start|radio|stop|restart" >&2; exit 1 ;;

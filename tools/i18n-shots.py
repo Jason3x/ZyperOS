@@ -1394,7 +1394,8 @@ def set_lib(card, settings, on):
     if not settings:
         return
     import sqlite3
-    with sqlite3.connect(card / "shared/.zyperos/library.db") as db:
+    from contextlib import closing
+    with closing(sqlite3.connect(card / "shared/.zyperos/library.db")) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY NOT NULL,value TEXT NOT NULL)")
         for key, value in settings.items():
             if on:
@@ -1854,6 +1855,12 @@ UPDATE_STATES = {
     "update-space-old": ("state space\nversion 0.2.0\ndownload 14200000\ntime {now}\n", True),
     "update-available-offline": ("state available\nversion 0.1.1\ndownload 83000000\nkind system\ntime {now}\n", False),
     "update-ready": ("state ready\nversion 0.1.1\nkind system\ntime {now}\n", True),
+    # Roll Back to the other system slot: going back with this folder, which
+    # runs on that system, said in full; and one refused, as this folder does
+    # not run on it (docs/updates.md, "A system update")
+    "update-rollback-stays": ("state rollback\nversion 0.0.9\nkind system\nother 0.0.9\n"
+                              "rollback-folder stays\ntime {now}\n", True),
+    "update-no-rollback": ("state no-rollback\nother 0.0.9\nrollback-folder refused\ntime {now}\n", True),
     # The update channel (docs/updates.md, "Channels"): a test build on
     # Stable waits for a newer stable release, said where the bar goes
     # (UPDATE_VERSION's installed version); and the Test channel, said there
