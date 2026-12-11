@@ -749,6 +749,15 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **zyper-pop** | 360 | - | Zyper popping in by scale for the tutorial's hello, with his overshoot |
 | **zyper-ears** | 420 | - | Zyper's ears swinging out and back as he says hello |
 | **zyper-follow** | 60 | follow | Zyper's head and his lying down as they follow a stick each frame, in the stick calibration's Try It (DESIGN.md 11.74): follow's tau |
+| **hold-egg** | 5000 | - | a stick held past the run line of the stick calibration's Try It, down or up, this long without a break, before Zyper falls asleep or puts on his cape |
+| **zyper-doze** | 600 | out | Zyper falling asleep: his head going down onto his paws, his eyes shut at 60% of it; then he curls up |
+| **zyper-sleep** | 4000 | - | a sleeping Zyper's breath, one loop (Try It, and the charging screen) |
+| **zyper-z** | 3000 | - | each of a sleeping Zyper's three pixel z's on its way up, a third of it apart |
+| **zyper-stretch** | 1000 | turn | Zyper waking: a play bow with a yawn, then his hind legs stretched back, then up, each part on the turn curve |
+| **hold-cape** | 320 | - | Zyper standing in his cape once it has unfurled (move), before he crouches (press) and flies off |
+| **zyper-fly** | 900 | in | Zyper flying up and away in his cape |
+| **hold-away** | 600 | - | Zyper away after he flew off, before he may come back |
+| **zyper-return** | 1000 | out | Zyper flying back in from the other side; his cape then folds away in exit |
 | **tour-reward** | 1100 | - | a tutorial step's reward, before the next |
 | **tour-pulse** | 440 | - | the right glyph's two pulses after a press of the wrong button |
 | **hold-unlock** | 2000 | - | MP4's lock: SELECT and START held together this long unlock it |
@@ -900,6 +909,8 @@ audio rows.)*
 | **shutter** | the Screenshot hotkey's shot, over a game or your PICO-8 | noise 5200 Hz 12 ms 0.32 at 0; noise 2600-1800 Hz 40 ms 0.16 at 0; sine 220-160 Hz 45 ms 0.08 at 2; noise 4400 Hz 12 ms 0.22 at 115; noise 2200-1500 Hz 60 ms 0.12 at 115; sine 190-140 Hz 55 ms 0.06 at 117 | noise 5200 Hz 12 ms 0.32 at 0; noise 2600-1800 Hz 40 ms 0.16 at 0; sine 220-160 Hz 45 ms 0.08 at 2; noise 4400 Hz 12 ms 0.22 at 115; noise 2200-1500 Hz 60 ms 0.12 at 115; sine 190-140 Hz 55 ms 0.06 at 117 | noise 5200 Hz 12 ms 0.32 at 0; noise 2600-1800 Hz 40 ms 0.16 at 0; sine 220-160 Hz 45 ms 0.08 at 2; noise 4400 Hz 12 ms 0.22 at 115; noise 2200-1500 Hz 60 ms 0.12 at 115; sine 190-140 Hz 55 ms 0.06 at 117 |
 | **tape-key** | MP4's tape, A pressed: its mechanism's click (the Cassette look) | noise 2600 Hz 40 ms 0.16 at 0; sine 140 Hz 60 ms 0.06 at 30 | noise 2600 Hz 40 ms 0.16 at 0; sine 140 Hz 60 ms 0.06 at 30 | noise 2600 Hz 40 ms 0.16 at 0; sine 140 Hz 60 ms 0.06 at 30 |
 | **tape-wind** | MP4's tape, a new song: the click as it winds (the Cassette look) | noise 1600 Hz 40 ms 0.16 at 0; sine 210 Hz 60 ms 0.06 at 30 | noise 1600 Hz 40 ms 0.16 at 0; sine 210 Hz 60 ms 0.06 at 30 | noise 1600 Hz 40 ms 0.16 at 0; sine 210 Hz 60 ms 0.06 at 30 |
+| **snore** | Zyper asleep in the stick calibration's Try It, once a breath | square 64-56 Hz 900 ms 0.012 at 0, swelling 360 ms; noise 700-320 Hz 900 ms 0.03 at 0, swelling 360 ms | square 64-56 Hz 900 ms 0.012 at 0, swelling 360 ms; noise 700-320 Hz 900 ms 0.03 at 0, swelling 360 ms | square 64-56 Hz 900 ms 0.012 at 0, swelling 360 ms; noise 700-320 Hz 900 ms 0.03 at 0, swelling 360 ms |
+| **whoosh** | Zyper flying off in his cape in Try It (and softer as he comes back) | noise 700-2600 Hz 420 ms 0.06 at 0, swelling 170 ms | noise 700-2600 Hz 420 ms 0.06 at 0, swelling 170 ms | noise 700-2600 Hz 420 ms 0.06 at 0, swelling 170 ms |
 <!-- /generated:sound -->
 
 - A step that moves plays **move**. A step that cannot, at the end of a list,
@@ -934,6 +945,14 @@ audio rows.)*
 - The Screenshot hotkey plays **shutter** as the shot is taken, in a game and
   over your PICO-8 (11.61), and nothing under UI Sounds Off. It is the one
   sound that plays while a game runs.
+- **snore** and **whoosh** are Zyper's in Try It (11.74), the same in every
+  voice, as the shutter is, and nothing under UI Sounds Off: a snore once a
+  breath as he sleeps, under **move**'s level, and a whoosh as he flies off
+  in his cape, at 60% as he comes back. What is breathed or blown swells
+  rather than strikes: each of their tones has a sixth number, the ms over
+  which it rises on half a cosine to its peak, and over the rest it falls to
+  silence on the other half (`tools/gensounds.py`), so neither starts or
+  ends with a click.
 
 ---
 
@@ -977,7 +996,7 @@ menus:
   cocked with his tongue in; the power-off from where he stands, or a hop
   and a pant when a charger goes in.
 - **Charging while off** (11.25): asleep, his eyes and mouth shut, breathing
-  slowly, his z's going up.
+  slowly, his pixel z's going up.
 
 - **An achievement won** (11.7): over a game, at the right end of the unlock's
   notice, a still picture of him as he rests in the menus. *(2026-11-07.)*
@@ -1013,7 +1032,28 @@ draws the cells. *(My picks in the pixel Zyper lab, 2026-12-05.)*
   cell lower, a blink is one shut frame, a landing one frame squashed 6%,
   and a hop or a breath moves him by whole cells.
 - **Try It's hero**: the side view on cells of 3.2 units with the cell round
-  him; lying down, his back legs go back, behind his tail.
+  him; lying down, his back legs go back, behind his tail. Crawling, each
+  leg reaches on past where lying puts it and back, so he stays on his
+  belly. His secret's poses (11.74) are new shapes on the same cells, never
+  a picture turned or stretched: asleep, his head on his paws with his eyes
+  a dash (three cells of ink stamped on the row through the eye, as the
+  head's shut eye is), then curled up in a round loaf with his tail tucked
+  and his haunch drawn in the cap's grey; the play bow, his fore legs bent
+  at the elbow (a leg's lower part turns about its knee), standing on his
+  lowest paw, with a yawn (his jaw dropped open over the beard, the tongue
+  in it); his hind legs stretched back; his cape, a cloth from his
+  shoulders over his back, its near face and a cell of lining along the
+  hem, tied at his neck, swaying as he stands and streaming back with a
+  ripple six times a second as he flies; and flying, fore legs ahead and
+  hind legs back.
+- **His z's**, asleep: z, z and Z, 4, 5 and 6 cells high, the beard's white
+  with the cell round them, on his own cells (`zy_zee`): Try It's sleeper's
+  and the charging screen's (11.25), the same art at any size. Each is in a
+  lane of its own, 7 cells along and 5 up from the last's, so none covers
+  another; each drifts up 3 cells and fades in and out over **zyper-z**, a
+  third of it after the last, and they come in over their first 900 ms.
+  A z is never turned: facing left, he sends them up to the left, the
+  letters as they are.
 - **The loading loop and the boot**: the same story as before with the
   pixel head, each handheld's head on whole pixels a cell.
 - **The lockup**: the pixel head beside the word, which stays the stroked
@@ -4055,9 +4095,12 @@ on a charger: the game saved and the send-off played as ever, then this in
 place of black, ZyperOS off (the music too).
 
 On the ground: Zyper asleep, 211 tall, his middle at (512, 198), his eyes and
-mouth shut, tongue in, rising and falling with a slow breath (4 s), and three
-z's in **text-dim** going up from his head and fading, in **meta**,
-**menu** and **title**; the clock in its corner (11.12); under him the
+mouth shut, tongue in, rising and falling with a slow breath
+(**zyper-sleep**), and his pixel z's (10.1) on his head's own cells, from
+the cell nearest his head's right edge at his middle, up and to the right,
+fading in and out (2026-12-11: the same pixel z's as Try It's
+sleeper; they were the letters z, z and Z in **text-dim** at **meta**,
+**menu** and **title**); the clock in its corner (11.12); under him the
 status corner's battery mark, half again as large and charging, before the
 percentage in **title** **text**, centered as one row at y 390; at y 506 the
 speed in **label** **text-soft**, "Charging · 7.4 W · wall charger" ("Plugged
@@ -10662,7 +10705,13 @@ his legs go only for a left or right share. Up and down use the same line:
 under 90% his head follows the stick (**zyper-follow**) and no leg moves;
 past it up he jumps 42 units (**zyper-hop**, **quick** on the ground before
 the next, a 6% squash for **press** as he lands, his ear back, a shadow under
-him that the jump makes smaller); past it down he lies down, his tail going.
+him that the jump makes smaller); past it down he lies down, his tail going,
+and past it down with a left or right share of 12% or more he crawls the
+share's way on his belly, 50 to 160 units a second by the share, each leg
+reaching on past where lying puts it and back, a front leg with the hind
+leg of the other side. One pose at a time: a thumb's full push down drifts
+10 to 30% to a side, and until 2026-12-11 he lay down and ran at once on it
+(his gait came from the push's length, his lying from its down share).
 Under the strip, the stick's dot in a circle with the run line at 90% and a
 mark at each of the four ways: a way's mark turns **accent-ink**, with the
 measure's **move** for a way, the first time its own share passes 90% (a
@@ -10672,14 +10721,52 @@ stick and a set of gains: the hop of 8.3, a pant (**zyper-pant**) and
 stick's click glyph (L3 or R3) and the push in the **title** size ("Left
 100%"), and what Zyper does at that push, one word for each thing: Still,
 Walk and Run for a push left or right, Look Up and Look Down for one up or
-down under 90%, Jump and Lie Down past it (Run, Jump and Lie Down, the ones
-past the line, in **accent-ink**). A jump or lying down is said before his
-gait, his gait before his head; the word is the hero's own
+down under 90%, Jump, Lie Down and Crawl past it (Run, Jump, Lie Down and
+Crawl, the ones past the line, in **accent-ink**). A jump, lying down or a
+crawl is said before his gait, his gait before his head; the word is the
+hero's own
 (`sh_hero.doing`), so it cannot say another thing than he does. The stick
 pushed further is the one shown. Y puts the gains of before on the driver
 (**Before**, "Before: run past 90%.") and Y again the calibration's, and the
 ways are counted again each time, so a short side stays unlit on the gains
 of before; A or B leaves, and the calibration is what stays.
+
+**Zyper's secret.** *(2026-12-11.)* Nothing on the screen, in the guide or
+in any string says it is there. A stick held past the run line down for
+**hold-egg** (5 s) without a break, and Zyper falls asleep where he is: his
+head goes down onto his paws over **zyper-doze** (out), his eyes shut at 60%
+of it, and at its end he curls up in a ball, his tail tucked round him,
+breathing slowly (**zyper-sleep**), his pixel z's going up (10.1) and a soft
+**snore** as he breathes in, once a breath. A dip under the line starts the
+count again; it counts the push, not the pose, so a crawl counts too. Let
+go, he sleeps on, so the handheld can be put down to watch him: the push
+that put him to sleep never wakes him, even drifting to a side, but any
+other push does, a new one any way or that one turning another way. His
+z's go in **exit**, and he stretches over **zyper-stretch**, each part on the
+turn curve: into a play bow, his rump up on straight hind legs and his
+chest down on his fore legs, bent at the elbow, forearms flat on the ground
+before him, yawning (his eyes shut, his jaw dropped open);
+then forward onto straight fore legs with his hind legs stretched out
+behind him; then up. Then he does what the push says.
+
+A stick held past the line up for **hold-egg**, jumping all the while, and
+once he lands a cape unfurls from his shoulders (**move**, out) in the
+accent you chose (3.5), its lining that a shade darker, toward his
+outline; he stands in it for **hold-cape**, crouches for **press**, and flies
+up and away toward the way he faces over **zyper-fly** (in) with a
+**whoosh**, his fore legs ahead, his hind legs back and his cape streaming,
+by whole cells, his shadow going as he rises. Held up, he stays away; once
+the stick is let go, and away at least **hold-away**, he flies back in from
+the other side, as if round the world, over **zyper-return** (out), with a
+softer whoosh (60%), lands where he took off with the **press** squash, his
+cape folds away in **exit**, and he pants once, proud.
+
+Only Zyper changes. The word beside the circle stays the push's all the
+while (Lie Down while he sleeps on a held Down, Still once it is let go,
+Jump while Up is held), the four ways go on counting, A, B and Y do what
+they always do, and the calibration is what it was: the hero
+(`src/stickhero.h`) has no part in the gains, and the same pushes through
+the real screen save the same gains with his secret as without it.
 
 **The tutorial.** The sticks step (11.10) after Power, before the choices:
 the same measure on the stage, the step's glyph the stick measured. Every
@@ -10704,14 +10791,26 @@ rest only, each way's gain, the measure's readings, the commands),
 `plat_stick_gains`),
 `check-stickhero` (Try It's hills keep their greens as they go by; Zyper's
 head by a push under the line and no leg for it, a whole jump past it up in
-**zyper-hop** and **quick** before the next, lying past it down, his walk
+**zyper-hop** and **quick** before the next, lying past it down and
+crawling past it down with a share to a side, never lying and walking or
+running at once, his walk
 and run, each way counted once by its own share, glad once a stick and again
 after the other gains, his word and what he does the same at every push of
 a grid of them, and his drawing whole on its grid in every pose; the
-rules before run beside these and are caught), `check-tour` (the step only
+rules before run beside these and are caught; his secret on the step's own
+clock: asleep at **hold-egg** and not a step before, the count started again
+by a dip, his eyes shut, curled up and snoring on time, asleep on when let
+go or drifting, woken by any other push, the stretch's bow, yawn and hind
+legs in their order in **zyper-stretch**, the cape after the landing, the
+crouch, the take-off and the whoosh, away after **zyper-fly** and back only
+once let go after **hold-away**, landing after **zyper-return**, his word the
+push's throughout, and the same ways and glads with it as without; his z's,
+their shapes, their lanes and their times; and every pose of it whole on
+its grid), `check-tour` (the step only
 where the sticks can be calibrated), and the i18n shots: the row in both
 places, each stage of the measure, Try It in every push word and each of
-Zyper's seven, Reset's question, and the tutorial step.
+Zyper's eight, his secret's six (asleep, the bow, the hind stretch, the
+cape, flying off, coming back), Reset's question, and the tutorial step.
 
 ### 11.75 The cores Diatom maps ahead
 

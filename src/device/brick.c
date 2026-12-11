@@ -2233,7 +2233,16 @@ bool plat_screen_saturation_here(void) { return true; }
 static bool desk_sticks_here(void) { return plat_profile()->stick_gains; }
 static int desk_sticks_none(void) { return 0; }
 static bool desk_sticks_read(int g[STICKCAL_DIRS]) { (void)g; return false; }
-static int desk_sticks_write(const int g[STICKCAL_DIRS]) { (void)g; return 0; }
+static int desk_sticks_write(const int g[STICKCAL_DIRS])
+{
+#ifdef ZYPEROS_DESK
+	/* held for desk's `state`, as a handheld's driver holds them */
+	desk_note_stick_gains(g);
+#else
+	(void)g;
+#endif
+	return 0;
+}
 static const stickcal_gains desk_sticks = {
 	.here = desk_sticks_here, .measure = desk_sticks_none, .read = desk_sticks_read,
 	.write = desk_sticks_write, .own = desk_sticks_none,

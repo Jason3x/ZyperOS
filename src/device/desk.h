@@ -121,4 +121,11 @@ int desk_power_edge(void);
  * every step is read however late the ask comes. */
 void desk_note_focus(const char *screen, int cursor, const char *name);
 
+/* The eight stick gains last given to the host's stand-in stick reader
+ * (src/device/brick.c's plat_stick_gains: the host has no driver to hold
+ * them), for `state`'s "stick_gains" (null until the launcher gives any):
+ * a walk reads what a calibration gave, as a handheld's driver would hold
+ * it (tools/stickcal-try-check.py) */
+void desk_note_stick_gains(const int g[8]);
+
 #endif

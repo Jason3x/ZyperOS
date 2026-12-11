@@ -353,6 +353,42 @@ window.ZYPER_TOKENS = {
       "ms": 60,
       "curve": "follow"
     },
+    "hold-egg": {
+      "ms": 5000,
+      "curve": "-"
+    },
+    "zyper-doze": {
+      "ms": 600,
+      "curve": "out"
+    },
+    "zyper-sleep": {
+      "ms": 4000,
+      "curve": "-"
+    },
+    "zyper-z": {
+      "ms": 3000,
+      "curve": "-"
+    },
+    "zyper-stretch": {
+      "ms": 1000,
+      "curve": "turn"
+    },
+    "hold-cape": {
+      "ms": 320,
+      "curve": "-"
+    },
+    "zyper-fly": {
+      "ms": 900,
+      "curve": "in"
+    },
+    "hold-away": {
+      "ms": 600,
+      "curve": "-"
+    },
+    "zyper-return": {
+      "ms": 1000,
+      "curve": "out"
+    },
     "tour-reward": {
       "ms": 1100,
       "curve": "-"
@@ -719,6 +755,43 @@ window.ZYPER_TOKENS = {
               "peak": 0.06,
               "at": 30
             }
+          ],
+          "snore": [
+            {
+              "wave": "square",
+              "hz": [
+                64,
+                56
+              ],
+              "ms": 900,
+              "peak": 0.012,
+              "at": 0,
+              "swell": 360
+            },
+            {
+              "wave": "noise",
+              "hz": [
+                700,
+                320
+              ],
+              "ms": 900,
+              "peak": 0.03,
+              "at": 0,
+              "swell": 360
+            }
+          ],
+          "whoosh": [
+            {
+              "wave": "noise",
+              "hz": [
+                700,
+                2600
+              ],
+              "ms": 420,
+              "peak": 0.06,
+              "at": 0,
+              "swell": 170
+            }
           ]
         }
       },
@@ -879,6 +952,43 @@ window.ZYPER_TOKENS = {
               "ms": 60,
               "peak": 0.06,
               "at": 30
+            }
+          ],
+          "snore": [
+            {
+              "wave": "square",
+              "hz": [
+                64,
+                56
+              ],
+              "ms": 900,
+              "peak": 0.012,
+              "at": 0,
+              "swell": 360
+            },
+            {
+              "wave": "noise",
+              "hz": [
+                700,
+                320
+              ],
+              "ms": 900,
+              "peak": 0.03,
+              "at": 0,
+              "swell": 360
+            }
+          ],
+          "whoosh": [
+            {
+              "wave": "noise",
+              "hz": [
+                700,
+                2600
+              ],
+              "ms": 420,
+              "peak": 0.06,
+              "at": 0,
+              "swell": 170
             }
           ]
         }
@@ -1064,6 +1174,43 @@ window.ZYPER_TOKENS = {
               "ms": 60,
               "peak": 0.06,
               "at": 30
+            }
+          ],
+          "snore": [
+            {
+              "wave": "square",
+              "hz": [
+                64,
+                56
+              ],
+              "ms": 900,
+              "peak": 0.012,
+              "at": 0,
+              "swell": 360
+            },
+            {
+              "wave": "noise",
+              "hz": [
+                700,
+                320
+              ],
+              "ms": 900,
+              "peak": 0.03,
+              "at": 0,
+              "swell": 360
+            }
+          ],
+          "whoosh": [
+            {
+              "wave": "noise",
+              "hz": [
+                700,
+                2600
+              ],
+              "ms": 420,
+              "peak": 0.06,
+              "at": 0,
+              "swell": 170
             }
           ]
         }
