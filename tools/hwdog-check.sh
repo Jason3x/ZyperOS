@@ -27,11 +27,11 @@ fails=0
 ok() { echo "  ok   $1"; }
 bad() { echo "  FAIL $1"; fails=$((fails + 1)); }
 said() { grep -q "$1" "$T/kmsg" 2> /dev/null; }
-# The daemon's pid, by the files it was given (its parent has gone)
+# The daemon's pid, by the files it was given (its parent has gone): one
+# grep over every process's environment, which says nothing of one that
+# ended or is not ours while it reads
 daemon() {
-	for p in /proc/[0-9]*; do
-		tr '\0' '\n' < "$p/environ" 2> /dev/null | grep -q "^HWDOG_DEVICE=$T/$1\$" && echo "${p#/proc/}"
-	done
+	grep -lzx "HWDOG_DEVICE=$T/$1" /proc/[0-9]*/environ 2> /dev/null | sed 's|^/proc/\([0-9]*\)/environ$|\1|'
 }
 wait_for() { i=0; while [ $i -lt 40 ] && ! said "$1"; do sleep 0.05; i=$((i + 1)); done; said "$1"; }
 
@@ -79,17 +79,23 @@ pids="$pids $(daemon dev3)"
 # Up to $2 tenths of a second for $1 in the kernel's log
 wait_long() { i=0; while [ $i -lt "$2" ] && ! said "$1"; do sleep 0.1; i=$((i + 1)); done; said "$1"; }
 beat() { printf '%010d\n' "$1" > "$T/beat"; }
-# Beats every half second for $1 half seconds
-beating() { b=1; while [ $b -le "$1" ]; do beat $b; sleep 0.5; b=$((b + 1)); done; }
+# The launcher, beating every half second in the background from before
+# hwdog arms until the case stops it (unbeat): so what the check does
+# meanwhile (daemon's walk of /proc, a few seconds on a busy computer) is
+# never a heartbeat standing still
+beater() { b=1; while :; do beat $b; sleep 0.5; b=$((b + 1)); done; }
+unbeat() { kill "$bp" 2> /dev/null; wait "$bp" 2> /dev/null; }
 STUCK="the launcher's heartbeat has not changed for 3 s"
 
 echo "the launcher's heartbeat (petted every 1 s, 3 s unchanged is stuck)"
 : > "$T/dev4"; : > "$T/kmsg"; : > "$T/sysrq"; beat 0
+beater & bp=$!; pids="$pids $bp"
 HWDOG_DEVICE=$T/dev4 HWDOG_KMSG=$T/kmsg HWDOG_BEAT=$T/beat HWDOG_PET_S=1 HWDOG_BEAT_S=3 "$T/hwdog" -b
 wait_for "hwdog: $T/dev4 armed" || bad "not armed: $(cat "$T/kmsg")"
 p=$(daemon dev4)
 pids="$pids $p"
-beating 10
+sleep 5
+unbeat
 wait_for "watching the launcher's heartbeat, $T/beat" && ok "watching it, said once" || bad "not said"
 ! said "$STUCK" && [ ! -s "$T/sysrq" ] && ok "a heartbeat that changes for 5 s: petted on" ||
 	bad "a heartbeat that changes taken for a stuck launcher"
@@ -104,11 +110,13 @@ sleep 0.5
 
 echo "the launcher ended on purpose: its heartbeat gone"
 : > "$T/dev5"; : > "$T/kmsg"; : > "$T/sysrq"; beat 0
+beater & bp=$!; pids="$pids $bp"
 HWDOG_DEVICE=$T/dev5 HWDOG_KMSG=$T/kmsg HWDOG_BEAT=$T/beat HWDOG_PET_S=1 HWDOG_BEAT_S=3 "$T/hwdog" -b
 wait_for "hwdog: $T/dev5 armed" || bad "not armed: $(cat "$T/kmsg")"
 p=$(daemon dev5)
 pids="$pids $p"
-beating 4
+sleep 2
+unbeat
 rm -f "$T/beat"
 sleep 5
 ! said "$STUCK" && [ ! -s "$T/sysrq" ] && ok "no file for 5 s: petted on" || bad "no file taken for a stuck launcher"
