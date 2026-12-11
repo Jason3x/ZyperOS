@@ -69,6 +69,45 @@ typedef enum { SH_DO_STILL, SH_DO_WALK, SH_DO_RUN, SH_DO_LOOK_UP, SH_DO_LOOK_DOW
 /* What a step answers, any of these together */
 #define SH_EV_WAY  1u   /* a way counted for the first time */
 #define SH_EV_GLAD 2u   /* the fourth of a stick's ways: he is glad */
+#define SH_EV_SNORE 4u  /* asleep, a breath in: his snore */
+#define SH_EV_OFF  8u   /* he takes off in his cape: the whoosh */
+#define SH_EV_BACK 16u  /* ...and comes back: the whoosh, softer */
+
+/* ---- his secret ---------------------------------------------------------------
+ *
+ * Nothing on the screen says it is there. A stick held past the run line down
+ * for **hold-egg** without a break (a dip under the line starts the count
+ * again; it counts the push, not the pose, so a crawl counts) and he falls
+ * asleep where he is: his head goes down onto his paws over **zyper-doze**
+ * (out), his eyes shut at 60% of it, and at its end he curls up, breathing
+ * slowly (**zyper-sleep**), his pixel z's going up (zy_zee) and a snore once
+ * a breath in. Let go, he sleeps on; the push that put him to sleep never
+ * wakes him, but any other push does, a new one any way or that one turning
+ * another way: his z's go in **exit** and he stretches over **zyper-stretch**
+ * (a play bow with a yawn, then his hind legs back, then up), then does what
+ * the push says.
+ *
+ * Held past the line up for **hold-egg** (jumping all the while), once he
+ * lands his cape unfurls from his shoulders in the accent (**move**, out), he
+ * stands in it for **hold-cape**, crouches for **press**, and flies up and
+ * away toward the way he faces over **zyper-fly** (in), with a whoosh. Away
+ * at least **hold-away**, he comes back once the stick is let go: in from the
+ * other side over **zyper-return** (out), with a softer whoosh, landing with
+ * the **press** squash, his cape folding away in **exit**, and he pants once,
+ * proud.
+ *
+ * The four ways go on counting throughout, and his word beside the circle is
+ * always the push's: only Zyper changes. Nothing here reaches the gains: the
+ * calibration is what it was. */
+typedef enum { SH_PLAY, SH_SLEEP, SH_WAKE, SH_CAPE, SH_FLY, SH_AWAY, SH_BACK } sh_mode;
+/* Where a flight goes, in units: off toward the way he faces and up, and in
+ * from behind him and a little up */
+#define SH_FLY_ALONG   300.0f
+#define SH_FLY_UP   340.0f
+#define SH_BACK_ALONG  560.0f
+#define SH_BACK_UP  140.0f
+/* Asleep, he snores this long into each breath: as he breathes in */
+#define SH_SNORE_AT 600u
 
 typedef struct {
 	float    off, phase;      /* along the ground, units; his legs' beat */
@@ -89,6 +128,26 @@ typedef struct {
 	bool     glad_done[2];
 	bool     glad;            /* glad_at is when */
 	uint32_t glad_at;
+	/* His secret (see above) */
+	sh_mode  mode;
+	unsigned mode_ms;         /* in this mode so far */
+	unsigned down_ms, up_ms;  /* the push past the line down, or up, unbroken */
+	float    sleep;           /* dozing off, 0 to 1 */
+	bool     curled, shut;    /* asleep, curled up; his eyes */
+	bool     held;            /* the push that put him to sleep is still on */
+	float    breath;          /* 0 to 1 and back over zyper-sleep */
+	unsigned snores;          /* this sleep's, so far */
+	unsigned zees_ms;         /* since his z's began */
+	bool     zees_going;      /* ...and they fade from zees_off, as he wakes */
+	uint32_t zees_off;
+	float    bow, yawn, reach;/* the stretch */
+	float    fly, rock;       /* flying: his pose, and all of him turned */
+	float    sx, fy;          /* units along (+ the way he faces) and up from where
+	                           * he took off */
+	int      side;            /* the way he flew off */
+	float    cape, cape_fly;  /* unfurled; hanging 0 to streaming 1 */
+	bool     folding;         /* the cape folding away since fold_at */
+	uint32_t fold_at;
 } sh_hero;
 
 /* At rest, facing right, nothing counted */
@@ -107,5 +166,13 @@ unsigned sh_step(sh_hero *h, int stick, float x, float y, unsigned dt, uint32_t 
  * cell round him. */
 zy_body_pose sh_body(const sh_hero *h);
 void sh_cells(const sh_hero *h, uint32_t now, uint8_t cells[ZY_BODY_ROWS][ZY_BODY_COLS]);
+/* How much his z's show at `now`, 0 to 1: asleep with his eyes shut, and
+ * going in exit as he wakes */
+float sh_zees(const sh_hero *h, uint32_t now);
+/* Whether he is on the strip: not while he is away */
+static inline bool sh_seen(const sh_hero *h)
+{
+	return h->mode != SH_AWAY;
+}
 
 #endif

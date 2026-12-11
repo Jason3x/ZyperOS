@@ -1050,6 +1050,13 @@ for _name, _push in (("still", ["0", "0", "0"]), ("right", ["1", "100", "0"]), (
                      ("jump", ["0", "0", "-100"]), ("lie", ["0", "0", "100"]), ("crawl", ["0", "-30", "95"])):
     EXTRA.setdefault("stickcal-try-" + _name, ("demo", "PS1", ["--stickcal", "5", "--sticks-kept", "1",
                                                               "--stickcal-push"] + _push))
+# Zyper partway through what a stick held 5 s does in Try It (nothing on the
+# screen says it is there): asleep, curled up with his z's; waking, in his
+# bow with a yawn, then stretching his hind legs; in his cape (the accent);
+# flying off; and coming back
+for _i, _name in enumerate(("asleep", "bow", "reach", "cape", "fly", "back")):
+    EXTRA.setdefault("stickcal-egg-" + _name, ("demo", "PS1", ["--stickcal", "5", "--sticks-kept", "1",
+                                                              "--stickcal-egg", str(_i + 1)]))
 EXTRA.setdefault("stickcal-game", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",
                                                    "--stickcal", "1", "--sticks-kept", "0"]))
 # A Nintendo 64 game's Pak row, back in the Controls tab

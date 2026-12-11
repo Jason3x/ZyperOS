@@ -756,6 +756,13 @@ build-native/battempty-check: tools/battempty-check.c src/battempty.c src/battem
 check-charging: build-native/charging-check
 	@./build-native/charging-check
 
+# The charging screen's z's are Zyper's pixel z's (tools/charging-zees-check.py):
+# the real launcher's shot as the Brick, its panel the screen's pixels, in
+# both themes, the first z whole: the beard's white on his head's cells with
+# his outline round it, and no letter z drawn
+check-charging-zees: native
+	@python3 tools/charging-zees-check.py
+
 build-native/charging-check: tools/charging-check.c src/charging.c src/charging.h src/design.h \
                             $(I18N_SRC) FORCE
 	@mkdir -p build-native
@@ -1741,6 +1748,14 @@ check-lstick:
 # question to start the cart again and the pads' lines written
 check-lstick-tab: native
 	@python3 tools/lstick-tab-check.py
+
+# Try It leaves the stick calibration as it was (tools/stickcal-try-check.py):
+# desk mode's dummy window as the R36S, MENU > System > Sticks measured from a
+# fresh card twice, the same way each time, then in Try It once with Zyper
+# asleep and flown off and back, once with the same pushes too short for it;
+# the gains the reader was given last and the reaches kept the same
+check-stickcal-try: native
+	@python3 tools/stickcal-try-check.py
 
 # The GKD Pixel 2's battery level at a start (plastron's kernel patch
 # 9-px2-rk817-start-soc.patch): the voltage at rest, with the current's drop
@@ -3219,11 +3234,11 @@ build-native/stickcal-sppad-check: tools/stickcal-sppad-check.c src/stickcal.c s
 check-stickhero: build-native/stickhero-check
 	@./build-native/stickhero-check
 
-build-native/stickhero-check: tools/stickhero-check.c src/stickhero.c src/stickhero.h src/zyperbody.c \
+build-native/stickhero-check: tools/stickhero-check.c src/stickhero.c src/stickhero.h src/zyperhead.c src/zyperbody.c \
                               src/zyper.h src/design.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
-	      -o $@ tools/stickhero-check.c src/stickhero.c src/zyperbody.c -lm
+	      -o $@ tools/stickhero-check.c src/stickhero.c src/zyperhead.c src/zyperbody.c -lm
 
 # Zyper's pixel head in C (src/zyperhead.c) against tools/zyperdef.py, the
 # definition: the definition's frames in, each made in C and compared cell

@@ -7704,6 +7704,7 @@ int main(int argc, char *argv[])
 			shot_stickcal_push[1] = atoi(argv[++i]);
 			shot_stickcal_push[2] = atoi(argv[++i]);
 		}
+		else if (!strcmp(argv[i], "--stickcal-egg") && i + 1 < argc) shot_stickcal_egg = atoi(argv[++i]);
 		/* MENU's chords: the lock over the screen, the unlock held K of
 		 * the way (0 to 1); the screenshot's notice */
 		else if (!strcmp(argv[i], "--menu-lock") && i + 1 < argc) shot_menu_lock = (float)atof(argv[++i]);

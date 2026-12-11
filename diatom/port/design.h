@@ -202,6 +202,15 @@ static const char *const DS_TONE_ID[DS_THEMES][DS_TONES] = {
 #define DS_MS_ZYPER_POP 360
 #define DS_MS_ZYPER_EARS 420
 #define DS_MS_ZYPER_FOLLOW 60
+#define DS_MS_HOLD_EGG 5000
+#define DS_MS_ZYPER_DOZE 600
+#define DS_MS_ZYPER_SLEEP 4000
+#define DS_MS_ZYPER_Z 3000
+#define DS_MS_ZYPER_STRETCH 1000
+#define DS_MS_HOLD_CAPE 320
+#define DS_MS_ZYPER_FLY 900
+#define DS_MS_HOLD_AWAY 600
+#define DS_MS_ZYPER_RETURN 1000
 #define DS_MS_TOUR_REWARD 1100
 #define DS_MS_TOUR_PULSE 440
 #define DS_MS_HOLD_UNLOCK 2000
@@ -269,9 +278,11 @@ typedef enum {
 	DS_SOUND_SHUTTER,
 	DS_SOUND_TAPE_KEY,
 	DS_SOUND_TAPE_WIND,
+	DS_SOUND_SNORE,
+	DS_SOUND_WHOOSH,
 	DS_SOUNDS
 } ds_sound;
-static const char *const DS_SOUND_ID[DS_SOUNDS] = { "move", "edge", "accept", "back", "deny", "reward", "shutter", "tape-key", "tape-wind" };
+static const char *const DS_SOUND_ID[DS_SOUNDS] = { "move", "edge", "accept", "back", "deny", "reward", "shutter", "tape-key", "tape-wind", "snore", "whoosh" };
 typedef enum {
 	DS_VOICE_WOOD,
 	DS_VOICE_GLASS,
