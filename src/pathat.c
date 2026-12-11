@@ -56,6 +56,17 @@ static int step(int dir, const char *name, bool make)
 
 		if (!fstatat(dir, name, &st, AT_SYMLINK_NOFOLLOW) && S_ISLNK(st.st_mode)) errno = ELOOP;
 	}
+	/* O_DIRECTORY opens only a folder (a FIFO or a node is ENOTDIR before
+	 * anything is opened); the folder is looked at all the same */
+	if (fd >= 0) {
+		struct stat st;
+
+		if (fstat(fd, &st) < 0 || !S_ISDIR(st.st_mode)) {
+			close(fd);
+			errno = ENOTDIR;
+			return -1;
+		}
+	}
 	return fd;
 }
 
@@ -126,12 +137,36 @@ int at_open(int root_fd, const char *rel, int flags, mode_t mode)
 {
 	const char *leaf;
 	int dir = at_parent(root_fd, rel, false, &leaf), fd, err;
+	struct stat st;
 
 	if (dir < 0) return -1;
-	fd = openat(dir, leaf, flags | O_NOFOLLOW | O_CLOEXEC, mode);
+	/* O_NONBLOCK: a FIFO under a game's name would hold the open for
+	 * ever; whatever it is, it is looked at before it is used */
+	fd = openat(dir, leaf, flags | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, mode);
 	err = errno;
 	close(dir);
-	errno = err;
+	if (fd < 0) {
+		errno = err;
+		return -1;
+	}
+	/* only a plain file: never a device node (a block device with the
+	 * system card's numbers would be the system card, raw), a FIFO or a
+	 * socket, which a card from another system can hold */
+	if (fstat(fd, &st) < 0 || !S_ISREG(st.st_mode)) {
+		close(fd);
+		errno = EINVAL;
+		return -1;
+	}
+	if (!(flags & O_NONBLOCK)) {
+		int fl = fcntl(fd, F_GETFL);
+
+		if (fl < 0 || fcntl(fd, F_SETFL, fl & ~O_NONBLOCK) < 0) {
+			err = errno;
+			close(fd);
+			errno = err;
+			return -1;
+		}
+	}
 	return fd;
 }
 

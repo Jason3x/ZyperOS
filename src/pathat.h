@@ -37,7 +37,9 @@ int at_dir(int root_fd, const char *rel, bool make);
 int at_parent(int root_fd, const char *rel, bool make, const char **leaf);
 
 /* The file at `rel`: open(2)'s flags and mode, always with O_NOFOLLOW and
- * O_CLOEXEC (O_CREAT | O_EXCL for a file that must be new) */
+ * O_CLOEXEC (O_CREAT | O_EXCL for a file that must be new). Only a plain
+ * file: a device node, a FIFO or a socket under the name is refused
+ * (EINVAL), opened without waiting (O_NONBLOCK, taken off again after) */
 int at_open(int root_fd, const char *rel, int flags, mode_t mode);
 
 /* lstat of `rel`: a link is described, never followed */
