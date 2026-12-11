@@ -205,7 +205,7 @@ PORTKEYS_SRC := tools/portkeys.c tools/pkkeys.c tools/pkset.c src/audioout.c src
                 src/powerhold.c tools/pkssh.c src/sshlink.c src/rmtree.c src/mdns.c src/panelgamma.c src/battempty.c \
                 tools/pkhot.c diatom/src/chord.c tools/pkkbd.c src/idle.c src/p8draw.c src/dmodefit.c \
                 src/p8fx.c src/p8fx_step.c tools/pkover.c src/hud.c src/hudmenu.c src/status.c tools/pkshot.c \
-                tools/pkvpad.c tools/pkfeel.c tools/pkshutter.c src/uisound.c src/pcm_out.c src/menukeys.c \
+                tools/pkvpad.c tools/pkfeel.c tools/pkshutter.c src/uisound.c src/pcm_out.c src/menukeys.c src/menubutton.c src/ctl.c \
                 src/hotkeys.c src/thermal.c tools/pkdev.c tools/pkdev_$(ZYDEV_BACKEND).c tools/pkfb.c $(PROFILE_SRC)
 # The handheld it is for: its profile (its table of codes, its thermal
 # zones, its battery's empty voltage) and how its hardware is driven,
@@ -243,10 +243,13 @@ $(BUILD)/p8fx.so: $(P8FX_SRC) src/p8fx.h src/strength.h src/i18n_ids.h diatom/po
 	      $(LDFLAGS) -o $@ $(P8FX_SRC) -ldl
 
 # MENU+START held a second, back to the home from anything (tools/zyhome.c),
-# run by launch.sh beside everything. Its MENU and START are the device's,
-# from its input table (src/device/<id>_input.h, its value <ID>_INPUT), which
-# may be its backend's (the Smart Pro's includes brick_input.h)
-ZYHOME_INPUT := $(shell echo $(DEVICE) | tr a-z A-Z)_INPUT
+# run by launch.sh beside everything. Its MENU and START, and HOME where a
+# handheld has a key for it, are the image's, from its input table
+# (src/device/<id>_input.h, its value <ID>_IMAGE_INPUT: every code the pads
+# of the handhelds the image carries send, the Brick Pro's HOME on the
+# Brick's), which may be its backend's (the Smart Pro's includes
+# brick_input.h)
+ZYHOME_INPUT := $(shell echo $(DEVICE) | tr a-z A-Z)_IMAGE_INPUT
 $(BUILD)/zyhome: tools/zyhome.c tools/zychord.h src/ctl.c src/ctl.h \
                  src/device/$(DEVICE)_input.h $(wildcard src/device/$(ZYDEV_BACKEND)_input.h) \
                  src/device/devinput.h src/device/evcode.h

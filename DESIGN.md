@@ -2426,7 +2426,8 @@ of the player's own goes on from wherever the loop was.
   the bubble stays. `check-i18n-shots` draws every step's wrong press in
   every language on every handheld. In the brightness step a
   volume key alone says "That's volume. Hold MENU too." ("Try F1 or F2." on
-  the Brick), and MENU alone "Hold MENU, then press VOL+." START, POWER and
+  the Brick), and MENU alone "Hold MENU, then press VOL+." START, POWER, HOME
+  (the Brick Pro's, which goes Home through zyhome, outside the launcher) and
   the volume and brightness keys are not wrong presses, and a press in the
   first 250 ms of a step, of any key, is the last step's thumb and is not
   heard. L1/R1 are wrong presses in every lesson but Move Around, whose note
@@ -9001,8 +9002,9 @@ yet: their keys are portkeys'.
   on, not MP4's own lock, and on the home over the theme's plain color. One
   lock code for the whole OS: the picture under it, live, where the screen
   can draw it, else the screen as it was, blurred.)*
-- **MENU > System > Hotkeys** ends with them, under a rule, the footer saying
-  "On every screen, in a game too." while the cursor is on them: Screenshot
+- **MENU > System > Hotkeys** ends with them, under a rule, first **MENU
+  Button** (below), the footer saying
+  "On every screen, in a game too." while the cursor is on the chords: Screenshot
   and Lock Screen with their chords (A captures: MENU held, then a button,
   MENU let go keeps it; a button the other has asks the swap question), and
   **Hold to Unlock**, 0.5, 1, 2, 3 or 5 s ("0,5 s" where the language writes
@@ -9016,6 +9018,55 @@ yet: their keys are portkeys'.
   stand-in on the stage, never the handheld. Settings lights MENU alone: with the
   shoulders lit too it turned to show them and MENU's dots went out of
   sight; the lock's lesson faces front, MENU a tab and L2 standing up.
+
+**MENU Button** *(2026-12-10: the R36H is the R36S's board in a case with
+no key on FN's pin, so it never reached MENU; my pick: a row on every
+handheld, the choices each one has: "have it for all systems, but for those
+that don't have a stick, show the MENU and hold SELECT options". The hold
+builds on a contributor's change for the R36H, #689)*. Which button opens
+MENU, the first row under MENU's rule, round on Left and Right (A too), its
+value that button drawn as its glyph (its own key's for its own), or
+**Hold SELECT** in words, in the
+**accent-ink** where it is not the handheld's first; its footer "Opens MENU
+everywhere. Games never see it." (src/menubutton.h, `make check-menubutton`).
+
+- **The choices**, from the profile, never a list of handhelds: the
+  handheld's own key (MENU, FN) where it prints one; **R3** and **L3** where
+  it prints that stick; **Hold SELECT** always. The first is its own key,
+  else R3, and is kept as no setting at all (`menubutton` in the device's
+  database, the choice's word otherwise). The Pixel 2, the Brick and the
+  Smart Pro show MENU and Hold SELECT; the R36S FN, R3, L3 and Hold SELECT;
+  a handheld with no MENU key and two sticks, R3 (first), L3 and Hold SELECT.
+- **The handheld's own key stays MENU** whatever the choice: it has no other
+  use, and no choice leaves a player with no MENU.
+- **R3 or L3** is MENU's alone, on every screen, in a game and over a
+  program: MENU held while it is, its press as it is let go, MENU's chords
+  under it (R3+L1 the screenshot, R3+L2 the lock, R3+VOL the backlight where
+  that is MENU's, R3+START held Home). A game never sees it: Diatom turns it
+  into MENU before the core reads the pad (RUN `menu=r3`), so a PlayStation
+  game loses R3 and Gearcoleco its keypad's 8, which Button remapping can
+  give another button. A program sees it, as it sees MENU's chords'
+  buttons: portkeys holds no pad (above), and opens the in-game menu as it
+  is let go.
+- **Hold SELECT**: SELECT alone held a second is MENU, held from then, its
+  chords MENU's, and opens MENU as it is let go unless one of them took it;
+  a SELECT let go sooner is SELECT's press, given as it is let go, on the
+  launcher's screens and in a game alike. A button pressed under SELECT
+  first makes it SELECT's chord and no MENU: the hotkeys (SELECT+R1 saves)
+  and Hold to Unlock (SELECT and START together) work as ever, and SELECT
+  held a second, then START held, is Home. A game button already held as
+  SELECT comes makes SELECT the game's at once (the soft reset), the d-pad
+  aside, which a hand holds to play. The capture screen of the hotkeys reads
+  SELECT as their holder, however long.
+- **MENU is drawn as the handheld's own key** wherever the launcher names
+  MENU, as that key opens it whatever the choice; on a handheld with none,
+  as the MENU Button: hints, the tutorial's lessons and its drawing (the key
+  lit), the chords' rows ("R3+L1"), the words ("Press R3 for settings",
+  "Hold SELECT for settings, anywhere."). The row's value is always the
+  button chosen.
+- The launcher, Diatom (RUN `menu=`), portkeys (the same setting) and Home
+  (tools/zyhome.c, from a word the launcher leaves beside its socket) judge
+  it by one rule and one hold.
 
 Host shots: `hotkeys-menu-keys`, `hotkeys-menu-capture`,
 `hotkeys-menu-capture-keys`, `menu-locked` (`--menu-lock K`) and
