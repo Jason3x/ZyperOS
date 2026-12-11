@@ -2067,7 +2067,8 @@ check-border-lists:
 	else echo "check-border-lists: skipped, no SDL2"; fi
 
 # How the Brick's initramfs (plastron's brick-rootswitch) reads the kernel's
-# line: the slot's root the boot script names, and a developer's root update
+# line: the slot's root the boot script names, and a developer's root update;
+# and that update's write, the watchdog petted all the way (src/rootwrite.h)
 check-rootswitch:
 	@mkdir -p build-native
 	@$(CC) -std=gnu11 -Wall -Wextra -O1 -g -Iplastron/buildroot/package/brick-rootswitch/src \
