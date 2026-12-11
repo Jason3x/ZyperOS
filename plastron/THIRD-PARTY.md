@@ -3,7 +3,11 @@
 plastron's own code (its build scripts, board files, init scripts, packages
 and patches written for it) is licensed under the GNU General Public License,
 version 3 or later; see `LICENSE`. It was MIT until 2026-10-25. Patches to the
-kernel and U-Boot are under their GPL, as the code they change is.
+kernel and U-Boot are under their GPL, as the code they change is. Patches to
+SDL2 (`buildroot/board/zyperos/patches/sdl2` and
+`buildroot/board/brick/patches/sdl2`) are under SDL2's zlib license for the
+same reason, so SDL2 stays under its own terms for every program that loads
+it, PortMaster's closed-source ports among them.
 
 The images plastron builds carry a great deal that isn't plastron's: the
 Linux kernel, boot loaders, Buildroot's system and the libraries ZyperOS runs
@@ -40,7 +44,9 @@ Diatom's.
   **ROCKNIX** (https://rocknix.org) for the RK3326 and its handhelds: the
   panel, the joypad, the battery, USB and the PX30S changes
   (`buildroot/board/px2/patches/linux`, the ones whose names start
-  `1-` to `5-`). The rest are plastron's.
+  `1-` to `5-`). Of those, `1-linux-wireless-*` are two rtw88 patches from
+  the linux-wireless list, by Ping-Ke Shih and Marcin Ślusarz, that keep a
+  USB RTL8821CU powered (not merged upstream). The rest are plastron's.
 - **The device tree**, `rk3326s-gkd-pixel2.dts` (GPL-2.0-or-later or MIT),
   reconstructed from GameKiddy's own device tree for the Pixel 2 in the
   layout ROCKNIX's RK3326 boards use, on Rockchip's `rk3326.dtsi`.
@@ -76,8 +82,16 @@ Diatom's.
   the ten `rtw88/rtw*.bin` that Buildroot's
   `BR2_PACKAGE_LINUX_FIRMWARE_RTL_RTW88` installs (837,776 bytes), for the
   kernel's rtw88 driver; the RTL8822BU AC1200 USB adapters load
-  `rtw8822b_fw.bin`. Closed, and redistributable: linux-firmware's `WHENCE`
-  says so of every one of them, under `LICENCE.rtlwifi_firmware.txt`.
+  `rtw8822b_fw.bin`, the RTL8821CU AC600 ones `rtw8821c_fw.bin`. Closed,
+  and redistributable: linux-firmware's `WHENCE` says so of every one of
+  them, under `LICENCE.rtlwifi_firmware.txt`.
+- **Realtek's rtlwifi firmware**, from the same linux-firmware: the
+  `rtlwifi/*.bin` that Buildroot's `BR2_PACKAGE_LINUX_FIRMWARE_RTL_81XX` (15
+  files, 357,344 bytes) and `BR2_PACKAGE_LINUX_FIRMWARE_RTL_87XX` (11 files,
+  341,734 bytes) install, with the links `WHENCE` names for them, for the
+  kernel's rtl8xxxu driver; the RTL8723BU adapters load
+  `rtl8723bu_nic.bin`. Closed, and redistributable under the
+  same licence, as `WHENCE` says of every one of them.
 - **Python** 3.14 (PSF-2.0 and others), https://python.org, with
   **libffi** (MIT), **xz**'s liblzma (0BSD and public domain) and
   **SDL2_mixer** (Zlib), https://libsdl.org: what **PortMaster**
@@ -147,6 +161,41 @@ Diatom's.
   `rk3326-r35s-linux.dts`, GPL-2.0+ OR MIT) and panel 4v22's in
   https://github.com/sudowaffles/dtb-r36s-v30-20251811 (GPL-2.0).
   `board/r36s/overlays/README` lists which file each comes from.
+- **The clone boards' device tree**, `rk3326-gameconsole-eeclone.dts`
+  (GPL-2.0-or-later or MIT), (c) 2024-present ROCKNIX and (c) 2025 Danil
+  Zagoskin, as ROCKNIX's 20260901 release has it (same folder as above),
+  unchanged, under `rk3326-gameconsole-r36s-clone-zyperos.dts`, ours.
+- **The clone boards' overlays**, `board/r36s/overlays/clone-*.dts` and
+  their `.dtbo` builds: facts (each board's panel, its reset and power lines,
+  its sticks' enable line, its speaker's amplifier and its battery) read by
+  `scripts/r36s-panel.py --clone` out of the stock device trees in
+  https://github.com/djparentx/dArkOSen-R36S (MIT, (c) djparentx), commit
+  28f5427f7ae953ee6e813618705baf569fef0f27, `boot/dtb/clone/*/
+  rk3326-r36s-linux.dtb`, read as data. `scripts/r36s-panel.py --clone`
+  reads them as `rocknix_dtbo.py` does, which ROCKNIX's 20260901 release
+  runs at a clone's first start (https://github.com/stolen/overlay_server,
+  MIT, (c) 2025 Danil Zagoskin, commit
+  04e5e55b82d30c5c03d060f44cb6d7cd8840f531); nothing of it is copied. `board/r36s/overlays/README` lists which tree each comes from.
+
+## BatleXP G350
+
+- **The device tree**, `rk3326-batlexp-g350.dts` (GPL-2.0-or-later or MIT,
+  (c) 2025 lcdyk) and `retrogame_joypad_s2_f1.dtsi` (the file has no
+  license or copyright line), as ROCKNIX's 20260901 release has them
+  (https://github.com/ROCKNIX/distribution, `projects/ROCKNIX/devices/
+  RK3326/linux/dts/rockchip/`), unchanged, on the R36S's
+  `rk3326-gameconsole-r3xs.dtsi` (above: the same file in that release) and
+  the Pixel 2's `rk3326.dtsi`.
+- **Linux** as the Pixel 2's, above, with `board/g350/linux-g350.fragment`.
+- **The panels' overlays**, `board/g350/overlays/panel-0.dts`, `panel-1.dts`
+  and their `.dtbo` builds: panel facts (init sequences, modes, physical size
+  and DSI flags) extracted by `scripts/r36s-panel.py` from the two stock
+  BatleXP G350 device trees, `rk3326-batlexp-linux.dtb` and
+  `rk3326-batlexp-linux1.dtb`, from the G350's stock firmware, provided by
+  vibeveloper (https://github.com/vibeveloper). Panel 0's ST7703 init
+  sequence is also in https://github.com/lcdyk0517/arkos4clone (MIT, (c)
+  2025 lcdyk) and ROCKNIX's `rk3326-batlexp-g350.dts`.
+  `board/g350/overlays/README` lists both panels.
 
 ## Files in this repository that aren't plastron's
 
@@ -160,13 +209,29 @@ Diatom's.
                    Rockchip. GPL-2.0+ OR MIT, as each file states.
 
   buildroot/board/r36s/dts/
-                   The R36S device tree, from ROCKNIX, (c) JELOS.
+                   The R36S device tree, from ROCKNIX, (c) JELOS, and its
+                   EE clone tree, (c) ROCKNIX and Danil Zagoskin.
                    GPL-2.0+ OR MIT, as each file states.
 
   buildroot/board/r36s/overlays/
                    The R36S panels' overlays, made by scripts/r36s-panel.py
                    from the stock device trees in lcdyk0517/arkos4clone
-                   (MIT). Its README says which panel comes from which.
+                   (MIT), and the clone boards' overlays, made by it from
+                   the stock device trees in djparentx/dArkOSen-R36S (MIT).
+                   Its README says which comes from which.
+
+  buildroot/board/g350/dts/
+                   The BatleXP G350 device tree, from ROCKNIX, (c) 2025 lcdyk.
+                   GPL-2.0+ OR MIT, as the file states; its joypad's
+                   retrogame_joypad_s2_f1.dtsi has no license line. On the
+                   R36S's rk3326-gameconsole-r3xs.dtsi (board/r36s/dts).
+
+  buildroot/board/g350/overlays/
+                   The BatleXP G350 panels' overlays, made by
+                   scripts/r36s-panel.py from the two device trees of the
+                   G350's stock firmware, provided by vibeveloper (Panel 0
+                   also in lcdyk0517/arkos4clone, MIT). Its README says
+                   which panel comes from which.
 
   buildroot/board/px2/linux.config.rocknix
                    ROCKNIX's kernel config for the RK3326, which

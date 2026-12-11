@@ -302,15 +302,15 @@ ja = 充電上限
 it = Limite di carica
 
 [sysmenu.side_lights]
-note = A MENU row: what the lights on the handheld's sides show
-en = Side Lights
-zh-Hans = 侧灯
-es = Luces laterales
-pt-BR = Luzes laterais
-fr = Lumières latérales
-de = Seitenlichter
-ja = サイドライト
-it = Luci laterali
+note = A MENU row: what the handheld's LEDs show
+en = LED Lights
+zh-Hans = LED 灯
+es = Luces LED
+pt-BR = Luzes LED
+fr = Lumières LED
+de = LED-Lichter
+ja = LEDライト
+it = Luci LED
 
 [sysmenu.home_screen]
 note = A MENU row: the home's layout, Spotlight or Gallery

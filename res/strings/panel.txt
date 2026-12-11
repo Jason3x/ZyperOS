@@ -57,15 +57,15 @@ ja = 残り時間
 it = Tempo
 
 [panel.side_lights]
-note = The heading of MENU > Side Lights, the lights on the handheld's sides.
-en = Side Lights
-zh-Hans = 侧灯
-es = Luces laterales
-pt-BR = Luzes laterais
-fr = Lumières latérales
-de = Seitenlichter
-ja = サイドライト
-it = Luci laterali
+note = The heading of MENU > LED Lights, the handheld's LEDs.
+en = LED Lights
+zh-Hans = LED 灯
+es = Luces LED
+pt-BR = Luzes LED
+fr = Lumières LED
+de = LED-Lichter
+ja = LEDライト
+it = Luci LED
 
 [panel.controls]
 note = The heading of MENU > Controls; %s is the page's name ("On the shelf", "In a game").
