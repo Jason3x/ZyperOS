@@ -145,8 +145,8 @@ void card2_unread_text(const card2_listing *l, char *out, size_t n)
 		else card2_root_shown(l->root, card2_mount_path(), name, sizeof name);
 		snprintf(names + at, sizeof names - at, "%s%s", k ? ", " : "", name[0] ? name : "/");
 	}
-	snprintf(out, n, TN(l->unread_n > 3 ? S_CARD2_POP_UNREAD_SOME : S_CARD2_POP_UNREAD, l->unread_n),
-	         l->unread_n, names);
+	if (l->unread_n > 3) snprintf(out, n, T(S_CARD2_POP_UNREAD_SOME), l->unread_n, names);
+	else snprintf(out, n, TN(S_CARD2_POP_UNREAD, l->unread_n), l->unread_n, names);
 }
 
 void card2_facts_text(const char *fact, const card2_listing *l, bool put_in, char *out, size_t n)
