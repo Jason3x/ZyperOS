@@ -22,6 +22,8 @@ Then:
     A on one is refused, "Put the second card back in TF2", A's word "Play
     (card out)", and the Card row "Second Card (out)";
   - the state file mounted again: "Second card back: its games are in";
+  - the state file "repairing" (the repair Storage asks for): its games
+    grey, nothing said; mounted again: read again, nothing said;
   - a start with the card out: no Game Boy Color on the home, the GBA shelf
     without the second card's games, no question;
   - a start with the card in: "Second card ready: 3 games joined", asked no
@@ -210,6 +212,16 @@ def main():
         check(w.step('b', 'games'), 'B: the shelf')
         state.write_text(mounted(SERIAL).replace('seq 1', 'seq 3'))
         check(drawn(w, 'Second card back: its games are in'), '"Second card back: its games are in"')
+
+        print('the repair Storage asks for:')
+        said = lambda text: sum(1 for d in w.drawn() if text in d)
+        outs, backs = said('Second card out'), said('Second card back')
+        state.write_text(mounted(SERIAL).replace('seq 1', 'seq 4').replace('state mounted', 'state repairing'))
+        check(dw.until(lambda: 'card2: the card\'s repair begun' in s.log.read_text(errors='replace'), 10) and
+              said('Second card out') == outs, 'repairing: its games grey, and no "Second card out"')
+        state.write_text(mounted(SERIAL).replace('seq 1', 'seq 5'))
+        check(dw.until(lambda: s.log.read_text(errors='replace').count('card2: read again,') >= 1, 10) and
+              said('Second card back') == backs, 'mounted after it: read again, and no "Second card back"')
         s.stop()
 
         print('a start with the card out:')

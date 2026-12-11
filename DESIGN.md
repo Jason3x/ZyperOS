@@ -10321,6 +10321,13 @@ as the word needs to end at the page's margin. Its card back and mounted: "Secon
 games are in", the same games, read again (and joined again only if they
 moved). The next start without it lists none of them.
 
+**The repair Storage asks for** (cardslot's `repairing`): the card stays in
+its slot, so its games go grey as when it is out but nothing is said; A on
+one is refused with the deny sound alone, and the status corner has the
+card's mark while it runs. Mounted again, the card is read again with
+nothing said: its folders that could not be read (below) may be read now,
+and the list of those left is the new read's.
+
 **A card not seen before.** cardslot's `serial` with no answer yet: its games
 are listed first, then a question over the home or a shelf, never over a
 game: heading "A second card is in TF2" (`CQ_HEAD_SLOT2`), "256 GB · exFAT ·

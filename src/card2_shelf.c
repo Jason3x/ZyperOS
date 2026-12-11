@@ -229,6 +229,15 @@ static void state_moved(app *a)
 			return;
 		}
 		switch (d) {
+		case CARD2_DO_REPAIR:
+			g_out = true;
+			fprintf(stderr, "card2: the card's repair begun: its %d games grey\n", g_lib.games);
+			pictures_again(a);
+			return;
+		case CARD2_DO_MENDED:
+			/* its folders that could not be read may be read now */
+			job_start(J_REREAD, st);
+			return;
 		case CARD2_DO_GREY:
 			g_out = true;
 			fprintf(stderr, "card2: the card is out (state %d): its %d games grey\n", (int)st->state,
@@ -407,6 +416,8 @@ bool card2_shelf_deny(const game_entry *g)
 
 	if (!card2_shelf_grey(g)) return false;
 	uisound_play(DS_SOUND_DENY);
+	/* In its slot for the asked repair: nothing to put back */
+	if (g_st.repairing) return true;
 	snprintf(line, sizeof line, T(S_CARD2_POP_PUT_BACK), plat_slot2_name());
 	say(UI_GLYPH_CARD_OUT, line);
 	return true;
@@ -447,7 +458,8 @@ bool card2_shelf_busy(void)
 	bool busy;
 
 	if (!offered()) return false;
-	busy = g_posed_busy || g_job.on || st->state == CARD2_READING || st->state == CARD2_CHECKING;
+	busy = g_posed_busy || g_job.on || st->state == CARD2_READING || st->state == CARD2_CHECKING ||
+	       st->state == CARD2_REPAIRING;
 	if (!busy) g_busy_since = 0;
 	else if (!g_busy_since) g_busy_since = plat_now_ms() | 1;
 	return busy;

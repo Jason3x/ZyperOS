@@ -29,7 +29,8 @@
  *     by its serial; Add joins; out, its games grey (card2_grey); back, the
  *     same games; a start without it lists none; a card put in later says
  *     "back"; another card's games take the last one's place; Use for Games
- *     off drops them, on joins them.
+ *     off drops them, on joins them; the repair Storage asks for: grey with
+ *     nothing said, read again once it is mounted, never "back".
  *   - Its links and FIFOs (src/card2io.h): an ext4 card from another system
  *     with a system folder and a game that are links to a made-up system
  *     card, a .media folder that is one, and FIFOs under a game's and a
@@ -342,6 +343,26 @@ static void rules(void)
 	CHECK(card2_decide(&lib, &out, CARD2_USE_ON) == CARD2_DO_NOTHING, "said once");
 	CHECK(card2_decide(&lib, &in, CARD2_USE_ON) == CARD2_DO_BACK, "back: \"Second card back\"");
 	lib.out = false;
+	/* The repair Storage asks for: in its slot all the while */
+	{
+		card2_state fixing = st_of(CARD2_REPAIRING, in.serial);
+
+		lib.away = false;
+		CHECK(card2_decide(&lib, &fixing, CARD2_USE_ON) == CARD2_DO_REPAIR && !lib.away,
+		      "repairing: its games grey, nothing said, the slot not empty");
+		lib.out = true;
+		CHECK(card2_grey(&lib, &g2), "grey while it is repaired");
+		CHECK(card2_decide(&lib, &fixing, CARD2_USE_ON) == CARD2_DO_NOTHING, "said once");
+		CHECK(card2_decide(&lib, &in, CARD2_USE_ON) == CARD2_DO_MENDED && !lib.repairing,
+		      "mounted after it: read again, nothing said (no \"Second card back\")");
+		lib.out = false;
+		CHECK(card2_decide(&lib, &fixing, CARD2_USE_ON) == CARD2_DO_REPAIR, "a second repair");
+		lib.out = true;
+		CHECK(card2_decide(&lib, &out, CARD2_USE_ON) == CARD2_DO_NOTHING && !lib.repairing,
+		      "pulled while it is repaired: out, and a card put in after it is back");
+		CHECK(card2_decide(&lib, &in, CARD2_USE_ON) == CARD2_DO_BACK, "back: \"Second card back\"");
+		lib.out = false;
+	}
 	/* Another card while one's games are listed */
 	CHECK(card2_decide(&lib, &other, card2_use(dev, other.serial)) == CARD2_DO_DROP,
 	      "another card: the last one's games leave first");
