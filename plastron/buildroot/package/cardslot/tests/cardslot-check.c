@@ -158,10 +158,25 @@ static void fixtures(const char *dir)
 		ntfs[11] = 0; ntfs[12] = 2; ntfs[13] = 8; ntfs[21] = 0xf8; ntfs[510] = 0x55; ntfs[511] = 0xaa;
 		ck(!cs_probe(img_read, &n, 16ULL << 20, &got), "NTFS is not read as FAT");
 	}
-	ck(!strcmp(cs_fsck_prog("exfat"), "fsck.exfat") && !strcmp(cs_fsck_opt("exfat"), "-p") &&
-	   !strcmp(cs_fsck_prog("vfat"), "fsck.fat") && !strcmp(cs_fsck_opt("vfat"), "-a") &&
-	   !strcmp(cs_fsck_prog("ext4"), "e2fsck") && !strcmp(cs_fsck_opt("ext4"), "-p"),
-	   "each filesystem's check, never asking a question");
+	ck(!strcmp(cs_fsck_prog("exfat"), "fsck.exfat") && !strcmp(cs_fsck_prog("vfat"), "fsck.fat") &&
+	   !strcmp(cs_fsck_prog("ext4"), "e2fsck"), "each filesystem's own check");
+	/* read only: a repair changes a card ZyperOS did not make, and can
+	 * cut or delete files (card.c); tests/live.sh runs the real tools on
+	 * fixtures/damaged.img: -p changes the card, -n not a byte */
+	ck(!strcmp(cs_fsck_opt("exfat"), "-n") && !strcmp(cs_fsck_opt("vfat"), "-n") &&
+	   !strcmp(cs_fsck_opt("ext4"), "-n"), "each check read only (-n), never a repair");
+	{
+		img m;
+		cs_fs got;
+
+		ck(load(dir, "damaged", &m), "the damaged exFAT card (a folder's cluster free in the bitmap)");
+		if (m.b) {
+			ck(cs_probe(img_read, &m, 64ULL << 20, &got) && !strcmp(got.kind, "exFAT") &&
+			   !strcmp(got.label, "DAMAGED") && !got.dirty,
+			   "damaged: read as exFAT, its label, and not dirty (nothing says it was cut off)");
+			free(m.b);
+		}
+	}
 }
 
 /* ---- uevents and the board's facts ---- */

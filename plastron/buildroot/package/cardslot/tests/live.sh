@@ -12,6 +12,10 @@ O=/work/release-output-r36s
 cd /tmp
 gcc -std=gnu11 -O2 -Wall -Wextra -o /usr/sbin/cardslot /s/cardslot.c /s/card.c || exit 1
 mkdir -p /opt/bin && ln -sf $O/host/sbin/fsck.fat /opt/bin/fsck.fat
+# fsck.exfat: the R36S image's own exfatprogs, run with its own loader
+T=$O/target
+printf '#!/bin/sh\nexport LC_ALL=C.UTF-8\nexec %s/lib/ld-linux-aarch64.so.1 --library-path %s/lib:%s/usr/lib %s/usr/sbin/fsck.exfat "$@"\n' $T $T $T $T > /opt/bin/fsck.exfat
+chmod 755 /opt/bin/fsck.exfat
 export PATH=/opt/bin:$PATH
 mkdir -p /mnt/SDCARD2 /etc/default /mnt/SDCARD/logs
 truncate -s 64M fat.img; $O/host/sbin/mkfs.fat -F 32 -s 1 -n GAMES fat.img >/dev/null
@@ -49,4 +53,52 @@ sed -n 's/^\(kind\|label\|serial\) /  \1 /p' /run/cardslot/state
 grep " /mnt/SDCARD2 " /proc/mounts | sed 's/^/  /'
 stop
 echo "== an empty card"; start zero.img; waitfor unreadable; stop
+echo "== a damaged exFAT card, as a stock R36S card was: /gba's cluster free in the bitmap"
+# /gba's files, counted in its clusters along the FAT's chain (no mount: the
+# kernel refuses the folder)
+cat > /tmp/gbacount.py <<'PY'
+import struct, sys
+f = open(sys.argv[1], 'rb'); b = f.read(512)
+heap, root, fat = struct.unpack_from('<I', b, 88)[0], struct.unpack_from('<I', b, 96)[0], struct.unpack_from('<I', b, 80)[0]
+bps, spc = 1 << b[108], 1 << b[109]
+def chain(c, contig, n):
+    out = []
+    while 2 <= c < 0xFFFFFFF7 and len(out) < n:
+        out.append(c)
+        if contig: c += 1
+        else: f.seek(fat * bps + 4 * c); c = struct.unpack('<I', f.read(4))[0]
+    return out
+def read(c): f.seek((heap + (c - 2) * spc) * bps); return f.read(bps * spc)
+d = read(root); i = 0; n = 0
+while i < len(d) and d[i]:
+    if d[i] == 0x85:
+        k = d[i + 1]; st = d[i + 32:i + 64]
+        name = b''.join(d[i + 64 + 32 * j + 2:i + 64 + 32 * j + 32] for j in range(k - 1)).decode('utf-16-le').rstrip('\0')
+        if name == 'gba':
+            size = struct.unpack_from('<Q', st, 24)[0]
+            cl = chain(struct.unpack_from('<I', st, 20)[0], st[1] & 2, max(1, size // (bps * spc)))
+            n = sum(1 for c in cl for e in range(0, bps * spc, 32) if read(c)[e] == 0x85)
+        i += 32 * (k + 1); continue
+    i += 32
+print(n)
+PY
+gzip -dc /f/damaged.img.gz > damaged.img; truncate -s 64M damaged.img
+cp damaged.img old.img
+echo "  what a repair (fsck.exfat -p, the old check) does to it:"
+fsck.exfat -p old.img > /tmp/p.txt 2>&1; echo "    status $?: $(grep -c ERROR /tmp/p.txt) error(s); $(cmp -l damaged.img old.img | wc -l) byte(s) of the card changed"
+echo "    /gba's files after it: $(python3 /tmp/gbacount.py old.img) of $(python3 /tmp/gbacount.py damaged.img); a read-only look after: $(fsck.exfat -n old.img 2>&1 | grep -c ERROR) error(s)"
+cp damaged.img ro.img
+fsck.exfat -n ro.img > /dev/null 2>&1
+echo "  cardslot's check alone (fsck.exfat -n): $(cmp -l damaged.img ro.img | wc -l) byte(s) of the card changed"
+echo "  what cardslot does: the card marked not unmounted cleanly, then cardslot"
+printf '\002' | dd of=damaged.img bs=1 seek=106 conv=notrunc 2>/dev/null
+start damaged.img; waitfor mounted
+sed -n 's/^\(checked\|status\) /    \1 /p' /run/cardslot/state
+echo "    /gba as the kernel reads it: $(ls /mnt/SDCARD2/gba 2>&1 | head -1)"
+echo "    /snes: $(ls /mnt/SDCARD2/snes 2>&1 | head -1)"
+echo "    report: $(grep -- '---' /mnt/SDCARD/logs/second-card-check.txt | tail -1 | cut -c1-100)"
+echo "    $(grep 'gba' /mnt/SDCARD/logs/second-card-check.txt | tail -1)"
+stop
+fsck.exfat -n damaged.img > /tmp/n2.txt 2>&1; echo "  after cardslot, a read-only look: $(grep -c 'gba: cluster' /tmp/n2.txt) /gba error(s): the folder is as it was, its games there"
+echo "  /gba's files, counted in its own clusters: $(python3 /tmp/gbacount.py damaged.img) (100 when it was made)"
 echo "== cardslot's own lines (its stderr, where /dev/kmsg is not writable)"; sed 's/^/  /' /tmp/cs.err | head -30
