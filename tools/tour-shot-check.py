@@ -34,9 +34,11 @@ first start forgets the tutorial. So this shoots the host build headless
     that light its shoulders on the back ledge, inside its own kept box in
     every frame of every turn, and the block moved as the Pixel 2's;
   - on the R36S (--device r36s) its own handheld the same way, its volume
-    rocker on the right and POWER on the left; and on the R36S Plus
+    rocker on the right and POWER on the left; on the R36S Plus
     (--device r36splus) its own, longer one, the column in the middle of
-    its taller canvas;
+    its taller canvas; on the Smart Pro (--device smartpro) its own in the
+    column a 16:9 canvas widens; and a handheld in config/handhelds with a
+    model of its own and no row in HANDHELD fails;
   - the choices after the lessons (Theme, Home Screen, Sounds, Menu Music)
     ring and name the focused choice alone and nothing else, put the
     reward's check on the kept one, show the home screen previews (Light at
@@ -59,6 +61,7 @@ Exits non-zero and says what failed.
 """
 import importlib.util
 import os
+import re
 import select
 import shutil
 import subprocess
@@ -73,6 +76,8 @@ _spec = importlib.util.spec_from_file_location("zyper_check",
                                                os.path.join(ROOT, "tools", "zyper-check.py"))
 zc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(zc)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from handhelds import ids  # noqa: E402
 
 EAR, TONGUE = zc.EAR, zc.TONGUE
 ACCENT = (190, 242, 60)                       # **accent**, both themes
@@ -453,24 +458,59 @@ def down(box, img):
     return (box[0], box[1] + dy, box[2], box[3] + dy)
 
 
-def r36s(dev="r36s", what="the R36S"):
-    """The R36S's own handheld, or the R36S Plus's (its layout, longer,
-    on a canvas 1024 high)"""
-    print("on %s: its own handheld beside each lesson, its key lit where it is, "
-          "the shoulders from the back" % what)
+def r36s():
+    print("on the R36S: its own handheld beside each lesson, its key lit where it is, "
+          "the shoulders from the back")
+    slab_lessons("r36s", R36S_LIT_SIDE)
+
+
+def r36splus():
+    """The R36S Plus's own handheld: the R36S's layout, longer, on a canvas
+    1024 high"""
+    print("on the R36S Plus: its own handheld beside each lesson, its key lit where it is, "
+          "the shoulders from the back")
+    slab_lessons("r36splus", R36S_LIT_SIDE)
+
+
+# The BatleXP G350 (--device g350, src/device/g350_model.c), its own
+# handheld: upright, the d-pad left and A B X Y right under the glass, the
+# round M (its MENU) in the middle level with X, SELECT and START either side
+# of the middle below, the volume rocker on the left side and POWER on the
+# right, the shoulders on its back ledge. Leave a Game lights M and X, the
+# lock M, Brightness M and the rocker: the left half at least.
+G350_LIT_SIDE = {"move": "l", "a": "r", "b": "r", "y": "r", "x": "r", "menu": "c",
+                 "quit": "cr", "lock": "c", "unlock": "c",
+                 "select": "c", "vol": "l", "bright": "cl", "power": "r"}
+
+
+def g350():
+    print("on the G350: its own handheld beside each lesson, its key lit where it is, "
+          "the shoulders from the back")
+    slab_lessons("g350", G350_LIT_SIDE)
+
+
+def slab_lessons(dev, lit_side):
+    """A handheld with the shoulders on its back ledge (the R36S's kind):
+    each lesson's key lit on the side of the column it is on, the glass from
+    the front, and the shoulders' lessons turned round to the back, both lit.
+    A side: "l", "r" or "lr" those halves and no other; "c" a key in the
+    middle, lit on either half; "cr" and "cl" a middle key and one on that
+    side, that half lit at least; "L" the left half judged alone. The boxes
+    are the 4:3 block's, moved down on a taller canvas."""
     handheld_box("--device", dev)
     for th in ("light", "dark"):
-        for step, side in R36S_LIT_SIDE.items():
+        for step, side in lit_side.items():
             img = shot("%s-own-%s-%s" % (dev, step, th), "--theme", th, "--device", dev,
                        "--tour", step, "2000")
             if img is None:
                 continue
             left, right = count(img, ACCENT, down(COLUMN_L, img)), count(img, ACCENT, down(COLUMN_R, img))
-            ck(left + right > 30 if side == "c" else right > 30 if side == "cr" else left > 30 if side == "L" else
+            ck(left + right > 30 if side == "c" else right > 30 if side == "cr" else
+               left > 30 if side in ("cl", "L") else
                ("l" in side) == (left > 30) and ("r" in side) == (right > 30),
                "%s %s %s: the lit key is on the %s of the handheld (lit pixels left %d, right %d)"
-               % (dev, th, step, {"l": "left", "r": "right", "c": "middle", "cr": "middle and right",
-                                  "L": "left"}[side],
+               % (dev, th, step, {"l": "left", "r": "right", "lr": "both sides", "c": "middle",
+                                  "cr": "middle and right", "cl": "middle and left", "L": "left"}[side],
                   left, right))
             if th == "light":
                 glass = count(img, GLASS, down((0, 82, 276, 442), img))
@@ -507,8 +547,6 @@ QUIT_CHECKS = (300, 383, 1000, 413)
 
 def quit_checks():
     print("Leave a Game: MENU's check as it counts, and X's too as it lands, on every handheld")
-    sys.path.insert(0, os.path.join(ROOT, "tools"))
-    from handhelds import ids
     for dev in ids():   # every handheld in config/handhelds
         for th in ("light", "dark"):
             wait = shot("quit-wait-%s-%s" % (dev, th), "--theme", th, "--device", dev,
@@ -620,6 +658,30 @@ def choices():
                "%s sounds: and Zyper is up with his bubble" % th)
 
 
+# Each handheld's own drawing in the lessons, by its id: a row for every
+# handheld in config/handhelds whose profile has a model of its own (its
+# .model, not borrowed: as check-model asks); one with a model and no row
+# fails, never passes unlooked at
+HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s,
+            "g350": g350, "r36splus": r36splus}
+
+
+def has_model(dev):
+    with open(os.path.join(ROOT, "src", "device", dev + "_profile.c"), encoding="utf-8") as f:
+        text = f.read()
+    return (re.search(r"^\s*\.model\s*=\s*&td_model_\w+", text, re.M) is not None and
+            re.search(r"^\s*\.model_borrowed\s*=\s*true", text, re.M) is None)
+
+
+def each_handheld():
+    for dev in ids():
+        if dev in HANDHELD:
+            HANDHELD[dev]()
+        elif has_model(dev):
+            ck(False, "%s (config/handhelds) has a model of its own (src/device/%s_profile.c) and no row in "
+               "tools/tour-shot-check.py's HANDHELD: give it its lessons' lit sides" % (dev, dev))
+
+
 def main():
     if subprocess.call(["pkg-config", "--exists", "sdl2", "SDL2_image", "SDL2_ttf"],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) != 0:
@@ -687,12 +749,7 @@ def main():
     ck(st == 0, "--set tour.done=1 is a setting it knows")
     ck(first_start() == "shelf", "with tour.done set, the shelf comes first")
 
-    pixel2()
-    devices()
-    brick()
-    smartpro()
-    r36s()
-    r36s("r36splus", "the R36S Plus")
+    each_handheld()
     quit_checks()
     choices()
 

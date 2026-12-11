@@ -194,6 +194,24 @@ void tour_menu_word(const char *w)
 	g_menu_word = w && *w ? w : "MENU";
 }
 
+/* MENU opened by holding its button (the MENU Button's Hold SELECT,
+ * src/menubutton.h): the lines that say "press" it say "hold" */
+static bool g_menu_held;
+
+void tour_menu_held(bool held)
+{
+	g_menu_held = held;
+}
+
+/* The line that says how MENU is opened, held where it is held */
+static str_id menu_line(str_id id)
+{
+	if (!g_menu_held) return id;
+	if (id == S_TOUR_MENU_LINE) return S_TOUR_MENU_LINE_HOLD;
+	if (id == S_TOUR_QUIT_LINE) return S_TOUR_QUIT_LINE_HOLD;
+	return id;
+}
+
 /* `id`'s words with the MENU key's word for its %s, into `buf` */
 static const char *with_menu(char *buf, size_t n, str_id id)
 {
@@ -236,7 +254,7 @@ const tour_info *tour_step_info(tour_step s)
 	                       /* POWER held, when MENU > Power Button is Hold
 	                        * (src/powerhold.h): the step lands on the hold */
 	                       s == TOUR_POWER && powerhold_mode() ? T(S_TOUR_POWER_LINE_HOLD)
-	                       : s == TOUR_MENU || s == TOUR_QUIT ? with_menu(line[s], sizeof line[s], d->line)
+	                       : s == TOUR_MENU || s == TOUR_QUIT ? with_menu(line[s], sizeof line[s], menu_line(d->line))
 	                                        : said(d->line),
 	                       with_menu(line_fn[s], sizeof line_fn[s], d->line_fn), said(d->note),
 	                       said(d->note_done), d->glyph, d->label,
