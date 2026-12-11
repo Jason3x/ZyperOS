@@ -93,7 +93,7 @@ class Strings:
                 if i18n.FMT_RE.search(piece):
                     pattern, pos, literal = "", 0, 0
                     for m in i18n.FMT_RE.finditer(piece):
-                        pattern += re.escape(piece[pos:m.start()]) + (r"%" if m.group(0) == "%%" else r"(.+?)")
+                        pattern += re.escape(piece[pos:m.start()]) + conv_pattern(m)
                         literal += m.start() - pos
                         pos = m.end()
                     pattern += re.escape(piece[pos:])
@@ -153,6 +153,23 @@ COMPOSED = ("controls.page.", "audio.", "tour.key.", "art.why_", "clock.short_",
             "slots.sep", "slots.oct", "slots.nov", "slots.dec", "slots.am", "slots.pm")
 
 STRINGS = {}
+
+
+def conv_pattern(m):
+    """What a conversion of a format (an i18n.FMT_RE match) stands for in a
+    drawn text: a number for an integer's (printf writes its digits alone),
+    anything for a string's or another. "%d folder" is "7 folders"' format,
+    never "NES: no such folder"'s."""
+    conv = m.group(6)
+    if conv == "%":
+        return r"%"
+    if conv in "di":
+        return r"( *-?\d+)"          # a width pads with spaces ("%2d")
+    if conv == "u":
+        return r"( *\d+)"
+    if conv in "xXo":
+        return r"( *[0-9A-Fa-f]+)"
+    return r"(.+?)"
 
 
 def strings_of(code):
