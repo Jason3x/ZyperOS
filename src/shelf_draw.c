@@ -1896,10 +1896,12 @@ static void zyper_slab_draw(app *a, const char *head, const char *body, bool own
 	/* The small line is a game's or an artist's name: as long as the song's
 	 * at most, and scrolled like it past that */
 	if (own) {
-		if (count)
+		if (count) {
 			ui_text_tabular(a->r, fh, head, tx, ui_line_y(UI_F_META, y + pady), -1,
 			                ui_fade(ui_col(t->text_dim, 255), k));
-		else
+			/* drawn a digit at a time, so said whole to the host's check */
+			ui_fit_drawn(head);
+		} else
 			ui_text(a->r, fh, head, tx, ui_line_y(UI_F_META, y + pady), -1,
 			        ui_fade(ui_col(t->text_dim, 255), k));
 		ui_text(a->r, fb, body, tx, ui_line_y(UI_F_LABEL, y + pady + l1), -1,
