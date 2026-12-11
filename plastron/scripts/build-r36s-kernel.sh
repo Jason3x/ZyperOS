@@ -77,5 +77,9 @@ cp "$OUT/arch/arm64/boot/Image" "$OUT/$D/rk3326-gameconsole-r36s.dtb" \
 # (scripts/r36s-clone-check.py)
 python3 -I /src/scripts/r36s-clone-check.py --base "$IMAGES/rk3326-gameconsole-r36s-clone-zyperos.dtb" \
 	--fdtoverlay "$OUT/scripts/dtc/fdtoverlay" --dtc "$OUT/scripts/dtc/dtc"
+# The genuine boards' own overlays (zy_board=), each laid on the R36S's tree
+# after each panel's (scripts/r36s-board-check.py)
+python3 -I /src/scripts/r36s-board-check.py --base "$IMAGES/rk3326-gameconsole-r36s-zyperos.dtb" \
+	--fdtoverlay "$OUT/scripts/dtc/fdtoverlay" --dtc "$OUT/scripts/dtc/dtc"
 cp "$OUT/.config" "$IMAGES/linux.config"
 ls -l "$IMAGES"
