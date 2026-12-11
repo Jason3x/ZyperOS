@@ -179,6 +179,7 @@ hare.which_album
 hare.could_not_pick
 hare.not_key
 hare.logs_failed
+hare.card2_out  # the second card's place while it is out, on the File Transfer page, which draws it (check-portal, in every language); the launcher never does
 hare.cannot_write
 hare.bad_name
 hare.long_name
@@ -449,6 +450,8 @@ transfer.why_outside
 transfer.why_root
 transfer.why_console
 transfer.why_empty
+transfer.root_card2  # the second card's place in the File Transfer page's sidebar, which draws it (check-portal, in every language); the launcher never does
+transfer.why_games  # a refusal the File Transfer page draws, as the other transfer.why_ are; the launcher never does
 
 # update: no shot draws it yet
 update.value_downloading
