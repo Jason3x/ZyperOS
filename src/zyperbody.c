@@ -136,6 +136,15 @@ void zy_body(const zy_body_pose *h, uint32_t now, uint8_t cells[ZY_BODY_ROWS][ZY
 	int i;
 
 	if (h->gait == ZY_BODY_RUN) { ff = a * 0.8f; bf = -a * 0.8f; }
+	/* a crawl, on his belly: each leg reaches on past where lying puts it
+	 * and comes back, a front leg with the hind leg of the other side, so
+	 * no leg comes in under him to lift him */
+	if (h->gait == ZY_BODY_CRAWL && !h->air) {
+		const float k = 0.5f + 0.5f * sinf(beat);
+
+		fn = -0.3f * k; ff = -0.3f * (1.0f - k);
+		bn = 0.3f * (1.0f - k); bf = 0.3f * k;
+	}
 	if (h->air) { fn = ff = -0.95f; bn = bf = 0.85f; }
 	fn -= lie; ff -= lie; bn += lie * 0.92f; bf += lie * 0.92f;
 	/* ...as far as the lowest of his legs lets them: no paw under the ground */
@@ -151,8 +160,10 @@ void zy_body(const zy_body_pose *h, uint32_t now, uint8_t cells[ZY_BODY_ROWS][ZY
 				if (low > hip_h) hip_h = low;
 			}
 	}
-	/* his breath at rest (zyper-breathe), a bob in step, nothing in the air */
+	/* his breath at rest (zyper-breathe), a bob in step (low, crawling),
+	 * nothing in the air */
 	bob = h->air ? 0.0f
+	      : h->gait == ZY_BODY_CRAWL ? -1.2f * fabsf(cosf(beat))
 	      : h->gait != ZY_BODY_STAND ? -2.0f * fabsf(cosf(beat)) * (h->gait == ZY_BODY_RUN ? 1.6f : 1.0f)
 	      : sinf((float)(now % DS_MS_ZYPER_BREATHE) / (float)DS_MS_ZYPER_BREATHE * 2.0f * PI_F) * 0.8f * (1.0f - h->duck);
 	rock = h->air ? (h->jump_t - 0.5f) * 0.24f

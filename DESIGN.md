@@ -10183,7 +10183,13 @@ his legs go only for a left or right share. Up and down use the same line:
 under 90% his head follows the stick (**zyper-follow**) and no leg moves;
 past it up he jumps 42 units (**zyper-hop**, **quick** on the ground before
 the next, a 6% squash for **press** as he lands, his ear back, a shadow under
-him that the jump makes smaller); past it down he lies down, his tail going.
+him that the jump makes smaller); past it down he lies down, his tail going,
+and past it down with a left or right share of 12% or more he crawls the
+share's way on his belly, 50 to 160 units a second by the share, each leg
+reaching on past where lying puts it and back, a front leg with the hind
+leg of the other side. One pose at a time: a thumb's full push down drifts
+10 to 30% to a side, and until 2026-12-11 he lay down and ran at once on it
+(his gait came from the push's length, his lying from its down share).
 Under the strip, the stick's dot in a circle with the run line at 90% and a
 mark at each of the four ways: a way's mark turns **accent-ink**, with the
 measure's **move** for a way, the first time its own share passes 90% (a
@@ -10193,9 +10199,10 @@ stick and a set of gains: the hop of 8.3, a pant (**zyper-pant**) and
 stick's click glyph (L3 or R3) and the push in the **title** size ("Left
 100%"), and what Zyper does at that push, one word for each thing: Still,
 Walk and Run for a push left or right, Look Up and Look Down for one up or
-down under 90%, Jump and Lie Down past it (Run, Jump and Lie Down, the ones
-past the line, in **accent-ink**). A jump or lying down is said before his
-gait, his gait before his head; the word is the hero's own
+down under 90%, Jump, Lie Down and Crawl past it (Run, Jump, Lie Down and
+Crawl, the ones past the line, in **accent-ink**). A jump, lying down or a
+crawl is said before his gait, his gait before his head; the word is the
+hero's own
 (`sh_hero.doing`), so it cannot say another thing than he does. The stick
 pushed further is the one shown. Y puts the gains of before on the driver
 (**Before**, "Before: run past 90%.") and Y again the calibration's, and the
@@ -10225,14 +10232,16 @@ rest only, each way's gain, the measure's readings, the commands),
 `plat_stick_gains`),
 `check-stickhero` (Try It's hills keep their greens as they go by; Zyper's
 head by a push under the line and no leg for it, a whole jump past it up in
-**zyper-hop** and **quick** before the next, lying past it down, his walk
+**zyper-hop** and **quick** before the next, lying past it down and
+crawling past it down with a share to a side, never lying and walking or
+running at once, his walk
 and run, each way counted once by its own share, glad once a stick and again
 after the other gains, his word and what he does the same at every push of
 a grid of them, and his drawing whole on its grid in every pose; the
 rules before run beside these and are caught), `check-tour` (the step only
 where the sticks can be calibrated), and the i18n shots: the row in both
 places, each stage of the measure, Try It in every push word and each of
-Zyper's seven, Reset's question, and the tutorial step.
+Zyper's eight, Reset's question, and the tutorial step.
 
 ### 11.75 The cores Diatom maps ahead
 

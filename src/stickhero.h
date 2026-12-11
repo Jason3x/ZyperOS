@@ -48,21 +48,24 @@ static inline float sh_hill_x(float off, int i, bool *swapped)
  * and down use the same line: under it his head follows the stick
  * (**zyper-follow**), past it up he jumps SH_JUMP units (**zyper-hop**,
  * **quick** on the ground before the next, a 6% squash for **press** as he
- * lands), past it down he lies down. Each of a stick's four ways counts
- * once its own share passes the line, and when the fourth does he is glad:
- * a hop of SH_GLAD_HOP and a pant (**zyper-pant**), once a stick and a set
- * of gains. */
+ * lands), past it down he lies down. Past it down with a left or right
+ * share he crawls: one pose, on his belly, his legs paddling, never lying
+ * and running at once. Each of a stick's four ways counts once its own
+ * share passes the line, and when the fourth does he is glad: a hop of
+ * SH_GLAD_HOP and a pant (**zyper-pant**), once a stick and a set of
+ * gains. */
 #define SH_STILL    0.12f
 #define SH_RUN      0.9f
 #define SH_JUMP     42.0f   /* units, a whole jump */
 #define SH_GLAD_HOP 24.0f   /* DESIGN.md 8.3's hop */
 
 enum { SH_UP, SH_DOWN, SH_LEFT, SH_RIGHT, SH_WAYS };
-enum { SH_STAND, SH_WALK, SH_RUNS };
+enum { SH_STAND, SH_WALK, SH_RUNS, SH_CRAWL };
 /* What he does at a push, one word each (Try It says it beside the circle):
- * a jump or lying down, past the line, before his gait, his gait before
- * his head */
-typedef enum { SH_DO_STILL, SH_DO_WALK, SH_DO_RUN, SH_DO_LOOK_UP, SH_DO_LOOK_DOWN, SH_DO_JUMP, SH_DO_LIE, SH_DOS } sh_do;
+ * a jump, lying down or a crawl, past the line, before his gait, his gait
+ * before his head */
+typedef enum { SH_DO_STILL, SH_DO_WALK, SH_DO_RUN, SH_DO_LOOK_UP, SH_DO_LOOK_DOWN, SH_DO_JUMP, SH_DO_LIE,
+               SH_DO_CRAWL, SH_DOS } sh_do;
 /* What a step answers, any of these together */
 #define SH_EV_WAY  1u   /* a way counted for the first time */
 #define SH_EV_GLAD 2u   /* the fourth of a stick's ways: he is glad */
@@ -70,7 +73,7 @@ typedef enum { SH_DO_STILL, SH_DO_WALK, SH_DO_RUN, SH_DO_LOOK_UP, SH_DO_LOOK_DOW
 typedef struct {
 	float    off, phase;      /* along the ground, units; his legs' beat */
 	int      face;            /* 1 right, -1 left */
-	int      gait;            /* SH_STAND, SH_WALK, SH_RUNS: his legs' */
+	int      gait;            /* SH_STAND, SH_WALK, SH_RUNS, SH_CRAWL: his legs' */
 	sh_do    doing;           /* the last push's word */
 	bool     air;             /* in a jump or a hop */
 	float    jy;              /* ...this many units up */

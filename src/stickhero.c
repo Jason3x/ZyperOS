@@ -41,6 +41,7 @@ unsigned sh_step(sh_hero *h, int stick, float x, float y, unsigned dt, uint32_t 
 	const float k = 1.0f - expf(-(float)dt / (float)DS_MS_ZYPER_FOLLOW);
 	const int push = m < SH_STILL ? SH_STAND : m < SH_RUN ? SH_WALK : SH_RUNS;
 	const float up = fabsf(y) < SH_STILL ? 0.0f : -y;
+	const bool side = fabsf(x) >= SH_STILL, down = up <= -SH_RUN;
 	const bool reach[SH_WAYS] = { y <= -SH_RUN, y >= SH_RUN, x <= -SH_RUN, x >= SH_RUN };
 	bool *got = h->got[stick ? 1 : 0], glad;
 	float speed, lie = 0.0f;
@@ -48,20 +49,27 @@ unsigned sh_step(sh_hero *h, int stick, float x, float y, unsigned dt, uint32_t 
 	int w, n = 0;
 
 	/* Along the ground: the push's length is his gait, its left or right
-	 * share his way; a push with no such share moves no leg */
-	h->gait = fabsf(x) >= SH_STILL ? push : SH_STAND;
-	speed = h->gait == SH_STAND ? 0.0f : h->gait == SH_WALK ? 60.0f + 260.0f * m : 600.0f;
-	if (len > 0.0f) h->off += x / len * speed * (float)dt / 1000.0f;
-	h->phase += (float)dt * (h->gait == SH_RUNS ? 0.012f : h->gait == SH_WALK ? 0.0045f : 0.0f);
+	 * share his way; a push with no such share moves no leg. Past the line
+	 * down he lies, so a left or right share there is a crawl, not his
+	 * gait: the push's length is past the run line, and it ran his legs
+	 * while he lay */
+	h->gait = !side ? SH_STAND : down ? SH_CRAWL : push;
+	speed = h->gait == SH_STAND ? 0.0f : h->gait == SH_WALK ? 60.0f + 260.0f * m
+	        : h->gait == SH_CRAWL ? 50.0f + 110.0f * fabsf(x) : 600.0f;
+	if (h->gait == SH_CRAWL) h->off += (x < 0.0f ? -speed : speed) * (float)dt / 1000.0f;
+	else if (len > 0.0f) h->off += x / len * speed * (float)dt / 1000.0f;
+	h->phase += (float)dt * (h->gait == SH_RUNS ? 0.012f : h->gait == SH_WALK ? 0.0045f
+	                         : h->gait == SH_CRAWL ? 0.006f : 0.0f);
 	if (x < -SH_STILL) h->face = -1;
 	else if (x > SH_STILL) h->face = 1;
 
-	/* Up and down: past the line a jump or lying down, under it his head */
-	h->doing = up >= SH_RUN ? SH_DO_JUMP : up <= -SH_RUN ? SH_DO_LIE
+	/* Up and down: past the line a jump, lying down or a crawl, under it
+	 * his head */
+	h->doing = up >= SH_RUN ? SH_DO_JUMP : down ? (h->gait == SH_CRAWL ? SH_DO_CRAWL : SH_DO_LIE)
 	           : h->gait == SH_RUNS ? SH_DO_RUN : h->gait == SH_WALK ? SH_DO_WALK
 	           : up > 0.0f ? SH_DO_LOOK_UP : up < 0.0f ? SH_DO_LOOK_DOWN : SH_DO_STILL;
 	if (up >= SH_RUN && !h->air && (!h->landed || now - h->land_at >= DS_MS_QUICK)) jump(h, SH_JUMP);
-	else if (up <= -SH_RUN) lie = 1.0f;
+	else if (down) lie = 1.0f;
 	if (h->air) {
 		h->jump_ms += dt;
 		if (h->jump_ms >= h->jump_len) {
@@ -114,7 +122,8 @@ zy_body_pose sh_body(const sh_hero *h)
 
 	memset(&p, 0, sizeof p);
 	p.phase = h->phase;
-	p.gait = h->gait == SH_RUNS ? ZY_BODY_RUN : h->gait == SH_WALK ? ZY_BODY_WALK : ZY_BODY_STAND;
+	p.gait = h->gait == SH_RUNS ? ZY_BODY_RUN : h->gait == SH_WALK ? ZY_BODY_WALK
+	         : h->gait == SH_CRAWL ? ZY_BODY_CRAWL : ZY_BODY_STAND;
 	p.air = h->air;
 	p.jy = h->jy;
 	p.jump_t = (float)h->jump_ms / (float)(h->jump_len ? h->jump_len : 1);

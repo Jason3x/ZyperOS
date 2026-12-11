@@ -110,11 +110,12 @@ void zy_outline(uint8_t *c, int w, int h, int stride);
 #define ZY_BODY_ROWS 42
 #define ZY_BODY_CELL 3.2f
 
-enum { ZY_BODY_STAND, ZY_BODY_WALK, ZY_BODY_RUN };
+enum { ZY_BODY_STAND, ZY_BODY_WALK, ZY_BODY_RUN, ZY_BODY_CRAWL };
 
 typedef struct {
 	float    phase;      /* his legs' beat */
-	int      gait;       /* ZY_BODY_STAND, _WALK, _RUN */
+	int      gait;       /* ZY_BODY_STAND, _WALK, _RUN, _CRAWL (lying, his legs
+	                      * paddling) */
 	bool     air;        /* in a jump or a hop */
 	float    jy;         /* ...this many units up */
 	float    jump_t;     /* how far through it, 0 to 1 */

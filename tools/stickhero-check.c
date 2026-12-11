@@ -14,24 +14,36 @@
  *     Left and right he walks and runs as before. The rule before (his
  *     legs' beat from the push's length, whatever its way) is run beside it
  *     and must be caught: a push straight up ran on the spot.
+ *   - the crawl: past the line down with a left or right share (a thumb's
+ *     push down drifts 10 to 30% to a side) he crawls, one pose: lying,
+ *     his legs at the crawl's slow beat, the ground going by at the
+ *     crawl's pace, facing the share's way; under the share he lies still,
+ *     and under the line he walks as before. Never lying and walking or
+ *     running at once: before this, at a push of -0.3, 0.95 he lay down
+ *     and ran left at 600 units a second (his gait came from the push's
+ *     length, his lying from its down share).
  *   - the ways: each of a stick's four counts once, when its own share
  *     passes the line (a full push between two counts neither); the fourth
  *     makes him glad, once a stick, with a hop and a pant that end; the
  *     other stick has its own count, and the other gains start it again.
  *   - his word: at every push on a grid of them, the word for what he
  *     does and what he does agree (Jump: he left the ground; Lie Down: he
- *     lies; Walk and Run: his legs at that gait, on the ground, standing
- *     up; Look Up and Look Down: his head that way and no leg; Still:
- *     nothing), and nothing he does goes by another word.
+ *     lies, his legs still; Crawl: he lies, his legs crawling; Walk and
+ *     Run: his legs at that gait, on the ground, standing up; Look Up and
+ *     Look Down: his head that way and no leg; Still: nothing), nothing he
+ *     does goes by another word, and at no push does he lie with his legs
+ *     walking or running.
  *   - his drawing: he stands on the ground row whole, within the grid, in
  *     his six colors; a jump lifts all of him clear and still within it;
- *     lying he is low and long; his tongue shows only as he pants.
+ *     lying he is low and long, and crawling too, at every beat, his legs
+ *     moving; his tongue shows only as he pants.
  *
  *   make check-stickhero
  */
 #include "../src/stickhero.h"
 
 #include <stdio.h>
+#include <string.h>
 
 static int fails;
 
@@ -240,6 +252,56 @@ static void along(void)
 	}
 }
 
+static void crawl(void)
+{
+	/* A full push down drifting to a side, as a thumb's does: the share
+	 * under the line down's own, the length past the run line */
+	static const float SIDE[][2] = { { -0.15f, 0.99f }, { -0.3f, 0.95f }, { -0.45f, 0.9f },
+	                                 { 0.15f, 0.99f }, { 0.3f, 0.95f }, { 0.45f, 0.9f } };
+	sh_hero h;
+	held r;
+	unsigned i;
+
+	for (i = 0; i < sizeof SIDE / sizeof SIDE[0]; i++) {
+		const float x = SIDE[i][0], y = SIDE[i][1], pace = 50.0f + 110.0f * fabsf(x);
+		const float ms = (float)((600 + DT - 1) / DT * DT);
+
+		sh_begin(&h);
+		r = hold(&h, 0, x, y, 600);
+		CHECK(h.duck > 0.99f, "down with %.2f to a side: lying %.2f", x, h.duck);
+		CHECK(h.gait != SH_RUNS && h.gait != SH_WALK,
+		      "down with %.2f to a side: lying and %s at once", x, h.gait == SH_RUNS ? "running" : "walking");
+		CHECK(h.gait == SH_CRAWL, "down with %.2f to a side: gait %d, not a crawl", x, h.gait);
+		CHECK(fabsf(fabsf(h.off) - pace * ms / 1000.0f) < 0.5f && (h.off < 0) == (x < 0),
+		      "down with %.2f to a side: %.1f units in %.0f ms, not the crawl's %.1f", x, h.off, ms, pace * ms / 1000.0f);
+		CHECK(fabsf(h.phase - 0.006f * ms) < 0.01f, "down with %.2f to a side: his legs' beat %.2f, not a crawl's",
+		      x, h.phase);
+		CHECK(h.face == (x < 0 ? -1 : 1), "down with %.2f to a side: facing %d", x, h.face);
+		CHECK(r.airs == 0, "down with %.2f to a side: a jump", x);
+		CHECK(h.doing == SH_DO_CRAWL, "down with %.2f to a side: the word %d, not Crawl", x, h.doing);
+		/* ...and lying still again as the share goes */
+		hold(&h, 0, 0.0f, 1.0f, 300);
+		CHECK(h.duck > 0.99f && h.gait == SH_STAND && h.doing == SH_DO_LIE, "straight down after the crawl: gait %d", h.gait);
+	}
+	/* Under the side line, lying still: no leg, no ground */
+	sh_begin(&h);
+	hold(&h, 0, 0.1f, 0.99f, 600);
+	CHECK(h.duck > 0.99f && h.gait == SH_STAND && h.phase == 0.0f && h.off == 0.0f && h.doing == SH_DO_LIE,
+	      "down with 0.1 to a side: gait %d, %.1f along", h.gait, h.off);
+	/* Under the line down, a left or right push walks as before */
+	sh_begin(&h);
+	hold(&h, 0, 0.5f, 0.5f, 600);
+	CHECK(h.duck < 0.01f && h.gait == SH_WALK, "down and right under the line: lying %.2f, gait %d", h.duck, h.gait);
+	/* The rule before: the gait from the push's length, the lying from its
+	 * down share, both at once */
+	{
+		const float x = -0.3f, y = 0.95f, len = sqrtf(x * x + y * y);
+		const bool lay = y >= SH_RUN, ran = (len < 1.0f ? len : 1.0f) >= SH_RUN && fabsf(x) >= SH_STILL;
+
+		CHECK(lay && ran, "the rule before is not caught: this check proves nothing");
+	}
+}
+
 static void ways(void)
 {
 	sh_hero h;
@@ -288,7 +350,8 @@ static void ways(void)
 
 static void word(void)
 {
-	static const char *const NAME[SH_DOS] = { "Still", "Walk", "Run", "Look Up", "Look Down", "Jump", "Lie Down" };
+	static const char *const NAME[SH_DOS] = { "Still", "Walk", "Run", "Look Up", "Look Down", "Jump", "Lie Down",
+	                                           "Crawl" };
 	int seen[SH_DOS] = { 0 }, ix, iy, d;
 
 	for (ix = -10; ix <= 10; ix++)
@@ -310,7 +373,10 @@ static void word(void)
 #define SAYS(w, c, what) CHECK((h.doing == (w)) == (c), "at %.1f, %.1f the word is %s and he %s " what, x, y, \
 			               NAME[h.doing], (c) ? "does" : "does not")
 			SAYS(SH_DO_JUMP, jumps, "jump");
-			SAYS(SH_DO_LIE, lies, "lie down");
+			SAYS(SH_DO_LIE, lies && h.gait == SH_STAND && h.phase == 0.0f, "lie down, still");
+			SAYS(SH_DO_CRAWL, lies && h.gait == SH_CRAWL, "crawl");
+			CHECK(!lies || (h.gait != SH_WALK && h.gait != SH_RUNS), "at %.1f, %.1f he lies and %s at once", x, y,
+			      h.gait == SH_RUNS ? "runs" : "walks");
 			SAYS(SH_DO_RUN, h.gait == SH_RUNS && !jumps && !lies, "only run");
 			SAYS(SH_DO_WALK, h.gait == SH_WALK && !jumps && !lies, "only walk");
 			SAYS(SH_DO_LOOK_UP, up && h.gait == SH_STAND && !jumps, "only look up");
@@ -409,6 +475,25 @@ static void drawing(void)
 	 * past where they stand, not tucked forward under him */
 	CHECK(b.foot <= stand.foot - 4, "lying: his hind paws at column %d, standing at %d: not back",
 	      b.foot, stand.foot);
+	/* crawling: low and long at every beat, and his legs move */
+	sh_begin(&h);
+	{
+		uint8_t was[ZY_BODY_ROWS][ZY_BODY_COLS], cur[ZY_BODY_ROWS][ZY_BODY_COLS];
+		int moved = 0;
+
+		hold(&h, 0, 0.3f, 0.95f, 600);
+		sh_cells(&h, now_ms, was);
+		for (c = 0; c < 40; c++) {
+			hold(&h, 0, 0.3f, 0.95f, 32);
+			b = drawn(&h, now_ms);
+			whole("crawling", &b);
+			CHECK(b.top >= stand.top + 5, "crawling: his top on row %d, standing %d", b.top, stand.top);
+			sh_cells(&h, now_ms, cur);
+			moved += memcmp(was, cur, sizeof cur) != 0;
+			memcpy(was, cur, sizeof cur);
+		}
+		CHECK(moved >= 10, "crawling: his legs moved in %d of 40 frames", moved);
+	}
 	/* glad: his tongue */
 	sh_begin(&h);
 	hold(&h, 0, 0.0f, -1.0f, 32); hold(&h, 0, 0.0f, 1.0f, 32); hold(&h, 0, -1.0f, 0.0f, 32);
@@ -430,6 +515,7 @@ int main(void)
 	hills();
 	up_and_down();
 	along();
+	crawl();
 	ways();
 	word();
 	drawing();
@@ -437,6 +523,6 @@ int main(void)
 		fprintf(stderr, "check-stickhero: %d failed\n", fails);
 		return 1;
 	}
-	printf("check-stickhero: Try It's hills keep their greens; Zyper looks, jumps, lies down, his word says so, he counts a stick's four ways and is glad once\n");
+	printf("check-stickhero: Try It's hills keep their greens; Zyper looks, jumps, lies down, crawls (never lying and running at once), his word says so, he counts a stick's four ways and is glad once\n");
 	return 0;
 }

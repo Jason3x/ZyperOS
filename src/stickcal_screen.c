@@ -338,7 +338,7 @@ static void try_header(app *a, const SDL_Rect *r)
 	static const str_id WORD[SH_DOS] = {
 		[SH_DO_STILL] = S_STICKS_STILL, [SH_DO_WALK] = S_STICKS_WALK, [SH_DO_RUN] = S_STICKS_RUN,
 		[SH_DO_LOOK_UP] = S_STICKS_LOOK_UP, [SH_DO_LOOK_DOWN] = S_STICKS_LOOK_DOWN,
-		[SH_DO_JUMP] = S_STICKS_JUMP, [SH_DO_LIE] = S_STICKS_LIE_DOWN,
+		[SH_DO_JUMP] = S_STICKS_JUMP, [SH_DO_LIE] = S_STICKS_LIE_DOWN, [SH_DO_CRAWL] = S_STICKS_CRAWL,
 	};
 	const sh_do doing = g_sc.hero.doing;
 	ds_gauge g;
@@ -375,7 +375,8 @@ static void try_header(app *a, const SDL_Rect *r)
 	ui_text_tabular(a->r, big, pct, gx, ui_line_y(UI_F_TITLE, top + l1), -1, UI_TEXT);
 	ui_fit_drawn(pct);   /* drawn in runs, its digits in cells, so said whole to the host's check */
 	ui_text(a->r, word, T(WORD[doing]), tx, ui_line_y(UI_F_MENU, top + l1 + l2), -1,
-	        doing == SH_DO_RUN || doing == SH_DO_JUMP || doing == SH_DO_LIE ? ui_col(theme()->accent_ink, 255) : UI_TEXT_SOFT);
+	        doing == SH_DO_RUN || doing == SH_DO_JUMP || doing == SH_DO_LIE || doing == SH_DO_CRAWL
+	        ? ui_col(theme()->accent_ink, 255) : UI_TEXT_SOFT);
 }
 
 /* ---- the panel ------------------------------------------------------------------ */
