@@ -3269,7 +3269,7 @@ static void shot_tour_draw(app *a)
 		if (shot_tour_ids) {
 			static const char *const NAME[] = {
 				"dpad", "a", "b", "x", "y", "select", "start", "menu", "volup", "voldn", "power",
-				"l1", "r1", "l2", "r2", "f1", "f2", "l3", "r3",
+				"l1", "r1", "l2", "r2", "f1", "f2", "l3", "r3", "home",
 				"menu-dot-low", "menu-dot-middle", "menu-dot-high", "rest"
 			};
 			int i;
