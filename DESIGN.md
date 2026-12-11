@@ -9714,10 +9714,15 @@ socket), src/link_screen.c (the row's state, the page, the ops on the
 device), src/linkpanel.c (the panel). tools/gblink-pace.c links two
 Gambatte cores built for a computer through a stand-in Wi-Fi (1.5 ms each
 way), each run as Diatom runs a game (its frame, a Brick's 6 ms present,
-the wait for its display, 60.235 Hz on one and 60 Hz on the other): one
-transfer a frame keeps the master's game at 57 fps or more, each core
-under 6 ms a frame, with a slave's game that waits on SC and one that
-waits in HALT, and two and three a frame are measured. tools/gblink-loopback.c links two
+the wait for its display, 60.235 Hz on one and 60 Hz on the other), with a
+slave's game that waits on SC and one that waits in HALT, one transfer a
+frame. It counts and never times: a frame rate on a computer is that
+computer's (the master's 60 fps read 46 to 55 beside a merge gate). No
+frame of the slave may start on a request its game was ready for with no
+thread of the core's own to answer it (the master's game then waits for
+the other's frame, not for the Wi-Fi); its core makes 8 system calls a
+frame or fewer on a Mac; every transfer made is taken. The frame rates,
+and two and three a frame, are measured and said. tools/gblink-loopback.c links two
 Gambatte cores built for a computer over the loopback and holds the core's
 side: bytes that cross whole both ways; a pause on one holding the other
 within half a second and letting it go within half a second of GO, both

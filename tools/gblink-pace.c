@@ -25,29 +25,45 @@
  * Two processes each load the core with a ROM made here: the server's game
  * (the master, internal clock) makes K transfers at the start of each frame
  * (LY 144) and counts them at $C002; the client's (the slave, external
- * clock) waits for one, again and again, and counts them at $C002. A third
- * process is the Wi-Fi between them: what one sends reaches the other
- * DELAY_US later (1.5 ms each way, 3 ms there and back, a fair figure for
- * two handhelds on one's hotspot). Each side's display refreshes at its own
- * rate, the server's every 16602 us (60.235 Hz, a Brick's) and the client's
- * every 16667 us (60 Hz), so the time between the two refreshes goes round
- * every value in 4.3 s, and a run of 5 s meets each. A frame is its run,
- * PRESENT_US of present, then the wait for the next refresh; a frame whose
- * run and present go past a refresh waits for the one after, as on the
- * panel.
+ * clock) arms a transfer, counts the arm at $C004, waits for the transfer,
+ * counts it at $C002, again and again. A third process is the Wi-Fi between
+ * them: what one sends reaches the other DELAY_US later (1.5 ms each way, 3
+ * ms there and back, a fair figure for two handhelds on one's hotspot). Each
+ * side's display refreshes at its own rate, the server's every 16602 us
+ * (60.235 Hz, a Brick's) and the client's every 16667 us (60 Hz), so the
+ * time between the two refreshes goes round every value in 4.3 s, and a run
+ * of 5 s meets each. A frame is its run, PRESENT_US of present, then the
+ * wait for the next refresh; a frame whose run and present go past a
+ * refresh waits for the one after, as on the panel.
+ *
+ * The check counts; it never times. A frame rate measured on a computer is
+ * that computer's: the same core that ran its master at 60 fps on a quiet
+ * Mac ran it at 46 to 55 beside a merge gate's sixteen checks, and the
+ * old check read that as the link. What the link does is the same on both:
+ * at each of the client's frames, a request already there that its game is
+ * ready for (armed at $C004 once more than it has answered, so no transfer
+ * of its own still running) either has a thread of the core's own to
+ * answer it between frames, or it waits for this frame, and the master's
+ * game waits with it in its transfer for up to a whole frame. With such a
+ * thread the client waits for its answer before the frame (it always comes:
+ * the thread's look is the one the frame would make first, and nothing
+ * holds the core between frames), so no frame starts on one; with none,
+ * the request is counted. On a Mac, the client's core's system calls in its
+ * frames are counted too (the task's own count): each look at SC asking the
+ * socket made thousands a frame. Neither count depends on the computer's
+ * speed or load. The frame rates, the cores' times and how long the
+ * client took to answer are said, not judged.
  *
  * The check: one transfer a frame (a game that trades a byte each frame,
  * Tetris's way), with a slave's game that waits on SC and one that waits in
- * HALT for the serial interrupt. The server's game keeps the display's rate
- * (57 frames a second or more of its 60.2) and its core waits on the link
- * no more than 6 ms a frame on average (the Wi-Fi's 3 ms there and back, and
- * room for a busy computer); the client's core takes no more than 6 ms a
- * frame either (its game's reads of SC); and the client's game takes as
- * many transfers as the server makes. Then two and three transfers a frame
- * are measured and said, not judged: those wait for the other's next frame
- * for each transfer after the first one, as a link of two emulators each
- * running its frame in a burst must (DESIGN.md 11.72, the Link Cable's
- * pace).
+ * HALT for the serial interrupt. No request the client's game was ready for
+ * waits for its frame; its core makes no more than 8 system calls a frame
+ * on average (a transfer is a read and a write, and a frame has one); and
+ * the client's game takes every transfer the server's makes. Then two and
+ * three transfers a frame are measured and said, not judged: those wait for
+ * the other's next frame for each transfer after the first one, as a link
+ * of two emulators each running its frame in a burst must (DESIGN.md 11.72,
+ * the Link Cable's pace).
  *
  * Exit 0 when the check holds. make check-gblink runs it once
  * tools/gblink-core.sh has built the core for the computer, and skips
@@ -56,19 +72,27 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include <netinet/in.h>
-#include <netinet/tcp.h>
 #include <poll.h>
+#include <sched.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach/mach.h>
+#include <netinet/tcp.h>
+#else
+#include <dirent.h>
+#include <linux/tcp.h>                /* struct tcp_info with its byte counts */
+#endif
 
 #include "libretro.h"
 
@@ -85,7 +109,13 @@ struct link_hold {
 #define WARMUP_US        2500000      /* linked (the client's first try) and steady */
 #define MEASURE_US       5000000      /* past one turn of the refreshes' gap, 4.3 s */
 
-/* What each side saw, in memory both share; [0] the server's, [1] the
+/* How long a request the client's game is ready for may stay unanswered
+ * when the core has a thread of its own to answer it: never reached by a
+ * core whose thread answers (it always does, see the top); a core whose
+ * thread never does would otherwise hold the check for ever */
+#define STUCK_US         10000000
+
+/* What each side saw, in memory all share; [0] the server's, [1] the
  * client's */
 typedef struct {
 	long long t0;                     /* the run's start, us */
@@ -94,6 +124,16 @@ typedef struct {
 	long long run_max[2];             /* the longest */
 	long transfers[2];                /* transfers its game took in the measure */
 	int held[2];                      /* holds asked by the core (none here) */
+	/* The client's frames in the measure that started with a request its
+	 * game was ready for: left to the frame (no thread of the core's own),
+	 * or answered before it by the core's own thread */
+	long waited, answered_first;
+	long long syscalls;               /* the client's core's in its frames; -1 not counted */
+	/* The Wi-Fi's view: from a request reaching the client to its answer
+	 * leaving it, in the measure */
+	double answer_us;
+	long answers;
+	long long answer_max;
 } shared;
 static shared *g_sh;
 
@@ -123,6 +163,93 @@ static void sleep_until(long long t)
 
 		nanosleep(&ts, NULL);
 	}
+}
+
+/* Threads in this process: this one, and any the core started (the link's
+ * own, mk/patches/gambatte-link.patch) */
+static int own_threads(void)
+{
+#ifdef __APPLE__
+	thread_act_array_t t;
+	mach_msg_type_number_t n, i;
+
+	if (task_threads(mach_task_self(), &t, &n) != KERN_SUCCESS) return 1;
+	for (i = 0; i < n; i++) mach_port_deallocate(mach_task_self(), t[i]);
+	vm_deallocate(mach_task_self(), (vm_address_t)t, n * sizeof *t);
+	return (int)n;
+#else
+	DIR *d = opendir("/proc/self/task");
+	struct dirent *e;
+	int n = 0;
+
+	if (!d) return 1;
+	while ((e = readdir(d)))
+		if (e->d_name[0] != '.') n++;
+	closedir(d);
+	return n;
+#endif
+}
+
+/* System calls this process made so far (every thread's), where the system
+ * counts them: macOS's task events; -1 elsewhere */
+static long long syscalls(void)
+{
+#ifdef __APPLE__
+	task_events_info_data_t e;
+	mach_msg_type_number_t c = TASK_EVENTS_INFO_COUNT;
+
+	if (task_info(mach_task_self(), TASK_EVENTS_INFO, (task_info_t)&e, &c) != KERN_SUCCESS) return -1;
+	return (unsigned)e.syscalls_unix;
+#else
+	return -1;
+#endif
+}
+
+/* The core's end of the link: the one connected TCP socket in this process
+ * (the Wi-Fi's are in its own), -1 until it is there */
+static int link_fd(void)
+{
+	int fd;
+
+	for (fd = 3; fd < 1024; fd++) {
+		struct sockaddr_in a;
+		socklen_t al = sizeof a;
+		int type;
+		socklen_t tl = sizeof type;
+
+		if (getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &tl) == 0 && type == SOCK_STREAM &&
+		    getpeername(fd, (struct sockaddr *)&a, &al) == 0 && a.sin_family == AF_INET)
+			return fd;
+	}
+	return -1;
+}
+
+/* Units (two bytes) the core sent on it, all told: on the client, its
+ * answers. TCP's own count, which the sending call updates before it
+ * returns. */
+static long sent_units(int fd)
+{
+#ifdef __APPLE__
+	struct tcp_connection_info ti;
+	socklen_t l = sizeof ti;
+
+	if (getsockopt(fd, IPPROTO_TCP, TCP_CONNECTION_INFO, &ti, &l) < 0) return -1;
+	return (long)(ti.tcpi_txbytes / 2);
+#else
+	struct tcp_info ti;
+	socklen_t l = sizeof ti;
+
+	if (getsockopt(fd, IPPROTO_TCP, TCP_INFO, &ti, &l) < 0) return -1;
+	return (long)(ti.tcpi_bytes_sent / 2);
+#endif
+}
+
+/* Bytes there that the core has not read */
+static int unread(int fd)
+{
+	int n = 0;
+
+	return ioctl(fd, FIONREAD, &n) == 0 ? n : 0;
 }
 
 static void core_log(enum retro_log_level level, const char *fmt, ...)
@@ -213,26 +340,36 @@ static const unsigned char master_code[] = {
 	0x18, 0xD7,             /* 17D jr frame */
 };
 
-/* The slave's game: a byte ready (external clock), waited for by reading
- * SC until the transfer is done, counted at $C002, again */
+/* The slave's game: $C002-$C005 cleared, then a byte ready (external
+ * clock), the arm counted at $C004 once SC has it, the transfer waited for
+ * by reading SC until it is done and counted at $C002, again. $C004 one more
+ * than the transfers its core answered: armed, none running, ready. */
 static const unsigned char slave_code[] = {
 	0xF3,                   /* 150 di */
 	0x31, 0xFE, 0xFF,       /* 151 ld sp,$FFFE */
-	0x06, 0x80,             /* 154 ld b,$80 */
-	0x04,                   /* 156 loop: inc b */
-	0x78,                   /* 157 ld a,b */
-	0xE0, 0x01,             /* 158 ldh (SB),a */
-	0x3E, 0x80,             /* 15A ld a,$80 */
-	0xE0, 0x02,             /* 15C ldh (SC),a */
-	0xF0, 0x02,             /* 15E wait: ldh a,(SC) */
-	0xCB, 0x7F,             /* 160 bit 7,a */
-	0x20, 0xFA,             /* 162 jr nz,wait */
-	0x21, 0x02, 0xC0,       /* 164 ld hl,$C002 */
-	0x34,                   /* 167 inc (hl) */
-	0x20, 0x02,             /* 168 jr nz,+2 */
-	0x23,                   /* 16A inc hl */
-	0x34,                   /* 16B inc (hl) */
-	0x18, 0xE8,             /* 16C jr loop */
+	0xAF,                   /* 154 xor a */
+	0x21, 0x02, 0xC0,       /* 155 ld hl,$C002 */
+	0x22, 0x22, 0x22, 0x22, /* 158 ld (hl+),a (4) */
+	0x06, 0x80,             /* 15C ld b,$80 */
+	0x04,                   /* 15E loop: inc b */
+	0x78,                   /* 15F ld a,b */
+	0xE0, 0x01,             /* 160 ldh (SB),a */
+	0x3E, 0x80,             /* 162 ld a,$80 */
+	0xE0, 0x02,             /* 164 ldh (SC),a */
+	0x21, 0x04, 0xC0,       /* 166 ld hl,$C004 */
+	0x34,                   /* 169 inc (hl) */
+	0x20, 0x02,             /* 16A jr nz,+2 */
+	0x23,                   /* 16C inc hl */
+	0x34,                   /* 16D inc (hl) */
+	0xF0, 0x02,             /* 16E wait: ldh a,(SC) */
+	0xCB, 0x7F,             /* 170 bit 7,a */
+	0x20, 0xFA,             /* 172 jr nz,wait */
+	0x21, 0x02, 0xC0,       /* 174 ld hl,$C002 */
+	0x34,                   /* 177 inc (hl) */
+	0x20, 0x02,             /* 178 jr nz,+2 */
+	0x23,                   /* 17A inc hl */
+	0x34,                   /* 17B inc (hl) */
+	0x18, 0xE0,             /* 17C jr loop */
 };
 
 /* The same, waiting in HALT for the serial interrupt (IE bit 3, IME off)
@@ -240,27 +377,35 @@ static const unsigned char slave_code[] = {
 static const unsigned char slave_halt_code[] = {
 	0xF3,                   /* 150 di */
 	0x31, 0xFE, 0xFF,       /* 151 ld sp,$FFFE */
-	0x3E, 0x08,             /* 154 ld a,$08 */
-	0xE0, 0xFF,             /* 156 ldh (IE),a */
-	0x06, 0x80,             /* 158 ld b,$80 */
-	0x04,                   /* 15A loop: inc b */
-	0x78,                   /* 15B ld a,b */
-	0xE0, 0x01,             /* 15C ldh (SB),a */
-	0x3E, 0x80,             /* 15E ld a,$80 */
-	0xE0, 0x02,             /* 160 ldh (SC),a */
-	0x76,                   /* 162 wait: halt */
-	0x00,                   /* 163 nop */
-	0xF0, 0x0F,             /* 164 ldh a,(IF) */
-	0xCB, 0x5F,             /* 166 bit 3,a */
-	0x28, 0xF8,             /* 168 jr z,wait */
-	0xE6, 0xF7,             /* 16A and $F7 */
-	0xE0, 0x0F,             /* 16C ldh (IF),a */
-	0x21, 0x02, 0xC0,       /* 16E ld hl,$C002 */
+	0xAF,                   /* 154 xor a */
+	0x21, 0x02, 0xC0,       /* 155 ld hl,$C002 */
+	0x22, 0x22, 0x22, 0x22, /* 158 ld (hl+),a (4) */
+	0x3E, 0x08,             /* 15C ld a,$08 */
+	0xE0, 0xFF,             /* 15E ldh (IE),a */
+	0x06, 0x80,             /* 160 ld b,$80 */
+	0x04,                   /* 162 loop: inc b */
+	0x78,                   /* 163 ld a,b */
+	0xE0, 0x01,             /* 164 ldh (SB),a */
+	0x3E, 0x80,             /* 166 ld a,$80 */
+	0xE0, 0x02,             /* 168 ldh (SC),a */
+	0x21, 0x04, 0xC0,       /* 16A ld hl,$C004 */
+	0x34,                   /* 16D inc (hl) */
+	0x20, 0x02,             /* 16E jr nz,+2 */
+	0x23,                   /* 170 inc hl */
 	0x34,                   /* 171 inc (hl) */
-	0x20, 0x02,             /* 172 jr nz,+2 */
-	0x23,                   /* 174 inc hl */
-	0x34,                   /* 175 inc (hl) */
-	0x18, 0xE2,             /* 176 jr loop */
+	0x76,                   /* 172 wait: halt */
+	0x00,                   /* 173 nop */
+	0xF0, 0x0F,             /* 174 ldh a,(IF) */
+	0xCB, 0x5F,             /* 176 bit 3,a */
+	0x28, 0xF8,             /* 178 jr z,wait */
+	0xE6, 0xF7,             /* 17A and $F7 */
+	0xE0, 0x0F,             /* 17C ldh (IF),a */
+	0x21, 0x02, 0xC0,       /* 17E ld hl,$C002 */
+	0x34,                   /* 181 inc (hl) */
+	0x20, 0x02,             /* 182 jr nz,+2 */
+	0x23,                   /* 184 inc hl */
+	0x34,                   /* 185 inc (hl) */
+	0x18, 0xDA,             /* 186 jr loop */
 };
 
 static void make_rom(unsigned char *rom, size_t n, bool master)
@@ -286,6 +431,35 @@ static void make_rom(unsigned char *rom, size_t n, bool master)
 static long transfers(const unsigned char *wram)
 {
 	return wram ? (long)wram[2] | (long)wram[3] << 8 : 0;
+}
+
+/* The client, before each frame: a request there that its game is ready
+ * for (armed at $C004 once more than its core answered: no transfer of its
+ * own running) is answered before the frame by a thread of the core's own,
+ * which this waits for; with no such thread, this frame answers it, and the
+ * master waited for it in its transfer. 1: one was answered before the
+ * frame; -1: one waits for the frame; 0: none there. */
+static int before_frame(const unsigned char *wram)
+{
+	static int fd = -1;
+	long sent;
+	long long give_up;
+
+	if (fd < 0 && (fd = link_fd()) < 0) return 0;
+	if ((sent = sent_units(fd)) < 0) { fd = -1; return 0; }
+	if (unread(fd) < 2 || ((((long)wram[4] | (long)wram[5] << 8) - sent) & 0xFFFF) != 1) return 0;
+	if (own_threads() < 2) return -1;
+	give_up = now_us() + STUCK_US;
+	while (sent_units(fd) == sent) {
+		if (now_us() > give_up) {
+			printf("  FAIL the client's core has a thread of its own, and it left a request the game was"
+			       " ready for unanswered for %d s\n", STUCK_US / 1000000);
+			fflush(stdout);
+			_exit(3);
+		}
+		sched_yield();
+	}
+	return 1;
 }
 
 /* One side: frames paced as a handheld's, measured from WARMUP_US for
@@ -331,16 +505,27 @@ static int side(const char *core)
 	if (!load(&gi)) { fprintf(stderr, "%s: load failed\n", g_role); return 2; }
 	wram = mem(RETRO_MEMORY_SYSTEM_RAM);
 	for (;;) {
-		long long a = now_us(), b, t;
+		long long a = now_us(), b, r, t, s0 = -1, s1 = -1;
 
 		if (a >= to) break;
 		if (a >= from && t_from < 0) t_from = transfers(wram);
+		if (!g_server) {
+			int first = before_frame(wram);
+
+			if (a >= from && first > 0) g_sh->answered_first++;
+			if (a >= from && first < 0) g_sh->waited++;
+			s0 = syscalls();
+		}
+		r = now_us();
 		run();
 		b = now_us();
+		if (!g_server) s1 = syscalls();
 		if (a >= from) {
 			g_sh->frames[me]++;
-			g_sh->run_us[me] += (double)(b - a);
-			if (b - a > g_sh->run_max[me]) g_sh->run_max[me] = b - a;
+			g_sh->run_us[me] += (double)(b - r);
+			if (b - r > g_sh->run_max[me]) g_sh->run_max[me] = b - r;
+			if (!g_server && g_sh->syscalls >= 0)
+				g_sh->syscalls = s0 < 0 || s1 < 0 ? -1 : g_sh->syscalls + ((s1 - s0) & 0xFFFFFFFFLL);
 		}
 		/* Its present, then the display's next refresh: a frame past
 		 * one waits for the one after */
@@ -362,9 +547,12 @@ typedef struct { long long due; unsigned char b; } qbyte;
 static void wifi(int lfd, int port, long long end)
 {
 	static qbyte q[2][QN];
-	unsigned head[2] = { 0, 0 }, tail[2] = { 0, 0 };
+	static long long reached[QN];     /* each request's time it reached the client */
+	unsigned head[2] = { 0, 0 }, tail[2] = { 0, 0 }, rput = 0, rget = 0;
+	unsigned long to_client = 0, from_client = 0;
+	const long long from = g_sh->t0 + WARMUP_US, to = from + MEASURE_US;
 	struct sockaddr_in a;
-	int c, s, one = 1;
+	int c = -1, s, one = 1;
 
 	while (now_us() < end) {
 		struct pollfd l = { lfd, POLLIN, 0 };
@@ -409,16 +597,31 @@ static void wifi(int lfd, int port, long long end)
 			for (i = 0; i < n && tail[d] - head[d] < QN; i++, tail[d]++) {
 				q[d][tail[d] % QN].due = t + g_delay_us;
 				q[d][tail[d] % QN].b = b[i];
+				/* An answer whole (a unit is two bytes, and here every
+				 * unit the client sends answers the oldest request): how
+				 * long after its request reached the client */
+				if (d == 0 && ++from_client % 2 == 0 && rget != rput) {
+					long long w = t - reached[rget++ % QN];
+
+					if (t >= from && t < to) {
+						g_sh->answer_us += (double)w;
+						g_sh->answers++;
+						if (w > g_sh->answer_max) g_sh->answer_max = w;
+					}
+				}
 			}
 		}
 		t = now_us();
 		for (d = 0; d < 2; d++) {
 			unsigned char b[256];
-			size_t n = 0;
+			size_t n = 0, i;
 
 			while (head[d] != tail[d] && q[d][head[d] % QN].due <= t && n < sizeof b)
 				b[n++] = q[d][head[d]++ % QN].b;
 			if (n && write(out[d], b, n) != (ssize_t)n) return;
+			if (d == 1)
+				for (i = 0; i < n; i++)
+					if (++to_client % 2 == 0) reached[rput++ % QN] = now_us();
 		}
 	}
 	close(c);
@@ -446,7 +649,9 @@ static int free_port(void)
 }
 
 typedef struct {
-	double fps[2], run_ms[2], max_ms[2], xfer_s[2];
+	double fps[2], run_ms[2], max_ms[2];
+	long frames[2], made, taken, waited, first;
+	double sys_frame;                 /* the client's core's system calls a frame; -1 not counted */
 	int held;
 } result;
 
@@ -519,16 +724,29 @@ static int one_run(const char *core, int k, long long delay_us, long long presen
 	st = WIFEXITED(st) ? WEXITSTATUS(st) : 1;
 	if (!WIFEXITED(cst) || WEXITSTATUS(cst)) st = st ? st : 1;
 	for (i = 0; i < 2; i++) {
+		r->frames[i] = (long)g_sh->frames[i];
 		r->fps[i] = g_sh->frames[i] / secs;
 		r->run_ms[i] = g_sh->frames[i] ? g_sh->run_us[i] / g_sh->frames[i] / 1000.0 : 0;
 		r->max_ms[i] = g_sh->run_max[i] / 1000.0;
-		r->xfer_s[i] = g_sh->transfers[i] / secs;
 	}
+	r->made = g_sh->transfers[0];
+	r->taken = g_sh->transfers[1];
+	r->waited = g_sh->waited;
+	r->first = g_sh->answered_first;
+	r->sys_frame = g_sh->syscalls < 0 || !g_sh->frames[1] ? -1 : (double)g_sh->syscalls / g_sh->frames[1];
 	r->held = g_sh->held[0] + g_sh->held[1];
-	printf("  %d a frame, slave on %s, Wi-Fi %.1f ms each way, present %.1f ms: server %.1f fps, its core"
-	       " %.2f ms a frame (longest %.1f), %.1f transfers/s; client %.1f fps, %.2f ms, %.1f transfers/s%s\n",
-	       k, halt ? "HALT" : "SC", delay_us / 1000.0, present_us / 1000.0, r->fps[0], r->run_ms[0],
-	       r->max_ms[0], r->xfer_s[0], r->fps[1], r->run_ms[1], r->xfer_s[1], r->held ? " (a hold!)" : "");
+	printf("  %d a frame, slave on %s, Wi-Fi %.1f ms each way, present %.1f ms: %ld transfers made, %ld taken;"
+	       " of the client's %ld frames, %ld met a request its game was ready for and no thread of the core's"
+	       " own to answer it (%ld had one answered first); ",
+	       k, halt ? "HALT" : "SC", delay_us / 1000.0, present_us / 1000.0, r->made, r->taken, r->frames[1],
+	       r->waited, r->first);
+	if (r->sys_frame >= 0) printf("the client's core %.1f system calls a frame", r->sys_frame);
+	else printf("system calls not counted on this system");
+	printf("%s\n", r->held ? " (a hold!)" : "");
+	printf("    said: server %.1f fps, its core %.2f ms a frame (longest %.1f); client %.1f fps, %.2f ms;"
+	       " the client answered %.2f ms after a request reached it (longest %.1f)\n",
+	       r->fps[0], r->run_ms[0], r->max_ms[0], r->fps[1], r->run_ms[1],
+	       g_sh->answers ? g_sh->answer_us / g_sh->answers / 1000.0 : 0, g_sh->answer_max / 1000.0);
 	return st;
 }
 
@@ -558,24 +776,22 @@ int main(int argc, char **argv)
 	for (halt = 0; halt < 2; halt++) {
 		if ((st = one_run(core, 1, 1500, 6000, halt, &r))) return st;
 		if (r.held) { printf("  FAIL a hold in a run with no pause and no cut\n"); ok = false; }
-		if (r.fps[0] < 57.0) {
-			printf("  FAIL the server's game ran %.1f fps, under 57: its frames wait for the other's\n",
-			       r.fps[0]);
+		if (r.waited) {
+			printf("  FAIL %ld of the client's frames started on a request its game was ready for, with no"
+			       " thread of the core's own to answer it: the server's game waited for the other's frame,"
+			       " not for the Wi-Fi\n", r.waited);
 			ok = false;
 		}
-		if (r.run_ms[0] > 6.0) {
-			printf("  FAIL the server's core took %.2f ms a frame on average, over 6: a transfer waits "
-			       "for more than the Wi-Fi\n", r.run_ms[0]);
+		if (r.sys_frame > 8.0) {
+			printf("  FAIL the client's core made %.1f system calls a frame on average, over 8: its game's"
+			       " waits for the link cost it\n", r.sys_frame);
 			ok = false;
 		}
-		if (r.run_ms[1] > 6.0) {
-			printf("  FAIL the client's core took %.2f ms a frame on average, over 6: its game's waits "
-			       "for the link cost it\n", r.run_ms[1]);
-			ok = false;
-		}
-		if (r.xfer_s[1] < r.xfer_s[0] - 2.0 || r.xfer_s[0] < 57.0) {
-			printf("  FAIL %.1f transfers/s made, %.1f taken: one a frame is 60\n", r.xfer_s[0],
-			       r.xfer_s[1]);
+		/* Every transfer the server's game made, the client's took (one
+		 * may be on its way at each end of the measure) */
+		if (r.made < r.frames[0] - 1 || r.taken < r.made - 2 || r.taken > r.made + 2) {
+			printf("  FAIL %ld transfers made in the server's %ld frames, %ld taken: one a frame, each"
+			       " taken\n", r.made, r.frames[0], r.taken);
 			ok = false;
 		}
 	}
