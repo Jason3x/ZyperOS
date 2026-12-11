@@ -31,6 +31,7 @@
 #ifdef ZYPEROS_DESK
 #include "desk.h"
 #include "deskcable.h"
+#include "usbport.h"   /* plat_usb_port: the worn profile's port */
 #endif
 
 /* The Brick's own hardware: a device build's alone (mk/cross.mk). The host
@@ -2144,6 +2145,17 @@ usb_peer plat_usb_peer(void)
 #endif
 	return USB_PEER_UNKNOWN;
 }
+#ifdef ZYPEROS_DESK
+/* The worn handheld's port (its profile's, usbport_of), with desk mode's
+ * stand-in cable alone: with no cable there is no port to hold for a
+ * computer. The cable's first look (deskcable_on) points usbport's folders
+ * into its own, so a port that is a host by default holds and reads there,
+ * never in the computer's /run and /sys (deskcable.h). */
+const usb_port *plat_usb_port(void)
+{
+	return usbport_of(deskcable_on() ? plat_profile() : NULL);
+}
+#endif
 bool plat_usb_link(int op)
 {
 #ifdef ZYPEROS_DESK
@@ -2430,7 +2442,14 @@ void plat_side_lights_say(const char *line) { (void)line; }
 #endif
 
 /* The A133's DRAM clock is its kernel's, with nothing here to lower. */
-void plat_ram_idle(bool idle) { (void)idle; }
+void plat_ram_idle(bool idle)
+{
+#ifdef ZYPEROS_DESK
+	desk_note_ram(idle);
+#else
+	(void)idle;
+#endif
+}
 /* No clock of its own changes under the Brick's sound */
 void plat_sound_clocks(bool playing) { (void)playing; }
 

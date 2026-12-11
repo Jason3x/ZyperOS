@@ -350,7 +350,7 @@ static void moves(void)
 	      !strcmp(l, "move 400000 0"), "across the wrap: \"%s\"", l);
 }
 
-/* MENU > Side Lights: the row under the cursor on the lights, said again
+/* MENU > LED Lights: the row under the cursor on the lights, said again
  * every SIDE_LIGHTS_PREVIEW_MS, another row at once, "preview off" as the
  * page closes */
 static void previews(void)

@@ -97,6 +97,7 @@ make                # out/sdcard.img: ZyperOS on the Pixel 2's base system (DEV=
 make base           # out/sdcard-base.img: the Pixel 2's base system alone
 make qemu           # out/qemu/: ZyperOS on QEMU's virt machine, standing in for the Pixel 2
 make linux-rebuild  # just the Pixel 2's kernel, after changing its config or patches (DEV=1 finds that anyway)
+make kernel-config  # buildroot/board/px2/linux.config made again, after a change to linux-px2.config (kernel-config-check: compare only)
 make bootloader     # U-Boot -> buildroot/board/px2/bootloader/u-boot-px2.bin
 make brick-kernel   # the Brick's kernel and modules, from all its patches
 make brick          # out/brick-sdcard.img: ZyperOS on the Brick's system
@@ -165,9 +166,9 @@ TrimUI publishes only inside its firmware image, from Knulli's copy of it in
 [`board/allwinner/a133/fsoverlay/lib/firmware`](https://github.com/knulli-cfw/knulli-linux/tree/7dabcbbfaa93512530e99a130e40ab1e4166987a/board/allwinner/a133/fsoverlay/lib/firmware).
 Only those copies match the checksums the build checks them against.
 `buildroot/board/brick/closed-files.txt` is the one list of them, with
-each file's sum, its name on the card and its URL: the packages, `make
-brick-fetch` (which gets them all), the ZyperOS Installer and System Update
-all read it.
+each file's sum, its name on the card and its URL: the packages and `make
+brick-fetch` (which gets them all) read it, and the image's lists made
+from it are what the ZyperOS Installer and System Update read.
 
 To get SSH access, put a public key in `local/authorized_keys` before
 building. `local/` is not tracked, so a worktree has none of its own: a
@@ -285,8 +286,11 @@ buildroot/                  a Buildroot external tree (BR2_EXTERNAL)
   package/                  our packages (splash, Panfrost, jackswitch, the
                             Brick's GPU, firmware and kernel modules, ...)
   board/px2/
-    linux.config            kernel config, derived from ROCKNIX's RK3326
-                            one by scripts/kernel-config.sh
+    linux-px2.config        our changes to ROCKNIX's RK3326 kernel config
+                            (linux.config.rocknix)
+    linux.config            the kernel config made from those two by
+                            scripts/kernel-config.sh (make kernel-config);
+                            never edited by hand
     patches/linux/          kernel patches, numbered in the order they apply
     dts/                    the Pixel 2 device tree (ROCKNIX's)
     bootloader/             the bootloader written at sector 64: ROCKNIX's,

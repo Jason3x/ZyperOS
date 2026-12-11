@@ -74,3 +74,18 @@ fi
 # computer (files/BOOT/dtb/select_devices.sh), ArkOS R3XS by keys held at
 # power-on (AeolusUX/ArkOS-R3XS README). docs/devices/r36s.md, "Panels".
 setenv zy_panel_default 4
+# zy_clone=ID: a clone board (docs/devices/r36s.md, "Clones"), its buttons,
+# sticks and power rails on other pins than the genuine R36S's. Its device
+# tree is ZyperOS's clone tree (rk3326-gameconsole-r36s-clone-zyperos.dts,
+# on ROCKNIX's EE clone), with the board's own overlay, overlays/clone-ID.dtbo
+# (its panel, the panel's reset and power, the sticks' enable line, the
+# speaker's amplifier, its battery), made from the stock tree of the board
+# dArkOSen-R36S names it after (board/r36s/overlays/README). The installer
+# writes it from its Clone boards list. Last, so a clone never gets the
+# genuine R36S's panel default: on the clone tree a genuine panel's overlay
+# drives the wrong reset line.
+if test -n "${zy_clone}"; then
+	setenv zy_dtb rk3326-gameconsole-r36s-clone-zyperos.dtb
+	setenv zy_overlay overlays/clone-${zy_clone}.dtbo
+	setenv zy_panel_default
+fi

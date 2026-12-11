@@ -44,6 +44,7 @@ import os
 import shutil
 import socket
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -81,7 +82,6 @@ def ask(sock, line, timeout=10):
     s.settimeout(timeout)
     s.connect(str(sock))
     s.sendall((line + '\n').encode())
-    s.shutdown(socket.SHUT_WR)
     out = b''
     while True:
         b = s.recv(4096)
@@ -154,7 +154,7 @@ def game_left_running(card):
 
 def kept(card):
     """The five Screen Colors settings in the device's database, 0 unset"""
-    with sqlite3.connect(card / 'userdata/zyperos.db') as db:
+    with closing(sqlite3.connect(card / 'userdata/zyperos.db')) as db, db:
         got = dict(db.execute('SELECT key,value FROM settings WHERE key LIKE "screen_%"').fetchall())
     return [int(got.get(k, 0)) for k in KEYS]
 
