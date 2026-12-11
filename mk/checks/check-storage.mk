@@ -7,8 +7,12 @@ CHECKS += check-storage
 #| art, its own cache by its serial (never another card's, never the system card's), and Games on
 #| Both Cards taking only the second card's copy and its art, never the system card's copy, a save
 #| or a state; a second card whose games root or system folder is a link to the system card's only
-#| copy: nothing counted or deleted, and a link, a hard link or a FIFO among its games never. Then the real launcher, headless (`--storage delete-open`): Delete Game's question
+#| copy: nothing counted or deleted, and a link, a hard link or a FIFO among its games never; a
+#| damaged second card whose system folder gives EIO (tools/card2io-eio.c): named as cannot be
+#| read, kept in its cache, no system's row, and its row back once it reads. Then the real
+#| launcher, headless (`--storage delete-open`): Delete Game's question
 #| opens on the page from nothing, never as a swap from the panel before it; on a handheld with a
 #| second slot the cards' tabs turn on L1 and R1 with edge at their ends, the second card's tab
-#| lists its own rows first, and MENU's Storage row gives both cards' room left (builds the host
+#| lists its own rows first with Cannot Be Read last on a damaged card, and MENU's Storage row
+#| gives both cards' room left only where the system has cardslot (builds the host
 #| launcher; that part skips without SDL2)

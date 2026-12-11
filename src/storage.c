@@ -11,6 +11,7 @@
 #include "portinfo.h"
 
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
 #include <stdatomic.h>
@@ -209,6 +210,11 @@ typedef struct {
 	char *kids;                      /* its folders' names, each ending in NUL */
 	size_t kids_len;
 	bool seen;                       /* walked this time */
+	/* Its folder there and not listed: opening or reading it failed (EIO
+	 * on a card whose filesystem is damaged, a folder the kernel refuses).
+	 * What it holds is not known: never taken as empty, never written to
+	 * the cache, listed again at the next walk. */
+	bool unread;
 } dnode;
 
 static void dnode_free(void *v)
@@ -293,6 +299,8 @@ typedef struct {
 	st2_sys s2[ST_MAX_SYS];
 	int ns2;
 	bool have_s2;
+	int unread_n;
+	char unread[ST2_UNREAD][ST_FOLDER];
 	unsigned long long both;
 	int both_games;
 } st_store;
@@ -382,9 +390,22 @@ static dnode *relist(st_store *w, const char *abs, long long mt)
 	d->audio_n = d->video_n = 0;
 	d->mtime = mt;
 	d->listed = (long)time(NULL);
-	if (!(dir = opendir_in(w, abs))) return d;
+	d->unread = false;
+	if (!(dir = opendir_in(w, abs))) {
+		/* Gone since its lstat: nothing there. Anything else (EIO, EACCES):
+		 * there and not read */
+		d->unread = errno != ENOENT && errno != ENOTDIR && errno != ELOOP;
+		return d;
+	}
 	fd = dirfd(dir);
-	while ((e = readdir(dir))) {
+	for (;;) {
+		errno = 0;
+		if (!(e = readdir(dir))) {
+			/* The listing cut short by an error: what was read is not all
+			 * it holds */
+			if (errno) d->unread = true;
+			break;
+		}
 		struct stat st;
 
 		if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
@@ -443,7 +464,7 @@ static bool walk(st_store *w, const char *abs, bool skip_media, bool trust, bool
 		d = slot ? *slot : NULL;
 		/* Listed within ST_RACY_S of its own time: a change in that same
 		 * moment could be in the time and not in the listing */
-		if (!d || force || d->mtime != mt || d->mtime / 1000000000LL + ST_RACY_S >= d->listed)
+		if (!d || d->unread || force || d->mtime != mt || d->mtime / 1000000000LL + ST_RACY_S >= d->listed)
 			d = relist(w, abs, mt);
 		if (!d) return true;
 		d->seen = true;
@@ -918,7 +939,7 @@ static void cache_write(st_store *w, const st_paths *p)
 		int nk = 0;
 		bool ok;
 
-		if (!w->dirs.keys[i] || !d || !clean_name(w->dirs.keys[i])) continue;
+		if (!w->dirs.keys[i] || !d || d->unread || !clean_name(w->dirs.keys[i])) continue;
 		ok = true;
 		for (kd = d->kids; kd && kd < d->kids + d->kids_len; kd += strlen(kd) + 1, nk++)
 			if (!clean_name(kd)) ok = false;
@@ -960,6 +981,10 @@ static void cache_write(st_store *w, const st_paths *p)
 			if (clean_name(w->s2[k].folder) && clean_name(w->s2[k].system))
 				fprintf(f, "P %d\t%s\t%s\n", w->s2[k].count, w->s2[k].system, w->s2[k].folder);
 		fprintf(f, "W %llu %d\n", w->both, w->both_games);
+		/* Its folders that cannot be read: how many, then the names kept */
+		fprintf(f, "X %d\n", w->unread_n);
+		for (k = 0; k < w->unread_n && k < ST2_UNREAD; k++)
+			if (clean_name(w->unread[k])) fprintf(f, "Z\t%s\n", w->unread[k]);
 	}
 	if (ferror(f)) atomic_abort(f, path);
 	else atomic_commit(f, path);
@@ -981,6 +1006,7 @@ static void forget_all(st_store *w)
 	w->have_s2 = false;
 	w->both = 0;
 	w->both_games = 0;
+	w->unread_n = 0;
 }
 
 /* The cache into memory. Anything it does not understand drops all of it:
@@ -992,7 +1018,7 @@ static bool cache_read(st_store *w, const st_paths *p)
 	ssize_t len;
 	FILE *f;
 	dnode *d = NULL;
-	int kids_left = 0, bases_left = 0;
+	int kids_left = 0, bases_left = 0, nz = 0;
 	sysc *sc = NULL;
 	bool ok = true, first = true;
 
@@ -1081,6 +1107,11 @@ static bool cache_read(st_store *w, const st_paths *p)
 		} else if (line[0] == 'W') {
 			ok = sscanf(line, "W %llu %d", &w->both, &w->both_games) == 2;
 			w->have_s2 = ok;
+		} else if (line[0] == 'X') {
+			ok = sscanf(line, "X %d", &w->unread_n) == 1 && w->unread_n >= 0;
+			nz = 0;
+		} else if (line[0] == 'Z' && tab) {
+			if (nz < ST2_UNREAD) snprintf(w->unread[nz++], sizeof w->unread[0], "%s", tab + 1);
 		} else if (line[0] == 'S' && tab) {
 			ok = (sc = sys_cache(w, tab + 1)) && sscanf(line, "S %lld %d", &sc->states_mt, &bases_left) == 2 &&
 			     bases_left >= 0;
@@ -2207,14 +2238,24 @@ static gd_other *others_for(const card2_listing *l)
 /* The second card's systems and its copies of the system card's games,
  * read from both cards now (src/card2lib.h), into the store. False when
  * the card cannot be read, or the walk was asked to end. */
+/* Whether the listing could not read the folder `folder` (a name under its
+ * games root) */
+static bool unread_has(const card2_listing *l, const char *folder)
+{
+	for (int i = 0; i < l->unread_n; i++)
+		if (!strcmp(l->unread[i], folder)) return true;
+	return false;
+}
+
 static bool list_read(st_store *w, const job2 *j)
 {
 	char root[PATH_MAX_ST], shown[PATH_MAX_ST], saves[PATH_MAX_ST], states[PATH_MAX_ST];
+	char unread[ST2_UNREAD][ST_FOLDER];
 	card2_listing l;
 	gd_plan *plan = NULL;
 	gd_other *others = NULL;
 	unsigned long long both = 0;
-	int both_games = 0, i, k, n = 0;
+	int both_games = 0, i, k, n = 0, nu = 0;
 	st2_sys got[ST_MAX_SYS];
 
 	c2_card card;
@@ -2226,6 +2267,15 @@ static bool list_read(st_store *w, const job2 *j)
 		return false;
 	}
 	card2_root_shown(root, j->p.card, shown, sizeof shown);
+	/* Its folders that cannot be read, the listing's own list (so the
+	 * library and this page say the same): by name, the games root by its
+	 * own ("roms", or "/" for the card's top). A name too long to keep
+	 * whole is counted and not named. */
+	for (i = 0; i < l.unread_n && nu < ST2_UNREAD; i++) {
+		const char *name = l.unread[i][0] ? l.unread[i] : shown[0] ? shown : "/";
+
+		if (snprintf(unread[nu], sizeof unread[nu], "%s", name) < (int)sizeof unread[nu]) nu++;
+	}
 	snprintf(saves, sizeof saves, "%s/Saves", j->p.sys_card);
 	snprintf(states, sizeof states, "%s/.zyperos", j->p.shared);
 	if (l.both > 0) {
@@ -2237,8 +2287,10 @@ static bool list_read(st_store *w, const job2 *j)
 		char folder[ST_FOLDER];
 		bool dup = false;
 
-		/* A folder that is not the card's own (a link) has no row */
-		if (!c2_folder_own(&card, sh->folder)) continue;
+		/* A folder that is not the card's own (a link) has no row, and
+		 * one that cannot be read has its own (Cannot Be Read): never a
+		 * system's row with nothing in it */
+		if (!c2_folder_own(&card, sh->folder) || unread_has(&l, sh->folder)) continue;
 		/* A folder or a system whose name is too long to keep whole has no
 		 * row: cut short, it would be another folder's */
 		if ((shown[0] ? snprintf(folder, sizeof folder, "%s/%s", shown, sh->folder)
@@ -2268,10 +2320,13 @@ static bool list_read(st_store *w, const job2 *j)
 	free(plan);
 	free(others);
 	close(card.fd);
+	k = l.unread_n;
 	card2_listing_free(&l);
 	if (w->cancel) return false;
 	memcpy(w->s2, got, (size_t)n * sizeof *got);
 	w->ns2 = n;
+	memcpy(w->unread, unread, (size_t)nu * sizeof *unread);
+	w->unread_n = k;
 	w->both = both;
 	w->both_games = both_games;
 	w->have_s2 = true;
@@ -2302,6 +2357,8 @@ static bool measure2(st_store *w, const job2 *j, st_card *c, bool trust, bool fo
 	c->nsys = w->ns2;
 	c->both = w->both;
 	c->both_games = w->both_games;
+	c->unread_n = w->unread_n;
+	memcpy(c->unread, w->unread, sizeof c->unread);
 	c->bgm = c->bios = c->zyperos = c->emulators = c->saves = c->states = 0;
 	c->nbgm = 0;
 	snprintf(path, sizeof path, "%s/Music", j->p.card);

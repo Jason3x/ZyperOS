@@ -40,6 +40,7 @@
 
 #define ST_MAX_SYS     64
 #define ST_FOLDER      96
+#define ST2_UNREAD     24             /* the second card's unread folders' names kept */
 #define ST_RACY_S      2
 #define ST_UNEXPLAINED (64ull * 1000 * 1000)
 /* A recommendation is shown when it gives back at least this */
@@ -92,6 +93,12 @@ typedef struct {
 	 * system card has too, their bytes and how many */
 	unsigned long long both;
 	int both_games;
+	/* The second card's folders that cannot be read (its filesystem
+	 * damaged: the kernel answers EIO), as card2lib's listing found them
+	 * (src/card2lib.h): the games root's own name, or a system's folder's
+	 * under it ("gba"). How many in all, and the first ST2_UNREAD names. */
+	int unread_n;
+	char unread[ST2_UNREAD][ST_FOLDER];
 	bool measured;                   /* from a finished walk, now or cached */
 	bool walking;                    /* a walk is under way */
 	unsigned gen;                    /* moves with every change */

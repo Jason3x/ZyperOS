@@ -55,7 +55,7 @@ enum {
 	SR_ART, SR_STATES, SR_DSCOPIES, SR_SYSTEM, SR_VIDEOS, SR_MUSIC, SR_BOOKS, SR_BIOS, SR_ZYPEROS,
 	SR_OTHER, SR_SNAPS, SR_GAME, SR_ORPHAN, SR_REST, SR_MEDIA, SR_BGM,
 	/* The second card's own rows (DESIGN.md 11.32) */
-	SR_C2_USE, SR_C2_EJECT, SR_C2_BOTH
+	SR_C2_USE, SR_C2_EJECT, SR_C2_BOTH, SR_C2_UNREAD
 };
 
 /* The tabs of a handheld with a second card slot: the system card's and the
@@ -126,6 +126,31 @@ static unsigned g_store_val_at;
  * changed (a shot's --lang, applied after MENU first asked for it; MENU >
  * Language) is made again in the one that is on */
 static int      g_store_val_lang = -1;
+
+/* Cannot Be Read's caption: the folders' names, as many as fit on its two
+ * lines with "and 3 more" after them when not all do; a name the store
+ * could not keep is counted in the more */
+static void store_unread_caption(const st_card *c, char *out, size_t n)
+{
+	char names[SP_CAPTION], try[SP_CAPTION];
+	int kept = c->unread_n < ST2_UNREAD ? c->unread_n : ST2_UNREAD, k, shown = 0;
+
+	names[0] = out[0] = '\0';
+	for (k = 0; k < kept; k++) {
+		char more[SP_CAPTION];
+		int rest = c->unread_n - (k + 1);
+
+		snprintf(more, sizeof more, "%s%s%s", names, names[0] ? ", " : "", c->unread[k]);
+		if (rest > 0) snprintf(try, sizeof try, T(S_STORAGE_CARD2_UNREAD_MORE), more, rest);
+		else snprintf(try, sizeof try, "%s", more);
+		/* Two lines at most, as the page's captions are (storage_page.c) */
+		if (sp_caption_lines(try) > 2) break;
+		snprintf(names, sizeof names, "%s", more);
+		shown = k + 1;
+	}
+	if (shown == c->unread_n) snprintf(out, n, "%s", names);
+	else if (shown) snprintf(out, n, T(S_STORAGE_CARD2_UNREAD_MORE), names, c->unread_n - shown);
+}
 
 /* Two sizes as one value, "36.2 + 76.8 GB free": the first without its unit
  * when the two have the same one (the words after its number) */
@@ -594,6 +619,7 @@ static void store_row_look(store_view *v, sp_row *r)
 		r->glyph = UI_GLYPH_EJECT;
 		break;
 	case SR_C2_BOTH: r->name = T(S_STORAGE_CARD2_BOTH); r->icon = SP_ICON_SPARK; break;
+	case SR_C2_UNREAD: r->name = T(S_STORAGE_CARD2_UNREAD); r->icon = SP_ICON_NONE; break;
 	default: break;
 	}
 }
@@ -660,6 +686,9 @@ static void store_caption(store_view *v, sp_row *r)
 		break;
 	case SR_C2_BOTH:
 		snprintf(r->caption, sizeof r->caption, TN(S_STORAGE_CARD2_BOTH_CAPTION, c->both_games), c->both_games);
+		break;
+	case SR_C2_UNREAD:
+		store_unread_caption(c, r->caption, sizeof r->caption);
 		break;
 	case SR_SNAPS: {
 		const system_cfg *s = store_cfg(v, c->sys[v->page].folder);
@@ -849,6 +878,17 @@ static void store_rows(store_view *v)
 			store_row_look(v, r);
 		}
 		free(it);
+		/* Its folders that cannot be read, under what it holds whatever
+		 * the order, after a rule: how many, their names in its caption
+		 * (DESIGN.md 11.32) */
+		if (c->unread_n > 0) {
+			if (v->nrows > 0) v->rows[v->nrows - 1].rule_after = true;
+			if ((r = store_add(v))) {
+				r->kind = SR_C2_UNREAD;
+				snprintf(r->value, sizeof r->value, TN(S_STORAGE_CARD2_UNREAD_COUNT, c->unread_n), c->unread_n);
+				store_row_look(v, r);
+			}
+		}
 	} else if (v->page < 0) {
 		int nr = 0;
 		st_item recs[3];
@@ -1331,6 +1371,11 @@ static void store_act_second(store_view *v, sp_row *r)
 		store_refresh(v);
 		break;
 	}
+	case SR_C2_UNREAD:
+		/* Nothing here reads them: deny, and why */
+		uisound_play(DS_SOUND_DENY);
+		ds_pop_say(UI_GLYPH_CARD, T(S_STORAGE_CARD2_UNREAD_WHY), plat_now_ms());
+		break;
 	default:
 		/* The second card's systems and folders are only read here: its
 		 * games are Delete Game's, from their details */
@@ -1668,6 +1713,7 @@ static int store_held(const store_view *v, int dir, unsigned held_ms)
 
 		keys[i] = r->kind == SR_ART || r->kind == SR_STATES || r->kind == SR_SNAPS ||
 		          r->kind == SR_C2_USE || r->kind == SR_C2_EJECT || r->kind == SR_C2_BOTH ? 1
+		        : r->kind == SR_C2_UNREAD ? 3
 		        : r->kind == SR_REST ? 2
 		        : home_group_key("", "", r->name ? r->name : "");
 	}
@@ -1971,6 +2017,22 @@ static bool store_shot_second(store_view *v, const char *name)
 		v->c.both = 96000000ull;
 		v->c.both_games = 3;
 	}
+	/* A damaged card, as the stock R36S card was (2026-12-10): seven of
+	 * its folders cannot be read; or more than fit Cannot Be Read's caption */
+	if (!strcmp(name, "card2-unread") || !strcmp(name, "card2-unread-many") || !strcmp(name, "card2-unread-one") ||
+	    !strcmp(name, "card2-pop-unread")) {
+		static const char *const UNREAD[] = {
+			"gb", "gbc", "genesis", "gx4000", "mastersystem", "nes", "pcengine", "amiga", "arcade",
+			"atari2600", "atari7800", "atarilynx", "c64", "colecovision", "fbneo", "gamegear", "intellivision",
+			"msx", "neogeo", "ngp", "ngpc", "odyssey2", "pokemini", "scummvm", "sega32x", "segacd",
+			"sg1000", "supervision", "vectrex", "virtualboy", "wonderswan",
+		};
+		int all = (int)(sizeof UNREAD / sizeof UNREAD[0]);
+
+		v->c.unread_n = !strcmp(name, "card2-unread-many") ? all : !strcmp(name, "card2-unread-one") ? 1 : 7;
+		for (int i = 0; i < v->c.unread_n && i < ST2_UNREAD; i++)
+			snprintf(v->c.unread[i], sizeof v->c.unread[i], "%s", UNREAD[i]);
+	}
 	return true;
 }
 
@@ -2070,6 +2132,7 @@ void storage_shot(app *a)
 				{ "bios", SR_BIOS }, { "zyperos", SR_ZYPEROS }, { "other", SR_OTHER },
 				{ "rest", SR_REST }, { "bgm", SR_BGM },
 				{ "eject", SR_C2_EJECT }, { "both", SR_C2_BOTH }, { "system", SR_SYSTEM },
+				{ "unread", SR_C2_UNREAD },
 			};
 			size_t k;
 
@@ -2093,6 +2156,7 @@ void storage_shot(app *a)
 				store_rows(&v);
 			}
 			if (!strcmp(name, "card2-pop-joined")) ds_pop_say(UI_GLYPH_CARD, T(S_STORAGE_CARD2_JOINED), t);
+			else if (!strcmp(name, "card2-pop-unread")) ds_pop_say(UI_GLYPH_CARD, T(S_STORAGE_CARD2_UNREAD_WHY), t);
 			else if (!strcmp(name, "card2-pop-left")) ds_pop_say(UI_GLYPH_CARD, T(S_STORAGE_CARD2_LEFT), t);
 			else ds_pop_say(UI_GLYPH_CARD_OUT, T(S_STORAGE_CARD2_EJECTED), t);
 		}

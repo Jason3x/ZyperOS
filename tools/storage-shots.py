@@ -82,6 +82,9 @@ SHOTS = {
     "card2-pop-left": ["card2-pop-left", "--device", "r36s"],
     "card2-pop-ejected": ["card2-pop-ejected", "--device", "r36s"],
     "card2-az": ["card2", "--storage-sort", "az", "--device", "r36s"],
+    "card2-unread": ["card2-unread", "unread", "--device", "r36s"],
+    "card2-unread-many": ["card2-unread-many", "unread", "--device", "r36s"],
+    "card2-pop-unread": ["card2-pop-unread", "unread", "--device", "r36s"],
 }
 
 

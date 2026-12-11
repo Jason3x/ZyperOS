@@ -1973,6 +1973,10 @@ for _name, _flags in {
     "storage-card2-pop-joined": ["card2-pop-joined"],
     "storage-card2-pop-left": ["card2-pop-left"],
     "storage-card2-pop-ejected": ["card2-pop-ejected"],
+    "storage-card2-unread": ["card2-unread", "unread"],
+    "storage-card2-unread-many": ["card2-unread-many", "unread"],
+    "storage-card2-unread-one": ["card2-unread-one", "unread"],
+    "storage-card2-pop-unread": ["card2-pop-unread", "unread"],
 }.items():
     EXTRA.setdefault(_name, ("demo", "PS1", ["--storage", *_flags]))
 

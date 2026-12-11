@@ -102,4 +102,8 @@ void sp_draw(SDL_Renderer *r, const sp_page *p, sp_motion *m, unsigned now);
 /* True while the fill or the window is still moving, for the redraw clock */
 bool sp_moving(const sp_motion *m, unsigned now);
 
+/* How many lines a row's caption takes under the list, up to 3: the page
+ * draws two at most */
+int sp_caption_lines(const char *text);
+
 #endif

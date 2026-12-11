@@ -781,6 +781,56 @@ de = Dateien, die kein System liest
 ja = どのシステムも読まないファイル
 it = File che nessun sistema legge
 
+[storage.card2_unread]
+note = A row on the second card's tab, under its systems: its folders that the system cannot read (a damaged filesystem: the kernel answers EIO). Its value is how many (storage.card2_unread_count), its caption their names. A row, Title Case in English.
+en = Cannot Be Read
+zh-Hans = 无法读取
+es = No se pueden leer
+pt-BR = Não podem ser lidas
+fr = Illisibles
+de = Nicht lesbar
+ja = 読み取れません
+it = Illeggibili
+
+[storage.card2_unread_count]
+note = The value of storage.card2_unread: how many of the second card's folders cannot be read. Short.
+en.one = %d folder
+en.other = %d folders
+zh-Hans = %d 个文件夹
+es.one = %d carpeta
+es.other = %d carpetas
+pt-BR.one = %d pasta
+pt-BR.other = %d pastas
+fr.one = %d dossier
+fr.other = %d dossiers
+de.one = %d Ordner
+de.other = %d Ordner
+ja = %d フォルダ
+it.one = %d cartella
+it.other = %d cartelle
+
+[storage.card2_unread_more]
+note = The caption of storage.card2_unread when its folders' names do not all fit on two lines: %s is the names that fit ("gba, genesis, gx4000"), %d how many more.
+en = %s and %d more
+zh-Hans = %s 等另外 %d 个
+es = %s y %d más
+pt-BR = %s e mais %d
+fr = %s et %d autres
+de = %s und %d weitere
+ja = %s ほか %d 個
+it = %s e altre %d
+
+[storage.card2_unread_why]
+note = Said in a pop-up when A is pressed on storage.card2_unread: the card's filesystem has errors, and a computer can check it. Two short sentences.
+en = The card has errors. Check it on a computer.
+zh-Hans = 这张卡有错误。请在电脑上检查。
+es = La tarjeta tiene errores. Revísala en una computadora.
+pt-BR = O cartão tem erros. Verifique-o em um computador.
+fr = La carte a des erreurs. Vérifiez-la sur un ordinateur.
+de = Die Karte hat Fehler. Prüfe sie an einem Computer.
+ja = カードにエラーがあります。パソコンで確認してください。
+it = La scheda ha degli errori. Controllala su un computer.
+
 [storage.card2_none]
 note = The second card's tab when its slot is empty; %s is the slot's name as printed ("TF2"). Sentence case, no full stop (it stands alone over its line).
 en = No card in %s

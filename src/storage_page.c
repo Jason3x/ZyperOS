@@ -476,6 +476,13 @@ static int caption_lines_most(const sp_page *p)
 	return most;
 }
 
+int sp_caption_lines(const char *text)
+{
+	char lines[3][LB_LINE];
+
+	return text && text[0] ? ui_balance_lines(ui_font(UI_F_META), text, SP_X1 - SP_X0, 3, lines) : 0;
+}
+
 /* A caption's last line where a one-line caption stands (y), any line
  * before it a line above */
 static void caption_draw(SDL_Renderer *r, const char *text, int y)

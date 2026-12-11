@@ -54,9 +54,16 @@
  * is the same file (a hard link), and a FIFO named as a game: none counted,
  * opened or deleted; a real copy beside them is, alone.
  *
+ * And a damaged second card, whose system folder gives EIO when it is
+ * opened (tools/card2io-eio.c stands in for src/card2io.c, as the host has
+ * no filesystem that fails so): that folder named among the card's folders
+ * that cannot be read, kept in its cache, no system's row for it, and gone
+ * from the list once it reads again.
+ *
  * Links src/storage.c and src/gamedel.c (with what gamedel.c links), the
  * second card's listing (src/card2lib.c), not SDL.
  */
+#include "../src/card2io.h"
 #include "../src/storage.h"
 #include "../src/config.h"
 
@@ -718,6 +725,72 @@ static void second_card(void)
 	st2_reset();
 }
 
+/* tools/card2io-eio.c: the folders under the mount that give EIO */
+extern const char *const *card2io_eio;
+
+/* A damaged second card: Cannot Be Read's folders, from card2lib's list */
+static void second_card_unread(void)
+{
+	static const char *const GBA[] = { "roms/gba", NULL };
+	systems_cfg cfg;
+	st2_paths p2;
+	st_card c;
+	char mount[600], cache[1200], *text;
+	FILE *f;
+	long len;
+
+	printf("a damaged second card: its folder that gives EIO cannot be read, and no system's row\n");
+	if (!cfg_load_systems("config/systems.cfg", &cfg)) { CHECK(!"config/systems.cfg reads"); return; }
+	put("card2e/roms/psx/Readable.chd", 40000);
+	put("card2e/roms/gba/Behind EIO.gba", 30000);
+	snprintf(mount, sizeof mount, "%s/card2e", root);
+	p2 = (st2_paths){ mount, "7777-8888", shared, root, roms, false };
+	/* the mount the launcher names at its start (main.c), here this one */
+	card2io_mount(mount);
+	card2io_eio = GBA;
+	st2_reset();
+	st2_measure_now(&p2, &cfg, true);
+	st2_snapshot(&c);
+	printf("  %d systems, %d folders cannot be read (%s)\n", c.nsys, c.unread_n, c.unread_n ? c.unread[0] : "");
+	CHECK(c.measured);
+	CHECK_EQ(c.nsys, 1);
+	CHECK(sys2_of(&c, "roms/psx") != NULL);
+	CHECK(sys2_of(&c, "roms/gba") == NULL);
+	CHECK_EQ(c.unread_n, 1);
+	CHECK(c.unread_n == 1 && !strcmp(c.unread[0], "gba"));
+	/* its cache holds them, for the page before the next walk */
+	snprintf(cache, sizeof cache, "%s/storage-7777-8888.cache", shared);
+	text = NULL;
+	if ((f = fopen(cache, "r"))) {
+		fseek(f, 0, SEEK_END);
+		len = ftell(f);
+		rewind(f);
+		if (len > 0 && (text = calloc(1, (size_t)len + 1)) && fread(text, 1, (size_t)len, f) != (size_t)len) {
+			free(text);
+			text = NULL;
+		}
+		fclose(f);
+	}
+	CHECK(text && strstr(text, "\nX 1\n") && strstr(text, "\nZ\tgba\n"));
+	free(text);
+	/* read from the cache alone, the walk not run: the same */
+	st2_reset();
+	st2_measure_now(&p2, &cfg, true);
+	st2_snapshot(&c);
+	CHECK(c.unread_n == 1 && !strcmp(c.unread[0], "gba"));
+	/* repaired: it reads again, its system's row back, nothing unread */
+	card2io_eio = NULL;
+	st2_reset();
+	st2_measure_now(&p2, &cfg, true);
+	st2_snapshot(&c);
+	printf("  read again: %d systems, %d folders cannot be read\n", c.nsys, c.unread_n);
+	CHECK_EQ(c.unread_n, 0);
+	CHECK_EQ(c.nsys, 2);
+	CHECK(sys2_of(&c, "roms/gba") && sys2_of(&c, "roms/gba")->games == on("card2e/roms/gba/Behind EIO.gba"));
+	card2io_mount(NULL);
+	st2_reset();
+}
+
 /* `rel` under the check's root as a link to `target` (absolute) */
 static void put_link(const char *target, const char *rel)
 {
@@ -996,6 +1069,7 @@ int main(void)
 	orders();
 	second_card();
 	second_card_links();
+	second_card_unread();
 
 	{
 		char cmd[1200];
