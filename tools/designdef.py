@@ -205,6 +205,7 @@ TYPE = [
     ("game-title", 37, "SemiBold", "the full game name below its cover row: meta's size, title's weight; its lines 40 apart (38 and 44 until 1.0.6)"),
     ("card",  71, "Regular",  "the title drawn into a generated card (512 px wide)"),
     ("clock", 120, "SemiBold", "MP4's Classic look: the time played, large; digits only, so Lexend in every language"),
+    ("cell",  18, "SemiBold", "the battery's charge inside its mark in the top bar (11.12): digits 13 units tall, the most the mark's 24 holds; digits only, so Lexend in every language"),
 ]
 
 # ---- space and shape -----------------------------------------------------------

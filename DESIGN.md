@@ -380,6 +380,7 @@ the pause's word, the print) stays Lexend.
 | **game-title** | 37 (23 px on the Pixel 2) | SemiBold | the full game name below its cover row: meta's size, title's weight; its lines 40 apart (38 and 44 until 1.0.6) |
 | **card** | 71 (44 px on the Pixel 2) | Regular | the title drawn into a generated card (512 px wide) |
 | **clock** | 120 (75 px on the Pixel 2) | SemiBold | MP4's Classic look: the time played, large; digits only, so Lexend in every language |
+| **cell** | 18 (11 px on the Pixel 2) | SemiBold | the battery's charge inside its mark in the top bar (11.12): digits 13 units tall, the most the mark's 24 holds; digits only, so Lexend in every language |
 <!-- /generated:type -->
 
 - Text is placed by its capitals, not its em box: centered on them in a row,
@@ -2685,15 +2686,66 @@ it has priority for direct volume or brightness feedback.
   half-stroke; on the cable and held at the charge limit (11.26), a plug in
   **text** in the bolt's place, cut out the same way: two prongs, its body
   and its cord. It replaces the low-battery dot.
-- **Battery Icon** (MENU, under Home Screen): **Bars**, the default, is the
-  mark alone; **Percentage** writes the charge, "82%", 8 units left of the
-  mark in the clock's font and tabular digits, in the mark's own color
-  (**text-soft**, or **warning** when it is low), so the clock and the marks
-  before it move left by its width *(2026-11-05: the percentage or
-  just the bars)*; **Time Left** writes the time in the same place the same
-  way, "3 h 25 min" *(2026-11-07)*. Left and Right go round the three, A
-  forward. Saved as `battery_icon` ("bars", "percentage" or "time") in the
-  device's database.
+- **The charge in the battery** (Battery Icon's **Percentage** and **Both**,
+  below; what I chose on 2026-12-11, from each way drawn on the five
+  handhelds at their real size): the number alone, "82" with no percent
+  sign, inside the body, in Lexend SemiBold at **cell** (18), the largest
+  the body's height allows: a 0 is 13 units tall, its ink on the row's
+  middle (8 panel pixels on the Pixel 2, 0.62 mm on its 48.8 mm of glass,
+  small there; 0.83 mm on the Brick, 0.89 on the R36S and the G350, 0.91 on
+  the R36S Plus, 1.04 on the Smart Pro), the digits centered on their advance
+  (proportional: centered in the body, they move nothing beside it). The
+  fill is the level, 1 unit inside the outline, up to 32 x 16 with 4-unit
+  corners, at least 4 wide while there is any charge, and the digits are cut
+  out of it, so the ground shows through them where they cross it; past the
+  fill's end they are in the outline's ink. The number and the level are
+  read at once, over the filled part and the empty part alike. The body
+  grows for "100": it is as wide as the digits and 10 more
+  (`STATUS_NUM_AIR`: the outline, the fill's unit, air), never under 40, so
+  only 100% makes it wider, by 4, and the marks before it glide left by
+  that (below). Charging: the fill in **accent-ink**, the digits cut out of it as
+  always, nothing over the body, and the bolt beside it: 0.8 of the mark's
+  bolt (13.2 x 18.4) in **accent-ink**, on the row's middle, at the right end
+  of 17 units of room right of the tip (`STATUS_BESIDE`), so the marks glide
+  left by 17 on the cable; held at the Charge Limit, the plug there, as
+  tall, in **text**. Low, 10% and under off the cable, all of it in
+  **warning**: the outline, the tip, the fill and the digits; at 5% the fill
+  blinks as the mark's does, and the digits stay. The digits are drawn into
+  the marks' texture with the rest (`src/topbar.c`'s cell_digits renders
+  them once a value, `src/status.c` cuts them out of the fill), so the
+  corner paints again only when the percent changes. The other marks keep
+  their 12 to whatever is beside them. It replaces the percentage written
+  left of the mark, "82%" in the clock's font, from 2026-11-05: no
+  percentage is written beside the battery any more. The low-battery start
+  screen (11.24) and the charging screen (11.25) keep the mark without it.
+- **Battery Icon** (MENU, under Home Screen): **Bars** is the mark alone;
+  **Percentage**, the default on a new card since 2026-12-11, is the charge
+  in the battery (above); **Time Left** writes the time 8 units left of the
+  mark in the clock's font and tabular digits, in **text-soft** (**text**
+  over a paused game, where a white frame under **scrim.game** leaves
+  text-soft short of its contrast) or **warning** when the battery is low
+  *(2026-11-07)*; **Both** is the charge in the battery and
+  the time left beside it, at once *(2026-12-11; asked for on the Discord on
+  2026-12-06, "Battery percentage + Time left?")*. Nothing takes turns. The
+  marks before the time stand 12 units left of it. When what stands left of
+  the battery's right end changes width - the time comes, goes or changes
+  width, the battery grows for 100, the bolt's room comes or goes with the
+  cable - it glides to its new place in **move** (160 ms) on the **out**
+  curve, from wherever it is, a new change taking over from there (the
+  menus' `src/tween.h`): the marks, the time and the battery itself, by
+  whole units, and the song's room between them and the clock with them.
+  The bolt slides in with its room from the right end, fading in as far as
+  the room has opened, and out the same way. The time's words show only as
+  far as their room has opened, so they never pass under the marks still on
+  their way *(2026-12-11: a glide, not a jump)*. The marks' texture is
+  painted where they rest and blitted in two parts, the marks and the
+  battery, so a glide paints nothing; the frames come only while it moves.
+  Left and Right go round the four, A forward. Saved as
+  `battery_icon` ("bars", "percentage", "time" or "both") in the device's
+  database; a card that has one keeps it (the default was Bars until
+  2026-12-11, and seeding writes only what is absent).
+  The time is short: "2h 15m", "45m" under an hour, "3h" on the hour
+  *(2026-12-11)*, each language's own short form (`corner.left_*`).
   Off the cable the time is `src/battery_eta.h`'s: the gauge reads whole
   percent, so it is read from how long a percent takes to fall, as an
   exponential average over 10 minutes weighted by each fall's length, with
@@ -2715,16 +2767,14 @@ it has priority for direct volume or brightness feedback.
   cable the gauge's straight line (the charge to the Charge Limit, or to
   full, over the current going in; 50 mA or more) is blended over 30 s into
   the charging screen's time to full (`src/charging.h`, CC then CV, after its
-  30 s settle). `batt_corner_kind` says what the corner writes: the time;
-  three dots filling in turn (STATUS_CALC_W wide, a step every 400 ms,
-  asking for a frame only for the first minute of them) while there is no
-  time yet and one is coming, in **text-soft** and **track** as the fan's lit
-  and unlit parts; "On hold" held at the Charge Limit, and "Charged" when
-  full, in the time's place beside the plug or the bolt *(2026-11-08)*; and
-  the percentage only where none can come (a charger whose gauge cannot say
-  its current), so the corner is never without a number or a word. Up to
-  `STATUS_PCT_MAX` (160) units are kept for the text; the corner asks for a
-  frame each minute while it shows a time, as the clock does.
+  30 s settle). `batt_corner_kind` says what the corner writes: the time, the
+  time to full on the cable; "On hold" held at the Charge Limit, and
+  "Charged" when full, in the time's place beside the plug or the bolt
+  *(2026-11-08)*; and nothing while there is no time yet, or where none can
+  come (a charger whose gauge cannot say its current): the battery says the
+  rest *(2026-12-11; three dots and the percentage stood there before)*. Up
+  to `STATUS_PCT_MAX` (160) units are kept for the text; the corner asks for
+  a frame each minute while it shows a time, as the clock does.
 
 The games title lives below the cover row (11.1), separate from the header.
 Status marks are cached in a small texture when their values change; the
@@ -7247,7 +7297,7 @@ the tiles' style is read off a name.
 | A choice's picture | `src/ds/preview.c`, `preview.h` | 11.3: the column at an option list's left (`menu_pick_hover`): `ds_preview_layout` on the layout engine (the small screen a 4:3 leaf, **preview-note-gap**, the note's room in meta lines, the set's tallest), `ds_preview_screen_begin` / `ds_preview_screen_end` (the screen's ink, its **edge** frame of `DS_FRAME` and its corners `DS_RADIUS_ROW`, the focus fill's beside it), `ds_preview_note`; the column **preview-col-w**, to **preview-col-min** where the choices run long (`ds_preview_col_w`), **preview-gap** from the rows. The Display list's picture is `src/dmodepreview.c`, each mode placed as Diatom places it (`src/dmodefit.c`, `check-dmodefit`). |
 | A row's scale | `src/ds/scale.c`, `scale.h` | 11.3: the graded bar a row carries as its value (`ds_scale_value`, `ds_scale_parse`), drawn by `menu_draw` in the page's scales' column (`ds_scale_draw`, `DS_SCALE_MIN_W`, `ds_scale_num_w`); `check-scale` holds the value's round trip and range and the knob's place in both themes. |
 | A color chart | `src/ds/colorref.c`, `colorref.h` | 11.3: `ds_color_ref_draw`, the 24-patch chart, a grey ramp and the hues, tall in a column or wide in a list's picture. |
-| Status corner | `src/status.c` | 11.12. Its marks keep drawings of their own, by decision (2026-11-14, round 2 of the design system): at 24 units, 15 pixels on the panel, each shows a state - a signal's lit arcs, a charge, a sweep - and is drawn for that size as a distance field, where `ui_glyph`'s are 56 to 72-unit marks for a choice. They share their distances (`src/ds/sdf.h`), not their shapes. |
+| Status corner | `src/status.c`; the charge's digits `src/topbar.c` (cell_digits) | 11.12. Its marks keep drawings of their own, by decision (2026-11-14, round 2 of the design system): at 24 units, 15 pixels on the panel, each shows a state - a signal's lit arcs, a charge, a sweep - and is drawn for that size as a distance field, where `ui_glyph`'s are 56 to 72-unit marks for a choice. They share their distances (`src/ds/sdf.h`), not their shapes. |
 | Zyper | `tools/zyperdef.py` → `src/zypermark.h`; `src/zyper.h` (`src/zyperhead.c`, `src/zyperbody.c`); `src/zyperdraw.c` | section 10 |
 | Art | `res/` | the table below |
 

@@ -538,16 +538,15 @@ bool shot_status_parse(const char *spec)
 		/* on the cable, held at the charge limit: the plug */
 		else if (!strcmp(w, "held")) shot_st.m.charging = shot_st.m.held = true;
 		else if (!strcmp(w, "blinkoff")) shot_st.m.blink_off = true;
-		/* what MENU > Battery Icon > Time Left writes: eta=200 is 3 h 20 min,
-		 * on the cable the time to full; without it, the percentage */
+		/* what MENU > Battery Icon > Time Left and Both write: eta=135 is
+		 * 2h 15m, on the cable the time to full; without it, none can come */
 		else if (!strncmp(w, "eta=", 4) && w[4] >= '0' && w[4] <= '9') shot_st.eta = atoi(w + 4);
-		/* Time Left before it has a time: calc is the dots two filled, calc=N
-		 * N of them (0 to 3); full is Charged, on the cable */
-		else if (!strcmp(w, "calc")) shot_st.calc = 2;
-		else if (!strncmp(w, "calc=", 5) && w[5] >= '0' && w[5] <= '3' && !w[6]) shot_st.calc = w[5] - '0';
+		/* Time Left before it has a time, one on its way: calc; full is
+		 * Charged, on the cable */
+		else if (!strcmp(w, "calc")) shot_st.calc = 1;
 		else if (!strcmp(w, "full")) shot_st.m.charging = shot_st.full = true;
 		/* MENU > Battery Icon for this shot, not the saved one: icon=bars,
-		 * icon=percentage or icon=time */
+		 * icon=percentage, icon=time or icon=both */
 		else if (!strncmp(w, "icon=", 5)) {
 			int k;
 
@@ -3469,6 +3468,21 @@ void take_shot(app *a)
 		}
 	} else {
 		if (shot_flip) shot_flip_theme(a);
+		if (shot_from.set) {
+			/* A moment of the corner's glide: a frame of where it starts,
+			 * at rest, and then the shot's own, --glide-at into the change */
+			shot_status keep = shot_st;
+			int mode = g_batt_mode;
+
+			shot_st = shot_from;
+			shot_st.shot = keep.shot;
+			if (shot_from.icon >= 0) g_batt_mode = shot_from.icon;
+			shot_glide_prime = true;
+			shot_compose(a);
+			shot_glide_prime = false;
+			shot_st = keep;
+			g_batt_mode = mode;
+		}
 		shot_compose(a);
 	}
 	if (out) {
