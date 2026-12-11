@@ -1,4 +1,4 @@
-package io.github.jason3x.zyperflasher;
+package com.zyperos.installer.core;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -6,11 +6,12 @@ import java.util.List;
 /**
  * Port of plan_update() from ZyperOS Installer (installer/src-tauri/src/writer.rs).
  *
- * An "Update card" writes the image from {@code skip} (the bootloader: 32 KB on the Pixel 2 and the R36S,
- * 128 KB on the Brick and the Smart Pro) to the end of the root partition (partition 2) and nothing
- * past it. That is only safe while the card's partitions are where the image's are, so the card's own
- * table is checked first and nothing is written when they differ. The partition table itself is never
- * written. Pure logic, no Android dependency: it is tested on real image headers.
+ * An "Update card" writes the image from {@code skip} (the bootloader: each handheld's update_skip in
+ * installer-data.json, 32 KB on the RK3326 handhelds, 128 KB on the Brick's system) to the end of the
+ * root partition (update_through, partition 2) and nothing past it. That is only safe while the card's
+ * partitions are where the image's are, so the card's own table is checked first and nothing is written
+ * when they differ. The partition table itself is never written. Plain Java, no Android: the unit tests
+ * hold it to writer.rs's rules.
  */
 public final class UpdatePlanner {
     public static final int SECTOR = 512;
@@ -23,13 +24,13 @@ public final class UpdatePlanner {
         public final long start;
         public final long sectors;
 
-        Partition(int kind, long start, long sectors) {
+        public Partition(int kind, long start, long sectors) {
             this.kind = kind;
             this.start = start;
             this.sectors = sectors;
         }
 
-        long end() {
+        public long end() {
             return start + sectors;
         }
 
@@ -122,8 +123,8 @@ public final class UpdatePlanner {
         return out;
     }
 
-    /** A disk's partitions from its first sectors, whichever kind of table. */
-    static List<Partition> table(byte[] head) {
+    /** A disk's partitions from its first {@link #HEAD} bytes, whichever kind of table; null for none. */
+    public static List<Partition> table(byte[] head) {
         return isGpt(head) ? gpt(head) : mbr(head);
     }
 
@@ -217,20 +218,33 @@ public final class UpdatePlanner {
         return -1;
     }
 
-    /** The FAT volume label of a boot sector (FAT12/16 at 0x2B, FAT32 at 0x47), trimmed; null if not a FAT boot sector. */
-    public static String fatLabel(byte[] bootSector) {
-        if (bootSector == null || bootSector.length < 512 || bootSector[510] != (byte) 0x55
-                || bootSector[511] != (byte) 0xAA) {
+    /**
+     * A FAT boot sector's volume label, FAT32's or FAT12/16's, as mkdosfs -n wrote it; null for a
+     * sector that isn't one. The extended boot signature 0x29 says a label follows: at 0x47 on
+     * FAT32, at 0x2B on FAT12/16 (the desktop installer's image.rs, fat_label).
+     */
+    public static String fatLabel(byte[] sector) {
+        if (sector == null || sector.length < 512 || sector[510] != (byte) 0x55 || sector[511] != (byte) 0xAA) {
             return null;
         }
-        boolean fat32 = ((bootSector[22] & 0xFF) | (bootSector[23] & 0xFF) << 8) == 0;
-        int off = fat32 ? 0x47 : 0x2B;
-        return new String(bootSector, off, 11, java.nio.charset.StandardCharsets.US_ASCII).trim();
+        int at;
+        if (sector[0x42] == 0x29 && new String(sector, 0x52, 8, java.nio.charset.StandardCharsets.US_ASCII).equals("FAT32   ")) {
+            at = 0x47;
+        } else if (sector[0x26] == 0x29) {
+            at = 0x2B;
+        } else {
+            return null;
+        }
+        String label = new String(sector, at, 11, java.nio.charset.StandardCharsets.ISO_8859_1);
+        int end = label.length();
+        while (end > 0 && label.charAt(end - 1) == ' ') end--;
+        return label.substring(0, end);
     }
 
     /**
-     * The handheld's cards have a boot partition named PX2BOOT, BRICKBOOT, SMARTBOOT or R36SBOOT. The Pixel 2 and
-     * the R36S share one partition layout, so the layout check alone can't tell their cards apart: the label can.
+     * Each handheld's cards have a boot partition of its own name (installer-data.json's boot_label: PX2BOOT,
+     * R36SBOOT...). Handhelds on one partition layout share it, so the layout check alone can't tell their cards
+     * apart: the label can.
      */
     public static void checkLabel(byte[] cardBootSector, String expectedLabel) throws PlanException {
         String got = fatLabel(cardBootSector);
@@ -241,10 +255,5 @@ public final class UpdatePlanner {
             throw new PlanException("This card's boot partition is named \"" + got + "\", not \"" + expectedLabel
                     + "\": it is not a ZyperOS card for this handheld.");
         }
-    }
-
-    /** Where the update starts for each kind of card: 32 KB on the Pixel 2 and R36S, 128 KB on the Brick and Smart Pro. */
-    public static long skipFor(boolean brickLayout) {
-        return brickLayout ? 128L * 1024 : 32L * 1024;
     }
 }
