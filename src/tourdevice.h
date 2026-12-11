@@ -111,4 +111,14 @@ void tourdev_free(void);
  * many were measured (none for no model). For --handheld-box. */
 int tourdev_box_check(const td_model *m, int *measured);
 
+/* Where each key shows, as the drawing puts it, for the shot checks
+ * (--tour-ids): with `on`, every key's own shapes are drawn in a color of
+ * its own (td_id_color of its td_key), MENU's three dots in one each
+ * (TD_ID_DOT up the key), and the rest of the handheld, the rings over it
+ * all, in one more, opaque and with no halo. So in such a frame a key's
+ * color is where its own face shows, whatever turned, hid or ringed it. */
+enum { TD_ID_DOT = TD_KEYS, TD_ID_REST = TD_KEYS + 3, TD_IDS };
+void td_ids(bool on);
+unsigned td_id_color(int id);   /* 0xRRGGBB */
+
 #endif

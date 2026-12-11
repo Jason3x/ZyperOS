@@ -3,9 +3,9 @@
  * (src/topbar.h), on the ground and in no shape. My pick in the status
  * lab, 2026-11-04, "the quiet corner".
  *
- * Right to left, all on one row 24 units tall: the battery, the mute switch
- * down, online through a phone, Wi-Fi, a Bluetooth headset on the Brick,
- * File Transfer. The top bar puts the row's
+ * Right to left, all on one row 24 units tall: the battery, the second card
+ * being read, the mute switch down, online through a phone, Wi-Fi, a
+ * Bluetooth headset on the Brick, File Transfer. The top bar puts the row's
  * right end at x 960 and its top at y 52, and the clock at its left end;
  * STATUS_RIGHT and STATUS_TOP below are the row as this file measures it, at
  * the screen's edge less the inset. The marks are 12 apart and drawn here, as pixels, into one small buffer the
@@ -150,7 +150,22 @@ typedef struct {
 	 * **text-soft**, between the fan and the battery. #482: "no sound" from
 	 * a switch nothing on the screen showed. */
 	bool muted;
+	/* The second card being read: cardslot reading or checking it, or its
+	 * games being listed (DESIGN.md "A second card", 11.12): a microSD
+	 * card, filled, its top right corner cut and a notch in its right side,
+	 * 20 wide, in **text-soft**, between the mute switch and the battery.
+	 * It pulses in steps as the calculating dots fill, a step every
+	 * STATUS_CARD2_STEP_MS: `card2_step` 0 to 3 is it at full, two thirds,
+	 * a third and two thirds again (status_card2_alpha). */
+	bool card2;
+	int  card2_step;
 } status_marks;
+
+/* The card's pulse: a step every 400 ms, as the calculating dots' */
+#define STATUS_CARD2_STEP_MS 400
+#define STATUS_CARD2_STEPS   4
+/* Its strength at a step, 0 to 1 */
+float status_card2_alpha(int step);
 
 /* The battery mark's width and the space between its number and it */
 #define STATUS_BATT_W   44
@@ -163,8 +178,8 @@ typedef struct {
 
 /* The marks' width in units, gaps between them included: 0 for none, 120
  * for all three, 156 with File Transfer's 24, 36 more with headphones', 36
- * more with a USB plug waiting, 38 more muted, and 42 more online through a
- * phone. */
+ * more with a USB plug waiting, 38 more muted, 42 more online through a
+ * phone, and 32 more with the second card being read. */
 int status_marks_width(const status_marks *m);
 
 /* The buffer for the marks at `scale` pixels a unit, margin and all. */
