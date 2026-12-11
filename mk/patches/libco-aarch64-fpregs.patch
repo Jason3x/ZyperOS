@@ -1,29 +1,41 @@
-scummvm_libretro (scummvm/scummvm 7d2709d, v2026.4.0, with
-libretro/libretro-common 879c8d5, its backend's pin): the backend runs the
-game on a cothread of libretro-common's libco, and on aarch64 its
-co_switch saved x8-x15 and none of d8-d15. AAPCS64 makes d8-d15 (the low
-halves of v8-v15) callee-saved, and x8-x15 are not, so each switch handed
-one side's d8-d15 to the other.
+libretro-common's libco/aarch64.c, for every core built here that runs on a
+libco cothread (mk/libco-aarch64.sh puts this file over each one's own copy):
+scummvm_libretro (scummvm/scummvm 7d2709d, with libretro/libretro-common
+879c8d5, its backend's pin), mupen64plus_next_libretro
+(libretro/mupen64plus-libretro-nx f275caf, whose copy is that same file) and
+parallel_n64_libretro (libretro/parallel-n64 334998e, whose copy has the same
+co_switch). On aarch64 that co_switch saved x8-x15 and none of d8-d15.
+AAPCS64 makes d8-d15 (the low halves of v8-v15) callee-saved, and x8-x15
+are not, so each switch handed one side's d8-d15 to the other.
 
-GCC at -O3 keeps values there across calls, on both sides. SCI's
-GfxTransitions::diagonalRollFromCenter keeps its rects' steps in d8/d9
-across updateScreenAndWait, which switches to the frontend; back on the
-cothread the steps are the frontend's values, and the next rect reaches
-GfxDefaultDriver::copyRectToScreen with a negative or huge width: the
-assertion `h >= 0 && w >= 0' (default.cpp:193), or a SIGSEGV in
+ScummVM runs the game on the cothread, the two Nintendo 64 cores the whole
+emulation; each switches to it at every retro_run and back at the next
+frame. GCC at -O3 keeps values in d8-d15 across calls, on both sides. In
+ScummVM, SCI's GfxTransitions::diagonalRollFromCenter keeps its rects'
+steps in d8/d9 across updateScreenAndWait, which switches to the frontend;
+back on the cothread the steps are the frontend's values, and the next rect
+reaches GfxDefaultDriver::copyRectToScreen with a negative or huge width:
+the assertion `h >= 0 && w >= 0' (default.cpp:193), or a SIGSEGV in
 updateBitmapBuffer's memcpy. King's Quest I crashed at six starts of six on
 an R36S. The frontend's doubles came back from retro_run with the
 cothread's values: Diatom read 62 frames in 6.51 s at 1189 ms each in
-Maniac Mansion.
+Maniac Mansion. The switch kept no FPCR either, so a rounding mode set on
+one side was the other's too: a Nintendo 64 game's round-toward-zero (its
+ctc1, the cores' cvt) reached the frontend, in Super Mario 64 and Mario
+Kart 64, and Mupen64Plus-Next handed the frontend its cothread's d8 back
+from the first retro_run.
 
 libretro-common fixed co_switch in 52781c4 ("Resync", 2026-11-08): it saves
 d8-d15, FPCR and FPSR, and a cothread whose entry returns aborts instead of
-jumping to its stale link register. This is that commit's libco/aarch64.c,
-whole; libco.h is unchanged but for an MSVC define.
+jumping to its stale link register (no core here returns from its entry:
+ScummVM's and both N64 cores' end by switching back for good). This is that
+commit's libco/aarch64.c, whole; libco.h is unchanged but for an MSVC
+define.
 
-The diff carries the whole file as its context, so tools/libco-check.sh
-rebuilds both files, before and after, from this patch alone and runs
-tools/libco-check.c against each, with no network.
+The diff carries the whole file as its context, so mk/libco-aarch64.sh
+makes both files, before and after, from this patch alone, and
+tools/libco-check.sh runs tools/libco-check.c against each, with no
+network.
 
 --- a/libco/aarch64.c
 +++ b/libco/aarch64.c

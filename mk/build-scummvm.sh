@@ -17,8 +17,9 @@
 # ScummVM's own, and DEPS_SUBMODULES= tells the Makefile not to clone: the
 # build reads nothing from the network.
 #
-# One patch of ours, mk/patches/scummvm-libco-aarch64-fpregs.patch, over that
-# libretro-common's libco/aarch64.c: libretro-common's own later file, whose
+# One change of ours, mk/patches/libco-aarch64-fpregs.patch, which
+# mk/libco-aarch64.sh puts over that libretro-common's libco/aarch64.c, as it
+# does in the Nintendo 64 cores: libretro-common's own later file, whose
 # co_switch keeps d8-d15. The pin's lost them at every switch between the
 # frontend and the game's cothread, and King's Quest I crashed in its first
 # screen transition at every start (the patch says more; make check-libco
@@ -82,8 +83,7 @@ tar -xzf "$WORK/libretro-deps-$DEPS_PIN.tar.gz" -C "$DEPS"
 tar -xzf "$WORK/libretro-common-$COMMON_PIN.tar.gz" -C "$DEPS"
 mv "$DEPS/libretro-deps-$DEPS_PIN" "$DEPS/libretro-deps"
 mv "$DEPS/libretro-common-$COMMON_PIN" "$DEPS/libretro-common"
-(cd "$DEPS/libretro-common" &&
- patch -s -p1 < "$ROOT/mk/patches/scummvm-libco-aarch64-fpregs.patch")
+sh "$ROOT/mk/libco-aarch64.sh" install "$DEPS/libretro-common/libco/aarch64.c"
 
 # The source is mounted read-only at /src-ro and copied to /src inside the
 # container; only the core and its data zip come out, to $WORK/out.
