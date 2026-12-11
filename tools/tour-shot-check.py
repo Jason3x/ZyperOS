@@ -37,8 +37,10 @@ first start forgets the tutorial. So this shoots the host build headless
     rocker on the right and POWER on the left; on the R36S Plus
     (--device r36splus) its own, longer one, the column in the middle of
     its taller canvas; on the Smart Pro (--device smartpro) its own in the
-    column a 16:9 canvas widens; and a handheld in config/handhelds with a
-    model of its own and no row in HANDHELD fails;
+    column a 16:9 canvas widens; on the R36H (--device r36h) its own
+    landscape one, each lesson's keys lit where the drawing puts them and
+    no other key, its MENU the MENU Button's R3; and a handheld in
+    config/handhelds with a model of its own and no row in HANDHELD fails;
   - the choices after the lessons (Theme, Home Screen, Sounds, Menu Music)
     ring and name the focused choice alone and nothing else, put the
     reward's check on the kept one, show the home screen previews (Light at
@@ -662,8 +664,44 @@ def choices():
 # handheld in config/handhelds whose profile has a model of its own (its
 # .model, not borrowed: as check-model asks); one with a model and no row
 # fails, never passes unlooked at
+# The R36H (--device r36h, src/device/r36h_model.c), its own landscape
+# handheld: the d-pad and the left stick left of the glass, A B X Y and the
+# right stick right of it, SELECT and START in the top corners, and the
+# shoulders, POWER and the volume keys on its top edge, which a lesson tilts
+# into view. No MENU key: its MENU is the MENU Button's first choice, R3
+# (src/menubutton.h). Each lesson's keys, by name, lit where the drawing puts
+# them (--tour-ids) and no other: **accent** or the ring's **accent-ink** on
+# the key's own face. The top edge's keys are too small to fill with accent;
+# their ring's ink is on them.
+R36H_LIT = {"move": ("dpad", "l3", "l1", "r1"), "a": ("a",), "b": ("b",), "y": ("y",), "x": ("x",),
+            "menu": ("r3",), "quit": ("x", "r3"), "lock": ("l2", "r3"), "unlock": ("select", "start"),
+            "select": ("select", "l2", "r2"), "vol": ("voldn", "volup"),
+            "bright": ("voldn", "volup", "r3"), "power": ("power",)}
+ACCENT_INK = {"light": (71, 107, 0), "dark": (190, 242, 60)}    # **accent-ink**
+
+
+def r36h():
+    print("on the R36H: its own handheld beside each lesson, each lesson's keys lit where the "
+          "drawing puts them, and no other")
+    handheld_box("--device", "r36h")
+    where = {step: places("r36h-%s-ids" % step, "--device", "r36h", "--tour", step, "2000")
+             for step in R36H_LIT}
+    for th in ("light", "dark"):
+        for step, want in R36H_LIT.items():
+            img = shot("r36h-own-%s-%s" % (step, th), "--theme", th, "--device", "r36h", "--tour", step, "2000")
+            if img is None or where[step] is None:
+                continue
+            lit = {k: n for k, n in ((k, sum(1 for x, y in at if zc.px(img, x, y) in (ACCENT, ACCENT_INK[th])))
+                                     for k, at in where[step].items() if k != "rest") if n > 5}
+            ck(sorted(lit) == sorted(want) and all(k in where[step] for k in want),
+               "r36h %s %s: lit %s and no other key (lit pixels %s)" % (th, step, "/".join(want).upper(), lit))
+            if th == "light":
+                glass = count(img, GLASS, (0, 82, 276, 442))
+                ck(glass >= 400, "r36h %s: facing front, the glass showing (%d glass pixels)" % (step, glass))
+
+
 HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s,
-            "g350": g350, "r36splus": r36splus}
+            "g350": g350, "r36splus": r36splus, "r36h": r36h}
 
 
 def has_model(dev):
