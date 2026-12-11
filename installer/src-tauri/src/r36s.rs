@@ -301,6 +301,21 @@ mod tests {
     /// The card's own r36s-boot.txt, as plastron's build puts it on R36SBOOT
     const CARDS: &str = include_str!("../../../plastron/buildroot/board/r36s/r36s-boot.txt");
 
+    /// The Android app's boards (installer-data.json) are these, in this
+    /// order, with the same panels, clone boards and boot file
+    #[test]
+    fn the_android_app_has_the_same_boards() {
+        let data = crate::cards::installer_data();
+        let r = &data["r36s"];
+        assert_eq!(r["boot_txt"], BOOT_TXT);
+        assert_eq!(r["default_panel"], DEFAULT_PANEL);
+        assert_eq!(r["panels"], serde_json::json!(PANELS));
+        assert_eq!(r["clones"], serde_json::json!(CLONES));
+        assert_eq!(r["boards"], serde_json::to_value(BOARDS.iter().map(|b| serde_json::json!({
+            "id": b.id, "name": b.name, "group": b.group, "panel": b.panel, "clone": b.clone, "tested": b.tested,
+        })).collect::<Vec<_>>()).unwrap());
+    }
+
     #[test]
     fn each_board_has_a_panel_the_card_has() {
         let mut ids = std::collections::HashSet::new();

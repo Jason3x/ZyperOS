@@ -180,6 +180,16 @@ pub fn dev(id: &str) -> Device {
     Device::from_id(id).unwrap_or_else(|| panic!("no device {id}"))
 }
 
+/// The installers' shared data, as the Android app reads it from its assets:
+/// tools/installer-data.py writes it from this repository's sources, these
+/// tables among them, and each module's tests hold its part to its own
+/// tables, so the two installers cannot drift
+#[cfg(test)]
+pub(crate) fn installer_data() -> serde_json::Value {
+    serde_json::from_str(include_str!("../../../android/app/src/main/assets/installer-data.json"))
+        .expect("installer-data.json is JSON")
+}
+
 #[derive(Serialize, Clone, Debug)]
 pub struct Card {
     /// How this system names the disk: disk4 on a Mac, /dev/sdb on Linux,
@@ -1430,6 +1440,30 @@ mod tests {
                 assert!(t.boot_label != s.boot_label && t.image_var != s.image_var, "{} and {}", s.id, t.id);
             }
         }
+    }
+
+    /// The Android app's copy of the devices (installer-data.json) is this
+    /// table's, in its order, with the ones a release carries
+    /// (config/devices) marked, and the Flash Drive's vendor is this one
+    #[test]
+    fn the_android_app_has_the_same_devices() {
+        let data = installer_data();
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let released = fs::read_to_string(repo.join("config/devices")).unwrap();
+        let released: Vec<&str> =
+            released.lines().map(|l| l.split('#').next().unwrap().trim()).filter(|l| !l.is_empty()).collect();
+        let rows = data["handhelds"].as_array().expect("handhelds");
+        assert_eq!(rows.len(), DEVICES.len());
+        for (row, d) in rows.iter().zip(Device::all()) {
+            let s = d.spec();
+            assert_eq!(row["id"], s.id);
+            assert_eq!(row["name"], s.name, "{}", s.id);
+            assert_eq!(row["boot_label"], s.boot_label, "{}", s.id);
+            assert_eq!(row["brick_system"], s.brick_system, "{}", s.id);
+            assert_eq!(row["boards"], !s.boards.is_empty(), "{}", s.id);
+            assert_eq!(row["released"], released.contains(&s.id), "{}", s.id);
+        }
+        assert_eq!(data["flash_drive_vendor"], FLASH_DRIVE_VENDOR);
     }
 
     /// The page's copy of the devices (app.js's DEVICES, which it draws its

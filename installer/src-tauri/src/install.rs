@@ -366,6 +366,18 @@ mod tests {
         assert_eq!(Action::parse("brick-update").map(Action::word), Some("brick-update"));
     }
 
+    /// The Android app's update (installer-data.json) starts where this one
+    /// does for each device, and ends with the same partition
+    #[test]
+    fn the_android_app_updates_the_same_span() {
+        let data = crate::cards::installer_data();
+        assert_eq!(data["update_through"], ROOT);
+        for (row, d) in data["handhelds"].as_array().unwrap().iter().zip(crate::cards::Device::all()) {
+            let skip = if d.on_brick_system() { BRICK_SKIP } else { PIXEL_SKIP };
+            assert_eq!(row["update_skip"], skip, "{}", d.id());
+        }
+    }
+
     #[test]
     fn the_homes_systems_go_to_the_helper_and_back() {
         for off in [vec![], vec!["N64".to_string()], vec!["N64".to_string(), "DC".to_string(), "PRT".to_string()]] {
