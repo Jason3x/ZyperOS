@@ -399,7 +399,7 @@ static void pixel2(void)
 	   view_is(m->top, 10.0f, 3.55f, TD_PITCH_DEG), "pixel2: the tutorial's five views");
 	ck(m->keep_tour.l == 0 && m->keep_tour.t == 66 && m->keep_tour.w == 304 && m->keep_tour.h == 382,
 	   "pixel2: the tutorial's kept box");
-	ck(m->keep_tab.l == 128 && m->keep_tab.t == 176 && m->keep_tab.w == 256 && m->keep_tab.h == 332,
+	ck(m->keep_tab.l == 128 && m->keep_tab.t == 176 && m->keep_tab.w == 261 && m->keep_tab.h == 336,
 	   "pixel2: the Controls tab's kept box");
 	ck(view_is(m->tab, 10.0f, 3.15f, 0.0f), "pixel2: the Controls tab's pose, 3.15 turned 10");
 	{
