@@ -360,11 +360,11 @@ void tour_run(app *a, bool first)
 			fprintf(stderr, "tour: the %s step\n", TOUR_STEP_NAMES[t.step]);
 		}
 		/* The language step (DESIGN.md 11.30): the screen in the language
-		 * under the cursor from the frame it lands on, going round or
-		 * moved, and the one kept saved once A leaves the step or START
-		 * skips the rest */
+		 * under the cursor from the frame the player moves it there, and
+		 * the one kept saved once A leaves the step or START skips the
+		 * rest */
 		if (t.step == TOUR_LANG && !t.over) {
-			const lang f = (lang)tour_lang_focus(&t, now);
+			const lang f = (lang)tour_lang_focus(&t);
 
 			if (f != i18n_lang()) language_apply(a, f, false);
 		} else if (!lang_kept) {

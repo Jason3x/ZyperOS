@@ -202,7 +202,7 @@ PORTKEYS_SRC := tools/portkeys.c tools/pkkeys.c tools/pkset.c src/audioout.c src
 # zones, its battery's empty voltage) and how its hardware is driven,
 # tools/pkdev_<backend>.c with its levels header (tools/pkdev.h); the R36S's
 # is the Pixel 2's file with its own levels (tools/pkdev_r36s.c)
-$(BUILD)/portkeys: $(PORTKEYS_SRC) tools/pkkeys.h src/keyrepeat.h tools/pkset.h src/osdbar.h src/theme.h src/themefile.h \
+$(BUILD)/portkeys: $(PORTKEYS_SRC) tools/pkkeys.h src/keyrepeat.h tools/pkset.h src/osdbar.h src/canvasfit.h src/theme.h src/themefile.h \
                    src/clock.h src/design.h src/look.h src/audioout.h $(wildcard src/device/$(ZYDEV_BACKEND)_levels.h) src/device/rk817_levels.h \
                    tools/pkdev_pixel2.c \
                    tools/pkdev.h tools/pkfb.h src/thermal.h src/device/profile.h src/device/devinput.h src/sidelights.h \

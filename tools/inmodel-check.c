@@ -795,8 +795,8 @@ static void tutorial(const device_profile *p)
 
 	/* The right stick wherever the tutorial judges a press, not the
 	 * lessons alone: wrong on the welcome and in every choice, named; on
-	 * the language step a press, which stops the languages going round;
-	 * nothing at the finish, which takes A alone */
+	 * the language step nothing, the cursor where it was; nothing at the
+	 * finish, which takes A alone */
 	if (p->input.stick[DEV_STICK_R].present) {
 		static const tour_step judged[] = { TOUR_WELCOME, TOUR_THEME, TOUR_HOME, TOUR_SOUNDS, TOUR_MUSIC };
 		size_t j;
@@ -820,10 +820,11 @@ static void tutorial(const device_profile *p)
 			}
 		rig_init(&r, p);
 		tour_on(&r, TOUR_LANG);
+		tour_lang_from(&r.t, 2);
 		stick(&r, DEV_STICK_R, 1, 0);
 		stick(&r, DEV_STICK_R, 0, 0);
-		ck(r.t.lang_touched && !r.t.lang_moved && r.t.step == TOUR_LANG,
-		   "%s: the right stick stops the languages going round, and moves no cursor", p->id);
+		ck(tour_lang_focus(&r.t) == 2 && r.t.step == TOUR_LANG,
+		   "%s: the right stick moves no cursor in the language step", p->id);
 		rig_init(&r, p);
 		tour_on(&r, TOUR_FINISH);
 		stick(&r, DEV_STICK_R, 1, 0);

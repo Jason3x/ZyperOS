@@ -2,6 +2,7 @@
 #include "lastboot.h"
 #include "ds/hover.h"
 #include "shots.h"
+#include "usb_mode_screen.h"
 #include "cheats_screen.h"
 #include "aout_route.h"
 #include "eq.h"
@@ -119,7 +120,7 @@ int shot_tab_from = -1, shot_tab_ms;
  * Screen Colors' or its Look's list (DESIGN.md 11.42), the cursor on `row` */
 const char *shot_look, *shot_look_page;
 int shot_homesys = -1;     /* --homesys-page ROW: MENU > Home Systems' page */
-int shot_lights = -1;      /* --lights-page ROW: MENU > Side Lights' page */
+int shot_lights = -1;      /* --lights-page ROW: MENU > LED Lights' page */
 int shot_coreopts = -1;    /* --coreopts-page ROW: Core Settings host shot */
 int shot_look_row;
 int shot_kb, shot_kb_layer;
@@ -143,10 +144,12 @@ nq_kind shot_notice_kind = NQ_SET;
  * "Getting hot" is over a game (DESIGN.md 11.23) */
 int shot_notice_mark;
 /* --popup saved|loaded|save_failed|load_failed|slot_empty|no_states|dslang|corestate|stick_on|stick_off|
- * shot|shader|display|disk_side|disk_in|disk_out|disk_first|speed N:
+ * shot|shader|display|disk_side|disk_in|disk_out|disk_first|speed N|
+ * player2_joined|player2_left|player2_stopped|player2_same|player2_off|player2_same_off|
+ * player2_waiting|player2_cable:
  * the pop-up of the SELECT hotkeys, as on_quick and on_speed put it over a
- * game (notice_render, no badge, no Zyper); N is the step for speed, in
- * halves (3 is 1.5x) */
+ * game (notice_render, no badge, no Zyper), and Player 2's pop-ups and
+ * notices; N is the step for speed, in halves (3 is 1.5x) */
 const char *shot_popup;
 static const char *shot_popup_pic;   /* --popup shot: the picture in it */
 int shot_popup_half = 2;
@@ -162,7 +165,9 @@ const char *shot_lastboot;
 int shot_ranews;
 /* --cheevos-waiting N: the list's heading with N of its unlocks waiting */
 int shot_cheevos_waiting;
-/* --upnews available|ready: his bubble with System Update's news instead */
+/* --upnews available|ready|drive: his bubble with System Update's news
+ * instead (drive: a release ZyperOS Installer put on the card over Flash
+ * Drive) */
 const char *shot_upnews;
 /* --charging MS [hold|unplugged|off|pending|kept|limit|keptfull|soon]: the
  * charging screen MS ms in (DESIGN.md 11.25), a wall charger putting 1480 mA
@@ -352,6 +357,9 @@ bool shot_usb_dev = true;   /* --usb-ask N plain: without the development image'
  * Computer; --usb-power phone: the message after Phone; --usb-power
  * iphone: an iPhone's */
 int shot_power = -1;
+/* --usb-mode [N]: MENU > USB File Transfer's question, row N focused (0,
+ * Web Portal, where it starts; 1, Flash Drive) */
+int shot_usb_mode = -1;
 int shot_usbdrive = -1;   /* --usb-drive N */
 /* --xfer-ask [N] [game]: File Transfer's question while files move, tile N
  * focused; with "game", the one a game asked for gets */
@@ -372,7 +380,6 @@ const char *shot_hare_move;                         /* --hare-move: the tiles' s
 const char *shot_steps_way, *shot_steps_state, *shot_steps_addr;
 bool shot_steps_noname;      /* ... noname: as when mDNS could not start */
 bool shot_steps_cable_note;  /* --hare-cable-note: the line about which cable */
-bool shot_steps_drive_key;   /* --hare-drive-key: Y for Flash Drive in the legend */
 const char *shot_wait, *shot_wait_msg;   /* NULL: library.scanning's */
 int shot_osd_kind, shot_osd_val; /* --osd volume|brightness|power LEVEL */
 int shot_osd_boost;              /* ... +CELLS: the boost open past the top */
@@ -1511,6 +1518,7 @@ static void np_shot(app *a)
 		mp4lock_engage(&l, 1000, false);
 		l.held_from = 1000;
 		l.now = 1000 + DS_MS_HOLD_UNLOCK * 3 / 5;
+		l.music = shot_locked == 2;
 		ui_scrim(a->r, 0);
 		lock_panel(a, &l);
 	}
@@ -2155,6 +2163,10 @@ static void shot_compose_once(app *a)
 			replug_draw_at(a->r);
 		}
 	}
+	if (shot_usb_mode >= 0) {
+		ui_scrim(a->r, 0);
+		usb_mode_draw(a, shot_usb_mode % 2);
+	}
 	if (shot_usb_said) {
 		/* USB Accessories turned to Automatic: its message, as
 		 * usb_auto_message lays it out */
@@ -2320,13 +2332,13 @@ static void shot_compose_once(app *a)
 		 * while one before the browser stalls */
 		if (xs_way_hint(h)) {
 			n = xs_step_rows(a, rows, lines, hint, sizeof hint, &st, h, cable,
-			                 xs_way_legend(cable && shot_steps_drive_key));
+			                 xs_way_legend());
 			xs_view_draw(a, XS_VIEW_STEPS, head, rows, n, 0.0f);
 		} else {
 			xs_way_set(cable, phone, name, shot_steps_addr ? shot_steps_addr : addr, "4071");
 			n = xs_way_rows(rows, &st, cable || phone,
 			                cable && shot_steps_cable_note ? T(S_XFER_CABLE_A_TO_C) : NULL,
-			                xs_way_legend(cable && shot_steps_drive_key));
+			                xs_way_legend());
 			/* over the cable, before the address: the loading bar, its
 			 * step waited on for a second and a half */
 			if (cable && st.step < LS_BROWSER)
@@ -2530,14 +2542,36 @@ static void shot_compose_once(app *a)
 			snprintf(pbody, sizeof pbody, "%s", T(S_POPUP_CORESTATE_BODY));
 		} else if (!strcmp(shot_popup, "player2_joined") || !strcmp(shot_popup, "player2_left")) {
 			/* A friend's browser joining NES Player 2 or leaving it
-			 * (p2op_notice) */
-			shot_notice_head = T(S_PLAYER2_NOTICE);
-			snprintf(pbody, sizeof pbody,
-			         T(!strcmp(shot_popup, "player2_joined") ? S_PLAYER2_JOINED : S_PLAYER2_LEFT), 2);
+			 * (p2op_notice): the player's name over what happened */
+			static char head[48];
+
+			snprintf(head, sizeof head, T(S_PLAYER2_PLAYER), 2);
+			shot_notice_head = head;
+			snprintf(pbody, sizeof pbody, "%s",
+			         T(!strcmp(shot_popup, "player2_joined") ? S_PLAYER2_JOINED : S_PLAYER2_LEFT));
 		} else if (!strcmp(shot_popup, "player2_stopped")) {
 			/* ...and Player 2 stopping by itself during the game */
-			shot_notice_head = T(S_PLAYER2_NOTICE);
+			shot_notice_head = T(S_PLAYER2_ROW);
 			snprintf(pbody, sizeof pbody, "%s", T(S_PLAYER2_STOPPED));
+		} else if (!strcmp(shot_popup, "player2_same") || !strcmp(shot_popup, "player2_off")) {
+			/* Player 2's change said as the game goes on after the menu
+			 * (ingame_screen.c's gm_p2_say): the row's words, Same
+			 * Buttons on and off */
+			shot_notice_head = T(S_PLAYER2_ROW);
+			snprintf(pbody, sizeof pbody, "%s",
+			         T(!strcmp(shot_popup, "player2_same") ? S_PLAYER2_SAME : S_MENU_OFF_TITLE));
+		} else if (!strcmp(shot_popup, "player2_same_off")) {
+			/* ...a friend's phone took player 2 from Same Buttons */
+			shot_notice_head = T(S_PLAYER2_SAME);
+			snprintf(pbody, sizeof pbody, "%s", T(S_MENU_OFF_TITLE));
+		} else if (!strcmp(shot_popup, "player2_waiting") || !strcmp(shot_popup, "player2_cable")) {
+			/* ...and the notice while the phone's Player 2 waits for a
+			 * friend (on the cable, a computer) */
+			shot_notice_head = T(S_PLAYER2_ROW);
+			snprintf(pbody, sizeof pbody,
+			         T(!strcmp(shot_popup, "player2_waiting") ? S_PLAYER2_PHONE_STATE
+			                                                  : S_PLAYER2_CABLE_STATE),
+			         T(S_PLAYER2_WAITING));
 		} else if (!strncmp(shot_popup, "link_", 5)) {
 			/* The Link Cable's (lop_notice): linked, lost, the other one
 			 * left */
@@ -2655,8 +2689,12 @@ static void shot_compose_once(app *a)
 			else fprintf(stderr, "--lastboot: no stage or reason in %s\n", shot_lastboot);
 		}
 		if (shot_upnews) {
-			snprintf(g_heatpop.line1, sizeof g_heatpop.line1,
-			         T(strcmp(shot_upnews, "ready") ? S_UPDATE_NEWS_AVAILABLE : S_UPDATE_NEWS_READY), "1.0.4");
+			/* As tick_update_daily picks it: a release found (over
+			 * Flash Drive, the one on the card), or one ready */
+			str_id news = !strcmp(shot_upnews, "ready") ? S_UPDATE_NEWS_READY :
+			              !strcmp(shot_upnews, "drive") ? S_UPDATE_NEWS_DRIVE : S_UPDATE_NEWS_AVAILABLE;
+
+			snprintf(g_heatpop.line1, sizeof g_heatpop.line1, T(news), "1.0.4");
 			snprintf(g_heatpop.line2, sizeof g_heatpop.line2, "%s", T(S_UPDATE_NEWS_WHERE));
 		}
 		zr_init(&g_heatpop.rig, T0, 1);
@@ -3153,7 +3191,7 @@ static void shot_tour_draw(app *a)
 			tour_pose_pick(&t, shot_tour_pick, now, shot_tour_pick_ms);
 		/* The language step is drawn in the language under its cursor */
 		if (t.step == TOUR_LANG) {
-			const lang f = (lang)tour_lang_focus(&t, now);
+			const lang f = (lang)tour_lang_focus(&t);
 
 			if (f != i18n_lang()) language_apply(a, f, false);
 		}

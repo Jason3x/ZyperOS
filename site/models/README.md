@@ -201,3 +201,36 @@ The poster uses the Pixel 2 poster's pose, studio and scale (8.807 px a
 millimetre), 1720 x 880 for the wide Smart Pro, with
 `res/readme/smartpro/systems.png` (1368 x 768, the launcher's 16:9 canvas)
 on its screen, or `SMARTPRO_SCREEN`.
+
+## BatleXP G350
+
+`g350.glb`, `g350-poster.webp`, `g350-thumb.png` and `g350-music.png` are the
+BatleXP G350, built by `tools/build-g350-model.py` from the published outline
+(81 x 128 x 22 mm; 14.5 mm deep above the back ledge, 22.0 mm below) and the
+key places measured on orthographic six-view product images (4.0 px/mm front,
+1.61 px/mm sides and back) for `src/device/g350_model.c` (`docs/devices/g350.md`).
+The images are reference only: nothing is traced from them, and no maker's mark
+or vendor logo is on the model. It is a visual reconstruction, not CAD: every
+number the script marks GUESS was not measured on the orthographic images, and
+a caliper measurement replaces it.
+
+It is the DMG retro grey BatleXP G350 (`#c5bdb3` on its flat face): warm grey
+plastic shell with the asymmetric curved Game Boy-style bottom-right corner
+(`r = 12.5 mm`) and six diagonal speaker slots, recessed screen bezel groove,
+circular grooves framing the charcoal D-pad and A/B/X/Y diamond (glossy black
+X and Y, glossy burgundy A and B, white letters), small round M button level
+with X, angled SELECT and START pills with printed labels below them, dual
+concave analog sticks in molded circular dish wells, left volume rocker and
+TF2 slot, right POWER pill, round RESET button and TF1 slot, top USB-C port,
+two LED lenses and 3.5 mm jack, bottom centered USB-C port surround, and
+four contoured rear shoulder paddles flanking the central arch above three
+horizontal grip ribs, six recessed screws and a plain upper back plate.
+
+```sh
+G350_SCREEN=SHOT.png blender -t 4 --background --python-exit-code 1 --python tools/build-g350-model.py -- --render
+```
+
+The poster uses the Pixel 2 poster's pose, studio and scale (8.807 px a
+millimetre), 880 x 1280 for the 128 mm tall G350 (`frame_mm = 145.33`), with
+`res/readme/g350/systems.png` on its screen (or `G350_SCREEN`), and
+`res/readme/g350/nowplaying.png` for `g350-music.png`.

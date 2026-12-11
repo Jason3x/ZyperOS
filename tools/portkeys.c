@@ -161,6 +161,7 @@ struct dma_buf_sync { __u64 flags; };
 #include "p8fx.h"
 #include "hotkeys.h"
 #include "menukeys.h"
+#include "canvasfit.h"
 #include "device/profile.h"
 #include "pkdev.h"
 #include "pkfb.h"
@@ -228,7 +229,16 @@ extern const device_profile ZYPEROS_PROFILE;
 static int menu_code = PK_BTN_MENU, batt_empty_mv;
 
 #define CARD       "/dev/dri/card0"
-#define PANEL_S    0.625f            /* the panel's pixels per launcher unit */
+
+/* The launcher's units on the panel (src/canvasfit.h): the canvas the
+ * panel's shape makes, as the launcher has it there, and the panel's pixels
+ * to a unit of it - 0.625 on the 640x480 panels, 0.9375 on a 720x720 one -
+ * from the mode the port's display is in (find_crtc, panel_fit), the panel
+ * as it is seen, landscape. All 0 until a display has been found: the bar's
+ * size, the notices' pixels and the line's are made at the scale then. */
+static float          pk_s;
+static canvasfit_size pk_canvas;
+static int            pk_lw, pk_lh;
 
 static int mixer = -1, jack = -1;
 static pk_levels L = { -1, -1 };     /* positions; -1 not known yet */
@@ -348,7 +358,7 @@ static struct {
 	int drawn_theme;
 } B;
 
-static int bw, bh;               /* the bar as the player sees it: 373 x 58 */
+static int bw, bh;               /* the bar as the player sees it: 373 x 58 on 640x480 (panel_fit) */
 
 /* The low-battery disc and On-Screen Stats' line over your PICO-8, and what
  * is on the window: see "the disc and the stats line", below */
@@ -373,7 +383,7 @@ static struct {
 	pk_fps fps;
 	unsigned long long cpu_busy, cpu_all;
 } O = { .vfd = -1 };
-static uint32_t hud_px[640 * 160];
+static uint32_t hud_px[1024 * 160];
 
 /* The cursor window refused a frame of everything (scene_put): the bar alone
  * on an overlay plane from then on, and no notice, disc or line */
@@ -476,6 +486,27 @@ static bool held(void)
 	return true;
 }
 
+/* The launcher's units on the panel G.pw x G.ph (pk_s), and everything made
+ * at them, made again when the panel is not the one they were made for */
+static void notices_fit(void);
+
+static void panel_fit(void)
+{
+	const bool turned = G.ph > G.pw;
+	const int lw = turned ? G.ph : G.pw, lh = turned ? G.pw : G.ph;
+
+	if (lw == pk_lw && lh == pk_lh) return;
+	pk_lw = lw;
+	pk_lh = lh;
+	pk_canvas = canvasfit_for(lw, lh);
+	pk_s = canvasfit_scale(pk_canvas, lw, lh);
+	osdbar_size(pk_s, &bw, &bh);
+	notices_fit();
+	O.hw = O.hh = 0;             /* the line painted again at it (hud_update) */
+	fprintf(stderr, "portkeys: the %dx%d panel, the launcher's %dx%d units at %.4f\n", lw, lh,
+	        pk_canvas.w, pk_canvas.h, pk_s);
+}
+
 /* The CRTC lighting the panel, its place in the card's list and its mode. */
 static bool find_crtc(int fd)
 {
@@ -497,6 +528,7 @@ static bool find_crtc(int fd)
 			G.crtc_index = (int)i;
 			G.pw = c.mode.hdisplay;
 			G.ph = c.mode.vdisplay;
+			panel_fit();
 			return true;
 		}
 	}
@@ -743,13 +775,13 @@ static bool put(const osdbar_look *look, float alpha, float rise)
 	/* In the theme bar_show resolved at the last press, the one the shelf
 	 * would be in at that minute, so over a port the bar is the shelf's.
 	 * The buffers are osdbar_size's, the boost's room included (buffers). */
-	osdbar_render_look(flat, bw, bh, bw, PANEL_S, B.theme, look, alpha, true);
+	osdbar_render_look(flat, bw, bh, bw, pk_s, B.theme, look, alpha, true);
 	for (y = 0; y < bh; y++)
 		for (x = 0; x < bw; x++)
 			dst[(size_t)(bw - 1 - x) * (G.pitch / 4) + y] = flat[(size_t)y * bw + x];
 
-	lx = (int)(OSDBAR_X * PANEL_S + 0.5f);
-	ly = (int)((OSDBAR_Y - rise) * PANEL_S + 0.5f);
+	lx = (int)(OSDBAR_X_ON(pk_canvas.w) * pk_s + 0.5f);
+	ly = (int)((OSDBAR_Y - rise) * pk_s + 0.5f);
 	px = ly;
 	py = G.ph - lx - bw;
 	if (G.cursor) {
@@ -865,9 +897,10 @@ static void bar_fade(void)
  *
  * DESIGN.md 11.23's notice with the thermometer, which Diatom shows over a
  * game when the chip passes the kernel's second trip. The launcher renders it
- * as it hands over to the port (src/portmenu.h), in both themes, and here it
- * is read once at the start, scaled to the panel as Diatom scales it (the
- * launcher's 1024 units to 640) and kept. When src/heat.h's rules say so -
+ * as it hands over to the port (src/portmenu.h), in both themes, in its
+ * units, and here it is read once at the start and kept, and scaled to the
+ * panel as Diatom scales it (src/canvasfit.h: 0.625 on 640x480) once the
+ * panel is known (panel_fit). When src/heat.h's rules say so -
  * two readings at 85 C or more, 5 s apart, then quiet until the chip has
  * cooled under 80 C and five minutes have passed - it goes up for
  * DS_MS_HOLD_HEAT where Diatom puts it, at the bottom, centered, on the
@@ -880,7 +913,9 @@ static bool batt_level(int *pct, bool *charging);   /* the same */
 
 static heat_state H;
 static struct {
-	uint32_t *px[DS_THEMES];     /* premultiplied ARGB, landscape, panel pixels */
+	uint32_t *u[DS_THEMES];      /* premultiplied ARGB, landscape, the launcher's units */
+	int uw[DS_THEMES], uh[DS_THEMES];
+	uint32_t *px[DS_THEMES];     /* the same in the panel's pixels (notices_fit) */
 	int w[DS_THEMES], h[DS_THEMES];
 	bool live;                   /* up */
 	long until;
@@ -910,74 +945,94 @@ static bool chip_temp(int *mc)
 	return true;
 }
 
-/* A notice from the launcher's file: scaled by PANEL_S with a bilinear
- * sample of the premultiplied pixels, which keeps the text's edges as
- * Diatom's GPU does; malloc'd, NULL when there is none. With `slot`, the
- * empty square a "SLOT" trailer names (notice.h's NOTICE_SLOT: x, y, side,
- * corner), scaled the same way, or all 0 for none. */
+/* A notice from the launcher's file, in its units, premultiplied; malloc'd,
+ * NULL when there is none. With `slot`, the empty square a "SLOT" trailer
+ * names (notice.h's NOTICE_SLOT: x, y, side, corner), or all 0 for none. */
 static uint32_t *dtov_read(const char *path, int *pw, int *ph, int slot[4])
 {
 	FILE *f = fopen(path, "rb");
 	uint8_t hdr[8], tr[12];
-	uint32_t *src = NULL, *dst = NULL;
-	int sw, sh, w, h, x, y;
+	uint32_t *src = NULL;
+	int sw, sh, x;
 
 	if (slot) memset(slot, 0, 4 * sizeof *slot);
 	if (!f) return NULL;
 	if (fread(hdr, 1, 8, f) != 8 || memcmp(hdr, "DTOV", 4)) goto done;
 	sw = hdr[4] | hdr[5] << 8;
 	sh = hdr[6] | hdr[7] << 8;
-	w = (int)(sw * PANEL_S + 0.5f);
-	h = (int)(sh * PANEL_S + 0.5f);
-	if (sw <= 0 || sh <= 0 || w < 2 || h < 2 || sw > 1024 || sh > 768) goto done;
-	if (!(src = malloc((size_t)sw * sh * 4)) || fread(src, 4, (size_t)sw * sh, f) != (size_t)sw * sh) goto done;
+	if (sw <= 0 || sh <= 0 || sw > CANVAS_W_MAX || sh > CANVAS_W_MAX) goto done;
+	if (!(src = malloc((size_t)sw * sh * 4)) || fread(src, 4, (size_t)sw * sh, f) != (size_t)sw * sh) {
+		free(src);
+		src = NULL;
+		goto done;
+	}
 	if (slot && fread(tr, 1, sizeof tr, f) == sizeof tr && !memcmp(tr, "SLOT", 4))
-		for (x = 0; x < 4; x++) slot[x] = (int)((tr[4 + x * 2] | tr[5 + x * 2] << 8) * PANEL_S + 0.5f);
+		for (x = 0; x < 4; x++) slot[x] = tr[4 + x * 2] | tr[5 + x * 2] << 8;
 	for (x = 0; x < sw * sh; x++) {              /* BGRA bytes are ARGB words: premultiplied */
 		uint32_t c = src[x], a = c >> 24;
 
 		src[x] = a << 24 | (((c >> 16) & 255) * a / 255) << 16 | (((c >> 8) & 255) * a / 255) << 8 |
 		         ((c & 255) * a / 255);
 	}
-	if (!(dst = malloc((size_t)w * h * 4))) goto done;
+	*pw = sw;
+	*ph = sh;
+done:
+	fclose(f);
+	return src;
+}
+
+/* A notice read by dtov_read, `sw` x `sh` units, scaled by `k` with a
+ * bilinear sample of the premultiplied pixels, which keeps the text's edges
+ * as Diatom's GPU does; malloc'd, NULL for none. With `slot`, its square in
+ * units scaled the same way into `out`. */
+static uint32_t *dtov_scale(const uint32_t *src, int sw, int sh, float k, int *pw, int *ph,
+                            const int slot[4], int out[4])
+{
+	uint32_t *dst;
+	int w, h, x, y;
+
+	if (out) memset(out, 0, 4 * sizeof *out);
+	if (!src || k <= 0) return NULL;
+	w = (int)(sw * k + 0.5f);
+	h = (int)(sh * k + 0.5f);
+	if (w < 2 || h < 2 || !(dst = malloc((size_t)w * h * 4))) return NULL;
+	if (slot && out)
+		for (x = 0; x < 4; x++) out[x] = (int)(slot[x] * k + 0.5f);
 	for (y = 0; y < h; y++)
 		for (x = 0; x < w; x++) {
-			float fx = (x + 0.5f) / PANEL_S - 0.5f, fy = (y + 0.5f) / PANEL_S - 0.5f;
+			float fx = (x + 0.5f) / k - 0.5f, fy = (y + 0.5f) / k - 0.5f;
 			int x0 = fx < 0 ? 0 : (int)fx, y0 = fy < 0 ? 0 : (int)fy;
 			int x1 = x0 + 1 < sw ? x0 + 1 : x0, y1 = y0 + 1 < sh ? y0 + 1 : y0;
 			float tx = fx - x0, ty = fy - y0;
 			uint32_t c00 = src[y0 * sw + x0], c10 = src[y0 * sw + x1];
-			uint32_t c01 = src[y1 * sw + x0], c11 = src[y1 * sw + x1], out = 0;
-			int k;
+			uint32_t c01 = src[y1 * sw + x0], c11 = src[y1 * sw + x1], o = 0;
+			int b;
 
 			if (tx < 0) tx = 0;
 			if (ty < 0) ty = 0;
-			for (k = 0; k < 32; k += 8) {
-				float v = (((c00 >> k) & 255) * (1 - tx) + ((c10 >> k) & 255) * tx) * (1 - ty) +
-				          (((c01 >> k) & 255) * (1 - tx) + ((c11 >> k) & 255) * tx) * ty;
+			for (b = 0; b < 32; b += 8) {
+				float v = (((c00 >> b) & 255) * (1 - tx) + ((c10 >> b) & 255) * tx) * (1 - ty) +
+				          (((c01 >> b) & 255) * (1 - tx) + ((c11 >> b) & 255) * tx) * ty;
 
-				out |= (uint32_t)(v + 0.5f) << k;
+				o |= (uint32_t)(v + 0.5f) << b;
 			}
-			dst[(size_t)y * w + x] = out;
+			dst[(size_t)y * w + x] = o;
 		}
 	*pw = w;
 	*ph = h;
-done:
-	free(src);
-	fclose(f);
 	return dst;
 }
 
-/* One theme's heat notice */
+/* One theme's heat notice, in its units (notices_fit scales it) */
 static void notice_load(int theme, const char *path)
 {
 	int w = 0, h = 0;
-	uint32_t *px = dtov_read(path, &w, &h, NULL);
+	uint32_t *u = dtov_read(path, &w, &h, NULL);
 
-	if (!px) return;
-	N.px[theme] = px;
-	N.w[theme] = w;
-	N.h[theme] = h;
+	if (!u) return;
+	N.u[theme] = u;
+	N.uw[theme] = w;
+	N.uh[theme] = h;
 }
 
 /* The most either theme's notice needs of a buffer, turned, in rows of its own
@@ -1008,7 +1063,7 @@ static void heat_check(long now)
 	heat_poll(&H, (unsigned)now, chip_temp);
 	if (!heat_take(&H, (unsigned)now)) return;
 	N.theme = pkset_bar_theme(appearance_read ? appearance_word : NULL, time(NULL), THEME_FILE);
-	if (!N.px[N.theme]) {
+	if (!N.u[N.theme]) {
 		fprintf(stderr, "portkeys: getting hot (%d mC), but no notice to show\n", H.mc);
 		return;
 	}
@@ -1189,7 +1244,8 @@ static void hud_update(int lw, int lh)
 	O.hw = O.hh = 0;
 	O.gen++;
 	if (!text[0]) return;
-	hud_size(text, PANEL_S, &O.st, &w, &h);
+	if (pk_s <= 0) return;   /* no display found yet to size it for (panel_fit) */
+	hud_size(text, pk_s, &O.st, &w, &h);
 	if (w <= 0 || h <= 0 || (size_t)w * h > sizeof hud_px / sizeof hud_px[0]) return;
 	{
 		ds_theme c;
@@ -1198,9 +1254,9 @@ static void hud_update(int lw, int lh)
 		/* With no database, the colors the launcher left, as Diatom
 		 * reads them (themefile_read_bar) */
 		if (!appearance_read && themefile_read_bar(THEME_FILE, &c) == theme) colors = &c;
-		hud_render(hud_px, w, h, w, PANEL_S, text, &O.st, colors, true);
+		hud_render(hud_px, w, h, w, pk_s, text, &O.st, colors, true);
 	}
-	hud_place(&O.st, PANEL_S, w, h, lw, lh, &O.hx, &O.hy);
+	hud_place(&O.st, pk_s, w, h, lw, lh, &O.hx, &O.hy);
 	O.hw = w;
 	O.hh = h;
 }
@@ -1329,9 +1385,9 @@ static bool scene_put(const osdbar_look *look, float a, float rise, bool disc)
 		/* In the theme bar_show resolved at the last press, the one the
 		 * shelf would be in at that minute, so over a port the bar is the
 		 * shelf's */
-		osdbar_render_look(flat, bw, bh, bw, PANEL_S, B.theme, look, a, true);
-		sc.layer[PK_LAYER_BAR] = (pk_layer){ flat, (int)(OSDBAR_X * PANEL_S + 0.5f),
-		                                     (int)((OSDBAR_Y - rise) * PANEL_S + 0.5f), bw, bh };
+		osdbar_render_look(flat, bw, bh, bw, pk_s, B.theme, look, a, true);
+		sc.layer[PK_LAYER_BAR] = (pk_layer){ flat, (int)(OSDBAR_X_ON(pk_canvas.w) * pk_s + 0.5f),
+		                                     (int)((OSDBAR_Y - rise) * pk_s + 0.5f), bw, bh };
 	}
 	sc.disc = disc;
 	u = pkover_union(&sc);
@@ -1419,7 +1475,7 @@ static int bar_tick_now(void)
 	float a = 0, rise = 0;
 	bool alive = false, disc, changed;
 	osdbar_look look;
-	int wait = -1, ow, lw = 640, lh = 480;
+	int wait = -1, ow, lw = pk_lw, lh = pk_lh;
 
 	memset(&look, 0, sizeof look);
 	heat_check(now);
@@ -2759,14 +2815,33 @@ static void shot_pick(const frame_map *m)
  * pixels, and the badge's own rounded corners (src/notice.c's draw_badge)
  * cut over the slab, at the theme the bar would be in now */
 static struct {
-	uint32_t *px[DS_THEMES], *show;
+	uint32_t *u[DS_THEMES];      /* in the launcher's units, its square in them */
+	int uw[DS_THEMES], uh[DS_THEMES], uslot[DS_THEMES][4];
+	uint32_t *px[DS_THEMES], *show;   /* in the panel's pixels (notices_fit) */
 	int w[DS_THEMES], h[DS_THEMES], slot[DS_THEMES][4];
 } SN;
 
 static void shot_notice_load(void)
 {
-	SN.px[DS_LIGHT] = dtov_read(PORT_SHOT_LIGHT, &SN.w[DS_LIGHT], &SN.h[DS_LIGHT], SN.slot[DS_LIGHT]);
-	SN.px[DS_DARK] = dtov_read(PORT_SHOT_DARK, &SN.w[DS_DARK], &SN.h[DS_DARK], SN.slot[DS_DARK]);
+	SN.u[DS_LIGHT] = dtov_read(PORT_SHOT_LIGHT, &SN.uw[DS_LIGHT], &SN.uh[DS_LIGHT], SN.uslot[DS_LIGHT]);
+	SN.u[DS_DARK] = dtov_read(PORT_SHOT_DARK, &SN.uw[DS_DARK], &SN.uh[DS_DARK], SN.uslot[DS_DARK]);
+}
+
+/* The heat notice and the screenshot's pop-up in the panel's pixels, at
+ * pk_s (panel_fit): made again only when the panel is a new one. Nothing
+ * holds the old pixels past this: a frame up is put again from N's (its
+ * pointer changed, scene_put), and the pop-up shows a copy (SN.show). */
+static void notices_fit(void)
+{
+	int t;
+
+	for (t = 0; t < DS_THEMES; t++) {
+		free(N.px[t]);
+		N.px[t] = dtov_scale(N.u[t], N.uw[t], N.uh[t], pk_s, &N.w[t], &N.h[t], NULL, NULL);
+		free(SN.px[t]);
+		SN.px[t] = dtov_scale(SN.u[t], SN.uw[t], SN.uh[t], pk_s, &SN.w[t], &SN.h[t], SN.uslot[t],
+		                      SN.slot[t]);
+	}
 }
 
 /* Its size in a theme, 0 x 0 for none, for the buffers (notice_bytes) */
@@ -3371,9 +3446,12 @@ static void idle_tick(long now)
 /* A press, or with MENU > Power Button on Hold a hold of POWERHOLD_MS, as
  * the launcher reads it (src/powerhold.h): PW is the key's state, and the
  * bar shows the hold's power kind for as long as it is under way, full when
- * it is done, gone at once when it is let go early (pw_bar). */
+ * it is done, gone at once when it is let go early (pw_bar). While MP4 plays
+ * behind the port (your PICO-8's, pk_mp4_heard) a press is a hold whatever
+ * the row says, and a click of it is the launcher's lock, as MENU's lock
+ * chord (pw_lock, the loop's lock_show). */
 static powerhold PW;
-static bool pw_shown;
+static bool pw_shown, pw_lock;
 
 static void pw_bar(long now)
 {
@@ -3401,7 +3479,14 @@ static void power_read(void)
 			/* A repeat is neither a press nor a let-go */
 			if (ev[k].type != EV_KEY || ev[k].code != KEY_POWER || ev[k].value == 2)
 				continue;
-			if (!powerhold_key(&PW, ev[k].value == 1, (unsigned)now_ms())) continue;
+			if (!powerhold_key_music(&PW, ev[k].value == 1, (unsigned)now_ms(),
+			                         ev[k].value == 1 && !PW.down && pk_mp4_heard(&BO))) {
+				if (powerhold_clicked(&PW)) {
+					fprintf(stderr, "portkeys: POWER clicked with MP4 playing, the lock\n");
+					pw_lock = true;
+				}
+				continue;
+			}
 			fprintf(stderr, "portkeys: POWER, the port ends\n");
 			end_port();
 		}
@@ -3682,7 +3767,6 @@ int main(int argc, char **argv)
 	/* Over your PICO-8, its keyboard for CTRL-R first of all, so PICO-8's
 	 * SDL finds it as it starts (SDL watches for one made later too) */
 	if (menu_tag && port_resets(menu_tag)) kbd = pkkbd_open("/dev/uinput");
-	osdbar_size(PANEL_S, &bw, &bh);
 	pkkeys_init(&K);
 	pkhot_init(&HOT);
 	mixer = open("/dev/snd/controlC0", O_RDWR | O_CLOEXEC);
@@ -3951,6 +4035,15 @@ int main(int argc, char **argv)
 			 * was pressed while it was locked was the launcher's, as
 			 * after the menu */
 			if ((mk & (1u << MK_LOCK)) && lock_show()) {
+				power_drain();
+				resync_devices(&plugged);
+			}
+		}
+		/* POWER clicked while MP4 plays behind the port (power_read): the
+		 * same lock */
+		if (pw_lock) {
+			pw_lock = false;
+			if (lock_show()) {
 				power_drain();
 				resync_devices(&plugged);
 			}

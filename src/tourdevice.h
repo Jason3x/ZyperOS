@@ -12,7 +12,7 @@
  * change (tourdev_make), where the renderer can.
  *
  * My pick in the tutorial-buttons lab, 2026-11-05: "Turns to the key"
- * (docs/design/mock/tutorial-buttons-lab.html). */
+ * (DESIGN.md 11.10). */
 
 #include <SDL.h>
 #include <stdbool.h>

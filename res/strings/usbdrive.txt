@@ -209,3 +209,14 @@ fr = L'ordinateur copie peut-être encore vers la carte.
 de = Der Computer kopiert vielleicht noch auf die Karte.
 ja = パソコンがまだカードにコピー中かもしれません。
 it = Il computer potrebbe ancora copiare sulla scheda.
+
+[usbdrive.installer]
+note = Under the eject line on Flash Drive, quieter: ZyperOS Installer on the computer puts an update on the card over this mode (docs/updates.md, "Over Flash Drive"). Up to two balanced lines.
+en = To update, open ZyperOS Installer on the computer.
+zh-Hans = 要更新，请在电脑上打开 ZyperOS 安装器。
+es = Para actualizar, abre el instalador de ZyperOS en la computadora.
+pt-BR = Para atualizar, abra o instalador do ZyperOS no computador.
+fr = Pour mettre à jour, ouvrez l'installateur ZyperOS sur l'ordinateur.
+de = Zum Aktualisieren öffne den ZyperOS Installer am Computer.
+ja = 更新するには、パソコンで ZyperOS Installer を開いてください。
+it = Per aggiornare, apri l'installer di ZyperOS sul computer.
