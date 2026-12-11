@@ -12,7 +12,7 @@
  * regulator-always-on and regulator-boot-on (lcdyk0517/arkos4clone at
  * 984506ce201e1433aafacba87409a9969fab1943, boot/dArkOS/consoles/r36xx/
  * rk3326-r36xx-linux.dtb, MIT, read as data), as the maker's tree for board
- * R36S-V30 2025-11-18 2603 does (djparentx/dArkOSen-R36S at
+ * R36S-V30 2603 does (djparentx/dArkOSen-R36S at
  * 28f5427f7ae953ee6e813618705baf569fef0f27, boot/dtb/r36s/), and as ROCKNIX
  * powers the USB Wi-Fi of the Anbernic RG351V and RG351M, the boards the
  * R36S family copies (rk3326-anbernic-rg351v.dts, vcc_wifi on LDO_REG9).

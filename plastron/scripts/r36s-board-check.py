@@ -128,10 +128,12 @@ def check_wiring():
     check(all('file overlays/board-%s.dtbo { image = "board-%s.dtbo" }' % (i, i) in img for i in BOARDS),
           'genimage.cfg puts every overlay on the card')
     post = read('plastron/buildroot/board/r36s/post-image.sh')
-    check('overlays/board-*.dtbo' in post and 'r36s-board-check.py' in post and
-          '--base "$BINARIES_DIR/rk3326-gameconsole-r36s-zyperos.dtb"' in post,
+    check(re.search(r'^cp .*"\$BOARD_DIR"/overlays/board-\*\.dtbo', post, re.M) is not None and
+          re.search(r'^python3 -I "\$BR2_EXTERNAL_PX2_PATH/\.\./scripts/r36s-board-check\.py" \\\n'
+                    r'\t--base "\$BINARIES_DIR/rk3326-gameconsole-r36s-zyperos\.dtb" ', post, re.M) is not None,
           'post-image.sh copies the overlays and checks them on the built genuine tree')
-    check('r36s-board-check.py --base' in read('plastron/scripts/build-r36s-kernel.sh'),
+    check(re.search(r'^python3 -I /src/scripts/r36s-board-check\.py --base "\$IMAGES/rk3326-gameconsole-r36s-zyperos\.dtb"',
+                    read('plastron/scripts/build-r36s-kernel.sh'), re.M) is not None,
           'make r36s-kernel checks them on the tree it built')
     slots = read('plastron/buildroot/board/r36s/boot-slots.cmd')
     m = re.search(r'\nif test -n "\$\{zy_board\}"; then\n'
