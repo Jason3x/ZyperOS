@@ -24,7 +24,7 @@ extern int shot_tab_ms;
 extern const char *shot_look;
 extern const char *shot_look_page;
 extern int shot_homesys;        /* --homesys-page ROW: MENU > Home Systems' page, or -1 */
-extern int shot_lights;         /* --lights-page ROW: MENU > Side Lights' page, or -1 */
+extern int shot_lights;         /* --lights-page ROW: MENU > LED Lights' page, or -1 */
 extern int shot_coreopts;       /* --coreopts-page ROW: in-game Core Settings host shot, or -1 */
 extern int shot_look_row;
 extern int shot_kb_layer;
@@ -112,6 +112,7 @@ extern int shot_datetime, shot_datetime_mon;
 extern int shot_dev;
 extern bool shot_usb_dev;
 extern int shot_power;
+extern int shot_usb_mode;
 extern int shot_usbdrive;
 extern int shot_xfer_ask;
 extern bool shot_xfer_game;
@@ -130,7 +131,6 @@ extern const char *shot_steps_addr;
 extern const char *shot_steps_state;
 extern bool shot_steps_noname;
 extern bool shot_steps_cable_note;
-extern bool shot_steps_drive_key;
 extern const char *shot_wait;
 extern const char *shot_wait_msg;   /* NULL: library.scanning's */;
 extern int shot_osd_kind;

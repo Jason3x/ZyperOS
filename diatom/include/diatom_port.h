@@ -225,11 +225,14 @@ bool diatom_port_shown(void *xrgb, int w, int h);
  * and opaque whatever its alpha: under the game and under every overlay,
  * which stay on top. 8-bit BGRA, `w * 4` bytes a row.
  *
- * COPIED, unlike the overlay: it stays for the whole game, and a port that
- * draws on the CPU keeps its own copy at the surface's size anyway. Uploaded
- * or painted once a call, so a picture held costs nothing a frame but its
- * pixels drawn where black was. Held until the next call; NULL clears it to
- * black, as before any. */
+ * COPIED, unlike the overlay: it stays for the whole game. The Blur calls
+ * this every sixth frame, so a call costs a copy and no more: a GPU uploads
+ * it at its next frame, and a port that paints its pages on the CPU makes
+ * its copy at the surface's size only when it paints them (the Brick's,
+ * port/cpuborder.h, which draws a frame with a Border around it on its GPU
+ * path). A picture held costs nothing a frame but its pixels drawn where
+ * black was. Held until the next call; NULL clears it to black, as before
+ * any. */
 void diatom_port_border(const uint8_t *bgra, int w, int h);
 
 /* Stop presenting, without tearing down. Returns when nothing is pending and

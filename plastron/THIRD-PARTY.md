@@ -3,7 +3,11 @@
 plastron's own code (its build scripts, board files, init scripts, packages
 and patches written for it) is licensed under the GNU General Public License,
 version 3 or later; see `LICENSE`. It was MIT until 2026-10-25. Patches to the
-kernel and U-Boot are under their GPL, as the code they change is.
+kernel and U-Boot are under their GPL, as the code they change is. Patches to
+SDL2 (`buildroot/board/zyperos/patches/sdl2` and
+`buildroot/board/brick/patches/sdl2`) are under SDL2's zlib license for the
+same reason, so SDL2 stays under its own terms for every program that loads
+it, PortMaster's closed-source ports among them.
 
 The images plastron builds carry a great deal that isn't plastron's: the
 Linux kernel, boot loaders, Buildroot's system and the libraries ZyperOS runs
@@ -40,7 +44,9 @@ Diatom's.
   **ROCKNIX** (https://rocknix.org) for the RK3326 and its handhelds: the
   panel, the joypad, the battery, USB and the PX30S changes
   (`buildroot/board/px2/patches/linux`, the ones whose names start
-  `1-` to `5-`). The rest are plastron's.
+  `1-` to `5-`). Of those, `1-linux-wireless-*` are two rtw88 patches from
+  the linux-wireless list, by Ping-Ke Shih and Marcin Ślusarz, that keep a
+  USB RTL8821CU powered (not merged upstream). The rest are plastron's.
 - **The device tree**, `rk3326s-gkd-pixel2.dts` (GPL-2.0-or-later or MIT),
   reconstructed from GameKiddy's own device tree for the Pixel 2 in the
   layout ROCKNIX's RK3326 boards use, on Rockchip's `rk3326.dtsi`.
@@ -76,8 +82,16 @@ Diatom's.
   the ten `rtw88/rtw*.bin` that Buildroot's
   `BR2_PACKAGE_LINUX_FIRMWARE_RTL_RTW88` installs (837,776 bytes), for the
   kernel's rtw88 driver; the RTL8822BU AC1200 USB adapters load
-  `rtw8822b_fw.bin`. Closed, and redistributable: linux-firmware's `WHENCE`
-  says so of every one of them, under `LICENCE.rtlwifi_firmware.txt`.
+  `rtw8822b_fw.bin`, the RTL8821CU AC600 ones `rtw8821c_fw.bin`. Closed,
+  and redistributable: linux-firmware's `WHENCE` says so of every one of
+  them, under `LICENCE.rtlwifi_firmware.txt`.
+- **Realtek's rtlwifi firmware**, from the same linux-firmware: the
+  `rtlwifi/*.bin` that Buildroot's `BR2_PACKAGE_LINUX_FIRMWARE_RTL_81XX` (15
+  files, 357,344 bytes) and `BR2_PACKAGE_LINUX_FIRMWARE_RTL_87XX` (11 files,
+  341,734 bytes) install, with the links `WHENCE` names for them, for the
+  kernel's rtl8xxxu driver; the RTL8723BU adapters load
+  `rtl8723bu_nic.bin`. Closed, and redistributable under the
+  same licence, as `WHENCE` says of every one of them.
 - **Python** 3.14 (PSF-2.0 and others), https://python.org, with
   **libffi** (MIT), **xz**'s liblzma (0BSD and public domain) and
   **SDL2_mixer** (Zlib), https://libsdl.org: what **PortMaster**

@@ -99,7 +99,7 @@ folder is empty is hidden until there is something in it.
 
 ### Wi-Fi on the Pixel 2
 
-The Pixel 2 has no radio of its own. A USB Wi-Fi adapter in its USB-C port gives it Wi-Fi while it's plugged in, and with it box art, RetroAchievements and Wi-Fi File Transfer: one whose Realtek chip ZyperOS has a driver for, like the TP-Link TL-WN725N on a USB-C adapter. Its power saving is off while it is on a network, since this chip is known to drop off some routers over and over with it on. Without one, USB File Transfer (below) moves files over the USB cable. There's no Bluetooth.
+The Pixel 2 has no radio of its own. A USB Wi-Fi adapter in its USB-C port gives it Wi-Fi while it's plugged in, and with it box art, RetroAchievements and Wi-Fi File Transfer: one whose Realtek chip ZyperOS has a driver for, like the TP-Link TL-WN725N on a USB-C adapter. One that first shows up as a CD drive with its Windows driver on it, as some RTL8821CU adapters do, is switched to its Wi-Fi when it goes in. RTL8821CU adapters do not work yet, though: on at least one R36S their scans find no networks and the adapter drops off USB. Its power saving is off while it is on a network, since this chip is known to drop off some routers over and over with it on. Without one, USB File Transfer (below) moves files over the USB cable. There's no Bluetooth.
 
 ### The first start
 
@@ -192,12 +192,13 @@ From 1.1.1, ZyperOS runs on the R36S, the cheap vertical handheld with two stick
 - **Install it with ZyperOS Installer.** Pick **R36S**, then, on the **Board** step, the name printed on its board under the back cover (R36S-V12, V21, V22, V30 and their kin), or **Not sure**. Boards differ, and with them the screen: the board sets it. It needs no closed files. Put the card in the slot marked **TF1-OS** and leave **TF2-GAME** empty. Clone boards sold as the R36S are not supported, nor the R36S Plus. The [R36S post](https://zyperos.com/blog/install-custom-firmware-r36s/) has the steps.
 - **Its keys and sticks.** FN is ZyperOS's **MENU**, and FN with VOL+ or VOL- sets the brightness. Both sticks reach your games, with L3 and R3, and the left one moves through the menus. [Sticks](#controls-and-menus) measures each stick so a full push reaches the end both ways, and Left Stick as D-pad is on, as on the Smart Pro.
 - **Sound and charging.** Headphones play, but the R36S cannot tell when they are in, so no headphone mark shows. The speaker's volume stops before it distorts, with a boost above the top. It charges from its DC port, not its OTG port: the top bar shows it, and POWER or Auto Off with a charger in shows the charging screen.
-- **Wi-Fi from an adapter.** It has no Wi-Fi of its own: a USB Wi-Fi adapter in its OTG port, on a USB-C to USB-A adapter, gives it [Wi-Fi File Transfer](#file-transfer), box art, achievements and System Update, and [its own network](#wi-fi-file-transfer-with-no-network) for a phone when there is none around, if the adapter can make one.
+- **Wi-Fi.** Most boards have no Wi-Fi of their own: a USB Wi-Fi adapter in its OTG port, on a USB-C to USB-A adapter, gives it [Wi-Fi File Transfer](#file-transfer), box art, achievements and System Update, and [its own network](#wi-fi-file-transfer-with-no-network) for a phone when there is none around, if the adapter can make one. Some boards, the R36S-V22 for one, have a Wi-Fi chip of their own on the OTG port's lines, and it works as such an adapter: with that chip and no cable in at power-on, File Transfer works over Wi-Fi, and with a computer's cable in at power-on, MENU has USB File Transfer instead. Not tried on such a board yet.
 - **As on the Pixel 2:** [PortMaster's ports](#portmaster), OpenBOR, your own [PICO-8](#pico-8) and Splore, with **MENU** (FN) over them; the old-screen [shaders](#shaders); [NES Player 2](#player-2) on a friend's phone, over the adapter's network; and the [Link Cable](#link-cable) with a Pixel 2 over one USB-C cable, where the R36S gives the power and joins.
-- **Its light.** One light, red or green, in **MENU > Side Lights**: Charging Bar, Low Battery, Files and Covers and Achievements. One light cannot show the battery's level or the volume's steps.
+- **Its light.** One light, red or green, in **MENU > LED Lights**: Charging Bar, Low Battery, Files and Covers and Achievements. One light cannot show the battery's level or the volume's steps.
 - **File Transfer over the USB cable.** Its port cannot tell a computer is there ([why](devices/r36s.md#what-the-port-can-tell)), so open **USB File Transfer** first, with nothing in the port, then plug the computer in with a USB-A to USB-C cable ([how](#plugging-into-a-computer)). Flash Drive starts from that screen, and Player 2 and Developer Mode's SSH over the cable go the same way.
+  - On a board with a Wi-Fi chip of its own (the R36S-V22, for one), plug the computer's cable in before power-on for USB File Transfer, or use File Transfer over Wi-Fi with no cable in.
 - **There, but not tried on an R36S yet:** a phone's [USB tethering](#plugging-something-in): the R36S powers the phone without asking, and asks **Use the Phone's Internet** when its tethering comes on.
-- **What it does not have:** Bluetooth, a rumble motor, Wi-Fi of its own, and a Charge Limit, since its DC port charges through a charger of its own that ZyperOS cannot stop. A charger going in while it is off does not turn it on.
+- **What it does not have:** Bluetooth, a rumble motor, Wi-Fi of its own on most boards, and a Charge Limit, since its DC port charges through a charger of its own that ZyperOS cannot stop. A charger going in while it is off does not turn it on.
 
 I test it on my own R36S-V21, and players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it on theirs. If you have one, your logs help a lot (**Download logs** on Wi-Fi File Transfer's page, or the card's `.userdata/r36s/logs`). [Its page for developers](devices/r36s.md) has what is known about its hardware.
 
@@ -369,7 +370,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **F1/F2** | brightness, everywhere, including in game |
 | **MENU** (on the systems row) | the ZyperOS menu - settings that are about the firmware |
 | **MENU** (inside a system) | that system's menu, below |
-| **MENU** (in game) | the in-game menu, in four tabs that L1 and R1 go round: **Game** (Continue, Save, Load, Undo Load after a load, Quick Slot, Disc in a game on more than one disc, Player 2 in an NES game, Link Cable in a Game Boy or Game Boy Color game on Gambatte, Core Settings, Cheats, Achievements, Reset, Quit), **Display** (Display, Shader, Strength while the shader is an old screen, a DS game's Screens, Swap Screens and Stylus, and On-Screen Stats), **Controls** (what each button does, Pak in a Nintendo 64 game) and **Achievements** (the game's list, A opening one, or why it has none; A on the Game tab's Achievements row turns to it). See **Changing a button** below and **Player 2**. It opens when you let go, so MENU can be held for brightness, and it opens on the tab and row you left while you play the same game |
+| **MENU** (in game) | the in-game menu, in four tabs that L1 and R1 go round: **Game** (Continue, Save, Load, Undo Load after a load, Quick Slot, Disc in a game on more than one disc, Player 2 in a game of a system with a second controller, Link Cable in a Game Boy or Game Boy Color game on Gambatte, Core Settings, Cheats, Achievements, Reset, Quit), **Display** (Display, Shader, Strength while the shader is an old screen, a DS game's Screens, Swap Screens and Stylus, and On-Screen Stats), **Controls** (what each button does, Pak in a Nintendo 64 game) and **Achievements** (the game's list, A opening one, or why it has none; A on the Game tab's Achievements row turns to it). See **Changing a button** below and **Player 2**. It opens when you let go, so MENU can be held for brightness, and it opens on the tab and row you left while you play the same game |
 | **X** (in the in-game menu) | Quit, from any row of any tab: the game ends and the shelf comes back, as A on Quit does. The Quit row shows the X button to remind you |
 | **SELECT+R1** (in game) | quick save: a state into the Quick Slot |
 | **SELECT+L1** (in game) | quick load: the state in the Quick Slot |
@@ -381,7 +382,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **MENU+L2** | locks the handheld, on any screen, in a game and over a port or your PICO-8, with the same lock as MP4's Lock Screen: the game or the port pauses, the screen goes dark and every button but the volume does nothing. A press shows the lock over what was on the screen, blurred; in MP4 with something playing or paused, over Now Playing or the video as they play, and a video playing stays in sight. Hold **SELECT+START** to unlock; the game or the port goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
 | **MENU+START**, held a second | the way out of anything: whatever runs ends (a game, saved as POWER saves it; a port; a screen that stopped answering) and the home comes back. Use it when a game or a port will not let you out |
 | **SELECT** | MP4, the music, audiobook and video player, from anywhere but a running game - the in-game menu included. Again to close it |
-| **POWER** | powers off. In a game, the game is saved first, and the next start goes straight back into it. After a crash or a power cut, the next start is the home instead. With **MENU > Power Button** on **Hold**, POWER has to be held for a second, and a press alone does nothing: a bar at the top of the screen fills while it is held, on the home, in a game and over a port |
+| **POWER** | powers off. In a game, the game is saved first, and the next start goes straight back into it. After a crash or a power cut, the next start is the home instead. With **MENU > Power Button** on **Hold**, POWER has to be held for a second, and a press alone does nothing: a bar at the top of the screen fills while it is held, on the home, in a game and over a port. **While music or a book plays in MP4**, on either setting: a press locks the handheld (as MENU+L2 does) and the music goes on, and POWER held for a second, the bar filling, powers off, from the lock too. It works in a game and over your PICO-8 too, as MP4 plays on behind them. With nothing playing, or paused, POWER does what the setting says |
 
 **On the Pixel 2:**
 
@@ -416,7 +417,7 @@ rings, is a first guess until a tester has seen them:
 | **Battery Level**, if you turn it on | the same level, held still, off the cable (and on it with Charging Bar off), on the home and in games. Everything above shows over it, then it comes back; below 10% the red flash says it instead |
 | **the rest of the time** | dark |
 
-MENU > Side Lights turns the first six on or off: one switch each, and one,
+MENU > LED Lights turns the first six on or off: one switch each, and one,
 Files and Covers, for files moving and files or covers done; and Battery
 Level, which is off until you turn it on. The red flash shows through
 everything else; L2+R2 flashes the level whatever is chosen. The lights are
@@ -644,12 +645,12 @@ than any one console:
 | **Audio Channels** | `Auto`, `Stereo`, `Mono`, `Mono left` or `Mono right` - see **Audio** below. `Auto` on a new device and after an upgrade |
 | **Equalizer** | the preset of the output in use, `Off` on a new card; **A** opens its page: the speaker's or the headphones' preset and five bands - see [Equalizer](#equalizer) |
 | **Rumble** | `Off`, `Low`, `Medium` or `Full` for every game, each step felt as you choose it - see [Rumble](#rumble). `Full` on a new card |
-| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick and the Smart Pro) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or the address on the File Transfer page (each handheld's own, the same every time) |
+| **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick and the Smart Pro) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or the address on the File Transfer page (each handheld's own, the same every time); where Flash Drive can start from there, it asks first: **Web Portal** (the page) or **Flash Drive** |
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
 | **Auto Off** | how long without a button before the device powers itself down. It waits while a long job runs (a scraper run, a System Update download, PortMaster's install, Storage measuring the card, files moving over File Transfer) and counts again from the start when the job ends. On the charger it does not power down; on the shelf the screen goes off instead, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
 | **Screensaver** | `Off`, `30s`, `1m`, `2m`, `5m` or `10m` with nothing pressed on the shelf before the video snaps of random games play over the whole screen, each with its game's name and system. START boots the game on screen; any other button goes back. `1m` on a new device. It never starts in a game, a menu, MP4 or File Transfer, while music plays or a long job runs, or under 20% on battery; on battery it ends by itself after 10 minutes, and Auto Off still powers the device off at its own time. With no video snaps on the card it shows covers instead, and with neither, nothing - see **Screensaver** below |
-| **Side Lights** | the Pixel 2, the Brick and the Smart Pro (the R36S's one light has Charging Bar, Low Battery, Files and Covers and Achievements, [the R36S](#the-r36s)): a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
+| **LED Lights** | the Pixel 2, the Brick and the Smart Pro (the R36S's one light has Charging Bar, Low Battery, Files and Covers and Achievements, [the R36S](#the-r36s)): a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
 | **System Order** | the home's systems `A to Z` by name, on a new device and after an upgrade, or by `Release Date`. Favorites stays first, then Recents, and Ports and MP4 stay last |
 | **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Screenshots (once you have one) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on. On a card it erases, ZyperOS Installer's **Systems** step sets which systems are on before the card's first start |
 | **Game Names** | `Short`, as it ships, or `File Name`: how every game is named, on the shelves in every view, Favorites, Recents, Collections, Screenshots, Search, Play Time, a game's details and the in-game menu - see [the shelf](#the-shelf) |
@@ -958,10 +959,10 @@ to plug in. Opening the screen takes a few seconds more than on the Pixel
 once more as the screen closes.
 
 On the Pixel 2 the adapter needs a driver that can be an access point. The TL-WN725N v2/v3
-(RTL8188EUS) can, with Realtek's own driver, which plastron gives it. AC1200
-USB adapters on the kernel's rtw88 (8822BU, such as Edimax EW-7822ULC /
-`7392:b822`) use the same hostapd path; try Wi-Fi File Transfer with no
-network joined. An adapter that cannot shows **Could not start the hotspot.**
+(RTL8188EUS) can, with Realtek's own driver, which plastron gives it. USB
+adapters on the kernel's rtw88 (the AC1200 8822BU, such as Edimax
+EW-7822ULC / `7392:b822`, and the AC600 8821CU, which does not work yet) use the same hostapd path;
+try Wi-Fi File Transfer with no network joined. An adapter that cannot shows **Could not start the hotspot.**
 
 On a network, that driver's power saving is off: with it on, this chip is
 known to drop off some routers over and over. Each join and each drop, with
@@ -1560,7 +1561,7 @@ shows them, and Zyper cheers.
 
 The same thing over a cable, with no Wi-Fi, called USB File Transfer. It works with a Mac, Linux, or Windows 11; Windows 10 has no driver for this kind of connection.
 
-1. Plug the device into the computer with a USB cable, and choose **File Transfer**. Or open **MENU > USB File Transfer**, which takes Wi-Fi File Transfer's place while a computer is on the cable. While the computer connects, it shows a bar; then the handheld's own address in large type (each handheld has its own, such as `10.42.99.45`), its own name (`http://pixel2-4f2a.local`) under it, and a PIN.
+1. Plug the device into the computer with a USB cable, and choose **File Transfer**. Or open **MENU > USB File Transfer**, which takes Wi-Fi File Transfer's place while a computer is on the cable, and choose **Web Portal** if it asks ([why](#plugging-into-a-computer)). While the computer connects, it shows a bar; then the handheld's own address in large type (each handheld has its own, such as `10.42.99.45`), its own name (`http://pixel2-4f2a.local`) under it, and a PIN.
 2. Open `http://zyperos.local`, or the address on the File Transfer page, in a browser on that computer, and type the PIN. On Windows, use the address if the name does not open. With two handhelds on the computer, use each one's address or own name.
 3. Drag games into their console's folder, albums into `Music`, books into `Audiobooks` or films into `Videos`. They're on the shelf when you leave the screen, or, with the transfer behind the shelf, a moment after they arrive.
 
@@ -1691,11 +1692,20 @@ Only):
 |---|---|
 | **Charge Only** | nothing more; B, or no answer, means the same |
 | **File Transfer** | opens USB File Transfer, with the link to the computer for as long as that screen is open |
-| **Flash Drive** | the card becomes a USB drive the computer opens like any other, with no driver (Windows 10 too). ZyperOS steps aside: the screen says "Connected as a flash drive", with two tiles under it, Download (to the card) and Upload (from the card): each says, once a second, how fast it moves that way (its mark lit while it moves) and how much moved since the start (the handheld sees blocks, not files, so there is no time left). "Eject it on the computer to finish." When you eject it on the computer, or pull the cable, the card comes back (checked first if the computer left it unfinished) and ZyperOS starts again where it was. POWER meanwhile stops it and turns the handheld off safely, and B ejects it from the handheld (both hints at the foot); if the computer wrote to the card in the last few seconds, B asks first, since it may still be copying. Ejecting on the computer is still the best way. MENU and a volume key change the brightness there too, with the level on the side lights as on the shelf. If something still uses the card, nothing is shared and ZyperOS comes back |
+| **Flash Drive** | the card's ZYPEROS drive becomes a USB drive the computer opens like any other, with no driver (Windows 10 too). It is ZYPEROS alone (games, music, saves), not the whole card: the computer sees "ZyperOS Games partition", and ZyperOS Installer lists it and never writes a system there: to install or erase, put the card in a card reader. It can put an update on it for [System Update](#system-update) to install, though: **Update over Flash Drive**, as the screen says under the eject line. ZyperOS steps aside: the screen says "Connected as a flash drive", with two tiles under it, Download (to the card) and Upload (from the card): each says, once a second, how fast it moves that way (its mark lit while it moves) and how much moved since the start (the handheld sees blocks, not files, so there is no time left). "Eject it on the computer to finish." When you eject it on the computer, or pull the cable, the card comes back (checked first if the computer left it unfinished) and ZyperOS starts again where it was. POWER meanwhile stops it and turns the handheld off safely, and B ejects it from the handheld (both hints at the foot); if the computer wrote to the card in the last few seconds, B asks first, since it may still be copying. Ejecting on the computer is still the best way. MENU and a volume key change the brightness there too, with the level on the side lights as on the shelf. If something still uses the card, nothing is shared and ZyperOS comes back |
 | **Developer (SSH)** | development images only, beside Flash Drive: the link stays on until the cable comes out, for the image's own SSH |
 
 A wall charger is never asked about, and unplugging always goes back to
 charging only.
+
+Later, with the computer still on the cable, **MENU > USB File Transfer**
+asks which of the two you want, over the shelf: **Web Portal**, the File
+Transfer page in the computer's browser with the PIN, or **Flash Drive**, as
+above. It starts on Web Portal, so A and A again open the page as before; up
+and down move, and B goes back to the shelf. It asks every time. With File
+Transfer already on behind the shelf, or on an image without Flash Drive,
+the row opens File Transfer at once. On the R36S the row always opens File
+Transfer, and that screen asks once the computer is there (below).
 
 **The R36S asks nothing.** Its OTG port powers whatever is plugged into it
 from the start (it charges from its other port), and its hardware cannot
@@ -1707,13 +1717,18 @@ back. From a computer with only USB-C ports, put a USB-C to USB-A adapter
 on the computer, a USB-A to USB-C adapter into it, and a USB-C to USB-C
 cable from there to the R36S, in that order (that reached my Mac).
 
-**Flash Drive** on the R36S starts from that screen: once the computer has
-the link, and until someone signs in on the page, the screen's foot shows
-**Y** Flash Drive beside **B** Close. **Y** makes the card the computer's
-USB drive, as above: the same page, eject on the computer or with **B**,
-and POWER to stop and turn off safely. Pulling the cable ends it at once,
-and so does the computer going to sleep: the card comes back, checked if
-the computer left it unfinished, and ZyperOS starts again where it was.
+**Flash Drive** on the R36S starts from that screen: the moment the
+computer has the link, the screen asks the same question as the row does on
+the other handhelds, **Web Portal** or **Flash Drive**, starting on Web
+Portal. **Web Portal** keeps the page, with its address and PIN. **Flash
+Drive** makes the card the computer's USB drive, as above: the same page,
+eject on the computer or with **B**, and POWER to stop and turn off safely.
+**B** closes File Transfer. It asks each time you open the screen, until
+someone signs in on the page; if the cable comes out before you answer, the
+question goes, and comes back with the computer. Pulling the cable ends
+Flash Drive at once, and so does the computer going to sleep: the card comes
+back, checked if the computer left it unfinished, and ZyperOS starts again
+where it was.
 
 ### Plugging something in
 
@@ -1803,6 +1818,8 @@ A new version starts on trial: if it doesn't start, the handheld goes back to th
 
 Without Wi-Fi, **Update ZyperOS** on [the File Transfer page](#the-file-transfer-page) installs a new version over the USB cable, with the same checks.
 
+With no network and no browser at hand, **ZyperOS Installer** on the computer puts the update on the card over [Flash Drive](#plugging-into-a-computer): start Flash Drive, open the installer, choose the handheld's Flash Drive and **Update over Flash Drive**. It copies the version your handheld's Update Channel offers into one folder on its card, checked against the release's SHA256SUMS, and ejects the drive; nothing else on the card changes, and no password is asked. ZyperOS starts again, Zyper says the update is on the card, and **MENU > System Update** shows **A Install**, then **A Restart Now**, with the same checks as over Wi-Fi. The Flash Drive's screen says so too: "To update, open ZyperOS Installer on the computer."
+
 <br clear="right">
 
 ## PortMaster
@@ -1851,15 +1868,40 @@ and neither has a system whose emulator has no disc tray.
 
 ## Player 2
 
-On the Pixel 2, the Brick, the Smart Pro and the R36S, a friend can play an NES game with you as
-player 2, on their phone or on a computer, with nothing to install. The handheld's own
-buttons stay player 1, and the sound stays on the handheld.
+Who plays the game's second player: nobody, your own buttons (**Same
+Buttons**, for a game played in turns, the players passing the handheld),
+or a friend on their phone or on a computer, with nothing to install.
+
+### Same Buttons
+
+<div align="center"><img src="../res/readme/player2-same.png" width="420" alt="The Player 2 page over a paused game: Off, Same Buttons and Phone at its top, Same Buttons in force. One handheld, two players, in turns. A handheld with 1P and 2P both lit; Your buttons play player 1 and player 2 together. Pass the handheld at each turn; nothing to press."></div>
+
+On every handheld, in a game of a system that had a second controller (NES,
+SNES, Genesis, Master System, SG-1000, TurboGrafx-16, Atari 2600, 5200 and
+7800, ColecoVision, Neo Geo, Arcade, MAME, PlayStation, Saturn, Sega CD,
+32X, 3DO, Neo Geo CD, MSX2, Vectrex and TIC-80), the handheld's buttons can
+be player 1 and player 2 at once. A game that takes turns (Super Mario
+Bros., a golf game, a puzzle game with two players) then hears player 2 on
+the same buttons: pass the handheld at each turn, with nothing to press.
+MENU, then **Player 2** on the Game tab, and Right: the row says `Same
+Buttons`, and back in the game a pop-up says **Player 2** over **Same
+Buttons**. Left turns it off again. It is for this play of the game only:
+the next start has it off. Not yet in Nintendo 64 and Dreamcast games, and
+not in Game Boy games, which play two players over the [Link
+Cable](#link-cable).
+
+### A friend's phone
+
+On the Pixel 2, the Brick, the Smart Pro and the R36S, a friend can play an
+NES game with you as player 2, on their phone or on a computer, with nothing
+to install. The handheld's own buttons stay player 1, and the sound stays on
+the handheld.
 
 <div align="center">
 
 <table>
   <tr>
-    <td align="center"><img src="../res/readme/player2-hotspot.png" width="320" alt="Player 2's page over a paused NES game: Scan with your phone's camera; the game opens. A QR code, the network ZyperOS-7A2B and its password, Or open 10.42.1.1/play, and Player 2 waiting"><br><sub>On the handheld: scan to join</sub></td>
+    <td align="center"><img src="../res/readme/player2-hotspot.png" width="320" alt="Player 2's page over a paused NES game: Off, Same Buttons and Phone at its top, Phone in force. Scan with your phone's camera; the game opens. A QR code, the network ZyperOS-7A2B and its password, Or open 10.42.1.1/play, and Player 2 waiting"><br><sub>On the handheld: scan to join</sub></td>
     <td align="center"><img src="../res/readme/play-phone.png" width="150" alt="The play page on a phone held upright: Player 2 and Picture off at the top, the game's picture, then a d-pad, B and A, SELECT and START"><br><sub>On the phone</sub></td>
     <td align="center"><img src="../res/readme/play-phone-side.png" width="330" alt="The play page on a phone on its side: the picture the whole height in the middle, the d-pad and SELECT at the left, B, A and START at the right"><br><sub>On its side</sub></td>
   </tr>
@@ -1867,40 +1909,52 @@ buttons stay player 1, and the sound stays on the handheld.
 
 </div>
 
-In an NES game, MENU, then **Player 2**, on the Game tab just under Quick Slot. Its value says
-`Off`, `Waiting` (on, with nobody playing yet) or `Connected`. A on the row
-opens its page over the paused game:
+In an NES game, MENU, then **Player 2**, on the Game tab just under Quick
+Slot. Its value says who plays player 2 and, for a friend, the state:
+`Off`, `Same Buttons`, `Phone · Waiting` (on, with nobody playing yet),
+`Phone · Connected`, or `Cable · Waiting` and `Cable · Connected` while the
+USB cable is the way. A on the row opens its page over the paused game. Its
+top is the choice: **Off**, **Same Buttons** and **Phone** (**Cable** when
+the USB cable is the way), the one in force with a tick. Left and Right move
+along them, the page shows what each one is, and **A** takes the one under
+the cursor. **A** on Phone starts it at once:
 
 | | |
 |---|---|
-| **On a Wi-Fi network** (the handheld joined your home Wi-Fi, say) | the page says a friend on that network plays on their phone or computer. **A** shows a QR code, the network's name and a four-digit PIN, with the address to open under them (`192.168.1.73/play`, say). The friend's phone or computer is on the same network: the phone's camera on the code opens the game at once, and a browser that opens the address asks for the PIN first. The handheld stays on its network, the internet too. The PIN is new for each game, and the same all game, so the friend's page comes back by itself after you stop and start Player 2 |
-| **With Wi-Fi** (an adapter in, on the Pixel 2 and the R36S; always, on the Brick and the Smart Pro) and no network joined | the page says a friend plays on a Wi-Fi network just for this game. **A** makes the handheld its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
-| **With a computer on the USB cable** | **A** brings up the cable's link, as USB File Transfer does, and the page says to open `zyperos.local/play` on the computer (the handheld's own address with `/play`, as the File Transfer page shows it, works too). Windows 10 has no driver for the link, as for USB File Transfer. The R36S's port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer: A holds the port, then plug the computer in |
-| **With neither** (a Pixel 2 with no adapter in, or an R36S with an accessory in its port that is no Wi-Fi adapter) | the page says to plug in a Wi-Fi adapter or a computer, and A does nothing until you do. The page sees one plugged in while it is open |
+| **On a Wi-Fi network** (the handheld joined your home Wi-Fi, say) | the page shows a QR code, the network's name and a four-digit **Game PIN**, with the address to open under them (`192.168.1.73/play`, say). The friend's phone or computer is on the same network: the phone's camera on the code opens the game at once, and a browser that opens the address asks for the PIN first. The handheld stays on its network, the internet too. The PIN is new for each game, and the same all game, so the friend's page comes back by itself after you stop and start Player 2 |
+| **With Wi-Fi** (an adapter in, on the Pixel 2 and the R36S; always, on the Brick and the Smart Pro) and no network joined | the handheld makes its own Wi-Fi network, as File Transfer does with no network around, and shows its QR code, the network's name and its password. The friend points the phone's camera at the code and joins; the game opens on the phone by itself, in its sign-in sheet. If it does not, open `10.42.1.1/play` in the phone's browser, which the page says under the password |
+| **With a computer on the USB cable** | the cable's link comes up, as USB File Transfer's does, and the page says to open `zyperos.local/play` on the computer (the handheld's own address with `/play`, as the File Transfer page shows it, works too). Windows 10 has no driver for the link, as for USB File Transfer. The R36S's port cannot tell a computer until it is held for one, so its page offers the cable whenever nothing is plugged into the port, and says to use a USB-A to USB-C cable from the computer: A holds the port, then plug the computer in |
+| **With neither** (a Pixel 2 with no adapter in, or an R36S with an accessory in its port that is no Wi-Fi adapter) | Phone is dim, the page says to plug in a Wi-Fi adapter or a computer, and A on it does nothing until you do. The page sees one plugged in while it is open. Off and Same Buttons still work |
+
+The phone wins: starting it turns Same Buttons off (back in the game a
+pop-up says **Same Buttons** over **Off**), and while the phone is on, Same
+Buttons cannot be chosen, on the page or with Left and Right on the row.
 
 On a hotel or guest network, phones often cannot reach each other, and the
-friend's page never opens: press **Y** (**Own Wi-Fi**) for the handheld's own
-Wi-Fi, and your friend scans that code instead. **Y** again, with your
-network's name beside it, goes back to the network; while Player 2 is on, Y
-stops the one and starts the other, and the way back waits a few seconds for
-the handheld to join the network again. Next time on that network the page
-opens on the way you last started there.
+friend's page never opens: press **Y** (**Switch Wi-Fi**) for the
+handheld's own Wi-Fi, and your friend scans that code instead. **Y** again
+goes back to the network; while Player 2 is on, Y stops the one and starts
+the other, and the way back waits a few seconds for the handheld to join
+the network again. Next time on that network the page opens on the way you
+last started there.
 
-Under that, a line for player 2: `Off`, `Waiting` or `Connected`. **B**
-closes the page and **Continue** goes back to the game with Player 2 on. A
-notice over the game says **Player 2 joined** when the friend's browser
-starts to play, and **Player 2 left** once it has been gone five seconds,
-the line saying `Connected` until then. A phone whose link drops for a
-moment and comes back by itself was never gone, and nothing is said. A
-phone that just goes quiet (it walked out of range) is let go after five
+Under that, a line for player 2: `Waiting` or `Connected`. **B** closes the
+page and **Continue** goes back to the game with Player 2 on; each time the
+menu closes while nobody has joined, a notice over the game says **Player
+2** over **Phone · Waiting**, so you never forget that it waits. A notice
+says **Player 2** over **Joined the game** when the friend's browser starts
+to play, and **Player 2** over **Left the game** once it has been gone five
+seconds, the line saying `Connected` until then. A phone whose link drops
+for a moment and comes back by itself was never gone, and nothing is said.
+A phone that just goes quiet (it walked out of range) is let go after five
 seconds of silence, so its notice comes about ten seconds after it went.
-**A** on the page again stops Player 2, and A once more starts it again.
-The game's end stops it too, however it ends: quit, POWER, a crash. The
-handheld's network goes, and Wi-Fi comes back as it was. If it stops by
-itself (the handheld's network, the Wi-Fi network it was on or the page's
-server went away), a notice
-says **Player 2 stopped**, the page says Player 2 had a problem, and A
-starts it again.
+**A** on Phone again (or on Off) stops Player 2, and A on Phone once more
+starts it again. The game's end stops it too, however it ends: quit,
+POWER, a crash. The handheld's network goes, and Wi-Fi comes back as it
+was. If it stops by itself (the handheld's network, the Wi-Fi network it
+was on or the page's server went away), a notice says **Player 2** over
+**Stopped**, the page says Player 2 had a problem, and A on Phone starts it
+again.
 
 **What the friend sees** is the game's picture, as large as the screen
 takes it, and an NES pad under it: the d-pad at the left, **B** and **A**
@@ -1916,10 +1970,10 @@ the handheld's language and wears the handheld's theme, light or dark with
 its accent and corners, whatever the phone is set to. At the top it says
 **Connecting**, **Player 2**, **The game is full** (someone else is player
 2; it keeps trying, and takes the place when it is free), **The host
-turned multiplayer off** (you stopped Player 2 and the game goes on) or
-**The game ended**. After **The host turned multiplayer off** the page
-keeps trying: on the cable and on a Wi-Fi network it plays again by itself
-when you turn Player 2 on again. On the hotspot the network's password is
+stopped Player 2** (you stopped Player 2 and the game goes on) or **The
+game ended**. After **The host stopped Player 2** the page keeps trying: on
+the cable and on a Wi-Fi network it plays again by itself when you start
+Player 2 again. On the hotspot the network's password is
 new each time, so the friend scans the new code first. A browser that
 opened the address by hand on a Wi-Fi network shows four boxes for the PIN
 on the handheld's screen first; five wrong PINs in a row make that browser
@@ -2291,12 +2345,16 @@ The Pixel 2 has no hardware video decoder that its Linux can use, so its four co
 **Lock Screen**, for a pocket: press **X** or **SELECT + START** together on
 any MP4 screen while something plays, pick Lock Screen in MP4's menu, or press
 **MENU+L2** there as on any screen: the same lock, over the same picture. With
+music or a book playing, a press of **POWER** locks it too, anywhere, whatever
+**MENU > Power Button** says. With
 music or a book the screen goes dark, which on a book playing measured about 6
 hours of listening becoming 10; a video playing stays in sight, and a paused
 one goes dark as music does. Every button is
-ignored, POWER included, except the volume keys and a Bluetooth headset's
+ignored, except the volume keys and a Bluetooth headset's
 play, pause and skip, and each press of an ignored one shows the lock screen
-for four seconds, with how to unlock it. The volume keys
+for four seconds, with how to unlock it. POWER is ignored too, but while music
+or a book plays: then the lock screen also says **Hold POWER to turn off**, and
+POWER held for a second, the bar at the top filling, powers off from the lock. The volume keys
 change the volume in the usual steps and show the volume bar: with music the
 screen lights for as long as the bar shows, about a second and a half after
 the last press, and then goes dark again; over a video the bar shows on the
@@ -2716,7 +2774,7 @@ The GKD Pixel 2 has several operating systems to choose from. This is ZyperOS be
 | **Rumble** | Yes | — | Yes | No | Yes | — |
 | **Shaders** | Sharp-Shimmerless, and CRT (flat or curved), scanlines and an LCD grid at a strength you set, for one system or every system | — | A screen filter in DraStic | — | Built in, per game or per system | — |
 | **Change a button** | In the game, for one game or a system, with the d-pad as a stick | — | — | — | — | — |
-| **Side lights** | Battery (charging, low, its level all the time), volume and brightness, files moving and finished, achievements: each on or off | — | — | Battery | Battery | — |
+| **LED Lights** | Battery (charging, low, its level all the time), volume and brightness, files moving and finished, achievements: each on or off | — | — | Battery | Battery | — |
 | **Choose the home's systems** | Each system on or off, and Favorites and Recents, the ten games played last | — | — | — | — | — |
 | **Folders of games, a grid and a list** | Folders to any depth, each with its count; covers, a grid in the shape of the art, or a list for each system | EmulationStation's | — | — | EmulationStation's | — |
 | **Storage by part and by game** | Yes, with recommendations and media pages | — | — | — | — | — |

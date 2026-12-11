@@ -477,9 +477,8 @@ yet. Each is said here so a port does not take it for a rule.
   download, DESIGN.md's sleep rules). Say so in the "New device" issue
   rather than reading the lid's switch in the platform file.
 - **Some of plastron's packages still name a device:** `package/usbdrive`
-  takes the Brick's facts with `-DUSBDRIVE_BRICK` and `USBDRIVE_SMARTPRO`
-  (`devices-lint` counts those six conditions as known, so they only go
-  down), `package/diatom/diatom.mk` picks the GPU libraries on `brick`,
+  takes the Brick's facts with `-DUSBDRIVE_BRICK` (`devices-lint` counts
+  those five conditions as known, so they only go down), `package/diatom/diatom.mk` picks the GPU libraries on `brick`,
   `package/zyperos/zyperos.mk` installs the SSH tools on `pixel2` alone,
   and `plastron/Makefile` has a target a handheld. A new board reads what
   it needs from its own files; one of these that does not fit is moved

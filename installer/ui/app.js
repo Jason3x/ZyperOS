@@ -30,20 +30,22 @@ const listen = TAURI ? TAURI.event.listen : demo().listen;
 
 // Every device the page knows, in its order: cards.rs's DEVICES, whose test
 // the_page_has_the_same_devices holds this copy to it. Its name, its name in
-// a sentence, whether its board is picked (boards), and whether its system
-// runs ports (ports: PortMaster's row).
+// a sentence, whether its board is picked (boards), whether its system
+// runs ports (ports: PortMaster's row), and whether its images need closed
+// files on the card (closed: the Brick's system's graphics and Wi-Fi files).
 // Which of them it offers is offered()'s
 const DEVICES = /* devices */[
-	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true},
-	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true},
-	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true},
-	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true},
-	{"id": "g350", "name": "BatleXP G350", "the": "the BatleXP G350", "boards": false, "ports": true}
+	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true, "closed": false},
+	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true, "closed": true},
+	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true, "closed": true},
+	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true, "closed": false},
+	{"id": "g350", "name": "BatleXP G350", "the": "the BatleXP G350", "boards": false, "ports": true, "closed": false}
 ]/* /devices */;
 const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));
 const PORTS = Object.fromEntries(DEVICES.map((d) => [d.id, d.ports]));
 const THE = Object.fromEntries(DEVICES.map((d) => [d.id, d.the]));
 const BOARDS = Object.fromEntries(DEVICES.map((d) => [d.id, d.boards]));
+const CLOSED = Object.fromEntries(DEVICES.map((d) => [d.id, d.closed]));
 // The devices this installer's own release carries (config/devices, which
 // tools/release.sh builds an image of each for; cards.rs's test holds this
 // copy to it). Every device stays in config/devices once it is there, so the
@@ -206,6 +208,11 @@ const state = {
 	// another is
 	boards: {},
 	board: "not-sure",
+	// Update over Flash Drive: the ZyperOS the handheld takes on its Update
+	// Channel (handheld_release), by "<device> <channel>": {version} or
+	// {error}, and the key being asked
+	drive: {},
+	driveAsking: null,
 };
 
 // ---- words ---------------------------------------------------------------
@@ -235,6 +242,10 @@ const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 // A message from the app as a sentence, its full stop added when it has none
 const sentence = (t) => (/[.!?]$/.test(t) ? t : t + ".");
 const NOT_MOUNTED = "The card's ZYPEROS volume is not mounted.";
+// A handheld's Flash Drive (cards.rs's flash_drive): only the ZYPEROS part of
+// the card in it, never the card. Shown with this, never chosen (cards.rs's
+// FLASH_DRIVE, held to it by a test)
+const FLASH_DRIVE = "A handheld's Flash Drive: only the ZYPEROS part of its card. To install or update, put the card in a card reader.";
 const PM_FOLDER = "Roms/Ports/PortMaster-offline";
 // Add's name on the What to do step, before its extras are chosen
 const addName = (device) => (PORTS[device] ? "Add PICO-8 or PortMaster" : "Add PICO-8");
@@ -256,9 +267,37 @@ function contents(c) {
 	return parts;
 }
 
+// A handheld's Flash Drive whose handheld says what it is and takes
+// updates: chosen for Update over Flash Drive (drive.rs), and for nothing
+// else. Its handheld's note is null before a ZyperOS that writes it
+function updatable(c) {
+	return !!(c && c.flash_drive && c.handheld && !c.handheld.off);
+}
+
+// The handheld a card is for: what its system says, or on a Flash Drive
+// what the handheld says of itself
+function cardDevice(c) {
+	return c ? c.device || (c.handheld && c.handheld.device) || null : null;
+}
+
+// "Stable" or "Test": the handheld's Update Channel
+const channel = (h) => (h.test ? "Test" : "Stable");
+const driveKey = (h) => h.device + " " + channel(h);
+
+// A card that can be chosen: not locked, and no handheld's Flash Drive but
+// one that can take an update
+function choosable(c) {
+	return !c.locked && (!c.flash_drive || updatable(c));
+}
+
 // One line for a card's row: what is on it, and the reader it is in
 function describe(c) {
 	const parts = [];
+	if (c.flash_drive && !c.handheld) return [FLASH_DRIVE, true];
+	if (c.flash_drive && c.handheld.off) return [c.handheld.off, true];
+	if (c.flash_drive)
+		return ["ZyperOS " + c.handheld.version + " for " + DEVICE[c.handheld.device] + " · its Flash Drive · "
+			+ channel(c.handheld) + " channel", false];
 	if (c.locked) return ["Locked: slide the switch on its side up", true];
 	if (c.device) {
 		const os = c.os || "ZyperOS";
@@ -320,6 +359,7 @@ function released(d) {
 // no card yet to ask about)
 function updateBlocked(card) {
 	if (!card) return null;
+	if (card.flash_drive) return "To update the card itself, put it in a card reader.";
 	if (!card.device) return "There is no ZyperOS on this card to update.";
 	if (card.device !== state.device) return otherDevice(card);
 	return null;
@@ -327,13 +367,20 @@ function updateBlocked(card) {
 
 // A card with ZyperOS for another handheld than the one chosen
 function otherDevice(card) {
-	return "This card is for " + THE[card.device] + ": go back to Handheld to choose it.";
+	return "This card is for " + THE[cardDevice(card)] + ": go back to Handheld to choose it.";
+}
+
+// Why this Flash Drive can't take the update, or null if it can
+function driveBlocked(card) {
+	if (!updatable(card)) return null;
+	if (card.handheld.device !== state.device) return otherDevice(card);
+	return null;
 }
 
 // A started card with ZyperOS: Add (PICO-8, PortMaster's file) is offered
 // for it
 function addable(card) {
-	return !!(card && card.device && card.started);
+	return !!(card && card.device && card.started && !card.flash_drive);
 }
 
 // Why Add can't be done on this card, which is addable(), or null if it can
@@ -347,6 +394,7 @@ function addBlocked(card) {
 // What the card can take, for each action: the default is Update, where it
 // can be done; else nothing until the player chooses
 function defaultAction(card) {
+	if (updatable(card)) return state.device && !driveBlocked(card) ? "drive" : null;
 	return card && state.device && !updateBlocked(card) ? "update" : null;
 }
 
@@ -418,6 +466,8 @@ function addTitle(card) {
 // go on this card with this action
 function applies(step, card) {
 	const a = state.action;
+	// Update over Flash Drive: the handheld's own channel, nothing else
+	if (a === "drive") return ["device", "card", "action", "review"].includes(step);
 	switch (step) {
 	case "board": return a !== "add" && !!BOARDS[state.device] && !!(state.boards[state.device] || []).length;
 	case "source": return a !== "add";
@@ -452,11 +502,26 @@ function problem(step, card) {
 	case "card":
 		if (!card && state.cardId) return { text: "The card isn't there anymore. Put it back in, or choose another.", warn: true };
 		if (!state.cards.length) return { text: state.listed ? "Put a card in this computer." : "Looking for cards." };
+		// A handheld's Flash Drive and no card that can be chosen: the card
+		// itself has to go in a reader
+		if (!card && !state.cards.some(choosable) && state.cards.some((c) => c.flash_drive))
+			return { text: "Put the card in a card reader." };
 		if (!card) return { text: "Choose the card." };
+		if (card.flash_drive && !updatable(card)) return { text: card.handheld ? card.handheld.off : FLASH_DRIVE, warn: true };
 		if (card.locked) return { text: "This card is locked: slide the switch on its side up.", warn: true };
 		return null;
 	case "action":
 		if (!state.action) return { text: "Choose what to do." };
+		if (state.action === "drive") {
+			const why = driveBlocked(card);
+			if (why) return { text: why, warn: true };
+			const offer = card && state.drive[driveKey(card.handheld)];
+			if (!offer) return { text: "Looking for ZyperOS on GitHub." };
+			if (offer.error) return { text: sentence(offer.error), warn: true };
+			if (offer.version === card.handheld.version)
+				return { text: "The handheld has ZyperOS " + offer.version + ", the newest on its " + channel(card.handheld)
+					+ " channel. There is no update to copy." };
+		}
 		return null;
 	case "board":
 		return null;
@@ -568,7 +633,8 @@ const HEADS = {
 		? ["What do you want to add?", "Nothing else on the card changes."]
 		: ["Anything else for this card?", "Optional. Choose Next to skip."],
 	systems: () => ["Which systems go on the home?", "All of them are on. Turn off the ones you won't play, or choose Next to keep them all."],
-	review: (card) => [state.action === "add" ? addTitle(card) + "?" : state.action === "fresh" ? "Erase this card?" : "Update this card?",
+	review: (card) => [state.action === "add" ? addTitle(card) + "?" : state.action === "fresh" ? "Erase this card?"
+		: state.action === "drive" ? "Copy the update to the handheld?" : "Update this card?",
 		"Check the card and your choices, then start."],
 };
 
@@ -591,6 +657,9 @@ function render() {
 	// An action this card can no longer take is chosen again
 	if (state.action === "update" && updateBlocked(card)) state.action = null;
 	if (state.action === "add" && card && (!addable(card) || addBlocked(card))) state.action = null;
+	if (state.action === "drive" && !updatable(card)) state.action = null;
+	if (state.action !== "drive" && updatable(card)) state.action = defaultAction(card);
+	askDrive(card);
 	// A step with nothing to ask now: the one before it
 	if (state.screen === "main" && !applies(state.step, card)) {
 		const before = FLOW.slice(0, FLOW.indexOf(state.step)).filter((s) => applies(s, card));
@@ -622,7 +691,7 @@ function render() {
 	const review = state.step === "review";
 	nextB.disabled = !!stop;
 	nextB.textContent = !review ? "Next" : state.action === "add" ? addTitle(card)
-		: state.action === "fresh" ? "Erase and install" : "Update card";
+		: state.action === "fresh" ? "Erase and install" : state.action === "drive" ? "Copy the update" : "Update card";
 	nextB.classList.toggle("erase", review && state.action === "fresh");
 	const note = $("note");
 	note.classList.toggle("warn", !!(stop && stop.warn));
@@ -693,6 +762,8 @@ function renderDevice(card) {
 	const only = state.cards.length === 1 ? state.cards[0] : card;
 	if (only && only.device && !state.deviceByHand && only.device === state.device)
 		$("step-sub").textContent = "Your card has " + (only.os || "ZyperOS") + " for " + THE[only.device] + ".";
+	else if (updatable(only) && !state.deviceByHand && only.handheld.device === state.device)
+		$("step-sub").textContent = "The Flash Drive is " + THE[state.device] + "'s.";
 	else if (state.image && state.image.device === state.device && state.source === "file")
 		$("step-sub").textContent = "Your image file " + state.image.name + " is for " + THE[state.device] + ".";
 	else $("step-sub").textContent = "Choose the one you want to put ZyperOS on.";
@@ -707,7 +778,7 @@ function renderCards() {
 		b.className = "row";
 		b.dataset.id = c.id;
 		b.setAttribute("role", "radio");
-		b.disabled = c.locked;
+		b.disabled = !choosable(c);
 		const [what, warn] = describe(c);
 		b.innerHTML = `<span class="mark-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3.5h8l3.5 3.5v13.5h-11.5z M10.5 6.5v3 M13 6.5v3"/></svg></span>
 			<span class="text"><b></b><span></span></span><span class="value"></span>`;
@@ -729,15 +800,43 @@ function renderCards() {
 		: "Asking this computer for its removable disks.";
 }
 
+// The ZyperOS a Flash Drive's handheld takes on its Update Channel, asked
+// once for each handheld and channel (handheld_release), then drawn again
+function askDrive(card) {
+	if (!updatable(card)) return;
+	const key = driveKey(card.handheld);
+	if (state.drive[key] || state.driveAsking === key) return;
+	state.driveAsking = key;
+	invoke("handheld_release", { device: card.handheld.device, test: card.handheld.test }).then(
+		(version) => { state.drive[key] = { version }; },
+		(e) => { state.drive[key] = { error: String(e) }; },
+	).finally(() => {
+		state.driveAsking = null;
+		render();
+	});
+}
+
 // What to do: Update where the card has ZyperOS for this handheld (else it
 // says why not), Erase and install always, and Add for a card that has
 // started
 function renderAction(card) {
 	const blocked = updateBlocked(card);
-	const up = document.querySelector('[data-group=action] [data-value="update"]');
-	up.disabled = !!blocked;
+	const row = (v) => document.querySelector(`[data-group=action] [data-value="${v}"]`);
+	// A handheld's Flash Drive: Update over Flash Drive alone
+	const drive = updatable(card);
+	const up = row("update");
+	up.hidden = drive;
+	up.disabled = drive || !!blocked;
 	$("update-what").textContent = blocked || "Writes the new system. Keeps the games, music and saves.";
-	const add = document.querySelector('[data-group=action] [data-value="add"]');
+	row("fresh").hidden = drive;
+	row("fresh").disabled = drive;
+	row("drive").hidden = !drive;
+	row("drive").disabled = !drive || !!driveBlocked(card);
+	$("drive-what").textContent = driveBlocked(card)
+		|| "Copies it to the handheld's card. The handheld installs it from MENU > System Update.";
+	const offer = drive && state.drive[driveKey(card.handheld)];
+	$("drive-value").textContent = offer && offer.version ? offer.version : "";
+	const add = row("add");
 	const why = addBlocked(card);
 	add.hidden = !addable(card);
 	add.disabled = add.hidden || !!why;
@@ -988,6 +1087,7 @@ function renderReview(card) {
 	const action = state.action;
 	const add = action === "add";
 	const fresh = action === "fresh";
+	const drive = action === "drive";
 	const plan = planFor(card);
 	$("review-name").textContent = cardName(card);
 	const [line] = describe(card);
@@ -996,9 +1096,11 @@ function renderReview(card) {
 
 	const rows = [
 		["device", "Handheld", DEVICE[state.device] + (plan.board ? " · " + boardLabel(plan.board) : "")],
-		["action", "What to do", add ? addTitle(card) : fresh ? "Erase and install" : "Update card"],
+		["action", "What to do", add ? addTitle(card) : fresh ? "Erase and install" : drive ? "Update over Flash Drive" : "Update card"],
 	];
-	if (!add) rows.push(["source", "ZyperOS", state.source === "file" && state.image
+	// The handheld's own Update Channel picks it: nothing to change here
+	if (drive) rows.push([null, "ZyperOS", "ZyperOS " + driveVersion(card) + ", from GitHub · " + channel(card.handheld) + " channel"]);
+	else if (!add) rows.push(["source", "ZyperOS", state.source === "file" && state.image
 		? state.image.name + (state.image.checksum ? "" : ", no SHA256SUMS beside it") : zyperos() + ", from GitHub"]);
 	if (applies("extras", card)) {
 		const ex = [];
@@ -1029,6 +1131,7 @@ function renderReview(card) {
 		change.dataset.goto = step;
 		change.textContent = "Change";
 		change.setAttribute("aria-label", "Change " + key.toLowerCase());
+		change.hidden = !step;
 		r.append(k, v, change);
 		return r;
 	}));
@@ -1037,7 +1140,10 @@ function renderReview(card) {
 	const yours = plan.pico8 ? "Your " + p8(plan.pico8.version) : "";
 	const pmLine = plan.portmaster ? " PortMaster's full installer, " + pmSize() + ", goes in " + PM_FOLDER + "." : "";
 	const has = contents(card);
-	let what = add ? (plan.pico8 ? yours + " goes in Bios/PICO-8." : "") + pmLine + " Nothing else on the card changes, and no password is asked."
+	let what = drive
+		? "ZyperOS " + driveVersion(card) + "'s update goes in one folder on the handheld's card, each file checked against the release's SHA256SUMS. "
+			+ "Nothing else on the card changes, and no password is asked. Then the Flash Drive is ejected."
+		: add ? (plan.pico8 ? yours + " goes in Bios/PICO-8." : "") + pmLine + " Nothing else on the card changes, and no password is asked."
 		: fresh
 			? "Everything on it is erased" + (has.length ? ", " + has.join(", ") + " included" : "")
 				+ ". Then " + zyperos() + " for " + THE[state.device] + " goes on." + (plan.pico8 ? " " + yours + " goes with it." : "")
@@ -1046,8 +1152,8 @@ function renderReview(card) {
 				+ pmLine;
 	what = what.trim() + boardLine(plan.board);
 	// What was chosen that can't go on this card, and why
-	if (!add && pico8Ok() && !plan.pico8) what += " Your PICO-8 is left out: " + lower(NOT_MOUNTED);
-	if (!add && pmWanted() && !plan.portmaster && card.started && !fresh) what += " PortMaster is left out: " + lower(NOT_MOUNTED);
+	if (!add && !drive && pico8Ok() && !plan.pico8) what += " Your PICO-8 is left out: " + lower(NOT_MOUNTED);
+	if (!add && !drive && pmWanted() && !plan.portmaster && card.started && !fresh) what += " PortMaster is left out: " + lower(NOT_MOUNTED);
 	if (!add && !fresh && card.started && !card.volume && !pico8Ok() && !pmWanted())
 		what += " PICO-8 and PortMaster can't be added now: " + lower(NOT_MOUNTED);
 	$("review-what").textContent = what;
@@ -1055,8 +1161,14 @@ function renderReview(card) {
 	$("erase-row").hidden = !fresh;
 	$("erase-check").checked = fresh && state.eraseFor === eraseKey(card);
 	$("erase-text").textContent = "Erase " + cardName(card) + ", " + size(card.size_bytes);
-	$("review-hint").textContent = add ? "" : "Your computer may ask for your password to write the card.";
-	$("review-hint").hidden = add;
+	$("review-hint").textContent = add || drive ? "" : "Your computer may ask for your password to write the card.";
+	$("review-hint").hidden = add || drive;
+}
+
+// The version Update over Flash Drive copies, once GitHub has said it
+function driveVersion(card) {
+	const offer = updatable(card) && state.drive[driveKey(card.handheld)];
+	return offer && offer.version ? offer.version : "";
 }
 
 // What the write does, from the choices: the card, the device, the action,
@@ -1064,6 +1176,10 @@ function renderReview(card) {
 // board, and whether the finished page says to add PortMaster later
 function planFor(card) {
 	const action = state.action;
+	// Update over Flash Drive takes nothing but the update
+	if (action === "drive")
+		return { card, device: state.device, action, pico8: null, rides: false, board: null, portmaster: false,
+			pmLater: false, systemsOff: [], version: driveVersion(card) };
 	const add = action === "add";
 	const withP8 = carries(card, action);
 	const withPM = pmGoes(card, action);
@@ -1087,7 +1203,10 @@ function setDevice(id, byHand) {
 // offered; and what to do, again
 function cardChanged() {
 	const card = selected();
-	if (card && card.device && !state.deviceByHand && offered().includes(card.device)) state.device = card.device;
+	// GitHub asked again for a Flash Drive's update, once it couldn't answer
+	for (const k of Object.keys(state.drive)) if (state.drive[k].error) delete state.drive[k];
+	const d = cardDevice(card);
+	if (d && !state.deviceByHand && offered().includes(d)) state.device = d;
 	state.action = defaultAction(card);
 	render();
 }
@@ -1107,7 +1226,7 @@ async function refresh() {
 	// one is clicked. Past it, the card chosen stays chosen while it is out,
 	// and nothing else is chosen in its place
 	if (!cards.some((c) => c.id === state.cardId) && FLOW.indexOf(state.step) <= FLOW.indexOf("card"))
-		state.cardId = cards.length === 1 && !cards[0].locked ? cards[0].id : null;
+		state.cardId = cards.length === 1 && choosable(cards[0]) ? cards[0].id : null;
 	if (state.cardId !== before) cardChanged(); else render();
 }
 
@@ -1259,7 +1378,7 @@ function show(name) {
 // ---- the write -----------------------------------------------------------
 
 const STEPS = ["get", "pico8", "portmaster", "write", "check", "eject"];
-const STEP_OF = { fetching: "get", downloading: "get", verifying: "get", pmdownload: "get", pico8: "pico8",
+const STEP_OF = { reading: "get", fetching: "get", downloading: "get", verifying: "get", pmdownload: "get", pico8: "pico8",
 	pico8check: "pico8", pmcopy: "portmaster", pmcheck: "portmaster", writing: "write", checking: "check",
 	ejecting: "eject" };
 
@@ -1283,11 +1402,12 @@ async function begin() {
 	if (!card || blocker(card) || state.step !== "review") return;
 	const c = planFor(card);
 	const add = c.action === "add";
-	const local = !add && state.source === "file" && state.image;
+	const drive = c.action === "drive";
+	const local = !add && !drive && state.source === "file" && state.image;
 	state.lastFlow = flow(card);
 	state.job = { ...c, local: !!local, wrote: false, copied: false, pmCopied: false, phase: null, samples: [] };
 	$("working-title").textContent = add ? (c.portmaster ? (c.pico8 ? "Adding PICO-8 and PortMaster" : "Adding PortMaster")
-		: "Adding your PICO-8") : c.action === "fresh" ? "Installing ZyperOS" : "Updating the card";
+		: "Adding your PICO-8") : c.action === "fresh" ? "Installing ZyperOS" : drive ? "Copying the update" : "Updating the card";
 	$("working-card").textContent = cardName(c.card) + " · " + size(c.card.size_bytes) + " · for " + THE[c.device];
 	// A local image without a SHA256SUMS has nothing to check first; Add
 	// PICO-8 neither gets nor writes a system
@@ -1297,13 +1417,15 @@ async function begin() {
 	li("get").hidden = (add || unchecked) && !c.portmaster;
 	li("pico8").hidden = !c.pico8;
 	li("portmaster").hidden = !c.portmaster;
-	li("write").hidden = add;
+	// Update over Flash Drive's files are checked as they download, onto
+	// the card: no write or read-back of their own
+	li("write").hidden = add || drive;
 	// Add's read-backs are each in its own step when PortMaster's is one
-	li("check").hidden = add && c.portmaster;
+	li("check").hidden = (add && c.portmaster) || drive;
 	step(c.portmaster ? "get" : add ? "pico8" : unchecked ? (c.pico8 ? "pico8" : "write") : "get");
 	$("bar-fill").style.width = "0";
 	$("phase").textContent = c.portmaster ? "Getting PortMaster" : add ? "Copying pico8_64 · 1 of 2"
-		: local ? "Opening the card" : "Getting " + zyperos();
+		: local ? "Opening the card" : drive ? "Getting ZyperOS " + c.version : "Getting " + zyperos();
 	$("detail").textContent = c.portmaster ? "" : add ? pico8Where(state.job)
 		: unchecked ? "Your computer may ask for your password to write the card." : "";
 	$("cancel").disabled = false;
@@ -1333,8 +1455,10 @@ function eta(seconds) {
 }
 
 const WORDS = {
+	reading: ["Reading the image",
+		"For the list of graphics and Wi-Fi files its own system needs, so this card gets exactly those."],
 	fetching: ["Getting the graphics and Wi-Fi files",
-		"From GitHub (Creality's Sonic Pad SDK, and TrimUI's Wi-Fi firmware as Knulli has it), each one checked, then put on this card only. ZyperOS can't include them itself."],
+		"From where the image's list says they are published, each one checked against its checksum, then put on this card only. ZyperOS can't include them itself."],
 	downloading: ["Downloading", "From GitHub, then checked against the release's SHA256SUMS."],
 	verifying: ["Checking the image", "Against the SHA256SUMS beside it, before anything is written."],
 	writing: ["Writing", null],
@@ -1348,12 +1472,17 @@ function progress(p) {
 		job.phase = p.phase;
 		job.samples = [];
 	}
-	step(STEP_OF[p.phase]);
+	// On Linux the writer reads the image's list again itself, after PICO-8
+	// or PortMaster may have gone onto the card: the steps never go back
+	const now = STEP_OF[p.phase];
+	if (p.phase !== "reading" || STEPS.indexOf(now) >= STEPS.indexOf(job.step)) job.step = now;
+	step(job.step);
 	const bar = $("bar-fill");
 	if (p.phase === "ejecting") {
 		bar.style.width = "100%";
-		$("phase").textContent = "Ejecting the card";
-		$("detail").textContent = "So it can come out safely.";
+		$("phase").textContent = job.action === "drive" ? "Ejecting the Flash Drive" : "Ejecting the card";
+		$("detail").textContent = job.action === "drive" ? "So the handheld has its card back, and finds the update."
+			: "So it can come out safely.";
 		$("cancel").disabled = true;
 		return;
 	}
@@ -1404,9 +1533,15 @@ function progress(p) {
 	$("detail").textContent = what || (job.action === "fresh"
 		? "The whole card: ZyperOS and the system under it."
 		: "The system part only. The games, music and saves stay.");
-	// The download is checked: next the card is opened, which asks for the
-	// password
-	if ((p.phase === "downloading" || p.phase === "verifying") && p.done === p.total)
+	// The download is checked (and the image's graphics and Wi-Fi files got,
+	// for a Brick or a Smart Pro): next the card is opened, which asks for the
+	// password. A phase after it says its own words at once
+	if (job.action === "drive") {
+		$("detail").textContent = p.phase === "fetching" ? WORDS.fetching[1]
+			: "From GitHub into one folder on the handheld's card, each file checked against the release's SHA256SUMS.";
+		return;
+	}
+	if (["downloading", "verifying", "reading", "fetching"].includes(p.phase) && p.done === p.total)
 		$("detail").textContent = "Your computer may ask for your password to write the card.";
 }
 
@@ -1425,7 +1560,16 @@ function finish(f) {
 	const copiedLine = "Only " + copied.join(" and ") + (copied.length > 1 ? " were" : " was") + " copied.";
 	// Where PortMaster's file is now, and what takes it
 	const pmDone = " PortMaster's file is in " + PM_FOLDER + ": Install on the Ports shelf's PortMaster takes it, with no Wi-Fi.";
-	if (f.ok) {
+	if (f.ok && job.action === "drive") {
+		// The card stays in the handheld: its Flash Drive ends with the eject
+		head.textContent = f.ejected ? "The Flash Drive is ejected. You can unplug the cable."
+			: "Eject the Flash Drive before you unplug the cable." + (f.eject_error ? " " + f.eject_error : "");
+		$("finished-title").textContent = "The update is on the handheld's card";
+		$("finished-what").textContent = "On " + where + ", open MENU > System Update and choose Install. "
+			+ "Then choose Restart Now. The games, music and saves stay as they are.";
+		void zy.offsetWidth;
+		zy.classList.add("hop");
+	} else if (f.ok) {
 		head.textContent = f.ejected ? "The card is ejected. You can take it out."
 			: "Eject the card before you take it out." + (f.eject_error ? " " + f.eject_error : "");
 		if (job.action === "add") {
@@ -1472,7 +1616,8 @@ function finish(f) {
 		$("finished-title").textContent = "That didn't work";
 		head.textContent = f.message || "Something went wrong.";
 		head.classList.add("bad");
-		$("finished-what").textContent = job.wrote ? "Nothing on the card is to be trusted now. Go back and install again."
+		$("finished-what").textContent = job.action === "drive" ? "Nothing of the update is left on the card. Go back to try again."
+			: job.wrote ? "Nothing on the card is to be trusted now. Go back and install again."
 			: onlyCopies ? copiedLine + " The system on the card is as it was. Go back to try again."
 				: "Nothing was written to the card. Go back to try again.";
 		zy.classList.add("tilt");
@@ -1874,9 +2019,21 @@ function demo() {
 		};
 	}
 	// ?more: a started Brick card with PICO-8 and PortMaster's file on it, a
-	// new R36S card, a Pixel 2 card whose games partition isn't mounted, and
-	// a locked card, beside the two
-	const cards = q.has("nocard") ? [] : [
+	// new R36S card, a Pixel 2 card whose games partition isn't mounted, a
+	// locked card and a handheld's Flash Drive, beside the two; ?flash: the
+	// Flash Drive alone, as a handheld on the cable with no card reader shows.
+	// ?handheld: its handheld's note on it, a Pixel 2 with 1.1.1 on Stable
+	// (?handheld=test for Test, =off for one that takes no update, =brick
+	// for a Brick), for Update over Flash Drive
+	const hh = q.get("handheld");
+	const flash = { id: "disk35", name: "ZYPEROS", size_bytes: 59861106688, reader: "Games partition", locked: false,
+		flash_drive: true, device: null, os: null, version: null, games: 0, songs: 0, books: 0, volume: null, started: true,
+		handheld: hh === null ? null : { device: hh === "brick" ? "brick" : "pixel2", version: "1.1.1", system: "1.1.1",
+			slots: true, test: hh === "test", off: hh === "off"
+				? "This handheld's system has no key to check an update with, so it takes none this way. Put its card in a card reader to update it."
+				: null } };
+	if (flash.handheld) flash.volume = "/Volumes/ZYPEROS";
+	const cards = q.has("nocard") ? [] : q.has("flash") ? [flash] : [
 		{ id: "disk29", name: "ZYPEROS", size_bytes: 31914983424, reader: "USB3.0 CRW -SD", locked: false, device: "pixel2",
 			os: "ZyperOS", version: "0.1.0", games: 142, songs: 380, books: 3, volume: "/Volumes/ZYPEROS", started: true,
 				portmaster: false },
@@ -1892,6 +2049,7 @@ function demo() {
 			os: "ZyperOS", version: "0.1.0", games: 12, songs: 0, books: 0, volume: null, started: true },
 		{ id: "disk34", name: "NO NAME", size_bytes: 7948206080, reader: "USB Reader 3", locked: true, device: null,
 			os: null, version: null, games: 0, songs: 0, books: 0, volume: null, started: true },
+		flash,
 	]);
 	let stop = false;
 	// The R36S's boards for the demo: r36s.rs's BOARDS, as JSON
@@ -1997,6 +2155,11 @@ function demo() {
 			// the_pages_demo_has_the_same_boards keeps the two the same)
 			case "boards": return Promise.resolve(args.device === "r36s" ? boards : []);
 			case "cancel": stop = true; return Promise.resolve();
+			// The release a Flash Drive's handheld takes: 1.1.2 on Stable,
+			// 1.1.3-rc.2 on Test; ?offline for GitHub not answering
+			case "handheld_release": return q.has("offline")
+				? Promise.reject("Couldn't reach GitHub: no network")
+				: new Promise((resolve) => setTimeout(() => resolve(args.test ? "1.1.3-rc.2" : "1.1.2"), 400));
 			// ?fail=get for a download that fails before anything is
 			// written, ?fail=write for a write that fails partway
 			case "start": {
@@ -2004,9 +2167,10 @@ function demo() {
 				let phase = 0, done = 0;
 				const p8 = args.pico8 ? ["pico8", "pico8check"] : [];
 				const pm = args.portmaster ? ["pmcopy", "pmcheck"] : [];
-				const closed = args.device === "brick" ? ["fetching"] : [];
-				const phases = args.action === "add" ? (args.portmaster ? ["pmdownload"] : []).concat(p8, pm)
-					: (args.portmaster ? ["pmdownload"] : []).concat(closed, ["verifying"], p8, pm, ["writing", "checking"]);
+				const closed = CLOSED[args.device] ? ["reading", "fetching"] : [];
+				const phases = args.action === "drive" ? (CLOSED[args.device] ? ["fetching"] : []).concat(["downloading"])
+					: args.action === "add" ? (args.portmaster ? ["pmdownload"] : []).concat(p8, pm)
+					: (args.portmaster ? ["pmdownload"] : []).concat(["verifying"], closed, p8, pm, ["writing", "checking"]);
 				const fail = q.get("fail");
 				const tick = () => {
 					if (stop) return emit("finished", { ok: false, cancelled: true, message: "cancelled" });
