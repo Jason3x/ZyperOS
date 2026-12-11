@@ -97,11 +97,12 @@ object Preparer {
         val closed = if (handheld.brickSystem) ClosedLists.ofImage(image, data) else emptyList()
         val files = fetchClosed(context, closed, data, progress)
 
+        // The R36S's board line: a panel or a clone board, or nothing for the card's own default
+        val value = if (handheld.boards) board?.value() else null
         val dir = workDir(context).apply { mkdirs() }
         val head = File(dir, "head-${System.currentTimeMillis()}.img")
         try {
             unpack(image, head, headLen, progress)
-            val value = if (handheld.boards) board?.value() else null
             RandomAccessFile(head, "rw").use { f ->
                 val fat = BootFat.open(f, bootAt)
                 if (files.isNotEmpty()) {
@@ -133,11 +134,8 @@ object Preparer {
             head.delete()
             throw e
         }
-        return PreparedImage(handheld, head, headLen, image.size(), ref, name, files.size, board?.takeIf { value(it, handheld) != null })
+        return PreparedImage(handheld, head, headLen, image.size(), ref, name, files.size, board?.takeIf { value != null })
     }
-
-    private fun value(board: InstallerData.Board, handheld: InstallerData.Handheld): String? =
-        if (handheld.boards) board.value() else null
 
     /** The closed files of [list], each from the app's own copy when it is still the one the list names, else fetched and checked */
     private fun fetchClosed(
