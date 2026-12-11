@@ -14,4 +14,5 @@ CHECKS += check-usbrole
 #| end's kernel sets `UR_FED_CONFIG` and never for a computer's configuration, `fed=` for the
 #| launcher (`ur_fed_word`) never "computer" over the Link Cable and "computer" for a computer only
 #| once it configured the gadget, the Pixel 2's `FED_GADGET` S40usbgadget's gadget and its cap the
-#| stock 450 mA, the R36S's defaults naming neither
+#| stock 450 mA, the R36S's defaults naming neither; and the aliases it loads a driver for, a USB
+#| device's and an SDIO card's (an R36S clone's RK915 Wi-Fi), nothing else
