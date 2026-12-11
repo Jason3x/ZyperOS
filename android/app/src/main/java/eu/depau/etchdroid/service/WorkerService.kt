@@ -24,9 +24,14 @@ import eu.depau.etchdroid.getProgressActivityPendingIntent
 import eu.depau.etchdroid.getProgressUpdateIntent
 import eu.depau.etchdroid.massstorage.BlockDeviceInputStream
 import eu.depau.etchdroid.massstorage.BlockDeviceOutputStream
-import io.github.jason3x.zyperflasher.UpdatePlanner
-import io.github.jason3x.zyperflasher.UpdateRefusedException
-import io.github.jason3x.zyperflasher.UpdateRegistry
+import com.zyperos.installer.CardHold
+import com.zyperos.installer.FlashDrive
+import com.zyperos.installer.FlashDriveRefusedException
+import com.zyperos.installer.UpdateRefusedException
+import com.zyperos.installer.UpdateRegistry
+import com.zyperos.installer.ZyperData
+import com.zyperos.installer.core.Inquiry
+import com.zyperos.installer.core.UpdatePlanner
 import java.nio.ByteBuffer
 import eu.depau.etchdroid.massstorage.EtchDroidUsbMassStorageDevice
 import eu.depau.etchdroid.massstorage.UsbMassStorageDeviceDescriptor
@@ -37,7 +42,6 @@ import eu.depau.etchdroid.service.WorkerServiceFlowImpl.writeImage
 import eu.depau.etchdroid.ui.ProgressActivity
 import eu.depau.etchdroid.utils.TimeoutExpiredException
 import eu.depau.etchdroid.utils.broadcastReceiver
-import eu.depau.etchdroid.utils.exception.FirmwareNotAcceptedException
 import eu.depau.etchdroid.utils.exception.InitException
 import eu.depau.etchdroid.utils.exception.MissingDeviceException
 import eu.depau.etchdroid.utils.exception.NoMediumException
@@ -50,7 +54,6 @@ import eu.depau.etchdroid.utils.exception.UsbDriveTooLargeException
 import eu.depau.etchdroid.utils.exception.VerificationFailedException
 import eu.depau.etchdroid.utils.exception.base.EtchDroidException
 import eu.depau.etchdroid.utils.exception.base.FatalException
-import eu.depau.etchdroid.utils.isUf2
 import eu.depau.etchdroid.utils.ktexts.broadcastLocally
 import eu.depau.etchdroid.utils.ktexts.broadcastLocallySync
 import eu.depau.etchdroid.utils.ktexts.getDisplayName
@@ -94,9 +97,6 @@ const val BUFFER_BLOCKS = 4096L
 const val QUEUE_SIZE = 2
 const val IO_TIMEOUT = 10 * 1000L
 
-/** How long a UF2 bootloader gets to restart after the firmware is written. It takes ~1 s. */
-private const val BOOTLOADER_RESTART_TIMEOUT = 10 * 1000L
-
 class WorkerService : LifecycleService() {
     private var mLoggedNotificationWarning = false
     private var mNotificationsSetUp = false
@@ -107,7 +107,6 @@ class WorkerService : LifecycleService() {
     private val mJobActive = AtomicBoolean(false)
     private var mWakelockAcquireTime = -1L
     private var mWakeLock: PowerManager.WakeLock? = null
-    private var mVerificationCancelled = false
 
     private val mNotificationManager by lazy {
         getSystemService(NOTIFICATION_SERVICE) as NotificationManager
@@ -130,7 +129,6 @@ class WorkerService : LifecycleService() {
 
         LocalBroadcastManager.getInstance(this)
             .registerReceiver(mBroadcastReceiver, IntentFilter().apply {
-                addAction(Intents.SKIP_VERIFY)
                 addAction(Intents.JOB_PROGRESS)
                 addAction(Intents.ERROR)
                 addAction(Intents.FINISHED)
@@ -160,10 +158,6 @@ class WorkerService : LifecycleService() {
         if (!mNotificationsSetUp) trySetupNotifications()
 
         when (intent.action) {
-            Intents.SKIP_VERIFY -> {
-                mVerificationCancelled = true
-            }
-
             Intents.JOB_PROGRESS -> {
                 if (!notificationsAllowed) return@broadcastReceiver
                 val status =
@@ -436,11 +430,19 @@ class WorkerService : LifecycleService() {
             var imageSize = 0L
             var verifyStart = 0L
             var jobException: EtchDroidException? = null
+            // A write read back whole: its card reader stays claimed after (CardHold)
+            var written = false
 
             val coroScope = CoroutineScope(Dispatchers.IO)
 
             try {
                 try {
+                    // A ZyperOS handheld's Flash Drive is no card: only its card's ZYPEROS
+                    // partition. An image written there lands inside it, and the card no longer
+                    // starts. Known by what the drive says it is, before anything is written
+                    if (Inquiry.isFlashDrive(FlashDrive.vendorOf(this@WorkerService, mDestDevice), ZyperData.get(this@WorkerService))) {
+                        throw FlashDriveRefusedException()
+                    }
                     Telemetry.debug("Building USB mass storage device", "worker")
                     // Assign before init() so the finally block closes the device (and
                     // releases the USB interface claim) even when initialization fails.
@@ -488,15 +490,16 @@ class WorkerService : LifecycleService() {
                     throw NotEnoughSpaceException(sourceSize = imageSize, destSize = devSize)
                 }
 
-                // ZyperOS "Update card": write only the system part (bootloader -> end of the root
-                // partition), after checking the card's layout and boot label. Nothing is written if the
-                // card doesn't match; the partition table and the games partition are never touched.
+                // ZyperOS's Update card: write only the system part (the bootloader to the end of the
+                // root partition), after checking the card's layout and boot label. Nothing is written
+                // if the card doesn't match; the partition table and the games partition are never
+                // touched.
                 val updateJob = UpdateRegistry.forFile(mSourceUri.getFileName(this@WorkerService))
                 if (updateJob != null) {
                     val span = try {
                         val imageHead = readImageHead(UpdatePlanner.HEAD)
                         val cardHead = readCardBytes(blockDev, 0L, UpdatePlanner.HEAD)
-                        val plan = UpdatePlanner.plan(imageHead, imageSize, cardHead, updateJob.skip, 2)
+                        val plan = UpdatePlanner.plan(imageHead, imageSize, cardHead, updateJob.skip, updateJob.through)
                         val bootAt = UpdatePlanner.bootPartitionOffset(cardHead)
                         if (bootAt < 0) throw UpdatePlanner.PlanException("The card has no partition table")
                         UpdatePlanner.checkLabel(readCardBytes(blockDev, bootAt, 512), updateJob.bootLabel)
@@ -549,21 +552,9 @@ class WorkerService : LifecycleService() {
                     Telemetry.info("Skipping write, only verifying image on USB drive", "worker")
                 }
 
-                if (mSourceUri.isUf2(this@WorkerService)) {
-                    // A UF2 bootloader doesn't keep what's written, so there's nothing to verify.
-                    // Once it has every block for its chip it restarts into the new firmware,
-                    // which drops it off the bus; if it stays, it ignored the file (a UF2 for
-                    // another chip, or a drive that isn't a bootloader at all).
-                    getProgressUpdateIntent(
-                        mSourceUri, mDestDevice, mJobId, 0f, imageSize, imageSize
-                    ).broadcastLocallySync(this@WorkerService)
-                    Telemetry.info("Waiting for the board to restart", "worker")
-                    if (!waitForDetach(mDestDevice.usbDevice.deviceName))
-                        throw FirmwareNotAcceptedException()
-                } else if (!io.github.jason3x.zyperflasher.ZyperOptions.verifyAfterWrite) {
-                    // Désactivé dans ZyperOS Installer : on ne relit pas la carte
-                    Telemetry.info("Skipping verification (disabled by the user)", "worker")
-                } else {
+                // The whole card read back and compared, always, as the desktop installer does: the
+                // closed files and the board line are proven by it too
+                run {
                     // Verify written image
                     try {
                         rawSourceStream = contentResolver.openInputStream(mSourceUri)!!
@@ -586,13 +577,14 @@ class WorkerService : LifecycleService() {
                         { currentOffset = it },
                         coroScope,
                         ::sendProgressUpdate,
-                        { mVerificationCancelled },
+                        { false },
                         ::ensureWakelock,
                         startOffset = verifyStart,
                         endOffset = imageSize,
                     )
                 }
 
+                written = true
                 getFinishedIntent(mSourceUri, mDestDevice, imageSize).broadcastLocallySync(
                     this@WorkerService
                 )
@@ -621,7 +613,10 @@ class WorkerService : LifecycleService() {
                 // close() calls into native code and cannot be interrupted by coroutine
                 // cancellation, so without this timeout the service hangs indefinitely.
                 // NonCancellable: the device must be released even if the job was cancelled.
-                withContext(NonCancellable) {
+                if (written && massStorageDevDelegate.isInitialized) {
+                    // Kept claimed, so Android doesn't take the card back and mount it
+                    CardHold.keep(this@WorkerService, massStorageDev)
+                } else withContext(NonCancellable) {
                     withTimeoutOrNull(3000L.milliseconds) {
                         try {
                             if (massStorageDevDelegate.isInitialized)
@@ -651,15 +646,6 @@ class WorkerService : LifecycleService() {
         }
 
         return START_NOT_STICKY
-    }
-
-    /** Whether the USB device [deviceName] left the bus within [BOOTLOADER_RESTART_TIMEOUT]. */
-    private suspend fun waitForDetach(deviceName: String): Boolean {
-        val usbManager = getSystemService(USB_SERVICE) as UsbManager
-        return withTimeoutOrNull(BOOTLOADER_RESTART_TIMEOUT) {
-            while (deviceName in usbManager.deviceList) delay(200)
-            true
-        } ?: false
     }
 
     private var mLastProgressUpdate = -1L

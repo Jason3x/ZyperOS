@@ -1,4 +1,0 @@
-{
-  "_readme": "Profils de patch appliqués sur la partition FAT32 (boot) après l'écriture. Liste vide par défaut : je ne connais pas la disposition exacte de la partition ZyperOS sur R36S. Voir docs/patch_profiles.example.json pour le format.",
-  "profiles": []
-}
