@@ -86,7 +86,8 @@ bool card2_changed(void);
  * "Roms" (ZyperOS's, MinUI's) or "roms" (ROCKNIX's, Batocera's, Knulli's),
  * any case, "Roms" first where an ext4 card has more than one; else the
  * card's top itself, which holds the system folders (ArkOS's second card).
- * Writes the path into out; false only if it does not fit. */
+ * A link named roms is never it. Writes the path into out; false only if it
+ * does not fit. Every write or delete under it goes through src/pathat.h. */
 bool card2_games_root(const char *mount, char *out, size_t n);
 
 /* Whether a card's games are in the library, by its serial, in the device
