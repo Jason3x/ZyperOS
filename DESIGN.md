@@ -1557,7 +1557,7 @@ where it was.)*
 | **Games** | Search Games, Play Time, Random Game, Downloads (11.53) |
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
-| **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode |
+| **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode, ScreenScraper, RetroAchievements (the accounts, 11.53) |
 | **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
 | **About** | About ZyperOS, Controls, Show Tutorial |
 
@@ -1641,7 +1641,10 @@ saves presses on a D-pad: four rows of ten keys with the digits on every
 layer, three layers (letters, capitals, symbols), the grid wrapping at every
 edge; the face buttons are verbs - A types, B deletes, X shifts, Y goes to
 the symbols - L1/R1 move the cursor, START is done, MENU cancels; the text is
-never hidden.
+never hidden. A sign-in's two fields are one keyboard (`kb_prompt_fields`):
+Done on the user name goes on to the password under its own title, the
+panel staying up, and MENU cancels both. *(2026-12-09, the accounts lab: one
+credentials page; it was two keyboards, one closing and the next opening.)*
 
 Under the grid, an **action row** of keys that do the same as the buttons:
 shift, symbols, space, delete, done. Each shows its button's glyph beside its
@@ -7107,11 +7110,12 @@ the Scraper's (11.19), in its look.)*
 
 MENU > Downloads > **Achievements** (11.53; MENU > **Achievements** until
 the Downloads row took its place) opens a page where A once went straight to the
-sign-in keyboard; the sign-in is now behind **Y** (**A** while nobody is
-signed in). Three states, as the Scraper's page:
+sign-in keyboard; the account is now MENU > Connections' **RetroAchievements**
+row (11.53), and **Y**, and **A** while nobody is signed in, close the page and
+open MENU there with the cursor on it. Three states, as the Scraper's page:
 
 **The plan.** The heading **Achievements**, under it about how long a
-download takes (`about 3 min`), `Every game checked`, `Sign in to download`
+download takes (`about 3 min`), `Every game checked`, `Link your account`
 or `needs Wi-Fi`. Each system with games RetroAchievements could know (a
 console id in src/radl.c's table) is its icon over one tick, lit when every
 game of it was asked about. Two tiles, Flash Drive's: **Ready Offline** (a
@@ -7141,8 +7145,8 @@ beside it; Y stops, and the next download starts from what is missing.
 own; **Stopped** when B stopped it, the card filled or RetroAchievements
 stopped answering, the reason under it (`Not enough room on the card`,
 `RetroAchievements is not answering`); **Sign in again** when it refused the
-account (`RetroAchievements refused the account`), and then A signs in and
-goes back to the plan. A wall of the first badge of each set that came, two
+account (`RetroAchievements refused the account`), and then A opens the
+account's row, which says **Sign in again**. A wall of the first badge of each set that came, two
 rows of seven; the counts as marks; over the keys `393 games ready offline ·
 57 earned on your account`. A Again, B Close. The side lights' **done** at a
 run that ended well.
@@ -7346,8 +7350,10 @@ a play mark), **Names and Details** (an open book), **Achievements** (a cup),
 **Cheats** (a wand) -
 its name in **menu** and its value in **meta** **text-dim**: `41 missing`,
 `63 to fetch`, `199 to look up`, `150 to download`, `Complete`, `Ready
-offline`, `Off` (the row in **text-dim**), `Needs ScreenScraper`, `Sign in
-first`, and while its lane runs how far it has got (`37%`). Download's value
+offline`, `Off` (the row in **text-dim**), `Link your account` (Videos and
+Names and Details with no ScreenScraper account, Achievements with no
+RetroAchievements one; below), and while its lane runs how far it has got
+(`37%`). Download's value
 is the size and the time of every kind that is in, the lanes side by side so
 the longer of the two (`186 MB · about 12 min`), `Nothing to fetch`, `Needs
 Wi-Fi` or `Downloading · 41%`. Over the keys: on Download what it adds and
@@ -7399,7 +7405,7 @@ says how long a count took (`downloads: counted 12 systems in 840 ms`).
 says so: the shelf mark and `No games yet` (the empty home's words) as the
 second line, Download and the kinds in **text-dim** with no value and no
 focus, over the keys the transfer mark and "Add games to the card first.",
-and the keys START Settings (the accounts can be set up first) and B Close;
+and the keys START Settings and B Close;
 A, Y, Up, Down, Left and Right play **deny**. MENU's row says `No games`.
 *(My R36S on 1.1.1-rc.1, an empty card: the page said `Counting…` for
 good. A card with no system was never counted, and the page took its turn
@@ -7437,14 +7443,50 @@ panel, each value `Getting…` until its file lands: names with the cover and
 the video in one ScreenScraper request, the set by the game's hash as a
 first play gets it.
 
-**Settings** (START), a panel: **ScreenScraper**, **RetroAchievements**,
-**SteamGridDB** with their accounts, **Video Snaps** (11.19's page),
-**Names and Details** (On or Off), **On the Card** (each kind's room; A on
-Videos or Achievements deletes them all after a question (11.3);
-Covers and Names say why they are not deleted here). RetroAchievements' page
-says who is signed in, signs in again, and **Sign Out** after a question:
-earned achievements stay on the account, unlocks still waiting stay in their
-queue for the next sign-in (there was no sign-out before).
+**Settings** (START), a panel: **SteamGridDB** with its key, **Video
+Snaps** (11.19's page), **Names and Details** (On or Off), **On the Card**
+(each kind's room; A on Videos or Achievements deletes them all after a
+question (11.3); Covers and Names say why they are not deleted here).
+
+**The accounts** are not Downloads' but MENU > Connections' last two rows,
+**ScreenScraper** and **RetroAchievements**, under Developer Mode, and each
+row is the account's page: no page opens from it. *(My picks in the accounts
+lab, 2026-12-08 and 12-09: the row carries the state and the action, at the
+bottom of Connections; a kind that needs an account opens Connections at its
+row; one phrase, `Link your account`, for both services. Until then they
+were rows of this Settings panel, where nothing said to look, and A on a
+kind that needed one was a **deny** and nothing else.)* The value says where
+the account is: **Link** (ScreenScraper) or **Sign in** (RetroAchievements)
+with none, `Linked as tarik` with one, **Sign in again** after the last
+sign-in from the row failed or RetroAchievements refused the account in a
+download (until a sign-in works or the account goes; not kept over a
+power-off), and `Not in this build` for ScreenScraper in a build made
+without its key. A does what the value says: with none, the sign-in, the
+user name and then the password on one keyboard (11.5's; Done on the name
+goes on to the password with the keyboard up, MENU leaves it), then
+`Signing in...` while the service is asked, and the row says how it went
+(Zyper's hop and `Linked as`, or a message why and **Sign in again**, Zyper's
+shrug); linked, one question, **Unlink** ("Unlink the ScreenScraper
+account?") or **Sign Out** ("Sign out of RetroAchievements?", earned
+achievements stay on the account and unlocks still waiting stay in their
+queue), and the row says **Link** or **Sign in** again; in a build with no
+key, a message that it has none. A on either is heard as **accept**, as a
+row that opens a page, not as one that goes round (they have no choices).
+A handheld with no radio and no phone's way
+out (a Pixel 2 with no Wi-Fi adapter) has neither row, as it has no Wi-Fi
+rows: an account nobody can reach is a row that can only fail.
+
+**A kind that needs an account sends the player to it.** A on Videos' or
+Names and Details' page with no ScreenScraper account, A on a Systems cell
+of such a kind, A on the Achievements page (11.49) with no RetroAchievements
+account or after it was refused, and A on **Sign in again** at a run's end
+play **accept**, close Downloads, and open MENU on Connections with the
+cursor on the account's row, the tab row sliding to it as L1 and R1 slide it.
+B closes MENU onto the shelf: the page is not kept. From a console's own
+menu (its Downloads row) the ZyperOS menu is the home's, so the shelf goes up
+to the systems row, as B would, and MENU opens there; B leaves the console's
+card under the cursor. A device with neither row plays **deny**.
+(`make check-accounts-redirect` walks the three ways in desk mode.)
 
 **The run**, one stream for every lane (src/dlq.h): the game being asked
 about as the heading (the art lane's, else the achievements lane's); under
@@ -7482,8 +7524,8 @@ Host shots: `--downloads STATE`, 0 the hub, 1 a run going on, 2 everything
 done, 3 no network and nobody signed in, 4 Settings, 5 counting, 6 on
 Covers, 7 Covers out, 8 to 10 the kinds' pages, 11 Systems, 12 a system's
 games, 13 a game's panel, 14 the run, 15 waiting for Wi-Fi, 16 paused, 17
-done, 18 stopped, 19 On the Card, 20 RetroAchievements' account, 21 a
-console's page, 22 Videos for, 23 Cheats' page.
+done, 18 stopped, 19 On the Card, 21 a console's page, 22 Videos for, 23
+Cheats' page.
 
 ### 11.54 Rumble
 *(Asked for on the Discord after 1.0.6: turn the motor down or off. My picks
