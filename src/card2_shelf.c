@@ -129,6 +129,37 @@ static void say(int mark, const char *text)
 	redraw_now();
 }
 
+void card2_unread_text(const card2_listing *l, char *out, size_t n)
+{
+	char names[3 * (LIB_NAME + 2)] = "";
+	int k;
+
+	out[0] = '\0';
+	if (!l || l->unread_n <= 0) return;
+	for (k = 0; k < l->unread_n && k < 3; k++) {
+		char name[LIB_NAME];
+		size_t at = strlen(names);
+
+		/* "" is the games root itself, as a person reads it ("roms") */
+		if (l->unread[k][0]) snprintf(name, sizeof name, "%s", l->unread[k]);
+		else card2_root_shown(l->root, card2_mount_path(), name, sizeof name);
+		snprintf(names + at, sizeof names - at, "%s%s", k ? ", " : "", name[0] ? name : "/");
+	}
+	snprintf(out, n, TN(l->unread_n > 3 ? S_CARD2_POP_UNREAD_SOME : S_CARD2_POP_UNREAD, l->unread_n),
+	         l->unread_n, names);
+}
+
+/* A pop-up of the card's games joining: its fact, then the folders the card
+ * could not read on a line of their own (DESIGN.md "A second card") */
+static void say_joined(const char *fact, const card2_listing *l)
+{
+	char text[768], unread[320];
+
+	card2_unread_text(l, unread, sizeof unread);
+	snprintf(text, sizeof text, "%s%s%s", fact, unread[0] ? "\n" : "", unread);
+	say(UI_GLYPH_CARD, text);
+}
+
 /* The library's listing replaced by `got` (emptied), and the shelves built
  * again with its games; NULL for none, its games leaving */
 static void hold(app *a, card2_listing *got, const char *serial)
@@ -192,12 +223,12 @@ static void job_take(app *a)
 		} else {
 			hold(a, &g_job.got, g_job.serial);
 		}
-		if (g_job.why == J_BACK) say(UI_GLYPH_CARD, T(S_CARD2_POP_BACK));
+		if (g_job.why == J_BACK) say_joined(T(S_CARD2_POP_BACK), &g_lib);
 		break;
 	case J_READY:
 		hold(a, &g_job.got, g_job.serial);
 		snprintf(line, sizeof line, TN(S_CARD2_POP_READY, n), n);
-		say(UI_GLYPH_CARD, line);
+		say_joined(line, &g_lib);
 		break;
 	case J_QUIET:
 		hold(a, &g_job.got, g_job.serial);
@@ -347,7 +378,7 @@ static void ask(app *a)
 		if (mounted(st) && !strcmp(st->serial, g_ask.serial)) {
 			hold(a, &g_ask.got, g_ask.serial);
 			snprintf(line, sizeof line, TN(S_CARD2_POP_JOINED, n), n);
-			say(UI_GLYPH_CARD, line);
+			say_joined(line, &g_lib);
 		}
 	} else if (answer == CQ_LEFT) {
 		card2_use_set(db_dev(), g_ask.serial, false);

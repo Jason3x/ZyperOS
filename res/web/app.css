@@ -103,6 +103,7 @@
 	--t-hold-bar: 1500ms;
 	--t-hold-short: 1600ms;
 	--t-hold-long: 2200ms;
+	--t-hold-line: 600ms;
 	--t-zyper-hop: 280ms;
 	--t-zyper-tilt: 160ms;
 	--t-zyper-tongue: 160ms;

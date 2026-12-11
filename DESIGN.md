@@ -715,6 +715,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **hold-bar** | 1500 | - | the bar after the last press |
 | **hold-short** | 1600 | - | a one-line message |
 | **hold-long** | 2200 | - | a two-line message |
+| **hold-line** | 600 | - | each further line of a message after its second, on top of hold-long |
 | **zyper-hop** | 280 | out | Zyper's hop |
 | **zyper-tilt** | 160 | out | Zyper's head cocking |
 | **zyper-tongue** | 160 | out | Zyper's tongue |
@@ -10328,6 +10329,19 @@ card's mark while it runs. Mounted again, the card is read again with
 nothing said: its folders that could not be read (below) may be read now,
 and the list of those left is the new read's.
 
+**A damaged card** (an exFAT with "cluster marked as free" folders, which
+the kernel refuses with EIO; cardslot's check is read only and mounts it as
+it is): a folder the listing reads that the card cannot (`lib_read_fault`:
+any error but the folder not there, not a folder, a link or memory) has no
+games, is never taken for an empty folder, and does not stop the read of
+the rest. The listing names those folders (`card2_listing.unread`, each one
+under the games root, "" for the root itself), only the root and the
+systems' folders it reads, never another folder of the card; Storage shows
+them. When the card's games join, the pop-up says them on a line of its own
+under its first: "2 folders on it cannot be read: gba, megadrive", three
+names at most ("5 folders on it cannot be read, gba, megadrive, gbc among
+them").
+
 **A card not seen before.** cardslot's `serial` with no answer yet: its games
 are listed first, then a question over the home or a shelf, never over a
 game: heading "A second card is in TF2" (`CQ_HEAD_SLOT2`), "256 GB · exFAT ·
@@ -10354,15 +10368,21 @@ so itself). What stops the listing's use of the card is registered with
 **The pop-up pill** (src/ds/pop.h): a mark and one line in **meta**
 **text**, in a pill of **surface** at 93% in its **edge**, lifted as
 **elevation.focus-small**, eight grid steps high at the inset under the top
-edge, centered, the mark 40 across in **text-soft**. As wide as its line and
-at most the standard panel (800), clear of the clock and the status corner; a
-longer line is two, balanced, the pill a line taller: never cut nor sliding. In over **quick** on
-**out** sliding down 24, held **hold-short**, out over **fade-out**; a new
-line while it is up changes the words where it is. It takes no press; the
-volume bar comes first where the two meet. Storage's notices use it too.
+edge, centered, the mark 40 across in **text-soft**. A further fact (the
+folders a damaged card cannot read) is a line of its own under the first,
+three facts at most, the pill a line taller for each. As wide as its longest
+line and at most the standard panel (800), clear of the clock and the status
+corner; a fact longer than that is two lines, balanced: never cut nor
+sliding. In over **quick** on **out** sliding down 24, held **hold-short**
+for one line, **hold-long** for two and **hold-line** more for each line
+after, out over **fade-out**; a new line while it is up changes the words
+where it is. It takes no press; the volume bar comes first where the two
+meet. Storage's notices use it too.
 
 Host shots: `ask-card2-ask` (and `-one`, `-top`, `-top-one`), `card2-pop-*`
-(each pop-up; a long line wraps to two in the standard panel's width), `card2-grey` (the cover row), `card2-grey-list`,
+(each pop-up; a long line wraps to two in the standard panel's width;
+`-joined-unread`, `-back-unread-1` and `-ready-unread-some` with a damaged
+card's folders), `card2-grey` (the cover row), `card2-grey-list`,
 `card2-grey-grid`, `card2-grey-video`, `card2-info-second`,
 `card2-info-system`, `card2-info-out` and `card2-corner`; the walk is
 `check-card2-walk`, the rules `check-card2-library`.
