@@ -210,6 +210,22 @@ Diatom's.
   runs at a clone's first start (https://github.com/stolen/overlay_server,
   MIT, (c) 2025 Danil Zagoskin, commit
   04e5e55b82d30c5c03d060f44cb6d7cd8840f531); nothing of it is copied. `board/r36s/overlays/README` lists which tree each comes from.
+- **rk915** (GPL-2.0-only), https://github.com/ImanolBarba/rk915 at
+  bf237144d8fde7dffaef1777350b23d5d40d0920: Rockchip's driver for its RK915
+  SDIO Wi-Fi chip ((c) 2021 Fuzhou Rockchip Electronics), which some
+  R36S-family clones carry, as Imanol-Mikel Barba ported it to mainline
+  Linux, the commit Batocera builds for the R36 Ultra
+  (`package/rk915/`, with plastron's patches there). And the chip's
+  firmware from the same commit, `rk915_fw.bin` (48,056 bytes) and
+  `rk915_patch.bin` (16,716 bytes), in `/lib/firmware`: Rockchip's, closed,
+  with no license of their own stated anywhere, shipped as that repository
+  and Batocera ship them; `package/rk915/rk915.mk` holds each to its
+  SHA-256. The chip's wiring in `board/r36s/dts/rk3326-rk915.dtsi` is read
+  from the boards' device trees in https://github.com/lcdyk0517/arkos.bsp.5.10
+  (GPL-2.0, commit 54f84f58f38f697768b385a3cf7c7f15d167156c), and the two
+  kernel patches `board/px2/patches/linux/9-r36s-rk915-*` carry the driver's
+  own MMC changes (from https://github.com/gamely-code/rk915 and the ports
+  above), rewritten for 7.1.
 
 ## BatleXP G350
 

@@ -24,6 +24,10 @@ cp "$BOARD_DIR"/overlays/panel-*.dtbo "$BOARD_DIR"/overlays/clone-*.dtbo "$BOARD
 set -- "$BUILD_DIR"/linux-*/scripts/dtc
 python3 -I "$BR2_EXTERNAL_PX2_PATH/../scripts/r36s-clone-check.py" \
 	--base "$BINARIES_DIR/rk3326-gameconsole-r36s-clone-zyperos.dtb" --fdtoverlay "$1/fdtoverlay" --dtc "$1/dtc"
+# Built-in Wi-Fi on the clones with Rockchip's RK915 (package/rk915): the
+# root has its driver for the card's SDIO alias and both firmware files,
+# each with its sum, or the image is not made
+python3 -I "$BR2_EXTERNAL_PX2_PATH/../scripts/r36s-rk915-check.py" --target "$TARGET_DIR"
 # Each genuine board's overlay laid on the R36S's tree this build made,
 # after each panel's, as the boot script lays them (scripts/r36s-board-check.py)
 python3 -I "$BR2_EXTERNAL_PX2_PATH/../scripts/r36s-board-check.py" \

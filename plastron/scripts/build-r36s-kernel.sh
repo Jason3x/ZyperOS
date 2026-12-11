@@ -64,6 +64,10 @@ done || bad=1
 [ $bad = 0 ] || exit 1
 k rockchip/rk3326-gameconsole-r36s.dtb rockchip/rk3326-gameconsole-r36s-zyperos.dtb \
 	rockchip/rk3326-gameconsole-r36s-clone-zyperos.dtb
+# The RK915 clones' Wi-Fi (board/r36s/dts/rk3326-rk915.dtsi), laid on the
+# R36S's tree as a board's tree would, built with this kernel's dtc and held
+# to the chip's lines (scripts/r36s-rk915-check.py)
+python3 -I /src/scripts/r36s-rk915-check.py --kernel "$SRC" --dtc "$OUT/scripts/dtc/dtc"
 k Image
 cp "$OUT/arch/arm64/boot/Image" "$OUT/$D/rk3326-gameconsole-r36s.dtb" \
 	"$OUT/$D/rk3326-gameconsole-r36s-zyperos.dtb" "$OUT/$D/rk3326-gameconsole-r36s-clone-zyperos.dtb" \

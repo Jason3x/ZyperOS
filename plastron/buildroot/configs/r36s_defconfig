@@ -148,6 +148,12 @@ BR2_PACKAGE_WIRELESS_REGDB=y
 # ejects it and it comes back as the Wi-Fi device. There is no udev to run
 # the data's rule; usbrole runs the rule's program (package/usbrole)
 BR2_PACKAGE_USB_MODESWITCH_DATA=y
+# Wi-Fi built in on the clone boards with Rockchip's RK915 on their sdio
+# slot (R36 Ultra, K36S, R36T, XF35H, XF40H and others): its driver and its
+# firmware (package/rk915), loaded by the card's SDIO alias (usbrole), on a
+# board tree that includes board/r36s/dts/rk3326-rk915.dtsi. No board's tree
+# here does yet, so on the boards ZyperOS starts nothing loads it.
+BR2_PACKAGE_RK915=y
 # curl, which ZyperOS's online features run (src/net.c: scraping,
 # RetroAchievements), over OpenSSL, as on the Brick; ZyperOS brings its own CA
 # bundle
