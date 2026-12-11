@@ -32,6 +32,13 @@
  *   -DUPRIGHT_G350    the BatleXP G350's: the Pixel 2's port (port/g350.c is
  *                     port/pixel2.c with its keys and sticks) on its 640x480
  *                     panel, which scans landscape as the R36S's does.
+ *   -DUPRIGHT_R36SPLUS the R36S Plus's: the R36S's port (the R36S's image
+ *                     runs it) on its square 720x720 panel, not turned, its
+ *                     canvas 1024 x 1024, so the launcher's scale 720 / 1024.
+ *   -DUPRIGHT_R36H    the R36H's: the R36S's port (the R36S's image runs it)
+ *                     on the R36S's 640x480 panels, landscape as they scan.
+ *   -DUPRIGHT_BRICKPRO the TrimUI Brick Pro's: the Brick's port and target
+ *                     (the Brick's image runs it) on its 1024x768 panel.
  *
  * With PRESENT_TOP_DOWN where the port defines it. On each target: a frame
  * at Nearest to the pixel, at every other filter its bright corner where it
@@ -59,48 +66,78 @@
 #include "osdbar.h"
 
 /* The Smart Pro runs the Brick's port (port/brick.c): its hooks, its
- * panel; the R36S the Pixel 2's (port/r36s.c includes port/pixel2.c) */
-#ifdef UPRIGHT_SMARTPRO
+ * panel, and the Brick Pro the Brick's; the R36S the Pixel 2's (port/r36s.c
+ * includes port/pixel2.c), and the R36S Plus and the R36H the R36S's */
+#if defined(UPRIGHT_SMARTPRO) || defined(UPRIGHT_BRICKPRO)
 #define UPRIGHT_BRICK
 #endif
-#if defined(UPRIGHT_R36S) || defined(UPRIGHT_G350)
+#if defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_R36H)
 #define UPRIGHT_PIXEL2
 #endif
 
 #if defined(UPRIGHT_BRICK) == defined(UPRIGHT_PIXEL2)
-#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S or -DUPRIGHT_G350"
+#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S, -DUPRIGHT_G350, -DUPRIGHT_R36SPLUS, -DUPRIGHT_R36H or -DUPRIGHT_BRICKPRO"
 #endif
 
+/* Each one's panel and surface, and the launcher's scale on it (UNIT_S:
+ * the surface over the canvas its shape makes, ZyperOS's src/canvasfit.h,
+ * 768 units high on 4:3 and 16:9, 1024 on a square) */
 #ifdef UPRIGHT_SMARTPRO
 #define PORT_NAME "smartpro"
 #define PANEL_W 1280
 #define PANEL_H 720
 #define SURF_W  1280
 #define SURF_H  720
+#define UNIT_S  (720.0f / 768.0f)
+#elif defined(UPRIGHT_BRICKPRO)
+#define PORT_NAME "brickpro"
+#define PANEL_W 1024
+#define PANEL_H 768
+#define SURF_W  1024
+#define SURF_H  768
+#define UNIT_S  1.0f
 #elif defined(UPRIGHT_BRICK)
 #define PORT_NAME "brick"
 #define PANEL_W 1024
 #define PANEL_H 768
 #define SURF_W  1024
 #define SURF_H  768
+#define UNIT_S  1.0f
 #elif defined(UPRIGHT_R36S)
 #define PORT_NAME "r36s"
 #define PANEL_W 640
 #define PANEL_H 480
 #define SURF_W  640
 #define SURF_H  480
+#define UNIT_S  (480.0f / 768.0f)
 #elif defined(UPRIGHT_G350)
 #define PORT_NAME "g350"
 #define PANEL_W 640
 #define PANEL_H 480
 #define SURF_W  640
 #define SURF_H  480
+#define UNIT_S  (480.0f / 768.0f)
+#elif defined(UPRIGHT_R36SPLUS)
+#define PORT_NAME "r36splus"
+#define PANEL_W 720
+#define PANEL_H 720
+#define SURF_W  720
+#define SURF_H  720
+#define UNIT_S  (720.0f / 1024.0f)
+#elif defined(UPRIGHT_R36H)
+#define PORT_NAME "r36h"
+#define PANEL_W 640
+#define PANEL_H 480
+#define SURF_W  640
+#define SURF_H  480
+#define UNIT_S  (480.0f / 768.0f)
 #else
 #define PORT_NAME "pixel2"
 #define PANEL_W 480
 #define PANEL_H 640
 #define SURF_W  640
 #define SURF_H  480
+#define UNIT_S  (480.0f / 768.0f)
 #endif
 
 #include "canvasfit.h"   /* the scale the notices are drawn at (unit_scale) */
@@ -345,9 +382,14 @@ static bool black(const uint8_t *p) { return p[0] < 8 && p[1] < 8 && p[2] < 8; }
  * mirrored any way is not itself. A whole number of the surface's pixels to
  * each of its own, a DS screen's half of the surface too, so Nearest is the
  * same pixel by pixel whatever rounds: 45 rows on the Smart Pro's 720 (360 a
- * screen), 48 on the others. */
+ * screen), 48 on the others; 60 columns on the R36S Plus's 720, 64 on the
+ * others. */
+#ifdef UPRIGHT_R36SPLUS
+#define PW 60
+#else
 #define PW 64
-#ifdef UPRIGHT_SMARTPRO
+#endif
+#if defined(UPRIGHT_SMARTPRO) || defined(UPRIGHT_R36SPLUS)
 #define PH 45
 #else
 #define PH 48
@@ -713,12 +755,12 @@ int main(int argc, char **argv)
 
 	/* The level bar, On-Screen Stats and the low-battery disc, each alone
 	 * over a black frame, nowhere but in its place. The bar and the line at
-	 * the launcher's scale: its canvas is 768 units high on every handheld
-	 * (ZyperOS's src/canvas.h), so the surface's height over 768, 1 at most,
-	 * which on the Smart Pro is not its width over 1024. The bar in the
-	 * surface's middle, as the launcher has it in its canvas's. */
+	 * the launcher's scale (UNIT_S): on the Smart Pro its height over 768,
+	 * not its width over 1024; on the R36S Plus its side over its square
+	 * canvas's 1024. The bar in the surface's middle, as the launcher has it
+	 * in its canvas's. */
 	{
-		const float s = SURF_H < 768 ? (float)SURF_H / 768.0f : 1.0f;
+		const float s = UNIT_S;
 		int w, h, x, y;
 
 		fill(pic_black, PW, PH);
@@ -776,7 +818,7 @@ int main(int argc, char **argv)
 	printf("ok " PORT_NAME ": %d pictures the right way up on its target (%s), %s\n", g_pass,
 #ifdef UPRIGHT_BRICK
 	       "a page of fb0, read from its start",
-#elif defined(UPRIGHT_R36S) || defined(UPRIGHT_G350)
+#elif defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_R36H)
 	       "the window surface, the panel as it scans",
 #else
 	       "the window surface, the portrait panel turned",
