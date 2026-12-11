@@ -159,8 +159,11 @@ const device_profile device_profile_r36s = {
 	 * Battery Level's four steps or the volume's eight (docs/devices/
 	 * r36s.md, "The light") */
 	.side_lights = (1u << LP_BAR) | (1u << LP_LOW) | (1u << LP_DONE) | (1u << LP_CHEER),
-	/* No radio of its own; a USB adapter on the OTG port, as the Pixel 2
-	 * takes one, not yet tried on an R36S */
+	/* A USB adapter on the OTG port, as the Pixel 2 takes one (docs/devices/
+	 * r36s.md, "Wi-Fi"). Most boards have no radio of their own; some, the
+	 * R36S-V22 for one, have an RTL8723BU soldered on the OTG port's own USB
+	 * lines, which the system sees as an adapter in that port (rtl8xxxu,
+	 * rtlwifi/rtl8723bu_nic.bin), so the answer is the same for both */
 	.wifi = DEV_WIFI_ADAPTER,
 	.thermal_zones = r36s_zones,
 	/* None until a real R36S's cutoff is measured: ROCKNIX's battery table

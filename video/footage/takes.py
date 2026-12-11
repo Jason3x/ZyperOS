@@ -1016,8 +1016,8 @@ shots('sp-p2', [(NES, ['--screen', 'games', '--gamemenu', str(r), '--player2', '
        for k, ms in (('network-off', 1800), ('network', 1700), ('network-connected', 2400))],
       card=V11, device=SP)
 
-# MENU > Side Lights on the Smart Pro: MENU on its row, A, then down its six rows
-shots('sp-lights', [(PS1, ['--menu', 'Side Lights'], 600)] +
+# MENU > LED Lights on the Smart Pro: MENU on its row, A, then down its six rows
+shots('sp-lights', [(PS1, ['--menu', 'LED Lights'], 600)] +
       [(PS1, ['--lights-page', str(r)], ms) for r, ms in ((0, 700), (1, 650), (2, 650), (3, 650), (4, 650), (5, 1100))],
       card=V11, device=SP)
 

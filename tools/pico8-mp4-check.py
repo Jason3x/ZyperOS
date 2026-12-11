@@ -148,6 +148,7 @@ def launch_sh(tmp):
         # second; and the follower, which says it started and when it ends
         put(zy / 'zyperos.elf', f'''#!/bin/sh
 case $1 in
+--kernel-follow) exit 0 ;;
 --mp4-follow)
 	trap 'echo "follow TERM" >> "{calls}"; exit 0' TERM
 	echo "follow start $$" >> "{calls}"

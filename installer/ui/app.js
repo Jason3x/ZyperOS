@@ -54,7 +54,10 @@ const CLOSED = Object.fromEntries(DEVICES.map((d) => [d.id, d.closed]));
 // them (a test kit's image of a device no release carries yet)
 const CARRIED = /* carried-devices */["pixel2", "brick", "r36s", "smartpro"]/* /carried-devices */;
 // The boards' groups, in the page's order (r36s.rs's BOARDS)
-const BOARD_GROUPS = { common: "Most common", other: "Other boards", panel: "By panel" };
+const BOARD_GROUPS = { common: "Most common", other: "Other boards", clone: "Clone boards", panel: "By panel" };
+// Under the clone boards' heading: how to tell one, and what has run on them
+const CLONE_HINT = "A board with one RAM chip at the top left, beside the Rockchip chip, is a clone, even one printed "
+	+ "R36S-V12 (a genuine V12 has two). The names are dArkOS's. None has run ZyperOS yet.";
 // The card's own panel, when no board is picked (r36s.rs's DEFAULT_PANEL)
 const DEFAULT_PANEL = "4";
 // A card this big is likely a drive, not a card: said on its row
@@ -327,6 +330,7 @@ function boardFor(device, action) {
 }
 
 // The R36S's board by its name, with its panel where the name doesn't say it
+// (a clone board's name always does)
 function boardLabel(b) {
 	return /panel/i.test(b.name) ? b.name : b.name + " · panel " + (b.panel || DEFAULT_PANEL);
 }
@@ -618,7 +622,9 @@ const HEADS = {
 	card: () => ["Which card?", state.cards.length ? "Cards show up here by themselves when you put them in." : null],
 	action: (card) => ["What do you want to do?", card ? cardName(card) + " · " + size(card.size_bytes) : null],
 	board: () => ["Which board is in your " + DEVICE[state.device] + "?",
-		"Its name is printed on the board, under the back cover. It tells the card which screen panel to drive."],
+		"Its name is printed on the board, under the back cover. It tells the card which screen panel to drive. "
+		+ "One RAM chip at the top left, beside the Rockchip chip, means a clone board, even one printed R36S-V12: "
+		+ "it is under Clone boards."],
 	source: () => ["Which ZyperOS?", !state.release && state.releaseError ? "No release can be downloaded now: choose an image file."
 		: state.release && state.devices && !state.devices.includes(state.device)
 			? "The latest release has no card image for " + THE[state.device] + ": choose an image file for it."
@@ -840,8 +846,8 @@ function renderAction(card) {
 }
 
 // The R36S's boards as a list: the names printed on its boards, the most
-// common first, then the rest, then each panel by its own name. "Not sure"
-// is the card's own panel 4 and writes nothing
+// common first, then the rest, the clone boards, then each panel by its own
+// name. "Not sure" is the card's own panel 4 and writes nothing
 function renderBoards() {
 	const box = $("boards");
 	const boards = state.boards[state.device];
@@ -863,7 +869,14 @@ function renderBoards() {
 				list.dataset.group = "board";
 				list.setAttribute("role", "radiogroup");
 				list.setAttribute("aria-labelledby", head.id);
-				g.append(head, list);
+				g.append(head);
+				if (b.group === "clone") {
+					const hint = document.createElement("p");
+					hint.className = "hint group-hint";
+					hint.textContent = CLONE_HINT;
+					g.append(hint);
+				}
+				g.append(list);
 				box.append(g);
 			}
 			const o = document.createElement("button");
@@ -878,6 +891,11 @@ function renderBoards() {
 			if (b.id === "not-sure") {
 				const line = document.createElement("span");
 				line.textContent = "Writes nothing: the card drives panel " + DEFAULT_PANEL + ", its own default.";
+				text.append(line);
+			}
+			if (b.clone) {
+				const line = document.createElement("span");
+				line.textContent = b.tested ? "dArkOS runs on it. Not tried with ZyperOS yet." : "Not tried with ZyperOS or dArkOS yet.";
 				text.append(line);
 			}
 			const value = document.createElement("span");
@@ -2048,6 +2066,14 @@ function demo() {
 		{"id": "y02", "name": "R36S-Y02", "group": "other", "panel": "0"},
 		{"id": "r36xx-v21", "name": "R36XX-V21", "group": "other", "panel": "4v22"},
 		{"id": "rk3326-d3", "name": "RK3326-D3", "group": "other", "panel": "4"},
+		{"id": "v1p3a", "name": "R36S-V12 Variant 1 · Panel 3 A", "group": "clone", "panel": null, "clone": "v1p3a"},
+		{"id": "v1p8a", "name": "R36S-V12 Variant 1 · Panel 8 A", "group": "clone", "panel": null, "clone": "v1p8a"},
+		{"id": "v2p1", "name": "R36S-V12 Variant 2 · Panel 1", "group": "clone", "panel": null, "clone": "v2p1", "tested": true},
+		{"id": "v2p1a", "name": "R36S-V12 Variant 2 · Panel 1 A", "group": "clone", "panel": null, "clone": "v2p1a"},
+		{"id": "v3p3", "name": "R36S-V12 Variant 3 · Panel 3", "group": "clone", "panel": null, "clone": "v3p3", "tested": true},
+		{"id": "v3pa", "name": "R36S-V12 Variant 3 · Panel A", "group": "clone", "panel": null, "clone": "v3pa", "tested": true},
+		{"id": "g80p8", "name": "G80C-MB or G80CA-MB · Panel 8", "group": "clone", "panel": null, "clone": "g80p8", "tested": true},
+		{"id": "g80p9", "name": "G80C-MB or G80CA-MB · Panel 9", "group": "clone", "panel": null, "clone": "g80p9"},
 		{"id": "panel-0", "name": "Panel 0", "group": "panel", "panel": "0"},
 		{"id": "panel-1", "name": "Panel 1", "group": "panel", "panel": "1"},
 		{"id": "panel-2", "name": "Panel 2", "group": "panel", "panel": "2"},

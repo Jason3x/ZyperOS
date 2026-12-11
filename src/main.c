@@ -219,6 +219,7 @@
 #include "zyperdraw.h"
 #include "zypermark.h"
 #include "klog.h"
+#include "kfollow.h"
 #include "wdog.h"
 #include "levels.h"
 #ifdef ZYPEROS_DESK
@@ -4474,7 +4475,7 @@ void snap_draw(app *a, mm_pose pose)
 		return;
 	}
 	if (s->kind == PANEL_P2) {
-		p2_panel(a, s->heading, s->rows, s->n, s->accent, pose);
+		p2_panel(a, s->heading, s->rows, s->n, s->sel, s->accent, pose);
 		return;
 	}
 	if (s->kind == PANEL_LINK) {
@@ -4575,7 +4576,7 @@ void panel_show(app *a, int kind, const char *heading,
 	            visits_all, loop_at, heading_note);
 	if (panel_is_tiles(kind)) tiles_panel(a, kind, heading, rows, g_snap->marks, n, sel, f.panel);
 	else if (kind == PANEL_HOT) hot_panel(a, heading, rows, n, f.panel);
-	else if (kind == PANEL_P2) p2_panel(a, heading, rows, n, accent, f.panel);
+	else if (kind == PANEL_P2) p2_panel(a, heading, rows, n, sel, accent, f.panel);
 	else if (kind == PANEL_LINK) link_panel(a, heading, rows, n, sel, accent, f.panel);
 	else if (kind == PANEL_MOVE) move_page(a, heading, rows, n, f.panel);
 	else if (kind == PANEL_CONFIRM) confirm_panel_draw(a, heading, rows, g_snap->marks, sel, fixed_w, true, f.panel);
@@ -6055,14 +6056,14 @@ static int sm_pos(const app *a, int sys, sm_row which)
 	return -1;
 }
 
-static int menu_shelf_width(app *a)
+/* The widest row of every menu reached from the shelf, in the language
+ * that is on and its faces (menu_shelf_width) */
+static int menu_rows_widest(app *a)
 {
 	menu_row rows[MENU_MAX_ROWS];
 	menu_bufs bufs;
 	const char *heading;
 	int w, n, i, k;
-
-	if (a->menu_w) return a->menu_w;
 
 	/* MENU's every tab, so the panel is one width on all of them, and on
 	 * the tab with Shader every value of it, so stepping it does not resize
@@ -6337,6 +6338,49 @@ static int menu_shelf_width(app *a)
 			}
 		}
 	}
+	return w;
+}
+
+/* The floor of every menu's width from the shelf (menu_std_width): the
+ * widest of its rows in the language that is on, and never under English's.
+ *
+ * A language whose words are short has a narrower floor: Chinese's rows
+ * measured 688 units of content against English's 791, where "Audio Output"
+ * and "auto (speaker)" set it. But a menu's rows are not all words of the
+ * language. A game's name, an achievement's title, a network's or a
+ * headset's are the same in every language, and in Chinese's narrower panel
+ * more of them were cut than in English: "Blazing through the Skies", the
+ * eighth of a set's achievements, whole in English and cut in Chinese on
+ * every handheld, as check-i18n-shots holds every language's cut names to
+ * English's. So the rows are measured once more in English, with its faces,
+ * and the floor is the wider: a language never shows a name in less room
+ * than English does, and one whose words run longer (German) keeps its own.
+ *
+ * English is on for that measure alone and on this thread, which draws
+ * every frame: no frame is drawn and no string kept between the two
+ * i18n_set calls (menu_build's rows and the lists' pool are built again in
+ * the language that is on, below), and the text memo keeps each face's
+ * widths apart, so nothing of English's is left behind. */
+static int menu_shelf_width(app *a)
+{
+	menu_row rows[MENU_MAX_ROWS];
+	menu_bufs bufs;
+	const char *heading;
+	lang on = i18n_lang();
+	int w;
+
+	if (a->menu_w) return a->menu_w;
+	w = menu_rows_widest(a);
+	if (on != LANG_EN) {
+		int en;
+
+		i18n_set(LANG_EN);
+		ui_fonts_for(LANG_EN);
+		en = menu_rows_widest(a);
+		i18n_set(on);
+		ui_fonts_for(on);
+		if (en > w) w = en;
+	}
 	/* A system's menu keeps its lists' words in one pool for every shelf
 	 * (sysmenu_screen.c's menu_choices), and the loop above built every
 	 * shelf's: the last with a Border row wrote its words over the shown
@@ -6344,7 +6388,8 @@ static int menu_shelf_width(app *a)
 	 * said the Advance's three words over its own five ("Off, Handheld,
 	 * Handheld, Whole, Handheld, Whole, Your Own" on the Brick, where the
 	 * game's menu said "Off, Blur, Handheld, Handheld, Whole, Your Own").
-	 * So the shown shelf's menu is built again, last. */
+	 * So the shown shelf's menu is built again, last, in the language that
+	 * is on. */
 	menu_build(a, a->screen == SCREEN_SYSTEMS ? SCREEN_SYSTEMS : SCREEN_GAMES, a->sys_cursor, rows, &bufs,
 	           &heading);
 	a->menu_w = w;
@@ -6380,7 +6425,10 @@ static int menu_shelf_width(app *a)
  * menus draw about 850 wide: within DESIGN.md 5's rule that content stops at
  * the screen less two insets and two paddings (868), and not the 800 it
  * names. max() is the whole reason a longer name costs air instead of a cut,
- * and the reason the panel is wider now rather than a row scrolling.
+ * and the reason the panel is wider now rather than a row scrolling. The
+ * floor is English's in a language whose rows are narrower (Chinese's): a
+ * game's or an achievement's name is the same in each, and gets as much
+ * room in each (menu_shelf_width).
  *
  * Not for the one-row notices - "Scanning...", "Could not start". Those are
  * messages, and a message stretched to menu width reads as a menu that failed
@@ -6946,8 +6994,15 @@ static int port_menu_main(int argc, char **argv)
 	/* Next Display over your PICO-8 (portkeys's hotkey): its question
 	 * alone, no menu; and Reset Game's, the same way; and MENU's lock over
 	 * any program of its own */
-	if (lock)
+	if (lock) {
+		/* POWER while MP4 plays behind the program (src/powerhold.h): its
+		 * hold turns the handheld off through the lock, which says so. MP4
+		 * as the follower beside your PICO-8 tells the port's plugin, the
+		 * shared file's cut: this process holds no queue of MP4's. A click
+		 * locks nothing more here (no hook). */
+		plat_power_on_music(eq_share_cut_on, NULL);
 		how = port_lock(&a);
+	}
 	else if (argc > 4 && !strcmp(argv[4], PORT_MENU_DISPLAY_ARG) && port_menu_display(s->tag))
 		how = port_display_next(&a);
 	else if (argc > 4 && !strcmp(argv[4], PORT_MENU_RESET_ARG) && port_resets(s->tag))
@@ -7001,6 +7056,8 @@ int main(int argc, char *argv[])
 	canvas_init(plat_profile());
 	if (argc > 1 && !strcmp(argv[1], PORT_MENU_ARG)) return port_menu_main(argc, argv);
 	if (argc > 1 && !strcmp(argv[1], MP4_FOLLOW_ARG)) return mp4_follow_main();
+	/* The kernel's log into the start's log, from launch.sh (src/kfollow.h) */
+	if (argc > 1 && !strcmp(argv[1], KFOLLOW_ARG)) return kfollow_main(NULL);
 	if (argc > 1 && !strcmp(argv[1], STATS_PORT_PLAYED_ARG)) return port_played_main();
 	if (argc > 1 && !strcmp(argv[1], ALSA_TRY_ARG)) return alsa_try_main(argc, argv);
 	/* The launcher before this one crashed: its record made a report, as a
@@ -7137,6 +7194,8 @@ int main(int argc, char *argv[])
 		/* --np-bench N: N frames of the look timed before the shot */
 		else if (!strcmp(argv[i], "--np-bench") && i + 1 < argc) shot_np_bench = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--locked")) shot_locked = 1;
+		/* ...with music playing: how to turn off under the bar */
+		else if (!strcmp(argv[i], "--locked-music")) shot_locked = 2;
 		else if (!strcmp(argv[i], "--video")) {
 			/* "controls": with the controls up; "hidden" ("full" before
 			 * the one view) or nothing: the picture alone, as it is 3 s
@@ -7787,6 +7846,10 @@ int main(int argc, char *argv[])
 			memset(v, 0, sizeof *v);
 			v->st = P2_WAITING;
 			v->link = P2_HOTSPOT;
+			/* The phone's states with the cursor on the phone; the kinds
+			 * below move it to Off or Same Buttons */
+			v->phone = true;
+			v->cur = P2_CHOICE_PHONE;
 			v->other = P2_NO_LINK;          /* no Y: only the network's kinds have one */
 			v->players = 2;
 			v->ssid = "ZyperOS-7A2B";
@@ -7796,9 +7859,38 @@ int main(int argc, char *argv[])
 			v->url = P2_HOTSPOT_ADDR "/play";
 			if (!strcmp(kind, "connected"))      { v->st = P2_CONNECTED; v->guests = 1; }
 			else if (!strcmp(kind, "cable"))     { v->link = P2_CABLE; v->url = "zyperos.local/play"; }
+			/* A system with three players, as the page lays out up to
+			 * four (p2.h's p2_system): player 2 in, player 3 waiting */
+			else if (!strcmp(kind, "players3")) { v->st = P2_CONNECTED; v->guests = 1; v->players = 3; }
+			else if (!strcmp(kind, "cable-connected")) {
+				v->st = P2_CONNECTED;
+				v->guests = 1;
+				v->link = P2_CABLE;
+				v->url = "zyperos.local/play";
+			}
 			else if (!strcmp(kind, "off"))       v->st = P2_OFF;
 			else if (!strcmp(kind, "off-cable")) { v->st = P2_OFF; v->link = P2_CABLE; }
 			else if (!strcmp(kind, "none"))      { v->st = P2_OFF; v->link = P2_NO_LINK; }
+			/* The choices at the top (my pick in the Player 2 Row lab,
+			 * 2026-12-10): Off under the cursor with nothing on, Same
+			 * Buttons under it before A and once on, each with a friend's
+			 * phone on (Off stops it; Same Buttons cannot be taken), a
+			 * game whose handheld or core has no phone (two choices, Off
+			 * and Same Buttons), and the phone on the cable before A */
+			else if (!strcmp(kind, "pick-off"))  { v->st = P2_OFF; v->cur = P2_CHOICE_OFF; }
+			else if (!strcmp(kind, "pick-same")) { v->st = P2_OFF; v->cur = P2_CHOICE_SAME; }
+			else if (!strcmp(kind, "same"))      { v->st = P2_OFF; v->same = true; v->cur = P2_CHOICE_SAME; }
+			else if (!strcmp(kind, "same-off"))  { v->st = P2_OFF; v->same = true; v->cur = P2_CHOICE_OFF; }
+			else if (!strcmp(kind, "same-phone")) { v->st = P2_OFF; v->same = true; }
+			else if (!strcmp(kind, "taken"))     v->cur = P2_CHOICE_SAME;
+			else if (!strcmp(kind, "off-stops")) v->cur = P2_CHOICE_OFF;
+			else if (!strcmp(kind, "nophone"))   { v->st = P2_OFF; v->phone = false; v->cur = P2_CHOICE_OFF; }
+			else if (!strcmp(kind, "nophone-same")) {
+				v->st = P2_OFF;
+				v->phone = false;
+				v->same = true;
+				v->cur = P2_CHOICE_SAME;
+			}
 			else if (!strcmp(kind, "failed"))    v->st = P2_FAILED;
 			else if (!strcmp(kind, "starting"))  v->starting = true;
 			else if (!strcmp(kind, "closing"))   v->closing = true;
