@@ -761,7 +761,8 @@ EXTRA.setdefault("ask-card2-ask-one", ("demo", "PS1", ["--ask", "card2-ask", "1"
 EXTRA.setdefault("ask-card2-ask-top", ("demo", "PS1", ["--ask", "card2-ask", "top"]))
 EXTRA.setdefault("ask-card2-ask-top-one", ("demo", "PS1", ["--ask", "card2-ask", "top1"]))
 for _p in ("joined", "joined-1", "not-now", "out", "put-back", "back", "ready", "ready-1",
-           "joined-unread", "back-unread-1", "ready-unread-some"):
+           "joined-unread", "back-unread-1", "ready-unread-some",
+           "joined-put-in", "not-now-put-in", "back-unread-put-in", "put-in"):
     EXTRA.setdefault("card2-pop-" + _p, ("demo", "PS1", ["--card2", "pop-" + _p]))
 EXTRA.setdefault("card2-grey", ("demo", "PS1", ["--screen", "games", "--card2", "grey"]))
 EXTRA.setdefault("card2-grey-list", ("demo", "PS1", ["--screen", "games", "--view", "list", "--card2", "grey"]))

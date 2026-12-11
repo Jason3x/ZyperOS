@@ -30,7 +30,9 @@
  *     same games; a start without it lists none; a card put in later says
  *     "back"; another card's games take the last one's place; Use for Games
  *     off drops them, on joins them; the repair Storage asks for: grey with
- *     nothing said, read again once it is mounted, never "back".
+ *     nothing said, read again once it is mounted, never "back"; a card put
+ *     in while the launcher runs (the slot seen empty) told once to go in
+ *     with the handheld off next time, a card in at the start never.
  *   - Its links and FIFOs (src/card2io.h): an ext4 card from another system
  *     with a system folder and a game that are links to a made-up system
  *     card, a .media folder that is one, and FIFOs under a game's and a
@@ -331,6 +333,7 @@ static void rules(void)
 	CHECK(card2_decide(&lib, &checking, CARD2_USE_UNASKED) == CARD2_DO_NOTHING && !lib.away,
 	      "checked at the start: nothing yet, and the slot was not empty");
 	CHECK(card2_decide(&lib, &in, card2_use(dev, in.serial)) == CARD2_DO_ASK, "in: the question");
+	CHECK(!card2_put_in_take(&lib), "in at the start: never \"put it in with the handheld off\"");
 	/* Add Its Games: its answer kept, its games held */
 	card2_use_set(dev, in.serial, true);
 	snprintf(lib.serial, sizeof lib.serial, "%s", in.serial);
@@ -342,6 +345,8 @@ static void rules(void)
 	CHECK(card2_grey(&lib, &g2) && !card2_grey(&lib, &g1), "grey: the second card's games, not the system card's");
 	CHECK(card2_decide(&lib, &out, CARD2_USE_ON) == CARD2_DO_NOTHING, "said once");
 	CHECK(card2_decide(&lib, &in, CARD2_USE_ON) == CARD2_DO_BACK, "back: \"Second card back\"");
+	CHECK(card2_put_in_take(&lib) && !card2_put_in_take(&lib),
+	      "put in while it ran: \"put it in with the handheld off\", said once");
 	lib.out = false;
 	/* The repair Storage asks for: in its slot all the while */
 	{
@@ -353,8 +358,9 @@ static void rules(void)
 		lib.out = true;
 		CHECK(card2_grey(&lib, &g2), "grey while it is repaired");
 		CHECK(card2_decide(&lib, &fixing, CARD2_USE_ON) == CARD2_DO_NOTHING, "said once");
-		CHECK(card2_decide(&lib, &in, CARD2_USE_ON) == CARD2_DO_MENDED && !lib.repairing,
-		      "mounted after it: read again, nothing said (no \"Second card back\")");
+		CHECK(card2_decide(&lib, &in, CARD2_USE_ON) == CARD2_DO_MENDED && !lib.repairing &&
+		      !card2_put_in_take(&lib),
+		      "mounted after it: read again, nothing said (no \"Second card back\", not put in)");
 		lib.out = false;
 		CHECK(card2_decide(&lib, &fixing, CARD2_USE_ON) == CARD2_DO_REPAIR, "a second repair");
 		lib.out = true;

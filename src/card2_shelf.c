@@ -149,14 +149,28 @@ void card2_unread_text(const card2_listing *l, char *out, size_t n)
 	         l->unread_n, names);
 }
 
-/* A pop-up of the card's games joining: its fact, then the folders the card
- * could not read on a line of their own (DESIGN.md "A second card") */
-static void say_joined(const char *fact, const card2_listing *l)
+void card2_facts_text(const char *fact, const card2_listing *l, bool put_in, char *out, size_t n)
 {
-	char text[768], unread[320];
+	char unread[320];
+	size_t at;
 
 	card2_unread_text(l, unread, sizeof unread);
-	snprintf(text, sizeof text, "%s%s%s", fact, unread[0] ? "\n" : "", unread);
+	snprintf(out, n, "%s", fact ? fact : "");
+	at = strlen(out);
+	if (unread[0]) snprintf(out + at, n - at, "%s%s", at ? "\n" : "", unread);
+	at = strlen(out);
+	if (put_in) snprintf(out + at, n - at, "%s%s", at ? "\n" : "", T(S_CARD2_POP_PUT_IN));
+}
+
+/* A pop-up of the card going in or its games joining: its fact, then the
+ * folders the card could not read, then, for a card put in while the
+ * handheld runs, to put it in with it off next time, each on a line of its
+ * own (DESIGN.md "A second card") */
+static void say_joined(const char *fact, const card2_listing *l)
+{
+	char text[768];
+
+	card2_facts_text(fact, l, card2_put_in_take(&g_st), text, sizeof text);
 	say(UI_GLYPH_CARD, text);
 }
 
@@ -288,8 +302,12 @@ static void state_moved(app *a)
 		case CARD2_DO_BACK:  job_start(J_BACK, st); return;
 		case CARD2_DO_JOIN:  job_start(J_QUIET, st); return;
 		case CARD2_DO_NOTHING:
-			if (mounted(st) && !g_lib_serial[0] && card2_use(db_dev(), st->serial) == CARD2_USE_OFF)
+			if (mounted(st) && !g_lib_serial[0] && card2_use(db_dev(), st->serial) == CARD2_USE_OFF) {
 				fprintf(stderr, "card2: %s in, its games not used (Storage's Use for Games)\n", st->serial);
+				/* nothing else is said of it: the one line, when it went
+				 * in while the handheld ran */
+				if (g_st.put_in) say_joined(NULL, NULL);
+			}
 			return;
 		}
 	}
@@ -384,7 +402,7 @@ static void ask(app *a)
 		card2_use_set(db_dev(), g_ask.serial, false);
 		g_use_seen = card2_use_changes();
 		fprintf(stderr, "card2: %s: Not Now\n", g_ask.serial);
-		say(UI_GLYPH_CARD, T(S_CARD2_POP_NOT_NOW));
+		say_joined(T(S_CARD2_POP_NOT_NOW), NULL);
 	}
 	card2_listing_free(&g_ask.got);
 }

@@ -164,7 +164,16 @@ typedef struct {
 	/* ...and it is in its slot for the repair Storage asked for (cardslot's
 	 * "repairing"): grey too, and nothing said, as it did not leave */
 	bool repairing;
+	/* The slot was seen empty (cardslot's "absent"), so the card in it now
+	 * went in while the handheld ran: the first pop-up after it says to
+	 * put it in with the handheld off next time, and takes this
+	 * (card2_put_in_take). A card in at the start never sets it. */
+	bool put_in;
 } card2_lib;
+
+/* Whether a card went in while the handheld ran and that is not said yet;
+ * false after it is asked once (until the slot is empty again) */
+bool card2_put_in_take(card2_lib *lib);
 
 typedef enum {
 	CARD2_DO_NOTHING,

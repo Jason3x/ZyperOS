@@ -21,7 +21,9 @@ Then:
   - the state file says "absent": "Second card out", its games stay, grey:
     A on one is refused, "Put the second card back in TF2", A's word "Play
     (card out)", and the Card row "Second Card (out)";
-  - the state file mounted again: "Second card back: its games are in";
+  - the state file mounted again: "Second card back: its games are in",
+    and under it "Next time, put it in with the handheld off.", which the
+    card in at the start never got;
   - the state file "repairing" (the repair Storage asks for): its games
     grey, nothing said; mounted again: read again, nothing said;
   - a start with the card out: no Game Boy Color on the home, the GBA shelf
@@ -62,6 +64,9 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import deskwalk as dw  # noqa: E402
 
 ASK = 'A second card is in TF2'
+# The line for a card put in while the handheld runs, its first line as the
+# pill breaks it
+PUT_IN = 'Next time, put it in'
 SERIAL, OTHER = '1A2B-3C4D', '9F9F-0000'
 MINE = ['Lumen Drift (USA).gba', 'Moss Garden (World).gba']
 fails = []
@@ -185,6 +190,7 @@ def main():
         w.press('a')
         check(drawn(w, '3 games joined from the second card'),
               '"3 games joined from the second card": two GBA games and the Game Boy Color\'s')
+        check(not any(PUT_IN in d for d in w.drawn()), 'in at the start: no "Next time, put it in..."')
         check(dw.until(lambda: w.at('systems'), 10) and home_has(w, 'GBC'),
               'the home has the Game Boy Color, the second card\'s alone')
         check(home_has(w, 'GBA') and w.step('a', 'games'), 'the GBA shelf')
@@ -212,6 +218,7 @@ def main():
         check(w.step('b', 'games'), 'B: the shelf')
         state.write_text(mounted(SERIAL).replace('seq 1', 'seq 3'))
         check(drawn(w, 'Second card back: its games are in'), '"Second card back: its games are in"')
+        check(drawn(w, PUT_IN), 'put in while it ran: "Next time, put it in with the handheld off." under it')
 
         print('the repair Storage asks for:')
         said = lambda text: sum(1 for d in w.drawn() if text in d)

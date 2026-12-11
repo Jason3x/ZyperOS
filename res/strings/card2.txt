@@ -172,6 +172,17 @@ ja = 読み込めないフォルダが %d 個あります（%s など）
 it.one = %d cartella della scheda non si può leggere, tra cui %s
 it.other = %d cartelle della scheda non si possono leggere, tra cui %s
 
+[card2.pop_put_in]
+note = The last line of the pop-up for a second card put in while the handheld runs ("9 games joined from the second card", "Second card back", "Not now"), or the pop-up's one line for a card whose games are not used: the slots share their power, and the system card resets when a card touches the second slot. Never said for a card in at the start. "it" is the second card (feminine in es, fr, de, it; masculine cartão in pt-BR); the handheld is "console" in es, pt-BR, fr, it, "Konsole" in de, "本体" in ja, "掌机" in zh-Hans, as hare.txt has them.
+en = Next time, put it in with the handheld off.
+zh-Hans = 下次请在掌机关机时插入。
+es = La próxima vez, ponla con la consola apagada.
+pt-BR = Da próxima vez, coloque-o com o console desligado.
+fr = La prochaine fois, insérez-la avec la console éteinte.
+de = Steck sie nächstes Mal bei ausgeschalteter Konsole ein.
+ja = 次からは本体の電源を切ってから入れてください。
+it = La prossima volta, inseriscila con la console spenta.
+
 [card2.pop_not_now]
 note = A pop-up after Not Now: the second card's games are not on the shelves; MENU > System > Storage (storage.title's word) can add them.
 en = Not now: Storage can add it later

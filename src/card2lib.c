@@ -298,6 +298,8 @@ card2_do card2_decide(card2_lib *lib, const card2_state *st, int use)
 	bool mended;
 
 	if (!is_mounted(st)) {
+		/* The slot empty: a card in it later went in while it ran */
+		if (st && st->state == CARD2_ABSENT) lib->put_in = true;
 		/* The asked repair: the card is in its slot, its games grey while
 		 * cardslot has it, and nothing is said of it leaving */
 		if (st && st->state == CARD2_REPAIRING) {
@@ -319,6 +321,14 @@ card2_do card2_decide(card2_lib *lib, const card2_state *st, int use)
 	if (use == CARD2_USE_UNASKED) return CARD2_DO_ASK;
 	if (use == CARD2_USE_ON) return lib->away ? CARD2_DO_BACK : CARD2_DO_READY;
 	return CARD2_DO_NOTHING;
+}
+
+bool card2_put_in_take(card2_lib *lib)
+{
+	bool was = lib->put_in;
+
+	lib->put_in = false;
+	return was;
 }
 
 card2_do card2_decide_use(const card2_lib *lib, const card2_state *st, int use)

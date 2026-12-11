@@ -84,6 +84,12 @@ const char *game_folder(const system_cfg *s, const game_entry *g);
  * gba, megadrive"; "" for none */
 void card2_unread_text(const card2_listing *l, char *out, size_t n);
 
+/* A pop-up's words: `fact` ("9 games joined from the second card"; NULL for
+ * none), then the folders of `l` the card could not read (NULL for none),
+ * then, with `put_in`, "Next time, put it in with the handheld off.", each
+ * after a '\n' (src/ds/pop.h) */
+void card2_facts_text(const char *fact, const card2_listing *l, bool put_in, char *out, size_t n);
+
 /* The question's words for a card of `bytes`, of format `kind`, with
  * `count` games in its folder `shown` ("roms"; "" at its top): "256 GB ·
  * exFAT · 1019 games in roms/. Add its games to the library?" */
