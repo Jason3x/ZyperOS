@@ -104,12 +104,14 @@
  * table, src/device/<id>_input.h: MENU, the volume keys, the Brick's own
  * brightness keys F1 and F2), with its thermal zones and its battery's
  * empty voltage; how its codec, its backlight and its battery are driven is
- * tools/pkdev_<backend>.c's (tools/pkdev.h). The bar, the screenshot and the
- * overlays are the DRM display's, the Pixel 2's (and QEMU's): on the Brick,
- * whose display is a framebuffer (fb0) with no master to borrow, each of them
- * finds no display and says so in the log, and the keys, POWER, the battery
- * run flat, the heat and Auto Off go on without them. The in-game menu is
- * the Brick's too: there every program that draws has a PowerVR display
+ * tools/pkdev_<backend>.c's (tools/pkdev.h). The cursor window is the DRM
+ * display's, the Pixel 2's (and QEMU's). The Brick's display (and the Brick
+ * Pro's and the Smart Pro's) is a framebuffer, fb0, on a display engine with
+ * no master to borrow; the bar, the notices, the disc and the line go there
+ * on a layer of the engine's own above fb0's (pkdev_layer, tools/pklayer.h,
+ * "the overlay on a layer of its own" below), the same pictures in one frame,
+ * and the screenshot reads the page fb0's pan shows. The in-game menu is the
+ * Brick's too: there every program that draws has a PowerVR display
  * context of its own on fb0's pages, the menu's launcher as well, so the menu
  * needs nothing let go of, only the port's frame kept and put back
  * (menu_show_fb, tools/pkfb.h). */
@@ -167,6 +169,7 @@ struct dma_buf_sync { __u64 flags; };
 #include "device/profile.h"
 #include "pkdev.h"
 #include "pkfb.h"
+#include "pklayer.h"
 #include "thermal.h"
 #include "pkhot.h"
 #include "pkkbd.h"
@@ -404,6 +407,13 @@ static struct {
 	unsigned hud;                /* O.gen drawn, 0 for none */
 } S;
 
+/* The overlay on a layer of its own, where the display has one (pkdev_layer,
+ * tools/pklayer.h): its panel, and whether it opened as portkeys started
+ * (layer_start). Shown and taken down by the same frames as the cursor
+ * window (scene_put, release), closed as portkeys ends (overlay_end). */
+static pklayer_panel LP;
+static bool lay_ok;
+
 
 /* The very ioctl the fallback needs, asked to set plane 0, which there is
  * none of: the master is refused for that (ENOENT), anyone else for not
@@ -420,6 +430,15 @@ static void release(bool port_gone)
 {
 	int i;
 
+	/* On a layer of its own (pkdev_layer): the layer off, its buffers kept
+	 * for the next show, and nothing let go of, as nothing was borrowed.
+	 * A bar cut short goes away as below. */
+	if (pkdev_layer) {
+		if (S.on) pkdev_layer->hide();
+		memset(&S, 0, sizeof S);
+		if (B.live) pk_boost_gone(db, &BO);
+		B.live = false;
+	}
 	if (G.fd < 0) return;
 	for (i = 0; i < 2; i++) {
 		if (G.map[i]) munmap(G.map[i], G.size);
@@ -488,15 +507,13 @@ static bool held(void)
 	return true;
 }
 
-/* The launcher's units on the panel G.pw x G.ph (pk_s), and everything made
- * at them, made again when the panel is not the one they were made for */
+/* The launcher's units on the panel, seen landscape lw x lh (pk_s), and
+ * everything made at them, made again when the panel is not the one they
+ * were made for */
 static void notices_fit(void);
 
-static void panel_fit(void)
+static void panel_fit(int lw, int lh)
 {
-	const bool turned = G.ph > G.pw;
-	const int lw = turned ? G.ph : G.pw, lh = turned ? G.pw : G.ph;
-
 	if (lw == pk_lw && lh == pk_lh) return;
 	pk_lw = lw;
 	pk_lh = lh;
@@ -530,7 +547,8 @@ static bool find_crtc(int fd)
 			G.crtc_index = (int)i;
 			G.pw = c.mode.hdisplay;
 			G.ph = c.mode.vdisplay;
-			panel_fit();
+			/* Turned where it is portrait, as the bar always was */
+			panel_fit(G.ph > G.pw ? G.ph : G.pw, G.ph > G.pw ? G.pw : G.ph);
 			return true;
 		}
 	}
@@ -841,7 +859,9 @@ static void bar_show(int kind, int level, int max)
 	long now = now_ms();
 	float a, rise;
 
-	if (!held() && !borrow()) {
+	/* On a layer of its own, the one opened as portkeys started; else the
+	 * port's display, borrowed now if it is not yet */
+	if (pkdev_layer ? !lay_ok : (!held() && !borrow())) {
 		if (last_find < 0) {
 			const long w = pk_looks_wait(&LOOKS, now);
 
@@ -1128,16 +1148,17 @@ static void batt_save_drop(void)
 	BN.due = false;
 }
 
-/* With the program's display borrowed: the one due up now, in the theme the
- * bar would be in at this minute. The overlay plane's fallback has no room
- * for a notice (bar_tick_now), and a launcher that left no file none to show;
- * either is said, and it is let go. */
+/* With the program's display borrowed, or on a layer of its own
+ * (pkdev_layer): the one due up now, in the theme the bar would be in at
+ * this minute. The overlay plane's fallback has no room for a notice
+ * (bar_tick_now), and a launcher that left no file none to show; either is
+ * said, and it is let go. */
 static void batt_save_up(void)
 {
 	const int t = pkset_bar_theme(appearance_read ? appearance_word : NULL, time(NULL), THEME_FILE);
 
 	BN.due = false;
-	if (!G.cursor) {
+	if (!pkdev_layer && !G.cursor) {
 		fprintf(stderr, "portkeys: no cursor window; no save-now notice\n");
 		return;
 	}
@@ -1416,12 +1437,71 @@ static int over_tick(long now, int lw, int lh)
 	return wait;
 }
 
-/* Everything up into one frame on the cursor window (tools/pkover.h): the
- * line, the notice, the bar at `a` and `rise` when `look` is given, the disc.
- * False when it did not go up (and then the copy may have been let go of). */
-static bool scene_put(const osdbar_look *look, float a, float rise, bool disc)
+/* Everything up, as one scene on the landscape surface lw x lh
+ * (tools/pkover.h): the line, the notice, the bar at `a` and `rise` when
+ * `look` is given, the disc. The same scene for the cursor window and for a
+ * layer of its own. */
+static void scene_fill(pk_scene *sc, int lw, int lh, const osdbar_look *look, float a, float rise,
+                       bool disc)
 {
 	static uint32_t flat[OSDBAR_W * OSDBAR_H];
+
+	memset(sc, 0, sizeof *sc);
+	sc->lw = lw;
+	sc->lh = lh;
+	if (O.allowed && O.hud_on && O.hw)
+		sc->layer[PK_LAYER_HUD] = (pk_layer){ hud_px, O.hx, O.hy, O.hw, O.hh };
+	if (N.live) {
+		const uint32_t *px = N.own ? N.own : N.px[N.theme];
+		int nw = N.own ? N.own_w : N.w[N.theme], nh = N.own ? N.own_h : N.h[N.theme];
+
+		if (px) sc->layer[PK_LAYER_NOTICE] = (pk_layer){ px, (lw - nw) / 2, lh - nh - lh / 24, nw, nh };
+	}
+	if (look && a > 0) {
+		/* In the theme bar_show resolved at the last press, the one the
+		 * shelf would be in at that minute, so over a port the bar is the
+		 * shelf's */
+		osdbar_render_look(flat, bw, bh, bw, pk_s, B.theme, look, a, true);
+		sc->layer[PK_LAYER_BAR] = (pk_layer){ flat, (int)(OSDBAR_X_ON(pk_canvas.w) * pk_s + 0.5f),
+		                                      (int)((OSDBAR_Y - rise) * pk_s + 0.5f), bw, bh };
+	}
+	sc->disc = disc;
+}
+
+/* The scene as one frame on a layer of its own (pkdev_layer): made in this
+ * process's memory as for the cursor window, then into a buffer of the
+ * layer's not on the panel and switched to (tools/pklayer.h). False when it
+ * did not go up. */
+static bool layer_put(const osdbar_look *look, float a, float rise, bool disc)
+{
+	static uint32_t *out, *scratch;
+	static size_t room;
+	int lw, lh;
+	pk_scene sc;
+	pk_window w;
+
+	pklayer_landscape(&LP, &lw, &lh);
+	if (!out) {
+		/* The largest window, the surface's and a margin, padded to 16 */
+		room = (size_t)(lw + 80) * (size_t)(lh + 80);
+		out = malloc(room * 4);
+		scratch = malloc(room * 4);
+		if (!out || !scratch) {
+			free(out);
+			free(scratch);
+			out = scratch = NULL;
+			return false;
+		}
+	}
+	scene_fill(&sc, lw, lh, look, a, rise, disc);
+	return pklayer_put(pkdev_layer, &LP, &sc, out, room, scratch, room, &w);
+}
+
+/* Everything up into one frame on the cursor window (tools/pkover.h), or on
+ * a layer of its own: scene_fill's. False when it did not go up (and then the
+ * copy may have been let go of). */
+static bool scene_put(const osdbar_look *look, float a, float rise, bool disc)
+{
 	static uint32_t *scratch;
 	const bool turned = G.ph > G.pw;
 	const int lw = turned ? G.ph : G.pw, lh = turned ? G.pw : G.ph;
@@ -1431,27 +1511,9 @@ static bool scene_put(const osdbar_look *look, float a, float rise, bool disc)
 	pk_window w;
 	struct drm_mode_cursor c;
 
+	if (pkdev_layer) return layer_put(look, a, rise, disc);
 	if (!scratch && !(scratch = malloc((size_t)(lw + 64) * (lh + 64) * 4))) return false;
-	memset(&sc, 0, sizeof sc);
-	sc.lw = lw;
-	sc.lh = lh;
-	if (O.allowed && O.hud_on && O.hw)
-		sc.layer[PK_LAYER_HUD] = (pk_layer){ hud_px, O.hx, O.hy, O.hw, O.hh };
-	if (N.live) {
-		const uint32_t *px = N.own ? N.own : N.px[N.theme];
-		int nw = N.own ? N.own_w : N.w[N.theme], nh = N.own ? N.own_h : N.h[N.theme];
-
-		if (px) sc.layer[PK_LAYER_NOTICE] = (pk_layer){ px, (lw - nw) / 2, lh - nh - lh / 24, nw, nh };
-	}
-	if (look && a > 0) {
-		/* In the theme bar_show resolved at the last press, the one the
-		 * shelf would be in at that minute, so over a port the bar is the
-		 * shelf's */
-		osdbar_render_look(flat, bw, bh, bw, pk_s, B.theme, look, a, true);
-		sc.layer[PK_LAYER_BAR] = (pk_layer){ flat, (int)(OSDBAR_X_ON(pk_canvas.w) * pk_s + 0.5f),
-		                                     (int)((OSDBAR_Y - rise) * pk_s + 0.5f), bw, bh };
-	}
-	sc.disc = disc;
+	scene_fill(&sc, lw, lh, look, a, rise, disc);
 	u = pkover_union(&sc);
 	if (!u.w) return false;
 	if (u.w > lw + 64 || u.h > lh + 64) return false;
@@ -1503,8 +1565,19 @@ static bool scene_put(const osdbar_look *look, float a, float rise, bool disc)
  * show, where a window kept on with nothing in it would have cost none after
  * the first; but a copy kept between shows keeps the port's master with it
  * (see the top of this file), which only the disc and the line over your
- * PICO-8 do. */
+ * PICO-8 do. On a layer of its own (pkdev_layer) the same frames go on the
+ * layer, which is turned off as the last thing up goes, and nothing is
+ * borrowed or let go of. */
 static int bar_tick_now(void);
+
+/* The window empty, or the layer off: the frame of ours on the panel gone */
+static void window_off(void)
+{
+	struct drm_mode_cursor c = { .flags = DRM_MODE_CURSOR_BO, .crtc_id = G.crtc };
+
+	if (pkdev_layer) pkdev_layer->hide();
+	else ioctl(G.fd, DRM_IOCTL_MODE_CURSOR, &c);
+}
 
 /* bar_tick_now, and a press's bar waiting for the port's display (PEND) */
 static int bar_tick(void)
@@ -1549,10 +1622,19 @@ static int bar_tick_now(void)
 	ow = over_tick(now, lw, lh);
 	disc = O.allowed && pkover_disc_on(O.lowbat, (uint64_t)now);
 	if (!B.live && !N.live && !BN.due && !over_wanted()) {
-		if (G.fd >= 0) release(false);
+		if (G.fd >= 0 || S.on) release(false);
 		return -1;
 	}
-	if (G.fd < 0) {
+	if (pkdev_layer) {
+		/* A layer of its own, opened as portkeys started (layer_start):
+		 * nothing to borrow, and nothing to show on without it */
+		if (!lay_ok) {
+			/* Notices with no display to go on, ever: let go */
+			N.live = false;
+			BN.due = false;
+			return -1;
+		}
+	} else if (G.fd < 0) {
 		/* The bar borrows at its press (bar_show); the notice, the disc
 		 * and the line here */
 		if (!N.live && now < O.retry) return (int)(O.retry - now);
@@ -1578,7 +1660,7 @@ static int bar_tick_now(void)
 		if (!alive) a = 0, rise = 0;
 		bar_look(&look, now);
 	}
-	if (!G.cursor) {
+	if (!pkdev_layer && !G.cursor) {
 		/* The overlay plane's fallback: the bar alone, as before the
 		 * window held more; a notice has nowhere to go */
 		N.live = false;
@@ -1602,15 +1684,11 @@ static int bar_tick_now(void)
 			if (!bar && !note && !disc && !(O.hud_on && O.hw)) {
 				/* Nothing to show this frame (the line has nothing to
 				 * say yet, the disc blinks off): the window empty */
-				if (S.on) {
-					struct drm_mode_cursor c = { .flags = DRM_MODE_CURSOR_BO, .crtc_id = G.crtc };
-
-					ioctl(G.fd, DRM_IOCTL_MODE_CURSOR, &c);
-				}
+				if (S.on) window_off();
 				S.on = false;
 			} else if (scene_put(B.live ? &look : NULL, a, rise, disc)) {
 				S.on = true;
-			} else if (G.fd < 0) {
+			} else if (!pkdev_layer && G.fd < 0) {
 				return -1;
 			} else if (alive) {
 				return 16;
@@ -1649,6 +1727,38 @@ static int bar_tick_now(void)
 	if (N.live && (wait < 0 || N.until - now < wait)) wait = (int)(N.until - now);
 	if (ow >= 0 && (wait < 0 || ow < wait)) wait = ow;
 	return wait;
+}
+
+/* ---- the overlay on a layer of its own -----------------------------------------
+ *
+ * Where the display has a layer of its own for the overlay (pkdev_layer,
+ * tools/pklayer.h: the A133's display engine on the Brick, the Brick Pro and
+ * the Smart Pro), there is no master to borrow: the engine's layer above
+ * fb0's is nobody's, so the bar, the notices, the disc and the line go on
+ * it without waiting for the port's display to settle and without a copy of
+ * anything of the port's. The same frames as on the cursor window
+ * (scene_fill), at the launcher's units on the engine's panel (panel_fit),
+ * turned where fb0 is turned. Opened as portkeys starts, which also turns
+ * off a frame a portkeys killed with the layer up left there; the layer off
+ * when the last thing up goes (release); closed as portkeys ends. */
+static void layer_start(void)
+{
+	int lw, lh;
+
+	if (!pkdev_layer || !(lay_ok = pkdev_layer->open(&LP))) return;
+	pklayer_landscape(&LP, &lw, &lh);
+	panel_fit(lw, lh);
+}
+
+/* As portkeys ends (TERM from launch.sh as the port ends, no keys left):
+ * the layer off and given back, so no frame of ours stays on the panel after
+ * this process. One killed with the layer up leaves it to the next portkeys
+ * and to the launcher, each of which turns it off as it starts
+ * (src/device/brick.c). */
+static void overlay_end(void)
+{
+	if (lay_ok) pkdev_layer->close();
+	lay_ok = false;
 }
 
 /* ---- the keys ---------------------------------------------------------------- */
@@ -2963,6 +3073,51 @@ static void shot_feel(void)
 		fprintf(stderr, "portkeys: no shutter: %s\n", pkshutter_busy() ? "the last one still sounds" : "none was read");
 }
 
+/* The shot out of the frame `m`: your PICO-8's own 128 x 128 picture
+ * (shot_pick), or the whole frame turned back to landscape into `*whole`,
+ * its size in *w and *h, with the pop-up's thumbnail; false on no memory */
+static bool shot_read(const frame_map *m, bool p8, uint8_t **whole, int *w, int *h)
+{
+	if (p8) {
+		shot_pick(m);
+		return true;
+	}
+	if (!(*whole = pkshot_frame(m->px, (int)m->w, (int)m->h, m->pitch, w, h))) return false;
+	pkshot_thumb(*whole, *w, *h, g_shot);
+	return true;
+}
+
+/* The shot on a framebuffer panel (pkdev_menu_fb): the page fb0's pan
+ * shows, as the in-game menu keeps it (tools/pkfb.h), read and nothing
+ * written. Landscape on every such panel: the Smart Pro's kernel turns the
+ * page onto its panel after (its G2D), so the page is the program's frame. */
+static bool shot_fb(bool p8, uint8_t **whole, int *w, int *h)
+{
+	frame_map m;
+	pkfb fb;
+	bool ok;
+
+	if (!pkfb_open(&fb, pkdev_menu_fb)) {
+		fprintf(stderr, "portkeys: screenshot: %s cannot be read (%s)\n", pkdev_menu_fb, strerror(errno));
+		return false;
+	}
+	ok = pkfb_keep(&fb) && fb.xrgb;
+	if (ok) {
+		memset(&m, 0, sizeof m);
+		m.dmabuf = -1;
+		m.px = fb.kept;
+		m.w = fb.w;
+		m.h = fb.h;
+		m.pitch = fb.line;
+		ok = shot_read(&m, p8, whole, w, h);
+	} else {
+		fprintf(stderr, "portkeys: screenshot: the frame on the panel cannot be read (%u bits a pixel)\n",
+		        fb.bpp);
+	}
+	pkfb_close(&fb);
+	return ok;
+}
+
 static void shot_take(void)
 {
 	char when[32], path[1200], tmp[1210];
@@ -2983,26 +3138,25 @@ static void shot_take(void)
 		fprintf(stderr, "portkeys: screenshot: no folder handed over\n");
 		return;
 	}
-	/* The display borrowed for the bar, or a master's copy for the read */
-	mine = !held();
-	if (mine && !master_copy_settled()) {
-		fprintf(stderr, "portkeys: screenshot: no program holds the display\n");
-		return;
-	}
-	memset(&c, 0, sizeof c);
-	c.crtc_id = G.crtc;
-	ok = ioctl(G.fd, DRM_IOCTL_MODE_GETCRTC, &c) == 0 && c.fb_id && frame_open(c.fb_id, &m);
-	if (ok) {
-		if (p8) {
-			shot_pick(&m);
-		} else if ((whole = pkshot_frame(m.px, (int)m.w, (int)m.h, m.pitch, &w, &h))) {
-			pkshot_thumb(whole, w, h, g_shot);
-		} else {
-			ok = false;
+	if (pkdev_menu_fb) {
+		/* A framebuffer panel: no master to borrow (pkfb.h) */
+		ok = shot_fb(p8, &whole, &w, &h);
+	} else {
+		/* The display borrowed for the bar, or a master's copy for the read */
+		mine = !held();
+		if (mine && !master_copy_settled()) {
+			fprintf(stderr, "portkeys: screenshot: no program holds the display\n");
+			return;
 		}
-		frame_close(&m);
+		memset(&c, 0, sizeof c);
+		c.crtc_id = G.crtc;
+		ok = ioctl(G.fd, DRM_IOCTL_MODE_GETCRTC, &c) == 0 && c.fb_id && frame_open(c.fb_id, &m);
+		if (ok) {
+			ok = shot_read(&m, p8, &whole, &w, &h);
+			frame_close(&m);
+		}
+		if (mine) release(false);
 	}
-	if (mine) release(false);
 	if (!ok) return;
 	shot_feel();
 	localtime_r(&now, &tm);
@@ -3955,6 +4109,9 @@ int main(int argc, char **argv)
 	 * screenshot's pop-up the launcher left (keys_load, shot_take) */
 	keys_load();
 	shot_notice_load();
+	/* The overlay's layer, where the display has one of its own: its panel
+	 * and the launcher's units on it, the notices at them (layer_start) */
+	layer_start();
 
 	/* Every event device with a volume key, MENU or a brightness key (by
 	 * the handheld's table: MENU is BTN_TRIGGER_HAPPY1 on the Pixel 2's
@@ -4016,11 +4173,13 @@ int main(int argc, char **argv)
 		int64_t cutoff;
 
 		if (g_term) {
+			overlay_end();
 			pkssh_stop();
 			return 0;
 		}
 		if (!n && G.fd < 0) {
 			fprintf(stderr, "portkeys: no keys left to read\n");
+			overlay_end();
 			pkssh_stop();
 			return 0;
 		}
@@ -4115,7 +4274,10 @@ int main(int argc, char **argv)
 		/* poll is only a wakeup hint. A key may arrive on an fd after poll
 		 * checked it but before another fd woke us. Read ALL open inputs,
 		 * then handle a single ordered batch, within the stated bounds. */
-		if (!ev_clock_us(&cutoff)) return 1;
+		if (!ev_clock_us(&cutoff)) {
+			overlay_end();
+			return 1;
+		}
 		for (i = 0; i < n; i++) {
 			if ((fds[i].revents & POLLNVAL) ||
 			    !read_device(i, keys, &nk, &unreliable, &plugged) ||
