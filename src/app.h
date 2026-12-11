@@ -364,7 +364,7 @@ void preview_path(app *a, int s, const game_entry *g, char *out, size_t n);
 void card_frame_path(app *a, int s, const game_entry *g, char *out, size_t n);
 void state_path(app *a, int s, const game_entry *g, char *out, size_t n);
 int  shelf_owner(app *a, int sysidx, int item);
-void box_art_path(const char *folder, const char *name, char *out, size_t n);
+void box_art_path(const char *roms, const char *folder, const char *name, char *out, size_t n);
 SDL_Texture *game_get_tex(void *ctx, int i, int *w, int *h, float *cb);
 
 /* MP4: the place in a book or a film kept, and the player polled */

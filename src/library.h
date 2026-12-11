@@ -45,6 +45,11 @@ typedef struct {
 	/* The length of `title` before what lib_titles_apart put after it to
 	 * tell it from a game of the same title, 0 when it put nothing */
 	unsigned short apart;
+	/* The card it is on (src/card2lib.h, DESIGN.md "A second card"): 0 the
+	 * system card, whose Roms/ every scan reads, or 1 a second card, whose
+	 * games join the shelf from its own listing. Where its files are, and so
+	 * every path that acts on it, follows (game_roms_root). */
+	unsigned char card;
 } game_entry;
 
 /* How many of the left-out names a scan keeps for the log. */
@@ -61,7 +66,17 @@ typedef struct {
 	 * are not counted: nobody put those there expecting a game. */
 	int skipped;
 	char skipped_eg[LIB_SKIPS_SHOWN][LIB_NAME];
+	/* Why its folder could not be read, its listing's errno (opendir,
+	 * readdir), 0 when it was: lib_read_fault says which of them are the
+	 * card's own fault, as a damaged exFAT's EIO */
+	int err;
 } game_list;
+
+/* Whether a listing's error is the card failing to read a folder that is
+ * there (EIO, a damaged card's; EACCES; anything else), rather than the
+ * folder not there (ENOENT), not a folder (ENOTDIR), a link (ELOOP, on the
+ * second card) or memory running out (ENOMEM) */
+bool lib_read_fault(int err);
 
 /* Scan Roms/<folder> for files whose extension appears in exts (a comma or
  * space separated list, without dots; empty means take everything). */
@@ -97,7 +112,13 @@ bool lib_scan(const char *roms_root, const char *folder, const char *exts,
 bool lib_scan_listing(const char *roms_root, const char *folder, const char *exts,
                       game_list *out);
 void lib_scan_finish(const char *folder, game_list *l);
-/* A listing's fingerprint: its files, names and left-out count, in any order */
+/* A finished list's games added to another's (a second card's games to a
+ * shelf, src/card2lib.h), `more` emptied, and the two told apart and put in
+ * the shelf's order as one (lib_titles_apart, by name). False with no
+ * memory, which leaves `l` as it was. */
+bool lib_list_join(game_list *l, game_list *more);
+/* A listing's fingerprint: its files, names and left-out count, in any
+ * order; a second card's games in it (game_entry.card) not counted */
 uint64_t lib_listing_digest(const game_list *l);
 
 /* An entry's added time before Recently Added has asked for it */
