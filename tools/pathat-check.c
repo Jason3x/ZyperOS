@@ -8,6 +8,12 @@
 #include "pathat.h"
 
 #include <errno.h>
+#include <signal.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#ifdef __linux__
+#include <sys/sysmacros.h>   /* makedev */
+#endif
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -59,6 +65,17 @@ static int exists(const char *path)
 }
 
 static void P(char *buf, size_t n, const char *a, const char *b) { snprintf(buf, n, "%s/%s", a, b); }
+
+/* An open that waits for ever (a FIFO opened as a file) is a failure, not
+ * a hung check */
+static void on_alarm(int sig)
+{
+	static const char m[] = "FAIL an open waited (a FIFO under a file's name)\n";
+
+	(void)sig;
+	if (write(1, m, sizeof m - 1) < 0) _exit(1);
+	_exit(1);
+}
 
 int main(void)
 {
@@ -143,6 +160,49 @@ int main(void)
 	ck(!at_lstat(root, "roms/psx", &st) && S_ISLNK(st.st_mode), "lstat describes a link, never follows it");
 	ck(!at_inside(card, "roms/psx/secret.gba") && at_inside(card, "roms/gba/game.gba"),
 	   "at_inside: a path through a link is not inside, a plain one is");
+
+	/* what is not a plain file under a game's or a part's name: a FIFO
+	 * (its open would wait for a writer for ever), a device node, a
+	 * socket; only a plain file opens */
+	signal(SIGALRM, on_alarm);
+	alarm(10);
+	P(p, sizeof p, card, "roms/gba/fifo.gba");
+	ck(!mkfifo(p, 0644), "a FIFO named as a game");
+	errno = 0;
+	fd = at_open(root, "roms/gba/fifo.gba", O_RDONLY, 0);
+	ck(fd < 0 && errno == EINVAL, "a FIFO is refused at once (EINVAL), not waited on");
+	if (fd >= 0) close(fd);
+	errno = 0;
+	fd = at_open(root, "roms/gba/fifo.gba", O_WRONLY | O_TRUNC, 0);
+	ck(fd < 0, "a FIFO is refused for writing too");
+	if (fd >= 0) close(fd);
+	P(p, sizeof p, card, "roms/gba/node.part");
+	if (!mknod(p, S_IFCHR | 0644, makedev(1, 3))) {
+		/* root (CI's container): a character node, /dev/null's numbers */
+		errno = 0;
+		fd = at_open(root, "roms/gba/node.part", O_WRONLY, 0);
+		ck(fd < 0 && errno == EINVAL, "a device node is refused (EINVAL)");
+		if (fd >= 0) close(fd);
+	} else {
+		/* not root: a socket stands for a node that is not a file */
+		struct sockaddr_un su = { .sun_family = AF_UNIX };
+		int s = socket(AF_UNIX, SOCK_STREAM, 0);
+		char rel[sizeof su.sun_path];
+
+		if (chdir(card)) perror(card);
+		snprintf(su.sun_path, sizeof su.sun_path, "roms/gba/sock.part");
+		ck(s >= 0 && !bind(s, (struct sockaddr *)&su, sizeof su), "a socket named as a part file");
+		snprintf(rel, sizeof rel, "%s", su.sun_path);
+		errno = 0;
+		fd = at_open(root, rel, O_WRONLY, 0);
+		ck(fd < 0, "a socket is refused");
+		if (fd >= 0) close(fd);
+		if (s >= 0) close(s);
+	}
+	fd = at_open(root, "roms/gba/game.gba", O_RDONLY, 0);
+	ck(fd >= 0 && (fcntl(fd, F_GETFL) & O_NONBLOCK) == 0, "a plain file opens, blocking as asked");
+	if (fd >= 0) close(fd);
+	alarm(0);
 
 	/* a folder swapped for a link after it was opened: what is open stays
 	 * on the card */

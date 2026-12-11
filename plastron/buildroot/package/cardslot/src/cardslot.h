@@ -28,7 +28,10 @@
  * cleanly (exFAT's VolumeDirty, FAT's dirty bit, ext's state or a journal
  * to replay): fsck.exfat -p, fsck.fat -a or e2fsck -p, at the lowest CPU
  * and I/O priority, never holding the start. Then it is mounted at
- * CS_MOUNT with noatime (exFAT and FAT as UTF-8 names).
+ * CS_MOUNT with noatime (exFAT and FAT as UTF-8 names), and nodev, nosuid
+ * and noexec: an ext4 card from another system can hold device nodes (one
+ * with the system card's numbers would be the system card, raw), set-user-ID
+ * programs and programs, and nothing on it is ever any of those here.
  */
 #ifndef CARDSLOT_H
 #define CARDSLOT_H
