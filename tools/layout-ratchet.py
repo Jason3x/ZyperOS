@@ -38,8 +38,9 @@ SKIP_RE = re.compile(r"(_data\.h|_glyphs?\.h|^i18n_)")
 # Drawings: their numbers are the shape of a picture (a handheld in
 # millimeters, Zyper's face, MP4's cassette, its pixel tape and record), not places on a screen, and no
 # token holds them. A handheld's device/<id>_measures.h is its body and keys in millimeters,
-# measured on photos or the maker's drawings (the R36S Plus's, the TrimUI Brick Pro's), which its
-# 3D drawing and the tutorial's slab are made from
+# measured on photos or the maker's drawings, which its 3D drawing and the tutorial's art are made
+# from (the R36S Plus's, the R36H's, the TrimUI Brick Pro's): every one of them, by its name, so a
+# new handheld's needs no line here
 ART = {"tourdevice.c", "zypermark.h", "cassette.h", "pixtape.c", "pixtape.h", "vinyl.c", "vinyl.h", "zyperbody.c"}
 ART_RE = re.compile(r"^device/[a-z0-9]+_measures\.h$")
 

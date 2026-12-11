@@ -127,6 +127,10 @@ static const handheld HANDHELDS[] = {
 	 * 1024x768, so the Brick's frames and lines, in both themes */
 	{ "brickpro", "brickpro", PKG "frames-brick.bin", "brick", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
 	{ "brickpro-light", "brickpro", PKG "frames-brick-light.bin", "brick", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
+	/* The R36H runs the R36S's card on the R36S's panels (640x480, as the
+	 * R36S's), so the R36S's frames are its own */
+	{ "r36h-dark", "r36h", PKG "r36s/frames.bin", "px2", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
+	{ "r36h-light", "r36h", PKG "r36s/frames-light.bin", "px2", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
 	/* The BatleXP G350's: same 640x480 landscape panel and splash frames as R36S */
 	{ "g350-dark", "g350", PKG "r36s/frames.bin", "px2", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
 	{ "g350-light", "g350", PKG "r36s/frames-light.bin", "px2", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },

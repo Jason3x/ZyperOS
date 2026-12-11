@@ -547,9 +547,8 @@ fn portmaster_file(
 /// started card's games partition just before it (the system write unmounts
 /// it), or PICO-8 riding along in the image's boot partition for a card that
 /// never started, as every fresh install is; a download is removed after,
-/// with its folder. `panel` is the R36S's panel or clone board, for its
-/// r36s-boot.txt (r36s.rs),
-/// None for every other device; `home_off` the systems an erase leaves off
+/// with its folder. `board` is the R36S's board, whose lines go in its
+/// r36s-boot.txt (r36s.rs), None for every other device; `home_off` the systems an erase leaves off
 /// the home, for its zyperos-home.txt (home.rs).
 #[allow(clippy::too_many_arguments)]
 fn write(
@@ -560,7 +559,7 @@ fn write(
     local: Option<PathBuf>,
     zip: Option<PathBuf>,
     portmaster: bool,
-    panel: Option<&str>,
+    board: Option<&str>,
     home_off: &[String],
     cache: Option<&Path>,
     progress: &mut dyn FnMut(writer::Progress),
@@ -613,7 +612,7 @@ fn write(
         }
         // A handheld another's image carries is named in its card's file
         let handheld = device.carried().then(|| device.id());
-        install::run(card_id, action, &path, card_size, &closed, rides, panel, handheld, home_off, progress, cancel)
+        install::run(card_id, action, &path, card_size, &closed, rides, board, handheld, home_off, progress, cancel)
     });
     if let Some(dir) = folder {
         let _ = std::fs::remove_dir_all(dir);
@@ -756,8 +755,8 @@ enum Job {
 /// `pico8` the player's PICO-8 zip, to go on the card too; `portmaster`
 /// PortMaster for use without Wi-Fi, onto a started card (portmaster.rs);
 /// `board` the device's board (cards::Spec's boards, the R36S's), whose
-/// panel or clone board goes in its r36s-boot.txt, and nothing for a device with no boards
-/// to pick; `systems_off` the tags of the systems an erase leaves off the
+/// lines (its panel or clone board, and a handheld it names) go in its
+/// r36s-boot.txt, and nothing for a device with no boards to pick; `systems_off` the tags of the systems an erase leaves off the
 /// home (home.rs), and nothing for every system on.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
@@ -768,7 +767,7 @@ fn start(app: AppHandle, running: State<Running>, card: String, size: u64, devic
     let zip = pico8;
     let portmaster = portmaster.unwrap_or(false);
     let device = cards::Device::from_id(&device).ok_or("Unknown device")?;
-    let panel = panel_for(device, board.as_deref())?;
+    let r36s_board = board_for(device, board.as_deref())?;
     let job = match (action.as_str(), install::Action::parse(&action)) {
         ("add", _) => Job::Add,
         ("drive", _) => Job::Drive,
@@ -833,7 +832,7 @@ fn start(app: AppHandle, running: State<Running>, card: String, size: u64, devic
         let result = match job {
             Job::Add => add(&card, size, zip.as_deref(), portmaster, cache.as_deref(), &mut progress, &cancel),
             Job::Drive => update_over_drive(&card, size, device, cache.as_deref(), &mut progress, &cancel),
-            Job::Write(action) => write(&card, size, device, action, local, zip, portmaster, panel, &home_off,
+            Job::Write(action) => write(&card, size, device, action, local, zip, portmaster, r36s_board, &home_off,
                                         cache.as_deref(), &mut progress, &cancel),
         };
         // A card that finished well is ejected, ready to take out; one that
@@ -867,11 +866,11 @@ fn boards(device: String) -> Vec<r36s::Board> {
     cards::Device::from_id(&device).map(|d| d.spec().boards.to_vec()).unwrap_or_default()
 }
 
-/// The value a write puts in r36s-boot.txt (r36s::into_boot): the picked
-/// board's panel, or its clone board's id; None for the default (the card's
-/// own panel 4) and for every device with no boards to pick, whatever the
-/// page sends
-fn panel_for(device: cards::Device, board: Option<&str>) -> Result<Option<&'static str>, String> {
+/// The board a write puts the lines of in r36s-boot.txt (r36s::into_boot:
+/// its panel or clone board, and a handheld it names): the picked board's
+/// id; None for the default (the card's own panel 4) and for every device
+/// with no boards to pick, whatever the page sends
+fn board_for(device: cards::Device, board: Option<&str>) -> Result<Option<&'static str>, String> {
     let boards = device.spec().boards;
     if boards.is_empty() {
         return Ok(None);
@@ -881,7 +880,7 @@ fn panel_for(device: cards::Device, board: Option<&str>) -> Result<Option<&'stat
         Some(id) => Ok(boards
             .iter()
             .find(|b| b.id == id)
-            .map(|b| b.panel.or(b.clone))
+            .map(|b| (b.panel.is_some() || b.clone.is_some()).then_some(b.id))
             .ok_or_else(|| format!("Unknown {} board", device.spec().name))?),
     }
 }
@@ -954,16 +953,17 @@ mod tests {
     /// Only the R36S gets a panel, and only from a board it knows
     #[test]
     fn only_the_r36s_gets_a_panel() {
-        use super::panel_for;
-        assert_eq!(panel_for(dev("r36s"), Some("v22")), Ok(Some("4v22")));
-        assert_eq!(panel_for(dev("r36s"), Some("v12-panel0")), Ok(Some("0")));
-        assert_eq!(panel_for(dev("r36s"), Some("v2p1")), Ok(Some("v2p1")), "a clone board's own id");
-        assert_eq!(panel_for(dev("r36s"), Some("not-sure")), Ok(None), "the card's own default");
-        assert_eq!(panel_for(dev("r36s"), None), Ok(None));
-        assert!(panel_for(dev("r36s"), Some("panel-9")).is_err());
+        use super::board_for;
+        assert_eq!(board_for(dev("r36s"), Some("v22")), Ok(Some("v22")));
+        assert_eq!(board_for(dev("r36s"), Some("v12-panel0")), Ok(Some("v12-panel0")));
+        assert_eq!(board_for(dev("r36s"), Some("v2p1")), Ok(Some("v2p1")), "a clone board");
+        assert_eq!(board_for(dev("r36s"), Some("hl-r36h-v21")), Ok(Some("hl-r36h-v21")), "the R36H's");
+        assert_eq!(board_for(dev("r36s"), Some("not-sure")), Ok(None), "the card's own default");
+        assert_eq!(board_for(dev("r36s"), None), Ok(None));
+        assert!(board_for(dev("r36s"), Some("panel-9")).is_err());
         for d in [dev("pixel2"), dev("brick"), dev("smartpro")] {
-            assert_eq!(panel_for(d, Some("v22")), Ok(None), "{d:?}");
-            assert_eq!(panel_for(d, None), Ok(None), "{d:?}");
+            assert_eq!(board_for(d, Some("v22")), Ok(None), "{d:?}");
+            assert_eq!(board_for(d, None), Ok(None), "{d:?}");
         }
     }
 
