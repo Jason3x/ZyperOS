@@ -35,6 +35,12 @@
 # "Clones", says what is known).
 #zy_clone=v2p1
 #
+# AN R36XX? It is the R36S's board with a Wi-Fi chip of its own. Take the #
+# off this line, so the card powers that chip (ZyperOS's
+# docs/devices/r36s.md, "The R36XX"). It goes with a zy_panel line, never
+# with a zy_clone line.
+#zy_board=r36xx
+#
 # The panels' overlays are in overlays/ on this partition (panel-0.dtbo ...
 # panel-4.dtbo, panel-4v22.dtbo, and the R36S Plus's panel-plus.dtbo). For
 # a panel none of them lights, make the unit's own from the device tree on
