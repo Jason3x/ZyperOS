@@ -37,8 +37,12 @@
 #include "uisound.h"
 #include "usbdrive_screen.h"
 #include "usblink.h"
+#include "usb_mode_screen.h"
 #include "usbport.h"
 #include "xfer.h"
+#ifdef ZYPEROS_DESK
+#include "device/desk.h"
+#endif
 #include "zyperdraw.h"
 #include "levels.h"
 #include "wdog.h"
@@ -524,7 +528,7 @@ static bool pack_logs(char *path, size_t pn, char *name, size_t nn)
 	wifi_net   nets[WIFI_MAX_NETS];
 	bt_device  bt[BT_MAX];
 	const char *secrets[WIFI_MAX_NETS + BT_MAX + 5];
-	char       now_ssid[WIFI_SSID_MAX] = "", ip[64], logs[CFG_STR * 2], ports[CFG_STR * 2] = "";
+	char       now_ssid[WIFI_SSID_MAX] = "", ip[64], logs[CFG_STR * 2], update[CFG_STR * 2], ports[CFG_STR * 2] = "";
 	char       folder[64], about[8192 + HWREPORT_KIT_ROOM], err[128], stamp[32], sysver[64] = "-",
 	           hw[3072 + HWREPORT_KIT_ROOM];
 	hw_facts   facts;
@@ -593,6 +597,8 @@ static bool pack_logs(char *path, size_t pn, char *name, size_t nn)
 #undef ABOUT
 
 	snprintf(logs, sizeof logs, "%s/logs", P_USERDATA);
+	/* System Update's state folder (update/main.c's C.state), its log in it */
+	snprintf(update, sizeof update, "%s/update", P_USERDATA);
 	/* The kernel's log as it is now, into the pack too (masked as the rest):
 	 * the panel, the GPU's and the Wi-Fi chip's own lines in full */
 	{
@@ -628,7 +634,7 @@ static bool pack_logs(char *path, size_t pn, char *name, size_t nn)
 	snprintf(path, pn, "/tmp/%s", name);
 	/* tar, waited for as long as it takes (wdog.h) */
 	wdog_hold("Download logs");
-	if (!logpack_build(logs, ports, about, slog, secrets, n, folder, path, err, sizeof err)) {
+	if (!logpack_build(logs, update, ports, about, slog, secrets, n, folder, path, err, sizeof err)) {
 		wdog_release();
 		fprintf(stderr, "logs: could not pack them: %s\n", err);
 		return false;
@@ -1114,22 +1120,29 @@ static char *xfer_sgdb(int op, const char *body, size_t n, size_t *len,
 
 xfer_sess g_xs;
 
-/* The way in's legend: B Close, and with `drive` Y for Flash Drive first
- * (DESIGN.md 11.35): on a port that is a host by default no plug question
- * offers it, so File Transfer's way in over the cable does, once a computer
- * has the link and before anyone came in (usb_drive_key). Y as a key that
- * opens another page, beside B's close; its word the tile's, as Computer
- * Connected names it on the other handhelds. */
-const char *xs_way_legend(bool drive)
+/* The way in's legend: B Close */
+const char *xs_way_legend(void)
 {
-	if (!drive) return XS_LEGEND;
-	return keyhints_legend((key_hint[]){ { "Y", T(S_XFER_TILE_USB_DRIVE) }, { "B", T(S_KEYHINT_CLOSE) } }, 2);
+	return XS_LEGEND;
 }
 
-/* That key, now */
-static bool xs_drive_key(void)
+/* Whether the cable's File Transfer asks Web Portal or Flash Drive now
+ * (usb_xfer_ask): on a port that is a host by default, where no plug
+ * question can, once the computer has the link and before anyone came in */
+static bool xs_asks(void)
 {
-	return usb_drive_key(g_xs.cable, g_xs.met, g_xs.sensed && g_xs.sense.configured);
+	return usb_xfer_ask(g_xs.cable, g_xs.met, g_xs.sensed && g_xs.sense.configured);
+}
+
+/* A view's name, for the log and desk mode's walks */
+static const char *xs_view_name(int view)
+{
+	return view == XS_VIEW_LOAD ? "the loading bar"
+	     : view == XS_VIEW_HOT_LOAD ? "the hotspot's loading bar"
+	     : view == XS_VIEW_STEPS ? "the steps"
+	     : view == XS_VIEW_IN ? "the way in"
+	     : view == XS_VIEW_HOT ? "the hotspot"
+	     : view == XS_VIEW_ASK ? "the question" : "the page";
 }
 
 static void xs_stop(app *a, bool panels);
@@ -1200,24 +1213,24 @@ void up_cable_tidy(void)
 /* System Update's own rule (docs/updates.md, "Keys"): an image with no
  * /etc/zyperos/system, or no key to check a list with, takes no update. The
  * same overrides as the program's, for the checks and the VM. */
-static bool up_supported(char *why, size_t wn)
+typedef enum { UPS_ON, UPS_NO_PROGRAM, UPS_NO_SYSTEM, UPS_NO_KEY } up_support;
+
+/* /etc/zyperos/system, or the checks' stand-in */
+static const char *up_system_file(void)
+{
+	return getenv("ZYPEROS_UPDATE_SYSTEM") ? getenv("ZYPEROS_UPDATE_SYSTEM") : "/etc/zyperos/system";
+}
+
+static up_support up_support_now(void)
 {
 	const char *keys = getenv("ZYPEROS_UPDATE_KEYS") ? getenv("ZYPEROS_UPDATE_KEYS")
 	                 : "/etc/zyperos/update-keys";
-	const char *sys = getenv("ZYPEROS_UPDATE_SYSTEM") ? getenv("ZYPEROS_UPDATE_SYSTEM")
-	                : "/etc/zyperos/system";
 	struct dirent *e;
 	bool key = false;
 	DIR *d;
 
-	if (!up_have()) {
-		snprintf(why, wn, "%s", T(S_SYSUPDATE_NO_PROGRAM));
-		return false;
-	}
-	if (access(sys, R_OK) != 0) {
-		snprintf(why, wn, "%s", T(S_SYSUPDATE_NO_SYSTEM_UPDATE));
-		return false;
-	}
+	if (!up_have()) return UPS_NO_PROGRAM;
+	if (access(up_system_file(), R_OK) != 0) return UPS_NO_SYSTEM;
 	if ((d = opendir(keys))) {
 		while (!key && (e = readdir(d))) {
 			size_t n = strlen(e->d_name);
@@ -1226,11 +1239,77 @@ static bool up_supported(char *why, size_t wn)
 		}
 		closedir(d);
 	}
-	if (!key) {
-		snprintf(why, wn, "%s", T(S_SYSUPDATE_NO_RELEASE_KEY));
+	return key ? UPS_ON : UPS_NO_KEY;
+}
+
+bool up_supported(char *why, size_t wn)
+{
+	static const str_id WHY[] = { [UPS_NO_PROGRAM] = S_SYSUPDATE_NO_PROGRAM,
+	                              [UPS_NO_SYSTEM] = S_SYSUPDATE_NO_SYSTEM_UPDATE,
+	                              [UPS_NO_KEY] = S_SYSUPDATE_NO_RELEASE_KEY };
+	up_support s = up_support_now();
+
+	if (s != UPS_ON && why && wn) snprintf(why, wn, "%s", T(WHY[s]));
+	return s == UPS_ON;
+}
+
+/* Booted by its system slots: the image's start names the slot (the update
+ * program's test stand-in for /proc/cmdline too) */
+static bool up_slots(void)
+{
+	const char *at = getenv("ZYPEROS_UPDATE_CMDLINE") ? getenv("ZYPEROS_UPDATE_CMDLINE") : "/proc/cmdline";
+	char cmd[1024] = "";
+	FILE *f;
+
+	if ((f = fopen(at, "r"))) {
+		if (!fgets(cmd, sizeof cmd, f)) cmd[0] = '\0';
+		fclose(f);
+	}
+	return strstr(cmd, "zyperos.slot=") != NULL;
+}
+
+/* The note on this handheld ZyperOS Installer reads over Flash Drive
+ * (docs/updates.md, "Over Flash Drive"), at the card's root as Flash Drive
+ * starts: the device, ZyperOS's version and the system's, whether the card
+ * has system slots, the Update Channel, and whether updates go in at all
+ * (and why not). The installer finds a release on that channel newer than
+ * the handheld's and puts its files in update/drive/; a Flash Drive has no
+ * boot partition to read any of this from. No names and nothing of the
+ * network. Written whole, synced, then renamed; the launcher's next start
+ * removes it (up_drive_tidy, in main.c). False when it could not be
+ * written, and then none is left. */
+bool up_handheld_write(void)
+{
+	static const char *const OFF[] = { [UPS_NO_PROGRAM] = "no-program", [UPS_NO_SYSTEM] = "no-system",
+	                                   [UPS_NO_KEY] = "no-key" };
+	char p[512], tmp[520], ver[32] = "", sysv[64] = "", text[256] = "";
+	up_support s = up_support_now();
+	FILE *f;
+	bool ok;
+
+	snprintf(p, sizeof p, "%s/VERSION", P_ROOT);
+	up_first_line(p, ver, sizeof ver);
+	if (up_read(up_system_file(), text, sizeof text)) sscanf(text, "version %63s", sysv);
+	snprintf(p, sizeof p, "%s/%s", P_CARD, UP_HANDHELD_FILE);
+	snprintf(tmp, sizeof tmp, "%s.tmp", p);
+	if (!(f = fopen(tmp, "w"))) {
+		unlink(p);
 		return false;
 	}
-	return true;
+	fprintf(f, "# ZyperOS: this handheld, for ZyperOS Installer over Flash Drive\n"
+	           "zyperos-handheld 1\ndevice %s\nversion %s\nsystem %s\nslots %s\nchannel %s\nupdates %s%s%s\n",
+	        up_device(), ver[0] ? ver : "-", sysv[0] ? sysv : "-", up_slots() ? "yes" : "no",
+	        g_up_test ? "test" : "stable", s == UPS_ON ? "on" : "off", s == UPS_ON ? "" : " ",
+	        s == UPS_ON ? "" : OFF[s]);
+	ok = fflush(f) == 0 && fsync(fileno(f)) == 0;
+	ok = fclose(f) == 0 && ok;
+	if (ok && !rename(tmp, p)) {
+		sync();
+		return true;
+	}
+	remove(tmp);
+	unlink(p);
+	return false;
 }
 
 /* Start the program on the files the page brought */
@@ -1270,7 +1349,7 @@ static void up_jstr(char *out, size_t n, const char *s)
 static const char *const SU_NAME[] = {
 	"idle", "unsupported", "checking", "uptodate", "available", "needs-system",
 	"copying", "downloading", "verifying", "installing", "ready", "stopped",
-	"error", "battery", "space", "rollback", "too-big",
+	"error", "battery", "space", "rollback", "too-big", "no-rollback",
 };
 
 /* What the page shows: whether updates work here and why not, the versions,
@@ -1287,8 +1366,7 @@ static char *up_state_json(size_t *len, char *why, size_t wn)
 	int k;
 	FILE *f;
 
-	if ((f = fopen(getenv("ZYPEROS_UPDATE_SYSTEM") ? getenv("ZYPEROS_UPDATE_SYSTEM")
-	                                                : "/etc/zyperos/system", "r"))) {
+	if ((f = fopen(up_system_file(), "r"))) {
 		if (fgets(text, sizeof text, f)) sscanf(text, "version %63s", sysv);
 		fclose(f);
 	}
@@ -2201,7 +2279,14 @@ void xfer_screen_way(app *a, int way)
 	/* which view is up: the way in, the cable's loading bar, the steps, the
 	 * news, the hotspot's */
 	enum { WAY_IN = XS_VIEW_IN, WAY_LOAD = XS_VIEW_LOAD, WAY_STEPS = XS_VIEW_STEPS,
-	       WAY_NEWS = XS_VIEW_NEWS, WAY_HOT = XS_VIEW_HOT, WAY_HOT_LOAD = XS_VIEW_HOT_LOAD } view;
+	       WAY_NEWS = XS_VIEW_NEWS, WAY_HOT = XS_VIEW_HOT, WAY_HOT_LOAD = XS_VIEW_HOT_LOAD,
+	       WAY_ASK = XS_VIEW_ASK } view;
+	/* Web Portal or Flash Drive, over the cable on a port that is a host by
+	 * default (DESIGN.md 11.18): not asked yet, up (asked once the computer
+	 * has the link, xs_asks; down again if the link goes before an answer),
+	 * or answered Web Portal, for as long as this File Transfer is open */
+	enum { ASK_NOT, ASK_UP, ASK_ANSWERED } ask = ASK_NOT;
+	int        ask_sel = USB_MODE_PORTAL;
 	unsigned   cover_at = 0, cover_next = 0;   /* the embedded covers, below */
 	int        cover_left = -1, cover_albums = -1;
 	unsigned long long cover_moved = 0;
@@ -2299,18 +2384,35 @@ void xfer_screen_way(app *a, int way)
 				/* a menu's panel, narrower than the page's */
 				hare_head(head, sizeof head, menu_std_width(a), name, g_xs.addr, g_xs.pin);
 				nrows = xs_step_rows(a, rows, lines, hint, sizeof hint, &g_xs.steps, h,
-				                     g_xs.cable, xs_way_legend(xs_drive_key()));
+				                     g_xs.cable, XS_LEGEND);
 			} else {
 				xs_way_set(g_xs.cable, g_xs.phone, name, g_xs.addr, g_xs.pin);
 				nrows = xs_way_rows(rows, &g_xs.steps, g_xs.cable || g_xs.phone,
 				                    g_xs.cable && plat_usb_port()->cable_hint
-				                    ? T(plat_usb_port()->cable_hint) : NULL,
-				                    xs_way_legend(xs_drive_key()));
+				                    ? T(plat_usb_port()->cable_hint) : NULL, XS_LEGEND);
 				/* Over a cable the device can read, the loading bar until
 				 * the computer has its address and the bar its end */
 				if (g_xs.cable && g_xs.sensed
 				    && xs_load_step(&g_xs.steps, &g_xs.load_k, &g_xs.load_ms, now))
 					view = WAY_LOAD;
+			}
+			/* The computer has the link: the question in the way in's
+			 * place, the same as MENU's row asks on the other handhelds
+			 * (usb_mode_screen.h), until it is answered. The link gone
+			 * before an answer takes it down, and it is asked again when
+			 * the link comes back. */
+			if (ask != ASK_ANSWERED) {
+				if (xs_asks()) {
+					if (ask == ASK_NOT) {
+						ask = ASK_UP;
+						ask_sel = USB_MODE_PORTAL;
+						usb_mode_said_asked();
+					}
+					view = WAY_ASK;
+				} else if (ask == ASK_UP) {
+					ask = ASK_NOT;
+					fprintf(stderr, "usb: USB File Transfer: the question down, the computer's link gone\n");
+				}
 			}
 		} else if (!g_xs.met) {
 			view = WAY_HOT;
@@ -2378,14 +2480,24 @@ void xfer_screen_way(app *a, int way)
 			power_off(a);
 			return;
 		}
-		/* Y on the way in, where its legend says so: Flash Drive in File
-		 * Transfer's place. ZyperOS leaves, and File Transfer's close hands
-		 * the port on to usbdrive (usb_drive) */
-		if (a->in.pressed[IN_Y] && view != WAY_NEWS && xs_drive_key()) {
-			uisound_play(DS_SOUND_ACCEPT);
-			usb_drive(a);
-			if (!a->running) return;
-			continue;
+		/* The question's answer: Web Portal keeps this page, the way in
+		 * where the question was. Flash Drive is File Transfer's place
+		 * taken: ZyperOS leaves, and File Transfer's close hands the port on
+		 * to usbdrive, so it stays the computer's device (usb_drive). B and
+		 * MENU close File Transfer, below, as on the way in. */
+		if (view == WAY_ASK) {
+			int c = usb_mode_keys(a, &ask_sel);
+
+			if (c >= 0) {
+				ask = ASK_ANSWERED;
+				usb_mode_said(c);
+				if (c == USB_MODE_DRIVE) {
+					usb_drive(a);
+					if (!a->running) return;
+				}
+				redraw_now();
+				continue;
+			}
 		}
 		/* The files the question let finish are in: closed */
 		if (hare_closing() && hare_inflight() == 0) { stop = true; done = true; }
@@ -2395,6 +2507,7 @@ void xfer_screen_way(app *a, int way)
 		 * shelf when that file is in. */
 		if (!done && menu_leaving(a)) {
 			done = true;
+			if (view == WAY_ASK) usb_mode_said(-1);
 			if (g_menu_closing || hare_closing()) {
 				/* hidden, still running */
 			} else if (!xs_moving()) {
@@ -2436,6 +2549,8 @@ void xfer_screen_way(app *a, int way)
 			    : view == WAY_LOAD || view == WAY_HOT_LOAD
 			    ? pace_int(pace_int(pace_rows(NULL, rows, nrows, -1, k, a->tint),
 			                        (int)(g_xs.load_k * 1000.0f)), view)
+			    : view == WAY_ASK
+			    ? pace_int(pace_int(pace_rows(NULL, NULL, 0, -1, k, a->tint), ask_sel), view)
 			    : xs_move_key(pace_rows(head, rows, nrows, -1, k, a->tint));
 			/* the bar catching up draws every pass; its creep, slow, by its key */
 			bool moving = xs_moving() || (g_xs.hot && g_xs.hs == HOTSPOT_STARTING)
@@ -2459,7 +2574,13 @@ void xfer_screen_way(app *a, int way)
 			draw_shelf(a);
 			ui_scrim_k(a->r, 0, k);
 			if (view == WAY_HOT) hot_show(a, g_xs.name, g_xs.pin, g_xs.hs == HOTSPOT_STARTING, now_line, legend);
+			else if (view == WAY_ASK) usb_mode_draw(a, ask_sel);
 			else xs_view_draw(a, view, head, rows, nrows, g_xs.load_k);
+#ifdef ZYPEROS_DESK
+			/* which view is up, for desk mode's walks (the question says its
+			 * own row, usb_mode_draw) */
+			if (view != WAY_ASK) desk_note_focus(g_xs.name ? g_xs.name : "", -1, xs_view_name(view));
+#endif
 			plat_draw_osd(a->r);
 			drawn_at = plat_now_ms();
 			plat_present();
@@ -2476,13 +2597,8 @@ void xfer_screen_way(app *a, int way)
 				g_xs.drawn = true;
 				fprintf(stderr, "xfer: the page's first frame %u ms after it was asked for (%s; "
 				        "drawn by %u ms, its present %u ms; the open %u ms, the pass to the draw %u ms)\n",
-				        plat_now_ms() - asked_at,
-				        view == WAY_LOAD ? "the loading bar"
-				        : view == WAY_HOT_LOAD ? "the hotspot's loading bar"
-				        : view == WAY_STEPS ? "the steps"
-				        : view == WAY_IN ? "the way in" : view == WAY_HOT ? "the hotspot" : "the page",
-				        drawn_at - asked_at, plat_now_ms() - drawn_at, opened_at - asked_at,
-				        pass_at - opened_at);
+				        plat_now_ms() - asked_at, xs_view_name(view), drawn_at - asked_at,
+				        plat_now_ms() - drawn_at, opened_at - asked_at, pass_at - opened_at);
 			}
 		}
 		/* Shorter than the usual 8ms: this loop is also the server's, and a

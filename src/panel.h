@@ -853,10 +853,20 @@ void menu_draw_caption(app *a, const char *heading, const menu_row *rows,
 leave_end panel_leave_run(app *a, void (*backdrop)(app *, void *, float),
                           void *ctx);
 int menu_measure(const menu_row *rows, int n, const char *heading);
-p2_state p2_row_state(void);
-/* NES Player 2's page over the paused game (src/player2_screen.c). True when
- * X closed it: X is Quit from the page as from the in-game menu's rows, and
- * the caller, the menu, quits the game as its Quit row does. */
+/* What the in-game menu's Player 2 row says (src/player2_screen.c): the
+ * phone's state, who plays player 2 and the phone's link, as Player 2 has
+ * them or as a shot made them up (--player2) */
+p2_state  p2_row_state(void);
+p2_choice p2_row_choice(void);
+p2_link   p2_row_link(void);
+/* Left or Right on the Player 2 row: Same Buttons turned on or off at once,
+ * move heard; deny while a friend's phone has player 2, or when the game
+ * did not take it */
+void player2_row_step(void);
+/* The Player 2 page over the paused game (src/player2_screen.c): the choice
+ * of who plays player 2 at its top. True when X closed it: X is Quit from the
+ * page as from the in-game menu's rows, and the caller, the menu, quits the
+ * game as its Quit row does. */
 bool player2_page(app *a, SDL_Texture *bg);
 bool is_port(const system_cfg *s);
 

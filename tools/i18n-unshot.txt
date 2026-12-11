@@ -246,6 +246,7 @@ lowbatt.charging
 
 # mp4: no shot draws it yet
 mp4.hold_unlock
+mp4.hold_off  # drawn in pieces round the POWER key (lock_panel), as mp4.hold_unlock round its pair, so no drawn line is the string; mp4-locked-music draws its pieces, and a cut one fails as anywhere
 
 # mp4: no shot draws it yet
 mp4.chapter_of
@@ -468,8 +469,6 @@ update.files_of
 update.installing
 update.checking_files
 update.downloaded_checked
-update.going_back_to
-update.goes_back_next_start
 update.back_on
 update.went_back_itself
 update.roll_back_to
@@ -572,4 +571,4 @@ downloads.names_requests.one
 downloads.n_games.one
 
 # lights: drawn only with every part on
-lights.all_on  # MENU > Side Lights reads All on only when every part is on (#443); a new card reads "5 on", and the host shots cannot set the device's /mnt/SDCARD side-lights file
+lights.all_on  # MENU > LED Lights reads All on only when every part is on (#443); a new card reads "5 on", and the host shots cannot set the device's /mnt/SDCARD side-lights file

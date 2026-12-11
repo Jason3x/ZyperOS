@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "sysmenu_screen.h"
+#include "usb_mode_screen.h"
 #include "hotkeys_screen.h"
 #include "stickcal_screen.h"
 #include "dmodepreview.h"
@@ -3046,7 +3047,16 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		if (!random_pick(a, true, &g_pick.shelf, &g_pick.game)) break;
 		g_pick.hold_ms = 700;
 		return MENU_DONE;
-	case PM_XFER:         xfer_screen(a); break;
+	/* With a computer on the cable that Flash Drive can take, the menu
+	 * closes and the shelf asks Web Portal or Flash Drive (usb_mode_ask);
+	 * otherwise File Transfer, over the cable or Wi-Fi, as always */
+	case PM_XFER:
+		if (usb_mode_offered()) {
+			g_usb_mode_due = true;
+			return MENU_DONE;
+		}
+		xfer_screen(a);
+		break;
 	case PM_LIGHTS:       lights_screen(a); break;
 	case PM_HOTKEYS:      hotkeys_screen(a); break;
 	case PM_STICKS:       stickcal_screen(a, NULL, NULL); break;
@@ -3140,6 +3150,9 @@ void zyperos_menu_for(app *a, int screen)
 	/* A game Random Game or Search Games picked, once the menu has gone */
 	if (g_pick.shelf >= 0 && a->running && !want_quit) pick_launch(a);
 	g_pick.shelf = -1;
+	/* USB File Transfer's question, over the shelf the menu closed to */
+	if (g_usb_mode_due && a->running && !want_quit) usb_mode_ask(a);
+	g_usb_mode_due = false;
 }
 
 void zyperos_menu(app *a)

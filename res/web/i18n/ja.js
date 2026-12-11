@@ -2,13 +2,13 @@
 window.ZYPEROS_LANG = "ja";
 window.ZYPEROS_PLURAL = n => 1;
 window.ZYPEROS_STRINGS = {
-  "play.name": "マルチプレイ",
+  "play.name": "プレイヤー 2",
   "play.state.connecting": "接続中",
   "play.state.player": "プレイヤー %d",
   "play.state.full": "このゲームは満員です",
-  "play.state.stopped": "ホストがマルチプレイをオフにしました",
+  "play.state.stopped": "ホストがプレイヤー 2 を停止しました",
   "play.state.ended": "ゲームが終了しました",
-  "play.pin_closed": "PIN の誤りが多すぎます。新しいコードをもらうには、ホストにマルチプレイをオフにしてからオンにしてもらってください。",
+  "play.pin_closed": "PIN の誤りが多すぎます。新しいコードをもらうには、ホストにプレイヤー 2 を停止してから開始してもらってください。",
   "play.old_browser": "このブラウザは古いため、ゲームを表示できません。ブラウザを更新するか、別のブラウザでこのページを開いてください。",
   "play.picture_off": "画面オフ",
   "play.dpad": "十字キー",

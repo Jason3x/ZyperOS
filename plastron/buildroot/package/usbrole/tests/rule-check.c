@@ -447,27 +447,53 @@ static void r36s_facts(void)
 
 	ur_dwc2_line(t3, a, sizeof a);
 	CHECK(!strcmp(a, "device mode; B session 1 (the driver's override, 1), A session 0, ID B; "
-	                 "forced device; pull-up on; device side suspended 1, speed full, lines D+ 1 D- 0; "
-	                 "host port power 0, connected 0, enabled 0, lines D+ 1 D- 0"),
+	                 "forced device; pull-up on; device side suspended 1, speed full; "
+	                 "host port power 0, connected 0, enabled 0"),
 	      "test.3's registers in words: '%s'", a);
+	ur_dwc2_lines(t3, b, sizeof b);
+	CHECK(!strcmp(b, "device side D+ 1 D- 0; host port D+ 1 D- 0"), "and their lines apart: '%s'", b);
 	ur_dwc2_line(t3b, b, sizeof b);
 	CHECK(!strcmp(a, b), "a mode mismatch and a frame number are no change: '%s' / '%s'", a, b);
 	ur_dwc2_line("GOTGCTL = 0x000c0000\nGINTSTS = 0x00000001\nGUSBCFG = 0x2000140f\n"
 	             "DCTL = 0x00000002\nHPRT0 = 0x00001005\n", a, sizeof a);
 	CHECK(!strcmp(a, "host mode; B session 1, A session 1, ID A; forced host; pull-up off; "
-	                 "host port power 1, connected 1, enabled 1, lines D+ 0 D- 0"),
+	                 "host port power 1, connected 1, enabled 1"),
 	      "a host with a device on its port, no override: '%s'", a);
 	/* what usbrole's dwc2_line reads now: the mode's own registers alone */
 	ur_dwc2_line("GOTGCTL = 0x000d0000\nGUSBCFG = 0x2000140f\nGINTSTS = 0x04000021\n"
 	             "HPRT0 = 0x00001000\n", a, sizeof a);
 	CHECK(!strcmp(a, "host mode; B session 1, A session 1, ID B; forced host; "
-	                 "host port power 1, connected 0, enabled 0, lines D+ 0 D- 0"),
+	                 "host port power 1, connected 0, enabled 0"),
 	      "a host's own registers, no device side: '%s'", a);
 	ur_dwc2_line("GOTGCTL = 0x000980dc\nGUSBCFG = 0x4000140f\nGINTSTS = 0x04008020\n"
 	             "DCTL = 0x00000002\nDSTS = 0x00400003\n", a, sizeof a);
 	CHECK(!strcmp(a, "device mode; B session 1 (the driver's override, 1), A session 0, ID B; "
-	                 "forced device; pull-up off; device side suspended 1, speed full, lines D+ 1 D- 0"),
+	                 "forced device; pull-up off; device side suspended 1, speed full"),
 	      "a device's own registers, no host port: '%s'", a);
+	/* A tester's R36S-V22 with a computer on the cable (2026-12-10): the
+	 * same session, its D+ moving with the traffic, made a block each time.
+	 * The lines are a sample, not a fact: the facts read the same */
+	ur_dwc2_line("GOTGCTL = 0x000980dc\nGUSBCFG = 0x4000140f\nGINTSTS = 0x04008020\n"
+	             "DCTL = 0x00000000\nDSTS = 0x00400000\n", a, sizeof a);
+	ur_dwc2_line("GOTGCTL = 0x000980dc\nGUSBCFG = 0x4000140f\nGINTSTS = 0x04008020\n"
+	             "DCTL = 0x00000000\nDSTS = 0x00000000\n", b, sizeof b);
+	CHECK(!strcmp(a, b), "a device's D+ moving is no change: '%s' / '%s'", a, b);
+	ur_dwc2_line("GOTGCTL = 0x000d0000\nGUSBCFG = 0x2000140f\nGINTSTS = 0x04000021\n"
+	             "HPRT0 = 0x00001405\n", a, sizeof a);
+	ur_dwc2_line("GOTGCTL = 0x000d0000\nGUSBCFG = 0x2000140f\nGINTSTS = 0x04000021\n"
+	             "HPRT0 = 0x00001005\n", b, sizeof b);
+	CHECK(!strcmp(a, b), "nor a host port's, a stick on it: '%s' / '%s'", a, b);
+	ur_dwc2_lines("HPRT0 = 0x00001405\n", a, sizeof a);
+	CHECK(!strcmp(a, "host port D+ 1 D- 0"), "its lines, apart: '%s'", a);
+	ur_dwc2_lines("", a, sizeof a);
+	CHECK(!strcmp(a, "-"), "no lines read: '%s'", a);
+	/* and a block only for a change: the same facts never again */
+	CHECK(ur_facts_head(0, "role: host\n", "") &&
+	      strstr(ur_facts_head(0, "role: host\n", ""), "at the start"), "the first block");
+	CHECK(ur_facts_head(1, "role: device\n", "role: host\n") &&
+	      strstr(ur_facts_head(1, "role: device\n", "role: host\n"), "changed"), "a fact changed");
+	CHECK(ur_facts_head(1, "role: host\n", "role: host\n") == NULL,
+	      "the same facts, a second after a plug or not: no block");
 	ur_dwc2_line("", a, sizeof a);
 	CHECK(!strcmp(a, "-"), "no registers: '%s'", a);
 	ur_dwc2_line(t3, a, 20);
@@ -551,7 +577,7 @@ static void diag_facts(void)
 {
 	const char *def = "# a comment\nROLE=host\nFACTS_REGULATORS=\"otg_switch usb_midu\"\n"
 	                  "FACTS_PX30_USB2PHY=0xff2c0000\nEMPTY=\n";
-	char v[64], a[300];
+	char v[64], a[300], b[300];
 
 	CHECK(ur_default(def, "FACTS_REGULATORS", v, sizeof v) && !strcmp(v, "otg_switch usb_midu"),
 	      "a quoted value: '%s'", v);
@@ -571,11 +597,20 @@ static void diag_facts(void)
 	CHECK(!strcmp(a, "-"), "nothing read: '%s'", a);
 
 	ur_usb2phy_line(0x240, 0, a, sizeof a);
-	CHECK(!strcmp(a, "ID high (B), B-valid 1, A-valid 0, lines D+ 0 D- 0 (status 0x00000240); "
+	CHECK(!strcmp(a, "ID high (B), B-valid 1, A-valid 0; "
 	                 "control 0x0000 (the controller's own)"), "a B device with 5 V on: '%s'", a);
 	ur_usb2phy_line(0x410, 0xffff01d1, a, sizeof a);
-	CHECK(!strcmp(a, "ID grounded (A), B-valid 0, A-valid 1, lines D+ 1 D- 0 (status 0x00000410); "
+	CHECK(!strcmp(a, "ID grounded (A), B-valid 0, A-valid 1; "
 	                 "control 0x01d1 (suspended by the PHY's driver)"), "an A device, suspended: '%s'", a);
+	/* the tester's V22, its status read 0x00080819 and 0x00080008 a second
+	 * apart with nothing changed but the bus's traffic */
+	ur_usb2phy_line(0x00080819, 0x0452, a, sizeof a);
+	ur_usb2phy_line(0x00080008, 0x0452, b, sizeof b);
+	CHECK(!strcmp(a, b), "the PHY's lines moving is no change: '%s' / '%s'", a, b);
+	ur_usb2phy_lines(0x00080819, a, sizeof a);
+	CHECK(!strcmp(a, "D+ 1 D- 0 (status 0x00080819)"), "its lines and status, apart: '%s'", a);
+	ur_usb2phy_lines(-1, a, sizeof a);
+	CHECK(!strcmp(a, "status unread"), "unread: '%s'", a);
 	ur_usb2phy_line(-1, 0x12, a, sizeof a);
 	CHECK(!strcmp(a, "status unread; control 0x0012"), "unread status, other control: '%s'", a);
 	ur_usb2phy_line(0x240, -1, a, 20);
