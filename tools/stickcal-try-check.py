@@ -12,13 +12,14 @@ card, the two walks alike up to Try It:
     let go for the rest; then each stick visits its eight ways one after
     another, each at a reach of its own as a real stick's sides are, three
     times round, and is let go: the hold, and the next. The calibration
-    keeps the reaches and gives the gains, and Try It opens.
+    keeps the reaches and gives the gains, and Try It opens. (The card has
+    Auto Off off: it counts buttons, and the walk moves only the sticks.)
   - In Try It, the first walk holds the left stick down past the run line
     until Zyper is asleep (desk's `state` says his mode as Try It's
     cursor), lets go, pushes it right until he has stretched and stands,
-    holds it up until he takes off and is away, and lets go until he is
-    back; the second walk pushes the same ways for under the hold, so none
-    of it happens. Both press Y twice (the gains of before, then the
+    holds it up until he has flown off and is away, and lets go until he is
+    back on his feet; the second walk pushes the same ways for under the
+    hold, so none of it happens. Both press Y twice (the gains of before, then the
     calibration's again) and A to leave.
   - Both then say the same: the gains the stand-in reader was given last
     (desk's `state`, "stick_gains", as a handheld's driver would hold
@@ -134,8 +135,10 @@ def measure(s, name):
     check(ok, f'{name}: MENU > System > Sticks')
     if not ok:
         return False
+    # A: the measure. Its rest and its last hold say their lines only while
+    # they last, which a loaded runner may not draw before they end (both
+    # sticks are let go here); a spin's line stays until the stick goes round
     w.press('a')
-    check(drew(w, 'Let go of both sticks.'), f'{name}: the measure, its rest')
     for side, line in (('l', 'Spin the left stick all the way round.'),
                        ('r', 'Spin the right stick all the way round.')):
         if not drew(w, line):
@@ -146,15 +149,19 @@ def measure(s, name):
                 k = r / (2 ** 0.5) if dx and dy else r
                 s.stick(side, dx * k, dy * k)
         s.stick(side, 0, 0)
-    check(drew(w, 'Saving in a moment.') and
-          dw.until(lambda: w.at('Try It') or w.proc.poll() is not None) and w.at('Try It'),
+    check(dw.until(lambda: w.at('Try It') or w.proc.poll() is not None) and w.at('Try It'),
           f'{name}: both sticks measured and kept, Try It up')
     return w.at('Try It')
 
 
-def mode_is(w, m):
-    return dw.until(lambda: w.state().get('cursor') == m or w.proc.poll() is not None) and \
-        w.state().get('cursor') == m
+def mode_is(w, m, seen):
+    """Zyper in mode `m` as Try It says it; every mode said on the way is
+    kept in `seen`"""
+    def at():
+        c = w.state().get('cursor')
+        seen.add(c)
+        return c == m
+    return dw.until(lambda: at() or w.proc.poll() is not None) and at()
 
 
 def try_it(s, name, secret):
@@ -163,25 +170,21 @@ def try_it(s, name, secret):
     w = s.walk
     seen = set()
     if secret:
+        # The modes that last until the walk moves the stick are waited for:
+        # asleep while it is let go, away while it is held up, and back on
+        # his feet; the ones between pass by themselves and are only noted
         s.stick('l', 0, FULL)
-        ok = mode_is(w, SLEEP)
-        seen.add(SLEEP if ok else PLAY)
+        slept = mode_is(w, SLEEP, seen)
         s.stick('l', 0, 0)
         s.stick('l', FULL, 0)
-        if mode_is(w, WAKE):
-            seen.add(WAKE)
-        ok = mode_is(w, PLAY)
+        woke = slept and mode_is(w, PLAY, seen)
         s.stick('l', 0, 0)
         s.stick('l', 0, -FULL)
-        for m in (CAPE, FLY, AWAY):
-            if mode_is(w, m):
-                seen.add(m)
+        away = mode_is(w, AWAY, seen)
         s.stick('l', 0, 0)
-        for m in (BACK, PLAY):
-            if mode_is(w, m):
-                seen.add(m)
-        check(seen == {PLAY, SLEEP, WAKE, CAPE, FLY, AWAY, BACK},
-              f'{name}: held down he slept and woke; held up he flew off and came back (modes {sorted(seen)})')
+        back = away and mode_is(w, PLAY, seen)
+        check(slept and woke, f'{name}: held down he slept, and a push woke him')
+        check(away and back, f'{name}: held up he flew off, and let go he came back (modes seen {sorted(seen)})')
     else:
         for x, y in ((0, FULL), (0, 0), (FULL, 0), (0, 0), (0, -FULL), (0, 0)):
             s.stick('l', x, y)
@@ -227,8 +230,11 @@ def main():
         base = tmp / 'base'
         rs.demo_card(base, None, {'artwork': {}})
         desk.card_sounds(base)
-        subprocess.run([str(binary), '--set', 'tour.done=1'], env=desk.card_env(base, None), check=True,
-                       stdout=subprocess.DEVNULL)
+        # Auto Off counts buttons, not the sticks, and the walk drives the
+        # sticks alone for long stretches: off on this card
+        for kv in ('tour.done=1', 'autooff=0'):
+            subprocess.run([str(binary), '--set', kv], env=desk.card_env(base, None), check=True,
+                           stdout=subprocess.DEVNULL)
         print('as the r36s, the calibration and Try It with Zyper\'s secret:')
         g1, k1 = walk(binary, desk, tmp, base, True)
         print('as the r36s, the same calibration and Try It without it:')
