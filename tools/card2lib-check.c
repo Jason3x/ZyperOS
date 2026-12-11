@@ -553,7 +553,7 @@ static bool unread_has(const card2_listing *l, const char *name)
 	return false;
 }
 
-/* A damaged exFAT card, as Tarik's stock card is */
+/* A damaged exFAT card, as my stock card is */
 static void damaged(systems_cfg *s)
 {
 	static const char *const SOME[] = { "roms/gba", "roms/megadrive", "roms/themes", NULL };

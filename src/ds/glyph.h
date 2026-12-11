@@ -53,6 +53,7 @@ typedef enum {
 	UI_GLYPH_BEACON, UI_GLYPH_SEARCH,
 	UI_GLYPH_GLOBE,
 	UI_GLYPH_CARD, UI_GLYPH_CARD_OUT,
+	UI_GLYPH_EJECT,
 	UI_GLYPH_COUNT
 } ui_glyph;
 void ui_glyph_draw(SDL_Renderer *r, ui_glyph g, int cx, int cy, int size,

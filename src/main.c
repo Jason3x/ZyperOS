@@ -4528,7 +4528,7 @@ void snap_draw(app *a, mm_pose pose)
 	g_menu_zyper = s->zyper ? &s->zy : NULL;
 	g_menu_zyper_at = anim_now() + s->zy_ahead;
 	/* the tab row as it was, at rest, with the names of its own set */
-	rest = (menu_tabs){ s->tab, s->tab, 0, 0, s->tab_count, s->tab_name };
+	rest = (menu_tabs){ s->tab, s->tab, 0, 0, s->tab_count, s->tab_name, false };
 	g_menu_tabs = s->tab >= 0 && s->tab_name ? &rest : NULL;
 	{
 		void (*mark)(app *, const menu_row *, int, int, float) = g_row_mark;

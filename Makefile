@@ -703,12 +703,13 @@ check-dscache: build-native/dscache-check
 build-native/dscache-check: tools/dscache-check.c src/dscache.c src/dscache.h src/gamedel.c src/gamedel.h src/storage.c \
                             src/gamern.c src/gamern.h src/esmedia.c src/snaps.c \
                             src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c src/stats.c \
+                            src/card2.c src/card2lib.c src/folderpick.c src/config.c $(CARD2IO_SRC) \
                             src/atomic.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g -Isrc \
 	      -o $@ tools/dscache-check.c src/dscache.c $(CARD2IO_SRC) src/storage.c src/gamedel.c src/gamern.c src/esmedia.c src/snaps.c \
-	      src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c src/stats.c src/atomic.c $(I18N_SRC) \
-	      -lsqlite3 -lpthread
+	      src/sheet.c src/portinfo.c src/library.c src/db.c src/favorites.c src/stats.c src/atomic.c \
+	      src/card2.c src/card2lib.c src/folderpick.c src/config.c $(I18N_SRC) -lsqlite3 -lpthread
 
 # The patched cores' stamps (mk/core-stamp.sh): a stamp written for a core
 # passes, and a core built before a patch changed, a core changed after its
@@ -1775,6 +1776,13 @@ check-lstick:
 # Pixel 2, one slot, nothing of it
 check-card2-walk: native
 	@python3 tools/card2-walk-check.py
+
+# MENU > System > Storage with a tab for each card, in the real launcher
+# (tools/storage-walk-check.py): desk mode's dummy window as the R36S,
+# cardslot a state file and a FIFO of the walk's own; the tabs, Use for Games
+# both ways, Eject waiting for cardslot's answer, and the Pixel 2 with none.
+check-storage-walk: native
+	@python3 tools/storage-walk-check.py
 
 # Left Stick as D-pad in the real launcher (tools/lstick-tab-check.py): desk
 # mode's dummy window as the R36S, the Smart Pro, the Pixel 2 and the Brick,
@@ -3481,10 +3489,14 @@ build-native/media-check: tools/media-check.c src/mediafile.c src/mediafetch.h s
 # again, a game added listing its own folder alone, a cache it cannot read
 # measured again; the two recommendations deleting exactly their files; the
 # media pages' albums, films and books coming to their folders and deleting
-# only themselves; and X's orders. Then the real launcher, headless: Delete
-# Game's question opening on the page from nothing, as the page is a base
-# (tools/storage-motion-check.py), and every list in each of X's orders with
-# the media pages, in both themes (tools/storage-pages-check.py).
+# only themselves; and X's orders; the second card measured from its own
+# tree into its own cache, and Games on Both Cards taking only its copies.
+# Then the real launcher, headless: Delete Game's question opening on the
+# page from nothing, as the page is a base, and the cards' tabs turning on
+# L1 and R1 with edge at their ends (tools/storage-motion-check.py), and
+# every list in each of X's orders with the media pages and the second
+# card's tab, and MENU's row with both cards, in both themes
+# (tools/storage-pages-check.py).
 check-storage: build-native/storage-check
 	@./build-native/storage-check
 	@if pkg-config --exists sdl2 SDL2_image SDL2_ttf 2>/dev/null; then \
@@ -3495,11 +3507,14 @@ check-storage: build-native/storage-check
 
 build-native/storage-check: tools/storage-check.c src/storage.c src/storage.h src/gamedel.c src/sheet.c src/portinfo.c \
                             src/gamedel.h src/library.c src/db.c src/favorites.c src/stats.c \
+                            src/card2.c src/card2.h src/card2lib.c src/card2lib.h src/folderpick.c src/config.c $(CARD2IO_SRC) src/pathat.h \
+                            tools/card2io-eio.c \
                             src/atomic.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/storage-check.c src/storage.c src/gamedel.c $(CARD2IO_SRC) src/sheet.c src/portinfo.c src/library.c src/db.c \
-	      src/favorites.c src/stats.c src/atomic.c $(I18N_SRC) -lsqlite3 -lpthread
+	      -o $@ tools/storage-check.c src/storage.c src/gamedel.c tools/card2io-eio.c src/pathat.c src/sheet.c src/portinfo.c src/library.c src/db.c \
+	      src/favorites.c src/stats.c src/card2.c src/card2lib.c src/folderpick.c src/config.c src/atomic.c \
+	      $(I18N_SRC) -lsqlite3 -lpthread
 
 # Play time. The assertion that earns this its place is that a LAUNCH writes
 # nothing: that is a claim about a path nobody watches, and it stops being true

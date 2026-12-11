@@ -50,7 +50,7 @@ static const char *const LOSES[] = {
 	"screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
 	"reset-buttons-game", "reset-buttons-all", "dl-sign-out", "dl-delete-videos", "dl-delete-cheats",
 	"dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget", "storage-ds-copies",
-	"link-gambatte", "sticks-reset",
+	"link-gambatte", "sticks-reset", "storage-both-cards", "storage-repair",
 };
 static const char *const B_NONE[] = { "pico8-restart-buttons", "splore-wifi", "cheats-crash", "usb-offer" };
 
@@ -122,7 +122,7 @@ int main(void)
 	int q, l, loses = 0, bnone = 0;
 	char text[2048], what[256];
 
-	check(CQ_COUNT == 45, "45 questions with two answers", NULL);
+	check(CQ_COUNT == 47, "47 questions with two answers", NULL);
 	/* A second card not seen yet: its cursor on Add Its Games, the only
 	 * one that starts on the right; B is Not Now; its heading names the
 	 * slot as the handheld prints it */
@@ -154,7 +154,7 @@ int main(void)
 		loses += !!(d->flags & CQ_LOSES);
 		bnone += !!(d->flags & CQ_B_NONE);
 	}
-	check(loses == 36, "36 questions lose something", NULL);
+	check(loses == 38, "38 questions lose something", NULL);
 	check(bnone == 4, "4 questions where B gives no answer", NULL);
 	keys();
 
@@ -186,7 +186,7 @@ int main(void)
 		}
 	}
 	if (!fails)
-		printf("check-confirm: 45 questions, 36 marked as losing something, B the safe answer or "
+		printf("check-confirm: 47 questions, 38 marked as losing something, B the safe answer or "
 		       "none, the second card's starting on its right answer, the keys, and the words in %d "
 		       "languages\n", LANG_COUNT);
 	return fails ? 1 : 0;

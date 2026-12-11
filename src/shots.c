@@ -1217,7 +1217,7 @@ static void shot_ask_text(cq_id q, const char *item, char *out, size_t n)
 		break;
 	case CQ_HOTKEYS_RESET_SYSTEM: case CQ_BUTTONS_RESET_ALL: cq_text(q, out, n, "Nintendo 64"); break;
 	case CQ_STORE_UNUSED_ART: case CQ_STORE_DS_COPIES: case CQ_SNAPS_DELETE_ALL: cq_text(q, out, n, gb); break;
-	case CQ_STORE_OLD_STATES: cq_text(q, out, n, 14, mb); break;
+	case CQ_STORE_OLD_STATES: case CQ_STORE_BOTH: cq_text(q, out, n, 14, mb); break;
 	case CQ_STORE_SYS_SNAPS: cq_text(q, out, n, item ? item : "PlayStation", gb); break;
 	case CQ_STORE_MEDIA_FOLDER: cq_text(q, out, n, item ? item : "Lo-fi Beats", gb); break;
 	case CQ_STORE_MEDIA_FILE: cq_text(q, out, n, item ? item : "Rainy Night.mp3", kb); break;
@@ -2975,6 +2975,10 @@ void shot_motion(app *a)
 		shot_t0 = t0;
 		shot_lv = panel_open();
 		shot_pressed = true;
+	} else if (shot_storage && (shot_key == IN_L1 || shot_key == IN_R1) && card2_offered()) {
+		/* L1 or R1 on Storage's page with a tab for each card: the tab
+		 * turns at the first frame (storage_shot), and nothing else moves */
+		shot_compose(a);
 	} else if (shot_menu && shot_press != SHOT_STEP) {
 		/* Opened on the shelf, as MENU opens it, by panel_open as menu_run
 		 * does: --open's press. The others' menu is at rest when theirs
