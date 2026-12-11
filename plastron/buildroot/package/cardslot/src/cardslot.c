@@ -219,7 +219,7 @@ static const cs_ops g_ops = {
 
 /* The report after the ones before it, the file's last REPORT_KEEP bytes of
  * them kept, as datapart keeps the system card's (a whole line first) */
-static void report(int status, long ms, const char *dev)
+static void report(int status, long ms, const char *dev, const char *prog)
 {
 	char old[REPORT_KEEP], text[8192], head[256];
 	ssize_t n_old = 0, n_text = 0;
@@ -251,8 +251,8 @@ static void report(int status, long ms, const char *dev)
 		if (n_text < 0) n_text = 0;
 	}
 	if (localtime_r(&now, &tm)) strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", &tm);
-	snprintf(head, sizeof head, "--- %s %s (%s) was not unmounted cleanly; %s %s: status %d after %ld ms\n",
-	         when, dev, g_cfg.slot, cs_fsck_prog(""), "", status, ms);
+	snprintf(head, sizeof head, "--- %s %s (%s) was not unmounted cleanly; %s: status %d after %ld ms\n",
+	         when, dev, g_cfg.slot, prog, status, ms);
 	{
 		char tmp[300];
 		const char *slash = strrchr(g_cfg.check_log, '/');
@@ -294,9 +294,14 @@ static void uevents(int nl)
 	char buf[8192];
 	ssize_t n;
 
-	while ((n = recv(nl, buf, sizeof buf - 1, MSG_DONTWAIT)) != 0) {
+	for (;;) {
+		struct sockaddr_nl from;
+		socklen_t fl = sizeof from;
 		cs_uevent e;
 		int what;
+
+		n = recvfrom(nl, buf, sizeof buf - 1, MSG_DONTWAIT, (struct sockaddr *)&from, &fl);
+		if (n == 0) break;
 
 		if (n < 0) {
 			if (errno == EINTR) continue;
@@ -309,6 +314,8 @@ static void uevents(int nl)
 			}
 			break;   /* EAGAIN: all read */
 		}
+		/* the kernel's own (port 0), never another program's */
+		if (fl != sizeof from || from.nl_pid != 0) continue;
 		buf[n] = 0;
 		if (!cs_uevent_parse(buf, (size_t)n, &e)) continue;
 		what = cs_uevent_for(&e, g_cfg.disk);
@@ -354,7 +361,7 @@ static void children(void)
 			long ms = op_now_ms(NULL) - g_m.check_t0;
 
 			say("%s %s finished with status %d", cs_fsck_prog(g_m.part.fs.fs), g_m.part.dev, status);
-			report(status, ms, g_m.part.dev);
+			report(status, ms, g_m.part.dev, cs_fsck_prog(g_m.part.fs.fs));
 		}
 		cs_check_done(&g_m, (int)pid, status);
 	}
