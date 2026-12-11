@@ -1091,6 +1091,7 @@ typedef enum {
 	/* res/strings/mp4.txt */
 	S_MP4_LOCKED,
 	S_MP4_HOLD_UNLOCK,
+	S_MP4_HOLD_OFF,
 	S_MP4_HINT_LOCK,
 	S_MP4_HINT_VIDEO,
 	S_MP4_TOO_BIG,

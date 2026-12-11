@@ -6944,8 +6944,15 @@ static int port_menu_main(int argc, char **argv)
 	/* Next Display over your PICO-8 (portkeys's hotkey): its question
 	 * alone, no menu; and Reset Game's, the same way; and MENU's lock over
 	 * any program of its own */
-	if (lock)
+	if (lock) {
+		/* POWER while MP4 plays behind the program (src/powerhold.h): its
+		 * hold turns the handheld off through the lock, which says so. MP4
+		 * as the follower beside your PICO-8 tells the port's plugin, the
+		 * shared file's cut: this process holds no queue of MP4's. A click
+		 * locks nothing more here (no hook). */
+		plat_power_on_music(eq_share_cut_on, NULL);
 		how = port_lock(&a);
+	}
 	else if (argc > 4 && !strcmp(argv[4], PORT_MENU_DISPLAY_ARG) && port_menu_display(s->tag))
 		how = port_display_next(&a);
 	else if (argc > 4 && !strcmp(argv[4], PORT_MENU_RESET_ARG) && port_resets(s->tag))
@@ -7137,6 +7144,8 @@ int main(int argc, char *argv[])
 		/* --np-bench N: N frames of the look timed before the shot */
 		else if (!strcmp(argv[i], "--np-bench") && i + 1 < argc) shot_np_bench = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--locked")) shot_locked = 1;
+		/* ...with music playing: how to turn off under the bar */
+		else if (!strcmp(argv[i], "--locked-music")) shot_locked = 2;
 		else if (!strcmp(argv[i], "--video")) {
 			/* "controls": with the controls up; "hidden" ("full" before
 			 * the one view) or nothing: the picture alone, as it is 3 s

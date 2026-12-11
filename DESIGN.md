@@ -2795,9 +2795,22 @@ keyed by the file, not the tag, and keep their names.
   while something is playing or paused, the same lock over the same picture
   drawn live. It is the system's one lock (11.61), MP4's picture under it.
   SELECT alone still closes MP4, as it is
-  let go rather than pressed, since it may be the first of the pair. Every
-  button is blocked, POWER too, but the volume keys; **SELECT** and **START**
-  held together for **hold-unlock** unlock. The lock screen - Now Playing
+  let go rather than pressed, since it may be the first of the pair. With
+  music or a book playing, a click of POWER locks too, on any screen, over a
+  game and over your PICO-8 (11.47).
+  Every button is blocked, POWER too, but the volume keys; **SELECT** and
+  **START** held together for **hold-unlock** unlock. While music plays POWER
+  is not blocked (11.47): as it goes down the lock screen lights, under the
+  bar a second line in the unlock line's words and style, "Hold (POWER) to
+  turn off" (**meta** **text-dim**, the POWER glyph of 11.9, broken over two
+  rows as the unlock line is where it does not fit; the panel grows by the
+  bar's 28 and the line), it stays lit while POWER is held and for the
+  pill's life after, as for a volume key, and the hold done turns the
+  handheld off through the lock, as Auto Off does. The line shows only while
+  music plays, when a hold is what turns off: it answers the player on
+  Press whose click, out of habit, locked rather than turned off (principle
+  2: a press nobody can act on says why, and how). Host shot:
+  `mp4-locked-music`. The lock screen - Now Playing
   under the menu scrim, and a panel 720 wide, wider only for a line no break
   fits: the padlock in **accent-ink**, "Locked" in **title**, "Hold (SELECT)
   + (START) to unlock" in **meta** **text-dim** with the glyphs of 11.9, on
@@ -6773,6 +6786,30 @@ not answer. With Hold on, Controls says "Hold: save and turn off" ("Hold:
 turn off", "Hold: quit and turn off" over a port), and the tutorial's POWER
 step says "Hold POWER to save and turn off." and lands on the hold.
 
+**While music plays** *(asked for on the Discord, 2026-12-02: a short press
+of POWER as a lock screen, to keep the music going; my pick, 2026-12-10)*,
+one rule for every player, on Press or on Hold: a click of POWER locks the
+handheld (11.61's one lock, as MENU+L2 on that screen) and the music goes
+on; POWER held for **hold-power** fills the pill as on Hold and turns the
+handheld off. So a player on Press sees the hold too, and learns it where a
+click no longer turns off. Music is MP4 playing a song or a book: not paused,
+not a video (it keeps the screen lit, and is watched), not the menu's own
+music (11.44). With none playing, the row is as above. Whether music plays is
+read as POWER goes down, and that press keeps its meaning if the music ends
+or starts while it is held (src/powerhold.h). On every screen of the
+launcher and over a Diatom game, where the launcher reads the key: over a
+game the launcher pauses it (PAUSE, and the PAUSED that answers it is the
+lock's) and locks over it as MENU+L2 does. Under the lock, music playing,
+POWER is no blocked key (11.14). Over your PICO-8, which MP4 plays on over
+(11.55), portkeys reads the key, and MP4 heard is the equalizer's shared
+file's cut that MP4's follower sets for PICO-8's quiet: a click starts the
+launcher's lock over the program as MENU+L2 does, and the lock reads the same
+cut. Every other program stops MP4, so POWER there keeps to the row; a game
+run the slow way (no resident Diatom) has no lock, and a click there does
+nothing. `make check-powerlock` walks it on the host launcher,
+`check-portkeys-flow` portkeys's half, `check-powerhold` and
+`check-mp4lock` the rules.
+
 ### 11.48 Home Systems and Recents
 *(Asked for on the Discord, 2026-11-15: "can we have the option to hide/reveal
 ROM sections on the main menu? I'd like to hide the Ports menu". My picks: a
@@ -8418,11 +8455,14 @@ yet: their keys are portkeys'.
   Screenshots group too, as game screenshots are)*.
 - **The lock** is one for the whole system (`lock_run` in
   src/menukeys_screen.c): MENU+L2 on every screen, MP4's own keys (11.14),
-  over a game and over a program of its own (above). The same panel, the
-  same keys and the same light everywhere, MP4's rules (src/mp4lock.h): the
-  screen dark, every button blocked but the volume keys, a press showing the
-  panel and how to open it for **hold-lock-lit**, SELECT and START held to
-  unlock with the bar filling. Only what is under the panel changes, picked
+  over a game and over a program of its own (above); and, while music
+  plays, a click of POWER on every screen, over a game and over your PICO-8
+  (11.47). The same
+  panel, the same keys and the same light everywhere, MP4's rules
+  (src/mp4lock.h): the screen dark, every button blocked but the volume keys
+  (and POWER while music plays, its hold turning the handheld off, 11.14), a
+  press showing the panel and how to open it for **hold-lock-lit**, SELECT
+  and START held to unlock with the bar filling. Only what is under the panel changes, picked
   as it locks:
   - **Live**, where the screen goes on drawing itself: on any MP4 screen
     with something playing or paused, Now Playing or the video, drawn as it
@@ -8441,7 +8481,8 @@ yet: their keys are portkeys'.
   - **The theme's ground** only with no picture to show: a game with no
     preview, a program with no frame kept.
   Auto Off while it is locked turns the handheld off (over MP4's picture by
-  MP4's rule, over a game or a program by stopping it first). *(2026-12-05,
+  MP4's rule, over a game or a program by stopping it first), and so does
+  POWER held while music plays, the same way. *(2026-12-05,
   1.1.1-rc.11: MENU+L2 in MP4 locked over a blank page while the video went
   on, not MP4's own lock, and on the home over the theme's plain color. One
   lock code for the whole OS: the picture under it, live, where the screen
