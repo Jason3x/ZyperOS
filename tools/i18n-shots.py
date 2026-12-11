@@ -1078,13 +1078,20 @@ for _i, _name in enumerate(("rest", "left", "left-hold", "right", "right-hold", 
 # Try It's other pushes, so each of its words is drawn: both sticks let go
 # (Still), the right stick fully right (R3, Right, Run), the left half left
 # (Walk), the left 60% up and the right 50% down (Look Up, Look Down, Zyper's
-# head that way); and the left fully up (Jump, at its top) and fully down
-# (Lie Down)
+# head that way); and the left fully up (Jump, at its top), fully down (Lie
+# Down) and down with 30% left (Crawl)
 for _name, _push in (("still", ["0", "0", "0"]), ("right", ["1", "100", "0"]), ("walk", ["0", "-50", "0"]),
                      ("up", ["0", "0", "-60"]), ("down", ["1", "0", "50"]),
-                     ("jump", ["0", "0", "-100"]), ("lie", ["0", "0", "100"])):
+                     ("jump", ["0", "0", "-100"]), ("lie", ["0", "0", "100"]), ("crawl", ["0", "-30", "95"])):
     EXTRA.setdefault("stickcal-try-" + _name, ("demo", "PS1", ["--stickcal", "5", "--sticks-kept", "1",
                                                               "--stickcal-push"] + _push))
+# Zyper partway through what a stick held 5 s does in Try It (nothing on the
+# screen says it is there): asleep, curled up with his z's; waking, in his
+# bow with a yawn, then stretching his hind legs; in his cape (the accent);
+# flying off; and coming back
+for _i, _name in enumerate(("asleep", "bow", "reach", "cape", "fly", "back")):
+    EXTRA.setdefault("stickcal-egg-" + _name, ("demo", "PS1", ["--stickcal", "5", "--sticks-kept", "1",
+                                                              "--stickcal-egg", str(_i + 1)]))
 EXTRA.setdefault("stickcal-game", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",
                                                    "--stickcal", "1", "--sticks-kept", "0"]))
 # A Nintendo 64 game's Pak row, back in the Controls tab

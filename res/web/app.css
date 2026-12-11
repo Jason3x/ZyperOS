@@ -116,6 +116,15 @@
 	--t-zyper-pop: 360ms;
 	--t-zyper-ears: 420ms;
 	--t-zyper-follow: 60ms;
+	--t-hold-egg: 5000ms;
+	--t-zyper-doze: 600ms;
+	--t-zyper-sleep: 4000ms;
+	--t-zyper-z: 3000ms;
+	--t-zyper-stretch: 1000ms;
+	--t-hold-cape: 320ms;
+	--t-zyper-fly: 900ms;
+	--t-hold-away: 600ms;
+	--t-zyper-return: 1000ms;
 	--t-tour-reward: 1100ms;
 	--t-tour-pulse: 440ms;
 	--t-hold-unlock: 2000ms;
