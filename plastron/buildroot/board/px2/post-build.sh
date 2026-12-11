@@ -39,6 +39,14 @@ if [ -f "$INIT" ] && [ -f "$SEED_VERSION" ]; then
 	grep "^SEED_V=" "$INIT"
 fi
 
+# The side lights' battery (package gauge) is in every image but that of a
+# handheld with no such lights (the BatleXP G350's, configs/g350_defconfig).
+# There, init would run the program it names again every second, and never
+# find it: the inittab line goes, with its comment.
+grep -qx 'BR2_PACKAGE_GAUGE=y' "$BR2_CONFIG" ||
+	sed -i -e '/^# The battery on the lights on the side$/d' \
+		-e '\#^::respawn:/usr/sbin/gauge$#d' "$TARGET_DIR/etc/inittab"
+
 # Finder leaves .DS_Store files in the overlay folders on a Mac
 find "$TARGET_DIR" -name .DS_Store -delete
 

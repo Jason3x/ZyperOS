@@ -42,7 +42,7 @@ const device_profile device_profile_pixel2 = {
 	.name = "GKD Pixel 2",
 	.short_name = "Pixel 2",
 	/* ROCKNIX's RK3326 patches, its Pixel 2 device tree */
-	.kernel = { "ROCKNIX", "Pixel 2" },
+	.kernel = "ROCKNIX",
 	.userdata = "pixel2",
 	.boot_label = "PX2BOOT",
 	.screen = {
