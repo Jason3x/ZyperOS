@@ -336,6 +336,30 @@ static float digits_at(const status_digits *d, int left, float x, float y)
 	return c;
 }
 
+/* The bolt beside the cell, its room STATUS_BESIDE wide from `x0`: 0.8 of
+ * the mark's bolt, 13.2 by 18.4, on the row's middle, at the right end of
+ * its room, in **accent-ink**; held at the charge limit, the plug as tall,
+ * from the same left, in **text** */
+static void beside_mark(canvas *cv, float x0, bool held, const ds_theme *th)
+{
+	const float bx = x0 + (float)STATUS_BESIDE - 16.5f * 0.8f;
+	int i;
+
+	if (held) {
+		const float k = 18.4f / 19;
+
+		for (i = 0; i < PLUG_PARTS; i++) {
+			shape s = scaled(PLUG[i], k, bx - 13 * k, 12 - 9.2f - 2.5f * k);
+
+			paint(cv, &s, th->text);
+		}
+	} else {
+		shape s = scaled(BOLT, 0.8f, bx - 12 * 0.8f, 12 - 9.2f - 0.5f * 0.8f);
+
+		paint(cv, &s, th->accent_ink);
+	}
+}
+
 /* The battery with its charge in it (MENU > Battery Icon > Percentage or
  * Both, 2026-12-11): the outline and the tip round a body as wide as the
  * digits and STATUS_NUM_AIR, at least 40; the fill 1 unit inside the outline,
@@ -377,26 +401,7 @@ static void batt_cell(canvas *cv, const status_marks *m, const ds_theme *th)
 			over(o, fcol, f * (1 - a));
 			over(o, col, a * (1 - f));
 		}
-	if (m->charging) {
-		/* 0.8 of the mark's bolt, 13.2 by 18.4, on the row's middle, at
-		 * the right end of its room; the plug as tall, from the same left */
-		const float bx = (float)(body + 4 + STATUS_BESIDE) - 16.5f * 0.8f;
-		int i;
-
-		if (m->held) {
-			const float k = 18.4f / 19;
-
-			for (i = 0; i < PLUG_PARTS; i++) {
-				shape s = scaled(PLUG[i], k, bx - 13 * k, 12 - 9.2f - 2.5f * k);
-
-				paint(cv, &s, th->text);
-			}
-		} else {
-			shape s = scaled(BOLT, 0.8f, bx - 12 * 0.8f, 12 - 9.2f - 0.5f * 0.8f);
-
-			paint(cv, &s, th->accent_ink);
-		}
-	}
+	if (m->charging && !m->beside_apart) beside_mark(cv, (float)(body + 4), m->held, th);
 }
 
 /* The battery in its 44: the body's outline on a 40 x 24, the tip, the fill,
@@ -657,6 +662,41 @@ void status_marks_render(uint32_t *px, int w, int h, int stride, float scale,
 		batt_mark(&cv, m, th);
 	}
 
+	for (y = 0; y < h; y++)
+		for (x = 0; x < w; x++) {
+			const float *o = cv.f + ((size_t)y * w + x) * 4;
+			float k = o[3] > 0 ? 1 / o[3] : 0;
+			uint32_t r = (uint32_t)(clampf(o[0] * k, 0, 1) * 255 + 0.5f);
+			uint32_t g = (uint32_t)(clampf(o[1] * k, 0, 1) * 255 + 0.5f);
+			uint32_t b = (uint32_t)(clampf(o[2] * k, 0, 1) * 255 + 0.5f);
+			uint32_t a = (uint32_t)(clampf(o[3], 0, 1) * 255 + 0.5f);
+
+			px[(size_t)y * stride + x] = a << 24 | r << 16 | g << 8 | b;
+		}
+	free(cv.f);
+}
+
+/* ---- the bolt beside the cell, apart ------------------------------------------- */
+
+void status_beside_size(float scale, int *w, int *h)
+{
+	*w = (int)ceilf((STATUS_BESIDE + STATUS_PAD * 2) * scale);
+	*h = (int)ceilf((STATUS_ROW + STATUS_PAD * 2) * scale);
+}
+
+void status_beside_render(uint32_t *px, int w, int h, int stride, float scale,
+                          int theme, bool held)
+{
+	canvas cv = { NULL, w, h, scale, 0, STATUS_BESIDE };
+	const ds_theme *th;
+	int x, y;
+
+	if (w <= 0 || h <= 0) return;
+	for (y = 0; y < h; y++) memset(px + (size_t)y * stride, 0, (size_t)w * sizeof *px);
+	if (!(cv.f = calloc((size_t)w * h * 4, sizeof *cv.f))) return;
+	if (theme < 0 || theme >= DS_THEMES) theme = DS_LIGHT;
+	th = theme_at(theme);
+	beside_mark(&cv, 0, held, th);
 	for (y = 0; y < h; y++)
 		for (x = 0; x < w; x++) {
 			const float *o = cv.f + ((size_t)y * w + x) * 4;

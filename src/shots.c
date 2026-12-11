@@ -3319,6 +3319,21 @@ void take_shot(app *a)
 		}
 	} else {
 		if (shot_flip) shot_flip_theme(a);
+		if (shot_from.set) {
+			/* A moment of the corner's glide: a frame of where it starts,
+			 * at rest, and then the shot's own, --glide-at into the change */
+			shot_status keep = shot_st;
+			int mode = g_batt_mode;
+
+			shot_st = shot_from;
+			shot_st.shot = keep.shot;
+			if (shot_from.icon >= 0) g_batt_mode = shot_from.icon;
+			shot_glide_prime = true;
+			shot_compose(a);
+			shot_glide_prime = false;
+			shot_st = keep;
+			g_batt_mode = mode;
+		}
 		shot_compose(a);
 	}
 	if (out) {

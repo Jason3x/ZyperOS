@@ -26,7 +26,14 @@ themes, and holds what the top bar draws:
     pixel;
   - Both is Percentage's mark and Time Left's words together;
   - a new card starts on Percentage, a saved Bars stays Bars, and Left and
-    Right go round Bars, Percentage, Time Left and Both, saved.
+    Right go round Bars, Percentage, Time Left and Both, saved;
+  - what stands left of the battery glides to its new place in move on the
+    out curve when the time comes or changes width, the battery grows for
+    100 or the cable comes: frame by frame (--status-from, --glide-at) the
+    fan is where the curve puts it, never turning back, 12 clear of the
+    next ink on every frame (the words show only as far as their room has
+    opened), the bolt fading in with its room, and from move on the corner
+    at rest, pixel for pixel.
 
 The words drawn are read from the launcher's own "fit: drawn:" lines
 (src/ui.c), so a format is held as written, not as a picture.
@@ -119,15 +126,15 @@ class Shots:
     def __init__(self, env, device, theme):
         self.env, self.device, self.theme, self.seen = env, device, theme, {}
 
-    def take(self, screen, status):
-        key = (screen, status)
+    def take(self, screen, status, *extra):
+        key = (screen, status, extra)
         if key not in self.seen:
-            name = f'{self.device}-{self.theme}-{screen}-' + re.sub(r'[^a-z0-9]+', '-', status)
+            name = f'{self.device}-{self.theme}-{screen}-' + re.sub(r'[^a-z0-9]+', '-', ' '.join((status,) + extra))
             path = OUT / (name + '.png')
             r = run(self.env, '--shot', str(path), *SCREENS[screen], '--theme', self.theme,
-                    '--device', self.device, '--status', status)
+                    '--device', self.device, '--status', status, *extra)
             if r.returncode != 0 or not path.exists():
-                check(False, f'{self.device} {self.theme} {screen} "{status}": the shot failed, '
+                check(False, f'{self.device} {self.theme} {screen} "{status}" {" ".join(extra)}: the shot failed, '
                       f'exit {r.returncode}: {r.stderr.strip().splitlines()[-1:] or ""}')
                 self.seen[key] = (None, '')
             else:
@@ -276,6 +283,81 @@ def handheld(env, device, theme):
     ref, _ = sh.take('home', BASE + ' batt=62 chg icon=percentage')
     check(im is not None and ref is not None and box_of(im, ref) is None,
           f'{tag}: on the cable with no time yet, Both is the mark and its bolt alone')
+    if theme == 'light':
+        glides(sh, tag)
+
+
+# The corner's glide (DESIGN.md 11.12): what stands left of the battery goes
+# to its new place in move (160 ms) on the out curve (quintic), from where it
+# was, when the time left comes, goes or changes width, the battery grows for
+# 100 or the cable comes (its bolt's room). --status-from and --glide-at pose
+# one moment of it: the frames below, then at rest.
+MOVE = next(ms for name, ms, *_ in designdef.MOTION if name == 'move')
+FRAMES = (0, 16, 40, 80, 120, 159, 160, 240)
+GLIDES = (('the time comes', ' batt=82 calc icon=both', ' batt=82 eta=135 icon=both'),
+          ('the time narrows', ' batt=82 eta=135 icon=both', ' batt=82 eta=45 icon=both'),
+          ('the time widens', ' batt=82 eta=45 icon=both', ' batt=82 eta=135 icon=both'),
+          ('100%', ' batt=99 icon=percentage', ' batt=100 icon=percentage'),
+          ('the cable', ' batt=62 icon=percentage', ' batt=62 chg icon=percentage'))
+
+
+def out5(t):
+    t = min(1.0, max(0.0, t))
+    return 1 - (1 - t) ** 5
+
+
+def ink_cols(im, x0, x1, ground):
+    """The columns from x0 to x1 with any pixel of the row y 52..76 off the
+    ground"""
+    return [x for x in range(x0, x1) if any(not near(im.getpixel((x, y)), ground, 10) for y in range(50, 79))]
+
+
+def glides(sh, tag):
+    for what, a, b in GLIDES:
+        start, _ = sh.take('home', BASE + a)
+        end, _ = sh.take('home', BASE + b)
+        if start is None or end is None:
+            continue
+        W = end.width
+        R = W - 64
+        ground = end.getpixel((W // 2, 64))
+        mid = W // 2
+        # The fan, 36 wide, is the corner's first mark: its left edge
+        x0 = ink_cols(start, mid, R, ground)[0]
+        x1 = ink_cols(end, mid, R, ground)[0]
+        check(x0 != x1, f'{tag} glide, {what}: the marks have somewhere to go ({x0} to {x1})')
+        prev = None
+        for t in FRAMES:
+            im, _ = sh.take('home', BASE + b, '--status-from', BASE + a, '--glide-at', str(t))
+            if im is None:
+                break
+            cols = ink_cols(im, mid, R + 24, ground)
+            x = cols[0] if cols else None
+            want = x1 + round((x0 - x1) * (1 - out5(t / MOVE)))
+            check(x is not None and abs(x - want) <= 1,
+                  f'{tag} glide, {what}: the marks at x {x} {t} ms in, not {want} (out, {MOVE} ms from {x0} to {x1})')
+            if prev is not None and x is not None:
+                check((x - prev) * (x1 - x0) >= 0, f'{tag} glide, {what}: the marks turned back at {t} ms ({prev} to {x})')
+            prev = x
+            # Nothing meets: the fan's right edge, 12 clear of whatever
+            # comes next (the time's words or the battery) on every frame
+            if x is not None:
+                rest = [c for c in cols if c >= x + 36]
+                nxt = rest[0] if rest else None
+                check(nxt is not None and nxt - (x + 36) >= 11,
+                      f'{tag} glide, {what}: at {t} ms the fan ends at {x + 36} and the next ink starts at {nxt}: '
+                      f'less than the 12 between them')
+            if t >= MOVE:
+                check(box_of(im, end) is None, f'{tag} glide, {what}: at {t} ms it is the corner at rest, pixel for pixel')
+        if what == 'the cable':
+            # The bolt comes in with its room: none at the start, all of it
+            # at the end
+            lime = COLORS[sh.theme]['accent-ink']
+            first, _ = sh.take('home', BASE + b, '--status-from', BASE + a, '--glide-at', '0')
+            if first is not None:
+                n0 = count(first, (R - 17, 52, R + 8, 76), lambda p: near(p, lime, 40))
+                n1 = count(end, (R - 17, 52, R + 8, 76), lambda p: near(p, lime, 40))
+                check(n0 == 0 and n1 >= 25, f'{tag} glide, the cable: the bolt fades in ({n0} lime pixels at the start, {n1} at rest)')
 
 
 def menu_row(env, base):

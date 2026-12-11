@@ -27,6 +27,7 @@
 
 #include <SDL.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "status.h"
 
@@ -47,6 +48,11 @@ typedef struct {
 	 * "Charged", or NULL for none: MENU > Battery Icon on Bars or
 	 * Percentage, no reading, or no time yet */
 	const char  *batt;
+	/* The corner's glide (topbar.c): what it shows now has changed at
+	 * `start`, and is drawn at `now`, in ms; `still` puts everything where
+	 * it rests at once, as a shot of one state wants */
+	uint32_t     start, now;
+	bool         still;
 } topbar;
 
 /* Where it drew, for the screens that place a line in its row
@@ -58,6 +64,9 @@ typedef struct {
 	int      batt_natural;  /* the battery's words as wide as they are, before
 	                         * STATUS_PCT_MAX held them to their room */
 	int      batt_w;        /* the battery's own width (status_batt_width) */
+	/* When the corner changes by itself next, in ms: 0, every frame, while
+	 * it glides; UINT32_MAX when it rests */
+	uint32_t glide_wait;
 } topbar_drawn;
 
 void topbar_draw(SDL_Renderer *r, topbar *t, topbar_drawn *out);

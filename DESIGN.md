@@ -2619,11 +2619,11 @@ it has priority for direct volume or brightness feedback.
   read at once, over the filled part and the empty part alike. The body
   grows for "100": it is as wide as the digits and 10 more
   (`STATUS_NUM_AIR`: the outline, the fill's unit, air), never under 40, so
-  only 100% makes it wider, by 4, and the marks before it move left by
-  that. Charging: the fill in **accent-ink**, the digits cut out of it as
+  only 100% makes it wider, by 4, and the marks before it glide left by
+  that (below). Charging: the fill in **accent-ink**, the digits cut out of it as
   always, nothing over the body, and the bolt beside it: 0.8 of the mark's
   bolt (13.2 x 18.4) in **accent-ink**, on the row's middle, at the right end
-  of 17 units of room right of the tip (`STATUS_BESIDE`), so the marks move
+  of 17 units of room right of the tip (`STATUS_BESIDE`), so the marks glide
   left by 17 on the cable; held at the Charge Limit, the plug there, as
   tall, in **text**. Low, 10% and under off the cable, all of it in
   **warning**: the outline, the tip, the fill and the digits; at 5% the fill
@@ -2644,9 +2644,20 @@ it has priority for direct volume or brightness feedback.
   *(2026-11-07)*; **Both** is the charge in the battery and
   the time left beside it, at once *(2026-12-11; asked for on the Discord on
   2026-12-06, "Battery percentage + Time left?")*. Nothing takes turns. The
-  marks before the time stand 12 units left of it and move with its width
-  as it changes, at once; the song's room between them and the clock gives
-  way the same. Left and Right go round the four, A forward. Saved as
+  marks before the time stand 12 units left of it. When what stands left of
+  the battery's right end changes width - the time comes, goes or changes
+  width, the battery grows for 100, the bolt's room comes or goes with the
+  cable - it glides to its new place in **move** (160 ms) on the **out**
+  curve, from wherever it is, a new change taking over from there (the
+  menus' `src/tween.h`): the marks, the time and the battery itself, by
+  whole units, and the song's room between them and the clock with them.
+  The bolt slides in with its room from the right end, fading in as far as
+  the room has opened, and out the same way. The time's words show only as
+  far as their room has opened, so they never pass under the marks still on
+  their way *(2026-12-11: a glide, not a jump)*. The marks' texture is
+  painted where they rest and blitted in two parts, the marks and the
+  battery, so a glide paints nothing; the frames come only while it moves.
+  Left and Right go round the four, A forward. Saved as
   `battery_icon` ("bars", "percentage", "time" or "both") in the device's
   database; a card that has one keeps it (the default was Bars until
   2026-12-11, and seeding writes only what is absent).

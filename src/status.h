@@ -128,6 +128,10 @@ typedef struct {
 	/* MENU > Battery Icon > Percentage or Both: the charge in the cell (its
 	 * digits, the caller's); `num.a` NULL draws the cell without it */
 	status_digits num;
+	/* The bolt or the plug beside the cell (num, on the cable) is the
+	 * caller's to draw (status_beside_render), its room left empty here:
+	 * the top bar glides it on its own (src/topbar.c) */
+	bool beside_apart;
 	/* Room left of the battery for the time left ("2h 15m"), "On hold" or
 	 * "Charged", in units: 0 for none (MENU > Battery Icon > Bars or
 	 * Percentage, or no time yet). The caller writes the text there, in the
@@ -206,6 +210,14 @@ void status_marks_size(const status_marks *m, float scale, int *w, int *h);
  * wants. `theme` is DS_LIGHT or DS_DARK; anything else draws DS_LIGHT. */
 void status_marks_render(uint32_t *px, int w, int h, int stride, float scale,
                          int theme, const status_marks *m);
+
+/* The bolt beside the cell with its charge in it, on the cable, or held at
+ * the charge limit the plug (`held`), alone: its room, STATUS_BESIDE wide,
+ * with STATUS_PAD round it, drawn as status_marks_render draws it there,
+ * cleared first. For a caller that draws it apart (beside_apart). */
+void status_beside_size(float scale, int *w, int *h);
+void status_beside_render(uint32_t *px, int w, int h, int stride, float scale,
+                          int theme, bool held);
 
 /* The song's mark, which the top bar draws before the name of the menu
  * music or MP4's song while one plays (src/home.c's home_header): drawn as

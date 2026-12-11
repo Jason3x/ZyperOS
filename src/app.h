@@ -531,7 +531,14 @@ typedef struct {
 	int          year, mon, mday;  /* date=YYYY-MM-DD, the day the shot shows; 0 for today */
 	status_marks m;
 } shot_status;
+#define SHOT_STATUS_NONE { .minutes = -1, .h24 = -1, .eta = -1, .calc = -1, .icon = -1 }
 extern shot_status shot_st;
+/* A moment of the corner's glide (DESIGN.md 11.12) for a shot: from the
+ * corner --status-from gives, at --glide-at MS after the change to
+ * --status's (main.c) */
+extern shot_status shot_from;
+extern int shot_glide_at;
+extern bool shot_glide_prime;
 
 /* For MENU > Storage (src/storage_screen.c): MP4's place in a book or film
  * let go of the file about to be deleted */

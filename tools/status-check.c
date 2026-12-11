@@ -227,6 +227,33 @@ static void cell(int theme)
 	draw(&m, theme, name);
 	CK(is(at(0, 54.5, 11.5), th->text), "held at the charge limit: the plug beside it, in text");
 	CK(is(at(0, 6.5, 12.5), th->accent_ink), "the fill still in accent-ink");
+	/* The same bolt and plug drawn apart (status_beside_render), for the top
+	 * bar's glide: pixel for pixel what the mark draws in its room, and the
+	 * room empty in the mark when it is apart */
+	{
+		static uint32_t bp[(STATUS_PAD * 2 + STATUS_BESIDE) * (STATUS_PAD * 2 + STATUS_ROW)];
+		int bw, bh, x, y, k, same = 1, empty = 1;
+
+		status_beside_size(1.0f, &bw, &bh);
+		for (k = 0; k < 2; k++) {
+			m.held = k == 1;
+			draw(&m, theme, "scratch");
+			status_beside_render(bp, bw, bh, bw, 1.0f, theme, m.held);
+			/* from the room's own left: the margin before it is the tip's */
+			for (y = 0; y < bh; y++)
+				for (x = STATUS_PAD; x < bw; x++)
+					if (bp[y * bw + x] != px[y * pw + (pw - bw) + x]) same = 0;
+			m.beside_apart = true;
+			draw(&m, theme, "scratch");
+			for (y = 0; y < bh; y++)
+				for (x = STATUS_PAD + 1; x < bw; x++)
+					if (!clear(px[y * pw + (pw - bw) + x])) empty = 0;
+			CK(pw == STATUS_PAD * 2 + 44 + STATUS_BESIDE, "apart, the room is still kept (%d)", pw);
+			m.beside_apart = false;
+		}
+		CK(same, "the bolt and the plug drawn apart are the mark's own, pixel for pixel");
+		CK(empty, "and drawn apart, the mark leaves their room empty");
+	}
 	m.held = false;
 	m.batt = 4;
 	draw(&m, theme, "scratch");

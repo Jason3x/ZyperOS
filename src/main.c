@@ -3914,7 +3914,14 @@ static void batt_icon_load(void)
  * taken at all: then the clock is --status's or none, since a shot that
  * showed the host's would change from one minute to the next, and shots are
  * compared byte for byte (check-flip). */
-shot_status shot_st = { .minutes = -1, .h24 = -1, .eta = -1, .calc = -1, .icon = -1 };
+shot_status shot_st = SHOT_STATUS_NONE;
+/* --status-from SPEC: the corner a glide starts from, as --status's words;
+ * set (.set) only with it. --glide-at MS: the moment of that glide the shot
+ * is, from the change (0, the start); -1 for a shot of one state at rest.
+ * shot_glide_prime: the frame drawn from the start's state first. */
+shot_status shot_from = SHOT_STATUS_NONE;
+int shot_glide_at = -1;
+bool shot_glide_prime;
 
 /* Where the corner (its clock's text box and its marks), the clock alone, the
  * last panel and the games title's capitals were drawn this frame, for a
@@ -4234,7 +4241,21 @@ unsigned draw_topbar(SDL_Renderer *r, int theme, SDL_Color soft, bool moving)
 		redraw_at(plat_now_ms() + left);
 		if (left < wait) wait = left;
 	}
+	/* The corner's glide on the launcher's clock; a shot is one state at
+	 * rest, or a moment of one glide (--status-from, --glide-at) */
+	if (shot_st.shot) {
+		t.still = shot_glide_at < 0 || shot_glide_prime;
+		t.start = 0;
+		t.now = shot_glide_at < 0 || shot_glide_prime ? 0 : (uint32_t)shot_glide_at;
+	} else {
+		t.start = t.now = plat_now_ms();
+	}
 	topbar_draw(r, &t, &g_topbar);
+	/* Every frame while it glides, as any motion asks */
+	if (!shot_st.shot && g_topbar.glide_wait == 0) {
+		redraw_at(plat_now_ms());
+		wait = 0;
+	}
 	g_corner_box = g_topbar.marks;
 	g_clock_box = g_topbar.clock;
 	g_marks_w = g_topbar.marks_w;
@@ -7315,6 +7336,26 @@ int main(int argc, char *argv[])
 				return 2;
 			}
 		}
+		/* --status-from "WORDS" [--glide-at MS]: the top bar's corner
+		 * gliding from what these words show to what --status's do, MS
+		 * into it (0, the start, without --glide-at): the battery's
+		 * charge, its time or the cable changed, and what stands left of
+		 * the battery on its way (DESIGN.md 11.12) */
+		else if (!strcmp(argv[i], "--status-from") && i + 1 < argc) {
+			shot_status keep = shot_st;
+			bool ok;
+
+			shot_st = (shot_status)SHOT_STATUS_NONE;
+			ok = shot_status_parse(argv[++i]);
+			shot_from = shot_st;
+			shot_st = keep;
+			if (!ok) {
+				fprintf(stderr, "--status-from: cannot read \"%s\"\n", argv[i]);
+				return 2;
+			}
+			if (shot_glide_at < 0) shot_glide_at = 0;
+		}
+		else if (!strcmp(argv[i], "--glide-at") && i + 1 < argc) shot_glide_at = atoi(argv[++i]);
 		/* --gamemenu [row] [dual]: the menu over a paused game, that row
 		 * selected, with a Nintendo DS game's three screen rows when dual */
 		else if (!strcmp(argv[i], "--ingame")) shot_ingame = 1;
