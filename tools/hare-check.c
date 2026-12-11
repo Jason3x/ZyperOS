@@ -31,6 +31,10 @@
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <sys/time.h>
+#include <sys/un.h>
+#ifdef __linux__
+#include <sys/sysmacros.h>   /* makedev */
+#endif
 
 #include <zlib.h>
 
@@ -720,6 +724,57 @@ static bool open_in(void)
 	g_cookie[0] = '\0';
 	snprintf(pin, sizeof pin, "%s", hare_pin());
 	return req("POST", "/api/auth", NULL, pin, 4, NULL, 0) == 200 && g_cookie[0];
+}
+
+/* ---- links, FIFOs and sockets on a card ------------------------------------ */
+
+/* A file's text as it is, or "" (none, or a link's target unreadable) */
+static void text_of(const char *path, char *out, size_t n)
+{
+	long got = file_bytes(path, out, n - 1);
+
+	out[got > 0 ? got : 0] = '\0';
+}
+
+/* A UNIX socket bound at `path`: a file name a card from another system can
+ * hold, which no open(2) reads or writes */
+static bool make_socket(const char *path)
+{
+	struct sockaddr_un a;
+	int s = socket(AF_UNIX, SOCK_STREAM, 0);
+	bool ok;
+
+	memset(&a, 0, sizeof a);
+	a.sun_family = AF_UNIX;
+	if (s < 0 || strlen(path) >= sizeof a.sun_path) {
+		if (s >= 0) close(s);
+		return false;
+	}
+	memcpy(a.sun_path, path, strlen(path) + 1);
+	ok = bind(s, (struct sockaddr *)&a, sizeof a) == 0;
+	close(s);
+	return ok;
+}
+
+/* The status of the answer waiting on `fd`, read until its head is in; -1
+ * when none comes */
+static int answer_on(int fd)
+{
+	char resp[2048];
+	size_t got = 0;
+	int status = -1;
+
+	while (got + 1 < sizeof resp) {
+		ssize_t r = recv(fd, resp + got, sizeof resp - got - 1, 0);
+
+		if (r <= 0) break;
+		got += (size_t)r;
+		resp[got] = '\0';
+		if (strstr(resp, "\r\n\r\n")) break;
+	}
+	resp[got] = '\0';
+	sscanf(resp, "HTTP/1.1 %d", &status);
+	return status;
 }
 
 int main(void)
@@ -1802,11 +1857,17 @@ int main(void)
 		CHECK(wait_lines(0), "the list is not empty at rest: %d lines", list_has(NULL, NULL));
 
 		/* A plain upload's part is listed from its head, before a byte of
-		 * it lands, and off the list once it is gone */
+		 * it lands (the part is made there, empty, after its line: opened
+		 * in its folder before the body, src/pathat.h), and off the list
+		 * once it is gone */
 		snprintf(plain, sizeof plain, "%s/NES/Slow.nes.part", g_roms);
 		fd = put_cut("/api/file?p=roms/NES/Slow.nes", data, 1000, 0, true);
-		CHECK(fd >= 0 && wait_listed(plain, true) && !exists(plain),
-		      "a plain upload's part is not listed before its first byte");
+		{
+			struct stat ps;
+
+			CHECK(fd >= 0 && wait_listed(plain, true) && (stat(plain, &ps) != 0 || ps.st_size == 0),
+			      "a plain upload's part is not listed before its first byte");
+		}
 		if (fd >= 0) {
 			const unsigned until = now_ms32() + WAIT_MS;
 
@@ -2214,6 +2275,153 @@ int main(void)
 			CHECK(upload_have(K, NULL, NULL) == 2000, "the paused part is not there to go on with: %lld",
 			      upload_have(K, NULL, NULL));
 			hare_drop_paused();
+		}
+
+		/* Links, FIFOs and sockets on a card (an ext4 card made by another
+		 * system can hold any of them): every write, rename and delete the
+		 * page makes goes from the card's root with no link followed,
+		 * the file named in its opened folder (src/pathat.h), and only a
+		 * plain file is opened, so nothing outside the card is written,
+		 * deleted or read, and nothing holds the server. A path checked
+		 * first and used after is a race, so one case puts the link in
+		 * between the head of an upload and its body. */
+		{
+			char out[200], t[64], part[400], got[64];
+			int f2;
+
+			snprintf(out, sizeof out, "%s/outside", g_root);
+			mkdir(out, 0777);
+			snprintf(p, sizeof p, "%s/target.txt", out);        mkfile(p, "OUTSIDE");
+			snprintf(p, sizeof p, "%s/target2.txt", out);       mkfile(p, "OUTSIDE2");
+			snprintf(p, sizeof p, "%s/target3.txt", out);       mkfile(p, "OUTSIDE3");
+			snprintf(p, sizeof p, "%s/keep", out);              mkdir(p, 0777);
+			snprintf(p, sizeof p, "%s/keep/keep.txt", out);     mkfile(p, "KEEP");
+
+			/* A fresh upload whose .part name is a link out: the link
+			 * goes, never what it points at */
+			snprintf(p, sizeof p, "%s/target.txt", out);
+			snprintf(part, sizeof part, "%s/roms/psx/Evil.bin.part", c2);
+			symlink(p, part);
+			CHECK(req("PUT", "/api/file?p=card2/roms/psx/Evil.bin", g_cookie, "NEW", 3, NULL, 0) == 200,
+			      "an upload over a .part that is a link was refused");
+			text_of(p, t, sizeof t);
+			CHECK(!strcmp(t, "OUTSIDE"), "an upload wrote through a .part link, outside the card: \"%s\"", t);
+			snprintf(p, sizeof p, "%s/roms/psx/Evil.bin", c2);
+			CHECK(lstat(p, &sb) == 0 && S_ISREG(sb.st_mode) && sb.st_size == 3,
+			      "the upload is not a file of its own on the card");
+			/* The same on the system card: one rule for both */
+			snprintf(p, sizeof p, "%s/target3.txt", out);
+			snprintf(part, sizeof part, "%s/NES/Sys.nes.part", g_roms);
+			symlink(p, part);
+			CHECK(req("PUT", "/api/file?p=roms/NES/Sys.nes", g_cookie, "SYS", 3, NULL, 0) == 200,
+			      "an upload over a system card .part link was refused");
+			text_of(p, t, sizeof t);
+			CHECK(!strcmp(t, "OUTSIDE3"), "an upload wrote through a system card .part link: \"%s\"", t);
+			snprintf(p, sizeof p, "%s/NES/Sys.nes", g_roms);
+			remove(p);
+			/* A resumed upload whose .part is a link out: refused, the
+			 * file it points at as it was */
+			snprintf(p, sizeof p, "%s/target2.txt", out);
+			snprintf(part, sizeof part, "%s/roms/psx/Res.bin.part", c2);
+			symlink(p, part);
+			CHECK(req("PUT", "/api/file?p=card2/roms/psx/Res.bin&size=5&mod=9&from=0", g_cookie, "HELLO", 5,
+			          NULL, 0) != 200, "a resumed upload through a .part link was taken");
+			text_of(p, t, sizeof t);
+			CHECK(!strcmp(t, "OUTSIDE2"), "a resumed upload wrote through a .part link: \"%s\"", t);
+			CHECK(lstat(part, &sb) == 0 && S_ISLNK(sb.st_mode), "the .part link is not as it was");
+			remove(part);
+			hare_drop_paused();
+
+			/* A folder swapped for a link out between the upload's head
+			 * and its body: the body lands in the folder opened at the
+			 * head, inside the card, and is never placed through the link */
+			snprintf(p, sizeof p, "%s/roms/swap", c2);          mkdir(p, 0777);
+			snprintf(part, sizeof part, "%s/roms/swap/S.bin.part", c2);
+			fd = put_cut("/api/file?p=card2/roms/swap/S.bin", "DATA", 4, 0, true);
+			CHECK(fd >= 0 && wait_listed(part, true), "the swapped upload's head was not taken");
+			{
+				char real[400], keep[300];
+
+				snprintf(real, sizeof real, "%s/roms/swap.real", c2);
+				snprintf(keep, sizeof keep, "%s/keep", out);
+				rename(p, real);
+				symlink(keep, p);
+				if (fd >= 0) {
+					put_all(fd, "DATA", 4);
+					CHECK(answer_on(fd) != 200, "an upload was placed through a folder swapped for a link");
+					close(fd);
+				}
+				snprintf(t, sizeof t, "%s/keep/S.bin", out);
+				CHECK(!exists(t), "a swapped upload landed outside the card");
+				snprintf(t, sizeof t, "%s/keep/S.bin.part", out);
+				CHECK(!exists(t), "a swapped upload's part was made outside the card");
+				remove(p);
+				snprintf(t, sizeof t, "%s/S.bin.part", real);
+				remove(t);
+				rmdir(real);
+			}
+
+			/* Renames, moves and deletes of a link refuse; a folder
+			 * deleted whole takes a link in it and not what it points at */
+			snprintf(p, sizeof p, "%s/keep", out);
+			snprintf(t, sizeof t, "%s/roms/psx/LinkOut", c2);
+			symlink(p, t);
+			CHECK(post("/api/rename?p=card2/roms/psx/LinkOut&to=Other", g_cookie) == 403,
+			      "a link on the card was renamed");
+			CHECK(post("/api/delete?p=card2/roms/psx/LinkOut&all=1", g_cookie) == 403,
+			      "a link on the card was deleted as a folder");
+			CHECK(post("/api/move?p=card2/roms/psx/Evil.bin&to=card2/roms/psx/LinkOut", g_cookie) == 403,
+			      "a file was moved into a link");
+			remove(t);
+			snprintf(t, sizeof t, "%s/roms/psx/Game", c2);      mkdir(t, 0777);
+			snprintf(part, sizeof part, "%s/roms/psx/Game/a.bin", c2);  mkfile(part, "A");
+			snprintf(part, sizeof part, "%s/roms/psx/Game/inner", c2);  symlink(p, part);
+			CHECK(post("/api/delete?p=card2/roms/psx/Game&all=1", g_cookie) == 200 && !exists(t),
+			      "a game's folder with a link in it did not go whole");
+			snprintf(p, sizeof p, "%s/keep/keep.txt", out);
+			text_of(p, got, sizeof got);
+			CHECK(!strcmp(got, "KEEP"), "deleting a folder followed a link in it: \"%s\"", got);
+
+			/* A socket under a file's name (a device node where the check
+			 * is root): no download, no resume through it */
+			snprintf(p, sizeof p, "%s/roms/psx/Sock.bin", c2);
+			CHECK(make_socket(p), "no socket for the check: %s", strerror(errno));
+			CHECK(get("/api/file?p=card2/roms/psx/Sock.bin", g_cookie) != 200, "a socket was downloaded");
+			snprintf(part, sizeof part, "%s/roms/psx/Sock2.bin.part", c2);
+			make_socket(part);
+			CHECK(req("PUT", "/api/file?p=card2/roms/psx/Sock2.bin&size=2&mod=9&from=0", g_cookie, "AB", 2,
+			          NULL, 0) != 200, "a resume through a socket was taken");
+			remove(p);
+			remove(part);
+			hare_drop_paused();
+			if (geteuid() == 0) {
+				snprintf(p, sizeof p, "%s/roms/psx/Node.bin", c2);
+				CHECK(mknod(p, S_IFCHR | 0666, makedev(1, 3)) == 0, "no device node: %s", strerror(errno));
+				CHECK(get("/api/file?p=card2/roms/psx/Node.bin", g_cookie) != 200, "a device node was downloaded");
+				remove(p);
+			}
+
+			/* FIFOs, last: a FIFO opened as a file holds its opener until
+			 * the other end comes, which would be the server, for good.
+			 * A download refuses; a resume refuses at once; a fresh upload
+			 * deletes the FIFO's name and makes its own file */
+			snprintf(p, sizeof p, "%s/roms/psx/Pipe.bin", c2);
+			mkfifo(p, 0666);
+			CHECK(get("/api/file?p=card2/roms/psx/Pipe.bin", g_cookie) != 200, "a FIFO was downloaded");
+			remove(p);
+			snprintf(part, sizeof part, "%s/roms/psx/Fifo.bin.part", c2);
+			mkfifo(part, 0666);
+			CHECK(req("PUT", "/api/file?p=card2/roms/psx/Fifo.bin&size=4&mod=9&from=0", g_cookie, "FIFO", 4,
+			          NULL, 0) != 200, "a resume through a FIFO was taken");
+			remove(part);
+			hare_drop_paused();
+			snprintf(part, sizeof part, "%s/roms/psx/Fifo2.bin.part", c2);
+			mkfifo(part, 0666);
+			f2 = req("PUT", "/api/file?p=card2/roms/psx/Fifo2.bin", g_cookie, "AB", 2, NULL, 0);
+			snprintf(p, sizeof p, "%s/roms/psx/Fifo2.bin", c2);
+			CHECK(f2 == 200 && lstat(p, &sb) == 0 && S_ISREG(sb.st_mode) && sb.st_size == 2,
+			      "a fresh upload over a FIFO's .part name did not land: %d", f2);
+			CHECK(get("/api/list", g_cookie) == 200, "the server is held");
 		}
 
 		/* cardslot gone: no place */

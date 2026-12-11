@@ -15,4 +15,8 @@ CHECKS += check-hare
 #| second card (a handheld with a slot for one) a place after ROMs only while cardslot has a state, its
 #| tree with no link followed or listed, its own room in `/api/state`, out with why (410) for every
 #| route once its state says so, and let go of before Eject: no new upload, the uploads and downloads
-#| on it ended, one that says which file it is paused with its part kept on the card
+#| on it ended, one that says which file it is paused with its part kept on the card; on either card
+#| nothing outside it written, deleted or read and the server never held: a `.part` that is a link out
+#| (fresh and resumed uploads), a folder swapped for a link between an upload's head and its body, a
+#| link renamed, moved into or deleted, a folder with a link in it deleted whole, a socket (a device
+#| node as root) and a FIFO for a download, a resume and an upload

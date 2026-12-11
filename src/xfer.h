@@ -32,6 +32,12 @@
  * the path refuses it, whatever the link points at. Not realpath: a link
  * that points back inside the card is still not a name the page may use,
  * and nothing the page makes is ever one.
+ *
+ * That look is a check before a use, and a link can be put in between. So
+ * the server (src/hare.c) never opens, renames or deletes by the path this
+ * gives: every root's files, the system card's too, go from the root's own
+ * descriptor, each folder opened from the one before with no link followed
+ * and the file named in its opened folder (src/pathat.h).
  */
 
 #define XFER_PATH_MAX 1024
