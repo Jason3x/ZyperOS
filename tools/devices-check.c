@@ -300,6 +300,8 @@ static void r36splus(void)
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights &&
 	   p->batt_empty_mv == r->batt_empty_mv,
 	   "r36splus: the R36S's chip, sound, power, light, USB and sensors: the same board");
+	ck(p->card_slots == r->card_slots && p->slot2_name && r->slot2_name && !strcmp(p->slot2_name, r->slot2_name),
+	   "r36splus: the R36S's two card slots, the second named as the R36S's: the same board");
 	/* Its own: Wi-Fi inside (a Realtek chip on its board), where the R36S
 	 * has none and takes an adapter */
 	ck(p->wifi == DEV_WIFI_BUILTIN && r->wifi == DEV_WIFI_ADAPTER,
