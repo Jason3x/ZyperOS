@@ -472,6 +472,7 @@ MOTION = [
     ("hold-steady", 1000, "-",     "...and a stick's outline steady this long, every way reached, before that stick is done by itself"),
     ("hold-low-battery", 6000, "-", "the low-battery start screen before the handheld powers off"),
     ("hold-heat",   4000, "-",     "\"Getting hot\", on the home and over a game"),
+    ("hold-save-now", 6000, "-",   "\"Battery almost empty\" over a port or your PICO-8, which keep no save state: half again a notice's four seconds, so it is read in the middle of play"),
     ("hold-charge-lit", 10000, "-", "the charging screen lit after the last button, before it goes dark"),
 ]
 
