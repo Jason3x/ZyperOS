@@ -22,7 +22,9 @@ first start forgets the tutorial. So this shoots the host build headless
   - on the Pixel 2 (--fn-volume) each lesson's handheld has its key lit on
     the side of it the key is on, the shoulders its note names (L1/R1 in
     Move Around, L2/R2 in Music) lit on its top, tilted back to show it, and
-    no others, it stays in its kept texture's box in every frame of every
+    no others, and MENU's three dots three on the key, each read where the
+    drawing puts that key in that pose (--tour-ids, below), it stays in its
+    kept texture's box in every frame of every
     turn (--handheld-box tour), the lesson block is the host's moved
     TOURDEV_SHIFT right, its words keep the screen's inset from the right
     edge, Zyper's corner and bubble keep their place, and the welcome and
@@ -168,21 +170,44 @@ WORDS = (1024 - INSET, 480, 1024, 660)  # right of the title, line and note
 LIT_SIDE = {"move": "lr", "a": "r", "b": "r", "y": "r", "x": "r", "menu": "r",
             "quit": "R", "lock": "lr", "unlock": "lr",
             "select": "lr", "vol": "l", "bright": "lr", "power": "r"}
-# The shoulders over the top edge, facing front (10 degrees, 3.55 units a
-# millimetre): L1/R1 outside, L2/R2 inside, where a lit one stands up out of
-# the edge (y 109 to 118). Boxes inside each cap's fill and clear of the
-# rings of its neighbours, which are **accent** too on Salt & Pepper.
-SHOULDERS = {"l1": (30, 104, 70, 118), "r1": (206, 104, 246, 118),
-             "l2": (95, 104, 107, 118), "r2": (172, 104, 186, 118)}
+# The shoulders on the top edge, L1/R1 outside and L2/R2 inside: the ones a
+# lesson's note names stand up lit (Move Around's L1/R1 and Music's L2/R2
+# tilted back to show the top, the lock's L2 facing front with MENU a tab).
+SHOULDERS = ("l1", "r1", "l2", "r2")
 LIT_SHOULDERS = {"move": ("l1", "r1"), "select": ("l2", "r2"), "lock": ("l2",)}
-# The lessons tilted back to their shoulders; the lock's lights MENU on the
-# side too, so it faces front with MENU a tab and L2 standing up
-TILTED = ("move", "select")
-# ...and where the lessons that light shoulders have them: tilted back 25
-# degrees (TD_PITCH_DEG), the top showing with the caps standing on it, each
-# box inside a cap's face and top, clear of its neighbours' rings
-TILTED_SHOULDERS = {"l1": (38, 110, 64, 122), "r1": (214, 124, 240, 136),
-                    "l2": (99, 118, 106, 127), "r2": (168, 124, 176, 133)}
+
+
+def places(name, *args):
+    """Where the drawing puts each key of the handheld in a pose: the same
+    shot with --tour-ids, which draws each key's own face in a color of its
+    own (said on stderr, "TOUR-ID: l2 047df8"), MENU's dots in one each and
+    the rest of the handheld, the rings over everything, in one more. So a
+    key's pixels are where its face shows in that frame, turned, hidden
+    behind the body or under a neighbour's ring as the frame has it, from
+    the drawing's own camera: no box measured off an old one. Name: its
+    pixels in the handheld's column."""
+    path = os.path.join(D, name + ".png")
+    p = subprocess.run([BIN, "--shot", path, "--tour-ids"] + list(args), env=env(), cwd=ROOT,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    err = p.stderr.decode("utf-8", "replace")
+    with open(os.path.join(D, "log"), "a") as log:
+        log.write(err)
+    color = {}
+    for line in err.splitlines():
+        if line.startswith("TOUR-ID: "):
+            key, rgb = line.split()[1:3]
+            color[tuple(bytes.fromhex(rgb))] = key
+    if p.returncode != 0 or not os.path.isfile(path) or not color:
+        ck(False, "%s: the shot of the keys' places failed (exit %d), see %s"
+           % (name, p.returncode, os.path.join(D, "log")))
+        return None
+    img, out = zc.load(path, 768), {}
+    for y in range(COLUMN_L[1], COLUMN_L[3]):
+        for x in range(COLUMN_L[0], COLUMN_R[2]):
+            key = color.get(zc.px(img, x, y))
+            if key:
+                out.setdefault(key, []).append((x, y))
+    return out
 
 
 def shifted_same(p2, brick, box):
@@ -215,10 +240,14 @@ def pixel2():
     print("on the Pixel 2: the handheld beside each lesson, its key lit on the side it is "
           "on, the lesson block moved right and the rest where it was")
     handheld_box()
+    # Each lesson's pose, the same in both themes: where its keys are
+    where = {}
+    for step in LIT_SIDE:
+        where[step] = places("p2-%s-ids" % step, "--fn-volume", "--tour", step, "2000")
     for th in ("light", "dark"):
         for step, side in LIT_SIDE.items():
             img = shot("p2-%s-%s" % (step, th), "--theme", th, "--fn-volume", "--tour", step, "2000")
-            if img is None:
+            if img is None or where[step] is None:
                 continue
             left, right = count(img, ACCENT, COLUMN_L), count(img, ACCENT, COLUMN_R)
             # "R": the right at least, where the turn to MENU's side brings
@@ -227,9 +256,10 @@ def pixel2():
                "%s %s: the lit key is on the %s of the handheld (lit pixels left %d, right %d)"
                % (th, step, {"l": "left", "r": "right", "R": "right", "lr": "both sides"}[side], left, right))
             # The shoulders its note names stand up lit over the top edge,
-            # and no others (Move Around's L1/R1, Music's L2/R2)
-            boxes = TILTED_SHOULDERS if step in TILTED else SHOULDERS
-            lit = {k: count(img, ACCENT, box) for k, box in boxes.items()}
+            # and no others (Move Around's L1/R1, Music's L2/R2): **accent**
+            # where each one's own face shows
+            lit = {k: sum(1 for x, y in where[step].get(k, ()) if zc.px(img, x, y) == ACCENT)
+                   for k in SHOULDERS}
             want = LIT_SHOULDERS.get(step, ())
             ck(all((lit[k] > 20) == (k in want) for k in SHOULDERS),
                "%s %s: lit shoulders %s (accent pixels %s)"
@@ -242,15 +272,24 @@ def pixel2():
             ck(near == 0, "%s %s: the lesson's words keep the inset from the right edge "
                "(%d pixels in it)" % (th, step, near))
         # MENU's three dots read as three, lit (the Settings lesson) and at
-        # rest (Power), in both themes: down the key's middle, which turned
-        # 52 degrees at 3.95 units a millimetre is x 210, y 180 to 210.
+        # rest (Power), in both themes: down the key's middle, the column
+        # through its middle dot, from the key's top to its bottom there
         for step, dot in (("menu", ON_ACCENT), ("power", MENU_DOT[th])):
             img = shot("p2-%s-%s" % (step, th), "--theme", th, "--fn-volume", "--tour", step, "2000")
-            if img is not None:
-                down = [zc.px(img, 210, y) == dot for y in range(180, 210)]
-                runs = sum(1 for i, d in enumerate(down) if d and (i == 0 or not down[i - 1]))
-                ck(runs == 3, "%s %s: MENU on the handheld shows its three dots (%d)"
-                   % (th, step, runs))
+            at = where[step]
+            if img is None or at is None:
+                continue
+            mid = at.get("menu-dot-middle", [])
+            if not mid:
+                ck(False, "%s %s: MENU's middle dot drawn on the handheld" % (th, step))
+                continue
+            x = round(sum(p[0] for p in mid) / len(mid))
+            key = [p[1] for k in ("menu", "menu-dot-low", "menu-dot-middle", "menu-dot-high")
+                   for p in at.get(k, ()) if p[0] == x]
+            down = [zc.px(img, x, y) == dot for y in range(min(key), max(key) + 1)]
+            runs = sum(1 for i, d in enumerate(down) if d and (i == 0 or not down[i - 1]))
+            ck(runs == 3, "%s %s: MENU on the handheld shows its three dots (%d)"
+               % (th, step, runs))
         # The same step, the host's way (the Brick's chords, its borrowed
         # handheld not shown beside F1 and F2) and the Pixel 2's: the stage
         # and what plays on it, the glyph and the words, moved and otherwise

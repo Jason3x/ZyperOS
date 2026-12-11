@@ -7495,6 +7495,7 @@ int main(int argc, char *argv[])
 				shot_tour_pick_ms = atoi(argv[++i]);
 		}
 		else if (!strcmp(argv[i], "--tour-music")) shot_tour_music = true;
+		else if (!strcmp(argv[i], "--tour-ids")) shot_tour_ids = true;
 		else if (!strcmp(argv[i], "--tour-held") && i + 1 < argc) shot_tour_held = atoi(argv[++i]);
 		/* --port-waiting: with --gamemenu N port, the menu over a program
 		 * still starting (Keep Waiting) */

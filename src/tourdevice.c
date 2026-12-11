@@ -303,13 +303,41 @@ typedef struct {
 	td_part part[TD_KEYS];        /* the model's keys by key, zero where it has none */
 } view;
 
-/* The words of a look: the theme's colors and whether it is dark. A pose
- * drawn under another look is another picture, so a kept texture is found
- * by them too (look_of). */
+/* The words of a look: the theme's colors and whether it is dark (and
+ * whether it is drawn in td_ids' colors). A pose drawn under another look is
+ * another picture, so a kept texture is found by them too (look_of). */
 #define LOOK_N 15
+
+/* Each key in a color of its own (td_ids), for the shot checks */
+static bool g_ids;
+
+void td_ids(bool on)
+{
+	g_ids = on;
+}
+
+unsigned td_id_color(int id)
+{
+	/* A run of blues no theme's role is, 9 steps of green apart */
+	return 0x0400F8u | (unsigned)(8 + 9 * id) << 8;
+}
+
+static SDL_Color id_col(int id)
+{
+	const unsigned c = td_id_color(id);
+
+	return (SDL_Color){ (Uint8)(c >> 16), (Uint8)(c >> 8), (Uint8)c, 255 };
+}
 
 static SDL_Color col(const view *v, unsigned c, float a)
 {
+	/* td_ids: all that is not a key's own face is the rest's, drawn or not */
+	if (g_ids) {
+		SDL_Color r = id_col(TD_ID_REST);
+
+		if (a * v->op <= 0.0f) r.a = 0;
+		return r;
+	}
 	return (SDL_Color){ (Uint8)(c >> 16), (Uint8)(c >> 8), (Uint8)c,
 	                    (Uint8)(255.0f * clampf(a * v->op, 0.0f, 1.0f) + 0.5f) };
 }
@@ -572,11 +600,13 @@ static int disc(const view *v, int side, float x, float y, float z, float r, SDL
 /* A key's colors, `on` of the way lit */
 static SDL_Color key_fill(const view *v, int k)
 {
+	if (g_ids) return id_col(k);
 	return col(v, ui_mix(v->key, v->lit, v->on[k]), 1.0f);
 }
 
 static SDL_Color key_edge(const view *v, int k)
 {
+	if (g_ids) return id_col(k);
 	return col(v, ui_mix(v->key_line, v->lit_line, v->on[k]), 1.0f);
 }
 
@@ -588,7 +618,7 @@ static void halo(const view *v, float on, float press, float cx, float cy, float
 	const float k = on * (HALO_A + HALO_A_PRESS * press);
 	int n;
 
-	if (k <= 0.004f) return;
+	if (k <= 0.004f || g_ids) return;
 	n = oval(cx, cy, rx, ry, a);
 	oval(cx, cy, rx + HALO_IN, ry + HALO_IN, b);
 	oval(cx, cy, rx + HALO_OUT, ry + HALO_OUT, c);
@@ -1050,7 +1080,7 @@ static void look_of(const view *v, unsigned look[LOOK_N])
 	_Static_assert(offsetof(view, on_accent) == offsetof(view, body) + 13 * sizeof(unsigned),
 	               "the colors lie together");
 	memcpy(look, &v->body, 14 * sizeof(unsigned));
-	look[14] = v->dark;
+	look[14] = v->dark | (g_ids ? 2u : 0u);
 }
 
 /* Whether there is a handheld to draw for `t` at `op`: tourdev_shown, and
@@ -2522,7 +2552,7 @@ static void draw_view(SDL_Renderer *r, view *vp)
 			shape(&v, pt, n, key_fill(&v, TD_MENU), key_edge(&v, TD_MENU), DS_FRAME);
 			for (d = -1; d <= 1; d++) {
 				n = disc(&v, 1, SIDE_X, menu->x, menu->z + d * MENU_DOT_GAP * q, MENU_DOT_R * q, pt);
-				fill(r, pt, n, dot);
+				fill(r, pt, n, g_ids ? id_col(TD_ID_DOT + 1 + d) : dot);
 			}
 		}
 	}

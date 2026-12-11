@@ -2208,7 +2208,10 @@ of the player's own goes on from wherever the loop was.
   turns, a key lights or presses, and in the first lesson's fade-in): drawn
   every frame it cost the Pixel 2 a third of the lesson's frame rate, kept
   it costs nothing measurable. `check-tour-shots` holds each lesson's lit key on its side of the
-  handheld, the shoulders lit in Move Around and Music and no others, the
+  handheld, the shoulders lit in Move Around and Music and no others and
+  MENU's three dots, each read where the drawing puts that key in that
+  frame (`--tour-ids` draws each key's face in a color of its own, so no
+  place is measured by hand off one camera), the
   figure inside its texture in every frame of every turn
   (`--handheld-box tour`), its words clear of the inset, and the block
   moved and otherwise the Brick's, in both themes.
