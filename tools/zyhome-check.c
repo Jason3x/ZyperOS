@@ -131,6 +131,61 @@ int main(void)
 	CHECK(!zychord_due(&c, 32000), "a tap of both does nothing");
 	zychord_key(&c, true, false, 30500);
 
+	/* The MENU Button (src/menubutton.h): R3's press is MENU, START too;
+	 * on the R36S's and the Pixel 2's input tables, from their profiles */
+	const dev_input *r36s = &device_profile_r36s.input, *px2 = &device_profile_pixel2.input;
+
+	CHECK(zychord_btn_of_as(r36s, EVC_BTN_THUMBR, IN_R3) == ZC_MENU, "r36s, MENU Button R3: R3 is MENU");
+	CHECK(zychord_btn_of_as(r36s, EVC_BTN_THUMBL, IN_R3) == ZC_NONE, "r36s, MENU Button R3: L3 is not");
+	CHECK(zychord_btn_of_as(r36s, EVC_BTN_MODE, IN_R3) == ZC_MENU, "r36s, MENU Button R3: FN still is");
+	CHECK(zychord_btn_of_as(r36s, EVC_BTN_THUMBL, IN_L3) == ZC_MENU, "r36s, MENU Button L3: L3 is MENU");
+	CHECK(zychord_btn_of_as(r36s, EVC_BTN_SELECT, IN_NONE) == ZC_NONE, "no MENU Button: SELECT is nothing here");
+	CHECK(zychord_btn_of_as(px2, EVC_BTN_SELECT, IN_SELECT) == ZC_SELECT &&
+	      zychord_btn_of_as(px2, EVC_BTN_SOUTH, IN_SELECT) == ZC_OTHER,
+	      "pixel2, MENU Button SELECT held: SELECT is SELECT, a face button another's");
+	zychord_init(&c);
+	zychord_key(&c, true, true, 40000);   /* R3 down, as MENU */
+	zychord_key(&c, false, true, 40100);
+	CHECK(zychord_due(&c, 41100), "R3 as MENU, then START: Home");
+	zychord_key(&c, true, false, 41200);
+	zychord_key(&c, false, false, 41300);
+
+	/* SELECT held a second, then START held a second: Home */
+	zychord_init(&c);
+	zychord_select(&c, true, 50000);
+	CHECK(zychord_wait(&c, 50000) == ZYCHORD_HOLD_MS, "SELECT down: woken at the hold");
+	CHECK(!zychord_due(&c, 50999), "SELECT held: not MENU before the second");
+	CHECK(!zychord_due(&c, 51000) && c.menu, "SELECT held a second: MENU, held");
+	zychord_key(&c, false, true, 51100);
+	CHECK(!zychord_due(&c, 52099), "then START: not before START's second");
+	CHECK(zychord_due(&c, 52100), "SELECT held, then START held a second: Home");
+	zychord_key(&c, false, false, 52200);
+	zychord_select(&c, false, 52300);
+	CHECK(!c.menu, "SELECT let go: MENU let go");
+
+	/* SELECT and START together: the lock's Hold to Unlock, never Home */
+	zychord_init(&c);
+	zychord_select(&c, true, 60000);
+	zychord_key(&c, false, true, 60040);
+	CHECK(!zychord_due(&c, 63000) && !c.menu, "SELECT+START together held: no MENU, no Home");
+	zychord_key(&c, false, false, 63100);
+	zychord_select(&c, false, 63100);
+
+	/* START first, then SELECT: no hold */
+	zychord_init(&c);
+	zychord_key(&c, false, true, 70000);
+	zychord_select(&c, true, 70100);
+	CHECK(!zychord_due(&c, 72000), "START then SELECT: no MENU, no Home");
+	zychord_key(&c, false, false, 72100);
+	zychord_select(&c, false, 72100);
+
+	/* A hotkey under SELECT (SELECT+R1) first: no MENU however long */
+	zychord_init(&c);
+	zychord_select(&c, true, 80000);
+	zychord_other(&c);
+	CHECK(!zychord_due(&c, 82000) && !c.menu, "SELECT+R1 first, held on: no MENU");
+	zychord_select(&c, false, 82100);
+
 	if (fails) return 1;
 	printf("zyhome: chord ok, and MENU and START in the table of each of the %d handhelds that carry it\n", carried);
 	return 0;
