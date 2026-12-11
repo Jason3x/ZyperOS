@@ -330,6 +330,80 @@ static void r36splus(void)
 	   "r36splus: Wi-Fi inside (DEV_WIFI_BUILTIN), the R36S's from an adapter");
 }
 
+/* The R36H: the R36S's board in a landscape case with no FN key, which the
+ * R36S's image carries (config/handhelds). Its profile is the R36S's but
+ * its names, its keys as its case has them and its 3D drawing: every R36S
+ * key's button by the same name but FN, which its case has none of, and
+ * the volume keys pills on its top edge, not a rocker. So a change to the
+ * R36S's board is the R36H's too, or this says where they part. */
+static void r36h(void)
+{
+	const device_profile *p = &device_profile_r36h, *r = &device_profile_r36s;
+	bool keys = p->n_buttons == r->n_buttons - 1 && p->input.n_keys == r->input.n_keys - 1;
+	int i, j, k;
+
+	ck(!strcmp(p->id, "r36h") && !strcmp(p->name, "R36H") && !strcmp(p->short_name, "R36H"),
+	   "r36h: its id and names");
+	ck(!memcmp(&p->screen, &r->screen, sizeof p->screen), "r36h: the R36S's panels, so its screen");
+	ck(p->model == &td_model_r36h && !p->model_borrowed, "r36h: its own 3D drawing, a landscape one");
+	ck(!strcmp(p->kernel, r->kernel) &&
+	   !strcmp(p->userdata, r->userdata) && !strcmp(p->boot_label, r->boot_label),
+	   "r36h: the R36S's kernel, card folder and boot label: the R36S's image");
+	ck(!dev_button_of(p, IN_MENU), "r36h: no MENU key: its case has no FN");
+	for (i = 0; keys && i < r->n_buttons; i++) {
+		const dev_button *b = r->buttons[i].id == IN_MENU ? NULL : dev_button_of(p, r->buttons[i].id);
+
+		if (r->buttons[i].id == IN_MENU) continue;
+		keys = b && !strcmp(b->label, r->buttons[i].label) && b->icon == r->buttons[i].icon;
+	}
+	/* Every code the R36S sends but MENU's, as the same button; none MENU */
+	for (i = 0; keys && i < r->input.n_keys; i++) {
+		bool found = r->input.keys[i].b == IN_MENU;
+
+		for (k = 0; !found && k < p->input.n_keys; k++)
+			found = !memcmp(&p->input.keys[k], &r->input.keys[i], sizeof p->input.keys[k]);
+		keys = found;
+	}
+	for (k = 0; keys && k < p->input.n_keys; k++) keys = p->input.keys[k].b != IN_MENU;
+	ck(keys && !memcmp(p->input.stick, r->input.stick, sizeof p->input.stick) &&
+	   !memcmp(&p->chords, &r->chords, sizeof p->chords) && !strcmp(p->sdl_pad.guid, r->sdl_pad.guid) &&
+	   !strcmp(p->sdl_pad.name, r->sdl_pad.name) && p->sdl_pad.dpad == r->sdl_pad.dpad &&
+	   p->sdl_pad.a == r->sdl_pad.a,
+	   "r36h: the R36S's keys and codes but FN's, its sticks, chords and pad: the same pins");
+	ck(dev_button_of(p, IN_VOLUP)->cap == DEV_CAP_PILL && dev_button_of(p, IN_VOLDN)->cap == DEV_CAP_PILL,
+	   "r36h: VOL- and VOL+ two pills, not a rocker");
+	for (j = 0; p->thermal_zones[j] && r->thermal_zones[j]; j++)
+		if (strcmp(p->thermal_zones[j], r->thermal_zones[j])) break;
+	ck(!p->thermal_zones[j] && !r->thermal_zones[j] && p->coreopts == r->coreopts &&
+	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
+	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
+	   p->mute_switch == r->mute_switch && p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
+	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
+	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
+	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->wifi == r->wifi &&
+	   p->batt_empty_mv == r->batt_empty_mv,
+	   "r36h: the R36S's chip, sound, power, light, USB and sensors: the same board");
+	ck(p->card_slots == r->card_slots && p->slot2_name && r->slot2_name && !strcmp(p->slot2_name, r->slot2_name),
+	   "r36h: the R36S's two card slots, TF1-OS and TF2-GAME, the second named as the R36S's: the same board");
+}
+
+/* Every handheld's drawing has a MENU key where its buttons have one, and
+ * none where they have none (the R36H: no FN on its case), so nothing
+ * draws a key the hand cannot find, or leaves one out */
+static void menu_drawn(void)
+{
+	const device_profile *at;
+	int i;
+
+	for (i = 0; (at = plat_profile_at(i)); i++) {
+		char what[96];
+
+		if (!at->model || at->model_borrowed) continue;
+		snprintf(what, sizeof what, "%s: a MENU key in its drawing as in its buttons", at->id);
+		ck(!dev_button_of(at, IN_MENU) == !td_part_of(at->model, TD_MENU), what);
+	}
+}
+
 /* The BatleXP G350 (docs/devices/g350.md): RK3326, 640x480 landscape panel,
  * M (MENU) cap, PWM0 rumble, dual sticks, external charger IC (dc-charger)
  * with no charge limit, and single USB-C port in device mode */
@@ -661,9 +735,21 @@ static void sdl_pads(void)
 		const device_profile *d = HANDHELDS[i].p;
 		const dev_sdl_pad *p = &d->sdl_pad;
 		const dev_input *in = &d->input;
-		char what[160], crc[8];
+		const char *tree = d->id;
+		char what[200], crc[8];
+		int j;
 
 		if (!p->name && !p->guid && !p->crc) continue;
+		/* SDL counts the codes the pad's device declares. A handheld that
+		 * another's image carries, its pad that one's (the same GUID: the
+		 * same tree's device), has that one's codes declared, a key its
+		 * case lacks too (the R36H: BTN_MODE, the R36S's FN) */
+		for (j = 0; HANDHELDS[i].b && strcmp(HANDHELDS[i].b->id, d->id) && j < N_HANDHELDS; j++)
+			if (!strcmp(HANDHELDS[j].p->id, HANDHELDS[i].b->id) && p->guid && HANDHELDS[j].p->sdl_pad.guid &&
+			    !strcmp(HANDHELDS[j].p->sdl_pad.guid, p->guid)) {
+				in = &HANDHELDS[j].p->input;
+				tree = HANDHELDS[j].p->id;
+			}
 		snprintf(what, sizeof what, "%s: its pad's GUID, 32 hex digits, its second word the name's checksum",
 		         d->id);
 		ck(hex_of(p->guid, 32) && hex_of(p->crc, 4) && p->name && *p->name &&
@@ -672,8 +758,8 @@ static void sdl_pads(void)
 		snprintf(what, sizeof what, "%s: its checksum is SDL's CRC-16 of the name", d->id);
 		ck(p->crc && !strcmp(p->crc, crc), what);
 		/* Where SDL puts the d-pad and the A cap, by the table's own codes */
-		snprintf(what, sizeof what, "%s: its d-pad from b%d and its A cap b%d, as SDL counts its codes",
-		         d->id, p->dpad, p->a);
+		snprintf(what, sizeof what, "%s: its d-pad from b%d and its A cap b%d, as SDL counts the codes of %s's "
+		         "tree", d->id, p->dpad, p->a, tree);
 		ck(p->dpad == sdl_button_of(in, 0x220) && (p->a == 0 || p->a == 1) &&
 		   p->a == sdl_button_of(in, dev_code_of(in, IN_ACCEPT)) &&
 		   1 - p->a == sdl_button_of(in, dev_code_of(in, IN_BACK)), what);
@@ -701,9 +787,16 @@ static void demo_panel(char *want, size_t n, const device_profile *p)
 {
 	const bool side = p->screen.turn == 90 || p->screen.turn == 270;
 	const size_t at = strlen(want);
+	char size[24], *seen;
 
-	snprintf(want + at, n - at, "%s%dx%d", at ? " " : "", side ? p->screen.panel_h : p->screen.panel_w,
+	snprintf(size, sizeof size, "%dx%d", side ? p->screen.panel_h : p->screen.panel_w,
 	         side ? p->screen.panel_w : p->screen.panel_h);
+	/* A panel once: a carried handheld on its image's panel (the R36H on
+	 * the R36S's) needs no pictures of its own */
+	for (seen = strstr(want, size); seen; seen = strstr(seen + 1, size))
+		if ((seen == want || seen[-1] == ' ') && (seen[strlen(size)] == ' ' || !seen[strlen(size)]))
+			return;
+	snprintf(want + at, n - at, "%s%s", at ? " " : "", size);
 }
 
 static void builds(void)
@@ -814,8 +907,8 @@ static void builds(void)
 	 * landscape size, which the launcher reads them by (the Pixel 2 and
 	 * the Smart Pro turned, the R36S and the G350 as they scan), then each panel of the
 	 * handhelds its image carries (src/device/handhelds.h's ZY_CARRIED_BY:
-	 * the R36S Plus's 720x720 on the R36S's); the 1024x768 ones where none
-	 * is said, the Brick's */
+	 * the R36S Plus's 720x720 on the R36S's), each panel once; the 1024x768
+	 * ones where none is said, the Brick's */
 	(void)br;
 #define DEMO_PANEL(id) demo_panel(want, sizeof want, &device_profile_##id);
 #define DEMO_ROW(id) { \
@@ -1053,7 +1146,7 @@ static void size_floor(void)
  * passes unlooked at. */
 static const struct { const char *id; void (*facts)(void); } FACTS[] = {
 	{ "pixel2", pixel2 }, { "brick", brick }, { "smartpro", smartpro }, { "r36s", r36s }, { "g350", g350 },
-	{ "r36splus", r36splus },
+	{ "r36splus", r36splus }, { "r36h", r36h },
 };
 
 /* HANDHELDS' builds: the image's whose id is the handheld's, else the one
@@ -1109,6 +1202,7 @@ int main(void)
 	}
 	builds_of_each();
 	answers_of_each();
+	menu_drawn();
 	desktop();
 	answers();
 	tutorial();

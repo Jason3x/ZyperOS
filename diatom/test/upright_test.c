@@ -35,6 +35,8 @@
  *   -DUPRIGHT_R36SPLUS the R36S Plus's: the R36S's port (the R36S's image
  *                     runs it) on its square 720x720 panel, not turned, its
  *                     canvas 1024 x 1024, so the launcher's scale 720 / 1024.
+ *   -DUPRIGHT_R36H    the R36H's: the R36S's port (the R36S's image runs it)
+ *                     on the R36S's 640x480 panels, landscape as they scan.
  *
  * With PRESENT_TOP_DOWN where the port defines it. On each target: a frame
  * at Nearest to the pixel, at every other filter its bright corner where it
@@ -67,12 +69,12 @@
 #ifdef UPRIGHT_SMARTPRO
 #define UPRIGHT_BRICK
 #endif
-#if defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_R36SPLUS)
+#if defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_R36H)
 #define UPRIGHT_PIXEL2
 #endif
 
 #if defined(UPRIGHT_BRICK) == defined(UPRIGHT_PIXEL2)
-#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S, -DUPRIGHT_G350 or -DUPRIGHT_R36SPLUS"
+#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S, -DUPRIGHT_G350, -DUPRIGHT_R36SPLUS or -DUPRIGHT_R36H"
 #endif
 
 /* Each one's panel and surface, and the launcher's scale on it (UNIT_S:
@@ -113,6 +115,13 @@
 #define SURF_W  720
 #define SURF_H  720
 #define UNIT_S  (720.0f / 1024.0f)
+#elif defined(UPRIGHT_R36H)
+#define PORT_NAME "r36h"
+#define PANEL_W 640
+#define PANEL_H 480
+#define SURF_W  640
+#define SURF_H  480
+#define UNIT_S  (480.0f / 768.0f)
 #else
 #define PORT_NAME "pixel2"
 #define PANEL_W 480
@@ -800,7 +809,7 @@ int main(int argc, char **argv)
 	printf("ok " PORT_NAME ": %d pictures the right way up on its target (%s), %s\n", g_pass,
 #ifdef UPRIGHT_BRICK
 	       "a page of fb0, read from its start",
-#elif defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_R36SPLUS)
+#elif defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_R36H)
 	       "the window surface, the panel as it scans",
 #else
 	       "the window surface, the portrait panel turned",

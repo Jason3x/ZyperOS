@@ -2130,6 +2130,14 @@ EXTRA["portmaster-details"] = ("pmcard", "PRT", ["--screen", "games", "--info"])
 # contrast and Zyper's frame, in English)
 EXTRA["portload"] = ("portdocs", "PRT", ["--portload", "Star Farm"])
 EXTRA["portload-later"] = ("portdocs", "PRT", ["--portload-later", "--portload", "Star Farm"])
+# Where SELECT held opens MENU (MENU > System > Hotkeys > MENU Button) on a
+# handheld with no MENU key of its own, the words say to hold SELECT: the way
+# back from the port loading screen, the tutorial's Settings and Leave a Game.
+# A handheld with its own key keeps its key's words in these shots
+for _name, _flags in (("portload-later-hold", ["--portload-later", "--portload", "Star Farm"]),):
+    EXTRA[_name] = ("portdocs", "PRT", _flags + ["--menu-button", "select"])
+EXTRA["tour-menu-hold"] = ("demo", "PS1", ["--tour", "menu", "2000", "--menu-button", "select"])
+EXTRA["tour-quit-hold"] = ("demo", "PS1", ["--tour", "quit", "1900", "--menu-button", "select"])
 
 # A game's loading picture (src/loadstate.c, DESIGN.md 11.73): a start's, the
 # cover zoomed in, at each of its three lines (a zip unpacking, its bar part

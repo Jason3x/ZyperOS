@@ -388,8 +388,8 @@ int main(int argc, char **argv)
 #if defined SV_PIXEL2
 	static const sv_case cases[] = {
 		{ "pixel2", "the GKD Pixel 2 (its 480 x 640 panel, turned)", 1024, 768, 480, 640, true, false },
-		{ "r36s g350", "the R36S, the BatleXP G350 and QEMU (a 640 x 480 panel, not turned)", 1024, 768, 640, 480,
-		  true, false },
+		{ "r36s r36h g350", "the R36S, the R36H, the BatleXP G350 and QEMU (a 640 x 480 panel, not turned)", 1024,
+		  768, 640, 480, true, false },
 		{ "r36splus", "the R36S Plus (its 1024 x 1024 canvas on a 720 x 720 panel)", 1024, 1024, 720, 720, true,
 		  false },
 	};

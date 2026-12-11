@@ -64,8 +64,9 @@ int td_flat_parts(const td_model *m, td_flat_part *out, int max)
 		td_flat_part *o;
 
 		/* The sticks' caps are the flat drawing's sticks (td_flat_stick), not
-		 * keys of it */
-		if (p->key == TD_L3 || p->key == TD_R3) continue;
+		 * keys of it, but where it says they are keys too (stick_keys): then
+		 * round keys of the caps' size over them */
+		if ((p->key == TD_L3 || p->key == TD_R3) && !f->stick_keys) continue;
 		o = &out[n++];
 
 		for (j = 0; j < f->n_keys; j++)

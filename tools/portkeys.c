@@ -3054,12 +3054,19 @@ static void mk_keys_load(void)
 	pkkeys_menu_keys(&K, hk_button(t.key[MK_SHOT]), hk_button(t.key[MK_LOCK]));
 	fprintf(stderr, "portkeys: MENU's chords: +%s the screenshot, +%s the lock, %u ms to unlock\n",
 	        hk_key_name(t.key[MK_SHOT]), hk_key_name(t.key[MK_LOCK]), t.hold_ms);
-	/* The MENU Button: R3, L3 or SELECT held is MENU here too */
+	/* The MENU Button: R3, L3 or SELECT held is MENU here too. As the
+	 * launcher left it beside its socket (src/ctl.h's CTL_MENU_NAME): its
+	 * choice for the handheld the boot named, which on an image that
+	 * carries more than one (the R36H on the R36S's) is not this build's
+	 * own profile. With no word left, the database's for this build's */
 	{
-		const mb_choice c = pk_menu_button_load(db, &DEV);
+		char w[16];
+		mb_choice c;
+		const bool left = ctl_menu_read(ctl_dir(), w, sizeof w) && mb_of_word(w, &c);
 
+		if (!left) c = pk_menu_button_load(db, &DEV);
 		pkkeys_menu_as(&K, mb_stand_in(c));
-		fprintf(stderr, "portkeys: MENU Button %s\n", mb_word(c));
+		fprintf(stderr, "portkeys: MENU Button %s (%s)\n", mb_word(c), left ? "the launcher's" : "the database's");
 	}
 }
 

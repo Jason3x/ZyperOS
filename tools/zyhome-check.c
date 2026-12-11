@@ -18,15 +18,18 @@ static int fails;
  * each handheld whose payload carries zyhome (DEV_HELPER_ZYHOME in its
  * src/device/<id>_build.c). FUNCTION on the Pixel 2; MENU on the Brick and
  * the Smart Pro, FN on the R36S and the R36S Plus (the same pins) and M
- * on the BatleXP G350, all BTN_MODE; START BTN_START on all six (each from
- * its src/device/<id>_input.h's source) */
-static const struct { const char *id; int menu, start; } FACTS[] = {
-	{ "pixel2", EVC_BTN_TRIGGER_HAPPY1, EVC_BTN_START },
-	{ "brick", EVC_BTN_MODE, EVC_BTN_START },
-	{ "smartpro", EVC_BTN_MODE, EVC_BTN_START },
-	{ "r36s", EVC_BTN_MODE, EVC_BTN_START },
-	{ "g350", EVC_BTN_MODE, EVC_BTN_START },
-	{ "r36splus", EVC_BTN_MODE, EVC_BTN_START },
+ * on the BatleXP G350, all BTN_MODE; START BTN_START on all (each from its
+ * src/device/<id>_input.h's source). A handheld with no MENU key has its
+ * MENU Button's first choice there (src/menubutton.h, mb_default): the
+ * R36H's R3, the R36S's tree with no key on FN's pin */
+static const struct { const char *id; int menu, start; in_button as; } FACTS[] = {
+	{ "pixel2", EVC_BTN_TRIGGER_HAPPY1, EVC_BTN_START, IN_NONE },
+	{ "brick", EVC_BTN_MODE, EVC_BTN_START, IN_NONE },
+	{ "smartpro", EVC_BTN_MODE, EVC_BTN_START, IN_NONE },
+	{ "r36s", EVC_BTN_MODE, EVC_BTN_START, IN_NONE },
+	{ "g350", EVC_BTN_MODE, EVC_BTN_START, IN_NONE },
+	{ "r36splus", EVC_BTN_MODE, EVC_BTN_START, IN_NONE },
+	{ "r36h", EVC_BTN_THUMBR, EVC_BTN_START, IN_R3 },
 };
 
 /* Every handheld in config/handhelds, and every image's build */
@@ -53,18 +56,18 @@ static const dev_build *build_of(const device_profile *p)
 
 /* The table's MENU and START are the codes it maps to them, and nothing
  * else it sends is either */
-static void table(const char *name, const dev_input *in, int menu, int start)
+static void table(const char *name, const dev_input *in, int menu, int start, in_button as)
 {
 	char m[96];
 	int i, others = 0;
 
 	snprintf(m, sizeof m, "%s: MENU is its table's code", name);
-	CHECK(zychord_btn_of(in, menu) == ZC_MENU, m);
+	CHECK(zychord_btn_of_as(in, menu, as) == ZC_MENU, m);
 	snprintf(m, sizeof m, "%s: START is its table's code", name);
-	CHECK(zychord_btn_of(in, start) == ZC_START, m);
+	CHECK(zychord_btn_of_as(in, start, as) == ZC_START, m);
 	for (i = 0; i < in->n_keys; i++)
 		if (in->keys[i].code != menu && in->keys[i].code != start &&
-		    zychord_btn_of(in, in->keys[i].code) != ZC_NONE) others++;
+		    zychord_btn_of_as(in, in->keys[i].code, as) != ZC_NONE) others++;
 	snprintf(m, sizeof m, "%s: no other key is MENU or START", name);
 	CHECK(!others, m);
 }
@@ -88,7 +91,7 @@ int main(void)
 		for (j = 0; j < sizeof FACTS / sizeof FACTS[0]; j++) {
 			if (strcmp(FACTS[j].id, p->id)) continue;
 			found = true;
-			table(p->id, &p->input, FACTS[j].menu, FACTS[j].start);
+			table(p->id, &p->input, FACTS[j].menu, FACTS[j].start, FACTS[j].as);
 		}
 		snprintf(m, sizeof m, "%s carries zyhome (src/device/%s_build.c) and has no row in tools/zyhome-check.c's "
 		         "FACTS: give it its MENU and START codes", p->id, b->id);
