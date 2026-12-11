@@ -19,7 +19,7 @@ config/handhelds: the Pixel 2, the README's, first, then the Brick, the
 Smart Pro and the R36S), with its own keys,
 rows and words: the Brick's MENU is the word on its key, wider than the
 Pixel 2's three dots, and it has rows the Pixel 2 has not (Bluetooth) and
-the other way round (Side Lights); the Smart Pro's canvas is 1368 units wide
+the other way round (LED Lights); the Smart Pro's canvas is 1368 units wide
 (src/canvas.h). A string must fit on each, and is drawn if any draws it.
 
 A layout drawn for English meets words up to half again as long in French or
@@ -1138,7 +1138,7 @@ SHOT_SETTINGS["menu-homesys"] = _HS_OFF
 EXTRA.setdefault("homesys-page", ("demo", "PS1", ["--homesys-page", "4"]))
 SHOT_SETTINGS["homesys-page"] = _HS_OFF
 EXTRA.setdefault("homesys-last", ("openbor", "OPENBOR", ["--homesys-page", "3"]))
-# MENU > Side Lights (DESIGN.md 11.27), where the handheld has the lights (the
+# MENU > LED Lights (DESIGN.md 11.27), where the handheld has the lights (the
 # Pixel 2; nothing over the shelf on the Brick): its page, the cursor on
 # Battery Level, Off as on a new card
 EXTRA.setdefault("lights-page", ("demo", "PS1", ["--lights-page", "2"]))

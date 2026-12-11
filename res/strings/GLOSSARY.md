@@ -160,7 +160,7 @@ written to match. Change a term here first, then everywhere it is used.
 | Clock (12-hour / 24-hour) | 时钟（12 小时制 / 24 小时制） | Reloj (12 horas / 24 horas) | Relógio (12 horas / 24 horas) | Horloge (12 heures / 24 heures) | Uhr (12 Stunden / 24 Stunden) | 時計（12 時間表示 / 24 時間表示） | Orologio (12 ore / 24 ore) |
 | Auto Off | 自动关机 | Apagado automático | Desligamento automático | Arrêt auto | Automatisch aus | 自動電源オフ | Spegnimento automatico |
 | Charge Limit | 充电上限 | Límite de carga | Limite de carga | Limite de charge | Ladelimit | 充電上限 | Limite di carica |
-| Side Lights | 侧灯 | Luces laterales | Luzes laterais | Lumières latérales | Seitenlichter | サイドライト | Luci laterali |
+| LED Lights | LED 灯 | Luces LED | Luzes LED | Lumières LED | LED-Lichter | LEDライト | Luci LED |
 | Home Screen | 主屏幕样式 | Pantalla de inicio | Tela inicial | Écran d'accueil | Startbildschirm | ホーム画面 | Schermata Home |
 | Spotlight / Gallery (layouts) | 聚焦 / 画廊 | Destacado / Galería | Destaque / Galeria | À la une / Galerie | Spotlight / Galerie | スポットライト / ギャラリー | In evidenza / Galleria |
 | System Order | 系统顺序 | Orden de sistemas | Ordem dos sistemas | Ordre des systèmes | Systemreihenfolge | システムの並び順 | Ordine dei sistemi |
