@@ -146,8 +146,9 @@ pub fn http_get(url: &str) -> Result<Vec<u8>, String> {
 }
 
 /// A list line's file, each field checked: a name that is a file's own in
-/// closed/, a size the start can check, a SHA-256, an https URL
-fn file(size: &str, name: &str, sha256: &str, url: &str) -> Result<ClosedFile, String> {
+/// closed/, a size the start can check, a SHA-256, an https URL. Also a
+/// system's update list's closed lines (drive.rs), in their own order
+pub(crate) fn file(size: &str, name: &str, sha256: &str, url: &str) -> Result<ClosedFile, String> {
     let size: u64 = size.parse().ok().filter(|n| (1..=MAX_BYTES).contains(n)).ok_or("its size")?;
     let name_ok = (1..=120).contains(&name.len())
         && !name.starts_with('.')

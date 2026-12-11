@@ -3161,6 +3161,22 @@ when Wi-Fi is back." Every state's words are
 in tools/sysupdate-check.c. *(My picks in the update lab, 2026-11-05:
 its own row, the full page, once a day on Wi-Fi.)*
 
+**Over Flash Drive** *(2026-12-09)*. ZyperOS Installer can put an update in
+`.userdata/<device>/update/drive/` while the card is the computer's
+(docs/updates.md, "Over Flash Drive"). After the eject the launcher looks
+there at once, with no network, and Zyper says it once, as for Wi-Fi: "ZyperOS
+1.2.0 is on the card". The page reads as over Wi-Fi with
+three changes: A is **Install** where it would be Download (nothing comes
+from the network), the line under the versions says the size "From the
+computer · 300 MB", and the bar's word is "Installing"; then A **Restart
+Now** as always. The folder works as a network does for the page: no Wi-Fi
+is needed for Install, Continue or Look for Updates while it is there. A
+folder the update program refused (a file changed on the computer) is gone
+at once, and the page says it one time: "The update from the computer was
+not installed" under the versions, and as a problem in What's New's place
+"Its files did not pass the checks, so they were removed. Copy them again
+with the ZyperOS Installer." MENU's value is "Installing" while it runs.
+
 **Update Channel** *(My call, 2026-11-30, asked for on the
 Discord: "like if I want the latest stable or this nightly version")*. A
 MENU row in System right under System Update, and only with it (a card with
@@ -3242,7 +3258,13 @@ speed big in **title** **text**, and the total since the start under it in
 **meta** **text-soft**. A way that moved in the last 2 s has its mark in
 **accent-ink**; an idle one's is **text-dim** and its speed reads 0 MB/s.
 No status row: the two tiles say it. Under them "Eject it on the computer
-to finish." in **meta** **text-soft**, and at the foot two hints, the
+to finish." in **meta** **text-soft**, and a line under it, quieter, in
+**meta** **text-dim**: "To update, open ZyperOS Installer on the computer."
+(up to two balanced lines; the installer's Update over Flash Drive,
+docs/updates.md), the page's news step (48) under the eject line, as File
+Transfer's rest under its news: a blank **meta** row there left room above
+the keys for one line, and six of the eight languages take two *(2026-12-09: back with the update mode in the same
+release)*. At the foot two hints, the
 shelves' foot's size (11.9), centered as a pair: B "Eject" and POWER "Stop
 and power off". B ejects from the handheld (the medium taken away, so the
 computer lets go of it, then back as after the computer's eject); if the

@@ -405,6 +405,74 @@ int main(void)
 	su_page_build(&v, &pg);
 	CHECK(!pg.line[0], "Stable on a release: nothing more said, as before");
 
+	/* Over Flash Drive (docs/updates.md, "Over Flash Drive"): the folder
+	 * ZyperOS Installer put on the card is somewhere to install from with
+	 * no network. A installs it, nothing says to download or to join
+	 * Wi-Fi, and the bar says Installing as it reads the card */
+	v = base("state available\nversion 0.2.0\ndownload 291000000\nsize 300000000\nsource drive\n");
+	CHECK(v.st.drive, "the status's source drive reads back");
+	v.wifi = false;
+	v.drive = true;
+	su_page_build(&v, &pg);
+	CHECK(!strcmp(pg.to, "0.2.0") && is(&pg, "A", "Install", SUA_DOWNLOAD) && !pg.line[0],
+	      "from the computer, no Wi-Fi: A installs, nothing says Wi-Fi");
+	CHECK(!strcmp(pg.sub, "From the computer · 300 MB"), "  ...and the line says it came from the computer");
+	v.battery = 10;
+	su_page_build(&v, &pg);
+	CHECK(!btn(&pg, "A") && strstr(pg.warn, "10%"), "  ...the battery rule as over Wi-Fi");
+	v = base("state downloading\nversion 0.2.0\ndone 1000\ntotal 291000000\nsource drive\n");
+	v.wifi = false;
+	v.drive = true;
+	v.running = true;
+	su_page_build(&v, &pg);
+	CHECK(pg.bar && !strcmp(pg.bar_left, "Installing"), "  ...the bar says Installing, not Downloading");
+	CHECK(!strcmp(su_menu_value(&v, buf, sizeof buf), "Installing"), "  ...and so does MENU's row");
+	v = base("state stopped\nversion 0.2.0\ndone 1000\ntotal 291000000\nsource drive\n");
+	v.wifi = false;
+	v.drive = true;
+	su_page_build(&v, &pg);
+	CHECK(is(&pg, "A", "Continue", SUA_DOWNLOAD) && !strstr(pg.sub, "Wi-Fi"),
+	      "  ...cut short: A goes on from the card, nothing waits for Wi-Fi");
+	v = base("state idle\n");
+	v.wifi = false;
+	v.drive = true;
+	su_page_build(&v, &pg);
+	CHECK(is(&pg, "A", "Look for Updates", SUA_CHECK), "  ...not looked at yet: A looks, with no Wi-Fi");
+	/* Refused and removed by the update program (update/drive-refused):
+	 * said once where a problem goes, and the page knows it said it */
+	v = base("state idle\n");
+	v.wifi = false;
+	v.drive_refused = true;
+	su_page_build(&v, &pg);
+	CHECK(!strcmp(pg.sub, "The update from the computer was not installed") &&
+	      strstr(pg.warn, "did not pass the checks") && pg.refused_said && !btn(&pg, "A"),
+	      "a folder from the computer refused: the page says why");
+	v.drive_refused = false;
+	su_page_build(&v, &pg);
+	CHECK(!pg.warn[0] && !pg.refused_said, "  ...and only while it is there to say");
+	{
+		su_auto au;
+		const long long T0 = 1793900000;
+
+		/* Looked at once as it comes, with no network; never installed by
+		 * itself; a cut install goes on as over Wi-Fi */
+		memset(&au, 0, sizeof au);
+		v = base("state available\nversion 0.2.0\n");
+		v.st.time = T0;
+		v.wifi = false;
+		v.drive = true;
+		CHECK(su_auto_step(&au, &v, 1000, T0 + 1) == SU_AUTO_CHECK, "auto: a folder from the computer, a look at once");
+		v.drive_looked = true;
+		CHECK(su_auto_step(&au, &v, 3000, T0 + 2) == SU_AUTO_NONE, "auto: looked at, it waits for A");
+		memset(&au, 0, sizeof au);
+		v = base("state stopped\nversion 0.2.0\nsource drive\n");
+		v.wifi = true;
+		v.metered = true;
+		v.drive = v.drive_looked = true;
+		CHECK(su_auto_step(&au, &v, 1000, T0) == SU_AUTO_RESUME,
+		      "auto: cut, from the card over a phone's link: goes on, nothing comes over it");
+	}
+
 	if (fails) { printf("check-sysupdate: %d failed\n", fails); return 1; }
 	printf("check-sysupdate: all passed\n");
 	return 0;

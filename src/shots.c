@@ -165,7 +165,9 @@ const char *shot_lastboot;
 int shot_ranews;
 /* --cheevos-waiting N: the list's heading with N of its unlocks waiting */
 int shot_cheevos_waiting;
-/* --upnews available|ready: his bubble with System Update's news instead */
+/* --upnews available|ready|drive: his bubble with System Update's news
+ * instead (drive: a release ZyperOS Installer put on the card over Flash
+ * Drive) */
 const char *shot_upnews;
 /* --charging MS [hold|unplugged|off|pending|kept|limit|keptfull|soon]: the
  * charging screen MS ms in (DESIGN.md 11.25), a wall charger putting 1480 mA
@@ -2686,8 +2688,12 @@ static void shot_compose_once(app *a)
 			else fprintf(stderr, "--lastboot: no stage or reason in %s\n", shot_lastboot);
 		}
 		if (shot_upnews) {
-			snprintf(g_heatpop.line1, sizeof g_heatpop.line1,
-			         T(strcmp(shot_upnews, "ready") ? S_UPDATE_NEWS_AVAILABLE : S_UPDATE_NEWS_READY), "1.0.4");
+			/* As tick_update_daily picks it: a release found (over
+			 * Flash Drive, the one on the card), or one ready */
+			str_id news = !strcmp(shot_upnews, "ready") ? S_UPDATE_NEWS_READY :
+			              !strcmp(shot_upnews, "drive") ? S_UPDATE_NEWS_DRIVE : S_UPDATE_NEWS_AVAILABLE;
+
+			snprintf(g_heatpop.line1, sizeof g_heatpop.line1, T(news), "1.0.4");
 			snprintf(g_heatpop.line2, sizeof g_heatpop.line2, "%s", T(S_UPDATE_NEWS_WHERE));
 		}
 		zr_init(&g_heatpop.rig, T0, 1);

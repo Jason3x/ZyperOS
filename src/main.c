@@ -206,6 +206,7 @@
 #include "about_screen.h"
 #include "usbdrive_screen.h"
 #include "xfer_screen.h"
+#include "rmtree.h"
 #include "radl_screen.h"
 #include "scraper_screen.h"
 #include "gameinfo_screen.h"
@@ -4878,6 +4879,48 @@ static bool up_network(void)
 static su_view g_up;
 unsigned g_up_read_at;
 
+/* The folder ZyperOS Installer puts on the card over Flash Drive
+ * (docs/updates.md, "Over Flash Drive"): the update program's source while
+ * it holds this device's list, and the program's to remove once it is used
+ * or refused. Flash Drive hands the card over by ending the launcher, so a
+ * new folder only ever comes before a start: a look at it once a start
+ * (g_up_drive_looked, su_auto_step) is every look it needs. */
+static bool g_up_drive_looked;
+
+static bool up_drive_has_list(void)
+{
+	const char *slash = strrchr(P_USERDATA, '/'), *dev = slash ? slash + 1 : P_USERDATA;
+	char p[600];
+
+	snprintf(p, sizeof p, "%s/update/drive/ZyperOS-%s-update.txt", P_USERDATA, dev);
+	if (access(p, R_OK) == 0) return true;
+	snprintf(p, sizeof p, "%s/update/drive/ZyperOS-%s-system.txt", P_USERDATA, dev);
+	return access(p, R_OK) == 0;
+}
+
+/* What Flash Drive left, once the launcher is back: its note on this
+ * handheld for the installer (up_handheld_write), and a copy the installer
+ * did not finish (it writes drive.new/ and renames it whole to drive/) */
+static void up_drive_tidy(void)
+{
+	char p[512];
+
+	snprintf(p, sizeof p, "%s/%s", P_CARD, UP_HANDHELD_FILE);
+	unlink(p);
+	up_path(p, sizeof p, "drive.new");
+	if (access(p, F_OK) == 0 && rm_tree(p)) fprintf(stderr, "update: a copy from the computer cut short, removed\n");
+}
+
+/* The page said a folder from the computer was refused: said once */
+void up_drive_refused_said(void)
+{
+	char p[512];
+
+	up_path(p, sizeof p, "drive-refused");
+	unlink(p);
+	g_up_read_at = 0;
+}
+
 /* MENU > Update Channel (docs/updates.md, "Channels"): Stable as it ships,
  * or Test, release candidates too. Kept in the device's settings as
  * update_channel, which an update leaves where it is (.userdata), and said
@@ -4962,6 +5005,10 @@ const su_view *up_view(bool now)
 	su_status_parse(text, &g_up.st);
 	g_up.running = up_running();
 	g_up.wifi = up_network();
+	g_up.drive = up_drive_has_list();
+	g_up.drive_looked = g_up_drive_looked;
+	up_path(p, sizeof p, "drive-refused");
+	g_up.drive_refused = access(p, F_OK) == 0;
 	/* Over a phone's mobile data a download cut short waits for A
 	 * (su_auto_step) */
 	{
@@ -5036,6 +5083,8 @@ void up_spawn(const char *cmd)
 
 	snprintf(prog, sizeof prog, "%s/zyperos-update", P_ROOT);
 	snprintf(dev, sizeof dev, "%s", slash ? slash + 1 : P_USERDATA);
+	/* A look or an install on the folder from the computer: it is looked at */
+	if ((!strcmp(cmd, "check") || !strcmp(cmd, "download")) && up_drive_has_list()) g_up_drive_looked = true;
 	fprintf(stderr, "update: %s%s\n", cmd, g_up_test ? " (test channel)" : "");
 	plat_spawn_detached(argv, NULL, P_ROOT);
 	g_up_read_at = 0;
@@ -5182,7 +5231,8 @@ void tick_update_daily(bool in_game)
 	if (v->st.state == SU_UNSUPPORTED) return;
 	/* The news: a release found, and one ready */
 	if (!v->running && v->st.state == SU_AVAILABLE)
-		up_news("update.told", T(S_UPDATE_NEWS_AVAILABLE), v->st.version, in_game);
+		up_news("update.told", v->st.drive && v->drive ? T(S_UPDATE_NEWS_DRIVE) : T(S_UPDATE_NEWS_AVAILABLE),
+		        v->st.version, in_game);
 	if (!v->running && v->st.state == SU_READY)
 		up_news("update.ready_told", T(S_UPDATE_NEWS_READY), v->st.version, in_game);
 	if (g_up_channel_due && !v->running) {
@@ -9082,6 +9132,7 @@ int main(int argc, char *argv[])
 	/* An update the page brought over the cable that is installed now. The
 	 * card's empty .media folders go once the shelf is up (after_start_step). */
 	up_cable_tidy();
+	up_drive_tidy();
 
 	/* A test of MENU > Downloads (dl_test): the page at once, and the steps
 	 * behind it once it closes */
