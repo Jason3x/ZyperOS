@@ -3830,6 +3830,8 @@ static void usb_auto_load(void)
 		usblink_skip_ask();
 		fprintf(stderr, "usb: back from USB Drive: not asked again for this plug\n");
 	}
+	/* The second card, if a usbdrive that did not end left it held */
+	usb_drive_start();
 	/* The brightness set on Flash Drive's page (usbdrive), kept as if set
 	 * here: the same rungs, saved as the launcher saves its own */
 	{

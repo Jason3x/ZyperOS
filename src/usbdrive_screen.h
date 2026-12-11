@@ -87,6 +87,10 @@ void usb_drive_draw(app *a, int which);
  * second card slot, a card cardslot can lend): then the connected page
  * drawn next names both drives (DESIGN.md 11.18) */
 bool usb_drive_second(void);
+/* At the launcher's start: the second card left held by a usbdrive that did
+ * not end given back to cardslot ("release"), on a handheld with a second
+ * card slot */
+void usb_drive_start(void);
 /* Flash Drive (DESIGN.md 11.18): its pictures saved, ZyperOS leaves and
  * launch.sh starts plastron's usbdrive; from Computer Connected's tile, and
  * on a port that is a host by default from File Transfer's Y */

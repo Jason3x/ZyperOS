@@ -351,6 +351,27 @@ bool usb_drive_second(void)
 	return true;
 }
 
+/* At the launcher's start, the second card left held by a usbdrive that did
+ * not end (it crashed, or something killed it). usbdrive and the launcher
+ * never run at the same time: launch.sh becomes usbdrive, and usbdrive
+ * becomes launch.sh again at its end, after it said "release". So a card
+ * still held when the launcher starts has no holder left, and cardslot
+ * keeps it unmounted until someone says "release": said here, once. A
+ * release cardslot already took (usbdrive's own, still on its way) finds
+ * the card no longer held, and cardslot does nothing with it. The answer
+ * comes in the state file, as every answer of cardslot's (card2.h). A power
+ * cut leaves nothing held: cardslot's state lives in /run. */
+void usb_drive_start(void)
+{
+	card2_state st;
+
+	if (plat_card_slots() < 2 || !card2_read(card2_state_path(), &st) || st.state != CARD2_HELD) return;
+	if (card2_request("release"))
+		fprintf(stderr, "usb: the second card was still held from Flash Drive: given back to cardslot\n");
+	else
+		fprintf(stderr, "usb: the second card is still held from Flash Drive, and no cardslot reads its requests\n");
+}
+
 /* One of the pages: Zyper beside the heading, as on the empty home, unless
  * the look has him off.
  * Connected: two **raised** tiles (**radius-card**) side by side, to the

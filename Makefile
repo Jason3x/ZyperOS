@@ -181,6 +181,12 @@ check-desk: native
 check-xferopen: native
 	@python3 tools/xferopen-check.py
 
+# The second card left held by a usbdrive that did not end, given back to
+# cardslot at the launcher's start (src/usbdrive_screen.c, usb_drive_start):
+# the real launcher in desk mode, cardslot's state file and FIFO stand-ins
+check-drivehold: native
+	@python3 tools/drivehold-check.py
+
 # The home's d-pad held, in desk mode: the Grid's rows to each end, Spotlight's
 # groups forward
 check-homekeys: native
