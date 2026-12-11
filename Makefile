@@ -1043,6 +1043,14 @@ check-pmhelper:
 check-portlibs:
 	@sh tools/portlibs-check.sh
 
+# The Brick's and the Smart Pro's SDL2 video driver, pvrfb (plastron's
+# board/brick/patches/sdl2), answers SDL_GetWindowWMInfo as SDL's drivers
+# without a window system do, and both handhelds' configs take it. The
+# driver's function is cut out of the patch and run against this computer's
+# SDL 2 headers (skipped without SDL 2). No SDL source, no image.
+check-pvrfb:
+	@CC="$(CC)" python3 tools/pvrfb-check.py
+
 # What a port's own files say for its Controls pages over it (src/portdoc.c:
 # port.json, its gptokeyb keymap, its README's controls), and the pages they
 # make (src/controls.c), on the made-up ports in tools/fixtures/ports and on
