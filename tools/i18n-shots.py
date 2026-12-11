@@ -1990,6 +1990,19 @@ BATTERY_DIRS = {
 for _name in BATTERY_DIRS:
     EXTRA.setdefault(_name, ("demo", "PS1", ["--about", "1"]))
 
+# Flash Drive's page for two drives (DESIGN.md 11.18), on a handheld with a
+# second card slot (the R36S; one with a single slot draws its page for one):
+# the second card's state as plastron's cardslot writes it
+# (ZYPEROS_CARDSLOT_STATE, src/card2.h), the card's own label, and with no
+# label "the second card"
+CARD2_STATES = {
+    "usb-drive-two": "seq 3\nstate mounted\nslot TF2\ndisk mmcblk1\ndev /dev/mmcblk1p1\nfs exfat\nkind exFAT\n"
+                     "label GAMES\nserial 1A2B-3C4D\nsize 255869321216\nmount /mnt/SDCARD2\n",
+    "usb-drive-two-unnamed": "seq 3\nstate unreadable\nslot TF2\ndisk mmcblk1\ndev \nlabel \nsize 255869321216\n",
+}
+for _name in CARD2_STATES:
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--usb-drive", "0", "two"]))
+
 # The Install PortMaster page (src/pminstall.c) in its states with the
 # longest words: its status as res/portmaster/pm-install.py writes it, and
 # --portmaster's view of the device. And the Ports shelf with PortMaster not
@@ -2449,6 +2462,11 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 for _f, _text in BATTERY_DIRS[name].items():
                     (bat / _f).write_text(_text)
                 env["ZYPEROS_BATTERY_DIR"] = str(bat)
+            if name in CARD2_STATES:
+                slot2 = Path(tmp) / ("cardslot-" + name)
+                slot2.mkdir(exist_ok=True)
+                (slot2 / "state").write_text(CARD2_STATES[name])
+                env["ZYPEROS_CARDSLOT_STATE"] = str(slot2 / "state")
 
             def shoot():
                 # A shot's own settings (readme-shots' SHOT_SETTINGS), only while

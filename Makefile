@@ -187,6 +187,12 @@ check-desk: native
 check-xferopen: native
 	@python3 tools/xferopen-check.py
 
+# The second card left held by a usbdrive that did not end, given back to
+# cardslot at the launcher's start (src/usbdrive_screen.c, usb_drive_start):
+# the real launcher in desk mode, cardslot's state file and FIFO stand-ins
+check-drivehold: native
+	@python3 tools/drivehold-check.py
+
 # The home's d-pad held, in desk mode: the Grid's rows to each end, Spotlight's
 # groups forward
 check-homekeys: native
@@ -1685,7 +1691,13 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 # mkdir and rmdir); and a port that is a host by default (src/hostport.c, on
 # files in a folder): usbrole's request held and let go, the gadget's bus
 # suspended read, and the cable's end from it; and what the drive tells a
-# computer it is (src/inquiry.h). Host compiler only, no device.
+# computer it is (src/inquiry.h); and the second card as a second drive: the
+# function's LUNs made and removed in configfs's order on a stand-in folder
+# (src/luns.c, configfs's mkdir, rmdir, symlink and unlink faked), the end
+# once both drives are ejected, B taking both, and the card borrowed from
+# cardslot on a stand-in FIFO and state file (src/second.c), in the same
+# states the launcher draws its page for two drives in (tests/lend-check.sh).
+# Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
@@ -1704,6 +1716,20 @@ check-usbdrive:
 		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -o build-native/cfgaside-check/check \
 		plastron/buildroot/package/usbdrive/tests/cfgaside-check.c build-native/cfgaside-check/cfgaside.o && \
 		build-native/cfgaside-check/check "$(CURDIR)/build-native/cfgaside-check/gadgets"
+	@rm -rf build-native/luns-check && mkdir -p build-native/luns-check && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -Dmkdir=fake_mkdir -Drmdir=fake_rmdir \
+		-Dsymlink=fake_symlink -Dunlink=fake_unlink -c \
+		-o build-native/luns-check/luns.o plastron/buildroot/package/usbdrive/src/luns.c && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -o build-native/luns-check/check \
+		plastron/buildroot/package/usbdrive/tests/luns-check.c build-native/luns-check/luns.o \
+		plastron/buildroot/package/usbdrive/src/drive.c && \
+		build-native/luns-check/check "$(CURDIR)/build-native/luns-check/gadget"
+	@rm -rf build-native/second-check && mkdir -p build-native/second-check && \
+		$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -Iplastron/buildroot/package/cardslot/src \
+		-o build-native/second-check/check plastron/buildroot/package/usbdrive/tests/second-check.c \
+		plastron/buildroot/package/usbdrive/src/second.c && \
+		build-native/second-check/check "$(CURDIR)/build-native/second-check/cardslot"
+	@sh plastron/buildroot/package/usbdrive/tests/lend-check.sh
 
 # plastron's gauge (the Pixel 2's side lights): every rule of what they
 # show, the battery's parts, the launcher's patterns and the wave while files
