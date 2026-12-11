@@ -6,7 +6,8 @@
 # docs/building.md says how to work on a device.
 
 .PHONY: all clean native desk desk-brick desk-r36s desk-g350 handhelds px2-payload vendor boot system-art check yuvtarget \
-        landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc
+        landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc \
+        installer-data
 
 all: check
 
@@ -1292,8 +1293,9 @@ build-native/zyperos-update: $(UPDATE_SRC) update/update.h FORCE
 # file only when the database cannot be read - against scratch databases that
 # are missing, empty, not databases or locked. SQLite, no SDL, no device.
 # MENU+START's chord (tools/zychord.h): a second's hold, either order, once
-# per hold, nothing for a tap of both; and MENU and START from each
-# handheld's input table
+# per hold, nothing for a tap of both; HOME's press, once a press, where a
+# handheld has it; and MENU, START and HOME from each handheld's input
+# table and each image's
 check-zyhome: build-native/zyhome-check
 	@./build-native/zyhome-check
 
@@ -1842,11 +1844,17 @@ check-start-soc:
 # When the Pixel 2's USB port may be a host (plastron's usbrole, its
 # src/rule.c): the nine plugs of a Mac traced on 2026-11-10 never host, and a
 # DAC only on USB Accessory for its own plug; never with power in, a computer's
-# power or a failed reading. Host compiler only, no device.
+# power or a failed reading. And the gadget's link where usbrole is its one
+# owner (src/link.c, src/linkio.c), on a tree of its own with a clock of its
+# own. Host compiler only, no device.
 check-usbrole:
 	@mkdir -p build-native && cc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbrole-rule-check plastron/buildroot/package/usbrole/tests/rule-check.c \
 		plastron/buildroot/package/usbrole/src/rule.c && build-native/usbrole-rule-check
+	@cc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
+		-o build-native/usbrole-link-check plastron/buildroot/package/usbrole/tests/link-check.c \
+		plastron/buildroot/package/usbrole/src/link.c plastron/buildroot/package/usbrole/src/linkio.c -lpthread && \
+		build-native/usbrole-link-check
 
 # USB Device Connected, the launcher's half of usbrole (src/usbpower.h):
 # usbrole's state lines, a request written whole and never through a link,
@@ -2751,8 +2759,9 @@ check-device-compile:
 		b=$$(sed -n 's/^ZYDEV_BACKEND = //p' config/device/$$d.mk); \
 		echo "    for $$d (tools/pkdev_$$b.c)"; \
 		$(CC) $$F -Isrc -Idiatom/src -Idiatom/include -DZYPEROS_PROFILE=device_profile_$$d \
-			tools/portkeys.c tools/pkkeys.c tools/pkfeel.c src/menukeys.c src/menubutton.c src/hotkeys.c \
-			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$b.c tools/pkfb.c; \
+			tools/portkeys.c tools/pkkeys.c tools/pkfeel.c src/menukeys.c src/menubutton.c src/ctl.c src/hotkeys.c \
+			tools/pkshutter.c src/pcm_out.c tools/pkdev.c tools/pkdev_$$b.c tools/pkfb.c \
+			tools/pklayer.c tools/pklayer_sunxi.c; \
 	done; \
 	echo "  launcher: every src/*.c and src/ds/*.c as a device builds them (mk/cross.mk, no ZYPEROS_DESK),"; \
 	echo "    a call to an undeclared function an error, as plastron's GCC makes it"; \
@@ -2877,7 +2886,7 @@ build-native/resident-check: tools/resident-check.c src/resident.c src/powerhold
 # stand-in kernel log and what the filter costs (src/klog.h), and the
 # watchdog with short times and a stuck loop (src/wdog.h). USBHANG_BEFORE=1
 # runs 1.1.0's reconnect in place of the fresh link, which it fails.
-USBHANG_SRC := tools/usbhang-check.c src/hwput.c src/klog.c src/cablefresh.c src/linksteps.c src/wdog.c
+USBHANG_SRC := tools/usbhang-check.c src/hwput.c src/klog.c src/cablefresh.c src/linkowner.c src/linksteps.c src/wdog.c
 check-usbhang: build-native/usbhang-check$(if $(USBHANG_BEFORE),-before)
 	@./build-native/usbhang-check$(if $(USBHANG_BEFORE),-before)
 

@@ -86,7 +86,12 @@ kernel_configs() {
 	_k_board=${_k_fl%/*}
 	_k_board=${_k_board##*/}
 	if [ "$(flavor_get "$_k_fl" SOC)" = a133 ]; then
-		if ! KCFG=$(kernel_a133 "$_k_board" "$2/$_k_board"); then
+		# An image's defconfig is made once in DIR: a handheld it carries
+		# (the Brick Pro on the Brick's) reads the same file, as its kernel
+		# is the same one
+		if [ -f "$2/$_k_board/arch/arm64/configs/${_k_board}_defconfig" ]; then
+			KCFG=$2/$_k_board/arch/arm64/configs/${_k_board}_defconfig
+		elif ! KCFG=$(kernel_a133 "$_k_board" "$2/$_k_board"); then
 			KWHY="${_k_board}_defconfig does not come out of the A133's kernel patches"
 			return 1
 		fi

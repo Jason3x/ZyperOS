@@ -287,8 +287,7 @@ playtime.lost.other
 # portload: no shot draws it yet
 portload.starting_a_minute  # the start's line on one line, drawn only where it fits the column, which it does in no language; portload draws its two sentences
 portload.still_go_back  # the line after a minute on one line, which never fits the column; portload-later draws its two sentences
-portload.still_go_back_hold  # as portload.still_go_back, where SELECT held opens MENU: drawn only on a handheld with no MENU key, none of which is listed yet
-portload.go_back_hold  # portload.go_back where SELECT held opens MENU: drawn only on a handheld with no MENU key (its own key is MENU's word elsewhere), none of which is listed yet
+portload.still_go_back_hold  # as portload.still_go_back, which never fits the column; portload-later-hold draws its two sentences
 
 # portmaster: no shot draws it yet
 portmaster.err_internal
@@ -428,8 +427,6 @@ sysupdate.none_ready
 
 # tour: no shot draws it yet
 tour.power.note_done
-tour.menu.line_hold  # tour.menu.line where SELECT held opens MENU: drawn only on a handheld with no MENU key, none of which is listed yet
-tour.quit.line_hold  # tour.quit.line where SELECT held opens MENU: as tour.menu.line_hold
 tour.finish.lines
 tour.finish.go
 tour.cheer.nice

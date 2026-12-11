@@ -171,6 +171,20 @@ static void choices(const device_profile *p)
 		if (!mb_offered(p, (mb_choice)k))
 			ck(mb_parse(p, mb_word((mb_choice)k)) == mb_default(p),
 			   "%s: %s, not offered, reads back as its first", p->id, mb_word((mb_choice)k));
+	/* A word whatever handheld (portkeys reads the launcher's, already the
+	 * handheld's own choice): each choice's, and none for a bad one */
+	for (k = 0; k < MB_COUNT; k++) {
+		mb_choice got = MB_COUNT;
+
+		ck(mb_of_word(mb_word((mb_choice)k), &got) && got == (mb_choice)k, "%s: '%s' names its choice", p->id,
+		   mb_word((mb_choice)k));
+	}
+	{
+		mb_choice got = MB_COUNT;
+
+		ck(!mb_of_word("nonsense", &got) && !mb_of_word("", &got) && !mb_of_word(NULL, &got) && got == MB_COUNT,
+		   "%s: no choice for a bad word", p->id);
+	}
 	ck(mb_parse(p, "") == mb_default(p) && mb_parse(p, "nonsense") == mb_default(p) &&
 	   mb_parse(p, NULL) == mb_default(p), "%s: nothing kept or a bad word: its first", p->id);
 	ck(!strcmp(mb_menu_word(p, MB_OWN), dev_menu_word(p)), "%s: its own key's word is as printed", p->id);
@@ -392,15 +406,31 @@ int main(void)
 		glyph(p);
 		if (!strcmp(p->id, "r36s")) r36s = p;
 	}
-	/* The handhelds as they are: the sticks' presses where printed */
+	/* The handhelds as they are: each one's choices, as its buttons give
+	 * them. A handheld listed with no row here fails: add its row */
 	for (i = 0; (p = plat_profile_at(i)); i++) {
-		const bool sticks = !strcmp(p->id, "r36s") || !strcmp(p->id, "r36splus") || !strcmp(p->id, "r36h") ||
-		                    !strcmp(p->id, "g350");
+		static const struct { const char *id, *choices; } FACTS[] = {
+			{ "pixel2", "menu select" }, { "brick", "menu select" }, { "smartpro", "menu select" },
+			{ "r36s", "menu r3 l3 select" }, { "r36splus", "menu r3 l3 select" },
+			/* The R36H: the R36S's board with no key on FN's pin */
+			{ "r36h", "r3 l3 select" },
+			{ "g350", "menu r3 l3 select" },
+			/* The Brick Pro: the Brick's MENU, and its two sticks' presses */
+			{ "brickpro", "menu r3 l3 select" },
+		};
+		mb_choice o[MB_COUNT];
+		char got[48] = "";
+		const char *want = NULL;
+		int k, m;
 
 		if (!strcmp(p->id, "desktop")) continue;
-		ck(mb_offered(p, MB_R3) == sticks && mb_offered(p, MB_L3) == sticks,
-		   "%s: R3 and L3 %s", p->id, sticks ? "offered" : "not offered (no stick it presses)");
-		ck(mb_offered(p, MB_OWN), "%s: its own MENU key offered, and first", p->id);
+		for (k = 0; k < (int)(sizeof FACTS / sizeof FACTS[0]); k++)
+			if (!strcmp(FACTS[k].id, p->id)) want = FACTS[k].choices;
+		m = mb_options(p, o);
+		for (k = 0; k < m; k++)
+			snprintf(got + strlen(got), sizeof got - strlen(got), "%s%s", k ? " " : "", mb_word(o[k]));
+		ck(want != NULL, "%s: no row of its choices in this check's FACTS: add one", p->id);
+		ck(!want || !strcmp(got, want), "%s: MENU Button offers '%s' (its facts '%s')", p->id, got, want ? want : "?");
 	}
 	ck(r36s != NULL, "the R36S's profile is linked");
 	if (r36s) {

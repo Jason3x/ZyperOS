@@ -37,8 +37,12 @@ first start forgets the tutorial. So this shoots the host build headless
     rocker on the right and POWER on the left; on the R36S Plus
     (--device r36splus) its own, longer one, the column in the middle of
     its taller canvas; on the Smart Pro (--device smartpro) its own in the
-    column a 16:9 canvas widens; and a handheld in config/handhelds with a
-    model of its own and no row in HANDHELD fails;
+    column a 16:9 canvas widens; on the R36H (--device r36h) its own
+    landscape one, each lesson's keys lit where the drawing puts them and
+    no other key, its MENU the MENU Button's R3; on the TrimUI Brick Pro
+    (--device brickpro) its own the same way, its shoulders from the back;
+    and a handheld in config/handhelds with a model of its own and no row
+    in HANDHELD fails;
   - the choices after the lessons (Theme, Home Screen, Sounds, Menu Music)
     ring and name the focused choice alone and nothing else, put the
     reward's check on the kept one, show the home screen previews (Light at
@@ -662,8 +666,76 @@ def choices():
 # handheld in config/handhelds whose profile has a model of its own (its
 # .model, not borrowed: as check-model asks); one with a model and no row
 # fails, never passes unlooked at
+# The R36H (--device r36h, src/device/r36h_model.c), its own landscape
+# handheld: the d-pad and the left stick left of the glass, A B X Y and the
+# right stick right of it, SELECT and START in the top corners, and the
+# shoulders, POWER and the volume keys on its top edge, which a lesson tilts
+# into view. No MENU key: its MENU is the MENU Button's first choice, R3
+# (src/menubutton.h). Each lesson's keys, by name, lit where the drawing puts
+# them (--tour-ids) and no other: **accent** or the ring's **accent-ink** on
+# the key's own face. The top edge's keys are too small to fill with accent;
+# their ring's ink is on them.
+R36H_LIT = {"move": ("dpad", "l3", "l1", "r1"), "a": ("a",), "b": ("b",), "y": ("y",), "x": ("x",),
+            "menu": ("r3",), "quit": ("x", "r3"), "lock": ("l2", "r3"), "unlock": ("select", "start"),
+            "select": ("select", "l2", "r2"), "vol": ("voldn", "volup"),
+            "bright": ("voldn", "volup", "r3"), "power": ("power",)}
+ACCENT_INK = {"light": (71, 107, 0), "dark": (190, 242, 60)}    # **accent-ink**
+
+
+def lit_keys(dev, lit, ms="2000", front=True):
+    """Each lesson's keys on `dev`, by name, lit where the drawing puts them
+    `ms` into it (--tour-ids) and no other: **accent** or the ring's
+    **accent-ink** on the key's own face. Facing front, the glass shows;
+    turned round to the back (front False), none does."""
+    where = {step: places("%s-%s-%s-ids" % (dev, step, ms), "--device", dev, "--tour", step, ms) for step in lit}
+    for th in ("light", "dark"):
+        for step, want in lit.items():
+            img = shot("%s-own-%s-%s-%s" % (dev, step, ms, th), "--theme", th, "--device", dev, "--tour", step, ms)
+            if img is None or where[step] is None:
+                continue
+            on = {k: n for k, n in ((k, sum(1 for x, y in at if zc.px(img, x, y) in (ACCENT, ACCENT_INK[th])))
+                                    for k, at in where[step].items() if k != "rest") if n > 5}
+            ck(sorted(on) == sorted(want) and all(k in where[step] for k in want),
+               "%s %s %s at %s ms: lit %s and no other key (lit pixels %s)"
+               % (dev, th, step, ms, "/".join(want).upper(), on))
+            if th == "light":
+                glass = count(img, GLASS, (0, 82, 276, 442))
+                ck((glass >= 400) == front, "%s %s at %s ms: %s (%d glass pixels)"
+                   % (dev, step, ms, "facing front, the glass showing" if front else
+                      "turned round to its back, no glass", glass))
+
+
+def r36h():
+    print("on the R36H: its own handheld beside each lesson, each lesson's keys lit where the "
+          "drawing puts them, and no other")
+    handheld_box("--device", "r36h")
+    lit_keys("r36h", R36H_LIT)
+
+
+# The TrimUI Brick Pro (--device brickpro, src/device/brickpro_model.c), its
+# own handheld on the Brick's slab: the Brick's face (the d-pad, A B X Y, F1
+# and F2, MENU, SELECT and START), the left stick below the d-pad moving as
+# it, the volume keys and HOME on its left side, POWER on its right, the
+# shoulders on its back ledge. Each lesson's keys lit where the drawing puts
+# them and no other, the front at 2000 ms, then the shoulders' lessons
+# turned round to the back.
+BRICKPRO_LIT = {"move": ("dpad", "l3"), "a": ("a",), "b": ("b",), "y": ("y",), "x": ("x",),
+                "menu": ("menu",), "quit": ("x", "menu"), "lock": ("menu",), "unlock": ("select", "start"),
+                "select": ("select",), "vol": ("voldn", "volup"), "bright": ("f1", "f2"),
+                "power": ("power",)}
+BRICKPRO_BACK = {"move": ("l1", "r1"), "select": ("l2", "r2")}
+
+
+def brickpro():
+    print("on the Brick Pro: its own handheld beside each lesson, each lesson's keys lit where the "
+          "drawing puts them, and no other, the shoulders from the back")
+    handheld_box("--device", "brickpro")
+    lit_keys("brickpro", BRICKPRO_LIT)
+    lit_keys("brickpro", BRICKPRO_BACK, BRICK_BACK_MS, front=False)
+
+
 HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s,
-            "g350": g350, "r36splus": r36splus}
+            "g350": g350, "r36splus": r36splus, "r36h": r36h, "brickpro": brickpro}
 
 
 def has_model(dev):

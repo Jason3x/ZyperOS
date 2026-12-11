@@ -61,6 +61,18 @@ const char *mb_word(mb_choice c)
 	return (unsigned)c < MB_COUNT ? WORD[c] : WORD[MB_OWN];
 }
 
+bool mb_of_word(const char *word, mb_choice *out)
+{
+	int c;
+
+	for (c = 0; word && c < MB_COUNT; c++)
+		if (!strcmp(word, WORD[c])) {
+			*out = (mb_choice)c;
+			return true;
+		}
+	return false;
+}
+
 mb_choice mb_parse(const device_profile *p, const char *word)
 {
 	int c;

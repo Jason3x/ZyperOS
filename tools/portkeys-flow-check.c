@@ -105,6 +105,10 @@ static void bar_show(int kind, int level, int max)
 }
 static void bar_fade(void) { bar_fades++; }
 static void release(bool unused) { (void)unused; }
+/* The overlay's layer closed as portkeys ends (overlay_end, outside the
+ * extracted code): how often, at each way out of the loop */
+static int overlay_ends;
+static void overlay_end(void) { overlay_ends++; }
 /* A plug in or out (plug_changed, outside the extracted code: the output's
  * window and the volume boost), and the boost's clock after each pass's
  * steps (boost_clock): how often each was asked for */
@@ -475,6 +479,7 @@ static void reset(void)
 	powerhold_set_mode(false); PW = (powerhold){ 0 }; pw_shown = pw_lock = false;
 	bar_shows = bar_level = bar_fades = 0;
 	plugs = boost_clocks = 0;
+	overlay_ends = 0;
 	for (int i = 0; i < 8; i++) { clocks[i] = 1000100; times[i] = 1000; waits[i] = -99; }
 	wall_us = clocks[0]; mono_ms = times[0];
 	fds[0] = (struct pollfd){10, POLLIN, 0}; fds[1] = (struct pollfd){11, POLLIN, 0};
@@ -676,6 +681,16 @@ int main(void)
 	reset(); fail_clock_read = 1;
 	put(0, 900000, EV_KEY, PK_KEY_VOLUMEUP, 1);
 	ck(run_loop() == 1 && steps == 0, "failed cutoff clock read stops before applying any keys");
+	ck(overlay_ends == 1, "and closes the overlay's layer as it stops");
+	/* TERM from launch.sh as the port ends: the loop ends at once, the
+	 * overlay's layer closed (off, so no frame of ours stays on the panel),
+	 * and no key read; and with no keys left to read, the same */
+	reset(); has_vol[0] = true; g_term = 1;
+	put(0, 900000, EV_KEY, PK_KEY_VOLUMEUP, 1);
+	ck(run_loop() == 0 && overlay_ends == 1 && steps == 0, "TERM ends the loop with the overlay's layer closed");
+	g_term = 0;
+	reset(); n = 0;
+	ck(run_loop() == 0 && overlay_ends == 1, "no keys left ends the loop with the overlay's layer closed");
 	/* POWER over a port, on its own file (fd 12, after the two devices):
 	 * the press goes to launch.sh, the parent, as USR1, once, and neither its
 	 * release nor a repeat is a second press or a volume step; with the

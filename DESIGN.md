@@ -1745,7 +1745,15 @@ largest; it follows the level in **quick** (out), up and down. It is in
 **accent-ink** for volume and **light** for brightness, and one segment per
 step in the same color over **track**. In **quick** (out) sliding down 14,
 held **hold.bar** after the last press, out in **fade.out**. The same pixels
-on the shelf, over a Diatom game and over a port. Diatom reads the theme
+on the shelf, over a Diatom game and over a port. Over a port portkeys puts
+it, with whatever else is up over the port ("Getting hot", over your PICO-8
+the disc and On-Screen Stats), in one frame on the panel's cursor window on
+the Pixel 2, the R36S and the G350, and on the Brick, the Brick Pro and the
+Smart Pro on a layer of the display engine's own above the port's picture
+(channel 2, as TrimUI's own system puts its notices there): the same pixels
+from the same code, turned on the Smart Pro as its kernel turns the port's
+picture, the layer off as the last thing up goes, nothing of the port's
+taken or waited for (tools/pklayer.h). Diatom reads the theme
 from `/tmp/zyperos-theme`, which the launcher writes; portkeys, over a port
 the launcher has exited for, reads Appearance from the launcher's database
 and resolves Auto by the launcher's rule in the zone Date & Time saved, and
@@ -2470,7 +2478,8 @@ of the player's own goes on from wherever the loop was.
   the bubble stays. `check-i18n-shots` draws every step's wrong press in
   every language on every handheld. In the brightness step a
   volume key alone says "That's volume. Hold MENU too." ("Try F1 or F2." on
-  the Brick), and MENU alone "Hold MENU, then press VOL+." START, POWER and
+  the Brick), and MENU alone "Hold MENU, then press VOL+." START, POWER, HOME
+  (the Brick Pro's, which goes Home through zyhome, outside the launcher) and
   the volume and brightness keys are not wrong presses, and a press in the
   first 250 ms of a step, of any key, is the last step's thumb and is not
   heard. L1/R1 are wrong presses in every lesson but Move Around, whose note
@@ -4022,7 +4031,8 @@ takes the display. Due over a menu, MP4 or the tutorial, it waits for the
 home, and goes unsaid if the chip cools under 85 C first. Over a game it is the notice (11.7) with a thermometer in
 **warning** where an achievement's badge goes, the lines left-aligned
 beside it, held **hold-heat**, ahead of every pop-up waiting (an alert,
-src/noticeq.h). Host shots: `--heatpop MS` (MS ms after he starts up) and
+src/noticeq.h). Over a port it is the same notice, put up by portkeys where
+11.6 says the bar goes, on every handheld with ports. Host shots: `--heatpop MS` (MS ms after he starts up) and
 `--notice "Slowing down to cool off." "Getting hot" --notice-heat`.
 
 At 115 C the kernel powers the handheld off in order (/sbin/poweroff): the
@@ -8181,7 +8191,9 @@ panel, counted at each vertical blank as `px2-shot --fps` counts them, and
 Speed left out, as PICO-8 says nothing of it. portkeys draws both on the
 panel's cursor window with the volume bar and "Getting hot", in one frame
 (tools/pkover.h), and keeps PICO-8's display borrowed while they show (only
-over your PICO-8, whose script opens its display once). On-Screen Stats is
+over your PICO-8, whose script opens its display once). On the display
+engine's layer (11.6) nothing is borrowed, and the line leaves FPS out for
+now: that display gives a program no vertical blank to count frames at. On-Screen Stats is
 turned on in the menu over it (its row: On or Off on Left and Right, A its
 page, the same one as over a game) or over a Diatom game; portkeys reads it as
 the menu closes.
@@ -8869,7 +8881,10 @@ the launcher's (`menukeys` in its database). **The screenshot**: over your
 PICO-8 its own 128 x 128 picture as before, over any other port the whole
 frame on the panel, turned back to landscape, to `Screenshots/<System>/<the
 game> <time>.png` (the launcher hands the folder over to every port), with
-the shutter, the buzz and the pop-up with the shot in it. **The lock** is
+the shutter, the buzz and the pop-up with the shot in it. On the Brick, the
+Brick Pro and the Smart Pro the frame is the page of fb0 its pan shows, as
+the in-game menu keeps it, read and nothing written: the port's own frame,
+landscape before the Smart Pro's kernel turns it. **The lock** is
 the launcher's own, as on every screen and in a game *(on my R36S,
 2026-12-03: it behaves like the other locks, the screen dark and the
 pop-up for holding START+SELECT; until then portkeys

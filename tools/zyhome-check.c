@@ -1,6 +1,8 @@
 /* tools/zychord.h: MENU+START held a second fires once, in either order,
- * and again only after both are let go; and each handheld zyhome runs on
- * has its MENU and START from its own input table. Built with every
+ * and again only after both are let go; HOME, where a handheld has it,
+ * fires at its press, once a press; each handheld zyhome runs on has its
+ * MENU, START and HOME from its own input table, and each image's zyhome
+ * reads every code of the handhelds it carries. Built with every
  * handheld's profile and build (config/handhelds, src/device/handhelds.h),
  * so a handheld whose payload carries zyhome is held here from the day it
  * is listed, or fails for want of its row in FACTS. */
@@ -10,6 +12,11 @@
 #include "../src/device/profile.h"
 #include "../src/device/build.h"
 #include "../src/device/evcode.h"
+/* What each image's zyhome reads (mk/cross.mk: <ID>_IMAGE_INPUT) */
+#include "../src/device/pixel2_input.h"
+#include "../src/device/brick_input.h"
+#include "../src/device/r36s_input.h"
+#include "../src/device/smartpro_input.h"
 
 static int fails;
 #define CHECK(c, m) do { if (!(c)) { printf("FAIL: %s\n", m); fails++; } } while (0)
@@ -18,15 +25,22 @@ static int fails;
  * each handheld whose payload carries zyhome (DEV_HELPER_ZYHOME in its
  * src/device/<id>_build.c). FUNCTION on the Pixel 2; MENU on the Brick and
  * the Smart Pro, FN on the R36S and the R36S Plus (the same pins) and M
- * on the BatleXP G350, all BTN_MODE; START BTN_START on all six (each from
- * its src/device/<id>_input.h's source) */
-static const struct { const char *id; int menu, start; } FACTS[] = {
-	{ "pixel2", EVC_BTN_TRIGGER_HAPPY1, EVC_BTN_START },
-	{ "brick", EVC_BTN_MODE, EVC_BTN_START },
-	{ "smartpro", EVC_BTN_MODE, EVC_BTN_START },
-	{ "r36s", EVC_BTN_MODE, EVC_BTN_START },
-	{ "g350", EVC_BTN_MODE, EVC_BTN_START },
-	{ "r36splus", EVC_BTN_MODE, EVC_BTN_START },
+ * on the BatleXP G350, all BTN_MODE; START BTN_START on all (each from its
+ * src/device/<id>_input.h's source). A handheld with no MENU key has its
+ * MENU Button's first choice there (src/menubutton.h, mb_default): the
+ * R36H's R3, the R36S's tree with no key on FN's pin. HOME, the code its
+ * table maps to IN_HOME, -1 for none */
+static const struct { const char *id; int menu, start; in_button as; int home; } FACTS[] = {
+	{ "pixel2", EVC_BTN_TRIGGER_HAPPY1, EVC_BTN_START, IN_NONE, -1 },
+	{ "brick", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, -1 },
+	{ "smartpro", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, -1 },
+	{ "r36s", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, -1 },
+	{ "g350", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, -1 },
+	{ "r36splus", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, -1 },
+	{ "r36h", EVC_BTN_THUMBR, EVC_BTN_START, IN_R3, -1 },
+	/* The Brick Pro: the Brick's MENU and START, and HOME, KEY_HOMEPAGE,
+	 * as TrimUI's pad sends it; no other handheld has a HOME */
+	{ "brickpro", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, EVC_KEY_HOMEPAGE },
 };
 
 /* Every handheld in config/handhelds, and every image's build */
@@ -53,27 +67,45 @@ static const dev_build *build_of(const device_profile *p)
 
 /* The table's MENU and START are the codes it maps to them, and nothing
  * else it sends is either */
-static void table(const char *name, const dev_input *in, int menu, int start)
+static void table(const char *name, const dev_input *in, int menu, int start, in_button as)
 {
 	char m[96];
 	int i, others = 0;
 
 	snprintf(m, sizeof m, "%s: MENU is its table's code", name);
-	CHECK(zychord_btn_of(in, menu) == ZC_MENU, m);
+	CHECK(zychord_btn_of_as(in, menu, as) == ZC_MENU, m);
 	snprintf(m, sizeof m, "%s: START is its table's code", name);
-	CHECK(zychord_btn_of(in, start) == ZC_START, m);
+	CHECK(zychord_btn_of_as(in, start, as) == ZC_START, m);
 	for (i = 0; i < in->n_keys; i++)
 		if (in->keys[i].code != menu && in->keys[i].code != start &&
-		    zychord_btn_of(in, in->keys[i].code) != ZC_NONE) others++;
+		    zychord_btn_of_as(in, in->keys[i].code, as) != ZC_NONE &&
+		    zychord_btn_of_as(in, in->keys[i].code, as) != ZC_HOME)
+			others++;
 	snprintf(m, sizeof m, "%s: no other key is MENU or START", name);
 	CHECK(!others, m);
+}
+
+/* HOME is the code the table maps to it, `home`, or none at all (-1) */
+static void home_key(const char *name, const dev_input *in, int home)
+{
+	char m[96];
+	int i, homes = 0;
+
+	for (i = 0; i < in->n_keys; i++)
+		if (zychord_btn_of(in, in->keys[i].code) == ZC_HOME) homes += in->keys[i].code == home ? 1 : 2;
+	snprintf(m, sizeof m, home < 0 ? "%s: no HOME" : "%s: HOME is its table's code, and only it", name);
+	CHECK(homes == (home < 0 ? 0 : 1), m);
 }
 
 int main(void)
 {
 	zychord c;
+	/* Each image's own handheld's table, and what its zyhome reads */
+	const dev_input px2_own = PIXEL2_INPUT, brick_own = BRICK_INPUT, r36s_own = R36S_INPUT, sp_own = SMARTPRO_INPUT;
+	const dev_input px2_img = PIXEL2_IMAGE_INPUT, brick_img = BRICK_IMAGE_INPUT, r36s_img = R36S_IMAGE_INPUT,
+	                sp_img = SMARTPRO_IMAGE_INPUT;
 	size_t i, j;
-	int carried = 0;
+	int carried = 0, k, l;
 
 	for (i = 0; i < sizeof HANDHELDS / sizeof HANDHELDS[0]; i++) {
 		const device_profile *p = HANDHELDS[i];
@@ -88,10 +120,11 @@ int main(void)
 		for (j = 0; j < sizeof FACTS / sizeof FACTS[0]; j++) {
 			if (strcmp(FACTS[j].id, p->id)) continue;
 			found = true;
-			table(p->id, &p->input, FACTS[j].menu, FACTS[j].start);
+			table(p->id, &p->input, FACTS[j].menu, FACTS[j].start, FACTS[j].as);
+			home_key(p->id, &p->input, FACTS[j].home);
 		}
 		snprintf(m, sizeof m, "%s carries zyhome (src/device/%s_build.c) and has no row in tools/zyhome-check.c's "
-		         "FACTS: give it its MENU and START codes", p->id, b->id);
+		         "FACTS: give it its MENU, START and HOME codes", p->id, b->id);
 		CHECK(found, m);
 	}
 	CHECK(carried > 0, "no handheld in config/handhelds carries zyhome: this check held no table");
@@ -99,9 +132,38 @@ int main(void)
 	      zychord_btn_of(&device_profile_brick.input, EVC_BTN_SELECT) == ZC_NONE,
 	      "brick: F1 and SELECT are neither");
 	CHECK(zychord_btn_of(&device_profile_pixel2.input, EVC_BTN_MODE) == ZC_NONE, "pixel2: BTN_MODE is not its MENU");
+	/* The Brick's image carries the Brick Pro, so its Home reads the Brick
+	 * Pro's HOME too, and every code of the Brick's own table is the same
+	 * button there; every other image reads its own handheld's table */
+	table("brick image", &brick_img, EVC_BTN_MODE, EVC_BTN_START, IN_NONE);
+	home_key("brick image", &brick_img, EVC_KEY_HOMEPAGE);
+	for (k = 0; k < brick_own.n_keys; k++) {
+		bool same = false;
+
+		for (l = 0; l < brick_img.n_keys; l++)
+			same |= brick_img.keys[l].code == brick_own.keys[k].code && brick_img.keys[l].b == brick_own.keys[k].b;
+		CHECK(same, "brick image: every code of the Brick's own table, the same button");
+	}
+	CHECK(px2_img.keys == px2_own.keys && r36s_img.keys == r36s_own.keys && sp_img.keys == sp_own.keys,
+	      "the Pixel 2's, the R36S's and the Smart Pro's images: their own table");
+
+	/* HOME fires at its press, once, and again after it is let go */
+	zychord_init(&c);
+	zychord_home(&c, true);
+	CHECK(zychord_wait(&c, 100) == 0, "HOME down: due at once");
+	CHECK(zychord_due(&c, 100), "HOME down fires");
+	CHECK(!zychord_due(&c, 5000), "HOME held: once");
+	zychord_home(&c, true);
+	CHECK(!zychord_due(&c, 5100), "HOME's repeat is no second press");
+	zychord_home(&c, false);
+	CHECK(!zychord_due(&c, 5200), "HOME let go: nothing");
+	zychord_home(&c, true);
+	CHECK(zychord_due(&c, 5300), "HOME pressed again fires again");
+	zychord_home(&c, false);
 
 	zychord_init(&c);
 	CHECK(!zychord_due(&c, 0), "nothing held");
+	CHECK(zychord_wait(&c, 0) == -1, "nothing held: no deadline");
 	zychord_key(&c, true, true, 0);
 	CHECK(!zychord_due(&c, 5000), "MENU alone never fires");
 	CHECK(zychord_wait(&c, 5000) == -1, "MENU alone: no deadline");
