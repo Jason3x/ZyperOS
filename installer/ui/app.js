@@ -30,20 +30,22 @@ const listen = TAURI ? TAURI.event.listen : demo().listen;
 
 // Every device the page knows, in its order: cards.rs's DEVICES, whose test
 // the_page_has_the_same_devices holds this copy to it. Its name, its name in
-// a sentence, whether its board is picked (boards), and whether its system
-// runs ports (ports: PortMaster's row).
+// a sentence, whether its board is picked (boards), whether its system
+// runs ports (ports: PortMaster's row), and whether its images need closed
+// files on the card (closed: the Brick's system's graphics and Wi-Fi files).
 // Which of them it offers is offered()'s
 const DEVICES = /* devices */[
-	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true},
-	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true},
-	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true},
-	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true},
-	{"id": "g350", "name": "BatleXP G350", "the": "the BatleXP G350", "boards": false, "ports": true}
+	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true, "closed": false},
+	{"id": "brick", "name": "TrimUI Brick", "the": "the TrimUI Brick", "boards": false, "ports": true, "closed": true},
+	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true, "closed": true},
+	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true, "closed": false},
+	{"id": "g350", "name": "BatleXP G350", "the": "the BatleXP G350", "boards": false, "ports": true, "closed": false}
 ]/* /devices */;
 const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));
 const PORTS = Object.fromEntries(DEVICES.map((d) => [d.id, d.ports]));
 const THE = Object.fromEntries(DEVICES.map((d) => [d.id, d.the]));
 const BOARDS = Object.fromEntries(DEVICES.map((d) => [d.id, d.boards]));
+const CLOSED = Object.fromEntries(DEVICES.map((d) => [d.id, d.closed]));
 // The devices this installer's own release carries (config/devices, which
 // tools/release.sh builds an image of each for; cards.rs's test holds this
 // copy to it). Every device stays in config/devices once it is there, so the
@@ -1256,7 +1258,7 @@ function show(name) {
 // ---- the write -----------------------------------------------------------
 
 const STEPS = ["get", "pico8", "portmaster", "write", "check", "eject"];
-const STEP_OF = { fetching: "get", downloading: "get", verifying: "get", pmdownload: "get", pico8: "pico8",
+const STEP_OF = { reading: "get", fetching: "get", downloading: "get", verifying: "get", pmdownload: "get", pico8: "pico8",
 	pico8check: "pico8", pmcopy: "portmaster", pmcheck: "portmaster", writing: "write", checking: "check",
 	ejecting: "eject" };
 
@@ -1330,8 +1332,10 @@ function eta(seconds) {
 }
 
 const WORDS = {
+	reading: ["Reading the image",
+		"For the list of graphics and Wi-Fi files its own system needs, so this card gets exactly those."],
 	fetching: ["Getting the graphics and Wi-Fi files",
-		"From GitHub (Creality's Sonic Pad SDK, and TrimUI's Wi-Fi firmware as Knulli has it), each one checked, then put on this card only. ZyperOS can't include them itself."],
+		"From where the image's list says they are published, each one checked against its checksum, then put on this card only. ZyperOS can't include them itself."],
 	downloading: ["Downloading", "From GitHub, then checked against the release's SHA256SUMS."],
 	verifying: ["Checking the image", "Against the SHA256SUMS beside it, before anything is written."],
 	writing: ["Writing", null],
@@ -1345,7 +1349,11 @@ function progress(p) {
 		job.phase = p.phase;
 		job.samples = [];
 	}
-	step(STEP_OF[p.phase]);
+	// On Linux the writer reads the image's list again itself, after PICO-8
+	// or PortMaster may have gone onto the card: the steps never go back
+	const now = STEP_OF[p.phase];
+	if (p.phase !== "reading" || STEPS.indexOf(now) >= STEPS.indexOf(job.step)) job.step = now;
+	step(job.step);
 	const bar = $("bar-fill");
 	if (p.phase === "ejecting") {
 		bar.style.width = "100%";
@@ -1401,9 +1409,10 @@ function progress(p) {
 	$("detail").textContent = what || (job.action === "fresh"
 		? "The whole card: ZyperOS and the system under it."
 		: "The system part only. The games, music and saves stay.");
-	// The download is checked: next the card is opened, which asks for the
-	// password
-	if ((p.phase === "downloading" || p.phase === "verifying") && p.done === p.total)
+	// The download is checked (and the image's graphics and Wi-Fi files got,
+	// for a Brick or a Smart Pro): next the card is opened, which asks for the
+	// password. A phase after it says its own words at once
+	if (["downloading", "verifying", "reading", "fetching"].includes(p.phase) && p.done === p.total)
 		$("detail").textContent = "Your computer may ask for your password to write the card.";
 }
 
@@ -1995,9 +2004,9 @@ function demo() {
 				let phase = 0, done = 0;
 				const p8 = args.pico8 ? ["pico8", "pico8check"] : [];
 				const pm = args.portmaster ? ["pmcopy", "pmcheck"] : [];
-				const closed = args.device === "brick" ? ["fetching"] : [];
+				const closed = CLOSED[args.device] ? ["reading", "fetching"] : [];
 				const phases = args.action === "add" ? (args.portmaster ? ["pmdownload"] : []).concat(p8, pm)
-					: (args.portmaster ? ["pmdownload"] : []).concat(closed, ["verifying"], p8, pm, ["writing", "checking"]);
+					: (args.portmaster ? ["pmdownload"] : []).concat(["verifying"], closed, p8, pm, ["writing", "checking"]);
 				const fail = q.get("fail");
 				const tick = () => {
 					if (stop) return emit("finished", { ok: false, cancelled: true, message: "cancelled" });
