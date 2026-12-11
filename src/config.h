@@ -174,7 +174,7 @@ int cfg_name_cmp(const char *a, const char *b);
 /* The systems in A to Z order by name, once, after cfg_load_systems: the
  * home's order since 2026-11-06, where it was systems.cfg's, which is by
  * release date (MENU > System Order keeps that as the other choice). A port
- * shelf stays last, as it was (docs/design/mock/controls-lab.html: Ports and
+ * shelf stays last, as it was (the controls lab: Ports and
  * MP4 after the consoles); ties keep the file's order. Favorites and MP4 are
  * not in the file: the launcher puts them first and last. */
 void cfg_sort_systems(systems_cfg *s);

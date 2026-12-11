@@ -50,7 +50,7 @@ STAMP += -e PLASTRON_CLEAN=$(CLEAN) -e PLASTRON_DEV=$(filter 0 1,$(DEV))
 # on, and the build goes on with nothing waiting for it
 DOCKER_RUN := docker run --rm -t --init $(STAMP) -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE)
 
-.PHONY: gauge-check charge-limit-check start-soc-check push all builder volume cores image base qemu sdk brick brick-fetch brick-inputs brick-kernel smartpro smartpro-kernel brick-bootloader smartpro-bootloader brick-probe r36s r36s-kernel bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick release-qemu third-party
+.PHONY: gauge-check charge-limit-check start-soc-check push all builder volume cores image base qemu sdk brick brick-fetch brick-inputs brick-kernel smartpro smartpro-kernel brick-bootloader smartpro-bootloader brick-probe r36s r36s-kernel kernel-config kernel-config-check g350 g350-kernel bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick release-r36s release-g350 release-qemu third-party third-party-r36s third-party-g350
 
 all: image
 
@@ -146,6 +146,22 @@ r36s: builder volume cores
 		-v $(VOLUME):/work $(IMAGE) env FLAVOR=r36s sh /src/scripts/build.sh $(R36S_TARGET)
 	$(if $(R36S_TARGET),,$(MAKE) copy-out OUTPUT=output-r36s CARD=r36s-sdcard.img)
 
+# ZyperOS on the BatleXP G350 (ZyperOS's docs/devices/g350.md): the Pixel 2's
+# RK3326 system with the G350's kernel, device trees, panel overlays, card and
+# launcher (FLAVOR=g350, configs/g350_defconfig), into out/g350-sdcard.img.
+G350_CPUS ?= 0-3
+g350: builder volume cores
+	docker run --rm -t --cpuset-cpus=$(G350_CPUS) $(STAMP) -v $(CURDIR):/src:ro $(SOURCES) \
+		-v $(VOLUME):/work $(IMAGE) env FLAVOR=g350 sh /src/scripts/build.sh $(G350_TARGET)
+	$(if $(G350_TARGET),,$(MAKE) copy-out OUTPUT=output-g350 CARD=g350-sdcard.img)
+
+# The BatleXP G350's kernel and device trees alone, into out/g350-kernel.
+g350-kernel: builder volume
+	docker run --rm -t --cpus=$(or $(JOBS),4) -e JOBS=$(or $(JOBS),4) $(STAMP) -v $(CURDIR):/src:ro \
+		-v $(VOLUME):/work $(IMAGE) sh /src/scripts/build-g350-kernel.sh
+	rm -rf out/g350-kernel && mkdir -p out/g350-kernel
+	docker run --rm -v $(VOLUME):/work:ro $(IMAGE) tar -C /work/g350-kernel/images -cf - . | tar -C out/g350-kernel -xf -
+
 # The R36S's kernel and device tree (docs/devices/r36s.md), a start: the
 # Pixel 2's kernel and config with board/r36s's fragment, ROCKNIX's R36S
 # device tree, built by scripts/build-r36s-kernel.sh into the volume's
@@ -156,6 +172,18 @@ r36s-kernel: builder volume
 		-v $(VOLUME):/work $(IMAGE) sh /src/scripts/build-r36s-kernel.sh
 	rm -rf out/r36s-kernel && mkdir -p out/r36s-kernel
 	docker run --rm -v $(VOLUME):/work:ro $(IMAGE) tar -C /work/r36s-kernel/images -cf - . | tar -C out/r36s-kernel -xf -
+
+# board/px2/linux.config, which the Pixel 2's and the R36S's kernels are
+# built from, made again from linux.config.rocknix and linux-px2.config by
+# scripts/kernel-config.sh: after a change to either, or to a kernel patch's
+# Kconfig. kernel-config-check makes it in the container alone and fails,
+# with the difference, unless it is the committed one. Both unpack the
+# kernel into the container's memory (a tmpfs), not into the volume.
+KERNEL_CONFIG_RUN := docker run --rm --tmpfs /tmp:exec,size=4g -v $(VOLUME):/work:ro
+kernel-config: builder volume
+	$(KERNEL_CONFIG_RUN) -v $(CURDIR):/src $(IMAGE) sh /src/scripts/kernel-config.sh
+kernel-config-check: builder volume
+	$(KERNEL_CONFIG_RUN) -v $(CURDIR):/src:ro $(IMAGE) sh /src/scripts/kernel-config.sh --check
 
 # The TrimUI Brick's kernel and the modules it loads: Allwinner's Linux 4.9
 # with board/brick/linux/patches, built by scripts/build-brick-kernel.sh in
@@ -271,6 +299,11 @@ third-party-r36s:
 	docker run --rm -v $(VOLUME):/work -v $(CURDIR):/src:ro $(IMAGE) python3 /src/scripts/third-party.py \
 		/work/release-output-r36s/legal-info/manifest.csv r36s > buildroot/board/r36s/third-party-packages.md
 
+# The BatleXP G350's, from its release build (make release-g350), on its own
+third-party-g350:
+	docker run --rm -v $(VOLUME):/work -v $(CURDIR):/src:ro $(IMAGE) python3 /src/scripts/third-party.py \
+		/work/release-output-g350/legal-info/manifest.csv g350 > buildroot/board/g350/third-party-packages.md
+
 release-pixel2: cores
 	@mkdir -p out
 	$(DOCKER_RUN) sh /src/scripts/release.sh $(VERSION) pixel2 > out/release-pixel2.log 2>&1 || \
@@ -282,6 +315,12 @@ release-r36s: cores
 	@mkdir -p out
 	$(DOCKER_RUN) sh /src/scripts/release.sh $(VERSION) r36s > out/release-r36s.log 2>&1 || \
 		{ tail -30 out/release-r36s.log; exit 1; }
+
+# The BatleXP G350's, on the Pixel 2's RK3326 system (board/g350)
+release-g350: cores
+	@mkdir -p out
+	$(DOCKER_RUN) sh /src/scripts/release.sh $(VERSION) g350 > out/release-g350.log 2>&1 || \
+		{ tail -30 out/release-g350.log; exit 1; }
 
 # The Brick's closed files there first, as release has them (its kernel from
 # make brick-kernel: board/brick/post-image.sh stops without it)
