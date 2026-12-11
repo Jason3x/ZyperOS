@@ -9,8 +9,8 @@
  * So everything here is the R36S's (src/device/r36s_profile.c says why each
  * is so) but its names and its screen, and tools/devices-check.c holds the
  * rest to the R36S's. A square panel makes its canvas 1024 x 1024 units
- * (src/canvas.h): the 4:3 block's width, and more rows. It has no 3D
- * drawing of its own yet: nobody has measured one. */
+ * (src/canvas.h): the 4:3 block's width, and more rows. Its 3D drawing is
+ * its own (r36splus_model.c), from photos of real ones. */
 #include "profile.h"
 #include "r36s_buttons.h"
 #include "r36s_input.h"
@@ -48,7 +48,7 @@ const device_profile device_profile_r36splus = {
 	.sdl_pad = R36S_SDL_PAD,
 	.buttons = r36s_buttons,
 	.n_buttons = (int)(sizeof r36s_buttons / sizeof r36s_buttons[0]),
-	.model = NULL,
+	.model = &td_model_r36splus,
 	.bluetooth = false,
 	.gpu_shaders = true,
 	.gpu_frames = true,
@@ -64,9 +64,12 @@ const device_profile device_profile_r36splus = {
 	.no_charge_limit = true,
 	.screen_colors = true,
 	.side_lights = (1u << LP_BAR) | (1u << LP_LOW) | (1u << LP_DONE) | (1u << LP_CHEER),
-	/* A USB Wi-Fi chip on the board (a Realtek RTL8188ETV), on the OTG
-	 * port's bus, as an adapter is on the R36S's */
-	.wifi = DEV_WIFI_ADAPTER,
+	/* Wi-Fi inside: a USB Realtek chip on the board (RTL8188ETV class,
+	 * 0bda:0179), which the R36S's card finds as wlan0 as it finds an
+	 * adapter's. Its words say "connect in MENU", not "plug in an adapter"
+	 * (emptyhome.c, dl_screen.c). Which driver binds (rtl8188eu or
+	 * rtl8xxxu) is not yet in a log from a Plus (docs/devices/r36s.md) */
+	.wifi = DEV_WIFI_BUILTIN,
 	.thermal_zones = r36s_zones,
 	.batt_empty_mv = 0,
 };

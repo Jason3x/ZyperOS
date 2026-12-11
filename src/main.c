@@ -7051,6 +7051,10 @@ int main(int argc, char *argv[])
 	 * makes a report of (src/crashrec.h), in every one of this binary's
 	 * modes */
 	crashrec_install(CRASHREC_PATH, ZYPEROS_VERSION);
+	/* The handheld the boot names, where the image carries more than one
+	 * (the R36S's carries the R36S Plus: src/profile.c), first: the canvas
+	 * is its screen's, and every mode below lays out on it */
+	plat_profile_boot();
 	/* The canvas of the handheld built for (src/canvas.h); --device below
 	 * makes it another's on the host */
 	canvas_init(plat_profile());
