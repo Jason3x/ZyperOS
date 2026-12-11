@@ -257,7 +257,8 @@ something once broke in a way nothing noticed:
 | `check-hover-sweep` | every list whose cursor shows a choice, on five cards (Pixel 2, Night Mode on, Dark, the Brick, MP4): every choice shown and the kept one back with no database row and no file written, each page reading the same after, and the slowest show and frame after it on this machine |
 | `check-httpd` | request parsing, including the malformed ones |
 | `check-hud` | On-Screen Stats (src/hud.h): the line for each item, the speed as a multiplier and none at full speed (0.98x-1.02x), rounded and clamped; every style's place at each scale (1 at 1024x768, 0.625 at 640x480, 0.9375 at the Smart Pro's 1280x720) over every set of items, inside the screen, clear of the level bar in the screen's middle and of the low-battery disc, and still as the numbers change; its colors; and Diatom's copies the same |
-| `check-hwdog` | plastron's hwdog against stand-in files: armed at once from init's first line, stopped at a shutdown's TERM (the magic close), nothing with no device, and its two tests (zytest=hang holds init, zytest=stall never pets); and the launcher's heartbeat (`src/wdog.h`), with short times: one that changes, none, or one that goes away is petted on, one that stands still gets sysrq w and no more petting, which a shutdown's TERM no longer undoes; Linux only |
+| `check-hwdog` | plastron's hwdog against stand-in files: armed at once from init's first line, stopped at a shutdown's TERM (the magic close), nothing with no device, and its two tests (zytest=hang holds init, zytest=stall never pets); and the launcher's heartbeat (`src/wdog.h`), with short times: one that changes, none, or one that goes away is petted on, one that stands still gets sysrq w and no more petting, which a shutdown's TERM no longer undoes; and its note across a reset (`-n`, a 32-byte file for the A133's RTC registers): the session before's said first at a `-b` start (`hwdS` a shutdown, `hwdA` no shutdown while petted, `hwdL` a stuck launcher, else none), then `hwdA` once armed, `hwdL` when the heartbeat stands still, `hwdS` at a shutdown's TERM, the other words untouched, and the respawn line's copy says nothing of the session before; Linux only |
+| `check-hwdog-devices` | every handheld's image pets its chip's watchdog with plastron's hwdog, from its plastron flavor: `BR2_PACKAGE_HWDOG=y` in its Buildroot config; the inittab its image carries starts `hwdog -b` on a sysinit line and `hwdog` on a respawn line with the same note, a note in `/sys` after `mount -a`, and nothing else in its overlays' `etc/` writes `/dev/watchdog`; its kernel config has `CONFIG_WATCHDOG` and the SoC's driver built in (the A133's `SUNXI_WATCHDOG`, the RK3326's `DW_WATCHDOG`), no `CONFIG_WATCHDOG_NOWAYOUT=y`, and for a note in an nvmem file `CONFIG_NVMEM` and a kernel patch that registers it; the device tree it boots has the watchdog on (the A133's node not disabled, the RK3326's `&wdt` turned on) |
 | `check-hwreport` | the log pack's hardware report (`src/hwreport.c`): its lines from a device's facts, `-` for what isn't known, cut at its buffer, and the readers of the kernel's log and the input devices' list it is made from |
 | `check-i18n-shots` | the main screens in every language and the pseudo-locale, from the host build, as every handheld in `config/handhelds` (`--device`; the Smart Pro's canvas is 1368 units wide, `src/canvas.h`; the Brick's MENU is the word on its key, wider than the Pixel 2's three dots, and a row it has not, such as Strength, is said, not failed; a shot that fails is taken once more, and one that then passes is said as flaky with its first reason): no string from `res/strings` cut, broken past its lines or off the screen in any language, and no string's ink within 3 units of a key's glyph or a more mark (`ui_fit_mark`; five older screens listed as known in the tool until their fixes); and a list of what the pseudo-locale's longer words do not fit; one set of scratch cards cloned for each language and handheld, and a pass kept by the launcher's bytes and the verdict's inputs, so the same again passes at once (`ZYPEROS_SHOTS_CACHE=0` shoots anyway) |
 | `check-idle` | the Auto Off clock, including the charger case and the counter wrapping |
@@ -1332,7 +1333,8 @@ running launcher; until an image carries it, `tools/px2` copies it from
 ### A freeze, and the watchdogs
 
 Two watchdogs turn a freeze into a restart with a report, and each has a
-test that makes one on purpose:
+test that makes one on purpose (`make check-hwdog-devices` holds every
+handheld's image to the hardware one):
 
 - **The launcher's** (`src/wdog.h`): a thread that sees the main loop stop.
   60 s without the loop coming round, it says so in the log and the kernel's
@@ -1347,6 +1349,26 @@ test that makes one on purpose:
   watchdog, so the kernel's petting ends 60 s in and the chip resets; `stall`
   arms it and never pets it. U-Boot writes the file back as `zytest=-` as it
   reads it, so the start after is a normal one.
+- **The hardware one on the TrimUI Brick and Smart Pro** (the A133's, in the
+  timer block at `0x030090a0`): the kernel's `sunxi_wdt` starts it at its
+  probe with its longest timeout, 16 s (`CONFIG_SUNXI_WDOG_BOOTON`), and
+  never pets it; `hwdog` opens it right after init's mounts
+  (`board/brick/rootfs-overlay/etc/inittab`) and pets it at a sixth of its
+  timeout, every 2 s. Its reset is the one every restart there makes:
+  plastron's TF-A restarts the A133 by arming this watchdog with its
+  shortest timeout. The heartbeat rule is the Pixel 2's. Since the RAM keeps
+  nothing across the reset, `hwdog` keeps a note of how the session ended in
+  the RTC's general-purpose word 7 (kernel patch 0058, Linux 5.19's NVMEM
+  provider for those registers): `hwdA` while it pets, `hwdL` once a
+  launcher stood still and it stopped petting, `hwdS` at a shutdown. At the
+  next start it says the last one in the kernel's log, as `hwdog: the
+  session before ended ...`. There is no `zytest` there (the Brick's U-Boot
+  has no `bootstate.cmd`): over SSH, `kill -STOP $(pidof zyperos.elf)` stops
+  every thread of the launcher, its own watchdog too, so the heartbeat stands
+  still and the chip resets about 150 s later; and four `chrt -f 99` busy
+  loops after `echo -1 > /proc/sys/kernel/sched_rt_runtime_us` take every
+  CPU from `hwdog` and the kernel's own threads, a whole system that stops,
+  and the chip resets within 16 s.
 
 Either way the start after reports it, as for a panic: `crash-DATE.txt` in
 the card's `.plastron/crash` and `zyperos-crash.txt` on PX2BOOT (plastron's
@@ -1364,9 +1386,11 @@ session's (made at every start, the session's let go only at a clean stop by
 `zyperos.init`), and the AXP2202's power-on and power-off status registers
 read through `/sys/class/axp/axp_reg`: a warm restart is the chip's watchdog
 (W), a power-off the PMIC made is POWER held, the heat or a power cut (X),
-and a battery that ran out says nothing. The report has no kernel lines; it
-goes to the logs folder and `zyperos-crash.txt` on BRICKBOOT, written with
-`/boot` remounted read-write under `/run/zyperos-boot.lock`.
+and a battery that ran out says nothing. `hwdog`'s note (above) says which
+watchdog it was, a stuck launcher's or a system's that stopped. The report
+has no kernel lines; it goes to the logs folder and `zyperos-crash.txt` on
+BRICKBOOT, written with `/boot` remounted read-write under
+`/run/zyperos-boot.lock`.
 
 ## Layout
 
