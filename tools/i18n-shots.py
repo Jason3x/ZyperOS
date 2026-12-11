@@ -1821,8 +1821,18 @@ for _name, _flags in (
         ("menu-keys", ["--hotkeys", "109"]),
         ("menu-capture", ["--hotkeys", "107", "--hk-capture", "1"]),
         ("menu-capture-keys", ["--hotkeys", "107", "--hk-capture", "2", "--hk-key", "4"]),
-        ("menu-swap", ["--hotkeys", "107", "--hk-ask", "1"])):
+        ("menu-swap", ["--hotkeys", "107", "--hk-ask", "1"]),
+        # MENU Button (src/menubutton.h), first of MENU's rows, its footer
+        ("menu-button", ["--hotkeys", "110"])):
     EXTRA.setdefault("hotkeys-" + _name, ("demo", "PS1", _flags))
+# MENU Button set to SELECT held (its words), to R3 and to L3 (the stick's
+# glyph where the handheld has it, its own key's where it has none to offer)
+EXTRA.setdefault("hotkeys-menu-button-hold", ("demo", "PS1", ["--hotkeys", "110", "--menu-button", "select"]))
+EXTRA.setdefault("hotkeys-menu-button-r3", ("demo", "PS1", ["--hotkeys", "110", "--menu-button", "r3"]))
+EXTRA.setdefault("hotkeys-menu-button-l3", ("demo", "PS1", ["--hotkeys", "110", "--menu-button", "l3"]))
+# ...and its chords' rows with it, MENU drawn as the button that opens it
+EXTRA.setdefault("hotkeys-menu-keys-r3", ("demo", "PS1", ["--hotkeys", "109", "--menu-button", "r3"]))
+EXTRA.setdefault("hotkeys-menu-keys-hold", ("demo", "PS1", ["--hotkeys", "109", "--menu-button", "select"]))
 # Fast Forward and its speed under it (src/hotkeys.h): as they come, None and
 # 2x; set, SELECT+Y and Max, both in the accent-ink, in MENU > System's and a
 # game's; and its capture screen
@@ -2119,6 +2129,14 @@ EXTRA["portmaster-details"] = ("pmcard", "PRT", ["--screen", "games", "--info"])
 # contrast and Zyper's frame, in English)
 EXTRA["portload"] = ("portdocs", "PRT", ["--portload", "Star Farm"])
 EXTRA["portload-later"] = ("portdocs", "PRT", ["--portload-later", "--portload", "Star Farm"])
+# Where SELECT held opens MENU (MENU > System > Hotkeys > MENU Button) on a
+# handheld with no MENU key of its own, the words say to hold SELECT: the way
+# back from the port loading screen, the tutorial's Settings and Leave a Game.
+# A handheld with its own key keeps its key's words in these shots
+for _name, _flags in (("portload-later-hold", ["--portload-later", "--portload", "Star Farm"]),):
+    EXTRA[_name] = ("portdocs", "PRT", _flags + ["--menu-button", "select"])
+EXTRA["tour-menu-hold"] = ("demo", "PS1", ["--tour", "menu", "2000", "--menu-button", "select"])
+EXTRA["tour-quit-hold"] = ("demo", "PS1", ["--tour", "quit", "1900", "--menu-button", "select"])
 
 # A game's loading picture (src/loadstate.c, DESIGN.md 11.73): a start's, the
 # cover zoomed in, at each of its three lines (a zip unpacking, its bar part
