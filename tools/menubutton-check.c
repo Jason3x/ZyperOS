@@ -415,6 +415,8 @@ int main(void)
 			/* The R36H: the R36S's board with no key on FN's pin */
 			{ "r36h", "r3 l3 select" },
 			{ "g350", "menu r3 l3 select" },
+			/* The Brick Pro: the Brick's MENU, and its two sticks' presses */
+			{ "brickpro", "menu r3 l3 select" },
 		};
 		mb_choice o[MB_COUNT];
 		char got[48] = "";

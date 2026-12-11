@@ -11,7 +11,11 @@
  * as the launcher reads it (src/inengine.c): START or any other button
  * pressed under SELECT first makes it their chord and no MENU (SELECT+START
  * together is the lock's Hold to Unlock), so SELECT held a second, then
- * START, is Home. */
+ * START, is Home.
+ *
+ * HOME, on a handheld with a key of its own for it (the Brick Pro's,
+ * IN_HOME in its table), fires as it goes down, once, and again only after
+ * it is let go; MENU+START still works beside it. */
 #ifndef ZYCHORD_H
 #define ZYCHORD_H
 
@@ -23,8 +27,8 @@
 
 /* Which of the chord's two buttons a key code is on a handheld, by its
  * input table (src/device/<id>_input.h): the codes it maps to IN_MENU and
- * IN_START, whatever they are there */
-typedef enum { ZC_NONE, ZC_MENU, ZC_START, ZC_SELECT, ZC_OTHER } zychord_btn;
+ * IN_START, whatever they are there; and HOME, the code it maps to IN_HOME */
+typedef enum { ZC_NONE, ZC_MENU, ZC_START, ZC_SELECT, ZC_OTHER, ZC_HOME } zychord_btn;
 
 /* As zychord_btn_of, with the MENU Button `as` (src/menubutton.h's
  * mb_stand_in: IN_NONE, IN_R3, IN_L3, IN_SELECT): its stick's press is
@@ -37,6 +41,7 @@ static inline zychord_btn zychord_btn_of_as(const dev_input *in, int code, in_bu
 	if (b == IN_NONE) return ZC_NONE;
 	if (b == IN_MENU || (b == as && (b == IN_R3 || b == IN_L3))) return ZC_MENU;
 	if (b == IN_START) return ZC_START;
+	if (b == IN_HOME) return ZC_HOME;
 	if (as != IN_SELECT) return ZC_NONE;
 	if (b == IN_SELECT) return ZC_SELECT;
 	return b == IN_POWER || b == IN_VOLUP || b == IN_VOLDN || b == IN_BRIGHTUP || b == IN_BRIGHTDN
@@ -52,6 +57,7 @@ typedef struct {
 	bool menu, start;          /* down now */
 	long since;                /* when both went down, or -1 */
 	bool fired;                /* until both are up again */
+	bool home, home_due;       /* HOME down now; its press not yet fired */
 	/* SELECT as the MENU Button: waiting alone since sel_at, a chord made
 	 * under it, and MENU for this hold */
 	bool sel_wait, sel_chorded, sel_menu;
@@ -63,6 +69,7 @@ static inline void zychord_init(zychord *c)
 	c->menu = c->start = false;
 	c->since = -1;
 	c->fired = false;
+	c->home = c->home_due = false;
 	c->sel_wait = c->sel_chorded = c->sel_menu = false;
 	c->sel_at = -1;
 }
@@ -107,10 +114,21 @@ static inline void zychord_other(zychord *c)
 	if (c->sel_wait) c->sel_chorded = true;
 }
 
-/* Whether the chord fires at `now`: true once per hold. SELECT's hold
- * becomes MENU here first */
+/* HOME went down or up: its press is due once, until it is let go */
+static inline void zychord_home(zychord *c, bool down)
+{
+	if (down && !c->home) c->home_due = true;
+	c->home = down;
+}
+
+/* Whether the chord fires at `now`: true once per hold, and once per press
+ * of HOME. SELECT's hold becomes MENU here first */
 static inline bool zychord_due(zychord *c, long now)
 {
+	if (c->home_due) {
+		c->home_due = false;
+		return true;
+	}
 	if (c->sel_wait && !c->sel_chorded && now - c->sel_at >= ZYCHORD_HOLD_MS) {
 		c->sel_wait = false;
 		c->sel_menu = true;
@@ -126,6 +144,7 @@ static inline int zychord_wait(const zychord *c, long now)
 {
 	long left;
 
+	if (c->home_due) return 0;
 	if (c->sel_wait && !c->sel_chorded) {
 		left = ZYCHORD_HOLD_MS - (now - c->sel_at);
 		return left < 0 ? 0 : (int)left;

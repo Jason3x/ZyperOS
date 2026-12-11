@@ -2,7 +2,7 @@ CHECKS += check-shotvideo
 #| a screenshot over MP4's video (MENU+L1, and any frame read back through `plat_grab_next`): the
 #| present code of `src/device/pixel2.c` (the GKD Pixel 2's, the R36S's and the BatleXP G350's) and
 #| `src/device/brick.c`
-#| (the Smart Pro's and the Brick's), cut out of the files as they are, with the shared grab of
+#| (the Smart Pro's, the Brick's and the Brick Pro's), cut out of the files as they are, with the shared grab of
 #| `src/platform.c`, on SDL's software renderer, a case for every handheld in config/handhelds by
 #| the file its image's platform layer runs (one with no case, or on neither file, fails): a frame
 #| of MP4's

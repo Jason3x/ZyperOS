@@ -154,7 +154,11 @@ one table of the key codes and sticks the handheld sends, each mapped to a
 logical button (`src/inmodel.h`). The launcher, Diatom
 (`diatom/port/padmap.h`) and Home all read it. The codes come from
 `evtest` on a real unit, or from its stock device tree until then; say which
-in a comment.
+in a comment. A handheld another's image carries sends its image's codes,
+and new ones only for keys that image's handhelds lack (the Brick Pro's L3,
+R3 and HOME), so Diatom and Home read one table for the image
+(`<ID>_IMAGE_INPUT`). On the Brick's kernel, brick-pad takes each key's pin
+and code from the handheld's own device tree (`make check-brick-pad`).
 
 **The platform layer.** `src/device/<backend>.c` (and its `_hw.c`) is what
 the launcher asks the handheld. Every hook in `src/platform.h`,
@@ -404,6 +408,12 @@ the installer names a device. Add the row, and the same words in
 `installer/ui/app.js`'s `DEVICES`, which draws the page's device buttons.
 The tests hold the row to the profile's `name` and `boot_label` and to
 `ZYDEV_BACKEND` in `config/device/<id>.mk`, and the page's copy to the row.
+
+A handheld another's image carries with a board of its own (the TrimUI
+Brick Pro on the Brick's) has a row too, its `carried_by` that handheld's id:
+its card is that image, written with `zy_handheld=<id>` in `brick-boot.txt`
+(`installer/src-tauri/src/carried.rs`), and the installer offers it for an
+image with its device tree (`a/<id>.dtb`) and refuses an older one.
 
 A handheld whose boards differ in a way the card must know (the R36S's
 panels) has a module of its own for the choice, as

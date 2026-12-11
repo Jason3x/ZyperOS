@@ -17,6 +17,7 @@
 
 #include "../src/canvas.h"
 #include "../src/device/profile.h"
+#include "../src/device/evcode.h"
 #include "../src/sidelights.h"
 #include "../src/ds/button.h"
 #include "../src/thermal.h"
@@ -402,6 +403,82 @@ static void menu_drawn(void)
 		snprintf(what, sizeof what, "%s: a MENU key in its drawing as in its buttons", at->id);
 		ck(!dev_button_of(at, IN_MENU) == !td_part_of(at->model, TD_MENU), what);
 	}
+}
+
+/* The TrimUI Brick Pro (TG4040): the Brick's A133P on a board of its own,
+ * which the Brick's image carries (config/handhelds). Its profile is the
+ * Brick's but its names, its screen, its keys and sticks and its 3D drawing,
+ * so a change to the Brick's chip or system is the Brick Pro's too, or this
+ * says where they part. */
+static void brickpro(void)
+{
+	const device_profile *p = &device_profile_brickpro, *r = &device_profile_brick;
+	const dev_button *home = dev_button_of(p, IN_HOME), *l3 = dev_button_of(p, IN_L3), *r3 = dev_button_of(p, IN_R3);
+	bool keys = true;
+	int i, j;
+
+	ck(!strcmp(p->id, "brickpro") && !strcmp(p->name, "TrimUI Brick Pro") && !strcmp(p->short_name, "Brick Pro"),
+	   "brickpro: its id and names");
+	ck(p->screen.panel_w == 1024 && p->screen.panel_h == 768 && p->screen.turn == 0 && p->screen.aspect_w == 4 &&
+	   p->screen.aspect_h == 3 && near(p->screen.active_w_mm, 80.3f) && near(p->screen.active_h_mm, 60.2f) &&
+	   !p->screen.still,
+	   "brickpro: a 1024x768 panel, not turned, 3.95 in of glass at 4:3");
+	ck(p->model == &td_model_brickpro && !p->model_borrowed && p->model->art == TD_ART_BRICKPRO,
+	   "brickpro: its own 3D drawing (brickpro_model.c), not the Brick's");
+	ck(!strcmp(p->kernel, r->kernel) &&
+	   !strcmp(p->userdata, r->userdata) && !strcmp(p->boot_label, r->boot_label),
+	   "brickpro: the Brick's kernel, card folder and boot label: the Brick's image");
+	/* Every key the Brick prints, as it prints it, and three more */
+	for (i = 0; i < r->n_buttons; i++) {
+		const dev_button *b = dev_button_of(p, r->buttons[i].id);
+
+		keys &= b && !strcmp(b->label, r->buttons[i].label) && b->cap == r->buttons[i].cap &&
+		        b->icon == r->buttons[i].icon;
+	}
+	ck(keys && p->n_buttons == r->n_buttons + 3, "brickpro: the Brick's keys as it prints them, and three more");
+	ck(home && !strcmp(home->label, "HOME") && home->cap == DEV_CAP_PILL && l3 && l3->cap == DEV_CAP_STICK &&
+	   r3 && r3->cap == DEV_CAP_STICK, "brickpro: HOME a pill with its word, L3 and R3 the sticks");
+	/* The Brick's codes, each the same button, and L3, R3 and HOME on codes
+	 * the Brick never sends: one table for Diatom (BRICKPRO_KEYS) */
+	keys = true;
+	for (i = 0; i < r->input.n_keys; i++)
+		keys &= dev_button_of_code(&p->input, r->input.keys[i].code) == r->input.keys[i].b;
+	for (i = 0; i < p->input.n_keys; i++) {
+		const in_button b = p->input.keys[i].b;
+
+		if (b != IN_L3 && b != IN_R3 && b != IN_HOME) continue;
+		for (j = 0; j < r->input.n_keys; j++) keys &= r->input.keys[j].code != p->input.keys[i].code;
+		for (j = 0; j < device_profile_smartpro.input.n_keys; j++)
+			keys &= device_profile_smartpro.input.keys[j].code != p->input.keys[i].code;
+	}
+	ck(keys && p->input.n_keys == r->input.n_keys + 3 && dev_code_of(&p->input, IN_HOME) == EVC_KEY_HOMEPAGE,
+	   "brickpro: the Brick's codes, and L3, R3 and HOME (KEY_HOMEPAGE) on codes no Brick or Smart Pro sends");
+	ck(p->input.stick[DEV_STICK_L].present && p->input.stick[DEV_STICK_L].axis_x == EVC_ABS_X &&
+	   p->input.stick[DEV_STICK_R].present && p->input.stick[DEV_STICK_R].axis_x == EVC_ABS_RX &&
+	   !memcmp(p->input.stick, device_profile_smartpro.input.stick, sizeof p->input.stick),
+	   "brickpro: two sticks on the Smart Pro's axes, their dead middle the driver's");
+	ck(p->sdl_pad.guid && !strcmp(p->sdl_pad.guid, r->sdl_pad.guid) && !strcmp(p->sdl_pad.name, r->sdl_pad.name) &&
+	   p->sdl_pad.dpad == r->sdl_pad.dpad && p->sdl_pad.a == r->sdl_pad.a,
+	   "brickpro: the Brick's pad to SDL (its new codes come after the Brick's)");
+	ck(p->chords.bright == r->chords.bright && p->chords.menu_on_release == r->chords.menu_on_release &&
+	   p->chords.lr2_taps == r->chords.lr2_taps && p->chords.home_chord == r->chords.home_chord &&
+	   p->chords.battery_chord == r->chords.battery_chord && p->chords.stick_dpad && !r->chords.stick_dpad,
+	   "brickpro: the Brick's chords, and its left stick moving as the d-pad");
+	for (i = 0; p->thermal_zones[i] && r->thermal_zones[i]; i++)
+		if (strcmp(p->thermal_zones[i], r->thermal_zones[i])) break;
+	ck(!p->thermal_zones[i] && !r->thermal_zones[i] && p->coreopts == r->coreopts &&
+	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
+	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
+	   p->mute_switch == r->mute_switch && p->rumble == r->rumble && p->player2 == r->player2 &&
+	   p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
+	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
+	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->wifi == r->wifi &&
+	   p->batt_empty_mv == r->batt_empty_mv,
+	   "brickpro: the Brick's chip, sound, mute switch, motor, power, lights, Wi-Fi and sensors");
+	/* Its own: sticks that take gains (brick-pad's, kernel patch 0057) */
+	ck(p->stick_gains && !r->stick_gains, "brickpro: its sticks take gains, the Brick has none");
+	ck(p->card_slots == 1 && r->card_slots == 1 && !p->slot2_name,
+	   "brickpro: one card slot, as the Brick: the eMMC is TrimUI's, never a card slot");
 }
 
 /* The BatleXP G350 (docs/devices/g350.md): RK3326, 640x480 landscape panel,
@@ -1002,6 +1079,8 @@ static void menu_look(void)
 	ck(!strcmp(dev_role_keys(&device_profile_pixel2.chords, DEV_ROLE_HOME), "MENU+START") &&
 	   !strcmp(dev_role_keys(&device_profile_brick.chords, DEV_ROLE_HOME), "MENU+START"),
 	   "home: MENU+START on the Pixel 2 and the Brick");
+	ck(!strcmp(dev_role_keys(&device_profile_brickpro.chords, DEV_ROLE_HOME), "HOME") &&
+	   device_profile_brickpro.chords.home_chord, "brickpro: Home named by its HOME key, MENU+START still there");
 	ck(!strcmp(dev_role_keys(&device_profile_pixel2.chords, DEV_ROLE_BATTERY), "L2+R2") &&
 	   !strcmp(dev_role_keys(&device_profile_brick.chords, DEV_ROLE_BATTERY), "L2+R2") &&
 	   !strcmp(dev_role_keys(&device_profile_smartpro.chords, DEV_ROLE_BATTERY), "L2+R2") &&
@@ -1146,7 +1225,7 @@ static void size_floor(void)
  * passes unlooked at. */
 static const struct { const char *id; void (*facts)(void); } FACTS[] = {
 	{ "pixel2", pixel2 }, { "brick", brick }, { "smartpro", smartpro }, { "r36s", r36s }, { "g350", g350 },
-	{ "r36splus", r36splus }, { "r36h", r36h },
+	{ "r36splus", r36splus }, { "r36h", r36h }, { "brickpro", brickpro },
 };
 
 /* HANDHELDS' builds: the image's whose id is the handheld's, else the one

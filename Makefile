@@ -1285,8 +1285,9 @@ build-native/zyperos-update: $(UPDATE_SRC) update/update.h FORCE
 # file only when the database cannot be read - against scratch databases that
 # are missing, empty, not databases or locked. SQLite, no SDL, no device.
 # MENU+START's chord (tools/zychord.h): a second's hold, either order, once
-# per hold, nothing for a tap of both; and MENU and START from each
-# handheld's input table
+# per hold, nothing for a tap of both; HOME's press, once a press, where a
+# handheld has it; and MENU, START and HOME from each handheld's input
+# table and each image's
 check-zyhome: build-native/zyhome-check
 	@./build-native/zyhome-check
 
