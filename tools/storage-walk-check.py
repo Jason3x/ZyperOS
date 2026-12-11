@@ -21,6 +21,13 @@ the mounted card a folder (ZYPEROS_CARD2) as ROCKNIX leaves one. Then:
   - the card read again, Eject, and "refused eject busy": "It is still in
     use, so it stays in.", and the card's page again on Eject; R1 there
     turns nothing;
+  - a card whose check found errors: Repair, last; A asks first, on Cancel,
+    and Cancel asks cardslot nothing; Repair: the FIFO is asked "repair" and
+    the page stands under "Repairing..." through "repairing" until the card
+    is mounted again and read; "refused repair busy": "It is still in use,
+    so it was not repaired."; something left: "Repaired, but some of it is
+    still damaged."; nothing left: "Repaired. Every folder can be read." and
+    no Repair row;
   - the card pulled out: "No card in TF2";
   - as the Pixel 2, whose profile has one slot, the same card in the same
     state: MENU's row the system card's alone, and Storage's page with no
@@ -220,8 +227,40 @@ def main():
         w.press('r1')
         check(w.at('Second Card'), 'R1 on the last tab: nothing turns')
 
+        print('a card whose check found errors: Repair, asked first:')
+        state.write_text(mounted(5, c2, 'checked 1\nstatus 1\n'))
+        check(dw.until(lambda: w.to('down', 'Repair', 'Second Card'), 20), 'down to Repair')
+        asked = len(fifo.lines)
+        check(w.step('a', 'Repair the Second Card', 'Cancel'), 'A: its question, on Cancel')
+        check(w.step('a', 'Second Card', 'Repair') and fifo.lines[asked:] == [], 'Cancel: nothing asked of cardslot')
+
+        def repair(seq_after, answer, said):
+            asked = len(fifo.lines)
+            ok = (w.step('a', 'Repair the Second Card', 'Cancel') and
+                  w.step('right', 'Repair the Second Card', 'Repair'))
+            w.press('a')
+            check(ok and dw.until(lambda: fifo.lines[asked:] == ['repair'], 10),
+                  f'A, Repair, A: cardslot asked "repair" ({fifo.lines[asked:]})')
+            check(dw.until(lambda: w.at('Second Card', 'Repairing...')) and drawn(w, 'Repairing...'),
+                  '"Repairing..." over the page')
+            state.write_text(f'seq {seq_after}\nstate repairing\nslot TF2\ndisk mmcblk1\n')
+            check(w.at('Second Card', 'Repairing...'), '"repairing": it waits for cardslot, not for a time')
+            state.write_text(mounted(seq_after + 1, c2, answer))
+            check(drawn(w, said), f'"{said}"')
+
+        print('refused, a file open on it:')
+        repair(6, 'checked 1\nstatus 1\nrefused repair busy\n', 'It is still in use, so it was not repaired.')
+        check(dw.until(lambda: w.at('Second Card', 'Repair')), 'the message gone, the page again, on Repair')
+        print('repaired, something left:')
+        repair(8, 'checked 1\nstatus 1\nrepaired 1\nleft 2\n', 'Repaired, but some of it is still damaged.')
+        check(dw.until(lambda: w.at('Second Card', 'Repair')), 'the message gone, Repair still there')
+        print('repaired, nothing left:')
+        repair(10, 'checked 1\nstatus 1\nrepaired 1\nleft 0\n', 'Repaired. Every folder can be read.')
+        check(dw.until(lambda: w.at('Second Card') and w.state().get('focus') != 'Repair'), 'the message gone')
+        check(not w.to('down', 'Repair', 'Second Card', most=12), 'and no Repair row: the card is sound')
+
         print('the card pulled out:')
-        state.write_text('seq 5\nstate absent\nslot TF2\ndisk mmcblk1\n')
+        state.write_text('seq 12\nstate absent\nslot TF2\ndisk mmcblk1\n')
         check(dw.until(lambda: w.at('Second Card', 'No card in TF2')), '"No card in TF2"')
         check(w.step('l1', 'System Card'), 'L1: the System Card\'s tab')
         s.stop()
@@ -269,8 +308,9 @@ def main():
         print(f'check-storage-walk: {len(fails)} failed (logs in {tmp})')
         return 1
     print('ok: a tab for each card on the R36S, Use for Games turned both ways, Eject waiting for '
-          'cardslot\'s answer (ejected, and refused busy), the card out, and no tab on a handheld with one slot '
-          'or on a system with no cardslot')
+          'cardslot\'s answer (ejected, and refused busy), Repair asked first and waiting for cardslot and the '
+          'card read again (refused busy, something left, nothing left), the card out, and no tab on a handheld '
+          'with one slot or on a system with no cardslot')
     return 0
 
 

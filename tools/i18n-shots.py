@@ -2041,6 +2041,16 @@ for _name, _flags in {
     "storage-card2-unread": ["card2-unread", "unread"],
     "storage-card2-unread-many": ["card2-unread-many", "unread"],
     "storage-card2-unread-one": ["card2-unread-one", "unread"],
+    "storage-card2-repair-row": ["card2-unread", "repair"],
+    "storage-card2-checked": ["card2-checked", "repair"],
+    "storage-card2-repair": ["card2-repair"],
+    "storage-card2-repairing": ["card2-repairing"],
+    "storage-card2-repaired": ["card2-repaired"],
+    "storage-card2-repaired-some": ["card2-repaired-some"],
+    "storage-card2-repaired-unread": ["card2-repaired-unread"],
+    "storage-card2-repaired-unread-one": ["card2-repaired-unread-one"],
+    "storage-card2-repair-busy": ["card2-repair-busy"],
+    "storage-card2-repair-refused": ["card2-repair-refused"],
     "storage-card2-pop-unread": ["card2-pop-unread", "unread"],
 }.items():
     EXTRA.setdefault(_name, ("demo", "PS1", ["--storage", *_flags]))

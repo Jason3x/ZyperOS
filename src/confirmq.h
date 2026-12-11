@@ -70,6 +70,7 @@ typedef enum {
 	CQ_PHONE_NET,            /* a phone's tethering on a port that is a host by default */
 	CQ_CARD2_ASK,            /* a second card not seen yet, in its slot (src/card2_shelf.h) */
 	CQ_STORE_BOTH,           /* Storage's Games on Both Cards: the second card's copies */
+	CQ_STORE_REPAIR,         /* Storage's Repair of the second card (cardslot's fsck) */
 	CQ_COUNT
 } cq_id;
 

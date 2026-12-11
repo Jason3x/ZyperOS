@@ -4769,6 +4769,28 @@ card's (its size sold, used and free, the bar, the legend), then its rows:
   listed again at the next walk and never kept in the cache). A on it is
   **deny**, with a pop-up that says why: "The card has errors. Check it on
   a computer."
+- **Repair** *(2026-12-10, after the device test: in rc1)*,
+  right after Cannot Be Read, only where the card is damaged: folders cannot
+  be read, or its check found errors (cardslot's check after its last
+  repair, else the one at its read). Never on the System Card's tab, never
+  on a sound card. Its caption "Fixes errors in the card's own records". A
+  asks as Delete Game does, Cancel first (it loses what no press brings
+  back): "Repair the Second Card", "It fixes the card's own records, so the
+  folders can be read. A few damaged files may be cut.", Cancel and
+  **Repair**. Repair: everything of the launcher's that has the card open
+  lets go of it (`card2_let_go`, as for Eject), cardslot is asked "repair"
+  on its FIFO, and the page stands under "Repairing..." (Eject's message)
+  while cardslot unmounts the card, runs the filesystem's own repair
+  (fsck.exfat -p, fsck.fat -a, e2fsck -p), checks what is left and mounts it
+  again, and until the page has read the card again (its walk ended,
+  `st2_walks`): the state followed, never a time. Then "Repaired. Every
+  folder can be read."; or, something still wrong, "Repaired, but some of
+  it is still damaged.", with "3 folders still cannot be read." when some
+  still cannot be read. Refused, a file still open on the card: "It is
+  still in use, so it was not repaired."; refused otherwise: "It could not
+  be repaired.". **Why it is asked and never done by itself**: a repair
+  can cut a damaged file, so the second card is never repaired at a start
+  or when it is put in (its check there only reads), only here, asked.
 
 Its bar has the parts it has: **Games**, **Art** (the systems' `.media`),
 **Media** when it has Music, Videos or Audiobooks, and **Other**; its saves

@@ -2393,6 +2393,9 @@ static bool measure2(st_store *w, const job2 *j, st_card *c, bool trust, bool fo
 	return true;
 }
 
+/* The second card's walks ended (st2_walks) */
+static atomic_uint g_walks2;
+
 static void refresh2(st_store *w, const job2 *j)
 {
 	st_card c;
@@ -2448,6 +2451,8 @@ static void refresh2(st_store *w, const job2 *j)
 	c.walking = false;
 	publish(w, &c);
 	if (use_cache && j->use_cache) cache_write(w, &j->sp);
+	/* Ended, after its numbers are published: st2_walks moves */
+	if (!w->cancel) atomic_fetch_add(&g_walks2, 1);
 }
 
 static void *worker2(void *arg)
@@ -2490,6 +2495,11 @@ void st2_refresh(const st2_paths *p, const systems_cfg *cfg)
 void st2_stop(void)
 {
 	walk_stop(SEC_STORE);
+}
+
+unsigned st2_walks(void)
+{
+	return atomic_load(&g_walks2);
 }
 
 int st2_listed(void)

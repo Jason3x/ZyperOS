@@ -55,7 +55,7 @@ enum {
 	SR_ART, SR_STATES, SR_DSCOPIES, SR_SYSTEM, SR_VIDEOS, SR_MUSIC, SR_BOOKS, SR_BIOS, SR_ZYPEROS,
 	SR_OTHER, SR_SNAPS, SR_GAME, SR_ORPHAN, SR_REST, SR_MEDIA, SR_BGM,
 	/* The second card's own rows (DESIGN.md 11.32) */
-	SR_C2_USE, SR_C2_EJECT, SR_C2_BOTH, SR_C2_UNREAD
+	SR_C2_USE, SR_C2_EJECT, SR_C2_BOTH, SR_C2_UNREAD, SR_C2_REPAIR
 };
 
 /* The tabs of a handheld with a second card slot: the system card's and the
@@ -111,6 +111,13 @@ typedef struct {
 	 * was asked at */
 	bool ejecting;
 	unsigned long eject_seq;
+	/* Repair asked of cardslot: its answer not in yet (repair_seq the
+	 * state's seq it was asked at), then, the card mounted again
+	 * (repair_back), the page's walk of it not ended yet (st2_walks at
+	 * that moment) */
+	bool repairing, repair_back;
+	unsigned long repair_seq;
+	unsigned repair_walks;
 	/* A shot's: Use for Games as the stand-in card has it */
 	int fix_use;
 	bool stale;                   /* the rows are another tab's: made again */
@@ -331,6 +338,22 @@ static void store_request(store_view *v)
 static bool store_c2_in(const store_view *v)
 {
 	return v->cs.state == CARD2_MOUNTED;
+}
+
+/* Eject or Repair asked, the page under its message until cardslot (and,
+ * for Repair, the card's walk after it) answers */
+static bool store_waiting(const store_view *v)
+{
+	return v->ejecting || v->repairing;
+}
+
+/* Repair is offered where the card is damaged: folders cannot be read, or
+ * its check found errors (the check after a repair, else the one at its
+ * read: cardslot's left, else its checked and status) */
+static bool store_repair_offered(const store_view *v)
+{
+	if (v->c.unread_n > 0) return true;
+	return v->cs.repaired >= 0 ? v->cs.left > 0 : v->cs.checked && v->cs.status > 0;
 }
 
 /* The walk of the card whose tab is on, and only that card's */
@@ -620,6 +643,7 @@ static void store_row_look(store_view *v, sp_row *r)
 		break;
 	case SR_C2_BOTH: r->name = T(S_STORAGE_CARD2_BOTH); r->icon = SP_ICON_SPARK; break;
 	case SR_C2_UNREAD: r->name = T(S_STORAGE_CARD2_UNREAD); r->icon = SP_ICON_NONE; break;
+	case SR_C2_REPAIR: r->name = T(S_STORAGE_CARD2_REPAIR); r->icon = SP_ICON_NONE; break;
 	default: break;
 	}
 }
@@ -689,6 +713,9 @@ static void store_caption(store_view *v, sp_row *r)
 		break;
 	case SR_C2_UNREAD:
 		store_unread_caption(c, r->caption, sizeof r->caption);
+		break;
+	case SR_C2_REPAIR:
+		snprintf(r->caption, sizeof r->caption, "%s", T(S_STORAGE_CARD2_REPAIR_CAPTION));
 		break;
 	case SR_SNAPS: {
 		const system_cfg *s = store_cfg(v, c->sys[v->page].folder);
@@ -881,13 +908,19 @@ static void store_rows(store_view *v)
 		/* Its folders that cannot be read, under what it holds whatever
 		 * the order, after a rule: how many, their names in its caption
 		 * (DESIGN.md 11.32) */
-		if (c->unread_n > 0) {
+		if (c->unread_n > 0 || store_repair_offered(v)) {
 			if (v->nrows > 0) v->rows[v->nrows - 1].rule_after = true;
-			if ((r = store_add(v))) {
-				r->kind = SR_C2_UNREAD;
-				snprintf(r->value, sizeof r->value, TN(S_STORAGE_CARD2_UNREAD_COUNT, c->unread_n), c->unread_n);
-				store_row_look(v, r);
-			}
+		}
+		if (c->unread_n > 0 && (r = store_add(v))) {
+			r->kind = SR_C2_UNREAD;
+			snprintf(r->value, sizeof r->value, TN(S_STORAGE_CARD2_UNREAD_COUNT, c->unread_n), c->unread_n);
+			store_row_look(v, r);
+		}
+		/* Repair, after it, where the card is damaged: never a card that
+		 * is sound, never the system card */
+		if (store_repair_offered(v) && (r = store_add(v))) {
+			r->kind = SR_C2_REPAIR;
+			store_row_look(v, r);
 		}
 	} else if (v->page < 0) {
 		int nr = 0;
@@ -1079,6 +1112,11 @@ static void store_page_second(store_view *v, sp_page *p)
 			p->blank_mark = UI_GLYPH_CARD;
 			p->blank = T(S_STORAGE_CARD2_HELD);
 			p->blank_sub = T(S_STORAGE_CARD2_HELD_SUB);
+			break;
+		case CARD2_REPAIRING:
+			/* under Repair's own message, or opened while it runs */
+			p->blank_mark = UI_GLYPH_CARD;
+			p->blank = T(S_STORAGE_CARD2_REPAIRING);
 			break;
 		default:
 			snprintf(line, sizeof line, T(S_STORAGE_CARD2_NONE), slot);
@@ -1275,6 +1313,12 @@ static void store_draw(app *a, store_view *v)
 
 		ui_scrim(a->r, 0);
 		menu_message(a, T(S_STORAGE_CARD2_EJECT), row, MENU_ZYPEROS);
+	} else if (v->repairing) {
+		/* ...and Repair's, until the card is read again after it */
+		menu_row row = { T(S_STORAGE_CARD2_REPAIRING), NULL, false };
+
+		ui_scrim(a->r, 0);
+		menu_message(a, T(S_STORAGE_CARD2_REPAIR), row, MENU_ZYPEROS);
 	}
 	ds_pop_draw(a->r, plat_now_ms());
 }
@@ -1320,6 +1364,42 @@ static void store_eject(store_view *v)
 	v->ejecting = true;
 	v->eject_seq = v->cs.seq;
 	fprintf(stderr, "storage: eject asked (state seq %lu)\n", v->eject_seq);
+}
+
+/* Repair: everything that has the card open lets go of it, as for Eject,
+ * then cardslot is asked; it unmounts the card, repairs its filesystem
+ * (fsck), checks what is left and mounts it again, and says so in its state
+ * file: "repairing", then "mounted" with the repair's statuses, or "refused
+ * repair busy" when a program still has a file open on it. A start never
+ * repairs a card: only this, asked. */
+static void store_repair(store_view *v)
+{
+	card2_let_go();
+	if (!card2_request("repair")) {
+		fprintf(stderr, "storage: repair: cardslot did not take the request\n");
+		uisound_play(DS_SOUND_DENY);
+		store_refresh(v);
+		return;
+	}
+	v->repairing = true;
+	v->repair_back = false;
+	v->repair_seq = v->cs.seq;
+	fprintf(stderr, "storage: repair asked (state seq %lu)\n", v->repair_seq);
+}
+
+/* The repair's answer, once the page has read the card again: every folder
+ * read and nothing wrong left; or what is still damaged, with how many
+ * folders still cannot be read */
+static void store_repaired(store_view *v)
+{
+	char said[256];
+	int n = v->c.unread_n;
+
+	fprintf(stderr, "storage: repaired (status %d, left %d), %d folders cannot be read\n", v->cs.repaired,
+	        v->cs.left, n);
+	if (n > 0) snprintf(said, sizeof said, TN(S_STORAGE_CARD2_REPAIRED_UNREAD, n), n);
+	else snprintf(said, sizeof said, "%s", T(v->cs.left == 0 ? S_STORAGE_CARD2_REPAIRED : S_STORAGE_CARD2_REPAIRED_SOME));
+	result_message(v->a, T(S_STORAGE_CARD2_REPAIR), said);
 }
 
 /* A on the second card's tab */
@@ -1371,6 +1451,14 @@ static void store_act_second(store_view *v, sp_row *r)
 		store_refresh(v);
 		break;
 	}
+	case SR_C2_REPAIR:
+		/* Asked as Delete Game is, Cancel first: a few damaged files may
+		 * be cut */
+		uisound_play(DS_SOUND_ACCEPT);
+		cq_text(CQ_STORE_REPAIR, q, sizeof q);
+		if (!confirm_ask(a, CQ_STORE_REPAIR, q)) break;
+		store_repair(v);
+		break;
 	case SR_C2_UNREAD:
 		/* Nothing here reads them: deny, and why */
 		uisound_play(DS_SOUND_DENY);
@@ -1575,10 +1663,11 @@ static void store_desk_note(const store_view *v)
 {
 	const char *screen = v->pg.tabs ? v->tabs.name(v->tabs.at) : v->pg.heading ? v->pg.heading : "";
 	const char *focus = v->ejecting ? T(S_STORAGE_CARD2_EJECTING)
+	                  : v->repairing ? T(S_STORAGE_CARD2_REPAIRING)
 	                  : v->nrows > 0 && v->rows[v->pg.sel].name ? v->rows[v->pg.sel].name
 	                  : v->pg.blank ? v->pg.blank : "";
 
-	desk_note_focus(screen, v->ejecting ? -1 : v->pg.sel, focus);
+	desk_note_focus(screen, store_waiting(v) ? -1 : v->pg.sel, focus);
 }
 #endif
 
@@ -1643,9 +1732,36 @@ static void store_card_moved(store_view *v)
 			return;
 		}
 	}
+	if (v->repairing && !v->repair_back) {
+		bool answered = v->cs.seq != v->repair_seq;
+
+		/* cardslot at it: the page stays as it was under "Repairing...",
+		 * its rows and the cursor on Repair */
+		if (v->cs.state == CARD2_REPAIRING) return;
+
+		if (v->cs.state == CARD2_MOUNTED && answered && !strncmp(v->cs.refused, "repair", 6)) {
+			/* refused: said, and the page as it was, the cursor on Repair */
+			v->repairing = false;
+			result_message(a, T(S_STORAGE_CARD2_REPAIR),
+			               T(strstr(v->cs.refused, "busy") ? S_STORAGE_CARD2_REPAIR_BUSY
+			                                               : S_STORAGE_CARD2_REPAIR_REFUSED));
+			if (v->card == STORE_SECOND) store_refresh(v);
+			return;
+		}
+		if (v->cs.state == CARD2_MOUNTED && answered && v->cs.repaired >= 0) {
+			/* mounted again after it: the page reads the card (below), and
+			 * its answer comes when that walk ends */
+			v->repair_back = true;
+			v->repair_walks = st2_walks();
+		} else if (v->cs.state != CARD2_MOUNTED && v->cs.state != CARD2_REPAIRING) {
+			/* pulled out, or not mounted again: its tab says what is so */
+			v->repairing = false;
+		}
+	}
 	if (v->card != STORE_SECOND || v->page >= 0 || v->media >= 0) return;
-	/* Its tab shows another card, or none: its rows again from the top */
-	if (was_in != (v->cs.state == CARD2_MOUNTED) || strcmp(was_serial, v->cs.serial)) {
+	/* Its tab shows another card, or none: its rows again from the top.
+	 * Not the same card through its repair: the cursor stays on Repair */
+	if ((was_in != (v->cs.state == CARD2_MOUNTED) && !v->repairing) || strcmp(was_serial, v->cs.serial)) {
 		v->pg.sel = 0;
 		memset(&v->m, 0, sizeof v->m);
 	}
@@ -1752,6 +1868,7 @@ void storage_screen(app *a)
 	g_base_ctx = v;
 	while (!want_quit && a->running) {
 		st_card c;
+		unsigned walks;
 
 		plat_input_poll(&a->in);
 		mp4_poll();
@@ -1767,7 +1884,10 @@ void storage_screen(app *a)
 			card2_follow();
 			if (card2_gen() != v->cs_gen) store_card_moved(v);
 		}
-		/* The walk's latest numbers, and the rows from them when they moved */
+		/* The walk's latest numbers, and the rows from them when they
+		 * moved. After a repair, the walk of the card mounted again ended
+		 * (read before its snapshot, which it published first): its answer */
+		walks = v->repairing && v->repair_back ? st2_walks() : 0;
 		if (v->card == STORE_SECOND) st2_snapshot(&c);
 		else st_snapshot(&c);
 		/* The walk of the card is a long task: Auto Off waits for it
@@ -1779,12 +1899,23 @@ void storage_screen(app *a)
 			v->stale = false;
 			store_rows(v);
 		}
+		if (v->repairing && v->repair_back && walks != v->repair_walks) {
+			v->repairing = false;
+			v->c = c;
+			v->gen = c.gen;
+			store_rows(v);
+			/* The walk of the card again held no rows, so the cursor
+			 * went to the top: back on Repair where it is still offered */
+			for (int i = 0; i < v->nrows; i++)
+				if (v->rows[i].kind == SR_C2_REPAIR) { v->pg.sel = i; break; }
+			store_repaired(v);
+		}
 
 		if (a->in.pressed[IN_MENU]) {
 			menu_leaving(a);
 			break;
 		}
-		if (v->ejecting) {
+		if (store_waiting(v)) {
 			/* Nothing but POWER and MENU until cardslot answers */
 		} else if (v->two && (a->in.pressed[IN_L1] || a->in.pressed[IN_R1])) {
 			/* The cards' tabs turn on a card's page; a system's or a media
@@ -2001,6 +2132,7 @@ static bool store_shot_second(store_view *v, const char *name)
 
 	if (!v->two || strncmp(name, "card2", 5)) return false;
 	memset(&v->cs, 0, sizeof v->cs);
+	v->cs.repaired = v->cs.left = -1;       /* no repair since it was read, as card2_parse starts */
 	v->cs.state = CARD2_MOUNTED;
 	for (k = 0; k < sizeof AS / sizeof AS[0]; k++)
 		if (!strcmp(name, AS[k].name)) v->cs.state = AS[k].state;
@@ -2012,6 +2144,13 @@ static bool store_shot_second(store_view *v, const char *name)
 	v->fix_use = strcmp(name, "card2-off") != 0;
 	store_fixture_second(v, strcmp(name, "card2-first") != 0);
 	v->ejecting = !strcmp(name, "card2-ejecting");
+	v->repairing = !strcmp(name, "card2-repairing");
+	/* Its check at its read found errors: Repair offered with every folder
+	 * read */
+	if (!strcmp(name, "card2-checked")) {
+		v->cs.checked = true;
+		v->cs.status = 1;
+	}
 	/* Three games on both cards, for the plural's words */
 	if (!strcmp(name, "card2-many") || !strcmp(name, "card2-both-many")) {
 		v->c.both = 96000000ull;
@@ -2020,7 +2159,8 @@ static bool store_shot_second(store_view *v, const char *name)
 	/* A damaged card, as the stock R36S card was (2026-12-10): seven of
 	 * its folders cannot be read; or more than fit Cannot Be Read's caption */
 	if (!strcmp(name, "card2-unread") || !strcmp(name, "card2-unread-many") || !strcmp(name, "card2-unread-one") ||
-	    !strcmp(name, "card2-pop-unread")) {
+	    !strcmp(name, "card2-pop-unread") || !strcmp(name, "card2-repair") || !strcmp(name, "card2-repairing") ||
+	    !strcmp(name, "card2-repaired-unread") || !strcmp(name, "card2-repaired-unread-one")) {
 		static const char *const UNREAD[] = {
 			"gb", "gbc", "genesis", "gx4000", "mastersystem", "nes", "pcengine", "amiga", "arcade",
 			"atari2600", "atari7800", "atarilynx", "c64", "colecovision", "fbneo", "gamegear", "intellivision",
@@ -2029,7 +2169,10 @@ static bool store_shot_second(store_view *v, const char *name)
 		};
 		int all = (int)(sizeof UNREAD / sizeof UNREAD[0]);
 
-		v->c.unread_n = !strcmp(name, "card2-unread-many") ? all : !strcmp(name, "card2-unread-one") ? 1 : 7;
+		v->c.unread_n = !strcmp(name, "card2-unread-many")         ? all
+		              : !strcmp(name, "card2-unread-one") ||
+		                !strcmp(name, "card2-repaired-unread-one") ? 1
+		              : !strcmp(name, "card2-repaired-unread")     ? 3 : 7;
 		for (int i = 0; i < v->c.unread_n && i < ST2_UNREAD; i++)
 			snprintf(v->c.unread[i], sizeof v->c.unread[i], "%s", UNREAD[i]);
 	}
@@ -2132,7 +2275,7 @@ void storage_shot(app *a)
 				{ "bios", SR_BIOS }, { "zyperos", SR_ZYPEROS }, { "other", SR_OTHER },
 				{ "rest", SR_REST }, { "bgm", SR_BGM },
 				{ "eject", SR_C2_EJECT }, { "both", SR_C2_BOTH }, { "system", SR_SYSTEM },
-				{ "unread", SR_C2_UNREAD },
+				{ "unread", SR_C2_UNREAD }, { "repair", SR_C2_REPAIR },
 			};
 			size_t k;
 
@@ -2168,13 +2311,31 @@ void storage_shot(app *a)
 		cq_text(CQ_STORE_BOTH, q, sizeof q, v.c.both_games, sz);
 		ui_scrim(a->r, 0);
 		confirm_preview(a, CQ_STORE_BOTH, q);
-	} else if (v.card == STORE_SECOND && !strcmp(name, "card2-busy")) {
-		/* As result_message draws it, when cardslot refused Eject: over
-		 * the page, which is its base (store_base_open), on lines where it
-		 * is wider than the panel */
+	} else if (v.card == STORE_SECOND && !strcmp(name, "card2-repair")) {
+		/* Repair's question, over the second card's tab */
+		cq_text(CQ_STORE_REPAIR, q, sizeof q);
+		ui_scrim(a->r, 0);
+		confirm_preview(a, CQ_STORE_REPAIR, q);
+	} else if (v.card == STORE_SECOND && (!strcmp(name, "card2-busy") || !strncmp(name, "card2-repaired", 14) ||
+	                                      !strncmp(name, "card2-repair-", 13))) {
+		/* As result_message draws it, when cardslot refused Eject or
+		 * Repair, or Repair's answer: over the page, which is its base
+		 * (store_base_open), on lines where it is wider than the panel */
+		bool eject = !strcmp(name, "card2-busy");
+		char said[256];
+
+		if (!strncmp(name, "card2-repaired-unread", 21))
+			snprintf(said, sizeof said, TN(S_STORAGE_CARD2_REPAIRED_UNREAD, v.c.unread_n), v.c.unread_n);
+		else
+			snprintf(said, sizeof said, "%s",
+			         T(eject                                   ? S_STORAGE_CARD2_BUSY
+			           : !strcmp(name, "card2-repair-busy")    ? S_STORAGE_CARD2_REPAIR_BUSY
+			           : !strcmp(name, "card2-repair-refused") ? S_STORAGE_CARD2_REPAIR_REFUSED
+			           : !strcmp(name, "card2-repaired-some")  ? S_STORAGE_CARD2_REPAIRED_SOME
+			                                                   : S_STORAGE_CARD2_REPAIRED));
 		g_base_page = store_base;
 		g_base_ctx = &v;
-		result_preview(a, T(S_STORAGE_CARD2_EJECT), T(S_STORAGE_CARD2_BUSY));
+		result_preview(a, T(eject ? S_STORAGE_CARD2_EJECT : S_STORAGE_CARD2_REPAIR), said);
 		g_base_page = NULL;
 		g_base_ctx = NULL;
 	} else if (!strcmp(name, "art") || !strcmp(name, "states") || !strcmp(name, "ds")) {

@@ -831,6 +831,122 @@ de = Die Karte hat Fehler. Prüfe sie an einem Computer.
 ja = カードにエラーがあります。パソコンで確認してください。
 it = La scheda ha degli errori. Controllala su un computer.
 
+[storage.card2_repair]
+note = A row on the second card's tab, after Cannot Be Read: repairs the card's filesystem (cardslot runs fsck), asked first. Shown only when the card's check found errors or folders cannot be read. A row, the action.
+en = Repair
+zh-Hans = 修复
+es = Reparar
+pt-BR = Reparar
+fr = Réparer
+de = Reparieren
+ja = 修復
+it = Ripara
+
+[storage.card2_repair_caption]
+note = The line under the list for Repair: what it does. A phrase.
+en = Fixes errors in the card's own records
+zh-Hans = 修复卡自身记录中的错误
+es = Corrige errores en los registros de la propia tarjeta
+pt-BR = Corrige erros nos registros do próprio cartão
+fr = Corrige les erreurs dans les registres de la carte
+de = Behebt Fehler in den eigenen Einträgen der Karte
+ja = カード自体の記録のエラーを直します
+it = Corregge gli errori nei registri della scheda
+
+[storage.card2_repair_heading]
+note = The heading of the question that Repair asks. A heading, the action.
+en = Repair the Second Card
+zh-Hans = 修复第二存储卡
+es = Reparar la segunda tarjeta
+pt-BR = Reparar o segundo cartão
+fr = Réparer la deuxième carte
+de = Zweite Karte reparieren
+ja = 2枚目のカードを修復
+it = Ripara la seconda scheda
+
+[storage.card2_repair_ask]
+note = The question Repair asks: the repair fixes the filesystem's own records (its tables), so its folders can be read again; a damaged file may lose its damaged part. Two sentences.
+en = It fixes the card's own records, so the folders can be read. A few damaged files may be cut.
+zh-Hans = 它会修复卡自身的记录，让文件夹可以读取。少数损坏的文件可能会被截断。
+es = Corrige los registros de la propia tarjeta para que las carpetas se puedan leer. Algunos archivos dañados pueden quedar cortados.
+pt-BR = Corrige os registros do próprio cartão para que as pastas possam ser lidas. Alguns arquivos danificados podem ser cortados.
+fr = Elle corrige les registres de la carte pour que les dossiers puissent être lus. Quelques fichiers endommagés peuvent être tronqués.
+de = Sie behebt die eigenen Einträge der Karte, damit die Ordner lesbar werden. Einige beschädigte Dateien können gekürzt werden.
+ja = カード自体の記録を直して、フォルダを読み取れるようにします。壊れたファイルの一部が切り詰められることがあります。
+it = Corregge i registri della scheda, così le cartelle si possono leggere. Alcuni file danneggiati potrebbero essere troncati.
+
+[storage.card2_repairing]
+note = The message while cardslot repairs the second card and the page reads it again. Ends in an ellipsis, as every "-ing" message.
+en = Repairing...
+zh-Hans = 正在修复...
+es = Reparando...
+pt-BR = Reparando...
+fr = Réparation...
+de = Wird repariert...
+ja = 修復中...
+it = Riparazione...
+
+[storage.card2_repaired]
+note = Said after the repair when its check finds nothing wrong and every folder reads. Two short sentences.
+en = Repaired. Every folder can be read.
+zh-Hans = 已修复。所有文件夹都可以读取。
+es = Reparada. Todas las carpetas se pueden leer.
+pt-BR = Reparado. Todas as pastas podem ser lidas.
+fr = Réparée. Tous les dossiers peuvent être lus.
+de = Repariert. Alle Ordner sind lesbar.
+ja = 修復しました。すべてのフォルダを読み取れます。
+it = Riparata. Tutte le cartelle si possono leggere.
+
+[storage.card2_repaired_some]
+note = Said after the repair when its check still finds something wrong. A sentence.
+en = Repaired, but some of it is still damaged.
+zh-Hans = 已修复，但仍有部分损坏。
+es = Reparada, pero una parte sigue dañada.
+pt-BR = Reparado, mas uma parte ainda está danificada.
+fr = Réparée, mais une partie reste endommagée.
+de = Repariert, aber ein Teil ist noch beschädigt.
+ja = 修復しましたが、まだ一部が壊れています。
+it = Riparata, ma una parte è ancora danneggiata.
+
+[storage.card2_repaired_unread]
+note = Said after the repair when folders still cannot be read: %d is how many. Two sentences.
+en.one = Repaired, but some of it is still damaged. %d folder still cannot be read.
+en.other = Repaired, but some of it is still damaged. %d folders still cannot be read.
+zh-Hans = 已修复，但仍有部分损坏。仍有 %d 个文件夹无法读取。
+es.one = Reparada, pero una parte sigue dañada. %d carpeta aún no se puede leer.
+es.other = Reparada, pero una parte sigue dañada. %d carpetas aún no se pueden leer.
+pt-BR.one = Reparado, mas uma parte ainda está danificada. %d pasta ainda não pode ser lida.
+pt-BR.other = Reparado, mas uma parte ainda está danificada. %d pastas ainda não podem ser lidas.
+fr.one = Réparée, mais une partie reste endommagée. %d dossier ne peut toujours pas être lu.
+fr.other = Réparée, mais une partie reste endommagée. %d dossiers ne peuvent toujours pas être lus.
+de.one = Repariert, aber ein Teil ist noch beschädigt. %d Ordner ist noch nicht lesbar.
+de.other = Repariert, aber ein Teil ist noch beschädigt. %d Ordner sind noch nicht lesbar.
+ja = 修復しましたが、まだ一部が壊れています。%d 個のフォルダをまだ読み取れません。
+it.one = Riparata, ma una parte è ancora danneggiata. %d cartella non si può ancora leggere.
+it.other = Riparata, ma una parte è ancora danneggiata. %d cartelle non si possono ancora leggere.
+
+[storage.card2_repair_busy]
+note = Said when cardslot refused the repair because a program still has a file open on the card. A sentence.
+en = It is still in use, so it was not repaired.
+zh-Hans = 它仍在使用中，所以没有修复。
+es = Todavía está en uso, así que no se reparó.
+pt-BR = Ele ainda está em uso, então não foi reparado.
+fr = Elle est encore utilisée, donc elle n'a pas été réparée.
+de = Sie wird noch benutzt, daher wurde sie nicht repariert.
+ja = まだ使用中のため、修復しませんでした。
+it = È ancora in uso, quindi non è stata riparata.
+
+[storage.card2_repair_refused]
+note = Said when cardslot refused the repair for another reason (no filesystem to repair). A sentence.
+en = It could not be repaired.
+zh-Hans = 无法修复。
+es = No se pudo reparar.
+pt-BR = Não foi possível reparar.
+fr = Elle n'a pas pu être réparée.
+de = Sie konnte nicht repariert werden.
+ja = 修復できませんでした。
+it = Non è stato possibile ripararla.
+
 [storage.card2_none]
 note = The second card's tab when its slot is empty; %s is the slot's name as printed ("TF2"). Sentence case, no full stop (it stands alone over its line).
 en = No card in %s

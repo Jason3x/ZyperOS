@@ -85,6 +85,16 @@ SHOTS = {
     "card2-unread": ["card2-unread", "unread", "--device", "r36s"],
     "card2-unread-many": ["card2-unread-many", "unread", "--device", "r36s"],
     "card2-pop-unread": ["card2-pop-unread", "unread", "--device", "r36s"],
+    "card2-repair-row": ["card2-unread", "repair", "--device", "r36s"],
+    "card2-checked": ["card2-checked", "repair", "--device", "r36s"],
+    "card2-repair": ["card2-repair", "--device", "r36s"],
+    "card2-repairing": ["card2-repairing", "--device", "r36s"],
+    "card2-repaired": ["card2-repaired", "--device", "r36s"],
+    "card2-repaired-some": ["card2-repaired-some", "--device", "r36s"],
+    "card2-repaired-unread": ["card2-repaired-unread", "--device", "r36s"],
+    "card2-repaired-unread-one": ["card2-repaired-unread-one", "--device", "r36s"],
+    "card2-repair-busy": ["card2-repair-busy", "--device", "r36s"],
+    "card2-repair-refused": ["card2-repair-refused", "--device", "r36s"],
 }
 
 

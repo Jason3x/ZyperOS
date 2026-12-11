@@ -32,8 +32,9 @@ handheld with one slot, the system card's alone. And an R36S whose system
 has no cardslot (an older system under a newer ZyperOS folder: no "cardslot"
 in /etc/zyperos/system's has line, ZYPEROS_SYSTEM_FILE here): no second
 card's tab and MENU's row the system card's alone. A damaged second card,
-whose folders cannot be read: Cannot Be Read last in either order, and on
-a sound card none.
+whose folders cannot be read: Cannot Be Read then Repair, last in either
+order; one whose check found errors: Repair alone, last; a sound card:
+neither.
 
 src/storage.c's own orders and the media rows' bytes are held by
 tools/storage-check.c; this is that they reach the page. Needs the host
@@ -197,16 +198,20 @@ def main():
             said, plain = rows(theme, "main", "size")
             if names is not None and plain is not None and names != plain:
                 fail("%s/card2, no cardslot in the system: not the page as it was: %s" % (theme, names[:4]))
-            # A damaged card (DESIGN.md 11.32): Cannot Be Read last in
-            # either order, after what the card holds; none on a sound card
+            # A damaged card (DESIGN.md 11.32): Cannot Be Read then Repair
+            # last in either order, after what the card holds; a card whose
+            # check found errors, Repair alone last; a sound card, neither
             for order in ("size", "az"):
                 said, names = rows(theme, "card2-unread", order, "--device", "r36s")
-                if names is not None and (not names or names[-1] != "Cannot Be Read" or
-                                          names.count("Cannot Be Read") != 1):
-                    fail("%s/card2-unread %s: Cannot Be Read not last, once: %s" % (theme, order, names))
+                if names is not None and (names[-2:] != ["Cannot Be Read", "Repair"] or
+                                          names.count("Cannot Be Read") != 1 or names.count("Repair") != 1):
+                    fail("%s/card2-unread %s: not Cannot Be Read then Repair, last, once: %s" % (theme, order, names))
+            said, names = rows(theme, "card2-checked", "size", "--device", "r36s")
+            if names is not None and (names[-1:] != ["Repair"] or "Cannot Be Read" in names):
+                fail("%s/card2-checked: not Repair alone, last: %s" % (theme, names))
             said, names = rows(theme, "card2", "size", "--device", "r36s")
-            if names is not None and "Cannot Be Read" in names:
-                fail("%s/card2: Cannot Be Read on a card with every folder read" % theme)
+            if names is not None and ("Cannot Be Read" in names or "Repair" in names):
+                fail("%s/card2: Cannot Be Read or Repair on a sound card: %s" % (theme, names))
 
         print("MENU > System's Storage row: both cards' room left with a second card in")
 

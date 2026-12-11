@@ -303,6 +303,11 @@ void st2_reset(void);
 void st2_measure_now(const st2_paths *p, const systems_cfg *cfg, bool use_cache);
 /* How many folders the second card's last refresh listed (st_listed's) */
 int st2_listed(void);
+/* How many of the second card's walks have ended, counted from the
+ * launcher's start (a walk asked to stop is not counted): what the second
+ * card's tab waits for after a repair, to say what is left unread. Its
+ * snapshot (st2_snapshot) is that walk's when this moves. */
+unsigned st2_walks(void);
 
 /* Games on Both Cards: the second card's copy of each game the system card
  * has too, read again from both cards at this moment, deleted as Delete

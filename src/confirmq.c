@@ -117,6 +117,9 @@ static const cq_def CQ[CQ_COUNT] = {
 	                   S_CARD2_NOT_NOW, S_CARD2_ADD, CQ_START_RIGHT | CQ_HEAD_SLOT2 },
 	[CQ_STORE_BOTH] = { "storage-both-cards", S_STORAGE_CARD2_BOTH_HEADING, S_STORAGE_CARD2_BOTH_ASK, NONE,
 	                    CANCEL, DEL, CQ_LOSES | CQ_COUNTED },
+	/* A few damaged files may be cut: it loses what no press brings back */
+	[CQ_STORE_REPAIR] = { "storage-repair", S_STORAGE_CARD2_REPAIR_HEADING, S_STORAGE_CARD2_REPAIR_ASK, NONE,
+	                      CANCEL, S_STORAGE_CARD2_REPAIR, CQ_LOSES },
 };
 
 const cq_def *cq_of(cq_id q)
