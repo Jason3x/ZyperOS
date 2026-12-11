@@ -219,6 +219,16 @@ pub struct Card {
     /// PortMaster's own full installer in Roms/Ports/PortMaster-offline on
     /// its games partition, for an install with no Wi-Fi (portmaster.rs)
     pub portmaster: bool,
+    /// On a Flash Drive: what the handheld says of itself in its note at
+    /// the drive's root (drive.rs), for Update over Flash Drive. None
+    /// before a ZyperOS that writes it, and on every card
+    pub handheld: Option<crate::drive::Handheld>,
+}
+
+/// A Flash Drive mounted at `root`: its volume, and the handheld's note on it
+fn read_flash_drive(card: &mut Card, root: &str) {
+    card.volume = Some(root.to_string());
+    card.handheld = crate::drive::read(Path::new(root));
 }
 
 /// The device whose system a boot partition's label names (Spec::boot_label):
@@ -455,6 +465,7 @@ mod system {
             started,
             pico8: None,
             portmaster: false,
+            handheld: None,
         };
         // A handheld's Flash Drive: the whole disk is its ZYPEROS, with no
         // partition table, which macOS mounts as the disk itself. Nothing of
@@ -463,6 +474,9 @@ mod system {
             card.flash_drive = true;
             if let Some(name) = Some(text(disk, "VolumeName")).filter(|n| !n.is_empty()) {
                 card.name = name;
+            }
+            if let Some(m) = Some(text(info, "MountPoint")).filter(|m| !m.is_empty()) {
+                read_flash_drive(&mut card, &m);
             }
             return Some(card);
         }
@@ -639,6 +653,7 @@ mod system {
                 started,
                 pico8: None,
                 portmaster: false,
+                handheld: None,
             };
             // A handheld's Flash Drive, by its vendor (lsblk's VENDOR, the
             // drive's inquiry as the kernel keeps it in the disk's
@@ -648,6 +663,9 @@ mod system {
                 card.flash_drive = true;
                 if let Some(l) = Some(text(d, "label")).filter(|l| !l.is_empty()) {
                     card.name = l.to_string();
+                }
+                if let Some(m) = Some(text(d, "mountpoint")).filter(|m| !m.is_empty()) {
+                    read_flash_drive(&mut card, m);
                 }
                 cards.push(card);
                 continue;
@@ -894,10 +912,14 @@ mod system {
                 started,
                 pico8: None,
                 portmaster: false,
+                handheld: None,
             };
             if flash_drive {
                 if let Some((_, l)) = volumes.iter().find(|(_, l)| !l.is_empty()) {
                     card.name = l.clone();
+                }
+                if let Some((letter, _)) = volumes.first() {
+                    read_flash_drive(&mut card, &format!("{letter}:\\"));
                 }
                 cards.push(card);
                 continue;
@@ -990,7 +1012,7 @@ mod tests {
     fn card() -> Card {
         Card { id: "t".into(), name: String::new(), size_bytes: 0, reader: String::new(), locked: false,
                flash_drive: false, device: None, os: None, version: None, games: 0, songs: 0, books: 0, volume: None, started: true,
-               pico8: None, portmaster: false }
+               pico8: None, portmaster: false, handheld: None }
     }
 
     #[test]
@@ -1172,7 +1194,9 @@ mod tests {
         let cards = system::parse(json);
         assert_eq!(cards.len(), 2, "both listed: the page says what the Flash Drive is");
         assert!(cards[0].flash_drive, "{:?}", cards[0]);
-        assert_eq!((cards[0].name.as_str(), cards[0].device, cards[0].volume.as_deref()), ("ZYPEROS", None, None));
+        // Its volume, for the handheld's note on it (drive.rs), as on macOS
+        assert_eq!((cards[0].name.as_str(), cards[0].device, cards[0].volume.as_deref()),
+                   ("ZYPEROS", None, Some("/media/user/ZYPEROS")));
         assert!(!cards[1].flash_drive, "a card in a reader with a ZYPEROS partition is a card");
         assert_eq!(writable_in(&cards, "/dev/sdb", 59861106688), Err(flash_drive_refused()));
         assert_eq!(writable_in(&cards, "/dev/sdc", 62534975488), Ok(()));
@@ -1459,7 +1483,8 @@ mod tests {
         };
         let flash = system::card_of(&disk, &info("ZyperOS Games partition Media")).unwrap();
         assert!(flash.flash_drive, "{flash:?}");
-        assert_eq!((flash.name.as_str(), flash.device, flash.volume.as_deref()), ("ZYPEROS", None, None));
+        // Its volume, for the handheld's note on it (drive.rs)
+        assert_eq!((flash.name.as_str(), flash.device, flash.volume.as_deref()), ("ZYPEROS", None, Some("/Volumes/ZYPEROS")));
         assert_eq!(writable_in(&[flash], "disk13", 59861106688), Err(flash_drive_refused()));
         // A handheld from before, whose drive said it was the card
         assert!(system::card_of(&disk, &info("ZyperOS R36S card Media")).unwrap().flash_drive);

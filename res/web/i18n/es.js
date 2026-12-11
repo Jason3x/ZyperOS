@@ -2,13 +2,13 @@
 window.ZYPEROS_LANG = "es";
 window.ZYPEROS_PLURAL = n => n === 1 ? 0 : 1;
 window.ZYPEROS_STRINGS = {
-  "play.name": "Multijugador",
+  "play.name": "Jugador 2",
   "play.state.connecting": "Conectando",
   "play.state.player": "Jugador %d",
   "play.state.full": "La partida está completa",
-  "play.state.stopped": "El anfitrión desactivó el multijugador",
+  "play.state.stopped": "El anfitrión detuvo el Jugador 2",
   "play.state.ended": "La partida terminó",
-  "play.pin_closed": "Demasiados PIN incorrectos. Pide al anfitrión que desactive y vuelva a activar el multijugador para tener un código nuevo.",
+  "play.pin_closed": "Demasiados PIN incorrectos. Pide al anfitrión que detenga el Jugador 2 y lo inicie de nuevo para tener un código nuevo.",
   "play.old_browser": "Este navegador es demasiado antiguo para mostrar el juego. Actualízalo o abre esta página en otro navegador.",
   "play.picture_off": "Sin imagen",
   "play.dpad": "Cruceta",

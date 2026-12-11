@@ -26,8 +26,8 @@ with a handheld's id in it, in lower or upper case (r36s, R36S, PIXEL2), in
 an if, an #if, a case, a test, a ?: or an && / ||.
 
 The ids are config/handhelds' (tools/handhelds.py), so a handheld added
-there is held to all of it at once. A device's behaviour enters through its own file (src/device/,
-src/usbport.h's plat_usb_port) or its board's defaults
+there is held to all of it at once. A device's behaviour enters through its own files (src/device/:
+its profile, such as its USB port's usb_port, src/usbport.h) or its board's defaults
 (board/<board>/rootfs-overlay/etc/default/*). Comments may cite a device.
 
     python3 tools/devices-lint.py        (make check-devices runs it)

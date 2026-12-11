@@ -218,14 +218,23 @@ card now, and **Back** goes to the review with every choice as it was.
   the one confirmed, at the size confirmed. A card swapped in the same reader
   meanwhile is refused.
 - A card with its lock switch down is shown, but can't be chosen.
-- A handheld's Flash Drive is shown, but can't be chosen. It is only the
+- A handheld's Flash Drive is never written an image. It is only the
   ZYPEROS part of the card in the handheld, shared as a disk of its own with
   no partition table and no system around it, so a card image written there
   would land inside ZYPEROS and the card would no longer start. The
   installer knows it by what the drive says it is (its vendor, ZyperOS, the
-  same from every ZyperOS that has Flash Drive), not by what is on it, and
-  says to put the card in a card reader. A write asked of it anyway is
-  refused before anything is opened.
+  same from every ZyperOS that has Flash Drive), not by what is on it. An
+  update, an erase or Add asked of it is refused before anything is opened.
+- A Flash Drive whose handheld says what it is (its `.zyperos-handheld`,
+  from a ZyperOS with Update over Flash Drive) can be chosen for one thing:
+  **Update over Flash Drive**. The installer puts the release the handheld
+  takes on its Update Channel in one folder on its card, each file checked
+  against the release's SHA256SUMS, and ejects it; the handheld installs it
+  from MENU > System Update, after checking the list's signature and every
+  file itself ([docs/updates.md](../docs/updates.md#over-flash-drive)).
+  Nothing else on the card is written, and no password is asked. A Flash
+  Drive with no note (an older ZyperOS), or whose handheld takes no update,
+  is shown with why, and says to put the card in a card reader.
 
 ### Its own updates
 
