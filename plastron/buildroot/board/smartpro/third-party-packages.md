@@ -42,6 +42,8 @@ the boot loader and the closed parts.
 | libopenssl | 3.6.2 | Apache-2.0 | https://github.com/openssl/openssl/releases/download/openssl-3.6.2 |
 | libpng | 1.6.58 | Libpng-2.0 | https://downloads.sourceforge.net/project/libpng/libpng16/1.6.58 |
 | libpthread-stubs | 0.5 | MIT | http://xcb.freedesktop.org/dist |
+| libpulse | 17.0 | LGPL-2.1+ | https://freedesktop.org/software/pulseaudio/releases |
+| libsndfile | 1.2.2 | LGPL-2.1+ | https://github.com/libsndfile/libsndfile/releases/download/1.2.2 |
 | libtheora | 1.2.0 | BSD-3-Clause | http://downloads.xiph.org/releases/theora |
 | libudev-zero | 1.0.5 | ISC | https://github.com/illiliti/libudev-zero/archive/1.0.5 |
 | libvorbis | 1.3.7 | BSD-3-Clause | https://downloads.xiph.org/releases/vorbis |
@@ -70,5 +72,6 @@ the boot loader and the closed parts.
 | xr829-firmware | sonic-pad-7f37a7f-trimui-1.1.1 | PROPRIETARY | XRadio: closed, not in the image or its release; ZyperOS Installer gets each player's own copy (see THIRD-PARTY.md) |
 | xz | 5.8.3 | Public Domain, BSD-0-Clause, GPL-2.0+, GPL-3.0+, LGPL-2.1+ | https://github.com/tukaani-project/xz/releases/download/v5.8.3 |
 | zip | 3.0 | Info-ZIP | https://sourceforge.net/projects/infozip/files/Zip%203.x%20%28latest%29/3.0 |
+| zstd | 1.5.7 | BSD-3-Clause or GPL-2.0 | https://github.com/facebook/zstd/releases/download/v1.5.7 |
 | zyperos | from its repository | GPL-3.0+ | ZyperOS, https://github.com/tarikbc/ZyperOS |
 | zyperos-eq | 1.0 | GPL-3.0 (plugin), LGPL-2.1+ (ladspa.h) | plastron, https://github.com/ericreinsmidt/plastron |

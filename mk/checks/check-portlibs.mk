@@ -2,7 +2,9 @@ CHECKS += check-portlibs
 #| the libraries PortMaster's ports and their runtimes load from the system (plastron's
 #| `board/zyperos/ports-libs.txt`: the LOVE runtime's, Stardew Valley's OpenAL, what the
 #| Westonpack runtime takes beyond its own folder, libevdev, libbz2 and libudev among them, and
-#| Blupimania's libwebpdemux with the rest of libwebp, and Dodgin Diamonds 2D's libmodplug) and the
+#| Blupimania's libwebpdemux with the rest of libwebp, Dodgin Diamonds 2D's libmodplug, and what the
+#| libraries ports carry from Debian and Ubuntu load: libzstd, libpulse-simple, libsndfile, GLib and
+#| libdbus, Yatka's among them) and the
 #| commands PortMaster and their scripts run from it (`board/zyperos/ports-cmds.txt`: bash, python3,
 #| zip, pgrep, pkill, unzip...) asked for in the image of each device whose ZyperOS runs ports
 #| (`HAS_PORTS=1` in its `sd/<device>/device.sh`: the Pixel 2, the R36S, the Brick and the Smart Pro): each
@@ -18,4 +20,5 @@ CHECKS += check-portlibs
 #| fails and names it, 1.1.0-rc.6's image without libevdev.so.2 and libbz2.so.1.0, 1.1.0's without
 #| libudev.so.1 and zip, and the Brick's 1.1.1-rc.7 without pgrep and pkill fail on those two, and
 #| 1.1.1-rc.11's without libwebp and libmodplug on those five, libwebpdemux.so.2 and libmodplug.so.1
-#| among them (no image built)
+#| among them, and 1.1.1's without what Yatka's libraries load on those eight (the Brick's, with GLib
+#| and D-Bus, on the other four) (no image built)
