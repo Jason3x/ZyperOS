@@ -3952,6 +3952,13 @@ pico8-shots: native
 check-gamenames-shots: native
 	@'$(PYIMG)' tools/gamenames-shot-check.py
 
+# The battery with its charge in it and the time left beside it, as every
+# handheld in both themes, and MENU > Battery Icon's four values (DESIGN.md
+# 11.12)
+.PHONY: check-battcell
+check-battcell: native
+	@'$(PYIMG)' tools/battcell-check.py
+
 check-favorites-shots: native
 	@'$(PYIMG)' tools/favorites-shot-check.py
 

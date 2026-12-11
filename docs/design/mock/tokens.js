@@ -94,6 +94,10 @@ window.ZYPER_TOKENS = {
     "clock": {
       "px": 120,
       "weight": "SemiBold"
+    },
+    "cell": {
+      "px": 18,
+      "weight": "SemiBold"
     }
   },
   "space": {

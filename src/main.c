@@ -3891,16 +3891,18 @@ void usb_offer_count(void)
 	if (n != was) db_set_int(db_dev(), "usb_accessory_answers", (int)n);
 }
 
-const char *const BATT_IDS[BATT_MODES] = { "bars", "percentage", "time" };
-int g_batt_mode;
+const char *const BATT_IDS[BATT_MODES] = { "bars", "percentage", "time", "both" };
+int g_batt_mode = BATT_PCT;
 
 static void batt_icon_load(void)
 {
 	char v[16];
 	int k;
 
-	db_get_str(db_dev(), "battery_icon", v, sizeof v, "bars");
-	g_batt_mode = BATT_BARS;
+	/* Percentage, the charge in the cell, where nothing was saved (src/db.c
+	 * seeds it on a new card; a card's saved choice stays as it is) */
+	db_get_str(db_dev(), "battery_icon", v, sizeof v, BATT_IDS[BATT_PCT]);
+	g_batt_mode = BATT_PCT;
 	for (k = 0; k < BATT_MODES; k++)
 		if (!strcmp(v, BATT_IDS[k])) g_batt_mode = k;
 }
@@ -4002,13 +4004,12 @@ static bool charge_held(void)
 	return held;
 }
 
-/* What MENU > Battery Icon > Time Left writes in the corner: the kind of it
- * (src/battery_eta.h's batt_corner_kind), the minutes when it is a time, and
- * how long the dots have been going, for the animation's tick. */
+/* What MENU > Battery Icon > Time Left and Both write in the corner: the
+ * kind of it (src/battery_eta.h's batt_corner_kind) and the minutes when it
+ * is a time. */
 typedef struct {
 	corner_kind kind;
 	int         minutes;
-	unsigned    calc_ms;
 } corner_view;
 
 /* The gauge's files, read every 2 s (plat_charge_read: the charging screen's
@@ -4020,11 +4021,11 @@ typedef struct {
  * read, blended into the falls' as that earns trust (battery_minutes_left).
  * A gauge with no current file (a simulator's, or a driver's with none)
  * gives the gauge's half nothing, and the falls carry on alone; on the cable
- * it gives the percentage, since nothing can ever come. */
+ * it gives no time, since none can ever come. */
 static corner_view corner_view_now(const status_marks *m)
 {
-	static unsigned at, cable_since, calc_since;
-	static bool primed, was, ok, calcing;
+	static unsigned at, cable_since;
+	static bool primed, was, ok;
 	static ch_reading r;
 	static ch_eta eta;
 	unsigned now = plat_now_ms();
@@ -4039,10 +4040,9 @@ static corner_view corner_view_now(const status_marks *m)
 		in.expect = shot_st.calc >= 0;
 		v.kind = m->batt < 0 ? CORNER_PCT : batt_corner_kind(&in);
 		v.minutes = in.minutes;
-		v.calc_ms = 0;
 		return v;
 	}
-	if (m->batt < 0) return (corner_view){ CORNER_PCT, -1, 0 };
+	if (m->batt < 0) return (corner_view){ CORNER_PCT, -1 };
 	if (!primed || m->charging != was) {
 		/* The cable came or went: what was learned of the other is over */
 		was = m->charging;
@@ -4068,8 +4068,9 @@ static corner_view corner_view_now(const status_marks *m)
 			in.held = r.held;
 			in.minutes = batt_eta_blend(quick > 0 ? quick : -1, slow > 0 ? slow : -1,
 			                            batt_ramp(now - eta.first_at, CH_SETTLE_MS, CH_SETTLE_MS));
-			/* Dots for the first CH_SETTLE_MS when a current can be read
-			 * and none is going in yet; the percentage when none can be */
+			/* A time on its way for the first CH_SETTLE_MS when a
+			 * current can be read and none is going in yet; none to come
+			 * when none can be read */
 			in.expect = r.ma_known && now - cable_since < CH_SETTLE_MS;
 		}
 	} else {
@@ -4081,22 +4082,15 @@ static corner_view corner_view_now(const status_marks *m)
 	}
 	v.kind = batt_corner_kind(&in);
 	v.minutes = in.minutes;
-	if (v.kind != CORNER_CALC) calcing = false;
-	else if (!calcing) { calcing = true; calc_since = now; }
-	v.calc_ms = calcing ? now - calc_since : 0;
 	return v;
 }
 
-/* "45 min", "3 h", "3 h 20 min": to the minute under 10, to 5 under 10
- * hours and to the hour after (batt_eta_round), so a number changes when it
- * means something */
+/* "45m", "3h", "2h 15m" (2026-12-11: short, beside the battery's cell):
+ * to the minute under 10, to 5 under 10 hours and to the hour after
+ * (batt_eta_round), so a number changes when it means something */
 static void corner_time_text(int minutes, char *out, size_t n)
 {
-	int r = batt_eta_round(minutes);
-
-	if (r < 60)            snprintf(out, n, T(S_CORNER_TIME_MIN), r);
-	else if (r % 60 == 0)  snprintf(out, n, T(S_CORNER_TIME_H), r / 60);
-	else                   snprintf(out, n, T(S_CORNER_TIME_H_MIN), r / 60, r % 60);
+	batt_eta_text(minutes, T(S_CORNER_LEFT_M), T(S_CORNER_LEFT_H), T(S_CORNER_LEFT_H_M), out, n);
 }
 
 /* System Update's page is up: the corner's update mark stays off there */
@@ -4199,45 +4193,36 @@ unsigned draw_topbar(SDL_Renderer *r, int theme, SDL_Color soft, bool moving)
 {
 	topbar t = { .theme = theme, .soft = soft };
 	struct timespec ts;
-	char clk[16], pct[24] = "";
+	char clk[16], left[24] = "";
 	unsigned wait;
 
 	/* One reading of the clock for what it says and when it next changes */
 	clock_gettime(CLOCK_REALTIME, &ts);
 	status_gather(&t.marks, moving);
 	wait = status_blink(&t.marks);
-	/* MENU > Battery Icon > Percentage: "82%". Time Left writes "3 h 20 min"
-	 * when it has one, else the same number, and asks for a frame every
-	 * minute while it does, as the clock does, so the time counts down. */
-	if (g_batt_mode != BATT_BARS && t.marks.batt >= 0) {
-		corner_view cv = g_batt_mode == BATT_TIME ? corner_view_now(&t.marks)
-		                                          : (corner_view){ CORNER_PCT, -1, 0 };
+	/* MENU > Battery Icon > Percentage or Both: the charge in the cell
+	 * (src/topbar.c draws it); it changes as the marks do, once a percent */
+	t.num = g_batt_mode == BATT_PCT || g_batt_mode == BATT_BOTH;
+	/* Time Left or Both: "2h 15m" left of the battery when there is a time,
+	 * the time to full on the cable, and a frame every minute while it
+	 * shows, as the clock asks, so it counts down; "On hold" at the Charge
+	 * Limit and "Charged" when full. Nothing until a time comes, or where
+	 * none can (2026-12-11): the battery alone says the rest. */
+	if ((g_batt_mode == BATT_TIME || g_batt_mode == BATT_BOTH) && t.marks.batt >= 0) {
+		corner_view cv = corner_view_now(&t.marks);
 
 		if (cv.kind == CORNER_TIME) {
 			unsigned minute = 60000;
 
-			corner_time_text(cv.minutes, pct, sizeof pct);
+			corner_time_text(cv.minutes, left, sizeof left);
 			redraw_at(plat_now_ms() + minute);
 			if (minute < wait) wait = minute;
 		} else if (cv.kind == CORNER_HELD) {
-			snprintf(pct, sizeof pct, "%s", T(S_CORNER_HELD));
+			snprintf(left, sizeof left, "%s", T(S_CORNER_HELD));
 		} else if (cv.kind == CORNER_FULL) {
-			snprintf(pct, sizeof pct, "%s", T(S_CORNER_FULL));
-		} else if (cv.kind == CORNER_CALC) {
-			/* Three dots filling in turn where the time will go: a frame
-			 * every CORNER_DOT_MS for the first minute of it, then only as
-			 * the launcher draws anyway, so a gauge that never answers
-			 * does not keep the screen awake */
-			t.marks.calc = true;
-			t.marks.calc_step = shot_st.set ? shot_st.calc : batt_corner_dots(plat_now_ms());
-			if (!shot_st.set && cv.calc_ms < 60000u) {
-				redraw_at(plat_now_ms() + CORNER_DOT_MS);
-				if (CORNER_DOT_MS < wait) wait = CORNER_DOT_MS;
-			}
-		} else {
-			snprintf(pct, sizeof pct, "%d%%", t.marks.batt > 100 ? 100 : t.marks.batt);
+			snprintf(left, sizeof left, "%s", T(S_CORNER_FULL));
 		}
-		t.batt = pct;
+		if (left[0]) t.batt = left;
 	}
 	if (status_clock(ts.tv_sec, clk, sizeof clk)) {
 		/* The next minute. The shelf's one-second heartbeat redraws it
@@ -7317,7 +7302,7 @@ int main(int argc, char *argv[])
 		 * H:MM (the time of day; none is a clock never set), 24h or 12h,
 		 * wifi=off|idle|1|2|3, bt, batt=PCT, chg, and blinkoff for a
 		 * critical battery caught in its second off, eta=MIN for what
-		 * MENU > Battery Icon > Time Left writes, icon=bars|percentage|time
+		 * MENU > Battery Icon > Time Left writes, icon=bars|percentage|time|both
 		 * for the setting itself, date=YYYY-MM-DD for the day (today
 		 * without it). */
 		else if (!strcmp(argv[i], "--status") && i + 1 < argc) {

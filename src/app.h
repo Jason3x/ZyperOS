@@ -525,7 +525,7 @@ typedef struct {
 	int          minutes;
 	int          h24;          /* -1 for the saved setting */
 	int          eta;          /* minutes left for Time Left, -1 for none */
-	int          calc;         /* the calculating dots, this many filled, -1 for none */
+	int          calc;         /* a time on its way and none yet (calc), -1 for not */
 	bool         full;         /* on the cable and charged */
 	int          icon;         /* BATT_BARS.., -1 for the saved setting */
 	int          year, mon, mday;  /* date=YYYY-MM-DD, the day the shot shows; 0 for today */
