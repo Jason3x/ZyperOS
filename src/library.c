@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "library.h"
+#include "card2io.h"
 #include "sheet.h"
 #include "titletext.h"
 
@@ -145,14 +146,16 @@ static const char *dir_name(const dir_list *l, int i)
 
 /* What an entry is: DT_REG, DT_DIR or anything else (a link is not followed,
  * as before). readdir says so on ext4 and on the Pixel 2's exFAT card; a
- * filesystem that answers DT_UNKNOWN costs one stat per entry instead. */
+ * filesystem that answers DT_UNKNOWN costs one stat per entry instead, which
+ * on the second card describes a link and never follows it (src/card2io.h):
+ * a FIFO, a device node or a link there is no game. */
 static int entry_type(const char *full, const struct dirent *e)
 {
 	if (e->d_type != DT_UNKNOWN) return e->d_type;
 	{
 		struct stat st;
 
-		if (stat(full, &st) != 0) return -1;
+		if (card2io_stat(full, &st) != 0) return -1;
 		return S_ISDIR(st.st_mode) ? DT_DIR : S_ISREG(st.st_mode) ? DT_REG : -1;
 	}
 }
@@ -161,7 +164,8 @@ static int entry_type(const char *full, const struct dirent *e)
  * false when it cannot be opened, or memory runs out partway */
 static bool dir_read(const char *path, dir_list *l)
 {
-	DIR *d = opendir(path);
+	/* the second card's folders opened with no link on the way */
+	DIR *d = card2io_opendir(path);
 	struct dirent *e;
 	bool ok = true;
 
@@ -718,7 +722,7 @@ long lib_added(const char *roms_root, const char *folder, const char *file,
 
 	snprintf(path, sizeof path, "%s/%s/%.*s", roms_root, folder,
 	         (int)(slash ? (size_t)(slash - file) : strlen(file)), file);
-	return stat(path, &st) == 0 ? (long)st.st_mtime : 0;
+	return card2io_stat(path, &st) == 0 ? (long)st.st_mtime : 0;
 }
 
 void lib_free(game_list *l)

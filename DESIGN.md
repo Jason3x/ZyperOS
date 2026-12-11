@@ -10274,6 +10274,23 @@ finds the game on either card. The library's rows are the game's own
 folder's and file's; the saved library is the system card's alone;
 EmulationStation's index is a folder's under its own games root.
 
+**No link, FIFO or node on it is followed.** The second card can be ext4
+from another system, so it can hold a link that points at the system card or
+at the system's own files, and a FIFO or a device node under a game's, a
+cover's or a list's name. Every open (a read too), write, rename and delete
+the launcher makes of a path on it goes through src/pathat.h from the card's
+mount (src/card2io.h): each folder on the way opened from the one before
+with no link followed, and only a plain file opened, without waiting on a
+FIFO. Its listing lists no link, FIFO or node; Delete Game, Rename and a
+cover or a video written through one are refused, with the system card as it
+was; a game whose file, or a file its sheet names, is no plain file there is
+not started ("couldn't start it"). A video fetched for a second card's game
+comes to RAM and is copied onto it, since curl writes by a path. The core
+(Diatom) and the snap player (mp4d) open a game's files by their paths: the
+launcher looks at each through src/pathat.h just before, and nothing on the
+handheld writes the card in between. A handheld with one slot opens
+everything as before.
+
 **Details.** X gains a **Card** row after File and Discs (11.69): the card's
 mark and "System Card" or "Second Card" in the value's colour
 (`MENU_GLYPH_MARK`); while that card is out, its mark crossed and "Second

@@ -176,7 +176,9 @@
 #include "lowbatt.h"
 #include "charging.h"
 #include "app.h"
+#include "card2.h"
 #include "card2_shelf.h"
+#include "card2io.h"
 #include "aout_route.h"
 #include "eq.h"         /* eq_share_cut: your PICO-8 quiet while MP4 plays */
 #include "bt_screen.h"
@@ -2387,7 +2389,8 @@ bool has_box_art(const char *roms, const char *folder, const char *name)
 	struct stat st;
 
 	box_art_path(roms, folder, name, p, sizeof p);
-	return stat(p, &st) == 0 && st.st_size > 0;
+	/* on the second card a link is no art (src/card2io.h) */
+	return card2io_stat(p, &st) == 0 && !S_ISLNK(st.st_mode) && st.st_size > 0;
 }
 
 /* EmulationStation's picture for a game with no box art of its own
@@ -8509,6 +8512,9 @@ int main(int argc, char *argv[])
 	 * (src/savedlib.h), and the card is read again once the shelf is up
 	 * (after_start_step): after a cold boot, 742 ms to the first frame on
 	 * My card became 506-521 ms (2026-11-07). */
+	/* The second card's mount, before any thread that opens a game's
+	 * files: every open there goes through src/pathat.h (src/card2io.h) */
+	if (plat_card_slots() > 1) card2io_mount(card2_mount_path());
 	SDL_Thread *scanner = SDL_CreateThread(scan_thread, "zyperos-scan", &a);
 
 	if (!scanner) scan_thread(&a);

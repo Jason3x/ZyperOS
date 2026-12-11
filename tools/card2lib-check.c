@@ -29,20 +29,34 @@
  *     by its serial; Add joins; out, its games grey (card2_grey); back, the
  *     same games; a start without it lists none; a card put in later says
  *     "back"; another card's games take the last one's place; Use for Games
- *     off drops them, on joins them. */
+ *     off drops them, on joins them.
+ *   - Its links and FIFOs (src/card2io.h): an ext4 card from another system
+ *     with a system folder and a game that are links to a made-up system
+ *     card, a .media folder that is one, and FIFOs under a game's and a
+ *     sheet's names. The listing lists none of them; Delete Game and a cover
+ *     written through them are refused, with the system card as it was; a
+ *     start of each is refused (card2_game_plain); a sheet that is a FIFO is
+ *     never waited on. */
+#include "../src/artsrc.h"
 #include "../src/card2.h"
+#include "../src/card2io.h"
 #include "../src/card2lib.h"
 #include "../src/config.h"
 #include "../src/db.h"
 #include "../src/esmedia.h"
 #include "../src/folderpick.h"
+#include "../src/gamedel.h"
 #include "../src/library.h"
+#include "../src/mediafetch.h"
 #include "../src/savedlib.h"
+#include "../src/sheet.h"
 
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 static int fails;
@@ -348,6 +362,154 @@ static void rules(void)
 	      "in at the start, used: \"Second card ready\"");
 }
 
+static bool there(const char *rel)
+{
+	struct stat st;
+
+	return lstat(at(rel), &st) == 0;
+}
+
+/* Delete Game of a second card's game, as the details page makes it: false
+ * when the plan is refused, else the plan run */
+static bool delete_game(const char *folder, const char *tag, const char *core, const char *exts,
+                        const char *file, const char *name, gd_why *why)
+{
+	char roms[512], saves[512], states[512];
+	gd_plan *plan = malloc(sizeof *plan);
+	gd_card card;
+	gd_game g;
+	gd_done done;
+	bool ok;
+
+	snprintf(roms, sizeof roms, "%s", at("ext4/roms"));
+	snprintf(saves, sizeof saves, "%s", at("hold/Saves"));
+	snprintf(states, sizeof states, "%s", at("hold/shared/.zyperos"));
+	card = (gd_card){ roms, saves, states, NULL };
+	g = (gd_game){ folder, tag, core, exts, file, name, 0 };
+	if (!plan) return false;
+	ok = gd_plan_make(&card, &g, NULL, 0, plan);
+	*why = plan->why;
+	if (ok) gd_plan_run(plan, &done);
+	free(plan);
+	return ok;
+}
+
+/* A sheet read in a child, given two seconds: false when it waited (on a
+ * FIFO, for a writer that never comes) */
+static bool sheet_reads(const char *dir, const char *rel)
+{
+	pid_t pid = fork();
+	int status;
+
+	if (pid == 0) {
+		sheet_names *n = malloc(sizeof *n);
+
+		alarm(2);
+		if (n) {
+			n->n = 0;
+			n->outside = false;
+			sheet_read(dir, rel, n, 0);
+		}
+		_exit(0);
+	}
+	if (pid < 0 || waitpid(pid, &status, 0) != pid) return false;
+	return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
+static void put_text(const char *rel, const char *text)
+{
+	FILE *f = fopen(at(rel), "w");
+
+	if (f) {
+		fputs(text, f);
+		fclose(f);
+	}
+}
+
+/* An ext4 card from another system, its links pointing at a made-up system
+ * card ("hold") */
+static void links(systems_cfg *s)
+{
+	char root[512];
+	card2_listing l;
+	card2_shelf *gb, *ps;
+	art_source as = { AS_SS, AK_BOX, "", "" };
+	gd_why why = GD_OK;
+
+	printf("a second card's links and FIFOs:\n");
+	put("hold/Roms/Game Boy Advance/Keep (World).gba", 8);
+	put("hold/Roms/Game Boy/Real (World).gb", 8);
+	put("hold/Roms/Game Boy Color/.media/Other (World).png", 8);
+	mkdirs("hold/Saves");
+	mkdirs("hold/shared/.zyperos");
+	mkdirs("ext4/roms");
+	put("ext4/roms/Game Boy/Mine (World).gb", 8);
+	put("ext4/roms/Game Boy Color/Cover (World).gbc", 8);
+	put("ext4/roms/PlayStation/Good (World).bin", 8);
+	put_text("ext4/roms/PlayStation/Good (World).cue", "FILE \"Good (World).bin\" BINARY\n");
+	put_text("ext4/roms/PlayStation/Disc (World).cue", "FILE \"Disc (World).bin\" BINARY\n");
+	put("pick.png", 8);
+	CHECK(symlink(at("hold/Roms/Game Boy Advance"), at("ext4/roms/Game Boy Advance")) == 0 &&
+	      symlink(at("hold/Roms/Game Boy/Real (World).gb"), at("ext4/roms/Game Boy/Link (World).gb")) == 0 &&
+	      symlink(at("hold/Roms/Game Boy Color/.media"), at("ext4/roms/Game Boy Color/.media")) == 0 &&
+	      mkfifo(at("ext4/roms/Game Boy/Fifo (World).gb"), 0644) == 0 &&
+	      mkfifo(at("ext4/roms/PlayStation/Disc (World).bin"), 0644) == 0 &&
+	      mkfifo(at("ext4/roms/PlayStation/Stuck (World).cue"), 0644) == 0,
+	      "the made-up card's links and FIFOs");
+	card2io_mount(at("ext4"));
+
+	/* The listing */
+	CHECK(card2_games_root(at("ext4"), root, sizeof root) && !strcmp(root, at("ext4/roms")),
+	      "its games root, roms/");
+	CHECK(card2_listing_read(s, at("hold/Roms"), root, &l), "the card read");
+	CHECK(!card2_listing_find(&l, "GBA"), "a system folder that is a link to the system card: not listed");
+	gb = card2_listing_find(&l, "GB");
+	CHECK(gb && listed(&gb->list, "Mine (World).gb"), "a plain game beside the links: listed");
+	CHECK(gb && !listed(&gb->list, "Link (World).gb"), "a game that is a link: not listed");
+	CHECK(gb && !listed(&gb->list, "Fifo (World).gb"), "a FIFO under a game's name: not listed");
+	ps = card2_listing_find(&l, "PS1");
+	CHECK(ps && listed(&ps->list, "Good (World).cue") && !listed(&ps->list, "Stuck (World).cue"),
+	      "a sheet that is a FIFO: not listed");
+	card2_listing_free(&l);
+
+	/* Delete Game through them: refused, the system card as it was */
+	CHECK(!delete_game("Game Boy Advance", "GBA", "mgba", "gba,agb,zip", "Keep (World).gba",
+	                   "Keep (World)", &why) && why == GD_OUTSIDE,
+	      "Delete Game in a system folder that is a link: refused");
+	CHECK(there("hold/Roms/Game Boy Advance/Keep (World).gba"), "and the system card's game is there");
+	CHECK(!delete_game("Game Boy", "GB", "mgba", "gb,dmg,zip", "Link (World).gb", "Link (World)", &why) &&
+	      why == GD_OUTSIDE, "Delete Game of a game that is a link: refused");
+	CHECK(there("ext4/roms/Game Boy/Link (World).gb") && there("hold/Roms/Game Boy/Real (World).gb"),
+	      "the link and what it points at both there");
+	CHECK(!delete_game("Game Boy", "GB", "mgba", "gb,dmg,zip", "Fifo (World).gb", "Fifo (World)", &why) &&
+	      why == GD_OUTSIDE, "Delete Game of a FIFO under a game's name: refused");
+	CHECK(there("ext4/roms/Game Boy/Fifo (World).gb"), "the FIFO there");
+	CHECK(delete_game("Game Boy", "GB", "mgba", "gb,dmg,zip", "Mine (World).gb", "Mine (World)", &why) &&
+	      !there("ext4/roms/Game Boy/Mine (World).gb"), "Delete Game of a plain game there: gone");
+
+	/* A cover written through a .media that is a link: refused */
+	CHECK(!mf_file_use(at("ext4/roms"), "Game Boy Color", "Cover (World)", at("pick.png"), &as, root,
+	                   sizeof root), "a cover written through a .media that is a link: refused");
+	CHECK(!there("hold/Roms/Game Boy Color/.media/Cover (World).png") &&
+	      !there("hold/Roms/Game Boy Color/.media/Cover (World).png.pick") &&
+	      !there("hold/Roms/Game Boy Color/.media/.before") &&
+	      there("hold/Roms/Game Boy Color/.media/Other (World).png"),
+	      "nothing written on the system card");
+
+	/* A start, and a sheet read */
+	CHECK(card2_game_plain(at("ext4/roms/Game Boy"), "Fifo (World).gb") == false,
+	      "a start of a FIFO under a game's name: refused");
+	CHECK(card2_game_plain(at("ext4/roms/Game Boy"), "Link (World).gb") == false,
+	      "a start of a game that is a link: refused");
+	CHECK(card2_game_plain(at("ext4/roms/PlayStation"), "Disc (World).cue") == false,
+	      "a start of a sheet that names a FIFO: refused");
+	CHECK(card2_game_plain(at("ext4/roms/PlayStation"), "Good (World).cue"),
+	      "a start of a plain sheet with its plain track: on");
+	CHECK(sheet_reads(at("ext4/roms/PlayStation"), "Stuck (World).cue"),
+	      "a sheet that is a FIFO is never waited on");
+	card2io_mount(NULL);
+}
+
 int main(void)
 {
 	char dev[512], lib[512];
@@ -362,6 +524,7 @@ int main(void)
 	where(s);
 	join(s);
 	rules();
+	links(s);
 	free(s);
 	db_shutdown();
 	{
@@ -372,6 +535,7 @@ int main(void)
 	}
 	if (fails) return 1;
 	printf("ok card2-library: the second card's games found as its tree has them, joined as one, "
-	       "kept by their own card, and the rules as it comes and goes\n");
+	       "kept by their own card, the rules as it comes and goes, and no link or FIFO on it "
+	       "listed, written through, deleted through, started or waited on\n");
 	return 0;
 }

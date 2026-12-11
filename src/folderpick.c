@@ -2,6 +2,7 @@
 /* See folderpick.h. Moved from src/shelfbuild.c, where it read Roms/ alone,
  * so the second card's games are placed by the same rule. */
 #include "folderpick.h"
+#include "card2io.h"
 
 #include <dirent.h>
 #include <stdio.h>
@@ -17,7 +18,8 @@ void roms_dirs_read(const char *root, roms_dirs *d)
 	int cap = 0;
 
 	d->read = true;
-	if (!(dh = opendir(root))) return;
+	/* the second card's with no link on the way (src/card2io.h) */
+	if (!(dh = card2io_opendir(root))) return;
 	while ((e = readdir(dh))) {
 		if (e->d_name[0] == '.') continue;
 		if (e->d_type != DT_DIR && e->d_type != DT_UNKNOWN) continue;
@@ -26,7 +28,7 @@ void roms_dirs_read(const char *root, roms_dirs *d)
 			struct stat st;
 
 			snprintf(p, sizeof p, "%s/%s", root, e->d_name);
-			if (stat(p, &st) != 0 || !S_ISDIR(st.st_mode)) continue;
+			if (card2io_stat(p, &st) != 0 || !S_ISDIR(st.st_mode)) continue;
 		}
 		if (d->n == cap) {
 			int more = cap ? cap * 2 : 64;

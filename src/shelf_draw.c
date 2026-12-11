@@ -3,6 +3,7 @@
 #include "link_screen.h"
 #include "shelf_draw.h"
 #include "card2_shelf.h"
+#include "card2io.h"
 #include "ds/pop.h"
 #include "lastboot.h"
 #include "cheats_screen.h"
@@ -887,6 +888,17 @@ int snap_name_cmp(const void *x, const void *y)
 	return strcmp(*(char *const *)x, *(char *const *)y);
 }
 
+/* A snap's file in `dir` on the second card is a plain file there, reached
+ * with no link (src/card2io.h) */
+static bool snap_plain(const char *dir, const char *name)
+{
+	char p[LIB_PATH * 3];
+	struct stat st;
+
+	return snprintf(p, sizeof p, "%s/%s", dir, name) < (int)sizeof p &&
+	       card2io_stat(p, &st) == 0 && S_ISREG(st.st_mode);
+}
+
 /* `roms` and `folder` where the snaps are (a second card's games keep
  * theirs on their own card), `sys_folder` the system's, whose console
  * setting says whether its snaps play */
@@ -910,7 +922,7 @@ const snap_names *snap_names_for(const char *roms, const char *folder, const cha
 	 * card keeps it to 2 s (snapshelf_media_changed) */
 	if (s && now - s->looked < 2000 && s->gen == snapshelf_media_gen()) return s;
 	snprintf(dir, sizeof dir, "%s/%s/.media", roms, folder);
-	if (stat(dir, &st) != 0) st.st_mtime = 0;
+	if (card2io_stat(dir, &st) != 0 || !S_ISDIR(st.st_mode)) st.st_mtime = 0;
 	if (!s) {
 		s = &g_snap_names[g_snap_names_next];
 		g_snap_names_next = (g_snap_names_next + 1) % SNAP_NAMES_KEEP;
@@ -930,12 +942,16 @@ const snap_names *snap_names_for(const char *roms, const char *folder, const cha
 	s->stems = NULL;
 	s->n = 0;
 	s->mtime = st.st_mtime;
-	if (!st.st_mtime || !(d = opendir(dir))) return s;
+	if (!st.st_mtime || !(d = card2io_opendir(dir))) return s;
 	while ((e = readdir(d))) {
 		size_t len = strlen(e->d_name);
 		char *stem;
 
 		if (e->d_name[0] == '.' || len < 5 || strcasecmp(e->d_name + len - 4, ".mp4")) continue;
+		/* On the second card a snap is a plain file alone: the player
+		 * opens it by its path, and a link or a FIFO named so would be
+		 * what it points at, or a wait for ever (src/card2io.h) */
+		if (card2io_rel(dir) && !snap_plain(dir, e->d_name)) continue;
 		if (s->n == cap) {
 			char **w = realloc(s->stems, (size_t)(cap = cap ? cap * 2 : 64) * sizeof *w);
 

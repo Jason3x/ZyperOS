@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "esmedia.h"
+#include "card2io.h"
 #include "cartlabel.h"
 #include "snaps.h"
 #include "titletext.h"
@@ -379,18 +380,19 @@ static void stem_of(const char *rel, char *out, size_t n)
 	lower(out);
 }
 
+/* On the second card a link is no file and no folder (src/card2io.h) */
 static bool is_file(const char *p)
 {
 	struct stat st;
 
-	return stat(p, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0;
+	return card2io_stat(p, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0;
 }
 
 static bool is_dir(const char *p)
 {
 	struct stat st;
 
-	return stat(p, &st) == 0 && S_ISDIR(st.st_mode);
+	return card2io_stat(p, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
 /* ---- the index ----------------------------------------------------------- */
@@ -439,7 +441,7 @@ static void table_stems(es_index *x, const char *roms, const es_name *const *tab
 			if (!(x->dirs & (1u << dir)) || (read & (1u << dir))) continue;
 			read |= 1u << dir;
 			snprintf(p, sizeof p, "%s/%s/%s", roms, x->folder, DIRS[dir]);
-			if (!(d = opendir(p))) continue;
+			if (!(d = card2io_opendir(p))) continue;
 			while ((e = readdir(d))) {
 				size_t len = strlen(e->d_name);
 
@@ -519,10 +521,15 @@ static char *list_read(const char *roms, const char *folder, size_t *len)
 	FILE *f;
 
 	snprintf(p, sizeof p, "%s/%s/gamelist.xml", roms, folder);
-	if (stat(p, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || st.st_size > ES_LIST_MAX)
+	/* the size is the opened file's: on the second card it is opened with
+	 * no link followed and only as a plain file (src/card2io.h) */
+	if (card2io_stat(p, &st) != 0 || !S_ISREG(st.st_mode)) return NULL;
+	if (!(f = card2io_fopen(p, "rb"))) return NULL;
+	if (fstat(fileno(f), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 ||
+	    st.st_size > ES_LIST_MAX || !(buf = malloc((size_t)st.st_size + 1))) {
+		fclose(f);
 		return NULL;
-	if (!(f = fopen(p, "rb"))) return NULL;
-	if (!(buf = malloc((size_t)st.st_size + 1))) { fclose(f); return NULL; }
+	}
 	*len = fread(buf, 1, (size_t)st.st_size, f);
 	fclose(f);
 	buf[*len] = '\0';
@@ -836,7 +843,7 @@ static char *element_read(const char *roms, const char *folder, long off, int le
 	FILE *f;
 
 	snprintf(p, sizeof p, "%s/%s/gamelist.xml", roms, folder);
-	if (len <= 0 || !(f = fopen(p, "rb"))) return NULL;
+	if (len <= 0 || !(f = card2io_fopen(p, "rb"))) return NULL;
 	if (fseek(f, off, SEEK_SET) != 0 || !(buf = malloc((size_t)len + 1))) { fclose(f); return NULL; }
 	if (fread(buf, 1, (size_t)len, f) != (size_t)len || memcmp(buf, "<game", 5)) {
 		free(buf);
@@ -1210,7 +1217,7 @@ bool es_list_rename(const char *roms, const char *folder, const char *file, cons
 		}
 	snprintf(p, sizeof p, "%s/%s/gamelist.xml", roms, folder);
 	snprintf(tmp, sizeof tmp, "%s.part", p);
-	if ((f = fopen(tmp, "wb"))) {
+	if ((f = card2io_fopen(tmp, "wb"))) {
 		const char *at = buf;
 		bool w = true;
 
@@ -1222,8 +1229,8 @@ bool es_list_rename(const char *roms, const char *folder, const char *file, cons
 		w = w && fwrite(at, 1, (size_t)(buf + blen - at), f) == (size_t)(buf + blen - at);
 		w = fflush(f) == 0 && w;
 		w = fsync(fileno(f)) == 0 && w;
-		ok = fclose(f) == 0 && w && rename(tmp, p) == 0;
-		if (!ok) unlink(tmp);
+		ok = fclose(f) == 0 && w && card2io_rename(tmp, p) == 0;
+		if (!ok) card2io_unlink(tmp);
 	}
 	free(ed);
 	free(buf);

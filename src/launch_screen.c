@@ -7,6 +7,8 @@
 #include "aout_route.h"
 #include "app.h"
 #include "card2_shelf.h"
+#include "card2io.h"
+#include "card2lib.h"
 #include "bgm.h"
 #include "biosfile.h"
 #include "gamefile.h"
@@ -1042,6 +1044,22 @@ static void launch_on(app *a)
 	snprintf(save, sizeof save, "%s/Saves", P_CARD);
 	snprintf(bios, sizeof bios, "%s/Bios", P_CARD);
 
+	/* A second card's game whose file, or a file its sheet names, is no
+	 * plain file there reached with no link (src/card2lib.h): the core
+	 * would open what a link points at, or wait on a FIFO for ever */
+	if (card2io_rel(rom)) {
+		char dir[sizeof rom];
+
+		snprintf(dir, sizeof dir, "%s/%s", game_roms_root(s, &v->list.items[v->cursor]),
+		         game_folder(s, &v->list.items[v->cursor]));
+		if (!card2_game_plain(dir, romfile)) {
+			fprintf(stderr, "launch: %s refused: %s is no plain file on the second card\n",
+			        s->name, romfile);
+			if (a->in.pressed[IN_ACCEPT]) uisound_play(DS_SOUND_DENY);
+			result_message(a, v->list.items[v->cursor].title, T(S_LAUNCH_COULDNT_START));
+			return;
+		}
+	}
 	/* The game's own file, before anything is sent or started for it: an
 	 * empty one, or one too short to be its kind, is said here (gamefile.h).
 	 * A 0-byte PSP .iso crashed Diatom inside PPSSPP and came back to the
@@ -1286,7 +1304,7 @@ static void launch_on(app *a)
 		 * in front of the launch. */
 		/* Not for a game the launcher has no hash for: nothing would be
 		 * asked, and its rows already say so (ra_hash_support) */
-		first_play = ra_signed_in() && access(set, R_OK) != 0 && net_online() &&
+		first_play = ra_signed_in() && card2io_access(set, R_OK) != 0 && net_online() &&
 		             g_game_no_hash == RA_HASH_OK;
 
 		if (chv_load(set)) {
