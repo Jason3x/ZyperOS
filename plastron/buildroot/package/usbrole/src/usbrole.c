@@ -66,6 +66,14 @@
  * RK915 on the R36S clones that carry one), which the kernel finds at boot.
  * Everything else here is built in, and modprobe finds nothing to load for
  * it.
+ *
+ * And it runs usb_modeswitch for a device that starts in a mode of no use
+ * here, as usb_modeswitch_data's udev rule (40-usb_modeswitch.rules) has udev
+ * do it: a Wi-Fi adapter that shows a CD drive with its Windows driver first
+ * (0bda:1a2b, an RTL8821CU's), which the dispatcher ejects so that it comes
+ * back as the Wi-Fi device, whose driver the alias above then loads. The
+ * same program the rule runs (/lib/udev/usb_modeswitch), for a device whose
+ * id the dispatcher has a config for, in the dispatcher's own folders.
  */
 #include <dirent.h>
 #include <errno.h>
@@ -341,9 +349,10 @@ static void read_request(void)
  * computer's session: "configured"), and the USB devices on the bus. What a
  * rule for that port can be built from: whether a computer's power reaches
  * anything the system can read (my R36S, 2026-11-28). Nothing written
- * to any of them. Each second since test.3, whose logs had none of it from
- * the session the cable went in: the card's log now follows the kernel's
- * (sd/r36s/device.sh), with the kernel's time on each line. A USB supply's
+ * to any of them. Looked at each second since test.3, whose logs had none
+ * of it from the session the cable went in, and said only when a fact
+ * changed: the card's log now follows the kernel's (launch.sh's follow,
+ * src/kfollow.h), with the kernel's time on each line. A USB supply's
  * voltage_avg in words too (the RK817's VUSB ADC: 5.0 V in test.3 with
  * online 0, the RK817 feeding the pin itself), and the controller's
  * registers in words (rule.c, ur_dwc2_line). */
@@ -425,7 +434,7 @@ static int dwc2_bound(unsigned long base)
 	return found;
 }
 
-static int dwc2_line(char *out, size_t n)
+static int dwc2_line(char *out, size_t n, char *lines, size_t ln)
 {
 	char regs[160];
 	unsigned gintsts;
@@ -435,6 +444,7 @@ static int dwc2_line(char *out, size_t n)
 		dwc2_tried = 1;
 		dwc2_regs = map_named_page("FACTS_DWC2", &dwc2_base, dwc2_why, sizeof dwc2_why);
 	}
+	if (ln) snprintf(lines, ln, "-");
 	if (!dwc2_regs && !dwc2_why[0])
 		return 0;
 	if (!dwc2_regs) {
@@ -454,6 +464,7 @@ static int dwc2_line(char *out, size_t n)
 		snprintf(regs + k, sizeof regs - (size_t)k, "DCTL = 0x%08x\nDSTS = 0x%08x\n",
 		         dwc2_regs[0x804 / 4], dwc2_regs[0x808 / 4]);
 	ur_dwc2_line(regs, out, n);
+	if (ln) ur_dwc2_lines(regs, lines, ln);
 	return 1;
 }
 
@@ -468,7 +479,7 @@ static int line_probe(void)
 {
 	DIR *d;
 	struct dirent *e;
-	char path[320], words[700], line[800];
+	char path[320], words[700], lines[96], line[900];
 	int ran = 0;
 
 	if (!fixed_role || !(d = opendir("/sys/class/udc")))
@@ -486,20 +497,16 @@ static int line_probe(void)
 		}
 		usleep(100000);
 		words[0] = '\0';
-		dwc2_line(words, sizeof words);        /* device mode: DCTL, DSTS */
+		dwc2_line(words, sizeof words, lines, sizeof lines);   /* device mode: DCTL, DSTS */
 		if (write(fd, "connect", 7) != 7) { /* said by the facts that follow */ }
 		close(fd);
-		/* the device side's part alone: the host port's lines follow it */
-		k = strstr(words, "device side");
-		{
-			char *semi = k ? strchr(k, ';') : NULL;
-
-			if (semi) *semi = '\0';
-		}
-		snprintf(line, sizeof line, "usbrole: the line probe, %s's pull-up off: %s: %s\n", e->d_name,
+		/* the device side's lines */
+		k = strstr(lines, "device side");
+		snprintf(line, sizeof line, "usbrole: the line probe, %s's pull-up off: %s: %s; %s\n", e->d_name,
 		         !k ? "the lines unreadable" : strstr(k, "D+ 1") ? "D+ high, something pulls it up "
 		         "(a powered hub's or a device's upstream port on the lines)"
-		         : "D+ low (nothing pulls it up: no powered hub on the lines)", words[0] ? words : "-");
+		         : "D+ low (nothing pulls it up: no powered hub on the lines)", words[0] ? words : "-",
+		         lines);
 		log_to_kernel(line);
 		ran = 1;
 	}
@@ -562,24 +569,19 @@ static void regulator_words(const char *name, char *out, size_t n)
 	if (d) closedir(d);
 }
 
-/* Each second for FACTS_BURST_MS after the role is set, or after a USB
- * device or the gadget controller comes or goes, the facts said even when
- * none changed: a plug's first
- * seconds, where a line or a session can come and go between two changes */
-#define FACTS_BURST_MS 10000u
-static unsigned burst_until, burst_said;
-static void facts_burst(void)
-{
-	burst_until = now_ms() + FACTS_BURST_MS;
-	burst_said = now_ms() - FACTS_MS;
-}
-
+/* The port's facts, a block in the kernel's log when one changed
+ * (ur_facts_head), and the D+ D- lines of that moment under it, which move
+ * with the bus's traffic and never make a block of their own. A block each
+ * second for ten seconds after a plug or a role (1.1.1), and the
+ * lines in the facts, made one each second a stick was in, and 8 in 0.35 s
+ * as a stick's uevents came: more than the kernel's 32 KB ring, so its
+ * other lines were gone before a log pack read them. */
 static void log_facts(void)
 {
 	static char last[4096];
 	static int said;
-	int each = (int)(burst_until - now_ms()) > 0 && now_ms() - burst_said >= FACTS_MS - 50;
-	char all[4096] = "", path[320], v[512], line[700];
+	const char *head;
+	char all[4096] = "", path[320], v[512], line[700], dl[96] = "-", pl[96] = "";
 	size_t used = 0;
 	DIR *d;
 	struct dirent *e;
@@ -655,7 +657,7 @@ static void log_facts(void)
 	 * the mode, the sessions and the ID it sees, a forced role, then the
 	 * pull-up and the device side's state and lines, or the host port's
 	 * power, connection and lines */
-	if (dwc2_line(v, sizeof v))
+	if (dwc2_line(v, sizeof v, dl, sizeof dl))
 		ADD("controller", v);
 	{
 		char names[256], *tok, *save = NULL;
@@ -673,6 +675,7 @@ static void log_facts(void)
 	if (phy_grf) {
 		ur_usb2phy_line((long)phy_grf[0x120 / 4], (long)phy_grf[0x100 / 4], v, sizeof v);
 		ADD("PHY otg-port", v);
+		ur_usb2phy_lines((long)phy_grf[0x120 / 4], pl, sizeof pl);
 	} else if (phy_grf_why[0]) {
 		ADD("PHY otg-port", phy_grf_why);
 	}
@@ -694,18 +697,20 @@ static void log_facts(void)
 		closedir(d);
 	}
 #undef ADD
-	if (said && !strcmp(all, last) && !each)
+	if (!(head = ur_facts_head(said, all, last)))
 		return;
-	if (each) burst_said = now_ms();
-	log_to_kernel(!said ? "usbrole: the port's facts, at the start:\n"
-	              : strcmp(all, last) ? "usbrole: the port's facts changed:\n"
-	              : "usbrole: the port's facts, the same a second on (10 s after a role or a plug):\n");
+	log_to_kernel(head);
 	snprintf(last, sizeof last, "%s", all);
 	said = 1;
 	for (char *l = all, *nl; *l; l = nl + 1) {
 		if (!(nl = strchr(l, '\n'))) break;
 		*nl = '\0';
 		snprintf(line, sizeof line, "usbrole:   %s\n", l);
+		log_to_kernel(line);
+	}
+	if (strcmp(dl, "-") || pl[0]) {
+		snprintf(line, sizeof line, "usbrole:   lines now: controller %s%s%s\n", dl,
+		         pl[0] ? "; PHY otg-port " : "", pl);
 		log_to_kernel(line);
 	}
 }
@@ -926,7 +931,6 @@ static unsigned follow_pin(void)
 				         want, why, udc[0] ? udc : "-");
 				log_to_kernel(line);
 				snprintf(role, sizeof role, "%s", want);
-				facts_burst();
 			}
 			close(fd);
 		}
@@ -1027,6 +1031,28 @@ static void load_driver(const char *alias)
 	_exit(127);
 }
 
+/* usb_modeswitch_dispatcher's configs: its override folder, then the data's
+ * (usb_modeswitch_dispatcher.tcl's setup(dbdir_etc) and setup(dbdir)) */
+static const char *const switch_dirs[] = { "/etc/usb_modeswitch.d", "/usr/share/usb_modeswitch", NULL };
+
+/* The device name ("1-1") to usb_modeswitch's own udev program, as the rule
+ * gives it ('/%k'), when the dispatcher has a config for its id
+ * ("0bda:1a2b"); the program starts the dispatcher and returns. Not waited
+ * for. udev runs its programs with every signal at its default, and so does
+ * this: the dispatcher waits for usb_modeswitch to read how it went, which
+ * an ignored SIGCHLD (ours, inherited) would lose. */
+static void switch_mode(const char *name, const char *id)
+{
+	char arg[64];
+
+	if (!ur_switch_config(switch_dirs, id) || fork() != 0)
+		return;
+	signal(SIGCHLD, SIG_DFL);
+	snprintf(arg, sizeof arg, "/%s", name);
+	execl("/lib/udev/usb_modeswitch", "usb_modeswitch", arg, (char *)NULL);
+	_exit(127);
+}
+
 /* Devices plugged in before this started: the boot's own events came before
  * there was anyone to hear them */
 static void load_present(void)
@@ -1044,6 +1070,20 @@ static void load_present(void)
 		snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/modalias", e->d_name);
 		if (read_line(path, alias, sizeof alias) == 0)
 			load_driver(alias);
+		/* A whole device ("1-1", an interface is "1-1:1.0"), switched as
+		 * its bind's event would have it */
+		if (!strchr(e->d_name, ':')) {
+			char vendor[8], product[8], id[24];
+
+			snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/idVendor", e->d_name);
+			if (read_line(path, vendor, sizeof vendor) < 0)
+				continue;
+			snprintf(path, sizeof path, "/sys/bus/usb/devices/%s/idProduct", e->d_name);
+			if (read_line(path, product, sizeof product) < 0)
+				continue;
+			snprintf(id, sizeof id, "%s:%s", vendor, product);
+			switch_mode(e->d_name, id);
+		}
 	}
 	closedir(d);
 }
@@ -1154,9 +1194,6 @@ int main(void)
 		 * after it */
 		if (strstr(msg, "/extcon/") || strstr(msg, "/power_supply/") ||
 		    strstr(msg, "/usb1/1-") || (fixed_role && (strstr(msg, "/udc/") || strstr(msg, "/usb")))) {
-			/* a plug's first seconds said each second (log_facts) */
-			if (fixed_role && (strstr(msg, "/usb1/1-") || strstr(msg, "/udc/")))
-				facts_burst();
 			again = follow_pin();
 		}
 		else if (!strncmp(msg, "add@", 4) && last && !strncmp(last, "/controlC", 9) &&
@@ -1167,5 +1204,13 @@ int main(void)
 			for (const char *f = msg + strlen(msg) + 1; f < msg + got; f += strlen(f) + 1)
 				if (!strncmp(f, "MODALIAS=", 9))
 					load_driver(f + 9);
+		/* A whole device bound, its interfaces made: usb_modeswitch, if its
+		 * id has a config */
+		{
+			char name[64], id[16];
+
+			if (ur_switch_event(msg, (unsigned long)got, name, sizeof name, id, sizeof id))
+				switch_mode(name, id);
+		}
 	}
 }

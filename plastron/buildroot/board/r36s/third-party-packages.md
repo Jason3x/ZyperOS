@@ -26,6 +26,7 @@ the boot loader and the closed parts.
 | hostapd | 2.11 | BSD-3-Clause | http://w1.fi/releases |
 | hwdog | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
 | jackswitch | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
+| jimtcl | 0.83 | BSD-2-Clause | https://github.com/msteveb/jimtcl/archive/0.83 |
 | jpeg-turbo | 3.1.2 | IJG (libjpeg), BSD-3-Clause (TurboJPEG), Zlib (SIMD) | https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.1.2 |
 | libcurl | 8.20.0 | curl | https://curl.se/download |
 | libdrm | 2.4.131 | MIT | https://dri.freedesktop.org/libdrm |
@@ -42,6 +43,7 @@ the boot loader and the closed parts.
 | libsndfile | 1.2.2 | LGPL-2.1+ | https://github.com/libsndfile/libsndfile/releases/download/1.2.2 |
 | libtheora | 1.2.0 | BSD-3-Clause | http://downloads.xiph.org/releases/theora |
 | libudev-zero | 1.0.5 | ISC | https://github.com/illiliti/libudev-zero/archive/1.0.5 |
+| libusb | 1.0.30 | LGPL-2.1+ | https://github.com/libusb/libusb/releases/download/v1.0.30 |
 | libvorbis | 1.3.7 | BSD-3-Clause | https://downloads.xiph.org/releases/vorbis |
 | libxcrypt | 4.5.2 | LGPL-2.1+ | https://github.com/besser82/libxcrypt/releases/download/v4.5.2 |
 | libzlib | 1.3.2 | Zlib | https://www.zlib.net |
@@ -65,6 +67,8 @@ the boot loader and the closed parts.
 | splash | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
 | sqlite | 3.51.3 | blessing | https://www.sqlite.org/2026 |
 | tzdata | 2026b | Public domain | https://www.iana.org/time-zones/repository/releases |
+| usb_modeswitch | 2.6.2 | GPL-2.0+, BSD-2-Clause | http://www.draisberghof.de/usb_modeswitch |
+| usb_modeswitch_data | 20251207 | GPL-2.0+ | http://www.draisberghof.de/usb_modeswitch |
 | usbdrive | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
 | usbrole | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
 | util-linux | 2.41.4 | GPL-2.0+, BSD-4-Clause, LGPL-2.1+ (libblkid, libfdisk, libmount), BSD-3-Clause (libuuid), BSD-2-Clause (xxhash), ISC (rfkill), MIT (hardlink, flock) | https://cdn.kernel.org/pub/linux/utils/util-linux/v2.41 |

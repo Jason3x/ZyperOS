@@ -127,6 +127,8 @@ typedef struct {
 	int files_done, files_total;
 	uint64_t need;          /* state space: the free room it needs, its margin in */
 	char channel[8];        /* "test" on the Test channel, else empty */
+	char source[8];         /* "drive": the folder ZyperOS Installer put on
+	                         * the card over Flash Drive, else empty */
 	char message[160];
 } up_status;
 void up_status_write(up_status *s);

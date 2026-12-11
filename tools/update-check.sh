@@ -223,6 +223,60 @@ expect "a changed pack is refused" "$?:$(state)" "2:error"
 run download --source "file://$T/rel2/"
 expect "  ...and the good pack finishes it" "$?:$(state)" "0:ready"
 
+# --- over Flash Drive: the folder ZyperOS Installer put on the card ------------
+# (docs/updates.md, "Over Flash Drive"): the source of a check and a download
+# that name none, ahead of the state folder's own source file, here a folder
+# with nothing in it, so that nothing is looked for on the network. Once used
+# or refused it goes, dot files and all
+ST=$CARD/.userdata/pixel2/update
+DRIVE=$ST/drive
+drivecard() { # drivecard FILE...: a new card, with these in drive/
+	newcard
+	mkdir -p "$DRIVE"
+	echo "file://$T/nowhere/" > "$ST/source"
+	cp "$@" "$DRIVE/"
+	: > "$DRIVE/.DS_Store"
+	: > "$DRIVE/._ZyperOS-pixel2-update.txt"
+}
+kept() { [ -e "$DRIVE" ] && echo kept || echo gone; }
+drivecard "$T/rel2/ZyperOS-pixel2-update.txt" "$PACK2"
+run check
+expect "over Flash Drive: check finds 0.2.0 in drive/" "$?:$(state):$(field version):$(field source):$(kept)" \
+	"0:available:0.2.0:drive:kept"
+run download
+expect "  ...Install stages it from there, and the folder goes" "$?:$(state):$(kept)" "0:ready:gone"
+same_tree "$CARD/ZyperOS.next" "$T/r2/ZyperOS" && ok "  ...release 2, whole" || bad "  ...staged folder differs from release 2"
+drivecard "$T/rel2/ZyperOS-pixel2-update.txt" "$PACK2"
+run download
+expect "  ...Install with no look before it reads the folder's own list first" "$?:$(state):$(kept)" "0:ready:gone"
+drivecard "$T/rel1/ZyperOS-pixel2-update.txt" "$T/rel1/ZyperOS-v0.1.0-pixel2-update.zpk"
+run check
+expect "  ...the release the handheld has: up to date, and the folder goes" "$?:$(state):$(kept)" "1:uptodate:gone"
+drivecard "$T/tampered/ZyperOS-pixel2-update.txt" "$PACK2"
+run check
+expect "  ...a list changed on the computer: refused, the folder goes, the page is told" \
+	"$?:$(state):$(cat "$ST/drive-refused" 2> /dev/null):$(kept)" "2:idle:error:gone"
+drivecard "$T/badpack/ZyperOS-pixel2-update.txt" "$T/badpack/ZyperOS-v0.2.0-pixel2-update.zpk"
+run download
+expect "  ...a pack changed on the computer: the same" "$?:$(state):$(cat "$ST/drive-refused" 2> /dev/null):$(kept)" \
+	"2:idle:error:gone"
+[ -f "$CARD/ZyperOS.next/cores/b_libretro.so" ] && bad "  ...but the bad file is staged" || ok "  ...and the bad file is not staged"
+drivecard "$T/cut/ZyperOS-pixel2-update.txt" "$T/cut/ZyperOS-v0.2.0-pixel2-update.zpk"
+run download
+expect "  ...cut short: it waits there for the next try" "$?:$(state):$(kept)" "2:stopped:kept"
+[ -e "$ST/drive-refused" ] && bad "  ...told as refused" || ok "  ...and nothing is told as refused"
+rm -f "$DRIVE/ZyperOS-v0.2.0-pixel2-update.zpk"
+cp "$PACK2" "$DRIVE/"
+run download
+expect "  ...and goes on from there" "$?:$(state):$(kept)" "0:ready:gone"
+drivecard "$T/rel2/ZyperOS-pixel2-update.txt" "$PACK2"
+mkdir -p "$CABLE"
+cp "$T/rel1/ZyperOS-pixel2-update.txt" "$T/rel1/ZyperOS-v0.1.0-pixel2-update.zpk" "$CABLE/"
+run check --source "file://$CABLE/"
+expect "  ...a source named (the cable's) goes first, and the folder stays" "$?:$(state):$(field source):$(kept)" \
+	"1:uptodate::kept"
+rm -f "$ST/source"
+
 # --- a member that inflates past its listed size -----------------------------
 # Signed with the trusted (throwaway) key, so only the size check stops it
 newcard
@@ -698,6 +752,29 @@ cmp -s "$SL/boot/closed/$OLDFW" "$SL/have/fw_xr829.bin" && ok "  ...the running 
 [ -e "$SL/boot/closed/libEGL.so" ] && bad "  ...a file no system names is left" || ok "  ...and a file no system names is gone"
 ls "$SL/boot/closed" | grep -q '\.new$' && bad "  ...a .new is left" || ok "  ...nothing half written left"
 [ -d "$CARD/.zyperos-system" ] && bad "  ...the staging is left" || ok "  ...the staging is gone"
+
+# The update ZyperOS Installer puts on the card over Flash Drive: the release's
+# files and, in the folder's closed/ by their names on the card, the closed
+# files the computer fetched (docs/updates.md, "Over Flash Drive"). The
+# handheld has no internet: they are read from there, and checked all the
+# same; one that is not the list's bytes stops it, as a fetched one does.
+mkdir -p "$T/rel7/closed"
+cp "$T/rel5/ZyperOS-pixel2-system.txt" "$T/rel5/"*.zpk "$T/rel7/"
+cp "$PUB/fw_xr829.bin" "$T/rel7/closed/$FW"
+mv "$PUB/fw_xr829.bin" "$SL/fw.away"     # not to be had where it is published
+closedcard
+run check --source "file://$T/rel7/" > /dev/null
+run download --source "file://$T/rel7/"
+expect "closed: from the source folder's closed/, nothing published" "$?:$(state):$(bootstate slot):$(bootstate b)" "0:ready:b:0.5.0"
+cmp -s "$SL/boot/closed/$FW" "$SL/fw.away" && ok "  ...the folder's closed file in closed/" ||
+	bad "  ...closed/$FW is not the folder's file"
+noise 4000 "$T/rel7/closed/$FW"
+closedcard
+run check --source "file://$T/rel7/" > /dev/null
+run download --source "file://$T/rel7/"
+expect "closed: a wrong file in the source folder's closed/ stops it" "$?:$(state)" "2:error"
+untouched "a wrong file in the folder"
+mv "$SL/fw.away" "$PUB/fw_xr829.bin"
 
 # The running system's lists out of reach: nothing in closed/ goes
 closedcard

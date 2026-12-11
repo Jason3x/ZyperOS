@@ -55,7 +55,7 @@ const ROOT: usize = 2;
 /// the card (none for an image that needs none, the Pixel 2's and the
 /// R36S's); `pico8` the player's PICO-8 zip, for a card that never started,
 /// whose PICO-8 rides along in the same boot partition (pico8.rs); `panel`
-/// the R36S's panel, picked by its board, which goes in that partition's
+/// the R36S's panel or clone board, picked by its board, which goes in that partition's
 /// r36s-boot.txt (r36s.rs; None for every other device, and for an R36S
 /// left to the card's own default); `home_off` the systems an erase leaves
 /// off the home, which go in that partition's zyperos-home.txt (home.rs;
@@ -266,7 +266,7 @@ fn parse_line(line: &str) -> Option<Line> {
 /// The helper: `--write update|brick-update|fresh CARD SOURCE CARD_BYTES
 /// PICO8 PANEL HOME [CLOSED...]`, run as root on Linux; PICO8 the player's
 /// PICO-8 zip for a card that never started, or `-`, PANEL the R36S's panel
-/// for its r36s-boot.txt (one of r36s::PANELS), or `-`, HOME the tags of the
+/// or clone board for its r36s-boot.txt (r36s::known), or `-`, HOME the tags of the
 /// systems an erase leaves off the home, with commas (home.rs), or `-`, and
 /// CLOSED the closed files the window fetched and checked. It reads the
 /// image's lists of them itself, and checks each against them again.
@@ -287,7 +287,7 @@ pub fn helper(args: &[String]) -> i32 {
     };
     let pico8 = (pico8 != NO_PICO8).then(|| PathBuf::from(pico8));
     let panel = (panel != NO_PANEL).then_some(panel);
-    if panel.is_some_and(|p| !crate::r36s::PANELS.contains(&p)) {
+    if panel.is_some_and(|p| !crate::r36s::known(p)) {
         eprintln!("{usage}");
         return 2;
     }

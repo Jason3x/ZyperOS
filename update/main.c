@@ -737,6 +737,23 @@ static uint64_t closed_missing(const up_manifest *m, int *n)
 	return sum;
 }
 
+/* Where closed file c comes from: the source's own closed/<name> when the
+ * source is a folder on the card that has it (the update ZyperOS Installer
+ * puts on the card over Flash Drive, docs/updates.md, "Over Flash Drive":
+ * the computer had the internet the handheld lacks), else where it is
+ * published. Either way its bytes are checked against the list's. */
+static void closed_from(const up_closed *c, char *out, size_t n)
+{
+	char local[PATH_MAX];
+
+	if (!strncmp(C.source, "file://", 7) &&
+	    snprintf(local, sizeof local, "%sclosed/%s", C.source + 7, c->name) < (int)sizeof local &&
+	    access(local, R_OK) == 0 &&
+	    snprintf(out, n, "%sclosed/%s", C.source, c->name) < (int)n)
+		return;
+	snprintf(out, n, "%s", c->url);
+}
+
 /* The ones of m's closed files the boot partition lacks (want[i]), each
  * fetched into the staging's .closed/ and checked there; their bytes in
  * *need. Returns 0, or 2 with the state said: stopped when one could not
@@ -777,10 +794,13 @@ static int closed_stage(const up_manifest *m, bool *want, uint64_t *need)
 		if (!want[i]) continue;
 		snprintf(p, sizeof p, "%s/%s", dir, c->name);
 		if (!closed_is(p, c, false)) {
-			logf_("the system's closed file %s, from %s", c->name, c->url);
+			char from[sizeof C.source + 160];
+
+			closed_from(c, from, sizeof from);
+			logf_("the system's closed file %s, from %s", c->name, from);
 			say("downloading", NULL);
 			snprintf(part, sizeof part, "%s.part", p);
-			if (!fetch_file(c->url, part, c->size, err, sizeof err)) {
+			if (!fetch_file(from, part, c->size, err, sizeof err)) {
 				unlink(part);
 				if (g_stop) { say("stopped", "stopped: it goes on from here next time"); return 2; }
 				say("stopped", "could not get the closed file %s: %s", c->name, err);
@@ -2054,6 +2074,68 @@ static int do_rollback(void)
  * ZyperOS folder (the image's, switched in at its first start). A release
  * with no system list, or none newer, leaves the folder's check to say what
  * there is. do_check's return. */
+/* ---- over Flash Drive (docs/updates.md, "Over Flash Drive") ---------------
+ *
+ * ZyperOS Installer puts a release's files for this handheld in the state
+ * folder's drive/ while the card is the computer's Flash Drive: the lists, the
+ * packs, and for a system its closed files in closed/ (closed_from). While it
+ * holds a list, it is the source of every check and download that names none
+ * (--source names the cable's folder), so the handheld installs from it with
+ * no network. Nothing is trusted for having come that way: the list's
+ * signature and every file's sum are checked as for any source. Once used it
+ * goes: ready or up to date, its bytes are staged or not needed. Refused (a
+ * list or a file that is not right, a release that needs another system or
+ * does not fit the slots), it is of no use, and it goes too; for a list or a
+ * file that is not right, drive-refused says so for the page to say once,
+ * and the status goes back to idle, as nothing was looked for anywhere else.
+ * Stopped, short of room or of battery, it waits for the next try. */
+static bool g_drive;
+
+static void drive_dir(char *out, size_t n) { snprintf(out, n, "%s/drive", C.state); }
+
+static void drive_pick(void)
+{
+	char dir[PATH_MAX], p[PATH_MAX], src[sizeof C.source];
+
+	drive_dir(dir, sizeof dir);
+	snprintf(p, sizeof p, "%s/ZyperOS-%s-update.txt", dir, C.device);
+	if (access(p, R_OK)) {
+		snprintf(p, sizeof p, "%s/ZyperOS-%s-system.txt", dir, C.device);
+		if (access(p, R_OK)) return;
+	}
+	if (snprintf(src, sizeof src, "file://%s/", dir) >= (int)sizeof src) return;
+	snprintf(C.source, sizeof C.source, "%s", src);
+	C.source_given = true;
+	g_drive = true;
+	snprintf(S.source, sizeof S.source, "drive");
+	/* A new folder: the last one's refusal is old news */
+	snprintf(p, sizeof p, "%s/drive-refused", C.state);
+	unlink(p);
+	logf_("the source: the folder ZyperOS Installer put on the card, %s", dir);
+}
+
+static void drive_done(void)
+{
+	char dir[PATH_MAX], p[PATH_MAX];
+	bool used = !strcmp(S.state, "ready") || !strcmp(S.state, "uptodate");
+	bool bad = !strcmp(S.state, "error") || !strcmp(S.state, "unsupported");
+
+	if (!used && !bad && strcmp(S.state, "needs-system") && strcmp(S.state, "too-big")) return;
+	drive_dir(dir, sizeof dir);
+	rm_rf(dir);
+	logf_("the folder ZyperOS Installer put on the card is removed (%s)", S.state);
+	if (!strcmp(S.state, "error")) {
+		snprintf(p, sizeof p, "%s/drive-refused", C.state);
+		write_file(p, "error\n", 6);
+		S.source[0] = 0;
+		S.version[0] = S.kind[0] = 0;
+		S.download = S.size = S.done = S.total = 0;
+		S.files_done = S.files_total = 0;
+		say("idle", "the folder ZyperOS Installer put on the card was refused, and removed");
+	}
+	sync();
+}
+
 static int check_all(void)
 {
 	up_manifest m;
@@ -2226,6 +2308,7 @@ int main(int argc, char **argv)
 	if (!g_curl) { fprintf(stderr, "zyperos-update: no curl\n"); return 2; }
 
 	g_slots = up_slots_init();
+	if (!source && (!strcmp(cmd, "check") || !strcmp(cmd, "download"))) drive_pick();
 	if (!strcmp(cmd, "check")) {
 		channel_switch();
 		rc = check_all();
@@ -2234,7 +2317,13 @@ int main(int argc, char **argv)
 		setpriority(PRIO_PROCESS, 0, 10);
 		/* On another channel than the last look: look again first, as
 		 * check does, for the lists the download takes */
-		rc = channel_switch() ? check_all() : 0;
+		{
+			bool switched = channel_switch();
+
+			/* From the folder over Flash Drive: its own lists, read
+			 * first, never those of a look elsewhere */
+			rc = switched || g_drive ? check_all() : 0;
+		}
 		if (rc == 0) {
 			S.version[0] = 0;
 			S.download = S.size = 0;
@@ -2252,6 +2341,7 @@ int main(int argc, char **argv)
 	} else {
 		usage();
 	}
+	if (g_drive) drive_done();
 	curl_easy_cleanup(g_curl);
 	curl_global_cleanup();
 	if (g_log) fclose(g_log);

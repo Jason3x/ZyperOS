@@ -1680,14 +1680,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--player2",
         "hotspot"
       ],
-      "sha256": "9bced84c5ff87cf7143fd79b775573576604d699eb6dde903031f56ea7e15cb2",
-      "source_commit": "5116943ba47f5521766afe4d5b25ae4b5b15b15a"
+      "sha256": "029727f098ad1f90637450b7cbff688ddb481f0885cea4433868fbb87d6bc97f",
+      "source_commit": "08c1835b56937f7458a5df02720331d39b79a928"
     },
     {
       "file": "light/play-phone.png",
@@ -4998,6 +4999,28 @@
       "sha256": "86859a65e4f3c6073a18d62777d9565015f726c82104a8d67d6de72ee94d8fa7",
       "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
+    },
+    {
+      "file": "light/player2-same.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "pixel2",
+        "--screen",
+        "games",
+        "--player2",
+        "same"
+      ],
+      "sha256": "96fe219e4346ca8a408fd6a0a4ebbfad19f91ed490be1c4b2182bfdef39826ab",
+      "source_commit": "08c1835b56937f7458a5df02720331d39b79a928"
     }
   ],
   "capture_note": "Screenshots refreshed separately record their own source_commit; other screenshots use the top-level source_commit."
