@@ -219,10 +219,13 @@ static void power_pill(void)
 	int pm = powerhold_permille(&g_power, SDL_GetTicks());
 
 	if (pm >= 0) {
+		/* Said once a hold, as POWER pressed is (klog.h) */
+		if (!g_power_pill) fprintf(stderr, "power: a hold under way, its pill up\n");
 		plat_osd_show(OSDBAR_POWER, pm * OSDBAR_POWER_STEPS / 1000, OSDBAR_POWER_STEPS);
 		g_power_pill = true;
 	} else if (g_power_pill) {
 		g_power_pill = false;
+		fprintf(stderr, g_power.fired ? "power: the hold done\n" : "power: let go before the hold was done\n");
 		/* Done, it stays full for its hold and fades as the volume's does;
 		 * let go early, it goes at once */
 		if (g_power.fired) plat_osd_show(OSDBAR_POWER, OSDBAR_POWER_STEPS, OSDBAR_POWER_STEPS);
@@ -230,13 +233,38 @@ static void power_pill(void)
 	}
 }
 
+/* Music playing (src/powerhold.h): asked as POWER goes down; and what a
+ * click of it then does, on a screen of the launcher's (plat_menu_after) */
+static bool (*g_power_music)(void);
+static void (*g_power_click)(in_state *st);
+
+void plat_power_on_music(bool (*playing)(void), void (*click)(in_state *st))
+{
+	g_power_music = playing;
+	g_power_click = click;
+}
+
 bool plat_power_event(bool down)
 {
-	bool off = powerhold_key(&g_power, down, SDL_GetTicks());
+	/* Asked only as it goes down, and not again for a repeat */
+	const bool music = down && !g_power.down && g_power_music && g_power_music();
+	bool off = powerhold_key_music(&g_power, down, SDL_GetTicks(), music);
 
+	if (music) fprintf(stderr, "power: music playing: a click locks, a hold turns off\n");
 	power_pill();
 	return off;
 }
+
+bool plat_power_clicked(void)
+{
+	if (!powerhold_clicked(&g_power)) return false;
+	fprintf(stderr, "power: clicked with music playing\n");
+	return true;
+}
+
+bool plat_power_by_music(void) { return g_power.music; }
+
+bool plat_music_plays(void) { return g_power_music && g_power_music(); }
 
 bool plat_power_due(void)
 {
@@ -384,8 +412,11 @@ void plat_menu_again(void) { g_menu_again = true; }
 
 void plat_menu_after(in_state *st)
 {
-	in_button b = ie_due(engine());
+	in_button b;
 
+	/* POWER clicked with music playing: the lock, on any screen */
+	if (plat_power_clicked() && g_power_click) g_power_click(st);
+	b = ie_due(engine());
 	if (b == IN_NONE && !g_menu_again) return;
 	g_menu_again = false;
 	if (g_menu_run) g_menu_run(st, b);
@@ -626,6 +657,10 @@ int plat_run(char *const argv[], const char *const envkv[], const char *workdir)
 			kill(pid, SIGTERM);
 			ms_since_term = 0;
 		}
+		/* A click with music playing locks nothing here: the program has
+		 * the screen and nothing stops it for a lock. Taken, so it is not
+		 * a lock on the screen after it (a hold still turns it off) */
+		(void)plat_power_clicked();
 		/* A quit asked from the launcher's own channel (px2-open): ended as
 		 * a power press ends it, TERM and its state written, but not taken
 		 * for one */
@@ -850,14 +885,13 @@ void plat_draw_osd(SDL_Renderer *r)
 		osd_dirty = false;
 	}
 	SDL_SetTextureAlphaMod(osd_tex, (Uint8)(a * 255 + 0.5f));
-	/* In the canvas's middle (OSDBAR_X is a 4:3 canvas's, which Diatom and
-	 * portkeys share) */
+	/* In the canvas's middle, as Diatom and portkeys put it on theirs */
 	SDL_RenderCopyF(r, osd_tex, NULL,
-	                &(SDL_FRect){ (ZYPEROS_SCREEN_W - OSDBAR_W) / 2, OSDBAR_Y - rise, OSDBAR_W, OSDBAR_H });
+	                &(SDL_FRect){ OSDBAR_X_ON(ZYPEROS_SCREEN_W), OSDBAR_Y - rise, OSDBAR_W, OSDBAR_H });
 	/* Muted, the word after the mark, in **menu** **text**, at the bar's
 	 * opacity, in the same frame as the pill it was measured for */
 	if (look.muted) {
-		const int x0 = (ZYPEROS_SCREEN_W - OSDBAR_W) / 2 + (int)(osdbar_word_x(&look) + 0.5f);
+		const int x0 = OSDBAR_X_ON(ZYPEROS_SCREEN_W) + (int)(osdbar_word_x(&look) + 0.5f);
 		const int mid = (int)(OSDBAR_Y - rise + 0.5f) + OSDBAR_WORD_CY;
 
 		ui_text(r, wf, word, x0, ui_cap_y(wf, mid), -1,

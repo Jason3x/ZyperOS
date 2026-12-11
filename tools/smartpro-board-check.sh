@@ -106,7 +106,7 @@ ledc $B/board/brick/dts/sun50iw10p1-trimui-brick.dts | grep -q 'led_power_gpio =
 	ok "the device tree: no led_power_gpio, PD11 left to the start script as in TrimUI's" ||
 	bad "the Smart Pro's device tree gives PD11 (GPIO 107, the pads' 5 V) to the LED driver, or the Brick's ledc moved"
 
-# 5b. Its LEDs for the gauge (MENU > Side Lights, L2+R2): its own board file
+# 5b. Its LEDs for the gauge (MENU > LED Lights, L2+R2): its own board file
 # over the Brick's, its own card folder, its 23 LEDs as four lights, the
 # centre light at the bottom (moroboshi69's Hardware Check walk), and the
 # kernel's level limit kept, TrimUI's 60

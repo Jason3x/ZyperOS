@@ -157,6 +157,19 @@ typedef struct device_profile {
 	 * with one slot. The image's cardslot says the same (its board's
 	 * /etc/default/cardslot SLOT=; tools/cardslot-image-check.py) */
 	const char *slot2_name;
+	/* That port's policy where it is not a USB device first (src/usbport.h,
+	 * usbport_of): a host until a screen holds it for a computer
+	 * (host_default), its far end then the gadget controller's state alone
+	 * (udc_peer: a PHY that cannot tell a computer), and a line on File
+	 * Transfer's way in over the cable about which cable (cable_hint, a
+	 * string id; 0 for none). Data, not code, so every program that links
+	 * the profiles links no USB code with them. All false: a USB device
+	 * first, whose PHY tells a computer by itself */
+	struct {
+		bool host_default;
+		bool udc_peer;
+		int  cable_hint;
+	} usb_port;
 	/* Its battery charges through a charger the system cannot stop: the
 	 * R36S's DC port feeds one of its own, beside the RK817's, which says
 	 * CHRG_OFF with nothing on its input while the battery takes the charge

@@ -2,13 +2,13 @@
 window.ZYPEROS_LANG = "de";
 window.ZYPEROS_PLURAL = n => n === 1 ? 0 : 1;
 window.ZYPEROS_STRINGS = {
-  "play.name": "Mehrspieler",
+  "play.name": "Spieler 2",
   "play.state.connecting": "Verbindung wird hergestellt",
   "play.state.player": "Spieler %d",
   "play.state.full": "Das Spiel ist voll",
-  "play.state.stopped": "Der Host hat den Mehrspielermodus ausgeschaltet",
+  "play.state.stopped": "Der Host hat Spieler 2 beendet",
   "play.state.ended": "Das Spiel ist beendet",
-  "play.pin_closed": "Zu viele falsche PINs. Bitte den Host, den Mehrspielermodus aus- und wieder einzuschalten, um einen neuen Code zu bekommen.",
+  "play.pin_closed": "Zu viele falsche PINs. Bitte den Host, Spieler 2 zu beenden und neu zu starten, um einen neuen Code zu bekommen.",
   "play.old_browser": "Dieser Browser ist zu alt, um das Spiel anzuzeigen. Aktualisiere ihn oder öffne diese Seite in einem anderen Browser.",
   "play.picture_off": "Ohne Bild",
   "play.dpad": "Steuerkreuz",
