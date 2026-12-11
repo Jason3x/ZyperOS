@@ -10243,8 +10243,10 @@ the other the **Second Card** (12). plastron's cardslot alone finds, checks,
 mounts and ejects the second (src/card2.h); the launcher reads its state file
 and keeps nothing of the card but whether its games are used, by its
 filesystem's serial (`card2.<serial>` in the device's database). On a handheld
-with one slot nothing here is drawn, asked or read; with two and no second
-card since the start nothing changes either: no Card row, no mark.
+with one slot nothing here is drawn, asked or read, and the same on one whose
+system has no cardslot (its "has" line, as an R36S on a system older than its
+ZyperOS folder): `card2_offered` says which, once. With two slots and no
+second card since the start nothing changes either: no Card row, no mark.
 
 **One library.** The second card's games join the shelves as one list with
 the system card's, in each shelf's Sort By, with nothing to set

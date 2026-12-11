@@ -33,7 +33,11 @@ Then:
     link to the system card, as an ext4 card can have them: A on each is
     refused, "couldn't start it", before any way it starts;
   - as the Pixel 2, whose profile has one slot, with the same card in the
-    same state: nothing of it at all.
+    same state: nothing of it at all;
+  - as the R36S on a system older than its ZyperOS folder, whose "has" line
+    names no cardslot (ZYPEROS_SYSTEM_FILE stands for /etc/zyperos/system,
+    which names it in every walk above), a new card in: nothing of it at all
+    either (card2_offered).
 Every wait is for an event, never a time or a count of frames
 (tools/deskwalk.py): the panel a key lands on, as desk's `state` says it, a
 string drawn, or a line of the launcher's log.
@@ -164,7 +168,10 @@ def main():
             '    <name>Moss Garden Deluxe</name>\n  </game>\n</gameList>\n')
         state.write_text(mounted(SERIAL))
         env = desk.card_env(card, None)
-        env.update(ZYPEROS_CARDSLOT_STATE=str(state), ZYPEROS_CARD2=str(c2))
+        (tmp / 'system').write_text('has cardslot\n')
+        (tmp / 'system-old').write_text('has usbdrive hostapd\n')
+        env.update(ZYPEROS_CARDSLOT_STATE=str(state), ZYPEROS_CARD2=str(c2),
+                   ZYPEROS_SYSTEM_FILE=str(tmp / 'system'))
         env.pop('ZYPEROS_CARDSLOT_CTL', None)
         subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
 
@@ -277,6 +284,15 @@ def main():
         check(w.up('systems') and not home_has(w, 'GBC') and ASK not in w.drawn(), 'nothing of it')
         check('card2:' not in s.log.read_text(errors='replace'), 'not a word of it in the log')
         s.stop()
+
+        print('as the r36s on a system with no cardslot, a new card in:')
+        state.write_text(mounted('7777-BBBB'))
+        env['ZYPEROS_SYSTEM_FILE'] = str(tmp / 'system-old')
+        s = start('r36s', 'no-cardslot')
+        w = s.walk
+        check(w.up('systems') and not home_has(w, 'GBC') and ASK not in w.drawn(), 'nothing of it')
+        check('card2:' not in s.log.read_text(errors='replace'), 'not a word of it in the log')
+        s.stop()
     finally:
         for s in starts:
             s.stop()
@@ -288,7 +304,7 @@ def main():
     print('ok: a second card asked about once, its games joined as one library, its name in the '
           'details, grey and refused while it is out, back again, none after a start without it, '
           'a game that became a FIFO or a link never started, '
-          'and nothing of it on a handheld with one slot')
+          'and nothing of it on a handheld with one slot or a system with no cardslot')
     return 0
 
 

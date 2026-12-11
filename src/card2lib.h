@@ -26,11 +26,26 @@
 
 #include "card2.h"
 #include "config.h"
+#include "device/profile.h"
 #include "library.h"
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+/* Whether anything of a second card can show at all: a handheld whose
+ * profile has a second slot (`plat_card_slots() > 1`) running a system that
+ * has cardslot, which finds, mounts and ejects the card (its "has" line,
+ * plat_system_has). An R36S on a system older than its ZyperOS folder has
+ * no cardslot, and then nothing of a second card is drawn, asked or read:
+ * the question, the pop-ups, the Card row, the status corner's mark,
+ * Storage's second card. It reads the system's file each time: a caller
+ * that asks every frame keeps the answer, which cannot change while the
+ * launcher runs. Inline, so only a caller links src/profile.c. */
+static inline bool card2_offered(void)
+{
+	return plat_card_slots() > 1 && plat_system_has("cardslot");
+}
 
 /* One system's games on the second card */
 typedef struct {
