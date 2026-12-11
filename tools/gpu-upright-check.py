@@ -11,7 +11,9 @@ diatom/test/upright_test.c once for each handheld in config/handhelds whose
 profile has Diatom draw on the GPU (.gpu_shaders): with the TrimUI Brick's
 hooks at its 1024x768, with the same hooks at the TrimUI Smart Pro's 1280x720
 (the Brick's port runs there), with the GKD Pixel 2's, and with the same
-hooks at the R36S's 640x480 (port/r36s.c is port/pixel2.c with its keys),
+hooks at the R36S's 640x480 (port/r36s.c is port/pixel2.c with its keys)
+and at the R36S Plus's square 720x720 and the R36H's 640x480 (the R36S's
+image runs both),
 each port's PRESENT_TOP_DOWN taken from its own file (diatom/port/brick.c,
 diatom/port/pixel2.c), and run on Mesa's llvmpipe with
 no display: each frame read back from the target as that device's display
@@ -57,7 +59,11 @@ PORTS = {"brick": ("diatom/port/brick.c", "UPRIGHT_BRICK"),
          # port/r36s.c is port/pixel2.c with its keys, port/g350.c with its
          # keys and sticks: their hooks and PRESENT_TOP_DOWN are pixel2.c's
          "r36s": ("diatom/port/pixel2.c", "UPRIGHT_R36S"),
-         "g350": ("diatom/port/pixel2.c", "UPRIGHT_G350")}
+         "g350": ("diatom/port/pixel2.c", "UPRIGHT_G350"),
+         # the R36S Plus on the R36S's image: the R36S's port, its square panel
+         "r36splus": ("diatom/port/pixel2.c", "UPRIGHT_R36SPLUS"),
+         # the R36H on the R36S's image: the R36S's port and panels
+         "r36h": ("diatom/port/pixel2.c", "UPRIGHT_R36H")}
 
 
 def skip(why):
