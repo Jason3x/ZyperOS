@@ -87,7 +87,7 @@ endif
 
 .PHONY: all clean check check-seam check-proto check-port check-power \
         check-corefacts check-cheevos check-screens check-chord check-stick check-bounds check-copies \
-        check-rumble check-rumble-e2e check-statefile stub run-stub
+        check-rumble check-rumble-e2e check-statefile check-cpuborder stub run-stub
 
 all: $(BIN)
 
@@ -119,7 +119,7 @@ $(BUILD)/%.o: %.c
 # backend exists. Cheap to check, so check it.
 # Mechanical checks, each guarding a rule that decays the moment nothing fails
 # when it is broken: check-seam has held since day one for exactly that reason.
-check: check-seam check-options check-copies check-corefacts check-rates check-cheevos check-screens check-chord check-fdsdisk check-sgb check-fdssgb check-border check-border-e2e check-pace check-emumeter check-corefail check-corefail-e2e check-flipwatch check-stick check-bounds check-zipmethods check-rumble check-statefile check-proto check-port check-power check-power-e2e check-flipwatch-e2e check-fastforward check-lateskip check-stateplane check-resident check-premap check-hotkeys check-coreend check-rtc check-cardframe check-now check-hudspeed check-displaylock check-rumble-e2e check-player2 check-states check-statereads check-cheats check-shotfeel check-loadpic check-loading
+check: check-seam check-options check-copies check-corefacts check-rates check-cheevos check-screens check-chord check-fdsdisk check-sgb check-fdssgb check-border check-cpuborder check-border-e2e check-pace check-emumeter check-corefail check-corefail-e2e check-flipwatch check-stick check-bounds check-zipmethods check-rumble check-statefile check-proto check-port check-power check-power-e2e check-flipwatch-e2e check-fastforward check-lateskip check-stateplane check-resident check-premap check-hotkeys check-coreend check-rtc check-cardframe check-now check-hudspeed check-displaylock check-rumble-e2e check-player2 check-samebuttons check-states check-statereads check-cheats check-shotfeel check-loadpic check-loading
 
 # A game's loading picture (src/loadpic.h): the launcher's file read, one the
 # wrong size or for another request refused, and its frames - the load-in
@@ -247,6 +247,28 @@ $(BORDER_TEST): test/border_test.c src/border.c src/border.h
 	@mkdir -p $(BUILD)
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-result -O2 \
 	      -Isrc -o $@ test/border_test.c src/border.c
+
+# The Border on the Brick's CPU path (port/cpuborder.h): the host's picture
+# kept as handed and the panel-size copy made only when a CPU frame paints,
+# once a picture, never at each of the Blur's (every sixth frame); a frame
+# with a Border and room around it the GPU's. Then port/brick.c itself, which
+# needs the device to build: gl_wanted sends such a frame to the GPU, and
+# cpu_border makes no panel-size copy. Offline: the header alone.
+CPUBORDER_TEST := $(BUILD)/cpuborder-test
+
+check-cpuborder: $(CPUBORDER_TEST)
+	@./$(CPUBORDER_TEST)
+	@awk '/^static bool gl_wanted\(/,/^}/' port/brick.c | grep -q 'cpuborder_gpu(' || \
+		{ echo "  FAIL port/brick.c: gl_wanted keeps a bordered frame on the CPU (no cpuborder_gpu)"; exit 1; }
+	@awk '/^static void cpu_border\(/,/^}/' port/brick.c > $(BUILD)/cpu_border.c; \
+	grep -q 'cpuborder_keep(' $(BUILD)/cpu_border.c && ! grep -q 'cpuborder_panel(' $(BUILD)/cpu_border.c || \
+		{ echo "  FAIL port/brick.c: cpu_border makes more than a kept copy of each picture handed"; exit 1; }
+	@echo "cpuborder: port/brick.c routes a bordered frame to the GPU and keeps the host's picture only"
+
+$(CPUBORDER_TEST): test/cpuborder_test.c port/cpuborder.h include/diatom_port.h
+	@mkdir -p $(BUILD)
+	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O2 \
+	      -Iinclude -Iport -o $@ test/cpuborder_test.c
 
 # The frame loop's rule for a late turn at 1x (src/pace.h): a debt kept, a
 # stall's dropped, and the rest of one dropped once the sound queue is back at
@@ -592,6 +614,17 @@ check-player2:
 	$(FRESH_IF_BUILT)
 	@python3 test/player2.py
 .PHONY: check-player2
+
+# Same Buttons end to end (diatom.h's diatom_input_set_same): port 1 reads
+# port 0's buttons and stick, through the same map, from SETSAME on=1 to
+# on=0; port 1 given port 0's device once; refused between games, while a
+# guest of player 2 has port 1 and on a core with one port; player 2's on
+# turns it off; off at every RUN. On check-player2's terms: a few seconds,
+# the stub core, skipped unbuilt.
+check-samebuttons:
+	$(FRESH_IF_BUILT)
+	@python3 test/samebuttons.py
+.PHONY: check-samebuttons
 
 # The port's audio contract: falls back, is idempotent, and ALWAYS returns.
 # The last one is the reason this exists - a close that joins a stuck audio

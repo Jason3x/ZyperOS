@@ -398,9 +398,10 @@ void plat_resident_on_quick(void (*fn)(int what, const char *path));   /* shared
 void plat_resident_on_hotkey(void (*fn)(const char *key, const char *path));   /* shared: resident.c */
 /* What the PAUSED that made plat_resident_wait return RES_PAUSED was for:
  * "reset" (Reset Game's hotkey: ask first) or "quit" (Quit's: stop),
- * "lock" (MENU's lock chord), "link" (the other linked handheld's menu:
- * held until Diatom says LINKBACK, src/link_screen.h's link_held), "" for
- * MENU's, the menu */
+ * "lock" (MENU's lock chord), "power" (POWER clicked with music playing,
+ * the launcher's own PAUSE: the lock too), "link" (the other linked
+ * handheld's menu: held until Diatom says LINKBACK, src/link_screen.h's
+ * link_held), "" for MENU's, the menu */
 const char *plat_resident_paused_for(void);   /* shared: resident.c */
 
 /* Called from inside plat_resident_wait when Diatom reports an achievement's
@@ -768,6 +769,19 @@ Uint32 plat_osd_until(void);   /* shared: platform.c */
  * settings pill shows a hold while it is under way. */
 bool plat_power_event(bool down);   /* shared: platform.c */
 bool plat_power_due(void);   /* shared: platform.c */
+/* While music plays (src/powerhold.h): `playing` says whether it does, asked
+ * as POWER goes down; such a press is a hold whatever the setting, and a
+ * click of it calls `click` at the end of that poll (plat_menu_after), on a
+ * screen of the launcher's, which locks. plat_power_clicked takes a click
+ * for a loop that reads POWER itself (the watch over a game): true once.
+ * plat_power_by_music: the press under way, or the last, went down with
+ * music playing, so its hold done is music's turn-off (the lock lets it
+ * through). */
+void plat_power_on_music(bool (*playing)(void), void (*click)(in_state *st));   /* shared: platform.c */
+bool plat_power_clicked(void);   /* shared: platform.c */
+bool plat_power_by_music(void);   /* shared: platform.c */
+/* Whether music plays now, as the hook says: false with none set */
+bool plat_music_plays(void);   /* shared: platform.c */
 int  plat_power_hold(void);   /* shared: platform.c */
 void plat_power_consume(void);   /* shared: platform.c */
 void plat_power_poll(in_state *st);   /* shared: platform.c */

@@ -19,6 +19,7 @@
  * both sticks and both clicks. */
 #include "profile.h"
 #include "r36s_buttons.h"   /* its keys and sensors, the R36S Plus's too */
+#include "../i18n_ids.h"   /* S_XFER_CABLE_A_TO_C */
 #include "r36s_input.h"
 #include "r36s_levels.h"     /* R36S_BOOST_VOL_CELLS */
 #include "../sidelights.h"   /* LP_BAR ... */
@@ -91,6 +92,29 @@ const device_profile device_profile_r36s = {
 	/* Its OTG port is for the computer and accessories alike; its DC port
 	 * charges */
 	.usb_shared_port = true,
+	/* ...and it is a USB host by default, as ArkOS, dArkOSRE-R36 and
+	 * ArkOS4Clone have it: a USB Wi-Fi adapter (the R36S has no Wi-Fi of its
+	 * own) works on a plain USB-C to USB-A adapter with no question and no
+	 * setting, and it charges from its DC port. USB pads and drives would
+	 * need USB HID and usb-storage, which its kernel, the Pixel 2's
+	 * (board/px2/linux.config), leaves out on both. Its board agrees: the
+	 * OTG port's CC lines say "source" (test.2 fed a Mac that took the sink
+	 * side) and nothing reads an ID pin. plastron's usbrole holds it a host
+	 * (board/r36s's etc/default/usbrole, ROLE=host) and makes it a computer's
+	 * device only while File Transfer over the cable or the Link Cable holds
+	 * it.
+	 *
+	 * While it is held, a computer is what the computer did to the gadget,
+	 * the controller's state (udc_peer, src/udcpeer.h): its PHY's otg-port is
+	 * off in every tree it has and its RK817 reads no power there (test.3,
+	 * 2026-11-28). Each change is said in the log with the kernel's clock, to
+	 * read beside its lines (sd/r36s/device.sh).
+	 *
+	 * And File Transfer says which cable: a USB-A to USB-C one from the
+	 * computer, whose A end always gives power and never asks a C port's CC
+	 * lines (a USB-C to USB-C cable meets the R36S's "source" and the Mac
+	 * waits as a sink). docs/devices/r36s.md, "What the port can tell". */
+	.usb_port = { .host_default = true, .udc_peer = true, .cable_hint = S_XFER_CABLE_A_TO_C },
 	/* No Charge Limit: its DC port feeds a charger of its own, beside the
 	 * RK817's, and no line in its stock tree turns it off. With a charger
 	 * in, the RK817's charger says CHRG_OFF and its input reads 0 V while
@@ -106,8 +130,11 @@ const device_profile device_profile_r36s = {
 	 * Battery Level's four steps or the volume's eight (docs/devices/
 	 * r36s.md, "The light") */
 	.side_lights = (1u << LP_BAR) | (1u << LP_LOW) | (1u << LP_DONE) | (1u << LP_CHEER),
-	/* No radio of its own; a USB adapter on the OTG port, as the Pixel 2
-	 * takes one, not yet tried on an R36S */
+	/* A USB adapter on the OTG port, as the Pixel 2 takes one (docs/devices/
+	 * r36s.md, "Wi-Fi"). Most boards have no radio of their own; some, the
+	 * R36S-V22 for one, have an RTL8723BU soldered on the OTG port's own USB
+	 * lines, which the system sees as an adapter in that port (rtl8xxxu,
+	 * rtlwifi/rtl8723bu_nic.bin), so the answer is the same for both */
 	.wifi = DEV_WIFI_ADAPTER,
 	.thermal_zones = r36s_zones,
 	/* None until a real R36S's cutoff is measured: ROCKNIX's battery table
