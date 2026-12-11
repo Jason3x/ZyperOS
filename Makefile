@@ -1662,8 +1662,9 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 # function's LUNs made and removed in configfs's order on a stand-in folder
 # (src/luns.c, configfs's mkdir, rmdir, symlink and unlink faked), the end
 # once both drives are ejected, B taking both, and the card borrowed from
-# cardslot on a stand-in FIFO and state file (src/second.c). Host compiler
-# only, no device.
+# cardslot on a stand-in FIFO and state file (src/second.c), in the same
+# states the launcher draws its page for two drives in (tests/lend-check.sh).
+# Host compiler only, no device.
 check-usbdrive:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
@@ -1695,6 +1696,7 @@ check-usbdrive:
 		-o build-native/second-check/check plastron/buildroot/package/usbdrive/tests/second-check.c \
 		plastron/buildroot/package/usbdrive/src/second.c && \
 		build-native/second-check/check "$(CURDIR)/build-native/second-check/cardslot"
+	@sh plastron/buildroot/package/usbdrive/tests/lend-check.sh
 
 # plastron's gauge (the Pixel 2's side lights): every rule of what they
 # show, the battery's parts, the launcher's patterns and the wave while files

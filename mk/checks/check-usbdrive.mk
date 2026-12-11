@@ -39,4 +39,6 @@ CHECKS += check-usbdrive
 #| stand-in FIFO (never with nobody reading, never into a plain file), the hold followed on a
 #| stand-in state file to a stand-in cardslot's answer: held, refused busy, the card pulled out;
 #| its partition, or the whole card when none was chosen, never a path outside /dev, and never a
-#| card still mounted
+#| card still mounted; and the states usbdrive lends the card in the same as those the launcher
+#| draws its page for two drives in (src/second.c's and src/usbdrive_screen.c's LEND lists, each
+#| state one cardslot writes and the launcher reads)

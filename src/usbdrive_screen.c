@@ -334,16 +334,18 @@ static bool g_ud_labelled;
 
 bool usb_drive_second(void)
 {
+	/* The states usbdrive asks cardslot to lend the card in: ready,
+	 * ejected, or one the handheld cannot read, which the computer may.
+	 * plastron's usbdrive has the same list (src/second.c's LEND), and
+	 * check-usbdrive holds the two the same (tests/lend-check.sh) */
+	static const card2_word LEND[] = { CARD2_MOUNTED, CARD2_EJECTED, CARD2_UNREADABLE, CARD2_FAILED };
 	card2_state st;
+	bool lent = false;
 
 	g_ud_second[0] = 0;
-	/* The states cardslot lends the card in (plastron's usbdrive, second.c's
-	 * sc_lendable): ready, ejected, or one the handheld cannot read, which
-	 * the computer may */
 	if (plat_card_slots() < 2 || !card2_read(card2_state_path(), &st)) return false;
-	if (st.state != CARD2_MOUNTED && st.state != CARD2_EJECTED && st.state != CARD2_UNREADABLE &&
-	    st.state != CARD2_FAILED)
-		return false;
+	for (size_t i = 0; i < sizeof LEND / sizeof LEND[0]; i++) lent = lent || st.state == LEND[i];
+	if (!lent) return false;
 	g_ud_labelled = st.label[0] != 0;
 	snprintf(g_ud_second, sizeof g_ud_second, "%s", g_ud_labelled ? st.label : T(S_USBDRIVE_SECOND_CARD));
 	return true;

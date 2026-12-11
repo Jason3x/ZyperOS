@@ -67,6 +67,9 @@ bool sc_parse(const char *text, sc_state *o)
 
 bool sc_lendable(const sc_state *s)
 {
+	/* ZyperOS draws its page for two drives in the same states (its
+	 * src/usbdrive_screen.c, usb_drive_second's LEND): tests/lend-check.sh
+	 * holds the two lists the same */
 	static const char *const LEND[] = { CS_STATE_MOUNTED, CS_STATE_EJECTED, CS_STATE_UNREADABLE, CS_STATE_FAILED };
 
 	if (!s->there) return false;
