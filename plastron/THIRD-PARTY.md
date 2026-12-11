@@ -44,7 +44,9 @@ Diatom's.
   **ROCKNIX** (https://rocknix.org) for the RK3326 and its handhelds: the
   panel, the joypad, the battery, USB and the PX30S changes
   (`buildroot/board/px2/patches/linux`, the ones whose names start
-  `1-` to `5-`). The rest are plastron's.
+  `1-` to `5-`). Of those, `1-linux-wireless-*` are two rtw88 patches from
+  the linux-wireless list, by Ping-Ke Shih and Marcin Ślusarz, that keep a
+  USB RTL8821CU powered (not merged upstream). The rest are plastron's.
 - **The device tree**, `rk3326s-gkd-pixel2.dts` (GPL-2.0-or-later or MIT),
   reconstructed from GameKiddy's own device tree for the Pixel 2 in the
   layout ROCKNIX's RK3326 boards use, on Rockchip's `rk3326.dtsi`.
