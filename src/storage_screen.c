@@ -95,8 +95,9 @@ typedef struct {
 	store_icon icons[ST_MAX_SYS + 8];
 	int nicons;
 	char used[SP_VALUE];
-	/* A handheld with a second card slot (plat_card_slots() > 1): a tab for
-	 * each card, always, the second card's whatever is in its slot; `card`
+	/* A handheld with a second card slot whose system reads it
+	 * (card2_offered: cardslot in the system's has line): a tab for each
+	 * card, always, the second card's whatever is in its slot; `card`
 	 * is the tab on. The second card's state is cardslot's, followed
 	 * (card2_follow); its walk is its own (st2_*). */
 	bool two;
@@ -138,6 +139,17 @@ static void store_two_free(const char *a, const char *b, char *out, size_t n)
 	snprintf(out, n, T(S_STORAGE_FREE_TWO), first, b);
 }
 
+/* Whether the second card is offered here (card2_offered), asked once: the
+ * system file it reads does not change while the launcher runs, and MENU
+ * asks for its Storage value at every frame it draws */
+static bool store_offered(void)
+{
+	static int offered = -1;
+
+	if (offered < 0) offered = card2_offered();
+	return offered == 1;
+}
+
 const char *storage_menu_value(void)
 {
 	struct statvfs vf;
@@ -154,9 +166,9 @@ const char *storage_menu_value(void)
 
 		sys_menu_bytes((unsigned long long)vf.f_bavail * vf.f_frsize, sz, sizeof sz);
 		/* A second card in its slot, mounted: its room left after the
-		 * system card's (DESIGN.md 11.32); a handheld with one slot
-		 * follows nothing */
-		if (plat_card_slots() > 1 && (card2_follow(), card2_now()->state == CARD2_MOUNTED) &&
+		 * system card's (DESIGN.md 11.32); a handheld with one slot, or
+		 * a system with nothing that reads the second, follows nothing */
+		if (store_offered() && (card2_follow(), card2_now()->state == CARD2_MOUNTED) &&
 		    statvfs(card2_mount_path(), &v2) == 0) {
 			char sz2[24];
 
@@ -1543,10 +1555,11 @@ static void store_open(store_view *v, app *a)
 	snprintf(path, sizeof path, "%s/systems.cfg", P_ROOT);
 	v->cfg_ok = cfg_load_systems(path, &v->cfg);
 	if (v->cfg_ok) shelf_folders_apply(&v->cfg);
-	/* A tab for each card where the handheld has a second slot, whatever
-	 * is in it (2026-12-10: the second tab ALWAYS, "No card in TF2" when
-	 * the slot is empty); one slot, the page as it was */
-	v->two = plat_card_slots() > 1;
+	/* A tab for each card where the handheld has a second slot and its
+	 * system reads it, whatever is in it (2026-12-10: the second tab
+	 * ALWAYS, "No card in TF2" when the slot is empty); one slot, or an
+	 * older system under a newer ZyperOS folder, the page as it was */
+	v->two = store_offered();
 	v->tabs = (ds_tabs){ .count = 2, .name = store_tab_name, .ends = true };
 	v->card = STORE_SYSTEM;
 	if (v->two) {

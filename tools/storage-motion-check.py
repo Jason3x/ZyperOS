@@ -75,12 +75,16 @@ def main():
         (card / "ZyperOS/.last").write_text("PS1\n" + R.FOCUS + ".chd\n")
 
         said = {}
+        # The system on the card has cardslot (the "has" line of
+        # /etc/zyperos/system): the second card is offered (card2_offered)
+        system = Path(t) / "system-cardslot"
+        system.write_text("has cardslot\n")
 
         def shot(name, theme, *flags):
             out = Path(t) / ("%s-%s.png" % (name, theme))
             r = subprocess.run([str(binary), "--shot", str(out), "--theme", theme, "--screen", "systems",
                                 "--status", "10:08 24h wifi=off batt=82", *flags],
-                               cwd=ROOT, env=R.env_for(card), text=True,
+                               cwd=ROOT, env=dict(R.env_for(card), ZYPEROS_SYSTEM_FILE=str(system)), text=True,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             if r.returncode or not out.is_file():
                 print("  FAIL %s/%s: the shot failed: %s" % (theme, name, r.stdout.strip()[-300:]))

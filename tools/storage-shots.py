@@ -102,6 +102,10 @@ def main():
         card = Path(t) / "demo"
         R.demo_card(card, None, {"artwork": {}})
         (card / "ZyperOS/.last").write_text("PS1\n" + R.FOCUS + ".chd\n")
+        # The system on the card has cardslot ("has" in /etc/zyperos/system):
+        # the R36S offers its second card (card2_offered)
+        system = Path(t) / "system-cardslot"
+        system.write_text("has cardslot\n")
         for theme in a.theme:
             for lang in langs:
                 dest = a.out.resolve() / theme / lang
@@ -113,7 +117,8 @@ def main():
                     cmd = [str(binary), "--shot", str(target), "--theme", theme, "--lang", lang,
                            "--screen", "systems", "--status", "10:08 24h wifi=off batt=82",
                            "--storage", *flags]
-                    r = subprocess.run(cmd, cwd=ROOT, env=R.env_for(card), text=True,
+                    r = subprocess.run(cmd, cwd=ROOT, env=dict(R.env_for(card), ZYPEROS_SYSTEM_FILE=str(system)),
+                                       text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                     (dest / (name + ".log")).write_text(r.stdout)
                     cut = [l for l in r.stdout.splitlines() if l.startswith(("fit:", "i18n:"))]

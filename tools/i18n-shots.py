@@ -1934,7 +1934,7 @@ UPDATE_PROGRAM |= set(UPDATE_ROW)
 # "has" line names cardslot for them (ZYPEROS_SYSTEM_FILE), as a system with
 # cardslot has it, and nothing of a second card shows without it
 # (card2_offered, src/card2lib.h)
-CARDSLOT_SHOTS = ("card2-", "ask-card2-")
+CARDSLOT_SHOTS = ("card2-", "ask-card2-", "storage-tabs", "storage-card2", "menu-storage-two")
 
 BATTERY_DIRS = {
     "about-1-unmeasured": {"charge_full": "1730000\n", "charge_full_design": "1730000\n",

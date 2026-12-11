@@ -24,7 +24,11 @@ the mounted card a folder (ZYPEROS_CARD2) as ROCKNIX leaves one. Then:
   - the card pulled out: "No card in TF2";
   - as the Pixel 2, whose profile has one slot, the same card in the same
     state: MENU's row the system card's alone, and Storage's page with no
-    tab, L1 and R1 turning nothing.
+    tab, L1 and R1 turning nothing;
+  - as the R36S again, on a system with no cardslot (an older system under
+    a newer ZyperOS folder: no "cardslot" in /etc/zyperos/system's has line,
+    ZYPEROS_SYSTEM_FILE here), the same card in: the same, nothing of a
+    second card. Until then the system file says "has cardslot".
 Every wait is for an event, never a time or a count of frames
 (tools/deskwalk.py): the screen and the row desk's `state` says, a string
 drawn, a line on the FIFO.
@@ -165,7 +169,10 @@ def main():
         state.write_text(mounted(1, c2))
         fifo = Fifo(tmp / 'cardslot-ctl')
         env = desk.card_env(card, None)
-        env.update(ZYPEROS_CARDSLOT_STATE=str(state), ZYPEROS_CARDSLOT_CTL=str(fifo.path), ZYPEROS_CARD2=str(c2))
+        system = tmp / 'system-cardslot'
+        system.write_text('has cardslot\n')
+        env.update(ZYPEROS_CARDSLOT_STATE=str(state), ZYPEROS_CARDSLOT_CTL=str(fifo.path), ZYPEROS_CARD2=str(c2),
+                   ZYPEROS_SYSTEM_FILE=str(system))
         subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
 
         print('as the r36s, a second card in:')
@@ -233,6 +240,24 @@ def main():
         check(w.at('Storage'), 'L1 and R1 turn nothing: no tab')
         check('System Card' not in w.drawn() and 'Second Card' not in w.drawn(), 'and no card\'s name')
         s.stop()
+
+        print('as the r36s on a system with no cardslot, the same card in:')
+        older = tmp / 'system-without'
+        older.write_text('has usbdrive hostapd\n')
+        env['ZYPEROS_SYSTEM_FILE'] = str(older)
+        s = start('r36s', 'r36s-older')
+        w = s.walk
+        check(w.up('systems') and storage_row(w), 'no question at the start; MENU > System, on Storage')
+        free = [d for d in w.drawn() if d.endswith(' free')]
+        check(bool(free) and re.fullmatch(r'[0-9.]+ GB free', free[-1]) is not None,
+              f'its value the system card\'s room alone ({free[-1:] or "none"})')
+        check(w.step('a', 'Storage'), 'A: Storage, its heading')
+        w.press('r1')
+        w.press('l1')
+        check(w.at('Storage'), 'L1 and R1 turn nothing: no tab')
+        check('System Card' not in w.drawn() and 'Second Card' not in w.drawn() and
+              not any('TF2' in d for d in w.drawn()), 'and no card\'s name, no "No card in TF2"')
+        s.stop()
     finally:
         for s in starts:
             s.stop()
@@ -244,7 +269,8 @@ def main():
         print(f'check-storage-walk: {len(fails)} failed (logs in {tmp})')
         return 1
     print('ok: a tab for each card on the R36S, Use for Games turned both ways, Eject waiting for '
-          'cardslot\'s answer (ejected, and refused busy), the card out, and no tab on a handheld with one slot')
+          'cardslot\'s answer (ejected, and refused busy), the card out, and no tab on a handheld with one slot '
+          'or on a system with no cardslot')
     return 0
 
 

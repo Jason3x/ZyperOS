@@ -4588,10 +4588,14 @@ striped where the walk has not been, and Zyper, his head cocked, stands over
 **A tab for each card** *(2026-12-10, the second card's lab, my picks:
 storage=tabs, switch=page, both=system, names=second; and the second tab
 ALWAYS on a handheld with two slots)*. On a handheld whose profile has a
-second card slot (`plat_card_slots() > 1`, the R36S's TF2) the page has two
-tabs, **System Card** and **Second Card** (res/strings/card2.txt), the second
-whatever is in its slot. A handheld with one slot has the page as it was,
-with no tab and nothing new.
+second card slot (`plat_card_slots() > 1`, the R36S's TF2) and whose system
+reads it (`card2_offered`: "cardslot" in /etc/zyperos/system's has line) the
+page has two tabs, **System Card** and **Second Card**
+(res/strings/card2.txt), the second whatever is in its slot. A handheld with
+one slot has the page as it was, with no tab and nothing new, and so has an
+R36S whose system is older than its ZyperOS folder (no cardslot: no "No card
+in TF2" for a slot nothing reads). MENU's Storage value follows the same
+rule, asked once while the launcher runs.
 
 - **The tab row** stands where the heading was: MENU's tab row (11.3, the
   same part, `src/ds/tabs.c`), the L1 and R1 glyphs at the list's edges

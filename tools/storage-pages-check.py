@@ -28,7 +28,10 @@ games' play time is no shelf's); its tab with no card in the slot has no
 rows and says so. And MENU > System's Storage row: with a second card
 mounted (cardslot's state file and the mount, src/card2.h's stand-ins) both
 cards' room left, "342.6 + 76.8 GB free"; with the slot empty, or on a
-handheld with one slot, the system card's alone.
+handheld with one slot, the system card's alone. And an R36S whose system
+has no cardslot (an older system under a newer ZyperOS folder: no "cardslot"
+in /etc/zyperos/system's has line, ZYPEROS_SYSTEM_FILE here): no second
+card's tab and MENU's row the system card's alone.
 
 src/storage.c's own orders and the media rows' bytes are held by
 tools/storage-check.c; this is that they reach the page. Needs the host
@@ -93,12 +96,20 @@ def main():
         R.demo_card(card, None, {"artwork": {}})
         (card / "ZyperOS/.last").write_text("PS1\n" + R.FOCUS + ".chd\n")
 
-        def rows(theme, page, order, *more):
-            out = Path(t) / ("%s-%s-%s%s.png" % (page, order, theme, "".join(more)))
+        # The system on the card has cardslot, or not ("has" in
+        # /etc/zyperos/system, ZYPEROS_SYSTEM_FILE): the second card is
+        # offered only with it (card2_offered)
+        with_cardslot = Path(t) / "system-cardslot"
+        with_cardslot.write_text("has cardslot\n")
+        without = Path(t) / "system-without"
+        without.write_text("has usbdrive hostapd\n")
+
+        def rows(theme, page, order, *more, system=with_cardslot):
+            out = Path(t) / ("%s-%s-%s%s-%s.png" % (page, order, theme, "".join(more), system.name))
             r = subprocess.run([str(binary), "--shot", str(out), "--theme", theme, "--lang", "en",
                                 "--screen", "systems", "--status", "10:08 24h wifi=off batt=82",
                                 "--storage", page, "--storage-sort", order, *more],
-                               cwd=ROOT, env=R.env_for(card), text=True,
+                               cwd=ROOT, env=dict(R.env_for(card), ZYPEROS_SYSTEM_FILE=str(system)), text=True,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             where = "%s/%s/%s" % (theme, page, order)
             if r.returncode or not out.is_file():
@@ -176,12 +187,20 @@ def main():
             said, names = rows(theme, "card2-out", "size", "--device", "r36s")
             if names is not None and names:
                 fail("%s/card2-out: a tab with no card has rows: %s" % (theme, names))
+            # An R36S whose system has no cardslot (an older system under a
+            # newer ZyperOS folder): no tab, the page as it was
+            said, names = rows(theme, "card2", "size", "--device", "r36s", system=without)
+            if names is not None and names[:1] == CARD2_TOP[:1]:
+                fail("%s/card2, no cardslot in the system: the second card's tab is offered: %s" % (theme, names[:3]))
+            said, plain = rows(theme, "main", "size")
+            if names is not None and plain is not None and names != plain:
+                fail("%s/card2, no cardslot in the system: not the page as it was: %s" % (theme, names[:4]))
 
         print("MENU > System's Storage row: both cards' room left with a second card in")
 
-        def menu_value(device, state):
-            out = Path(t) / ("menu-%s-%s.png" % (device, "in" if state else "none"))
-            env = R.env_for(card)
+        def menu_value(device, state, system=with_cardslot):
+            out = Path(t) / ("menu-%s-%s-%s.png" % (device, "in" if state else "none", system.name))
+            env = dict(R.env_for(card), ZYPEROS_SYSTEM_FILE=str(system))
             c2 = Path(t) / ("card2-" + device)
             (c2 / "mount").mkdir(parents=True, exist_ok=True)
             (c2 / "state").write_text(state)
@@ -208,6 +227,9 @@ def main():
         one = menu_value("pixel2", mounted)
         if one is not None and not re.fullmatch(r"[0-9.]+ GB free", one):
             fail("menu/pixel2, one slot: the Storage row says %r" % one)
+        older = menu_value("r36s", mounted, system=without)
+        if older is not None and not re.fullmatch(r"[0-9.]+ GB free", older):
+            fail("menu/r36s, no cardslot in the system: the Storage row says %r" % older)
     if fails:
         print("storage-pages: %d FAILED" % fails)
         return 1

@@ -2915,7 +2915,7 @@ void shot_motion(app *a)
 		shot_t0 = t0;
 		shot_lv = panel_open();
 		shot_pressed = true;
-	} else if (shot_storage && (shot_key == IN_L1 || shot_key == IN_R1) && plat_card_slots() > 1) {
+	} else if (shot_storage && (shot_key == IN_L1 || shot_key == IN_R1) && card2_offered()) {
 		/* L1 or R1 on Storage's page with a tab for each card: the tab
 		 * turns at the first frame (storage_shot), and nothing else moves */
 		shot_compose(a);
