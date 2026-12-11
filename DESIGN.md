@@ -1402,7 +1402,7 @@ Video Snaps, Menu Music:
 - **Left and Right step every row**, as before, and show the change at
   once, so a look before choosing is one press away. A scale (minutes,
   percent, volume) stops at its ends; a set of names goes round.
-- Not option rows: a row that opens a page (Theme, Side Lights, Player 2),
+- Not option rows: a row that opens a page (Theme, LED Lights, Player 2),
   Date & Time's year, month, day, hour and minute (digits of one value), and
   rows with a list of their own (Language, Time Zone, a Controls button).
 
@@ -1558,7 +1558,7 @@ where it was.)*
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
 | **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode |
-| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, Side Lights, Storage, System Update, Update Channel (11.17) |
+| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
 | **About** | About ZyperOS, Controls, Show Tutorial |
 
 **Wi-Fi and Bluetooth forget after asking.** X on a saved network (Wi-Fi)
@@ -3892,10 +3892,10 @@ My picks in the charge limit lab (on
 2026-11-06). A charge the battery stops at, to keep it healthy for longer: a
 lithium battery ages slower when it is not kept full.
 
-**Charge Limit** in MENU, directly under Auto Off and over Side Lights:
+**Charge Limit** in MENU, directly under Auto Off and over LED Lights:
 **Off**, the default on every card, a full charge as before; **80%**,
 **85%**, **90%**. Left and right step it round, A opens its list (11.3), heard as a
-ring, as Side Lights is. Only where the charger can stop short: plastron's
+ring, as LED Lights is. Only where the charger can stop short: plastron's
 rk817 driver on the GKD Pixel 2 (`charge_control_end_threshold`), and its
 AXP2202 driver on the TrimUI Brick (kernel patch 0047, 1.1.1: the USB input
 held to 100 mA the same way, the same band). Not on the R36S: its DC port
@@ -3939,7 +3939,7 @@ held at 100%: the screen says "Charged" and "Fully charged" as any full one,
 with the plug, and offers no full charge. The corner's battery has
 the plug while it is held, everywhere.
 
-### 11.27 Side lights
+### 11.27 LED lights
 
 My picks in the side lights lab (on
 2026-11-06), to light the lights one by one for
@@ -3958,7 +3958,7 @@ is lit and takes every LED in one write, `/sys/class/led/frame`): four groups
 of them, bottom to top, which its `/etc/default/gauge` names, in colour, the
 bottom group red or green (amber for both), the three above it green, at one
 low brightness (TrimUI's own limit). The same gauge and the same rules draw
-them; L2+R2 and MENU > Side Lights are the Brick's too (its profile's
+them; L2+R2 and MENU > LED Lights are the Brick's too (its profile's
 battery_chord). Which LED is where on the Brick is a first guess until a
 tester has seen them lit.
 
@@ -4049,7 +4049,7 @@ pattern included (it is the bottom light's red, which no pattern uses but
 silence), and is hidden only when Low Battery is off. L2+R2 flashes the
 battery level over all of it, four times in 2 s, in every setting.
 
-**Side Lights** in MENU, under Charge Limit, says how many parts are on ("All
+**LED Lights** in MENU, under Charge Limit, says how many parts are on ("All
 on", "3 on", "Off"); A opens its page ("A page of switches"): Charging Bar,
 Low Battery, Battery Level, Volume and Brightness, Files and Covers,
 Achievements (on the R36S the four its light shows), each On or Off, stepped by Left, Right or A and heard as a
@@ -6858,7 +6858,7 @@ a collection, as a system has one only with games) and Screenshots (11.68;
 its row once the card has a shot), a rule, then every system
 the card has games for, in the home's order (a system with none is not on the home, so not on
 the page either), each **On** or **Off**, Left, Right or A turning it over,
-heard as a ring, as Side Lights' parts are. Under a rule, the note: "Games
+heard as a ring, as LED Lights' parts are. Under a rule, the note: "Games
 stay on the card." All of them On as they ship. A system turned off leaves
 the home, and with it Random Game and Search; its games stay on Favorites,
 Recents and Collections (11.56), start from there on the system's own core and display, and resume

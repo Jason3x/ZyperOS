@@ -118,7 +118,7 @@ static void pixel2(void)
 	   "pixel2: A, VOL+ and L2 as printed");
 	ck(p->batt_empty_mv == 3450,
 	   "pixel2: its battery empty under 3.45 V under load, 50 mV over its 3.40 V design minimum (src/battempty.h)");
-	ck(p->side_lights == LIGHTS_ALL, "pixel2: its four side lights show every part of Side Lights");
+	ck(p->side_lights == LIGHTS_ALL, "pixel2: its four side lights show every part of LED Lights");
 }
 
 static void brick(void)
@@ -143,7 +143,7 @@ static void brick(void)
 	ck(!strcmp(p->short_name, "Brick"), "brick: a Brick to the other handheld (\"Brick 0C11\")");
 	ck(p->screen_colors, "brick: Screen Colors, on its display's own gamma table");
 	ck(p->mute_switch, "brick: its side mute switch");
-	ck(p->side_lights == LIGHTS_ALL, "brick: its LEDs, as four lights, show every part of Side Lights");
+	ck(p->side_lights == LIGHTS_ALL, "brick: its LEDs, as four lights, show every part of LED Lights");
 	{
 		/* Its core options: some, and the Pixel 2's rumble, as its motor
 		 * runs (src/device/brick_coreopts.c): both N64 cores' Rumble Pak
@@ -204,7 +204,7 @@ static void smartpro(void)
 	ck(label_is(p, IN_ACCEPT, "A") && label_is(p, IN_VOLDN, "VOL-") && label_is(p, IN_R2, "R2") &&
 	   label_is(p, IN_SELECT, "SELECT") && label_is(p, IN_START, "START"),
 	   "smartpro: A, VOL-, R2, SELECT and START as printed");
-	ck(p->side_lights == LIGHTS_ALL, "smartpro: its LEDs, as four lights, show every part of Side Lights");
+	ck(p->side_lights == LIGHTS_ALL, "smartpro: its LEDs, as four lights, show every part of LED Lights");
 	ck(p->batt_empty_mv == 3400, "smartpro: the Brick's 3.40 V, the same chip and cell, until measured");
 }
 
@@ -264,7 +264,7 @@ static void g350(void)
 	ck(p->chords.bright == DEV_BRIGHT_MENU_VOL && p->chords.menu_on_release && !p->chords.lr2_taps &&
 	   p->chords.home_chord && !p->chords.battery_chord && p->chords.stick_dpad,
 	   "g350: brightness on M+VOL, M on release, Home, left stick as d-pad, L2/R2 plain keys");
-	ck(p->side_lights == 0, "g350: no side LEDs, so MENU hides Side Lights");
+	ck(p->side_lights == 0, "g350: no side LEDs, so MENU hides LED Lights");
 	ck(menu && !strcmp(menu->label, "M") && menu->cap == DEV_CAP_ROUND && menu->icon == DEV_ICON_NONE,
 	   "g350: MENU is the round key printed M");
 	ck(!dev_button_of(p, IN_BRIGHTUP) && !dev_button_of(p, IN_BRIGHTDN), "g350: no brightness keys of its own");
@@ -295,7 +295,7 @@ static void desktop(void)
 	   "desktop: its id, and the Brick's folder the host has always used");
 	{
 		/* The Brick's chords but its LEDs': a host has no gauge, so its
-		 * L2 and R2 stay plain keys and MENU has no Side Lights */
+		 * L2 and R2 stay plain keys and MENU has no LED Lights */
 		dev_chords c = b->chords;
 
 		c.lr2_taps = false;
