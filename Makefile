@@ -1754,6 +1754,19 @@ build-native/phonelink-check: tools/phonelink-check.c src/phonelink.c src/phonel
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
 	      -o $@ tools/phonelink-check.c src/phonelink.c
 
+# Files under a root with no link followed (src/pathat.c): the second card
+# can be ext4 and hold links that point off it, so every write, rename and
+# delete on it opens each folder from the one before with O_NOFOLLOW, the
+# file at the end with O_NOFOLLOW (O_EXCL for a new one), and names it in
+# its opened folder. Host compiler only.
+check-pathat: build-native/pathat-check
+	@./build-native/pathat-check
+
+build-native/pathat-check: tools/pathat-check.c src/pathat.c src/pathat.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc $(MEDIA_SAN) \
+	      -o $@ tools/pathat-check.c src/pathat.c
+
 check-usbpower: build-native/usbpower-check
 	@./build-native/usbpower-check
 
