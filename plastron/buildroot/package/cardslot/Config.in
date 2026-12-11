@@ -14,8 +14,9 @@ config BR2_PACKAGE_CARDSLOT
 	  priority; it never repairs another system's card), mounts
 	  it at /mnt/SDCARD2 (exFAT, FAT or ext2/3/4; nodev, nosuid,
 	  noexec), unmounts it when it is pulled out, ejected or lent to
-	  usbdrive, and says what it did in /run/cardslot/state. ZyperOS
-	  reads that file and asks for Eject on the FIFO /run/cardslot/ctl.
+	  usbdrive, repairs it only when the person asks (ZyperOS's Storage),
+	  and says what it did in /run/cardslot/state. ZyperOS reads that
+	  file and asks for Eject and Repair on the FIFO /run/cardslot/ctl.
 	  Started by init, with respawn (board/px2/post-build.sh adds the
 	  line where it is installed). The board's facts are in its
 	  /etc/default/cardslot.

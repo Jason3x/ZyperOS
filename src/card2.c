@@ -30,7 +30,7 @@ static card2_word word_of(const char *w)
 {
 	/* in CARD2_* order, from CARD2_ABSENT */
 	static const char *const words[] = { "absent", "reading", "checking", "mounted",
-	                                     "ejected", "held", "unreadable", "failed" };
+	                                     "ejected", "held", "unreadable", "failed", "repairing" };
 
 	for (int i = 0; i < (int)(sizeof words / sizeof words[0]); i++)
 		if (!strcmp(w, words[i])) return (card2_word)(CARD2_ABSENT + i);
@@ -55,6 +55,7 @@ bool card2_parse(const char *text, card2_state *o)
 
 	memset(o, 0, sizeof *o);
 	o->state = CARD2_NONE;
+	o->repaired = o->left = -1;
 	while (text && *text) {
 		const char *eol = strchr(text, '\n'), *sp, *v;
 		size_t len = eol ? (size_t)(eol - text) : strlen(text), klen, vlen;
@@ -84,6 +85,8 @@ bool card2_parse(const char *text, card2_state *o)
 			else if (!strcmp(key, "status")) o->status = atoi(num);
 			else if (!strcmp(key, "check_ms")) o->check_ms = strtol(num, NULL, 10);
 			else if (!strcmp(key, "mount_ms")) o->mount_ms = strtol(num, NULL, 10);
+			else if (!strcmp(key, "repaired")) o->repaired = atoi(num);
+			else if (!strcmp(key, "left")) o->left = atoi(num);
 			else if (!strcmp(key, "refused")) put(o->refused, sizeof o->refused, v, vlen);
 		}
 		text = eol ? eol + 1 : text + len;
