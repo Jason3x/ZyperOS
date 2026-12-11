@@ -65,18 +65,21 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
 
     fun consumeLaunch() = _state.update { it.copy(launch = false) }
 
-    /** What earlier writes left in the cache, the image a write may still be reading aside */
-    fun clean(served: ImageProvider.Served?) {
-        val keep = mutableSetOf<File>()
-        if (served != null) {
-            keep += served.head
-            (served.source as? SourceRef.Xz)?.let { keep += File(it.path) }
-        }
+    /** What earlier writes left in the cache (Preparer.clean: nothing while a write goes on) */
+    fun clean() {
         val app = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) { Preparer.clean(app, keep) }
+        viewModelScope.launch(Dispatchers.IO) { Preparer.clean(app) }
+    }
+
+    /** A card is being written: no other image is made ready or handed to the writer meanwhile */
+    fun refuseWhileWriting(): Boolean {
+        if (!Writes.busy.get()) return false
+        _state.update { it.copy(error = UiError(R.string.zy_err_busy, "")) }
+        return true
     }
 
     private fun start(work: () -> PreparedImage) {
+        if (refuseWhileWriting()) return
         _state.update { it.copy(error = null, prepared = null, launch = false, stage = Stage.READ, done = 0, total = -1) }
         viewModelScope.launch(Dispatchers.IO) {
             try {

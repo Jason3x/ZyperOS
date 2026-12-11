@@ -60,6 +60,7 @@
     <string name="zy_err_other">Algo salió mal: %1$s. No se escribió nada.</string>
     <string name="zy_err_update_refused">No se escribió nada. %1$s</string>
     <string name="zy_err_flash_drive">Este es el Flash Drive de una consola: solo la parte ZYPEROS de su tarjeta. Para instalar o actualizar, pon la tarjeta en un lector de tarjetas. No se escribió nada.</string>
+    <string name="zy_err_busy">Se está escribiendo una tarjeta. Espera a que termine y vuelve a intentarlo.</string>
 
     <!-- The check and the write -->
     <string name="zy_update_title">Actualizar tarjeta</string>

@@ -60,6 +60,7 @@
     <string name="zy_err_other">Etwas ist schiefgelaufen: %1$s. Es wurde nichts geschrieben.</string>
     <string name="zy_err_update_refused">Es wurde nichts geschrieben. %1$s</string>
     <string name="zy_err_flash_drive">Das ist der Flash Drive eines Handhelds: nur der ZYPEROS-Teil seiner Karte. Zum Installieren oder Aktualisieren steck die Karte in einen Kartenleser. Es wurde nichts geschrieben.</string>
+    <string name="zy_err_busy">Gerade wird eine Karte geschrieben. Warte, bis es fertig ist, und versuche es dann erneut.</string>
 
     <!-- The check and the write -->
     <string name="zy_update_title">Karte aktualisieren</string>

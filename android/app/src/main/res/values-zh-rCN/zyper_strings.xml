@@ -60,6 +60,7 @@
     <string name="zy_err_other">出了点问题：%1$s。未写入任何内容。</string>
     <string name="zy_err_update_refused">未写入任何内容。%1$s</string>
     <string name="zy_err_flash_drive">这是掌机的 Flash Drive：只是存储卡上的 ZYPEROS 部分。要安装或更新，请把存储卡放进读卡器。未写入任何内容。</string>
+    <string name="zy_err_busy">正在写入存储卡。请等待完成后再试。</string>
 
     <!-- The check and the write -->
     <string name="zy_update_title">更新存储卡</string>

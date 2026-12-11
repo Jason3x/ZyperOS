@@ -27,8 +27,10 @@ import eu.depau.etchdroid.massstorage.BlockDeviceOutputStream
 import com.zyperos.installer.CardHold
 import com.zyperos.installer.FlashDrive
 import com.zyperos.installer.FlashDriveRefusedException
+import com.zyperos.installer.Preparer
 import com.zyperos.installer.UpdateRefusedException
 import com.zyperos.installer.UpdateRegistry
+import com.zyperos.installer.Writes
 import com.zyperos.installer.ZyperData
 import com.zyperos.installer.core.Inquiry
 import com.zyperos.installer.core.UpdatePlanner
@@ -359,6 +361,8 @@ class WorkerService : LifecycleService() {
                 return START_NOT_STICKY
             }
 
+            // The installer's own state of the write, which only this service sets
+            Writes.busy.set(true)
             mSourceUri = intent.data!!
             mDestDevice = intent.safeParcelableExtra<UsbMassStorageDeviceDescriptor>("destDevice")
                 ?: throw MissingDeviceException()
@@ -410,6 +414,7 @@ class WorkerService : LifecycleService() {
                 ).broadcastLocallySync(this@WorkerService)
             }
             mJobActive.set(false)
+            Writes.busy.set(false)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -631,6 +636,10 @@ class WorkerService : LifecycleService() {
                 // the job as soon as it receives the error, and a job started before teardown
                 // would steal the interface claim from this one and corrupt both.
                 mJobActive.set(false)
+                Writes.busy.set(false)
+                // A card written and read back: the image is no longer needed. Said here, by the
+                // writer, never by an intent another app could send
+                if (written) Preparer.written(this@WorkerService)
                 jobException?.let {
                     getErrorIntent(
                         mSourceUri,

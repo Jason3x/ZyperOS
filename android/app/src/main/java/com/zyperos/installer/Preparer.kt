@@ -2,6 +2,7 @@ package com.zyperos.installer
 
 import android.content.Context
 import com.zyperos.installer.core.BootFat
+import com.zyperos.installer.core.Cache
 import com.zyperos.installer.core.ClosedLists
 import com.zyperos.installer.core.CoreException
 import com.zyperos.installer.core.ImageHead
@@ -210,12 +211,31 @@ object Preparer {
         if (picked != value) throw CoreException(CoreException.Kind.READ_BACK, r.bootTxt)
     }
 
-    /** What earlier writes left in the cache, but the files in [keep]: the image a write may be reading */
-    fun clean(context: Context, keep: Set<File>) {
-        val top = workDir(context)
-        top.walkBottomUp().forEach { f ->
-            if (f == top || f in keep || !f.isFile) return@forEach
+    /** The image handed to the writer: its head, and its .xz in the cache when it is one */
+    private fun served(context: Context): Set<File> {
+        val s = ImageProvider.served(context) ?: return emptySet()
+        val keep = mutableSetOf(s.head.absoluteFile)
+        (s.source as? SourceRef.Xz)?.let { keep += File(it.path).absoluteFile }
+        return keep
+    }
+
+    /**
+     * What earlier writes left in the cache: never while a write is going on (Writes), and never
+     * the image handed to the writer, which a retry reads again (core.Cache)
+     */
+    fun clean(context: Context) {
+        for (f in Cache.deletable(workDir(context), served(context), Writes.busy.get())) {
             if (!f.delete()) android.util.Log.w("ZyperOS", "Can't delete ${f.path}")
         }
+    }
+
+    /**
+     * A card written and read back, said by the writer itself when it ends (WorkerService): the
+     * image is handed to no one any more, and the cache is emptied, as the desktop installer
+     * deletes its download after a write
+     */
+    fun written(context: Context) {
+        ImageProvider.clear(context)
+        clean(context)
     }
 }

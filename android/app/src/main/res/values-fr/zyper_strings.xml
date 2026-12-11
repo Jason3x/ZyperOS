@@ -60,6 +60,7 @@
     <string name="zy_err_other">Une erreur s\'est produite : %1$s. Rien n\'a été écrit.</string>
     <string name="zy_err_update_refused">Rien n\'a été écrit. %1$s</string>
     <string name="zy_err_flash_drive">Ceci est le Flash Drive d\'une console : seulement la partie ZYPEROS de sa carte. Pour installer ou mettre à jour, mettez la carte dans un lecteur de carte. Rien n\'a été écrit.</string>
+    <string name="zy_err_busy">Une carte est en cours d\'écriture. Attendez la fin, puis réessayez.</string>
 
     <!-- The check and the write -->
     <string name="zy_update_title">Mettre à jour la carte</string>

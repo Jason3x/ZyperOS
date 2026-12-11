@@ -42,7 +42,7 @@
             android:name="com.zyperos.installer.ImageProvider"
             android:authorities="${applicationId}.zyperimage"
             android:exported="false"
-            android:grantUriPermissions="true" />
+            android:grantUriPermissions="false" />
 
         <activity
             android:name=".ui.AboutActivity"

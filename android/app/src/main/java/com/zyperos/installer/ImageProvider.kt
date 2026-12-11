@@ -43,6 +43,11 @@ class ImageProvider : ContentProvider() {
             return Uri.Builder().scheme("content").authority(authority(ctx)).appendPath(s.name).build()
         }
 
+        /** The image is handed to no one: a card was written and read back with it */
+        fun clear(ctx: Context) {
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+        }
+
         fun served(ctx: Context): Served? {
             val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val head = File(p.getString("head", null) ?: return null)

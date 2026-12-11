@@ -80,10 +80,10 @@ class ZyperHomeActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(AColor.TRANSPARENT, AColor.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        // A first start: what earlier writes left, the image a write may be reading aside
-        if (savedInstanceState == null) vm.clean(ImageProvider.served(this))
-        afterWrite(intent)
-        addOnNewIntentListener { afterWrite(it) }
+        // A first start: what earlier writes left (never while a write goes on, never the image
+        // handed to the writer). The writer itself says when a card is written (Writes,
+        // Preparer.written): never an intent, which another app could send
+        if (savedInstanceState == null) vm.clean()
         setContent {
             val dark = isSystemInDarkTheme()
             MaterialTheme(colorScheme = zyColorScheme(dark), typography = zyTypography()) {
@@ -93,13 +93,9 @@ class ZyperHomeActivity : ComponentActivity() {
         }
     }
 
-    /** Back from a card written: the image isn't needed any more */
-    private fun afterWrite(i: Intent?) {
-        if (i?.getBooleanExtra(EXTRA_WRITTEN, false) == true) vm.clean(null)
-    }
-
     /** The prepared image to the writer: the card reader to pick, then the check, then the write */
     private fun write(p: PreparedImage, mode: InstallMode) {
+        if (vm.refuseWhileWriting()) return
         if (mode == InstallMode.UPDATE_CARD) {
             UpdateRegistry.arm(UpdateJob(p.name, p.handheld.updateSkip, vm.data.updateThrough, p.handheld.bootLabel))
         } else {
@@ -112,7 +108,6 @@ class ZyperHomeActivity : ComponentActivity() {
             Intent(Intent.ACTION_VIEW)
                 .setClass(this, MainActivity::class.java)
                 .setData(uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         )
     }
 
@@ -316,7 +311,7 @@ class ZyperHomeActivity : ComponentActivity() {
                 }
             }
             val p = s.prepared
-            if (p != null && !s.busy) {
+            if (p != null && !s.busy && p.head.isFile) {
                 Text(
                     stringResource(R.string.zy_prepared, p.name, p.size / (1024 * 1024)),
                     color = z.textSoft, fontFamily = Lexend, fontSize = Design.TYPE_META.sp,
@@ -366,13 +361,10 @@ class ZyperHomeActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val EXTRA_WRITTEN = "written"
-
         /** The home, on top of the writer's screens: after a card is written, or to start again */
-        fun intent(ctx: Context, written: Boolean = false): Intent =
+        fun intent(ctx: Context): Intent =
             Intent(ctx, ZyperHomeActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                if (written) putExtra(EXTRA_WRITTEN, true)
             }
     }
 }

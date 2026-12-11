@@ -60,6 +60,7 @@
     <string name="zy_err_other">Something went wrong: %1$s. Nothing was written.</string>
     <string name="zy_err_update_refused">Nothing was written. %1$s</string>
     <string name="zy_err_flash_drive">This is a handheld\'s Flash Drive: only the ZYPEROS part of its card. To install or update, put the card in a card reader. Nothing was written.</string>
+    <string name="zy_err_busy">A card is being written. Wait for it to end, then try again.</string>
 
     <!-- The check and the write -->
     <string name="zy_update_title">Update card</string>

@@ -35,6 +35,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import eu.depau.etchdroid.AppSettings
 import eu.depau.etchdroid.R
 import eu.depau.etchdroid.getConfirmOperationActivityIntent
@@ -44,7 +45,6 @@ import eu.depau.etchdroid.ui.composables.MainView
 import eu.depau.etchdroid.ui.composables.appiumTag
 import eu.depau.etchdroid.utils.broadcastReceiver
 import eu.depau.etchdroid.utils.ktexts.isAccessible
-import eu.depau.etchdroid.utils.ktexts.registerExportedReceiver
 import eu.depau.etchdroid.utils.ktexts.toast
 import eu.depau.etchdroid.utils.ktexts.usbDevice
 
@@ -73,8 +73,11 @@ class MainActivity : ActivityBase() {
     }
 
     private fun registerUsbReceiver() {
-        registerExportedReceiver(mUsbDevicesReceiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED))
-        registerExportedReceiver(mUsbDevicesReceiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED))
+        // The system's broadcasts only: no other app can add a reader to the list
+        val filter = IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED).apply {
+            addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+        }
+        ContextCompat.registerReceiver(this, mUsbDevicesReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         val usbManager = getSystemService(USB_SERVICE) as UsbManager
         mViewModel.replaceUsbDevices(usbManager.deviceList.values)
     }

@@ -60,6 +60,7 @@
     <string name="zy_err_other">問題が発生しました：%1$s。何も書き込まれていません。</string>
     <string name="zy_err_update_refused">何も書き込まれていません。%1$s</string>
     <string name="zy_err_flash_drive">これはゲーム機の Flash Drive、つまりカードの ZYPEROS 部分だけです。インストールや更新をするには、カードをカードリーダーに入れてください。何も書き込まれていません。</string>
+    <string name="zy_err_busy">カードを書き込み中です。終わるまで待ってから、もう一度お試しください。</string>
 
     <!-- The check and the write -->
     <string name="zy_update_title">カードを更新</string>

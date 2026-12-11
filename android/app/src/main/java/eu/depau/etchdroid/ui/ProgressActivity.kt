@@ -291,7 +291,7 @@ class ProgressActivity : ActivityBase() {
 
                     JobState.SUCCESS -> {
                         BackHandler {
-                            startActivity(ZyperHomeActivity.intent(this@ProgressActivity, written = true))
+                            startActivity(ZyperHomeActivity.intent(this@ProgressActivity))
                             finish()
                         }
                         TelemetryTraced("success_screen") {
@@ -910,7 +910,7 @@ fun SuccessView() {
             val context = LocalContext.current
             val activity = context.activity
             Button(onClick = {
-                context.startActivity(ZyperHomeActivity.intent(context, written = true))
+                context.startActivity(ZyperHomeActivity.intent(context))
                 activity?.finish()
             }) {
                 Text(stringResource(R.string.zy_back_to_installer))
