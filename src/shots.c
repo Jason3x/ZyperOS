@@ -8,6 +8,9 @@
 
 #include "about_screen.h"
 #include "app.h"
+#include "card2_shelf.h"
+#include "card2lib.h"
+#include "ds/pop.h"
 #include "bgm.h"
 #include "bgm_screen.h"
 #include "clock.h"
@@ -407,6 +410,77 @@ int shot_cheer = -1;
 /* --songpop "HEAD|BODY" [MS]: Zyper's pop-up with a song (DESIGN.md 11.22),
  * MS into its life, 1500 by default: in, his hop and pant over, held */
 const char *shot_songpop;
+const char *shot_card2;
+
+/* --card2's pose, before the shelf's pictures are read: a grey game's is
+ * made grey as it becomes a texture */
+void shot_card2_set(app *a)
+{
+	bool grey = !strcmp(shot_card2, "grey"), second = grey || !strcmp(shot_card2, "second");
+	sysview *v = a->sys.count > 0 ? &a->view[a->sys_cursor] : NULL;
+
+	/* A handheld with one slot, or a system with no cardslot, never shows
+	 * any of it (card2_offered): its shot is the screen as it is */
+	if (!card2_offered()) return;
+	/* busy: the status corner's card, its pulse's first step */
+	if (!strcmp(shot_card2, "busy")) {
+		shot_st.m.card2 = true;
+		shot_st.m.card2_step = 0;
+		return;
+	}
+	if (strncmp(shot_card2, "pop-", 4) && v && v->list.count > 0) {
+		if (second) v->list.items[v->cursor].card = 1;
+		card2_shelf_pose(true, grey, false);
+		free_all_textures(a);
+	}
+}
+
+/* --card2 pop-*: the pop-up pill, all the way in */
+static void shot_card2_pop(app *a)
+{
+	/* `unread`: that many of a damaged card's folders it cannot read, on
+	 * a line of their own (card2_unread_text); `put_in`: put in while the
+	 * handheld ran, "Next time, put it in with the handheld off." last
+	 * (card2.pop_put_in alone: that line alone) */
+	static const struct { const char *name; str_id s; int n, mark, unread; bool put_in; } POPS[] = {
+		{ "pop-joined", S_CARD2_POP_JOINED, 9, UI_GLYPH_CARD, 0, false },
+		{ "pop-joined-1", S_CARD2_POP_JOINED, 1, UI_GLYPH_CARD, 0, false },
+		{ "pop-not-now", S_CARD2_POP_NOT_NOW, 0, UI_GLYPH_CARD, 0, false },
+		{ "pop-out", S_CARD2_POP_OUT, 0, UI_GLYPH_CARD_OUT, 0, false },
+		{ "pop-put-back", S_CARD2_POP_PUT_BACK, -1, UI_GLYPH_CARD_OUT, 0, false },
+		{ "pop-back", S_CARD2_POP_BACK, 0, UI_GLYPH_CARD, 0, false },
+		{ "pop-ready", S_CARD2_POP_READY, 9, UI_GLYPH_CARD, 0, false },
+		{ "pop-ready-1", S_CARD2_POP_READY, 1, UI_GLYPH_CARD, 0, false },
+		{ "pop-joined-unread", S_CARD2_POP_JOINED, 9, UI_GLYPH_CARD, 2, false },
+		{ "pop-back-unread-1", S_CARD2_POP_BACK, 0, UI_GLYPH_CARD, 1, false },
+		{ "pop-ready-unread-some", S_CARD2_POP_READY, 9, UI_GLYPH_CARD, 5, false },
+		{ "pop-joined-put-in", S_CARD2_POP_JOINED, 9, UI_GLYPH_CARD, 0, true },
+		{ "pop-not-now-put-in", S_CARD2_POP_NOT_NOW, 0, UI_GLYPH_CARD, 0, true },
+		{ "pop-back-unread-put-in", S_CARD2_POP_BACK, 0, UI_GLYPH_CARD, 2, true },
+		{ "pop-put-in", S_CARD2_POP_PUT_IN, 0, UI_GLYPH_CARD, 0, true },
+	};
+	static char UNREAD[][LIB_NAME] = { "gba", "megadrive", "gbc", "snes", "psx" };
+	const unsigned T0 = 100000;
+	char line[256], text[768];
+
+	if (!card2_offered()) return;
+	for (size_t i = 0; i < sizeof POPS / sizeof POPS[0]; i++) {
+		if (strcmp(shot_card2, POPS[i].name)) continue;
+		if (POPS[i].n > 0) snprintf(line, sizeof line, TN(POPS[i].s, POPS[i].n), POPS[i].n);
+		else if (POPS[i].n < 0) snprintf(line, sizeof line, T(POPS[i].s), "TF2");
+		else snprintf(line, sizeof line, "%s", T(POPS[i].s));
+		{
+			card2_listing l = { .root = "/mnt/SDCARD2/roms", .unread = UNREAD, .unread_n = POPS[i].unread };
+
+			card2_facts_text(POPS[i].s == S_CARD2_POP_PUT_IN ? NULL : line, &l, POPS[i].put_in,
+			                 text, sizeof text);
+		}
+		ds_pop_say(POPS[i].mark, text, T0);
+		ds_pop_draw(a->r, T0 + DS_MS_QUICK + DS_MS_HOLD_SHORT / 2);
+		return;
+	}
+	fprintf(stderr, "--card2: no pop-up called %s\n", shot_card2);
+}
 int shot_songpop_ms = 1500;
 const char *shot_song;
 bool shot_song_paused;
@@ -478,6 +552,11 @@ bool shot_status_parse(const char *spec)
 		else if (!strcmp(w, "muted")) shot_st.m.muted = true;
 		/* online through a phone's USB tethering: the link mark */
 		else if (!strcmp(w, "tether=on")) shot_st.m.tether = true;
+		/* the second card being read: its mark, card2=STEP of its pulse */
+		else if (!strncmp(w, "card2=", 6) && w[6] >= '0' && w[6] <= '9') {
+			shot_st.m.card2 = true;
+			shot_st.m.card2_step = atoi(w + 6);
+		}
 		else if (!strncmp(w, "xfer=", 5) && w[5] >= '0' && w[5] <= '9') {
 			shot_st.m.xfer = shot_st.m.xfer_moving = true;
 			shot_st.m.xfer_pct = atoi(w + 5);
@@ -1143,6 +1222,12 @@ static void shot_ask_text(cq_id q, const char *item, char *out, size_t n)
 	case CQ_DL_SYS_SETS: cq_text(q, out, n, item ? item : "Game Boy", mb38); break;
 	case CQ_DL_SYS_CHEATS: cq_text(q, out, n, item ? item : "Game Boy"); break;
 	case CQ_BT_FORGET: cq_text(q, out, n, item ? item : "WH-1000XM4 Wireless Headphones"); break;
+	/* the second card lab's card: 256 GB, exFAT, ROCKNIX's roms/ */
+	/* ...its item "1" for one game, "top" for games at the card's top */
+	case CQ_CARD2_ASK:
+		card2_ask_text(256000000000ull - 130000000ull, "exFAT", item && strchr(item, '1') ? 1 : 1019,
+		               item && strstr(item, "top") ? "" : "roms", out, n);
+		break;
 	default: cq_text(q, out, n); break;
 	}
 }
@@ -1157,6 +1242,10 @@ static void shot_ask_draw(app *a)
 		fprintf(stderr, "--ask: no question called %s\n", shot_ask);
 		return;
 	}
+	/* A question about the second slot where none can show (a handheld
+	 * with one, a system with no cardslot): never asked there, the screen
+	 * as it is */
+	if ((cq_of(q)->flags & CQ_HEAD_SLOT2) && !card2_offered()) return;
 	shot_ask_text(q, shot_ask_item, text, sizeof text);
 	ui_scrim(a->r, 0);
 	confirm_preview(a, q, text);
@@ -2414,7 +2503,7 @@ static void shot_compose_once(app *a)
 		game_meta m;
 
 		if (v->list.count > 0 &&
-		    db_game_get(db_lib(), s->folder, v->list.items[v->cursor].file, &m) &&
+		    db_game_get(db_lib(), game_folder(s, &v->list.items[v->cursor]), v->list.items[v->cursor].file, &m) &&
 		    m.synopsis[0]) {
 			char lines[SYN_WRAP_LINES][CHV_WRAP_COLS];
 			menu_row rows[SYN_ROWS];
@@ -2636,6 +2725,7 @@ static void shot_compose_once(app *a)
 		zr_works(&g_songpop_zyper, T0);
 		song_popup_draw(a, T0 + (unsigned)shot_songpop_ms);
 	}
+	if (shot_card2 && !strncmp(shot_card2, "pop-", 4)) shot_card2_pop(a);
 	if (shot_heatpop >= 0) {
 		const unsigned T0 = 100000;
 

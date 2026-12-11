@@ -176,6 +176,9 @@
 #include "lowbatt.h"
 #include "charging.h"
 #include "app.h"
+#include "card2.h"
+#include "card2_shelf.h"
+#include "card2io.h"
 #include "aout_route.h"
 #include "eq.h"         /* eq_share_cut: your PICO-8 quiet while MP4 plays */
 #include "bt_screen.h"
@@ -1222,7 +1225,8 @@ static void game_cover_path(app *a, int o, const game_entry *g, char *cover, siz
 {
 	/* The one lookup the handheld and File Transfer's page share
 	 * (src/esmedia.h, game_media): "" for none */
-	game_media(P_ROMS, a->sys.systems[o].folder, g->file, g->name, ES_COVER, true, cover, cn);
+	game_media(game_roms_root(&a->sys.systems[o], g), game_folder(&a->sys.systems[o], g), g->file, g->name,
+	           ES_COVER, true, cover, cn);
 }
 
 static bool recents_screen_paths(app *a, int o, const game_entry *g, char *frame, size_t fn,
@@ -1255,7 +1259,7 @@ static bool screen_card_paths(app *a, int s, int o, const game_entry *g, char *f
 		shots_png(g, frame, fn);
 		cover[0] = '\0';
 		if (SHOTS_CARD_COVER) {
-			box_art_path(a->sys.systems[o].folder, g->name, cover, cn);
+			box_art_path(P_ROMS, a->sys.systems[o].folder, g->name, cover, cn);
 			if (stat(cover, &sb) != 0 || sb.st_size <= 0) cover[0] = '\0';
 		}
 		return true;
@@ -1404,8 +1408,9 @@ void sort_shelf(app *a, int sys)
 	if (sort_needs_added(v->sort))
 		for (int i = v->nfold; i < v->list.count; i++)
 			if (v->list.items[i].added == LIB_ADDED_UNKNOWN)
-				v->list.items[i].added = lib_added(P_ROMS,
-					a->sys.systems[v->owner ? v->owner[i] : sys].folder,
+				v->list.items[i].added = lib_added(
+					game_roms_root(&a->sys.systems[v->owner ? v->owner[i] : sys], &v->list.items[i]),
+					game_folder(&a->sys.systems[v->owner ? v->owner[i] : sys], &v->list.items[i]),
 					v->list.items[i].file, v->list.items[i].dir);
 	if (v->owner) {
 		const char *tags[CFG_MAX_SYSTEMS];
@@ -2218,13 +2223,13 @@ static const char *persist_base(app *a, int s, const game_entry *g)
 void card_frame_path(app *a, int s, const game_entry *g, char *out, size_t n)
 {
 	snprintf(out, n, "%s/.zyperos/%s/%s.card.bmp",
-	         P_SHARED, a->sys.systems[s].folder, persist_base(a, s, g));
+	         P_SHARED, game_folder(&a->sys.systems[s], g), persist_base(a, s, g));
 }
 
 void preview_path(app *a, int s, const game_entry *g, char *out, size_t n)
 {
 	snprintf(out, n, "%s/.zyperos/%s/%s.%s.bmp",
-	         P_SHARED, a->sys.systems[s].folder, persist_base(a, s, g),
+	         P_SHARED, game_folder(&a->sys.systems[s], g), persist_base(a, s, g),
 	         slot_name(SLOT_AUTO));
 }
 
@@ -2260,7 +2265,7 @@ void slot_state_path(app *a, int s, const game_entry *g, int slot,
                      char *out, size_t n)
 {
 	snprintf(out, n, "%s/.zyperos/%s/%s.%s.state",
-	         P_SHARED, a->sys.systems[s].folder, persist_base(a, s, g),
+	         P_SHARED, game_folder(&a->sys.systems[s], g), persist_base(a, s, g),
 	         slot_name(slot));
 }
 
@@ -2268,7 +2273,7 @@ void slot_preview_path(app *a, int s, const game_entry *g, int slot,
                        char *out, size_t n)
 {
 	snprintf(out, n, "%s/.zyperos/%s/%s.%s.bmp",
-	         P_SHARED, a->sys.systems[s].folder, persist_base(a, s, g),
+	         P_SHARED, game_folder(&a->sys.systems[s], g), persist_base(a, s, g),
 	         slot_name(slot));
 }
 
@@ -2289,7 +2294,7 @@ void quick_bind(app *a, int s, const game_entry *g)
 	snprintf(g_quick.name, sizeof g_quick.name, "%s", sc->name);
 	snprintf(g_quick.file, sizeof g_quick.file, "%s", g->file);
 	snprintf(g_quick.stem, sizeof g_quick.stem, "%s/.zyperos/%s/%s",
-	         P_SHARED, sc->folder, persist_base(a, s, g));
+	         P_SHARED, game_folder(sc, g), persist_base(a, s, g));
 	g_quick.states = ctl_has_states(sc->tag);
 }
 
@@ -2318,12 +2323,14 @@ static bool db_paths_ready(char *dev, size_t ndev, char *lib, size_t nlib,
 	return true;
 }
 
-void persist_dir_ensure(app *a, int s)
+void persist_dir_ensure(app *a, int s, const game_entry *g)
 {
 	char d[LIB_PATH * 2];
 	snprintf(d, sizeof d, "%s/.zyperos", P_SHARED);
 	mkdir(d, 0755);
-	snprintf(d, sizeof d, "%s/.zyperos/%s", P_SHARED, a->sys.systems[s].folder);
+	/* The folder the game is in: its states keep today's key, whichever
+	 * card it is on (DESIGN.md "A second card") */
+	snprintf(d, sizeof d, "%s/.zyperos/%s", P_SHARED, game_folder(&a->sys.systems[s], g));
 	mkdir(d, 0755);
 }
 
@@ -2369,29 +2376,30 @@ sysview *owner_view(app *a)
  * of the format string only have to drift once for it to ask about one file
  * and draw another. The File Transfer page's rows ask the same one
  * (game_media_own, src/esmedia.h). */
-void box_art_path(const char *folder, const char *name, char *out, size_t n)
+void box_art_path(const char *roms, const char *folder, const char *name, char *out, size_t n)
 {
-	game_media_own(P_ROMS, folder, name, ES_COVER, out, n);
+	game_media_own(roms, folder, name, ES_COVER, out, n);
 }
 
 /* Whether it is there. An empty file is not art - the rule the info screen
  * already used, now the rule for everyone. */
-bool has_box_art(const char *folder, const char *name)
+bool has_box_art(const char *roms, const char *folder, const char *name)
 {
 	char p[LIB_PATH * 3];
 	struct stat st;
 
-	box_art_path(folder, name, p, sizeof p);
-	return stat(p, &st) == 0 && st.st_size > 0;
+	box_art_path(roms, folder, name, p, sizeof p);
+	/* on the second card a link is no art (src/card2io.h) */
+	return card2io_stat(p, &st) == 0 && !S_ISLNK(st.st_mode) && st.st_size > 0;
 }
 
 /* EmulationStation's picture for a game with no box art of its own
  * (src/esmedia.h), as the cover worker's second file: the key is the game's
  * folder, file and name, a tab between, found on the worker (TEXLOAD_LATE),
  * where the folder's gamelist.xml may be read the first time */
-static void es_cover_key(const char *folder, const game_entry *g, char *out, size_t n)
+static void es_cover_key(const char *roms, const char *folder, const game_entry *g, char *out, size_t n)
 {
-	snprintf(out, n, "%s%s\t%s\t%s", TEXLOAD_LATE, folder, g->file, g->name);
+	snprintf(out, n, "%s%s\t%s\t%s\t%s", TEXLOAD_LATE, roms, folder, g->file, g->name);
 }
 
 /* The folder a computer's file names (--meta, --titles: systems.cfg's, as
@@ -2447,15 +2455,18 @@ bool es_art_video(const char *dir, const char *file, const char *stem)
 
 static bool es_cover_late(const char *key, char *path, size_t n)
 {
-	char k[LIB_PATH * 3], *file, *name;
+	char k[LIB_PATH * 4], *folder, *file, *name;
 
 	snprintf(k, sizeof k, "%s", key);
-	if (!(file = strchr(k, '\t')) || !(name = strchr(file + 1, '\t'))) return false;
+	if (!(folder = strchr(k, '\t')) || !(file = strchr(folder + 1, '\t')) ||
+	    !(name = strchr(file + 1, '\t')))
+		return false;
+	*folder++ = '\0';
 	*file++ = '\0';
 	*name++ = '\0';
 	/* and a PICO-8 game's own cart, after the others (src/cartlabel.h) */
-	return es_media(P_ROMS, k, file, name, ES_COVER, true, path, n) ||
-	       game_media_cart(P_ROMS, k, file, path, n);
+	return es_media(k, folder, file, name, ES_COVER, true, path, n) ||
+	       game_media_cart(k, folder, file, path, n);
 }
 
 /* Whether game `i`'s slot on a shelf wants a card: it has none, or it holds a
@@ -2595,10 +2606,13 @@ SDL_Texture *game_get_tex(void *ctx, int i, int *w, int *h, float *cb)
 
 		char es[LIB_PATH * 3];
 
-		box_art_path(a->sys.systems[o].folder, v->list.items[i].name,
+		/* On the game's own card (src/card2_shelf.h) */
+		box_art_path(game_roms_root(&a->sys.systems[o], &v->list.items[i]),
+		             game_folder(&a->sys.systems[o], &v->list.items[i]), v->list.items[i].name,
 		             art, sizeof art);
 		/* and EmulationStation's, for a game with none of its own */
-		es_cover_key(a->sys.systems[o].folder, &v->list.items[i], es, sizeof es);
+		es_cover_key(game_roms_root(&a->sys.systems[o], &v->list.items[i]),
+		             game_folder(&a->sys.systems[o], &v->list.items[i]), &v->list.items[i], es, sizeof es);
 		/* Hand it to the worker and draw what the slot holds this frame:
 		 * nothing, or the card of the theme that was until its replacement
 		 * lands (theme_changed). Asking is cheap and ignores a card already
@@ -2677,6 +2691,10 @@ void shelf_put(void *ctx, texload_got *g)
 		SDL_DestroyTexture(v->tex[i]);
 		v->tex[i] = NULL;
 	}
+	/* A second card's game while its card is out: its picture grey
+	 * (DESIGN.md "A second card") */
+	if (surf && !is_mp4(&a->sys.systems[s]) && card2_shelf_grey(&v->list.items[i]))
+		card2_grey_surface(surf);
 	if (surf && g->card) {
 		/* The generated card, drawn on the worker: only its texture is
 		 * made here, marked with its theme as one made here would be. */
@@ -4123,6 +4141,9 @@ static void status_gather(status_marks *m, bool moving)
 	m->bt = plat_has_bluetooth() && aout_bt_sink()[0];
 	m->phones = plat_headphones_present();
 	m->muted = plat_muted();
+	/* The second card read, checked or listed: its card pulses (the
+	 * calculating dots' steps, draw_topbar asking for them) */
+	m->card2 = card2_shelf_busy();
 	m->batt = battery_now(&pct, &chg) ? pct : -1;
 	m->charging = chg;
 	m->held = chg && charge_held();
@@ -4236,6 +4257,15 @@ unsigned draw_topbar(SDL_Renderer *r, int theme, SDL_Color soft, bool moving)
 			snprintf(pct, sizeof pct, "%d%%", t.marks.batt > 100 ? 100 : t.marks.batt);
 		}
 		t.batt = pct;
+	}
+	if (t.marks.card2 && !shot_st.set) {
+		unsigned next;
+
+		t.marks.card2_step = card2_shelf_pulse(plat_now_ms(), &next);
+		if (next) {
+			redraw_at(next);
+			if (next - plat_now_ms() < wait) wait = next - plat_now_ms();
+		}
 	}
 	if (status_clock(ts.tv_sec, clk, sizeof clk)) {
 		/* The next minute. The shelf's one-second heartbeat redraws it
@@ -5603,6 +5633,10 @@ static void confirm_rows_of(cq_id q, const char *text, menu_row rows[3], int mar
 	marks[2] = d->flags & CQ_LOSES ? DS_CONFIRM_WARN : 0;
 }
 
+/* A question's heading with the second slot's name in it (CQ_HEAD_SLOT2),
+ * kept while its panel is up */
+static char g_cq_head[256];
+
 void confirm_show(app *a, cq_id q, const char *text, int sel)
 {
 	menu_row rows[3];
@@ -5622,7 +5656,8 @@ void confirm_show(app *a, cq_id q, const char *text, int sel)
 	}
 	g_tile_marks = marks;
 	g_tile_marks_n = 3;
-	panel_show(a, PANEL_CONFIRM, T(cq_of(q)->heading), rows, 3, sel, menu_std_width(a), MENU_ZYPEROS,
+	panel_show(a, PANEL_CONFIRM, cq_heading(q, plat_slot2_name(), g_cq_head, sizeof g_cq_head), rows, 3, sel,
+	           menu_std_width(a), MENU_ZYPEROS,
 	           NULL, false, 0, NULL);
 	g_tile_marks = NULL;
 	g_tile_marks_n = 0;
@@ -5635,16 +5670,20 @@ void confirm_lay(app *a, cq_id q, const char *text, ds_confirm_lay *l)
 	ds_confirm c;
 
 	confirm_rows_of(q, text, rows, marks);
-	c = confirm_of(T(cq_of(q)->heading), rows, marks, 0, menu_std_width(a));
+	c = confirm_of(cq_heading(q, plat_slot2_name(), g_cq_head, sizeof g_cq_head), rows, marks, 0, menu_std_width(a));
 	ds_confirm_layout(&c, ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H, MENU_TOP, MENU_AVAIL_H, l);
 }
 
 void confirm_preview(app *a, cq_id q, const char *text)
 {
-	g_cq_fill = 0.0f;
+	/* the cursor where the question starts it (cq_start: the left, or the
+	 * right where CQ_START_RIGHT says) */
+	int sel = cq_start(cq_of(q), true).sel;
+
+	g_cq_fill = (float)sel;
 	g_cq_pressed = -1;
 	g_cq_t0 = anim_now();
-	confirm_show(a, q, text, 0);
+	confirm_show(a, q, text, sel);
 }
 
 /* The keys this pass, as src/confirmq.h's rule reads them: the strongest */
@@ -5686,9 +5725,9 @@ int confirm_ask_ex(app *a, cq_id q, const char *text, const menu_style *over, vo
 	float k;
 
 	confirm_lay(a, q, text, &lay);
-	st = cq_start(lay.side);
-	tween_snap(&fill, 0.0f);
-	g_cq_fill = 0.0f;
+	st = cq_start(d, lay.side);
+	tween_snap(&fill, (float)st.sel);
+	g_cq_fill = (float)st.sel;
 	g_cq_pressed = -1;
 	g_cq_press = 0.0f;
 	g_cq_t0 = anim_now();
@@ -5765,7 +5804,8 @@ int confirm_ask_ex(app *a, cq_id q, const char *text, const menu_style *over, vo
 #ifdef ZYPEROS_DESK
 		/* tools/desk's `state`: the question and the answer under the cursor,
 		 * as the menu runner says its panels (src/menu_runner.c) */
-		desk_note_focus(T(d->heading), st.sel, T(st.sel ? d->right : d->left));
+		desk_note_focus(cq_heading(q, plat_slot2_name(), g_cq_head, sizeof g_cq_head), st.sel,
+		                T(st.sel ? d->right : d->left));
 #endif
 		plat_draw_osd(a->r);
 		plat_present();
@@ -5909,7 +5949,8 @@ void refresh_game_titles(app *a)
 			uint64_t was = lib_titles_digest(all);
 
 			for (i = 0; i < all->count; i++)
-				lib_refresh_title(db_lib(), a->sys.systems[si].folder, &all->items[i]);
+				lib_refresh_title(db_lib(), game_folder(&a->sys.systems[si], &all->items[i]),
+				                  &all->items[i]);
 			lib_titles_apart(all);
 			changed = lib_titles_digest(all) != was;
 			if (v->all && lib_titles_copy(&v->list, v->all)) changed = true;
@@ -5927,7 +5968,7 @@ void refresh_game_titles(app *a)
 					if (strcmp(e->title, sys->items[at].title)) changed = true;
 					memcpy(e->title, sys->items[at].title, sizeof e->title);
 					e->apart = sys->items[at].apart;
-				} else if (lib_refresh_title(db_lib(), a->sys.systems[o].folder, e)) {
+				} else if (lib_refresh_title(db_lib(), game_folder(&a->sys.systems[o], e), e)) {
 					changed = true;
 				}
 			}
@@ -7181,6 +7222,7 @@ int main(int argc, char *argv[])
 		 * can start, and a Brick-like device (no shared port, Wi-Fi built in)
 		 * with ",brick"; the shot draws them as the device would */
 		else if (!strcmp(argv[i], "--cheer") && i + 1 < argc) shot_cheer = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--card2") && i + 1 < argc) shot_card2 = argv[++i];
 		else if (!strcmp(argv[i], "--songpop") && i + 1 < argc) {
 			shot_songpop = argv[++i];
 			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9')
@@ -8470,6 +8512,9 @@ int main(int argc, char *argv[])
 	 * (src/savedlib.h), and the card is read again once the shelf is up
 	 * (after_start_step): after a cold boot, 742 ms to the first frame on
 	 * My card became 506-521 ms (2026-11-07). */
+	/* The second card's mount, before any thread that opens a game's
+	 * files: every open there goes through src/pathat.h (src/card2io.h) */
+	if (plat_card_slots() > 1) card2io_mount(card2_mount_path());
 	SDL_Thread *scanner = SDL_CreateThread(scan_thread, "zyperos-scan", &a);
 
 	if (!scanner) scan_thread(&a);
@@ -8825,6 +8870,7 @@ int main(int argc, char *argv[])
 		 * cursor (DESIGN.md 11.68) */
 		if (shot_shots_delete_now && shots_shelf(&a, a.sys_cursor) && a.view[a.sys_cursor].list.count > 0)
 			shots_delete_now(&a, &a.view[a.sys_cursor]);
+		if (shot_card2) shot_card2_set(&a);
 		if (a.screen == SCREEN_GAMES) prime_window(&a, a.sys_cursor);
 		if (shot_at >= 0 && !shot_launch && !shot_portload && !shot_loadstate && !shot_poweroff &&
 		    (!shot_kb || shot_press != SHOT_STEP))
@@ -9008,6 +9054,11 @@ int main(int argc, char *argv[])
 		plat_input_poll(&a.in);
 		if (a.in.quit_requested || want_quit) break;
 		after_start_step(&a, last_render != 0);
+		/* The second card, on a handheld with a second slot: its state
+		 * followed, its games joined once listed, the question for a card
+		 * not seen (src/card2_shelf.h); after the first frame, which never
+		 * waits for it */
+		if (last_render) card2_shelf_step(&a);
 		/* What became of a PICO-8 zip copied by hand, once the home is up */
 		if (g_p8_said[0] && last_render) {
 			char said[sizeof g_p8_said];

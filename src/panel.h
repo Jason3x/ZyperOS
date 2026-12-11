@@ -573,6 +573,7 @@ int shelf_move(app *a, sysview *v);
 /* ---- what src/saver_screen.c calls of the launcher's; each is described where it
  * is defined ---- */
 typedef struct {
+	char roms[LIB_PATH];             /* the games root the folder is in */
 	char folder[CFG_STR];
 	time_t mtime;
 	unsigned looked;
@@ -635,7 +636,7 @@ extern int g_shot_saver;
 extern float g_shot_saver_alpha;
 extern const char *g_shot_saver_pic;
 int snap_name_cmp(const void *x, const void *y);
-const snap_names *snap_names_for(const char *folder);
+const snap_names *snap_names_for(const char *roms, const char *folder, const char *sys_folder);
 
 /* ---- what src/launch_screen.c calls of the launcher's; each is described where it
  * is defined ---- */
@@ -664,8 +665,8 @@ bool two_screens(const system_cfg *s);
 void prime_home(app *a);
 void pause_preview_path(char *out, size_t n);
 void quick_bind(app *a, int s, const game_entry *g);
-void persist_dir_ensure(app *a, int s);
-bool has_box_art(const char *folder, const char *name);
+void persist_dir_ensure(app *a, int s, const game_entry *g);
+bool has_box_art(const char *roms, const char *folder, const char *name);
 void prime_window(app *a, int s);
 void chv_active_path(char *out, size_t n);
 void sync_begin(long game, const char *set_path);

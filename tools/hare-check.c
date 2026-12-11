@@ -39,6 +39,7 @@
 #include <zlib.h>
 
 #include "../src/card2.h"
+#include "../src/card2lib.h"
 #include "../src/hare.h"
 #include "../src/i18n.h"
 #include "../src/monoclock.h"
@@ -2187,6 +2188,30 @@ int main(void)
 		card2_state_put(st, "state mounted\nslot TF2\nfs ext4\n");
 		CHECK(wait_answer("/api/list", "\"out\":true", false), "the place is still out with the card in");
 		CHECK(get("/api/list?p=card2/roms", g_cookie) == 200, "the card back in is not listed");
+
+		/* One follower for the shelf and the page (src/card2lib.h's
+		 * card2_follow): a change is taken once, by whichever loop asks
+		 * first, and the other sees that the state moved (card2_gen) */
+		{
+			unsigned gen;
+
+			/* The shelf's loop first, between two of the page's polls */
+			polls_pause();
+			card2_state_put(st, "state absent\nslot TF2\n");
+			CHECK(card2_follow() && card2_now()->state == CARD2_ABSENT,
+			      "the shelf's follower did not take the change");
+			serve_polls();
+			CHECK(wait_answer("/api/list", "\"out\":true", true), "the page missed a change the shelf took");
+			/* The page first: the shelf sees it by the count */
+			gen = card2_gen();
+			card2_state_put(st, "state mounted\nslot TF2\nfs ext4\n");
+			CHECK(wait_answer("/api/list", "\"out\":true", false), "the page did not take the change");
+			polls_pause();
+			CHECK(card2_gen() != gen && card2_now()->state == CARD2_MOUNTED && !card2_follow(),
+			      "the shelf did not see a change the page took: gen %u then %u, state %d",
+			      gen, card2_gen(), (int)card2_now()->state);
+			serve_polls();
+		}
 
 		/* Let go of before Eject: an upload, one that says which file it
 		 * is, and a download on their way, each on the card */

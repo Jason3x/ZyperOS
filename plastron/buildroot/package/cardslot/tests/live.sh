@@ -101,4 +101,22 @@ echo "    $(grep 'gba' /mnt/SDCARD/logs/second-card-check.txt | tail -1)"
 stop
 fsck.exfat -n damaged.img > /tmp/n2.txt 2>&1; echo "  after cardslot, a read-only look: $(grep -c 'gba: cluster' /tmp/n2.txt) /gba error(s): the folder is as it was, its games there"
 echo "  /gba's files, counted in its own clusters: $(python3 /tmp/gbacount.py damaged.img) (100 when it was made)"
+echo "== the asked repair, on the same damaged card (fresh, not marked dirty)"
+gzip -dc /f/damaged.img.gz > rep.img; truncate -s 64M rep.img; cp rep.img rep0.img
+start rep.img; waitfor mounted
+sed -n 's/^\(checked\) /    \1 /p' /run/cardslot/state
+echo "    /gba before: $(ls /mnt/SDCARD2/gba 2>&1 | head -1)"
+echo "    the start (no check: the card was not dirty) changed $(cmp -l rep0.img rep.img | wc -l) byte(s) of it"
+exec 8</mnt/SDCARD2/snes/'Game (USA).sfc'
+echo repair > /run/cardslot/ctl; i=0; while ! grep -q refused /run/cardslot/state && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
+echo "    a repair with a file open: $(st), $(grep refused /run/cardslot/state)"
+exec 8<&-
+echo repair > /run/cardslot/ctl
+i=0; while [ "$(st)" = mounted ] && [ $i -lt 50 ]; do sleep 0.05; i=$((i+1)); done; echo "    then: $(st)"
+waitfor mounted
+sed -n 's/^\(repaired\|left\) /    \1 /p' /run/cardslot/state
+echo "    /gba after: $(ls /mnt/SDCARD2/gba | wc -l) files; /snes: $(ls /mnt/SDCARD2/snes | wc -l)"
+echo "    report: $(grep -- '---' /mnt/SDCARD/logs/second-card-check.txt | tail -2 | cut -c1-100 | tr '\n' '|')"
+stop
+echo "    after it, a read-only look: $(fsck.exfat -n rep.img 2>&1 | grep -c ERROR) error(s); /gba's files in its clusters: $(python3 /tmp/gbacount.py rep.img)"
 echo "== cardslot's own lines (its stderr, where /dev/kmsg is not writable)"; sed 's/^/  /' /tmp/cs.err | head -30

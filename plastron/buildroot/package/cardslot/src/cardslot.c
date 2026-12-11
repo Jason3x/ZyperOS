@@ -129,12 +129,14 @@ static bool op_find(void *ctx, cs_part *out)
 	return true;
 }
 
-static int op_check_start(void *ctx, const cs_part *p)
+/* A check (read only, at the lowest priority: nobody waits for it) or the
+ * asked repair (the person waits for it: the normal priority) */
+static int fsck_start(const cs_part *p, bool repair)
 {
-	const char *prog = cs_fsck_prog(p->fs.fs), *opt = cs_fsck_opt(p->fs.fs);
+	const char *prog = cs_fsck_prog(p->fs.fs);
+	const char *opt = repair ? cs_fsck_repair_opt(p->fs.fs) : cs_fsck_opt(p->fs.fs);
 	pid_t pid;
 
-	(void)ctx;
 	pid = fork();
 	if (pid < 0) {
 		say("fork: %s", strerror(errno));
@@ -149,9 +151,11 @@ static int op_check_start(void *ctx, const cs_part *p)
 		sigprocmask(SIG_SETMASK, &none, NULL);
 		/* the lowest CPU and I/O priority there is: a game or the
 		 * system card never waits for the second card's check */
-		setpriority(PRIO_PROCESS, 0, 19);
-		/* IOPRIO_WHO_PROCESS 1, IOPRIO_CLASS_IDLE 3 << 13 (linux/ioprio.h) */
-		syscall(SYS_ioprio_set, 1, 0, 3 << 13);
+		if (!repair) {
+			setpriority(PRIO_PROCESS, 0, 19);
+			/* IOPRIO_WHO_PROCESS 1, IOPRIO_CLASS_IDLE 3 << 13 (linux/ioprio.h) */
+			syscall(SYS_ioprio_set, 1, 0, 3 << 13);
+		}
 		if (in >= 0) dup2(in, 0);
 		if (out >= 0) {
 			dup2(out, 1);
@@ -161,6 +165,18 @@ static int op_check_start(void *ctx, const cs_part *p)
 		_exit(127);
 	}
 	return (int)pid;
+}
+
+static int op_check_start(void *ctx, const cs_part *p)
+{
+	(void)ctx;
+	return fsck_start(p, false);
+}
+
+static int op_repair_start(void *ctx, const cs_part *p)
+{
+	(void)ctx;
+	return fsck_start(p, true);
 }
 
 static void op_check_stop(void *ctx, int pid)
@@ -210,7 +226,7 @@ static void op_log(void *ctx, const char *line)
 }
 
 static const cs_ops g_ops = {
-	.find = op_find, .check_start = op_check_start, .check_stop = op_check_stop,
+	.find = op_find, .check_start = op_check_start, .repair_start = op_repair_start, .check_stop = op_check_stop,
 	.mount = op_mount, .umount = op_umount, .write = op_write,
 	.now_ms = op_now_ms, .log = op_log,
 };
@@ -219,7 +235,7 @@ static const cs_ops g_ops = {
 
 /* The report after the ones before it, the file's last REPORT_KEEP bytes of
  * them kept, as datapart keeps the system card's (a whole line first) */
-static void report(int status, long ms, const char *dev, const char *prog)
+static void report(int status, long ms, const char *dev, const char *prog, const char *why)
 {
 	char old[REPORT_KEEP], text[8192], head[256];
 	ssize_t n_old = 0, n_text = 0;
@@ -251,8 +267,8 @@ static void report(int status, long ms, const char *dev, const char *prog)
 		if (n_text < 0) n_text = 0;
 	}
 	if (localtime_r(&now, &tm)) strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", &tm);
-	snprintf(head, sizeof head, "--- %s %s (%s) was not unmounted cleanly; %s: status %d after %ld ms\n",
-	         when, dev, g_cfg.slot, prog, status, ms);
+	snprintf(head, sizeof head, "--- %s %s (%s) %s; %s: status %d after %ld ms\n",
+	         when, dev, g_cfg.slot, why, prog, status, ms);
 	{
 		char tmp[300];
 		const char *slash = strrchr(g_cfg.check_log, '/');
@@ -357,11 +373,19 @@ static void children(void)
 	while ((pid = waitpid(-1, &st, WNOHANG)) > 0) {
 		int status = WIFEXITED(st) ? WEXITSTATUS(st) : 128 + (WIFSIGNALED(st) ? WTERMSIG(st) : 0);
 
-		if (pid == g_m.check_pid) {
-			long ms = op_now_ms(NULL) - g_m.check_t0;
+		if (pid == g_m.repair_pid && g_m.state == CS_REPAIRING) {
+			char what[32];
 
+			snprintf(what, sizeof what, "%s %s", cs_fsck_prog(g_m.part.fs.fs), cs_fsck_repair_opt(g_m.part.fs.fs));
+			report(status, op_now_ms(NULL) - g_m.check_t0, g_m.part.dev, what, "a repair was asked for");
+		} else if (pid == g_m.check_pid) {
+			long ms = op_now_ms(NULL) - g_m.check_t0;
+			char what[32];
+
+			snprintf(what, sizeof what, "%s %s", cs_fsck_prog(g_m.part.fs.fs), cs_fsck_opt(g_m.part.fs.fs));
 			say("%s %s finished with status %d", cs_fsck_prog(g_m.part.fs.fs), g_m.part.dev, status);
-			report(status, ms, g_m.part.dev, cs_fsck_prog(g_m.part.fs.fs));
+			report(status, ms, g_m.part.dev, what,
+			       g_m.state == CS_REPAIRING ? "after its repair" : "was not unmounted cleanly");
 		}
 		cs_check_done(&g_m, (int)pid, status);
 	}

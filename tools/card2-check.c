@@ -62,6 +62,8 @@ static int f_start(void *c, const cs_part *p) { (void)c; (void)p; return 7; }
 static void f_stop(void *c, int pid) { (void)c; (void)pid; }
 static int f_mount(void *c, const cs_part *p) { (void)c; (void)p; return 0; }
 static int f_umount(void *c, bool d) { (void)c; (void)d; return 16; }
+static int f_umount_ok(void *c, bool d) { (void)c; (void)d; return 0; }
+static int f_repair(void *c, const cs_part *p) { (void)c; (void)p; return 8; }
 static void f_write(void *c, const char *t) { (void)c; snprintf(g_text, sizeof g_text, "%s", t); }
 static long f_now(void *c) { (void)c; return 0; }
 static void f_log(void *c, const char *l) { (void)c; (void)l; }
@@ -72,7 +74,10 @@ static void stop_b(void) { g_stops += 10; }
 
 int main(void)
 {
-	static const cs_ops ops = { NULL, f_find, f_start, f_stop, f_mount, f_umount, f_write, f_now, f_log };
+	static const cs_ops ops = { .find = f_find, .check_start = f_start, .repair_start = f_start, .check_stop = f_stop,
+		.mount = f_mount, .umount = f_umount, .write = f_write, .now_ms = f_now, .log = f_log };
+	static const cs_ops ops2 = { .find = f_find, .check_start = f_start, .repair_start = f_repair, .check_stop = f_stop,
+		.mount = f_mount, .umount = f_umount_ok, .write = f_write, .now_ms = f_now, .log = f_log };
 	char p[512], q[512], got[512];
 	card2_state st;
 	cs_machine m;
@@ -117,6 +122,18 @@ int main(void)
 	cs_request(&m, CS_REQ_EJECT);   /* the stand-in umount says busy */
 	ck(card2_parse(g_text, &st) && st.state == CARD2_MOUNTED && !strcmp(st.refused, "eject busy"),
 	   "a refused Eject, read back");
+	ck(card2_parse(g_text, &st) && st.repaired == -1 && st.left == -1, "no repair asked: none said");
+	{
+		cs_machine r;
+
+		cs_start(&r, &ops2, &cfg, true);
+		cs_request(&r, CS_REQ_REPAIR);
+		ck(card2_parse(g_text, &st) && st.state == CARD2_REPAIRING, "a repair running, read back");
+		cs_check_done(&r, 8, 1);
+		cs_check_done(&r, 7, 0);
+		ck(card2_parse(g_text, &st) && st.state == CARD2_MOUNTED && st.repaired == 1 && st.left == 0,
+		   "the repair's status and what is left, read back");
+	}
 	cs_removed(&m);
 	ck(card2_parse(g_text, &st) && st.state == CARD2_ABSENT && !*st.dev && !*st.serial && !st.size,
 	   "the card out, read back");
@@ -124,7 +141,8 @@ int main(void)
 		static const struct { cs_state_word w; card2_word c; } map[] = {
 			{ CS_ABSENT, CARD2_ABSENT }, { CS_READING, CARD2_READING }, { CS_CHECKING, CARD2_CHECKING },
 			{ CS_MOUNTED, CARD2_MOUNTED }, { CS_EJECTED, CARD2_EJECTED }, { CS_HELD, CARD2_HELD },
-			{ CS_UNREADABLE, CARD2_UNREADABLE }, { CS_FAILED, CARD2_FAILED } };
+			{ CS_UNREADABLE, CARD2_UNREADABLE }, { CS_FAILED, CARD2_FAILED },
+			{ CS_REPAIRING, CARD2_REPAIRING } };
 		int all = 1;
 
 		for (unsigned i = 0; i < sizeof map / sizeof map[0]; i++) {

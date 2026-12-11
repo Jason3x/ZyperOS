@@ -70,6 +70,10 @@
  *   status 0              the check's exit status (fsck's own numbers)
  *   check_ms 2410         how long the check took
  *   mount_ms 41           how long the mount took
+ *   repaired 1            the asked repair's exit status (fsck's own
+ *                         numbers), after a "repair" request; absent before
+ *   left 0                the read-only check's status right after that
+ *                         repair: 0, nothing is wrong now; above 0, some is
  *   refused eject busy    only after a request that could not be done:
  *                         the request and why (busy: a program has a file
  *                         open on the card)
@@ -82,6 +86,7 @@
 #define CS_STATE_HELD       "held"       /* unmounted and lent to usbdrive */
 #define CS_STATE_UNREADABLE "unreadable" /* no exFAT, FAT or ext partition on it */
 #define CS_STATE_FAILED     "failed"     /* the mount failed (the kernel's error in `refused`) */
+#define CS_STATE_REPAIRING  "repairing"  /* unmounted, the asked repair and its check run */
 
 /* The FIFO: a request is one word and a newline, written in one write(2).
  * The answer is the state file.
@@ -92,9 +97,16 @@
  *   hold      the same, for usbdrive: "held". Nothing mounts it until
  *   release   usbdrive gives it back: it is read again (and checked, if the
  *             computer left it dirty) and mounted.
+ *   repair    the person's asked repair (never a start's): unmount it
+ *             ("refused repair busy" if a file is open on it), run
+ *             fsck.exfat -p, fsck.fat -a or e2fsck -p, then a read-only
+ *             check of what is left, then mount it again: "repairing", then
+ *             "mounted" with `repaired` and `left`. Only for a card it has
+ *             a filesystem for (mounted, ejected or failed).
  * A card pulled out and put back in is read again whatever was asked. */
 #define CS_REQ_EJECT   "eject"
 #define CS_REQ_HOLD    "hold"
 #define CS_REQ_RELEASE "release"
+#define CS_REQ_REPAIR  "repair"
 
 #endif

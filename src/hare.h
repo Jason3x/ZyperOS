@@ -189,7 +189,7 @@ void hare_set_space(bool (*fn)(const char *root, long long *free, long long *tot
  *
  * Set, hare_start makes the place: listed while cardslot has a state to
  * read, holding files only while the card is mounted, following the state
- * by its changes (card2_changed, in hare_poll), and let go of before Eject
+ * by its changes (src/card2lib.h's card2_follow and card2_gen, in hare_poll), and let go of before Eject
  * or Flash Drive takes the card (card2_on_let_go): nothing new goes to it,
  * and the uploads and downloads on it end, an upload that says which file
  * it is paused with its part kept on the card. While it is not in, every

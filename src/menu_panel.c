@@ -113,6 +113,7 @@ int menu_value_w(TTF_Font *fm, const char *v)
 		snprintf(words, sizeof words, "%.*s", (int)wn, v);
 		return ui_text_width(fm, words) + pw;
 	}
+	if (menu_glyph_is(v)) return MENU_GLYPH_SIZE + MENU_GLYPH_GAP + ui_text_width(fm, menu_glyph_words(v));
 	if (v == MENU_KEY_X) return ui_button_width("X", MENU_KEY_SIZE);
 	if (ds_scale_is(v)) return DS_SCALE_MIN_W + ds_scale_num_w();
 	if (v == MENU_KEY_Y_ON || v == MENU_KEY_Y_OFF)
@@ -1310,6 +1311,35 @@ void menu_panel(app *a, const char *heading, const menu_row *rows,
 				                  sel_w >= 0.5f ? UI_BUTTON_ON_ACCENT : UI_BUTTON_PLAIN, 0.0f, 1.0f,
 				                  lc.a / 255.0f * 0.7f);
 				x += bw;
+			}
+		} else if (two_col && menu_glyph_is(rows[i].value)) {
+			/* A mark before the value's words (MENU_GLYPH_MARK): the
+			 * details page's Card row, the card and its name. The label is
+			 * a caption and keeps its width; words too long for what is
+			 * left slide after the mark, as a long value does */
+			const char *words = menu_glyph_words(rows[i].value);
+			const int ww = ui_text_width(fm, words), lw = ui_text_width(fm, rows[i].label);
+			const int room = content_w - lw - fit_gap - MENU_GLYPH_SIZE - MENU_GLYPH_GAP;
+			const int cy = y + ROW_H(rows[i]) / 2;
+			const ui_glyph g = (ui_glyph)menu_glyph_of(rows[i].value);
+			char val[192];
+
+			ui_fit_value(words);
+			ui_text(a->r, fm, rows[i].label, content_x, ty, -1, lc);
+			if (ww <= room) {
+				ui_text(a->r, fm, words, content_x + content_w, ty, 1, vc);
+				ui_glyph_draw(a->r, g, content_x + content_w - ww - MENU_GLYPH_GAP - MENU_GLYPH_SIZE / 2, cy,
+				              MENU_GLYPH_SIZE, vc);
+			} else if (room > 0) {
+				const int wx = content_x + content_w - room;
+
+				ui_glyph_draw(a->r, g, wx - MENU_GLYPH_GAP - MENU_GLYPH_SIZE / 2, cy, MENU_GLYPH_SIZE, vc);
+				if (menu_row_moves(rows[i], i == sel, visits_all)) {
+					menu_marquee(a->r, fm, words, wx, ty, room, mq_row_phase(i == sel, heading, n, sel), vc);
+				} else {
+					ui_fit_text(fm, words, val, sizeof val, room);
+					ui_text(a->r, fm, val, content_x + content_w, ty, 1, vc);
+				}
 			}
 		} else if (two_col && menu_keys_is(rows[i].value)) {
 			/* Buttons for a value (MENU_KEYS_MARK): the Hotkeys list's keys,

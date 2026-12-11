@@ -715,6 +715,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **hold-bar** | 1500 | - | the bar after the last press |
 | **hold-short** | 1600 | - | a one-line message |
 | **hold-long** | 2200 | - | a two-line message |
+| **hold-line** | 600 | - | each further line of a message after its second, on top of hold-long |
 | **zyper-hop** | 280 | out | Zyper's hop |
 | **zyper-tilt** | 160 | out | Zyper's head cocking |
 | **zyper-tongue** | 160 | out | Zyper's tongue |
@@ -2564,6 +2565,14 @@ it has priority for direct volume or brightness feedback.
   Achievements run goes on behind it (11.19): an arrow down into a tray in
   **text-soft**, in File Transfer's ring, swept as far as the download, or
   as far as the runs have got together. Not on the page that shows it.
+- **The second card**, 20 wide, between the mute switch and the battery,
+  on a handheld with a second card slot while cardslot reads or checks the
+  card in it or its games are listed (11.77): a microSD card, filled, its top
+  right corner cut and a notch in its right side, in **text-soft**. It
+  pulses as the calculating dots fill, a step every 400 ms (full, two
+  thirds, a third, two thirds), and asks for those frames for its first
+  minute only, then stands at full: a check of a big card can take minutes.
+  Host shot: `card2-corner` (`--card2 busy`; `--status card2=STEP` for a step of its pulse).
 - **USB plug**, 24 wide, leftmost, on the Pixel 2 while something on the
   USB port waits for an answer to What did you plug in? (11.36): a plug
   pointing up, its metal end with two slots over a body of radius 2.5 and a
@@ -6527,6 +6536,11 @@ ahead are asked for again when the grid is back. The row keeps eight.
 - Pairs of buttons with a slash and no spaces ("L1/R1", "Left/Right"), chords
   with a plus ("MENU+VOL").
 - Counts as "3 / 12"; lists of facts separated by " · ".
+- The two cards of a handheld with two slots are the **System Card** and
+  the **Second Card** (11.77), names in every language (GLOSSARY.md); in
+  running text "the second card" in lower case ("Second card out"), and a
+  notice names the slot as the handheld prints it ("TF2", from the
+  profile), never a word of its own.
 - No exclamation marks, except in Zyper's bubble.
 - Errors say what happened and what to do, without apology.
 - In every language (11.30, `res/strings/GLOSSARY.md`): the same term for
@@ -9146,6 +9160,11 @@ Names' Short, as it ships; its File Name gives every one of them the brackets
   (`menu_row_moves`), from its start.
 - **No file, no row**: Install PortMaster's entry and Splore's are ZyperOS's
   own, with no file of the card's behind them.
+- **Card**, after File and Discs, on a handheld with two card slots once a
+  second card's games were in the library since the start (11.77): the
+  card's mark and "System Card" or "Second Card"; "Second Card (out)" with
+  the mark crossed while that card is out of its slot (its File still
+  shown). Elsewhere, no row.
 
 Read as the page opens, with the rest (src/gameinfo_screen.c's `gi_gather`):
 one stat, and a set's folder or its `.m3u` read for Discs; nothing more for
@@ -10261,3 +10280,168 @@ none with the setting Off or on the Pixel 2), `check-gamern` and
 `check-gamedel` (a game's key moved and removed with it), and the i18n shots
 of an NES game's Controls tab on the R36S and the Smart Pro, On and Off, in
 every language.
+
+### 11.77 A second card
+*(XIN on the Discord, 2026-12-09: no option for a second card; my promise,
+"I'll implement it on version 1.1.2". My picks in the second card lab,
+2026-12-10: one library, folders as they are, the card in the details only,
+grey when out, asked first, the home first, the system card's copy, saves
+split, "Second Card".)*
+
+On a handheld whose profile has two card slots (`plat_card_slots() > 1`: the
+R36S's TF1 and TF2), the card ZyperOS starts from is the **System Card** and
+the other the **Second Card** (12). plastron's cardslot alone finds, checks,
+mounts and ejects the second (src/card2.h); the launcher reads its state file
+and keeps nothing of the card but whether its games are used, by its
+filesystem's serial (`card2.<serial>` in the device's database). On a handheld
+with one slot nothing here is drawn, asked or read, and the same on one whose
+system has no cardslot (its "has" line, as an R36S on a system older than its
+ZyperOS folder): `card2_offered` says which, once. With two slots and no
+second card since the start nothing changes either: no Card row, no mark.
+
+**One library.** The second card's games join the shelves as one list with
+the system card's, in each shelf's Sort By, with nothing to set
+(src/card2lib.h, src/card2_shelf.h). Its tree is read as it is: its `roms`
+or `Roms` folder in any case, else its top (ArkOS's second card); each
+system's folder there by the shelves' own rule (src/folderpick.h), ZyperOS's
+while it has games, else the EmulationStation folder with the most
+(ROCKNIX's `gba`). Nothing is moved or renamed. A system with games on the
+second card alone has its shelf on the home. Ports, MP4 and Downloads stay
+the system card's.
+
+**The same game on both cards** (the same system, the same launch path under
+each card's folder, in any case) shows once: the system card's copy, which is
+never grey and whose saves, states, title and play time are the game's. The
+second card's copy is kept apart for Storage's Games on Both Cards
+(`card2_listing_both_each`).
+
+**Where its files are.** Every place that acts on one game takes its card's
+games root and its folder there (`game_roms_root`, `game_folder`): its start,
+its details, Delete Game, Rename, its cover and video (in `.media` beside it,
+on its card), its achievements, the screensaver. Saves stay flat in the
+system card's `Saves/`; states keep today's key,
+`.userdata/shared/.zyperos/<the folder the game is in>/`, so a game moved
+between cards keeps them where the folder names match. Favorites and play
+time are (tag, file), as ever, and a collection's `/Roms/<folder>/<file>`
+finds the game on either card. The library's rows are the game's own
+folder's and file's; the saved library is the system card's alone;
+EmulationStation's index is a folder's under its own games root.
+
+**No link, FIFO or node on it is followed.** The second card can be ext4
+from another system, so it can hold a link that points at the system card or
+at the system's own files, and a FIFO or a device node under a game's, a
+cover's or a list's name. Every open (a read too), write, rename and delete
+the launcher makes of a path on it goes through src/pathat.h from the card's
+mount (src/card2io.h): each folder on the way opened from the one before
+with no link followed, and only a plain file opened, without waiting on a
+FIFO. Its listing lists no link, FIFO or node; Delete Game, Rename and a
+cover or a video written through one are refused, with the system card as it
+was; a game whose file, or a file its sheet names, is no plain file there is
+not started ("couldn't start it"), checked before any way it starts (a core,
+a script's or a port's request, Splore). A cover or a video fetched for a
+second card's game comes to RAM and is copied onto it beside its place and
+renamed over it (`card2io_place`), since curl writes by a path. The core
+(Diatom) and the snap player (mp4d) open a game's files by their paths: the
+launcher looks at each through src/pathat.h just before, and nothing on the
+handheld writes the card in between. A handheld with one slot opens
+everything as before.
+
+**Details.** X gains a **Card** row after File and Discs (11.69): the card's
+mark and "System Card" or "Second Card" in the value's colour
+(`MENU_GLYPH_MARK`); while that card is out, its mark crossed and "Second
+Card (out)". A fact the cursor never stops on; too long for its room (a long
+language), the words slide after the mark and the label stays whole.
+
+**Out of its slot.** cardslot's state leaving `mounted` (pulled, ejected,
+lent to Flash Drive): the pop-up "Second card out" with the card-out mark,
+and its games stay where they are, grey. In the List view a grey row is in
+**text-dim**, its name at 62% of that (`GL_GREY_NAME`; on the fill, over
+**on-accent**); its picture, in every view (covers, List, Grid, Video, the
+groups), is greyscale at 75% of its light (`card2_grey_surface`,
+`CARD2_GREY_LIGHT`), the same rule in both themes. A on one: **deny** and
+"Put the second card back in TF2", the slot as the profile prints it
+(`plat_slot2_name`), with the card-out mark; A's word on it is "Play (card
+out)", and on the cover row A's hint, on a grey game alone, moves left as far
+as the word needs to end at the page's margin. Its card back and mounted: "Second card back: its
+games are in", the same games, read again (and joined again only if they
+moved). The next start without it lists none of them.
+
+**The repair Storage asks for** (cardslot's `repairing`): the card stays in
+its slot, so its games go grey as when it is out but nothing is said; A on
+one is refused with the deny sound alone, and the status corner has the
+card's mark while it runs. Mounted again, the card is read again with
+nothing said: its folders that could not be read (below) may be read now,
+and the list of those left is the new read's.
+
+**A damaged card** (an exFAT with "cluster marked as free" folders, which
+the kernel refuses with EIO; cardslot's check is read only and mounts it as
+it is): a folder the listing reads that the card cannot (`lib_read_fault`:
+any error but the folder not there, not a folder, a link or memory) has no
+games, is never taken for an empty folder, and does not stop the read of the
+rest. The listing names those folders (`card2_listing.unread`, each one
+under the games root, "" for the root itself), only the root and the
+systems' folders it reads, never another folder of the card; Storage shows
+them. When the card's games join, the pop-up says them on a line of its own
+under its first: "2 folders on it cannot be read: gba, megadrive", three
+names at most ("5 folders on it cannot be read, gba, megadrive, gbc among
+them").
+
+**A card put in while the handheld runs.** TF1 and TF2 share one supply
+(vcc_sd), and the system card resets when a card touches the second slot
+while the handheld runs (measured on an R36S V21: 5 times of 5 under load, 2
+of 5 at rest; the kernel recovered each time). So the first pop-up after a
+card went in while the handheld ran (the slot seen empty, cardslot's
+`absent`, since the start) ends with a line of its own: "Next time, put it
+in with the handheld off.", after the folders that cannot be read: under "9
+games joined from the second card", "Not now: Storage can add it later" or
+"Second card back: its games are in", and alone for a card whose games are
+not used. Once each time a card goes in; never for a card in at the start
+("Second card ready" never has it), nor after a repair.
+
+**A card not seen before.** cardslot's `serial` with no answer yet: its games
+are listed first, then a question over the home or a shelf, never over a
+game: heading "A second card is in TF2" (`CQ_HEAD_SLOT2`), "256 GB · exFAT ·
+1019 games in roms/. Add its games to the library?" (its size as Storage
+heads a card, its format, its games, and their folder, or no folder when they
+are at its top), **Not Now** at the left and **Add Its Games** at the right,
+the cursor on Add Its Games (`CQ_START_RIGHT`: nothing is lost either way,
+and Storage's Use for Games turns it over after). Add: "9 games joined from
+the second card". Not Now, or B: "Not now: Storage can add it later". Asked
+once for each card; MENU or POWER leave it unanswered, to be asked again.
+
+**The start.** The home comes at its usual time with the system card's games:
+nothing waits for cardslot. While cardslot reads or checks the card, or its
+games are listed, the card's mark is in the status corner (11.12). When they
+join: "Second card ready: 9 games joined"; a card used before and put in
+later says "Second card back: its games are in". The listing runs on a thread
+of its own; the join is one step on the shelf's pass, every shelf built again
+from the games it already shows with nothing of the system card read again,
+the cursor on its game. zyperos.log says "card2: N games read in M ms". Use
+for Games turned off in Storage: its games leave; on, they join (Storage says
+so itself). What stops the listing's use of the card is registered with
+`card2_on_let_go` for Eject and Flash Drive.
+
+**The pop-up pill** (src/ds/pop.h): a mark and one line in **meta**
+**text**, in a pill of **surface** at 93% in its **edge**, lifted as
+**elevation.focus-small**, eight grid steps high at the inset under the top
+edge, centered, the mark 40 across in **text-soft**. A further fact (the
+folders a damaged card cannot read, to put the card in with the handheld off
+next time) is a line of its own under the first, three facts at most, the
+pill a line taller for each. As wide as its longest line and at most the
+standard panel (800), clear of the clock and the status corner; a fact
+longer than that is two lines, balanced: never cut nor sliding. In over
+**quick** on **out** sliding down 24, held **hold-short** for one line,
+**hold-long** for two and **hold-line** more for each line after, out over
+**fade-out**; a new line while it is up changes the words where it is. It
+takes no press; the volume bar comes first where the two meet. Storage's
+notices use it too.
+
+Host shots: `ask-card2-ask` (and `-one`, `-top`, `-top-one`), `card2-pop-*`
+(each pop-up; a long line wraps to two in the standard panel's width;
+`-joined-unread`, `-back-unread-1` and `-ready-unread-some` with a damaged
+card's folders; `-joined-put-in`, `-not-now-put-in`, `-back-unread-put-in`
+and `-put-in` for a card put in while the handheld runs), `card2-grey` (the
+cover row), `card2-grey-list`, `card2-grey-grid`, `card2-grey-video`,
+`card2-info-second`, `card2-info-system`, `card2-info-out` and
+`card2-corner`; the walk is `check-card2-walk`, the rules
+`check-card2-library`.

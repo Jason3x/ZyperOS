@@ -18,6 +18,7 @@
 #include "atomic.h"
 #include "captive.h"
 #include "card2.h"
+#include "card2lib.h"
 #include "clients.h"
 #include "esmedia.h"
 #include "fileio.h"
@@ -319,13 +320,13 @@ static void note(const char *fmt, ...)
  * its next listing, not after the next rescan. Anything else in the folder
  * leaves the index be: a batch of games does not have the list read again
  * for each. */
-static void es_wrote(const char *rel)
+static void es_wrote(const char *root, const char *rel)
 {
 	char folder[XFER_NAME_MAX + 1], first[XFER_NAME_MAX + 1];
 	const char *slash = strchr(rel, '/'), *in, *end;
 
 	if (!slash) {
-		es_forget_folder(rel);
+		es_forget_folder(root, rel);
 		return;
 	}
 	if ((size_t)(slash - rel) >= sizeof folder) return;
@@ -336,7 +337,7 @@ static void es_wrote(const char *rel)
 	if ((size_t)(end - in) >= sizeof first) return;
 	snprintf(first, sizeof first, "%.*s", (int)(end - in), in);
 	if ((!*end && !strcasecmp(first, "gamelist.xml")) || lib_es_media_dir(first))
-		es_forget_folder(folder);
+		es_forget_folder(root, folder);
 }
 
 /* Did that write land somewhere the shelf reads?
@@ -363,7 +364,16 @@ static void note_write(const char *abs)
 		n = strlen(rt->path);
 		if (!strncmp(abs, rt->path, n) && (abs[n] == '/' || abs[n] == '\0')) {
 			g_shelf_changed = true;
-			if (!strcmp(rt->name, "roms") && abs[n] == '/') es_wrote(abs + n + 1);
+			if (!strcmp(rt->name, "roms") && abs[n] == '/') es_wrote(rt->path, abs + n + 1);
+			/* The second card's EmulationStation index is its games
+			 * folder's (src/esmedia.h, by root), as the shelf reads it */
+			if (rt->card2) {
+				const char *games = xfer_card2_games();
+				size_t gl = strlen(games);
+
+				if (gl && !strncmp(abs, games, gl) && abs[gl] == '/' && abs[gl + 1])
+					es_wrote(games, abs + gl + 1);
+			}
 		}
 	}
 }
@@ -1857,13 +1867,18 @@ void hare_drop_paused(void)
  * On a handheld with a second card slot (hare_set_card2) the card is a place
  * of its own after ROMs (xfer_set_card2): listed while cardslot has a state
  * to read, holding files only while the card is mounted. The server follows
- * cardslot's state file by its changes (card2_changed: an inotify watch,
- * read in hare_poll), never by reading it again and again. When the card
+ * cardslot's state file by its changes, never by reading it again and
+ * again, through the launcher's one follower (src/card2lib.h's card2_follow,
+ * in hare_poll as in the shelf's loop): whichever calls it first takes the
+ * news, and card2_gen tells the other that the state moved. When the card
  * goes - pulled out, or let go of before Eject or Flash Drive takes it
  * (card2_on_let_go) - nothing new goes to it or comes from it, and every
  * file the page has open on it is closed: an upload that says which file it
  * is pauses with its part kept on the card, to go on with when the card is
  * back; any other upload's part goes; a download is cut. */
+
+/* The follower's count of state changes the place last took (card2_gen) */
+static unsigned g_card2_gen;
 
 /* What the place says while the card is not in: its slot by name */
 static void card2_why(char *out, size_t n)
@@ -1906,14 +1921,14 @@ static void card2_end(httpd_req *r, void *ctx)
  * Going out, what the page has open on the card is closed (card2_end). */
 static void card2_place_follow(void)
 {
-	card2_state st;
+	const card2_state *st = card2_now();
 	char games[XFER_PATH_MAX];
 	bool was_in = xfer_card2_state() == XFER_CARD2_IN;
 
 	if (!g_card2_slot[0]) return;
-	card2_read(card2_state_path(), &st);
-	if (st.state == CARD2_NONE) xfer_card2_set(XFER_CARD2_NONE, NULL);
-	else if (st.state == CARD2_MOUNTED && card2_games_root(card2_mount_path(), games, sizeof games))
+	g_card2_gen = card2_gen();
+	if (st->state == CARD2_NONE) xfer_card2_set(XFER_CARD2_NONE, NULL);
+	else if (st->state == CARD2_MOUNTED && card2_games_root(card2_mount_path(), games, sizeof games))
 		xfer_card2_set(XFER_CARD2_IN, games);
 	else xfer_card2_set(XFER_CARD2_OUT, NULL);
 	if (was_in && xfer_card2_state() == XFER_CARD2_OUT) httpd_each(card2_end, NULL);
@@ -3573,13 +3588,13 @@ bool hare_start(const char *roms_dir, const char *card_dir,
 	int i;
 
 	/* The second card's place, where the handheld has a slot for one
-	 * (hare_set_card2): its state read once now, and its changes after,
-	 * by the watch made before the read so none falls between them */
+	 * (hare_set_card2): the state as the launcher's follower has it now
+	 * (read by it the first time), and its changes after */
 	xfer_set_card2(g_card2_slot[0] ? card2_mount_path() : NULL,
 	               g_card2_system ? card2_known : NULL);
 	xfer_init(roms_dir, card_dir, shared_dir);
 	if (g_card2_slot[0]) {
-		card2_watch();
+		card2_follow();
 		card2_place_follow();
 		card2_on_let_go(card2_let_go_portal);
 	}
@@ -3665,7 +3680,10 @@ int hare_poll(void)
 	int did = httpd_poll(on_request, on_end, NULL);
 
 	/* The second card in, out or let go of, as cardslot says */
-	if (g_card2_slot[0] && card2_changed()) card2_place_follow();
+	if (g_card2_slot[0]) {
+		card2_follow();
+		if (card2_gen() != g_card2_gen) card2_place_follow();
+	}
 	kept_tick();
 	/* The lines of the parts that are gone off the list (parts_settle): once
 	 * after uploads, when none is being received, so no part on it is still
