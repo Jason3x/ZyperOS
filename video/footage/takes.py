@@ -644,19 +644,20 @@ live('r36-home', PS1, [6000], card=V11, device=R36)
 live('r36-systems', ('DC', 'Crazy Taxi (USA).chd'), [700] + ['right', 290] * 11 + [1400], card=V11, device=R36)
 
 # USB File Transfer over the cable: the computer taking the handheld, the
-# loading bar, the address and the unit's own name (r36s-4f2a.local) with Y
-# for Flash Drive once the computer has the link (usbport_drive_key: not on
-# the cable's own steps), the browser, then the page with Super Metroid coming in
-R36_USB = [(PS1, ['--hare-steps', 'usb', st] + (['--hare-drive-key'] if key else []), ms)
-           for st, ms, key in (('taking', 700, False), ('opening', 700, False), ('address', 900, True),
-                               ('browser', 1100, True))]
+# loading bar, Web Portal or Flash Drive once the computer has the link
+# (usbport_xfer_ask, Web Portal chosen), the address and the unit's own name
+# (r36s-4f2a.local), the browser, then the page with Super Metroid coming in
+R36_USB = ([(PS1, ['--hare-steps', 'usb', st], ms) for st, ms in (('taking', 700), ('opening', 700))] +
+           [(PS1, ['--usb-mode', '0'], 900)] +
+           [(PS1, ['--hare-steps', 'usb', st], ms) for st, ms in (('address', 900), ('browser', 1100))])
 shots('r36-usb', R36_USB +
       [(PS1, ['--hare', 'cable', '1 connected', 'Super Metroid (USA).sfc', '--hare-move', mv], ms)
        for mv, ms in (('in', 1600), ('both', 1200), ('idle', 1400))], card=V11, device=R36)
-# Flash Drive: Y on USB File Transfer's way in (the R36S asks nothing at a
-# plug: its port is a host until File Transfer holds it), then the card on
-# the computer as a drive, idle, one way, both ways
-shots('r36-drive', [(PS1, ['--hare-steps', 'usb', 'browser', '--hare-drive-key'], 1300)] +
+# Flash Drive: chosen on USB File Transfer's question once the computer has
+# the link (the R36S asks nothing at a plug: its port is a host until File
+# Transfer holds it), then the card on the computer as a drive, idle, one
+# way, both ways
+shots('r36-drive', [(PS1, ['--usb-mode', '1'], 1300)] +
       [(PS1, ['--usb-drive', '0', v], ms) for v, ms in (('idle', 900), ('in', 1500), ('both', 1800))],
       card=V11, device=R36)
 
@@ -1015,8 +1016,8 @@ shots('sp-p2', [(NES, ['--screen', 'games', '--gamemenu', str(r), '--player2', '
        for k, ms in (('network-off', 1800), ('network', 1700), ('network-connected', 2400))],
       card=V11, device=SP)
 
-# MENU > Side Lights on the Smart Pro: MENU on its row, A, then down its six rows
-shots('sp-lights', [(PS1, ['--menu', 'Side Lights'], 600)] +
+# MENU > LED Lights on the Smart Pro: MENU on its row, A, then down its six rows
+shots('sp-lights', [(PS1, ['--menu', 'LED Lights'], 600)] +
       [(PS1, ['--lights-page', str(r)], ms) for r, ms in ((0, 700), (1, 650), (2, 650), (3, 650), (4, 650), (5, 1100))],
       card=V11, device=SP)
 

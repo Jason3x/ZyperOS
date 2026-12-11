@@ -1039,8 +1039,9 @@ check-pmhelper:
 	@python3 -I tools/pminstall-run.py
 
 # The libraries PortMaster's ports and their runtimes load from the system
-# (plastron's board/zyperos/ports-libs.txt), and the commands their scripts
-# run from it (ports-cmds.txt), asked for in the image of each device that
+# (plastron's board/zyperos/ports-libs.txt), the commands their scripts
+# run from it (ports-cmds.txt) and the Python modules they import
+# (ports-python.txt), asked for in the image of each device that
 # runs ports, and plastron's release check of a built root
 # (scripts/ports-libs.sh) over made-up roots. No image is built.
 check-portlibs:
@@ -1269,6 +1270,21 @@ build-native/zyhome-check: tools/zyhome-check.c tools/zychord.h src/device/devin
                            src/device/g350_input.h src/device/smartpro_input.h
 	@mkdir -p build-native
 	@$(CC) -Wall -Wextra -Werror -std=gnu11 -o $@ tools/zyhome-check.c
+
+# The launcher's canvas on a panel (src/canvasfit.h) as the launcher, its
+# copy onto the panel, Diatom and portkeys take it: each profile's canvas the
+# one its panel makes and a unit the pixels it always was, a 720x720 panel's
+# 1:1 canvas whole, a canvas of another shape in the middle, and none of
+# those programs with a panel size or scale of its own.
+check-canvasfit: build-native/canvasfit-check
+	@./build-native/canvasfit-check
+
+build-native/canvasfit-check: tools/canvasfit-check.c src/canvasfit.h src/canvas.c src/canvas.h src/profile.c \
+                              src/device/profile.h $(DEVICE_PROFILES) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -DZYPEROS_PROFILE=device_profile_desktop -DZYPEROS_PROFILES_ALL \
+	      -o $@ tools/canvasfit-check.c src/profile.c src/canvas.c $(DEVICE_PROFILES) -lm
 
 # portkeys's picture on the cursor window (tools/pkover.h): the bar alone and
 # the heat notice alone where and as they went before, the low-battery disc
@@ -1612,9 +1628,10 @@ check-mdns: build-native/mdns-check
 # Each handheld's own place on its USB cable's network (src/cableid.h): one
 # serial always the same address, MACs and name, two serials two of each,
 # every block a /30 in 10.42.2.0 to 10.42.255.255; with no serial one random
-# value kept on the card and in /run, two processes at once keeping one; and
-# the boot helper plastron's gadget scripts run saying what the launcher's
-# code says.
+# value kept on the card and in /run, two processes at once keeping one; the
+# built-in Wi-Fi's own MAC address from the same value (the TrimUI
+# handhelds' XR829); and the boot helper plastron's gadget and Wi-Fi scripts
+# run saying what the launcher's code says.
 check-cableid: build-native/cableid-check build-native/cableid
 	@./build-native/cableid-check build-native
 
@@ -4048,6 +4065,14 @@ check-homesys-setup: native
 .PHONY: check-recents-played
 check-recents-played: native
 	@python3 tools/recents-played-check.py
+
+# MENU > Play Time's frames (tools/playtime-frames-check.py): desk mode's
+# dummy window as the Pixel 2 on a card with 16 games played; A after MENU
+# sat still opens the page at the memory's full clock, and its frames read
+# nothing from the library, each row's name made once as it first shows
+.PHONY: check-playtime-frames
+check-playtime-frames: native
+	@python3 tools/playtime-frames-check.py
 
 # A late frame left undrawn reaches Diatom when the launcher starts a Diatom
 # of its own for the game (no resident one), as RUN's frameskip=late does

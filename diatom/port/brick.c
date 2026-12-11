@@ -56,6 +56,7 @@
 #include "brick_motor.h"
 #include "diatom_port.h"
 #include "ladder.h"
+#include "canvasfit.h"
 #include "hud.h"
 #include "osdbar.h"
 #include "panelgamma.h"
@@ -896,8 +897,8 @@ static void overlay_page(uint8_t *base, int page, diatom_rect dst)
 /* The level bar: the launcher's own pill, from the same code (osdbar.c, which
  * is ZyperOS's src/osdbar.c), so a volume press looks the same in a game as on
  * the shelf, over a port and in a game on the Pixel 2. At the launcher's
- * scale: the panel's height over its 768 units, whatever the panel's width
- * (ZyperOS's src/canvas.h). The Brick's 1024x768 is one pixel a unit, so it
+ * scale on the canvas the panel's shape makes (canvasfit.h, ZyperOS's
+ * src/canvasfit.h). The Brick's 1024x768 is one pixel a unit, so it
  * is drawn at scale 1: 476 x 92 pixels with its shadow, the pill 452 x 64 at
  * 22 under the top edge, centered; the Smart Pro's 1280x720 at 0.9375. Drawn into ordinary memory, premultiplied, and again only when
  * the level, the fade or the theme moves; the slide is where it goes on the
@@ -935,7 +936,7 @@ static void bar_frame(void)
 	static int drawn_theme;
 	static float drawn_alpha;
 	static unsigned colors_seen;
-	const float s = (float)g_vinfo.yres / 768.0f;
+	const float s = canvasfit_surface_scale((int)g_vinfo.xres, (int)g_vinfo.yres);
 	const uint64_t now = diatom_port_now_us();
 	osdbar_look look;
 	float alpha, rise;
@@ -971,7 +972,8 @@ static void bar_frame(void)
 		drawn_theme = g_osd_theme;
 		drawn_alpha = alpha;
 	}
-	/* In the panel's middle: OSDBAR_X is that on a 4:3 one */
+	/* In the panel's middle, as the launcher puts it in its canvas's
+	 * (OSDBAR_X_ON) */
 	g_bar_x = ((int)g_vinfo.xres - g_bar_w) / 2;
 	g_bar_y = (int)roundf((OSDBAR_Y - rise) * s);
 	r.x = g_bar_x > 0 ? g_bar_x : 0;
@@ -1974,9 +1976,6 @@ static void port_logf(diatom_log_level lvl, const char *fmt, ...)
 	diatom_port_log(lvl, msg);
 }
 
-/* port/gles_present.h's, which the drawing needs first */
-static float ov_scale(void);
-
 /* A page's first row in memory is the panel's top: the display reads fb0
  * from the page's first byte, the dma-buf import makes that byte the image's
  * first texel, and GL draws a texture's first row at y 0, the bottom of a
@@ -2393,10 +2392,9 @@ static void hud_cpu_update(void)
 	g_hudc_style = st;
 	g_hudc_colors = colors;
 	g_hudc_rect.w = 0;
-	/* At the launcher's scale, the panel's height over its 768 units: 1 on
-	 * the Brick, 0.9375 on the Smart Pro's 1280x720 (ZyperOS's
-	 * src/canvas.h) */
-	const float k = g_vinfo.yres < 768 ? (float)g_vinfo.yres / 768.0f : 1.0f;
+	/* At the launcher's scale (canvasfit.h): 1 on the Brick, 0.9375 on the
+	 * Smart Pro's 1280x720 */
+	const float k = canvasfit_surface_scale((int)g_vinfo.xres, (int)g_vinfo.yres);
 	hud_size(text, k, &st, &w, &h);
 	if (!w || w > 1024 || h > 128 || w > (int)g_vinfo.xres || h > (int)g_vinfo.yres) return;
 	hud_render(g_hudc_px, w, h, w, k, text, &st, &colors, false);

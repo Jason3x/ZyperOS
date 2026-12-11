@@ -82,6 +82,14 @@ fi
 # The ports' part of the system, as on the Brick (board/zyperos/ports-post-build.sh)
 sh "$BR2_EXTERNAL_PX2_PATH/board/zyperos/ports-post-build.sh" "$TARGET_DIR"
 
+# D-Bus is here for its library, which the ports' FluidSynth loads
+# (board/zyperos/ports.config), not for a system bus: this system has no
+# Bluetooth, SDL2 is built without D-Bus, and nothing else here talks on
+# one. So the bus never starts at boot, as on the Brick it does for
+# bluetoothd. A program that asks for it gets "no bus", which libdbus's
+# users handle (FluidSynth only asks it for a real-time priority).
+rm -f "$TARGET_DIR/etc/init.d/S30dbus-daemon"
+
 # The licenses, on the card where a player can find them: a Licenses folder
 # beside ZyperOS's, which the first boot and every ZyperOS update copy onto the
 # card with it. plastron's notice and this image's package list, Diatom's
