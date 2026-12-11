@@ -2203,7 +2203,7 @@ of the player's own goes on from wherever the loop was.
   nothing); a key on the top edge tilts it back, keys on both
   sides face it front with their tabs out of the edges, one side's turn it
   to that side, and the rest face front. It draws into a texture of its
-  model's size (the Pixel 2's 304 x 382, the Brick's 256 x 334)
+  model's size (the Pixel 2's 304 x 382, the Brick's 256 x 355)
   kept while it does not change (it changes only as it
   turns, a key lights or presses, and in the first lesson's fade-in): drawn
   every frame it cost the Pixel 2 a third of the lesson's frame rate, kept
@@ -2247,8 +2247,11 @@ of the player's own goes on from wherever the loop was.
     brightness step's keys had no + and -; the model's chevrons are not
     drawn)*. The
     handheld's own green is not drawn: lime is the lit key's alone (3.3).
-  - **Turned to the key**: orthographic, turned about its upright axis, its
-    middle at (138, 262). The D-pad, A, B, Y, X and SELECT: 10 degrees to
+  - **Turned to the key**: turned about its upright axis, its middle at
+    (138, 262), and seen in perspective by the one camera below, so a
+    turned handheld's near side is larger than its far side; the units a
+    millimetre are at its middle. A side shows only once the eye is past
+    its plane. The D-pad, A, B, Y, X and SELECT: 10 degrees to
     show its right side, 3.55 units a millimetre. MENU and POWER: 52 degrees
     to the right, VOL 52 degrees to the left, both at 3.95, a little nearer.
     Brightness needs MENU and VOL, on opposite sides, so it faces front at
@@ -2267,6 +2270,21 @@ of the player's own goes on from wherever the loop was.
     tutorial page)*. A step turns it, and tilts it, from the last lesson's
     pose in **turn**, as the step comes on; the first lesson fades it in
     with the stage.
+  - **One camera** for every 3D handheld *(my pick, 2026-12-10, B of
+    three: the orthographic view of before, a mild perspective and a strong
+    one; the orthographic view drew a turning handheld's far side as large
+    as its near side, which reads as the far side growing as it turns
+    away)*: the tutorial's and the Controls tab's (src/tourdevice.c,
+    EYE_LONG), zyperos.com's and ZyperOS Installer's copy of it
+    (site/pixel2.js), the site's posters, thumbnails and music pictures
+    (tools/build-<id>-model.py) and the videos' handhelds
+    (video/device/render-device.py) are seen by an eye 3.7 times the
+    handheld's longest side from its middle: about 20 degrees across a frame
+    a third larger than the handheld, a mild perspective. Each frames the
+    handheld at its middle as it did before. Which faces show follows from
+    where the eye is, not from the turn alone, and the kept textures' boxes
+    hold what the nearer side reaches in every frame of every turn
+    (`--handheld-box`).
   - **The lit key**: **accent**, ringed in **accent-ink** (Beard) or
     **accent**, a soft **accent** halo under it (0.35, 0.75 while pressed),
     and a 3-unit ring 9 units out in the same ink so a 5 mm key is found
