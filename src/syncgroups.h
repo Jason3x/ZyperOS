@@ -5,7 +5,8 @@
 /* What Syncs (DESIGN.md 11.82): one switch a group, each handheld its own
  * (two handhelds may well want two themes). On as Sync starts: Saves,
  * States, Favorites and Play Time, Theme and Look, Sounds and Music,
- * Language and Clock, Game Options and Cheats. Off: Wi-Fi Networks and
+ * Language and Clock, Game Options and Cheats, BIOS (the card's Bios/
+ * folder, which no setting is in: src/syncbios.h). Off: Wi-Fi Networks and
  * Accounts (the saved networks' passwords, RetroAchievements' and
  * ScreenScraper's sign-ins), which the player turns on knowingly.
  *
@@ -54,6 +55,7 @@ typedef enum {
 	SG_SOUND,      /* Sounds and Music */
 	SG_LANG,       /* Language and Clock */
 	SG_GAMEOPTS,   /* Game Options and Cheats */
+	SG_BIOS,       /* BIOS: the card's Bios/ folder (src/syncbios.h) */
 	SG_PRIVATE,    /* Wi-Fi Networks and Accounts */
 	SG_COUNT
 } sync_group;

@@ -11894,7 +11894,7 @@ needs: a Wi-Fi adapter, or a phone's USB tethering (any network will do).
 
 **The page.** Sync (On, Off: Left, Right and A turn it over), Status (the
 row's words), Devices (one name, or how many), What Syncs (how many of
-eight are on), then its notes: saves go as a game ends, the newest come
+nine are on), then its notes: saves go as a game ends, the newest come
 before one starts, never while a game runs. No Sync Now: Syncthing watches
 the folders and looks at them again by itself, and a game's end asks for
 its folders at once (2026-12-12: a Sync Now row said Scanning whenever any
@@ -11970,7 +11970,7 @@ there.
 
 **What Syncs.** A switch a group, each handheld its own: Saves, States,
 Favorites and Play Time, Theme and Look, Sounds and Music, Language and
-Clock, Game Options and Cheats, on as Sync starts; Wi-Fi and Accounts off.
+Clock, Game Options and Cheats, BIOS, on as Sync starts; Wi-Fi and Accounts off.
 Game Options and Cheats: the cheats (the Cheats folder, and which are on)
 go everywhere, the downloaded ones too, while the downloads' index of
 libretro's daily list stays each handheld's own (`src/cheatsdl.h`): in
@@ -11986,6 +11986,36 @@ Never: the display and the panel, the sticks' calibration, LED Lights,
 brightness and volume, hotkeys and button maps, shaders, the battery, USB,
 Bluetooth (`src/syncgroups.h` names each setting a group has).
 
+**BIOS** (2026-12-12, my pick: build both). The card's Bios/ folder, so a
+resume made on one handheld loads on the other: DSperate refuses a state
+made with another BIOS (a Mario Kart DS resume from an R36S with no dumps,
+on a Pixel 2 with them, started from the game's own save with nothing
+said). Four rules (`src/syncbios.h`): a file only one handheld has goes to
+the others; of two of one name, one a size a good copy is (its firmware
+line in `config/systems.cfg`, as the launcher judges it before a start, never a
+checksum) and one not, the good one, everywhere, and a file of a wrong size
+is never sent; of two good ones with other bytes, the one Sync already
+shares stays and the other goes to the older copies, never a conflict copy
+beside it (firmware.bin is each DS console's own, its owner's name and
+language); a file deleted on one handheld stays on the others (Syncthing's
+ignoreDelete). Syncthing alone keeps the newer of two by its time: a
+handheld joining with its own firmware.bin took the name on every one
+(measured, Syncthing 2.2.0, two on one loopback). So as Bios/ first goes to
+Syncthing every file of it is held from Syncthing's first look, until
+another device's list of the folder is in; then each is sent, or set aside
+for the shared one, by its size and its bytes (Syncthing's blocksHash). Sync
+scans the folder itself, its ignore lines right first, and looks at it
+again as the library is read, as a game ends and as a file comes in.
+
+**A resume made with other BIOS files.** A DS game whose auto state was
+made with another BIOS than the one this card gives DSperate (its dumps,
+or DSperate's free BIOS with none) starts from its own save, and says so
+over the game for 4 s, as 11.7's notice in its alert's place: "Made on R36S
+1A2B with other BIOS files" in **meta** **text-dim** when Sync knows the
+device that made it (Syncthing's record), "Resume made with other BIOS
+files" when not, over "Started from the game's save" in **label** **text**
+(`src/dsbios.h`: the hash DSperate keeps in the state against the card's).
+
 **When** (my pick: Game End and Start). Never in a game: as a game starts
 Syncthing is stopped (SIGSTOP), so it costs no frame; as it ends it goes
 on and that game's folders are scanned at once. Before a start, a newer
@@ -11994,7 +12024,8 @@ loading picture (11.73) says "Getting your newer save from Brick 0C11", its
 bar filling, or "Waiting for Wi-Fi" while the Wi-Fi joins after a wake, and
 B Play Without It under the line; "Checking Pixel 2 3B90 for a newer
 save" while a device that just connected has not said yet what it has of
-the game's folders. A long device name slides on the line. On the home it
+the game's folders; "Getting BIOS files from Brick 0C11" while a BIOS file
+the game's system reads is on its way. A long device name slides on the line. On the home it
 waits, stopped, off the charger under 20% and while Getting hot shows.
 
 **Two saves of one game** (my pick: Ask at the Start). Two Saves: both,
@@ -12051,6 +12082,8 @@ ms. Wood's sounds: **accept** on A, **back** on B, **deny** on what cannot
 be done, **reward** as two devices pair or link.
 
 **Checks.** `check-sync`: the code, when Syncthing runs and what is said,
+the BIOS group's rules (Bios/ held as it first goes to Syncthing, then
+decided; with a stand-in Syncthing too),
 Favorites and Play Time and the settings between two handhelds, the
 folders, two saves of one game, who the folders are shared with, the
 datagrams, and the REST paths; with a stand-in Syncthing that takes a
@@ -12059,5 +12092,7 @@ half of that, the folders in one change, Starting and Could not start,
 Add a Phone or Computer's list as it changes, a pick, Stop Syncing and Sync
 Now. `check-gamedel`: a save in its system's
 folder goes with the game, and with Sync on only the game goes.
-`check-confirm`: Stop Syncing and Delete Game's Sync question. The i18n
+`check-confirm`: Stop Syncing and Delete Game's Sync question.
+`check-dsbios`: a DS state's BIOS read back from Diatom's file against the
+card's, and mk/dsperate-bios-check.sh the same against a built core. The i18n
 shots `sync-*`, `sync-row-*` and the two questions in every language.

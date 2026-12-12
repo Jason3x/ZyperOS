@@ -50,6 +50,7 @@
 #include "../src/wifi.h"
 
 #include <arpa/inet.h>
+#include <dirent.h>
 #include <netinet/in.h>
 #include <pthread.h>
 #include <signal.h>
@@ -221,6 +222,33 @@ static bool holds(const char *path, const char *text)
 	return !strcmp(b, text);
 }
 
+/* A text file with `text` anywhere in it */
+static bool has_text(const char *path, const char *text)
+{
+	char b[8192];
+	size_t n;
+	FILE *f = fopen(path, "r");
+
+	if (!f) return false;
+	n = fread(b, 1, sizeof b - 1, f);
+	fclose(f);
+	b[n] = '\0';
+	return strstr(b, text) != NULL;
+}
+
+/* A file in `dir` whose name starts with `head` */
+static bool dir_has(const char *dir, const char *head)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	bool found = false;
+
+	if (!d) return false;
+	while (!found && (e = readdir(d))) found = !strncmp(e->d_name, head, strlen(head));
+	closedir(d);
+	return found;
+}
+
 /* Files in `dir` with ".sync-conflict-" in their name */
 static int conflicts_in(const char *dir)
 {
@@ -332,11 +360,27 @@ int main(int argc, char **argv)
 		snprintf(w, sizeof w, "{\"free_mb\": 720, \"total_mb\": 118000, \"seed_folders\": [{\"id\": \"zyperos-states\","
 		         " \"label\": \"ZyperOS States\", \"path\": \"%s/.zyperos\", \"devices\": [{\"deviceID\":"
 		         " \"MFZWI3D-BONSGYC-YLTMRWG-C43ENR5-QXGZDMM-FZWI3DP-BONSGYY-LTMRWAD\"}],"
-		         " \"minDiskFree\": {\"value\": 1, \"unit\": \"%%\"}}]}", shared);
+		         " \"minDiskFree\": {\"value\": 1, \"unit\": \"%%\"}}],"
+		         /* What the other device's Bios/ has: the same bios9.bin,
+		          * another firmware.bin, a good scph5501.bin */
+		         " \"bios_global\": {\"bios9.bin\": {\"size\": 4096, \"blocksHash\":"
+		         " \"OjnmNwRXxB8b6IpJ9i4ZgBp1cObBdlBGydPSHGm1dP0=\"}, \"firmware.bin\": {\"size\": 262144,"
+		         " \"blocksHash\": \"another\"}, \"scph5501.bin\": {\"size\": 524288, \"blocksHash\": \"x\"}}}",
+		         shared);
 		world(w);
 	}
 
 	syncd_init("Pixel 2 7F2A", false, systems, cores, 1);
+#ifndef SYNCD_CHECK_OLD
+	{
+		static const cfg_firmware fw[] = {
+			{ "bios7.bin", { 16384 } }, { "bios9.bin", { 4096 } },
+			{ "firmware.bin", { 131072, 262144, 524288 } }, { "scph5501.bin", { 524288 } },
+		};
+
+		syncd_bios_sizes(fw, 4);
+	}
+#endif
 	CHECK(!syncd_on() && syncd_run() == SR_OFF, "off as a card ships: nothing runs");
 	pass(&f, 200);
 	CHECK(!syncd_engine_pid(), "Sync off: no process");
@@ -364,6 +408,26 @@ int main(int argc, char **argv)
 		snprintf(p, sizeof p, "%s/Saves/Moss Knight DX.srm", card);
 		if ((o = fopen(p, "w"))) { fputs("the hack's", o); fclose(o); }
 	}
+#ifndef SYNCD_CHECK_OLD
+	/* This card's Bios/: bios9.bin as the other's, its own firmware.bin, a
+	 * bios7.bin only it has, and a scph5501.bin of a wrong size */
+	{
+		char p[700];
+		FILE *o;
+		int k;
+
+		snprintf(p, sizeof p, "%s/Bios", card);
+		mkdir(p, 0755);
+		snprintf(p, sizeof p, "%s/Bios/bios9.bin", card);
+		if ((o = fopen(p, "wb"))) { for (k = 0; k < 4096; k++) fputc((k * 3) & 0xFF, o); fclose(o); }
+		snprintf(p, sizeof p, "%s/Bios/firmware.bin", card);
+		if ((o = fopen(p, "wb"))) { for (k = 0; k < 262144; k++) fputc((k * 5) & 0xFF, o); fclose(o); }
+		snprintf(p, sizeof p, "%s/Bios/bios7.bin", card);
+		if ((o = fopen(p, "wb"))) { for (k = 0; k < 16384; k++) fputc(k & 0xFF, o); fclose(o); }
+		snprintf(p, sizeof p, "%s/Bios/scph5501.bin", card);
+		if ((o = fopen(p, "wb"))) fclose(o);
+	}
+#endif
 	TIMED("Sync turned on", syncd_set_on(true));
 	pass(&f, 40);
 #ifndef SYNCD_CHECK_OLD
@@ -400,6 +464,38 @@ int main(int argc, char **argv)
 	      "every folder in one change of its config, not one change a folder: %d changes",
 	      log_count("PUT /rest/config/folders", NULL));
 	CHECK(!log_count("PUT /rest/config/folders", "P56IOI7-MZJNU2Y"), "no folder shared with the device nobody confirmed");
+#ifndef SYNCD_CHECK_OLD
+	/* The BIOS group (src/syncbios.h): Bios/ shared with no delete taken,
+	 * scanned when Sync asks; every file of it held from Syncthing's first
+	 * scan, then decided once the other device's list is in */
+	{
+		char p[700], q[700];
+		struct stat st;
+
+		CHECK(log_count("PUT /rest/config/folders", "\"id\":\"zyperos-bios\"") &&
+		      log_count("PUT /rest/config/folders", "\"ignoreDelete\":true") &&
+		      log_count("PUT /rest/config/folders", "\"fsWatcherEnabled\":false"),
+		      "Bios/ sent, no delete from another device taken, no watcher");
+		CHECK(log_count("STIGNORE", "/bios7.bin|") && log_count("STIGNORE", "/bios9.bin|") &&
+		      log_count("STIGNORE", "/firmware.bin|") && log_count("STIGNORE", "/scph5501.bin|"),
+		      "every file of Bios/ held before Syncthing's first scan of it");
+		for (i = 0; i < 100 && !log_has("POST /rest/db/scan?folder=zyperos-bios"); i++) pass(&f, 50);
+		snprintf(p, sizeof p, "%s/Bios/firmware.bin", card);
+		snprintf(q, sizeof q, "%s/Bios/scph5501.bin", card);
+		CHECK(stat(p, &st) && stat(q, &st), "rule 3: another firmware.bin shared, this one set aside; rule 2: the "
+		      "wrong-size scph5501.bin set aside for the good one");
+		snprintf(p, sizeof p, "%s/Bios/bios9.bin", card);
+		snprintf(q, sizeof q, "%s/Bios/bios7.bin", card);
+		CHECK(!stat(p, &st) && !stat(q, &st), "the same bios9.bin and the bios7.bin only this one has: shared, in place");
+		snprintf(p, sizeof p, "%s/Bios/.stversions", card);
+		CHECK(conflicts_in(p) == 0 && dir_has(p, "firmware~") && dir_has(p, "scph5501~"),
+		      "both in the older copies, no conflict copy");
+		snprintf(p, sizeof p, "%s/Bios/.stignore", card);
+		CHECK(!has_text(p, "/bios9.bin") && !has_text(p, "/bios7.bin") && !has_text(p, "held"),
+		      "nothing held any more");
+		CHECK(log_has("POST /rest/db/scan?folder=zyperos-bios"), "then scanned");
+	}
+#endif
 	/* Free space in MB, never Syncthing's 1% (1.2 GB of this card): for its
 	 * database, and every folder, the one a config made before too */
 	CHECK(log_count("PATCH /rest/config/options", "\"minHomeDiskFree\":{\"value\":64,\"unit\":\"MB\"}"),

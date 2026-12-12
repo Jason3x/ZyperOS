@@ -59,6 +59,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "config.h"
 #include "syncconfl.h"
 #include "syncpair.h"
 #include "syncgroups.h"
@@ -243,12 +244,14 @@ void syncd_save_dir(const char *folder, const char *stem, char *out, size_t n);
 /* Before the start: is a newer copy of the game's save or state on its way
  * from a device this one reaches? 1 yes (its name, and how far, 0 to 100,
  * -1 not known), 2 a device just connected has not given its word on the
- * game's folders yet (its name: a newer save may be there), 0 nothing to
- * wait for, -1 asked and not answered yet (Sync's
+ * game's folders yet (its name: a newer save may be there), 3 one of the
+ * BIOS files the game's system takes (`bios`, names in Bios/ with commas,
+ * "" none) is on its way (its name), 0 nothing to wait for, -1 asked and
+ * not answered yet (Sync's
  * thread asks Syncthing, again a quarter of a second apart while the start
  * waits). The start says it is done with syncd_fetch_done. */
-int  syncd_fetching(const char *folder, const char *stem, const char *state_base, char *from, size_t fn,
-                    int *pct);
+int  syncd_fetching(const char *folder, const char *stem, const char *state_base, const char *bios, char *from,
+                    size_t fn, int *pct);
 void syncd_fetch_done(void);
 /* Two versions of the game met: its battery save, its auto state, or both,
  * changed on two devices that could not reach each other, so Syncthing
@@ -269,6 +272,21 @@ typedef struct {
 bool syncd_conflict_find(const char *folder, const char *stem, const char *state_base, const char *tag,
                          const char *file, syncd_conflict out[2]);
 bool syncd_conflict_pick(const char *folder, const char *stem, const char *state_base, const syncd_conflict *pick);
+
+/* Who last changed a game's auto state (`rel`, its path in the states'
+ * folder), as Syncthing's database says (src/dsbios.h says why a start
+ * wants to know): 1 another device, its name into `name`; 0 this one, not
+ * known, or Sync not running; -1 asked and not answered yet (Sync's thread
+ * asks Syncthing; ask again) */
+int  syncd_state_by(const char *rel, char *name, size_t n);
+
+/* What Syncs' BIOS group judges Bios/'s files by: the firmware lines
+ * (systems_cfg's), copied; given once, after syncd_init */
+void syncd_bios_sizes(const cfg_firmware *fw, int n);
+/* The card's files may have changed (the library read again: after File
+ * Transfer, a USB drive, a card back from a computer): Sync's thread looks
+ * at Bios/ again before Syncthing scans it (src/syncbios.h) */
+void syncd_bios_look(void);
 
 /* The game runs: the process stopped. Ends: it goes on, and the game's
  * files are scanned at once (`folder` its system's, `state_base` its states'

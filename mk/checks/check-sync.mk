@@ -17,14 +17,19 @@ CHECKS += check-sync
 #| while hot and with no network, and stopped when Sync goes off; the folders shared only with the devices the player confirmed (and the
 #| handhelds a confirmed computer introduced), a pairing done only when Syncthing says so, a datagram's
 #| "no" only from the pairing's address, and a REST path with a game's name in it encoded (a space, a
-#| control byte or a # refused)
+#| control byte or a # refused); the BIOS group (`src/syncbios.c`): Bios/ shared with no delete taken
+#| and scanned only when Sync asks, a file judged by its firmware line's size, what a held file or one
+#| of a wrong size becomes (rule 1 sent, rule 2 the good one, rule 3 the shared one stays), the
+#| ignore lines held and read back, Syncthing's blocksHash (Python's vectors), the folder's files
+#| without Syncthing's own, a conflict copy's name, and a file set aside into .stversions by its path
 
 check-sync: build-native/sync-check build-native/syncd-check
 	@./build-native/sync-check
 	@./build-native/syncd-check tools/sync-fake.py
 
 SYNC_CHECK_SRC := src/syncpair.c src/syncrule.c src/synclists.c src/syncgroups.c src/syncfolders.c \
-                  src/syncconfl.c src/syncfile.c src/syncpeers.c src/stapi.c src/cableid.c src/db.c src/atomic.c
+                  src/syncconfl.c src/syncbios.c src/syncfile.c src/syncpeers.c src/stapi.c src/cableid.c src/db.c \
+                  src/atomic.c
 
 build-native/sync-check: tools/sync-check.c $(SYNC_CHECK_SRC) $(SYNC_CHECK_SRC:.c=.h) $(I18N_SRC) FORCE
 	@mkdir -p build-native

@@ -298,6 +298,17 @@ de = Spieloptionen und Cheats
 ja = ゲーム設定とチート
 it = Opzioni e trucchi
 
+[sync.group_bios]
+note = A switch on What Syncs, on as it ships: the card's Bios folder, the firmware files the emulators read (a DS game's bios7.bin, a PlayStation's BIOS). Its files go to the other devices; one deleted here stays on them, and a file of a wrong size is never sent. tight: a row's label beside On. "BIOS" as the language writes it.
+en = BIOS
+zh-Hans = BIOS
+es = BIOS
+pt-BR = BIOS
+fr = BIOS
+de = BIOS
+ja = BIOS
+it = BIOS
+
 [sync.group_private]
 note = A switch on What Syncs, off as it ships: the saved Wi-Fi networks and their passwords, and the RetroAchievements and ScreenScraper sign-ins. tight: a row's label beside On.
 en = Wi-Fi and Accounts
@@ -583,6 +594,17 @@ fr = Votre sauvegarde arrive de %s
 de = Hole den neueren Spielstand von %s
 ja = %s から新しいセーブを取得中
 it = Prendo il salvataggio nuovo da %s
+
+[sync.loading_bios]
+note = The loading picture's line before a game starts, while a BIOS file the game's system reads (a DS's bios7.bin) comes from another device first: %s is that device's name. B under it plays without waiting. Keep the words around the name short, about 30 characters.
+en = Getting BIOS files from %s
+zh-Hans = 正在从 %s 取回 BIOS 文件
+es = Trayendo la BIOS de %s
+pt-BR = Trazendo a BIOS de %s
+fr = La BIOS arrive de %s
+de = Hole BIOS-Dateien von %s
+ja = %s から BIOS を取得中
+it = Prendo il BIOS da %s
 
 [sync.loading_wifi]
 note = The loading picture's line while the Wi-Fi joins after a wake, before the newer save can come.

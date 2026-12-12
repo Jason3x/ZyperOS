@@ -83,6 +83,10 @@ int syncfolders_plan(const syncfolders_card *c, unsigned mask, const char *const
 		snprintf(path, sizeof path, "%s/Cheats", c->card);
 		add(out, &n, "zyperos-cheats", "Cheats", path, SG_GAMEOPTS);
 	}
+	if (mask & (1u << SG_BIOS)) {
+		snprintf(path, sizeof path, "%s/Bios", c->card);
+		add(out, &n, "zyperos-bios", "Bios", path, SG_BIOS);
+	}
 	if (mask & (1u << SG_PRIVATE)) {
 		snprintf(path, sizeof path, "%s/sync/private", c->shared);
 		add(out, &n, "zyperos-private", "ZyperOS Wi-Fi and Accounts", path, SG_PRIVATE);
@@ -98,6 +102,7 @@ sync_group syncfolders_group_of(const char *id)
 	if (!strcmp(id, "zyperos-lists")) return SG_LISTS;
 	if (!strcmp(id, "zyperos-settings")) return SG_LOOK;
 	if (!strcmp(id, "zyperos-cheats")) return SG_GAMEOPTS;
+	if (!strcmp(id, "zyperos-bios")) return SG_BIOS;
 	if (!strcmp(id, "zyperos-private")) return SG_PRIVATE;
 	return SG_COUNT;
 }
@@ -142,13 +147,17 @@ bool syncfolders_json(const sync_folder *f, const char *self, const char *const 
 		if (w < 0 || (size_t)w >= n - k) return false;
 		k += (size_t)w;
 	}
+	/* The BIOS folder: a delete from another device not taken, and scanned
+	 * only when Sync asks, its ignore lines right first (src/syncbios.h) */
 	w = snprintf(out + k, n - k,
-	             "],\"ignorePerms\":true,\"modTimeWindowS\":2,\"fsWatcherEnabled\":true,"
-	             "\"fsWatcherDelayS\":10,\"rescanIntervalS\":3600,\"maxConflicts\":10,\"paused\":false,"
+	             "],\"ignorePerms\":true,\"modTimeWindowS\":2,\"fsWatcherEnabled\":%s,"
+	             "\"fsWatcherDelayS\":10,\"rescanIntervalS\":%d,\"maxConflicts\":10,\"paused\":false,"
+	             "\"ignoreDelete\":%s,"
 	             "\"minDiskFree\":{\"value\":%d,\"unit\":\"MB\"},"
 	             "\"versioning\":{\"type\":\"staggered\",\"params\":{\"maxAge\":\"%ld\","
 	             "\"cleanInterval\":\"3600\"},\"cleanupIntervalS\":3600,\"fsPath\":\"\",\"fsType\":\"basic\"}}",
-	             SYNCFOLDERS_MIN_FREE_MB, SYNCFOLDERS_KEEP_S);
+	             f->group == SG_BIOS ? "false" : "true", f->group == SG_BIOS ? 0 : 3600,
+	             f->group == SG_BIOS ? "true" : "false", SYNCFOLDERS_MIN_FREE_MB, SYNCFOLDERS_KEEP_S);
 	return w >= 0 && (size_t)w < n - k;
 }
 
@@ -156,6 +165,7 @@ bool syncfolders_ignores_json(const sync_folder *f, char *out, size_t n)
 {
 	int w;
 
+	if (f->group == SG_BIOS) return false;
 	if (f->group == SG_STATES)
 		/* The library is a live database of this card's (Favorites and
 		 * Play Time go apart, src/synclists.h); the undo slot is the state

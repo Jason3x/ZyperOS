@@ -34,6 +34,10 @@ void sync_row_open(app *a);
  * save first (B plays without it), then two saves of it asked about. False
  * when the player left the question with B: the game does not start. */
 bool sync_before_game(app *a, int sys, int cursor);
+/* The device that made the game's auto state, when another one did, as
+ * Sync knows it (syncd_state_by), for the start's word on a resume that
+ * cannot load (src/dsbios.h); false when none is known */
+bool sync_state_from(app *a, int sys, int cursor, char *name, size_t n);
 /* The folder its battery save is in (syncd_save_dir) for RUN's saves= */
 void sync_save_dir(app *a, int sys, int cursor, char *out, size_t n);
 

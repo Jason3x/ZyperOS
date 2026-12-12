@@ -10,6 +10,7 @@
 #include "card2_shelf.h"
 #include "confirmq.h"
 #include "device/profile.h"
+#include "dsbios.h"
 #include "favorites.h"
 #include "i18n.h"
 #include "keyhints.h"
@@ -62,6 +63,8 @@ void sync_start(app *a)
 	}
 	syncd_init(link_self_name(), plat_system_has("syncthing"), names, cores, n);
 	syncd_set_model(plat_profile() ? plat_profile()->id : "");
+	/* What Syncs' BIOS group judges Bios/'s files by (src/syncbios.h) */
+	syncd_bios_sizes(a->sys.firmware, a->sys.nfirmware);
 	if (g_shot_kind) syncd_shot(g_shot_kind);
 }
 
@@ -148,7 +151,7 @@ const char *sync_row_value(void)
 static const str_id GROUP_NAME[SG_COUNT] = {
 	[SG_SAVES] = S_SYNC_GROUP_SAVES, [SG_STATES] = S_SYNC_GROUP_STATES, [SG_LISTS] = S_SYNC_GROUP_LISTS,
 	[SG_LOOK] = S_SYNC_GROUP_LOOK, [SG_SOUND] = S_SYNC_GROUP_SOUND, [SG_LANG] = S_SYNC_GROUP_LANG,
-	[SG_GAMEOPTS] = S_SYNC_GROUP_GAMEOPTS, [SG_PRIVATE] = S_SYNC_GROUP_PRIVATE,
+	[SG_GAMEOPTS] = S_SYNC_GROUP_GAMEOPTS, [SG_BIOS] = S_SYNC_GROUP_BIOS, [SG_PRIVATE] = S_SYNC_GROUP_PRIVATE,
 };
 
 /* A page that needs the engine: up, or starting (the page opens and says
@@ -1022,17 +1025,46 @@ static menu_result conflict_key(app *a, void *ctx, in_button key, int sel)
 	return MENU_DONE;
 }
 
+/* The BIOS files a game's system reads, for the start's wait: its firmware
+ * (config/systems.cfg's names), and a DS shelf's dumps (src/dsbios.h) */
+static void game_bios(const system_cfg *s, char *out, size_t n)
+{
+	snprintf(out, n, "%s%s%s", s->disc_bios, s->disc_bios[0] && s->type_bios[0] ? "," : "", s->type_bios);
+	if (!strcmp(s->core, "dsperate"))
+		snprintf(out + strlen(out), n - strlen(out), "%s%s", out[0] ? "," : "", DSB_NAMES);
+}
+
+bool sync_state_from(app *a, int sys, int cursor, char *name, size_t n)
+{
+	const system_cfg *s;
+	const game_entry *ge;
+	char stem[512], rel[1024];
+	int r;
+
+	name[0] = '\0';
+	if (!syncd_on() || !game_names(a, sys, cursor, &s, &ge, stem, sizeof stem, rel, sizeof rel)) return false;
+	/* Asked of Sync's thread: a few ms, the keys read, B gives up on it */
+	while ((r = syncd_state_by(rel, name, n)) < 0) {
+		plat_input_poll(&a->in);
+		if (a->in.pressed[IN_BACK] || want_quit) break;
+		ui_frame_rest(16);
+	}
+	if (r != 1) name[0] = '\0';
+	return r == 1;
+}
+
 bool sync_before_game(app *a, int sys, int cursor)
 {
 	const system_cfg *s;
 	const game_entry *ge;
-	char stem[512], rel[1024], base[1024], from[SYNCD_NAME], line[256], tag[16];
+	char stem[512], rel[1024], base[1024], from[SYNCD_NAME], line[256], tag[16], bios[512];
 	const char *folder, *slash;
 	unsigned t0 = plat_now_ms();
 	int pct;
 
 	if (!syncd_on() || !game_names(a, sys, cursor, &s, &ge, stem, sizeof stem, rel, sizeof rel)) return true;
 	folder = game_folder(s, ge);
+	game_bios(s, bios, sizeof bios);
 	slash = strrchr(rel, '/');
 	snprintf(base, sizeof base, "%s", slash ? slash + 1 : rel);
 	if (strlen(base) > 11 && !strcmp(base + strlen(base) - 11, ".auto.state")) base[strlen(base) - 11] = '\0';
@@ -1044,7 +1076,7 @@ bool sync_before_game(app *a, int sys, int cursor)
 		int coming = 0;
 
 		sync_tick(a, false);
-		if (!joining) coming = syncd_fetching(folder, stem, base, from, sizeof from, &pct);
+		if (!joining) coming = syncd_fetching(folder, stem, base, bios, from, sizeof from, &pct);
 		if (!joining && !coming) break;
 		plat_input_poll(&a->in);
 		if (a->in.pressed[IN_BACK] || want_quit) {
@@ -1060,6 +1092,7 @@ bool sync_before_game(app *a, int sys, int cursor)
 		}
 		if (joining) snprintf(line, sizeof line, "%s", T(S_SYNC_LOADING_WIFI));
 		else if (coming == 2) snprintf(line, sizeof line, T(S_SYNC_LOADING_CHECKING), from);
+		else if (coming == 3) snprintf(line, sizeof line, T(S_SYNC_LOADING_BIOS), from);
 		else snprintf(line, sizeof line, T(S_SYNC_LOADING_GETTING), from);
 		loadstate_draw_waiting(a, line, pct >= 0 ? (float)pct / 100.0f : -1.0f,
 		                       legend2("B", S_SYNC_HINT_PLAY_WITHOUT, NULL, S_COUNT), plat_now_ms() - t0);

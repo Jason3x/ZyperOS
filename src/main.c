@@ -165,6 +165,7 @@
 #include "dsv.h"
 #include "dslang.h"
 #include "corestate.h"
+#include "dsbios.h"
 #include "dsresume.h"
 #include "ui.h"
 #include "ds/mark.h"    /* badges, switch marks, the progress bar */
@@ -981,6 +982,26 @@ bool core_resume_fresh(const system_cfg *s, const char *romfile, const char *st)
 	if (!cst_other_core(who, s->core, s->cores)) return false;
 	fprintf(stderr, "corestate: %s: its auto state was left by %s, the game runs on %s now: "
 	        "starting it fresh\n", romfile, who, s->core);
+	return true;
+}
+
+/* A DS game's resume, by the BIOS it was made with (src/dsbios.h): true when
+ * DSperate would refuse its auto state `st`, made with another BIOS than the
+ * one this card gives the core (dumps in Bios/ or none), so the game starts
+ * from its own save with the reason said, never handed a state that is
+ * refused without a word */
+bool ds_bios_fresh(const system_cfg *s, const char *romfile, const char *st)
+{
+	char dir[CFG_STR * 2];
+	uint64_t made, here;
+	bool dumps = false;
+
+	if (strcmp(s->core, "dsperate") || !dsb_state_bios(st, &made)) return false;
+	snprintf(dir, sizeof dir, "%s/Bios", P_CARD);
+	if (!dsb_card_bios(dir, &here, &dumps) || made == here) return false;
+	fprintf(stderr, "dsbios: %s: its auto state was made with %s, DSperate has %s here: "
+	        "starting it from its save\n", romfile, made == DSB_FREEBIOS ? "the free BIOS" : "other BIOS dumps",
+	        dumps ? "this card's dumps" : "the free BIOS");
 	return true;
 }
 

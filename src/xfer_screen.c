@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "syncd.h"
 #include "xfer_screen.h"
 #include "radl.h"
 #include "hwreport.h"
@@ -1726,6 +1727,9 @@ void lib_read_step(app *a, bool drawn)
 
 			snprintf(bios, sizeof bios, "%s/Bios", P_CARD);
 			if (bios_fix_all(&a->sys, bios, said, sizeof said) > 0) result_message(a, "Bios", said);
+			/* and Sync's BIOS group looks at Bios/ before Syncthing scans
+			 * it: a file of a wrong size is never sent (src/syncbios.h) */
+			syncd_bios_look();
 		}
 		g_read.sum.known = ch.known;
 		g_read.sum.added += ch.added;

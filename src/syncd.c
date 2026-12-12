@@ -24,6 +24,7 @@
 #include "platform.h"
 #include "rajson.h"
 #include "stapi.h"
+#include "syncbios.h"
 #include "syncd.h"
 #include "syncfile.h"
 #include "syncfolders.h"
@@ -129,13 +130,28 @@ static struct {
 	bool hub_confirmed;
 	/* the devices the player confirmed (src/syncpeers.h), sync.trusted */
 	char trusted[SYNCPEERS_TRUST_MAX];
-	/* a game's start: is a newer save on its way, and two saves met */
+	/* a game's start: is a newer save on its way, and two saves met; its
+	 * system's BIOS files on their way */
 	struct {
-		bool on, known, need, asking, conf_known, conf;
-		char folder[256], stem[512], base[512], from[SYNCD_NAME];
+		bool on, known, need, asking, conf_known, conf, bios_need;
+		char folder[256], stem[512], base[512], from[SYNCD_NAME], bios[512];
 		unsigned next;
 		syncd_conflict two[2];
 	} fetch;
+	/* who last changed a game's auto state (syncd_state_by) */
+	struct {
+		bool on, known;
+		char rel[1024], by[8];
+	} by;
+	/* What Syncs' BIOS group (src/syncbios.h): the firmware lines it judges
+	 * by (set once, never changed: read without `mu`), Bios/ to be looked at
+	 * again, the folder in Syncthing's config, files still held or of a
+	 * wrong size (another device's list awaited), and what the last look
+	 * saw, so an unchanged Bios/ is not scanned again */
+	cfg_firmware fw[CFG_FIRMWARE];
+	int nfw;
+	bool bios_dirty, bios_folder, bios_waits;
+	unsigned long long bios_seen;
 	/* Sync's thread and its jobs */
 	pthread_t th;
 	bool th_on, th_exit, wake, quit_asked, quitting, copy_asked;
@@ -154,6 +170,8 @@ static struct {
 
 #define LOCK()   pthread_mutex_lock(&mu)
 #define UNLOCK() pthread_mutex_unlock(&mu)
+
+static int bios_prepare(bool hold_all, char (*was)[SYNCBIOS_REL], int nwas);
 
 static long long now_s(void)
 {
@@ -262,6 +280,10 @@ static void start(void)
 	if (alive()) return;
 	api_key();
 	if (!g.api.key[0]) return;
+	/* Syncthing scans every folder as it starts: Bios/'s ignore lines right
+	 * before it does, so a file of a wrong size put on the card meanwhile
+	 * is never sent (src/syncbios.h) */
+	if (g.mask & (1u << SG_BIOS)) bios_prepare(false, NULL, -1);
 	syncfile_mkdirs(g.home);
 	path_of(oom, sizeof oom, P_USERDATA, "logs");
 	syncfile_mkdirs(oom);
@@ -702,7 +724,23 @@ static void devices_status(void)
 		if (!rpath(path, sizeof path, "/rest/db/completion?device=", ids[i], NULL, NULL) || !(b = get(path))) continue;
 		root = js_root(b, strlen(b));
 		if (js_member(root, "needItems", &v)) items = js_int(v);
-		if (js_member(root, "needDeletes", &v) && items >= 0) items += js_int(v);
+		if (js_member(root, "needDeletes", &v) && items >= 0) {
+			long dels = js_int(v);
+
+			items += dels;
+			free(b);
+			b = NULL;
+			/* A file deleted here that the other one keeps (Bios/: ignoreDelete,
+			 * src/syncbios.h) is never sent: not left between the two */
+			if (dels > 0 && g.bios_folder &&
+			    rpath(path, sizeof path, "/rest/db/completion?folder=" SYNCBIOS_FOLDER "&device=", ids[i], NULL, NULL) &&
+			    (b = get(path))) {
+				jsv r2 = js_root(b, strlen(b));
+
+				if (js_member(r2, "needDeletes", &v)) items -= js_int(v);
+				if (items < 0) items = 0;
+			}
+		}
 		free(b);
 		if (items < 0) continue;
 		asked++;
@@ -834,7 +872,7 @@ static bool folders_apply(void)
 {
 	static sync_folder plan[SYNCFOLDERS_MAX];
 	static char peers[SYNCD_DEVICES][SYNCD_ID], json[8192];
-	static bool changed[SYNCFOLDERS_MAX];
+	static bool changed[SYNCFOLDERS_MAX], present[SYNCFOLDERS_MAX];
 	const char *dirs[SYNCD_SYSTEMS], *cores[8], *pp[SYNCD_DEVICES];
 	syncfolders_card c = { P_CARD, P_SHARED };
 	char my_id[SYNCD_ID], dropped[SYNCFOLDERS_MAX][SYNCFOLDERS_ID];
@@ -855,6 +893,7 @@ static bool folders_apply(void)
 	UNLOCK();
 	nd = save_dirs(dirs, SYNCD_SYSTEMS, cores, &nc);
 	n = syncfolders_plan(&c, mask, dirs, nd, cores, nc, plan);
+	memset(present, 0, sizeof present);
 	root = js_root(have, strlen(have));
 	text_add(&body, "[", 1);
 	/* What is there: the folders that are not Sync's as they are, Sync's
@@ -866,6 +905,7 @@ static bool folders_apply(void)
 
 		if (js_member(e, "id", &v) && js_str(v, id, sizeof id) && syncfolders_group_of(id) != SG_COUNT) {
 			for (k = 0; k < n && strcmp(plan[k].id, id); k++) { }
+			if (k < n) present[k] = true;
 			if (k == n) {
 				if (ndrop < SYNCFOLDERS_MAX) snprintf(dropped[ndrop++], SYNCFOLDERS_ID, "%s", id);
 				change = true;
@@ -897,6 +937,10 @@ static bool folders_apply(void)
 		if (!changed[i]) continue;
 		change = true;
 		syncfile_mkdirs(plan[i].path);
+		/* Bios/ going to Syncthing for the first time: every file there held
+		 * from its first scan, until another device's list is in
+		 * (src/syncbios.h) */
+		if (plan[i].group == SG_BIOS && !present[i]) bios_prepare(true, NULL, -1);
 		if (!syncfolders_json(&plan[i], my_id, pp, np, json, sizeof json)) { body.bad = true; break; }
 		if (!first) text_add(&body, ",", 1);
 		text_add(&body, json, strlen(json));
@@ -913,6 +957,14 @@ static bool folders_apply(void)
 
 		if (!changed[i] || !syncfolders_ignores_json(&plan[i], json, sizeof json)) continue;
 		if (rpath(path, sizeof path, "/rest/db/ignores?folder=", plan[i].id, NULL, NULL)) rdo("POST", path, json);
+	}
+	if (ok) {
+		bool bios = false;
+
+		for (i = 0; i < n; i++) bios |= plan[i].group == SG_BIOS;
+		/* Bios/ looked at once Syncthing has it, then as it changes */
+		if (bios && !g.bios_folder) g.bios_dirty = true;
+		g.bios_folder = bios;
 	}
 	if (ok)
 		for (i = 0; i < ndrop; i++) {
@@ -1034,7 +1086,7 @@ static void settings_merge(const char *my_short, const char *name, unsigned mask
 {
 	char dir[600], conf[700];
 	syncgroups_result r;
-	unsigned m = mask & ~((1u << SG_SAVES) | (1u << SG_STATES) | (1u << SG_LISTS) | (1u << SG_PRIVATE));
+	unsigned m = mask & ~((1u << SG_SAVES) | (1u << SG_STATES) | (1u << SG_LISTS) | (1u << SG_BIOS) | (1u << SG_PRIVATE));
 	int k;
 
 	if (!my_short[0]) return;
@@ -1099,6 +1151,12 @@ static bool events_read(void)
 		any = true;
 		if (js_member(d, "folder", &v)) js_str(v, folder, sizeof folder);
 		if (strcmp(type, "ItemFinished") && strcmp(type, "ConfigSaved")) g.status_dirty = true;
+		/* Bios/: a file come in (a conflict copy goes, src/syncbios.h), or
+		 * another device's list while a file waits on it */
+		if (!strcmp(folder, SYNCBIOS_FOLDER) &&
+		    (!strcmp(type, "ItemFinished") || (g.bios_waits && !strcmp(type, "FolderCompletion"))))
+			g.bios_dirty = true;
+		if (g.bios_waits && !strcmp(type, "DeviceConnected")) g.bios_dirty = true;
 		if (!strcmp(type, "DeviceConnected") || !strcmp(type, "DeviceDisconnected")) {
 			if (js_member(d, "id", &v) && js_str(v, dev, sizeof dev))
 				syncstat_peer_set(&g.st, dev, type[6] == 'C', now_s());
@@ -1450,7 +1508,7 @@ static void fetch_read(void)
 {
 	char folder[256], stem[512], base[512], slug[64], id[SYNCFOLDERS_ID], rel[1100], from[SYNCD_NAME] = "";
 	unsigned mask = g.mask;
-	bool need = false, conf, asking;
+	bool need = false, conf, asking, bios_need = false;
 	int i;
 
 	snprintf(folder, sizeof folder, "%s", g.fetch.folder);
@@ -1465,6 +1523,15 @@ static void fetch_read(void)
 	if (!need && (mask & (1u << SG_STATES)) && base[0]) {
 		snprintf(rel, sizeof rel, "%s/%s.auto.state", folder, base);
 		need |= file_needed("zyperos-states", rel, from, sizeof from);
+	}
+	/* The system's BIOS files on their way (a DS state made with dumps
+	 * loads only with them): only while the folder still needs a file */
+	if (!need && (mask & (1u << SG_BIOS)) && g.fetch.bios[0] && folder_state(SYNCBIOS_FOLDER)->need > 0) {
+		char bios[512], *s, *save = NULL;
+
+		snprintf(bios, sizeof bios, "%s", g.fetch.bios);
+		for (s = strtok_r(bios, ",", &save); s && !need; s = strtok_r(NULL, ",", &save))
+			if (file_needed(SYNCBIOS_FOLDER, s, from, sizeof from)) need = bios_need = true;
 	}
 	/* A device connected whose index of the game's folders has not come yet
 	 * (it just connected; Syncthing has not had its word on the folders):
@@ -1524,6 +1591,7 @@ static void fetch_read(void)
 	if (!g.fetch.on || strcmp(folder, g.fetch.folder) || strcmp(stem, g.fetch.stem)) return;
 	g.fetch.need = need || asking;
 	g.fetch.asking = asking && !need;
+	g.fetch.bios_need = bios_need;
 	snprintf(g.fetch.from, sizeof g.fetch.from, "%s", from);
 	g.fetch.conf = conf;
 	g.fetch.conf_known = !need && !asking;
@@ -1626,6 +1694,263 @@ static void jobs_fail(void)
 	g.nq = k;
 }
 
+
+/* ---- What Syncs' BIOS group (src/syncbios.h) ------------------------------ */
+
+static void bios_root(char *out, size_t n) { path_of(out, n, P_CARD, "Bios"); }
+
+/* Bios/'s ignore lines from what is there: the held files still there
+ * (every file, `hold_all`, as the folder first goes to Syncthing; else the
+ * ones in `was`, or with `nwas` -1 the ones the lines held) and the ones of
+ * a wrong size. Card work only, no request, no `mu` needed (g.fw never
+ * changes after it is set). How many it keeps from Syncthing. */
+static int bios_prepare(bool hold_all, char (*was)[SYNCBIOS_REL], int nwas)
+{
+	static syncbios_file files[SYNCBIOS_MAX];
+	static char held[SYNCBIOS_MAX][SYNCBIOS_REL], keep[SYNCBIOS_MAX][SYNCBIOS_REL], bad[SYNCBIOS_MAX][SYNCBIOS_REL];
+	static pthread_mutex_t one = PTHREAD_MUTEX_INITIALIZER;
+	char root[600], ign[700], *old, *text;
+	size_t on = 0, tn;
+	int n, nh = 0, nk = 0, nb = 0, i, k;
+
+	bios_root(root, sizeof root);
+	if (!syncfile_mkdirs(root)) return 0;
+	pthread_mutex_lock(&one);
+	n = syncbios_list(root, files, SYNCBIOS_MAX);
+	snprintf(ign, sizeof ign, "%s/.stignore", root);
+	old = syncfile_read(ign, 1 << 20, &on);
+	if (!hold_all && nwas >= 0)
+		for (nh = 0; nh < nwas && nh < SYNCBIOS_MAX; nh++) snprintf(held[nh], SYNCBIOS_REL, "%s", was[nh]);
+	else if (!hold_all && old)
+		nh = syncbios_held(old, held, SYNCBIOS_MAX);
+	for (i = 0; i < n; i++) {
+		if (files[i].conflict) continue;
+		for (k = 0; !hold_all && k < nh && strcmp(held[k], files[i].rel); k++) { }
+		if (hold_all || k < nh) snprintf(keep[nk++], SYNCBIOS_REL, "%s", files[i].rel);
+		if (syncbios_judge(g.fw, g.nfw, files[i].rel, files[i].size) == SBJ_BAD)
+			snprintf(bad[nb++], SYNCBIOS_REL, "%s", files[i].rel);
+	}
+	if ((text = malloc(64 + (size_t)(nk + nb) * (SYNCBIOS_REL * 2 + 2) + 256))) {
+		tn = syncbios_ignores(text, 64 + (size_t)(nk + nb) * (SYNCBIOS_REL * 2 + 2) + 256, keep, nk, bad, nb);
+		if (syncfile_write_if_changed(ign, text, tn) > 0)
+			fprintf(stderr, "sync: Bios: %d held, %d of a wrong size, not sent\n", nk, nb);
+		free(text);
+	}
+	free(old);
+	pthread_mutex_unlock(&one);
+	return nk + nb;
+}
+
+/* A file's global copy in the folder, from /rest/db/browse's tree: its size
+ * and time, false when it is not there */
+static bool browse_find(jsv tree, const char *rel, long long *size, long long *mtime)
+{
+	const char *slash = strchr(rel, '/');
+	size_t l = slash ? (size_t)(slash - rel) : strlen(rel);
+	jsv it = { 0 }, e, v;
+
+	while (js_next(tree, &it, &e)) {
+		char name[SYNCBIOS_REL], ty[48] = "", when[48] = "";
+
+		if (!js_member(e, "name", &v) || !js_str(v, name, sizeof name)) continue;
+		if (strlen(name) != l || strncmp(name, rel, l)) continue;
+		if (slash) {
+			jsv kids;
+
+			if (js_member(e, "children", &kids)) return browse_find(kids, slash + 1, size, mtime);
+			return false;
+		}
+		if (js_member(e, "type", &v)) js_str(v, ty, sizeof ty);
+		if (strstr(ty, "DIRECTORY")) return false;
+		*size = js_member(e, "size", &v) ? js_int(v) : -1;
+		if (js_member(e, "modTime", &v)) js_str(v, when, sizeof when);
+		*mtime = iso_time(when);
+		return true;
+	}
+	return false;
+}
+
+/* Another device's list of the folder is in: one connected device that
+ * shares it has given its list, and none that shares it is still to */
+static bool bios_lists_in(void)
+{
+	char ids[SYNCD_DEVICES][SYNCD_ID];
+	int nd = 0, i, d, valid = 0, unknown = 0;
+
+	for (d = 0; d < g.ndev; d++)
+		if (g.dev[d].connected) snprintf(ids[nd++], SYNCD_ID, "%s", g.dev[d].id);
+	for (i = 0; i < nd; i++) {
+		char path[256], st[32] = "", *b;
+		jsv r, v;
+
+		if (!rpath(path, sizeof path, "/rest/db/completion?folder=" SYNCBIOS_FOLDER "&device=", ids[i], NULL, NULL) ||
+		    !(b = get(path)))
+			return false;
+		r = js_root(b, strlen(b));
+		if (js_member(r, "remoteState", &v)) js_str(v, st, sizeof st);
+		free(b);
+		if (!strcmp(st, "valid")) valid++;
+		else if (!strcmp(st, "unknown")) unknown++;
+	}
+	return valid > 0 && !unknown;
+}
+
+/* One look at Bios/ on Sync's thread: conflict copies put away, the held
+ * files and the ones of a wrong size decided once another device's list
+ * is in, the ignore lines written, and a scan asked when anything changed.
+ * Under `mu`, let go of for the requests and the card's work. */
+static void bios_pass(void)
+{
+	static syncbios_file files[SYNCBIOS_MAX];
+	static char held[SYNCBIOS_MAX][SYNCBIOS_REL];
+	char root[600], ign[700], p[SYNCBIOS_REL + 700], q[SYNCBIOS_REL + 700], name[SYNCBIOS_REL];
+	char *old, *tree_b = NULL;
+	unsigned long long seen = 1469598103934665603ull;
+	bool moved = false, waits = false, in;
+	size_t on = 0;
+	int n, nh = 0, i, k, left;
+	jsv tree = { 0 };
+
+	g.bios_dirty = false;
+	if (!(g.mask & (1u << SG_BIOS)) || !g.bios_folder) return;
+	bios_root(root, sizeof root);
+	UNLOCK();
+	/* A conflict copy: the older copies, or the name when it is good and
+	 * the file under the name is not */
+	n = syncbios_list(root, files, SYNCBIOS_MAX);
+	for (i = 0; i < n; i++) {
+		struct stat st;
+		bool there;
+		syncbios_judged cj, nj = SBJ_ANY;
+
+		if (!files[i].conflict || !syncbios_conflict_of(files[i].rel, name, sizeof name)) continue;
+		snprintf(p, sizeof p, "%s/%s", root, name);
+		snprintf(q, sizeof q, "%s/%s", root, files[i].rel);
+		there = !stat(p, &st) && S_ISREG(st.st_mode);
+		cj = syncbios_judge(g.fw, g.nfw, name, files[i].size);
+		if (there) nj = syncbios_judge(g.fw, g.nfw, name, (long long)st.st_size);
+		if (syncbios_copy_wins(cj, there, nj)) {
+			if (syncbios_aside(root, name, st.st_mtime) && !rename(q, p))
+				fprintf(stderr, "sync: Bios/%s: the good copy kept, the wrong size in the older copies\n", name);
+		} else if (syncbios_aside(root, files[i].rel, files[i].mtime))
+			fprintf(stderr, "sync: Bios/%s: a conflict copy put in the older copies\n", name);
+		moved = true;
+	}
+	bios_prepare(false, NULL, -1);
+	snprintf(ign, sizeof ign, "%s/.stignore", root);
+	old = syncfile_read(ign, 1 << 20, &on);
+	nh = old ? syncbios_held(old, held, SYNCBIOS_MAX) : 0;
+	free(old);
+	n = syncbios_list(root, files, SYNCBIOS_MAX);
+	LOCK();
+	/* The held ones and the wrong sizes, once another device's list is in */
+	left = 0;
+	for (i = 0; i < n; i++) {
+		bool h = false;
+
+		for (k = 0; k < nh && !h; k++) h = !strcmp(held[k], files[i].rel);
+		if (h || syncbios_judge(g.fw, g.nfw, files[i].rel, files[i].size) == SBJ_BAD) left++;
+	}
+	in = left && bios_lists_in();
+	if (in && (tree_b = get("/rest/db/browse?folder=" SYNCBIOS_FOLDER "&levels=6"))) tree = js_root(tree_b, strlen(tree_b));
+	for (i = 0; in && tree_b && i < n; i++) {
+		syncbios_global gl = { 0 };
+		syncbios_judged lj = syncbios_judge(g.fw, g.nfw, files[i].rel, files[i].size);
+		long long gsize = -1, gtime = 0;
+		bool h = false;
+		syncbios_step step;
+
+		if (files[i].conflict) continue;
+		for (k = 0; k < nh && !h; k++) h = !strcmp(held[k], files[i].rel);
+		if (!h && lj != SBJ_BAD) continue;
+		gl.there = browse_find(tree, files[i].rel, &gsize, &gtime);
+		gl.size = gsize;
+		gl.judged = gl.there ? syncbios_judge(g.fw, g.nfw, files[i].rel, gsize) : SBJ_ANY;
+		/* The same bytes? Syncthing's blocksHash against this file's */
+		if (gl.there && gsize == files[i].size && lj != SBJ_BAD) {
+			char path[SYNCBIOS_REL * 3 + 128], want[64] = "", have[64] = "", *b;
+			jsv r, gv, v;
+
+			if (rpath(path, sizeof path, "/rest/db/file?folder=" SYNCBIOS_FOLDER "&file=", files[i].rel, NULL, NULL) &&
+			    (b = get(path))) {
+				r = js_root(b, strlen(b));
+				if (js_member(r, "global", &gv) && js_member(gv, "blocksHash", &v)) js_str(v, want, sizeof want);
+				free(b);
+			}
+			UNLOCK();
+			snprintf(p, sizeof p, "%s/%s", root, files[i].rel);
+			gl.same = want[0] && syncbios_blocks_hash(p, have, sizeof have) && !strcmp(want, have);
+			LOCK();
+		}
+		step = syncbios_decide(lj, &gl);
+		UNLOCK();
+		snprintf(p, sizeof p, "%s/%s", root, files[i].rel);
+		switch (step) {
+		case SBS_HOLD:
+			waits = true;
+			break;
+		case SBS_SHARE:
+			fprintf(stderr, "sync: Bios/%s: shared\n", files[i].rel);
+			moved = true;
+			break;
+		case SBS_ASIDE:
+			if (syncbios_aside(root, files[i].rel, files[i].mtime))
+				fprintf(stderr, "sync: Bios/%s: %s, this one in the older copies\n", files[i].rel,
+				        lj == SBJ_BAD ? "a wrong size; the good one comes" : "another one is shared; it comes");
+			moved = true;
+			break;
+		case SBS_SHARE_NEWER: {
+			/* The newer of the two by its time, as Syncthing picks */
+			struct timeval tv[2];
+			long long t = (long long)time(NULL);
+
+			if (t <= gtime + 2) t = gtime + 3;
+			tv[0].tv_sec = tv[1].tv_sec = (time_t)t;
+			tv[0].tv_usec = tv[1].tv_usec = 0;
+			utimes(p, tv);
+			fprintf(stderr, "sync: Bios/%s: shared over a wrong size\n", files[i].rel);
+			moved = true;
+			break;
+		}
+		}
+		/* No longer held */
+		if (step != SBS_HOLD && h)
+			for (k = 0; k < nh; k++)
+				if (!strcmp(held[k], files[i].rel)) {
+					snprintf(held[k], SYNCBIOS_REL, "%s", held[--nh]);
+					break;
+				}
+		LOCK();
+	}
+	free(tree_b);
+	if (left && !in) waits = true;
+	UNLOCK();
+	/* The ones still held, and the wrong sizes there now */
+	if (in) bios_prepare(false, held, nh);
+	/* What is there now, so an unchanged Bios/ is not scanned again */
+	n = syncbios_list(root, files, SYNCBIOS_MAX);
+	for (i = 0; i < n; i++) {
+		const unsigned char *c = (const unsigned char *)files[i].rel;
+
+		for (; *c; c++) seen = (seen ^ *c) * 1099511628211ull;
+		seen = (seen ^ (unsigned long long)files[i].size) * 1099511628211ull;
+		seen = (seen ^ (unsigned long long)files[i].mtime) * 1099511628211ull;
+	}
+	{
+		char *now = syncfile_read(ign, 1 << 20, &on);
+		const unsigned char *c = (const unsigned char *)(now ? now : "");
+
+		for (; *c; c++) seen = (seen ^ *c) * 1099511628211ull;
+		free(now);
+	}
+	LOCK();
+	g.bios_waits = waits;
+	if (moved || seen != g.bios_seen) {
+		g.bios_seen = seen;
+		rdo("POST", "/rest/db/scan?folder=" SYNCBIOS_FOLDER, NULL);
+	}
+}
+
 /* One pass of Sync's thread, Syncthing running */
 static void pass(void)
 {
@@ -1690,6 +2015,16 @@ static void pass(void)
 			}
 	}
 	if (g.fetch.on && (int)(now - g.fetch.next) >= 0) fetch_read();
+	/* Who last changed a starting game's auto state */
+	if (g.by.on && !g.by.known) {
+		char rel[1024], by[8] = "";
+
+		snprintf(rel, sizeof rel, "%s", g.by.rel);
+		modified_by("zyperos-states", rel, by, sizeof by);
+		snprintf(g.by.by, sizeof g.by.by, "%s", by);
+		g.by.known = true;
+	}
+	if (g.bios_dirty && g.bios_folder) bios_pass();
 }
 
 /* The saves of the games in one Roms folder, and in its folders (a set
@@ -2382,8 +2717,8 @@ void syncd_save_dir(const char *folder, const char *stem, char *out, size_t n)
 	snprintf(out, n, "%s", sys);
 }
 
-int syncd_fetching(const char *folder, const char *stem, const char *state_base, char *from, size_t fn,
-                   int *pct)
+int syncd_fetching(const char *folder, const char *stem, const char *state_base, const char *bios, char *from,
+                   size_t fn, int *pct)
 {
 	int r;
 
@@ -2400,10 +2735,11 @@ int syncd_fetching(const char *folder, const char *stem, const char *state_base,
 		snprintf(g.fetch.folder, sizeof g.fetch.folder, "%s", folder);
 		snprintf(g.fetch.stem, sizeof g.fetch.stem, "%s", stem);
 		snprintf(g.fetch.base, sizeof g.fetch.base, "%s", state_base ? state_base : "");
+		snprintf(g.fetch.bios, sizeof g.fetch.bios, "%s", bios ? bios : "");
 		g.fetch.next = plat_now_ms();
 		poke();
 	}
-	r = !g.fetch.known ? -1 : g.fetch.asking ? 2 : g.fetch.need ? 1 : 0;
+	r = !g.fetch.known ? -1 : g.fetch.asking ? 2 : g.fetch.bios_need ? 3 : g.fetch.need ? 1 : 0;
 	if (r >= 1 && from && fn) snprintf(from, fn, "%s", g.fetch.from);
 	UNLOCK();
 	return r;
@@ -2413,6 +2749,56 @@ void syncd_fetch_done(void)
 {
 	LOCK();
 	g.fetch.on = false;
+	UNLOCK();
+}
+
+static void name_of(const char *who, char *out, size_t n);
+
+int syncd_state_by(const char *rel, char *name, size_t n)
+{
+	char by[8] = "", mine[SYNCPAIR_SHORT_MAX];
+
+	if (name && n) name[0] = '\0';
+	if (!rel || !*rel || !name) return 0;
+	LOCK();
+	if (g.run != SR_RUN || !g.ready || g.shot || !(g.mask & (1u << SG_STATES))) {
+		UNLOCK();
+		return 0;
+	}
+	if (!g.by.on || strcmp(g.by.rel, rel)) {
+		memset(&g.by, 0, sizeof g.by);
+		g.by.on = true;
+		snprintf(g.by.rel, sizeof g.by.rel, "%s", rel);
+		poke();
+	}
+	if (!g.by.known) {
+		UNLOCK();
+		return -1;
+	}
+	snprintf(by, sizeof by, "%s", g.by.by);
+	snprintf(mine, sizeof mine, "%s", g.my_short);
+	g.by.on = false;
+	UNLOCK();
+	if (!by[0] || !strncmp(by, mine, 7)) return 0;
+	name_of(by, name, n);
+	return name[0] ? 1 : 0;
+}
+
+void syncd_bios_sizes(const cfg_firmware *fw, int n)
+{
+	LOCK();
+	g.nfw = 0;
+	for (; fw && g.nfw < n && g.nfw < CFG_FIRMWARE; g.nfw++) g.fw[g.nfw] = fw[g.nfw];
+	UNLOCK();
+}
+
+void syncd_bios_look(void)
+{
+	LOCK();
+	if (g.bios_folder) {
+		g.bios_dirty = true;
+		poke();
+	}
 	UNLOCK();
 }
 
@@ -2634,6 +3020,9 @@ void syncd_game_end(const char *folder)
 	if (mask & (1u << SG_STATES)) job_put(JOB_SCAN, "zyperos-states", NULL, NULL, false);
 	if (mask & (1u << SG_LISTS)) job_put(JOB_SCAN, "zyperos-lists", NULL, NULL, false);
 	job_put(JOB_SCAN, "zyperos-settings", NULL, NULL, false);
+	/* A core may write in Bios/ (a Dreamcast's settings): looked at, then
+	 * scanned, by Sync's own look */
+	if (mask & (1u << SG_BIOS)) g.bios_dirty = true;
 	g.next_poll = 0;
 	UNLOCK();
 }

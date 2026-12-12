@@ -29,6 +29,10 @@
  *                 groups on (src/syncgroups.h)
  *   Cheats        "Cheats": the card's Cheats folder, with Game Options
  *   Private       "ZyperOS Wi-Fi and Accounts", only while that group is on
+ *   BIOS          "Bios": the card's Bios/ folder, its own rules: no
+ *                 delete from another device taken (ignoreDelete), and no
+ *                 watcher or rescan of Syncthing's own, since Sync scans it
+ *                 once its ignore lines are right (src/syncbios.h)
  *
  * Every one keeps older copies: Syncthing's Staggered File Versioning, 30
  * days (.stversions), since a delete or a change on one device is a delete
@@ -96,7 +100,8 @@ bool syncfolders_json(const sync_folder *f, const char *self, const char *const 
                       char *out, size_t n);
 
 /* The folder's ignore lines (POST /rest/db/ignores), as JSON's
- * {"ignore": [...]} into `out` */
+ * {"ignore": [...]} into `out`; false for the BIOS folder, whose lines Sync
+ * writes itself (src/syncbios.h) */
 bool syncfolders_ignores_json(const sync_folder *f, char *out, size_t n);
 
 /* A JSON string's inside for `s`, quotes not included */

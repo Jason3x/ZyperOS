@@ -44,6 +44,7 @@
  *
  *   build-native/sync-check */
 #include "../src/syncconfl.h"
+#include "../src/syncbios.h"
 #include "../src/syncfolders.h"
 #include "../src/syncgroups.h"
 #include "../src/synclists.h"
@@ -433,7 +434,7 @@ static void check_folders(void)
 	      "a system's slug, got %s", slug);
 	CHECK(syncfolders_slug("Game & Watch", slug, sizeof slug) && !strcmp(slug, "game-watch"), "got %s", slug);
 	n = syncfolders_plan(&c, all, systems, 3, cores, 1, f);
-	CHECK(n == 9, "3 systems, a core, states, lists, settings, cheats, private: %d", n);
+	CHECK(n == 10, "3 systems, a core, states, lists, settings, cheats, Bios, private: %d", n);
 	for (i = 0; i < n; i++) {
 		if (!strcmp(f[i].id, "zyperos-states"))
 			states = !strcmp(f[i].path, "/mnt/SDCARD/.userdata/shared/.zyperos") && !strcmp(f[i].label, "ZyperOS States");
@@ -464,6 +465,164 @@ static void check_folders(void)
 
 		CHECK(syncfolders_json(&q, "S", NULL, 0, json, sizeof json) && strstr(json, "Saves \\\"A\\\"\\\\B"),
 		      "a quote and a backslash escaped: %s", json);
+	}
+}
+
+/* ---- the BIOS group ------------------------------------------------------ */
+
+static void write_bytes(const char *path, size_t n, unsigned mul, time_t mtime)
+{
+	FILE *f = fopen(path, "wb");
+	struct timeval tv[2];
+	size_t i;
+
+	if (!f) { perror(path); exit(2); }
+	for (i = 0; i < n; i++) fputc((int)((i * mul) & 0xFF), f);
+	fclose(f);
+	tv[0].tv_sec = tv[1].tv_sec = mtime;
+	tv[0].tv_usec = tv[1].tv_usec = 0;
+	utimes(path, tv);
+}
+
+static void check_bios(void)
+{
+	static const cfg_firmware fw[] = {
+		{ "bios7.bin", { 16384 } }, { "bios9.bin", { 4096 } },
+		{ "firmware.bin", { 131072, 262144, 524288 } }, { "dc/dc_boot.bin", { 2097152 } },
+	};
+	syncfolders_card c = { "/mnt/SDCARD", "/mnt/SDCARD/.userdata/shared" };
+	sync_folder f[SYNCFOLDERS_MAX];
+	syncbios_file files[16];
+	char root[512], p[1024], json[4096], b64[64], text[2048], held[4][SYNCBIOS_REL], bad[2][SYNCBIOS_REL];
+	char got[4][SYNCBIOS_REL], name[SYNCBIOS_REL];
+	syncbios_global gl;
+	int n, i, conflicts = 0;
+
+	/* Its folder: the card's Bios/, no delete taken, scanned when Sync asks */
+	n = syncfolders_plan(&c, 1u << SG_BIOS, NULL, 0, NULL, 0, f);
+	CHECK(n == 1 && !strcmp(f[0].id, SYNCBIOS_FOLDER) && !strcmp(f[0].path, "/mnt/SDCARD/Bios") &&
+	      syncfolders_group_of(f[0].id) == SG_BIOS, "the BIOS group's folder: %d %s", n, n ? f[0].path : "");
+	CHECK(syncgroups_default(SG_BIOS), "on as Sync starts");
+	CHECK(syncfolders_json(&f[0], "S", NULL, 0, json, sizeof json) && strstr(json, "\"ignoreDelete\":true") &&
+	      strstr(json, "\"fsWatcherEnabled\":false") && strstr(json, "\"rescanIntervalS\":0") &&
+	      strstr(json, "\"type\":\"staggered\""), "rule 4, and Sync's own scans: %s", json);
+	CHECK(!syncfolders_ignores_json(&f[0], json, sizeof json), "its ignore lines are Sync's own, not the common ones");
+	n = syncfolders_plan(&c, (1u << SG_SAVES), NULL, 0, NULL, 0, f);
+	CHECK(n == 0, "no Bios folder with the group off");
+	syncfolders_json(&(sync_folder){ "zyperos-states", "S", "/x", SG_STATES }, "S", NULL, 0, json, sizeof json);
+	CHECK(strstr(json, "\"ignoreDelete\":false") && strstr(json, "\"fsWatcherEnabled\":true"),
+	      "the other folders as they were: %s", json);
+
+	/* Judged by size, by the name's firmware line; any size with none */
+	CHECK(syncbios_judge(fw, 4, "bios7.bin", 16384) == SBJ_GOOD, "a good bios7.bin");
+	CHECK(syncbios_judge(fw, 4, "BIOS7.BIN", 16384) == SBJ_GOOD, "a name's case does not count");
+	CHECK(syncbios_judge(fw, 4, "bios7.bin", 0) == SBJ_BAD, "a 0-byte one is a wrong size");
+	CHECK(syncbios_judge(fw, 4, "firmware.bin", 524288) == SBJ_GOOD &&
+	      syncbios_judge(fw, 4, "firmware.bin", 131072) == SBJ_GOOD &&
+	      syncbios_judge(fw, 4, "firmware.bin", 200000) == SBJ_BAD, "a name's three sizes");
+	CHECK(syncbios_judge(fw, 4, "dc/dc_nvmem.bin", 5) == SBJ_ANY, "a name with no line: any size");
+
+	/* Rule 1, 2 and 3: what a held file, or one of a wrong size, becomes */
+	memset(&gl, 0, sizeof gl);
+	CHECK(syncbios_decide(SBJ_GOOD, &gl) == SBS_SHARE, "rule 1: no other has it, sent");
+	CHECK(syncbios_decide(SBJ_ANY, &gl) == SBS_SHARE, "rule 1: any file no other has, sent");
+	CHECK(syncbios_decide(SBJ_BAD, &gl) == SBS_HOLD, "rule 2: a wrong size no other has: kept here, never sent");
+	gl = (syncbios_global){ true, 262144, SBJ_GOOD, true };
+	CHECK(syncbios_decide(SBJ_GOOD, &gl) == SBS_SHARE, "the same bytes as the shared one: sent, nothing moves");
+	gl.same = false;
+	CHECK(syncbios_decide(SBJ_GOOD, &gl) == SBS_ASIDE, "rule 3: both good, other bytes: the shared one stays");
+	CHECK(syncbios_decide(SBJ_ANY, &(syncbios_global){ true, 9, SBJ_ANY, false }) == SBS_ASIDE,
+	      "rule 3 for a name with no line too");
+	CHECK(syncbios_decide(SBJ_BAD, &gl) == SBS_ASIDE, "rule 2: a wrong size here, a good one there: it comes");
+	gl.judged = SBJ_BAD;
+	CHECK(syncbios_decide(SBJ_GOOD, &gl) == SBS_SHARE_NEWER, "rule 2: good here, a wrong size there: ours, newer");
+	CHECK(syncbios_decide(SBJ_BAD, &gl) == SBS_HOLD, "two wrong sizes: neither sent");
+	CHECK(syncbios_copy_wins(SBJ_GOOD, true, SBJ_BAD) && !syncbios_copy_wins(SBJ_GOOD, true, SBJ_GOOD) &&
+	      !syncbios_copy_wins(SBJ_ANY, true, SBJ_ANY) && !syncbios_copy_wins(SBJ_BAD, true, SBJ_GOOD) &&
+	      !syncbios_copy_wins(SBJ_GOOD, false, SBJ_ANY),
+	      "a conflict copy takes the name only when it is good and the file there is not");
+
+	/* The ignore lines: held, then the wrong sizes, each once, escaped */
+	snprintf(held[0], SYNCBIOS_REL, "bios9.bin");
+	snprintf(held[1], SYNCBIOS_REL, "dc/a[1]*.bin");
+	snprintf(held[2], SYNCBIOS_REL, "firmware.bin");
+	snprintf(bad[0], SYNCBIOS_REL, "firmware.bin");
+	snprintf(bad[1], SYNCBIOS_REL, "bios7.bin");
+	syncbios_ignores(text, sizeof text, held, 3, bad, 2);
+	CHECK(strstr(text, "*.zyperos-new\n") && strstr(text, "\n/bios9.bin\n") && strstr(text, "\n/dc/a\\[1\\]\\*.bin\n") &&
+	      strstr(text, "\n/bios7.bin\n") && strstr(text, "/firmware.bin") &&
+	      !strstr(strstr(text, "/firmware.bin") + 1, "/firmware.bin"),
+	      "held and wrong sizes, a name once, escaped: %s", text);
+	n = syncbios_held(text, got, 4);
+	CHECK(n == 3 && !strcmp(got[0], "bios9.bin") && !strcmp(got[1], "dc/a[1]*.bin") && !strcmp(got[2], "firmware.bin"),
+	      "the held names read back: %d", n);
+	syncbios_ignores(text, sizeof text, NULL, 0, bad, 1);
+	CHECK(syncbios_held(text, got, 4) == 0 && strstr(text, "\n/firmware.bin\n"), "a wrong size is not held: %s", text);
+
+	/* Syncthing's blocksHash (vectors from Python's hashlib, the same as
+	 * Syncthing 2.2.0 gives for those bytes) */
+	at("bios", root, sizeof root);
+	mkdir(root, 0755);
+	snprintf(p, sizeof p, "%s/big.bin", root);
+	write_bytes(p, 300 * 1024, 7, 1797000000);
+	CHECK(syncbios_blocks_hash(p, b64, sizeof b64) && !strcmp(b64, "tMwe7qLIegxuSZYZTTDxNgE6e2kepYLk6RMlhIjxq5I="),
+	      "three blocks' blocksHash: %s", b64);
+	snprintf(p, sizeof p, "%s/bios9.bin", root);
+	write_bytes(p, 4096, 3, 1797000000);
+	CHECK(syncbios_blocks_hash(p, b64, sizeof b64) && !strcmp(b64, "OjnmNwRXxB8b6IpJ9i4ZgBp1cObBdlBGydPSHGm1dP0="),
+	      "one block's: %s", b64);
+	snprintf(p, sizeof p, "%s/empty.bin", root);
+	write_bytes(p, 0, 1, 1797000000);
+	CHECK(syncbios_blocks_hash(p, b64, sizeof b64) && !strcmp(b64, "Xfbg4nYTWdMKgnUFjimfzAOBU0VF9Vz0PkGYP11MlFY="),
+	      "an empty file's: %s", b64);
+
+	/* The folder's files: not Syncthing's own, nor a temporary file; its
+	 * folders; a conflict copy known as one */
+	snprintf(p, sizeof p, "%s/dc", root);
+	mkdir(p, 0755);
+	snprintf(p, sizeof p, "%s/dc/dc_boot.bin", root);
+	write_bytes(p, 10, 1, 1797000000);
+	snprintf(p, sizeof p, "%s/.stfolder", root);
+	mkdir(p, 0755);
+	snprintf(p, sizeof p, "%s/.stfolder/syncthing-folder-1.txt", root);
+	write_bytes(p, 1, 1, 1797000000);
+	snprintf(p, sizeof p, "%s/.stignore", root);
+	write_bytes(p, 1, 1, 1797000000);
+	snprintf(p, sizeof p, "%s/x.bin.zyperos-new", root);
+	write_bytes(p, 1, 1, 1797000000);
+	snprintf(p, sizeof p, "%s/.syncthing.bios7.bin.tmp", root);
+	write_bytes(p, 1, 1, 1797000000);
+	snprintf(p, sizeof p, "%s/firmware.sync-conflict-20261212-185630-C4QU6PM.bin", root);
+	write_bytes(p, 262144, 5, 1797003000);
+	n = syncbios_list(root, files, 16);
+	for (i = 0; i < n; i++) conflicts += files[i].conflict;
+	CHECK(n == 5 && conflicts == 1, "big, bios9, empty, dc/dc_boot.bin and the conflict copy: %d (%d)", n, conflicts);
+	CHECK(syncbios_conflict_of("firmware.sync-conflict-20261212-185630-C4QU6PM.bin", name, sizeof name) &&
+	      !strcmp(name, "firmware.bin"), "a conflict copy's name: %s", name);
+	CHECK(syncbios_conflict_of("dc/dc_boot.sync-conflict-20261212-185630-C4QU6PM.bin", name, sizeof name) &&
+	      !strcmp(name, "dc/dc_boot.bin"), "in a folder: %s", name);
+	CHECK(!syncbios_conflict_of("my.sync-conflict-copy.bin", name, sizeof name), "a name like one is not one");
+
+	/* Set aside into the older copies, the folder's path kept, never over
+	 * another */
+	CHECK(syncbios_aside(root, "dc/dc_boot.bin", 1797000000), "set aside");
+	snprintf(p, sizeof p, "%s/dc/dc_boot.bin", root);
+	CHECK(!exists(p), "gone from its place");
+	snprintf(p, sizeof p, "%s/dc/dc_boot.bin", root);
+	write_bytes(p, 10, 2, 1797000000);
+	CHECK(syncbios_aside(root, "dc/dc_boot.bin", 1797000000), "another of the same second set aside");
+	{
+		DIR *d;
+		int k = 0;
+
+		snprintf(p, sizeof p, "%s/.stversions/dc", root);
+		if ((d = opendir(p))) {
+			struct dirent *e;
+
+			while ((e = readdir(d))) k += !strncmp(e->d_name, "dc_boot~", 8) && strstr(e->d_name, ".bin");
+			closedir(d);
+		}
+		CHECK(k == 2, "both in .stversions/dc, under Syncthing's version names: %d", k);
 	}
 }
 
@@ -577,6 +736,7 @@ int main(void)
 	check_groups();
 	check_folders();
 	check_conflict();
+	check_bios();
 	check_security();
 	{
 		char cmd[300];

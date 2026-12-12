@@ -17,6 +17,12 @@ Syncthing's /rest/system/discovery and /rest/cluster/pending/devices answer,
 and the devices it says are connected). With
 ZYPEROS_SYNC_FAKE_FAIL=1 it ends at once, as a Syncthing that cannot start.
 
+The Bios folder's files on the other devices are the world's "bios_global"
+({"name": {"size": ..., "modTime": ..., "blocksHash": ...}}), as
+/rest/db/browse and /rest/db/file answer for it; as the folder is sent, the
+.stignore Sync wrote in it is noted ("STIGNORE <its lines>"), what
+Syncthing would read at its first scan.
+
 The card's free space is the world's "free_mb" of "total_mb" (720 of 118000,
 a full game card, by default): as Syncthing does, every folder is in error
 ("insufficient space on disk for database") while the free space is under
@@ -153,6 +159,12 @@ class Handler(BaseHTTPRequestHandler):
             folders.clear()
             for f in json.loads(body):
                 folders[f["id"]] = f
+                if f["id"] == "zyperos-bios":
+                    try:
+                        with open(os.path.join(f["path"], ".stignore")) as ign:
+                            note("STIGNORE " + ign.read().replace("\n", "|"))
+                    except OSError:
+                        note("STIGNORE none")
             saved()
             return self.answer(200)
         if p.startswith("/rest/config/folders/"):
@@ -184,6 +196,15 @@ class Handler(BaseHTTPRequestHandler):
                                      if k not in gone_pending and k not in devices})
         if p.startswith("/rest/cluster/pending/"):
             return self.answer(200, {})
+        if p == "/rest/db/browse" and q.get("folder") == ["zyperos-bios"]:
+            g = world("bios_global") or {}
+            return self.answer(200, [{"name": k, "size": v["size"], "modTime": v.get("modTime", "2026-12-01T10:00:00Z"),
+                                      "type": "FILE_INFO_TYPE_FILE"} for k, v in g.items()])
+        if p == "/rest/db/file" and q.get("folder") == ["zyperos-bios"]:
+            g = (world("bios_global") or {}).get((q.get("file") or [""])[0])
+            if not g:
+                return self.answer(404)
+            return self.answer(200, {"global": dict(g, deleted=False), "local": {}, "availability": []})
         if p == "/rest/db/completion":
             return self.answer(200, {"completion": 100, "needItems": 0, "needDeletes": 0,
                                      "needBytes": 0, "globalBytes": 0, "remoteState": "valid"})

@@ -17,6 +17,7 @@ static const struct { const char *word; bool on; } GROUPS[SG_COUNT] = {
 	[SG_SOUND]    = { "sounds",   true },
 	[SG_LANG]     = { "language", true },
 	[SG_GAMEOPTS] = { "gameopts", true },
+	[SG_BIOS]     = { "bios",     true },
 	[SG_PRIVATE]  = { "private",  false },
 };
 
