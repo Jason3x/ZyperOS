@@ -171,6 +171,42 @@ ja = 最初から始めました
 it = Ripartito dall'inizio
 vi = Đã chơi lại từ đầu
 
+[popup.bios_head]
+note = Over a Nintendo DS game as it starts, first line, when its resume point was made with other BIOS files than this handheld's Bios folder has (DS BIOS dumps, or none): the DS core cannot go on from it, so the game starts from its own in-game save (src/dsbios.h). Under it popup.bios_body. When the device that made it is known, popup.bios_head_from says it instead.
+en = Resume made with other BIOS files
+zh-Hans = 进度是用其他 BIOS 文件存的
+es = Se guardó con otra BIOS
+pt-BR = Salvo com outra BIOS
+fr = Reprise faite avec un autre BIOS
+de = Mit anderen BIOS-Dateien gesichert
+ja = 別の BIOS で作った続きです
+it = Ripresa fatta con un altro BIOS
+vi = Điểm tiếp tục từ BIOS khác
+
+[popup.bios_head_from]
+note = As popup.bios_head, when the resume point came from another device through Sync: %s is that device's name ("R36S 1A2B"), which can be long. Keep the words around it short.
+en = Made on %s with other BIOS files
+zh-Hans = 在 %s 上用其他 BIOS 存的
+es = Hecho en %s con otra BIOS
+pt-BR = Feito no %s com outra BIOS
+fr = Fait sur %s, autre BIOS
+de = Auf %s mit anderem BIOS gesichert
+ja = %s で別の BIOS で作成
+it = Fatto su %s con altro BIOS
+vi = Làm trên %s với BIOS khác
+
+[popup.bios_body]
+note = Under popup.bios_head or popup.bios_head_from: the game started from its own in-game save (its battery save), not from where it was left on the other device. Short: the large line.
+en = Started from the game's save
+zh-Hans = 已从游戏存档开始
+es = Empezó desde la partida
+pt-BR = Começou do save do jogo
+fr = Reprise depuis la sauvegarde
+de = Vom Spielstand gestartet
+ja = ゲームのセーブから始めました
+it = Partito dal salvataggio
+vi = Đã bắt đầu từ bản lưu của trò chơi
+
 [popup.stick]
 note = The pop-up as R2 turns a PSP game's d-pad into its analog stick or back, first line: the PSP's analog stick. Under it popup.stick_on or popup.stick_off.
 en = Analog stick

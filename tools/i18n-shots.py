@@ -775,9 +775,31 @@ CONFIRM_QUESTIONS = (
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
-    "link-gambatte", "update-test", "phone-net", "card2-ask")
+    "link-gambatte", "update-test", "phone-net", "card2-ask", "game-delete-sync", "sync-stop")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
+# Sync (DESIGN.md 11.83, src/sync_screen.h): its page, Devices (one paired
+# here, a computer, a handheld through it), What Syncs, pairing a handheld
+# (Syncthing starting, looking, the list, the code, waiting, paired, not),
+# the ask another one brings up, a phone or computer (starting, looking, no
+# Wi-Fi, the list, the cursor on a long name, what to do there, connected,
+# linked), from away (the QR code, the code as text, its ask, adding), two
+# saves of one game, the loading picture while a newer save comes or the
+# Wi-Fi joins, the two messages; and MENU's row in each of its states
+for _k in ("page", "off", "page-starting", "page-failed", "page-card-full", "page-folder-error",
+           "status-card-full", "status-card-full-unknown", "status-folder-error",
+           "devices", "devices-up-to-date", "devices-one", "devices-busy",
+           "what", "handheld-starting", "handheld-looking", "handheld-list", "handheld-code",
+           "handheld-waiting", "handheld-paired", "handheld-no", "incoming", "incoming-waiting",
+           "computer-starting", "computer-looking", "computer-wifi-off", "computer-list", "computer-long",
+           "computer-on", "computer-connected", "computer-sharing", "computer-linked", "computer-failed", "away-qr", "away-text", "away-asks",
+           "away-adding", "conflict", "loading-getting", "loading-getting-zima", "loading-getting-long", "loading-checking", "loading-wifi",
+           "loading-bios", "what-bios", "needs-net", "turn-on"):
+    EXTRA.setdefault("sync-" + _k, ("demo", "PS1", ["--sync", _k]))
+for _v in ("syncing", "cut", "never", "now", "hours", "days", "battery", "hot", "needs-wifi", "starting", "failed",
+           "card-full"):
+    EXTRA.setdefault("sync-row-" + _v, ("demo", "PS1", ["--sync", "value-" + _v, "--menu", "Sync"]))
+EXTRA.setdefault("sync-row-min", ("demo", "PS1", ["--sync", "value-min", "--menu", "Sync"]))
 # A second card (DESIGN.md "A second card", 2026-12-10): its question with
 # one game and with its games at the card's top; its pop-ups; a game of it
 # grey while it is out (A's word, the List's grey row) and its details' Card
@@ -1831,12 +1853,13 @@ SHOT_SETTINGS["hud-pick-corner-bottom-right"] = {"hud": "1"}
 # The pop-ups the SELECT hotkeys put over a game (src/main.c, on_quick and
 # on_speed), each as it says: the slot saved, loaded, empty or failed, a game
 # whose core keeps no states, and the speed at a half step and a whole one;
-# the ones over a game started fresh: a DS game in a new Game Language, and
-# a game whose resume the shelf's other core left; "Battery almost empty",
+# the ones over a game started fresh: a DS game in a new Game Language, a
+# game whose resume the shelf's other core left, and a DS resume made with
+# other BIOS files (with the device that made it, and without); "Battery almost empty",
 # which portkeys shows over a port (DESIGN.md 11.78); and NES Player 2's, a
 # friend's browser joining and leaving
 for _kind in ("saved", "loaded", "save_failed", "load_failed", "slot_empty", "no_states", "dslang",
-              "corestate", "battsave", "stick_on", "stick_off", "player2_joined", "player2_left",
+              "corestate", "bios", "bios_from", "battsave", "stick_on", "stick_off", "player2_joined", "player2_left",
               "player2_stopped", "player2_same", "player2_off", "player2_same_off",
               "player2_waiting", "player2_cable", "shot", "shader", "display", "cheats", "cheats_one",
               "link_linked", "link_lost", "link_left"):

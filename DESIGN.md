@@ -5988,22 +5988,42 @@ doing so: it opens nothing. Nothing is heard. *(Defaults mine: a minute, 15 s
 a clip, START and then anything.)*
 
 ### 11.38 Long tasks and Auto Off
-**One rule.** A job the device was asked to do holds Auto Off the way the
+**One rule.** A job running in the background holds Auto Off the way the
 charger does: the countdown does not run while it works, and a whole fresh
-one starts when it ends. The jobs: the scraper's art and video downloads
-(a run of the Scraper's page, from MENU > Downloads or a console's Box Art),
-System Update's download, check of its files and install, PortMaster's install (whichever
-screen is up, or a game), Storage's walk of the card, File Transfer's copies
-and connected browsers, and MP4's album covers. A Scraper or Achievements
-run holds it behind the screens too, its page closed (11.19, src/dlq.h). The rule is one function,
+one starts when it ends. The jobs: MENU > Downloads' lanes (covers, videos,
+names and details, achievements and their badges, cheats; a run of the
+Scraper's page, from MENU > Downloads or a console's Box Art, and one behind
+the screens, its page closed: 11.19, src/dlq.h), System Update's download,
+check of its files and install, PortMaster's install or update (whichever
+screen is up, or a game), the library read again (11.79, its tidying too),
+the second card read, checked or repaired by cardslot or its games listed,
+Storage's walk of a card and its repair of the second, File Transfer's
+copies, connected browsers and phones, a Developer Mode SSH session, MP4's
+album covers, Sync while it works (files moving, a folder scanned, a
+pairing open, a game's start waiting on a newer save or a BIOS file: 11.83,
+said by Sync's own pass, so it ends with the work), and music playing
+(`idle_due`). The rule is one function,
 `long_task_busy` in src/zyperdraw.c, asked by `idle_due` for every screen
-and by the game's SETIDLE; a new long job is a line there or a `task_note`
-from its loop (src/taskhold.h), never a clock reset of its own. A job that
-is a process or a state of its own is asked; a loop says it each pass and the
-note lasts 2 s, so a loop that ends by any road out stops holding by itself.
-The battery running flat still ends everything, and the power button always
-does. The log says it once when it changes: "idle: Auto Off waits, Scraper is
-running", "idle: Auto Off is back, nothing long is running".
+and by the game's SETIDLE; a new job is one more thing it asks, or a
+`task_note` from its loop (src/taskhold.h), never a clock reset of its own.
+A job that is a process or a state of its own is asked (a lock, a run's
+flag, a thread's count, each ending with the job); a loop says it each pass
+and the note lasts 2 s, so a loop that ends by any road out stops holding by
+itself. Which job holds is `task_holding`, where tools/taskhold-check.c
+reaches it. Not jobs: System Update's look for a release (a second's
+request, made again if cut off, and a fresh countdown each time Wi-Fi
+connects would keep a handheld on), a game's first hash for its
+achievements and the unlocks sent behind the shelf (seconds, and done again
+next time). In a game the Downloads lanes wait, so they do not hold it
+there: a download left behind a game is no reason for the game to run
+until the battery is flat. The screen is not a job's: the dark on the
+charger comes at its time as before, and the lanes go on in the dark. The
+battery running flat still ends everything, and the power button
+always does. The log says it once when it changes: "idle: Auto Off waits,
+Scraper is running", "idle: Auto Off is back, nothing long is running".
+*(2026-12-12: every job in the background, not only the first few; the
+library read and the second card were the ones that did not hold, and a
+download left behind a game held a game on.)*
 **Somebody there.** A button down counts, one the screen ignores too, and
 so does a stick off its dead middle, on either stick, read as buttons or as
 they are, in a game as on the launcher's screens (`ie_sticks_pushed`; in a
@@ -12058,3 +12078,246 @@ mutes, on another job and on the Smart Pro's own it does not), `check-gauge`
 `check-devices` (each handheld's switch and job), and the i18n shots'
 `menu-fnswitch` and its lists.
 
+### 11.83 Sync
+
+*(My picks, 2026-12-12.)* Saves, states and the settings a
+player chooses, the same on their handhelds, their phone and their
+computer, on **Syncthing** (peer to peer, TLS from end to end, no server and
+no account), behind ZyperOS's own screens: a player never sees a device ID
+but on Pair From Away, and never a folder's path. Off until the player turns
+it on; a card that never opens it changes nothing and starts nothing. Only
+where the image has Syncthing (plastron's `syncthing` package: the four
+release handhelds and the ones their images carry). The engine is
+`src/syncd.c`, the screens `src/sync_screen.c`.
+
+**Where.** MENU > Connections > Sync, under Wi-Fi File Transfer: both move
+the card's files to other devices. Its value is the state, never "On": Off,
+Starting... while Syncthing comes up, Could not start when it ended or
+refused before it answered, Synced 2 min ago, Syncing 40%, Not finished,
+Not synced yet, Battery low, Cooling down, Needs Wi-Fi. With no radio and no other network (an R36S with
+no adapter) the row stays, dead, saying Needs Wi-Fi, and A says what it
+needs: a Wi-Fi adapter, or a phone's USB tethering (any network will do).
+A percentage is said only while Syncthing runs and files move: a stop (no
+network, the battery, the heat, a game) says its own words and forgets
+what moved, and a device whose list of a folder is not in, or that does
+not share it, is never counted, since Syncthing counts every file of it as
+needed (2026-12-12: Syncing 0% for good, on a Pixel 2 whose Bios folder a
+device had not taken).
+
+**The page.** Sync (On, Off: Left, Right and A turn it over), Status (the
+row's words), Devices (one name, or how many), What Syncs (how many of
+nine are on), then its notes: saves go as a game ends, the newest come
+before one starts, never while a game runs. No Sync Now: Syncthing watches
+the folders and looks at them again by itself, and a game's end asks for
+its folders at once (2026-12-12: a Sync Now row said Scanning whenever any
+folder was, which read as stuck).
+
+**Nothing waits on Syncthing.** Every request to Syncthing, its stop and
+the card's work that comes with them run on Sync's own thread; a screen
+leaves it the job and goes on, its keys live, B leaving as ever, and says
+what it waits for in the words above or with the dots going round (11.72's
+panel). Turning Sync on is Starting... on the row until Syncthing answers;
+a device taken out is Removing... on its row. Sync's folders go to
+Syncthing as one change of its config, however many: Syncthing saves its
+whole config to the card at every change, and a change a folder made the
+handheld wait a save per folder, twenty and more on a card with saves of
+many systems (2026-12-12: about 7 s on a Pixel 2, the launcher frozen).
+
+**Devices.** Each device by its name; connected, what Syncthing says is
+left between the two (Scanning..., 3 files to send, 2 files to get, or Up
+to date), or when this one last saw it (Synced 9 min ago), or for a
+handheld a computer introduced (below) that this one has not met yet,
+Through and the computer's name. Once every connected device is up to date
+and nothing is left here, the row and Status say Synced just now, never
+Not synced yet. A on one asks first (Stop Syncing: its saves stay on both;
+Removing... until Syncthing has it). Then Add a Handheld and Add a Phone or
+Computer.
+
+**Add a Handheld** (my pick: Compare a Code). The handhelds with Sync on
+answer on this Wi-Fi (the launchers' own datagram, Looking for handhelds
+and the dots meanwhile); A on one asks it. Both show the same six digits,
+made from the two device IDs alone (`src/syncpair.h`), in **title**
+**accent-ink**, tabular, on the Link Cable's panel (11.72): this one "Both
+handhelds show this code. Is it the same on Brick 0C11?", the other one
+over its home "Pixel 2 7F2A wants to sync with this one." A on each (Same:
+Pair) pairs them: "Waiting for Brick 0C11" with the dots until the other
+one's Syncthing shares the folders back, then "Paired with Brick 0C11" and
+**reward**. B on either says no, "Not paired." on both. The other one asks
+only once its own Syncthing has seen this one ask under its ID, proved by
+TLS; until both say yes, no folder is shared.
+
+**Add a Phone or Computer** (2026-12-12: a list to pick from, not a QR
+code; Syncthing's own page cannot read one). A MENU page: the devices
+running Syncthing this one finds, each by its name (one asking to connect
+already says it) or else the address it was heard at, its value the first
+seven of its ID, as Syncthing's page starts it; the ones heard on this
+Wi-Fi (Syncthing's local discovery) and the ones asking to connect, never
+a handheld with Sync on (Add a Handheld finds those), this one, or one it
+syncs with already. In the order first found, so a row stays where it was
+and the cursor stays on the same device as the list changes; the list
+wraps round, a long name slides. Under them Pair From Away, then the note:
+Looking for Syncthing (it keeps looking), Starting... while Syncthing comes
+up, or Connect to Wi-Fi first. A on a device adds it to Syncthing and
+nothing more (one asking already is accepted so): no folder, not trusted,
+since a device on the Wi-Fi can tell any name, a computer's too. Then the
+Link Cable's panel says what to do there: "Accept Pixel 2 A3F6 there", "Its
+ID starts with MFZWI3D.", and the one step that takes every folder of this
+handheld at once, now and later, in Syncthing's own words: Add Device or
+Edit, then Sharing, tick Auto Accept, and Save; the dots go round. Once it
+connects, "Connected to Den PC" and its ID's first two groups to check on
+its page ("Check its ID there (Actions > Show ID): it starts with
+AIR6LPZ-7K4PTTV."); A (Same: Pair) trusts it, shares the folders with it and
+makes it the handhelds' introducer, the dots going round until it takes
+them; "Linked with Den PC" and **reward** once it shares a folder back. The
+page left before that (B, MENU) takes it out again, nothing trusted. Pair
+From Away's ask shows the asking device's ID the same way. **Pair From
+Away** stays for a phone's camera on another network: this handheld's
+device ID as a QR code on Beard's surface (11.16's tile), and X again as
+text in two lines, which a phone or computer adds with Add Remote Device;
+it asks here once it reaches this one over global discovery or a relay
+(Accept, "Adding Den PC" with the dots, then Linked). A computer or phone
+is the handhelds' introducer: every other handheld it syncs the folders
+with is added here too, by name, and taken out here when it is taken out
+there.
+
+**What Syncs.** A switch a group, each handheld its own: Saves, States,
+Favorites and Play Time, Theme and Look, Sounds and Music, Language and
+Clock, Game Options and Cheats, BIOS, on as Sync starts; Wi-Fi and Accounts off.
+Game Options and Cheats: the cheats (the Cheats folder, and which are on)
+go everywhere, the downloaded ones too, while the downloads' index of
+libretro's daily list stays each handheld's own (`src/cheatsdl.h`): in
+Cheats, two handhelds' indexes of two days' lists overwrote each other and
+each rewrote the other's cheat files, so Sync never settled (2026-12-12); the cores' options and the core a system or a game plays on
+only between handhelds of the same model, since each model's profile tunes
+the cores' defaults and a core picked on one may not be on another (each
+settings file names its model; one that names none gives no core option).
+Its note says so: "Game options: same model only." (2026-12-12, my pick).
+The page's two notes stay in view under its switches, which scroll above
+them.
+Never: the display and the panel, the sticks' calibration, LED Lights,
+brightness and volume, hotkeys and button maps, shaders, the battery, USB,
+Bluetooth (`src/syncgroups.h` names each setting a group has).
+
+**BIOS** (2026-12-12, my pick: build both). The card's Bios/ folder, so a
+resume made on one handheld loads on the other: DSperate refuses a state
+made with another BIOS (a Mario Kart DS resume from an R36S with no dumps,
+on a Pixel 2 with them, started from the game's own save with nothing
+said). Four rules (`src/syncbios.h`): a file only one handheld has goes to
+the others; of two of one name, one a size a good copy is (its firmware
+line in `config/systems.cfg`, as the launcher judges it before a start, never a
+checksum) and one not, the good one, everywhere, and a file of a wrong size
+is never sent; of two good ones with other bytes, the one Sync already
+shares stays and the other goes to the older copies, never a conflict copy
+beside it (firmware.bin is each DS console's own, its owner's name and
+language); a file deleted on one handheld stays on the others (Syncthing's
+ignoreDelete). Syncthing alone keeps the newer of two by its time: a
+handheld joining with its own firmware.bin took the name on every one
+(measured, Syncthing 2.2.0, two on one loopback). So as Bios/ first goes to
+Syncthing every file of it is held from Syncthing's first look, until
+another device's list of the folder is in; then each is sent, or set aside
+for the shared one, by its size and its bytes (Syncthing's blocksHash). Sync
+scans the folder itself, its ignore lines right first, and looks at it
+again as the library is read, as a game ends and as a file comes in.
+
+**A resume made with other BIOS files.** A DS game whose auto state was
+made with another BIOS than the one this card gives DSperate (its dumps,
+or DSperate's free BIOS with none) starts from its own save, and says so
+over the game for 4 s, as 11.7's notice in its alert's place: "Made on R36S
+1A2B with other BIOS files" in **meta** **text-dim** when Sync knows the
+device that made it (Syncthing's record), "Resume made with other BIOS
+files" when not, over "Started from the game's save" in **label** **text**
+(`src/dsbios.h`: the hash DSperate keeps in the state against the card's).
+
+**When** (my pick: Game End and Start). Never in a game: as a game starts
+Syncthing is stopped (SIGSTOP), so it costs no frame; as it ends it goes
+on and that game's folders are scanned at once. Before a start, a newer
+save or state of the game on a device this one reaches comes first: the
+loading picture (11.73) says "Getting your newer save from Brick 0C11", its
+bar filling, or "Waiting for Wi-Fi" while the Wi-Fi joins after a wake, and
+B Play Without It under the line; "Checking Pixel 2 3B90 for a newer
+save" while a device that just connected has not said yet what it has of
+the game's folders; "Getting BIOS files from Brick 0C11" while a BIOS file
+the game's system reads is on its way. A long device name slides on the line. On the home it
+waits, stopped, off the charger under 20% and while Getting hot shows.
+
+**Two saves of one game** (my pick: Ask at the Start). Two Saves: both,
+newer first, each as where it was made ("Pixel 2 7F2A") and how long that
+device played the game ("1 h 5 min"); A plays the one picked, B leaves the
+game unstarted. A version is the game's battery save and its auto state
+(and its picture) together: two auto states alone are asked too, and the
+pick puts that device's state where Continue reads it, so the game goes on
+from where it was played there (2026-12-12: a pick took the save only, and
+Continue started a race from the title). Every other copy goes to the
+older copies; no conflict copy stays in a shared folder. A name gone since
+the question moves nothing.
+The other is kept with the older copies, 30 days.
+
+**A game spelled in two cases** (2026-12-12, my pick: one name for both). A
+save, a state and a game's cheats follow the game's file name, and two
+cards may spell one game two ways ("Sonic the Hedgehog", "Sonic The
+Hedgehog"). exFAT takes the two for one name, so neither card could take
+the other's, and both stayed at Syncing 99% for good. Sync makes them one
+name as Syncthing reports the clash: the newer spelling in Syncthing's
+index (a tie, the first in byte order), the same rule on every handheld;
+the one whose spelling it is not renames its file or folder to it, and the
+other spelling goes to a computer's older copies. A file replaced on the
+card keeps the name the card has (the launcher's writes and Diatom's), so a
+save written under the game's own spelling does not rename it back
+(`src/synccase.h`).
+
+**Free space.** Syncthing keeps 1% of the card free by default, for its
+database and every folder: 1.2 GB of a 118 GB card. A full game card has
+less (2026-12-12: a Pixel 2's had 720 MB), and then Syncthing scanned no
+folder at all and every one stayed empty on the other devices. Sync keeps
+64 MB free instead (SYNCFOLDERS_MIN_FREE_MB: its database, a few MB, and the
+largest state a core makes coming in, with margin), set at every start, so
+a config made before changes too. Under that, the row and Status say Card
+almost full, and A on Status says "Only 12 MB free. Sync needs 64 MB." (the
+page's notes are under its rows, out of view on a 4:3 screen); a folder
+Syncthing will not sync for another reason says Folder error, and A on
+Status says where its log is. Never Not synced yet while a folder is in
+error.
+
+**History** (my pick: Thinning Out, 30 Days). Every folder keeps older
+copies in Syncthing's Staggered versioning, 30 days (`.stversions`), since a
+delete or a change on one device is one on every one.
+
+**The top bar** (my pick: And After a Cut, 11.12). Two arrows round a
+circle, 24 wide, right of File Transfer's: while files move in
+**text-soft** in File Transfer's ring swept in **accent-ink**; after a sync
+cut short (the Wi-Fi lost, the other one gone) in **warning** with no ring,
+until it finishes. Never in a game.
+
+**The folders other devices see** (my pick: A Folder per System). A
+system's saves in `Saves/<its Roms folder>` ("Game Boy Advance"): as Sync
+starts syncing saves, each game's save the card has in `Saves/` is copied
+into its system's folder (a game kept in a folder of its Roms folder too)
+and stays where it was, nothing of the player's is moved; Diatom writes that game's save there from then on (RUN's `saves=`). The folders a
+core keeps of its own in `Saves/` as they are (PSP's SAVEDATA is in
+`Saves/PSP`). One folder of states, "ZyperOS States" (the card's
+`.zyperos`, a folder a system, without the library or the undo slot), with
+"ZyperOS Cores.txt": a state loads only in its core.
+
+**Delete Game** (my pick: Only the Game). With Sync on its question says
+the saves and states stay, for the other devices, and they do.
+
+**Motion and sound.** The pages are the Link Cable's panel and MENU's
+pages, opening and closing as every panel (8.2); the dots step every 300
+ms. Wood's sounds: **accept** on A, **back** on B, **deny** on what cannot
+be done, **reward** as two devices pair or link.
+
+**Checks.** `check-sync`: the code, when Syncthing runs and what is said,
+the BIOS group's rules (Bios/ held as it first goes to Syncthing, then
+decided; with a stand-in Syncthing too),
+Favorites and Play Time and the settings between two handhelds, the
+folders, two saves of one game, who the folders are shared with, the
+datagrams, and the REST paths; with a stand-in Syncthing that takes a
+second a config change, no call and no pass holding the launcher's thread
+half of that, the folders in one change, Starting and Could not start,
+Add a Phone or Computer's list as it changes, a pick, Stop Syncing and Sync
+Now. `check-gamedel`: a save in its system's
+folder goes with the game, and with Sync on only the game goes.
+`check-confirm`: Stop Syncing and Delete Game's Sync question.
+`check-dsbios`: a DS state's BIOS read back from Diatom's file against the
+card's, and mk/dsperate-bios-check.sh the same against a built core. The i18n
+shots `sync-*`, `sync-row-*` and the two questions in every language.
