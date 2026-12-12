@@ -10,6 +10,7 @@ fr = Aperçus vidéo
 de = Videovorschau
 ja = 動画プレビュー
 it = Anteprime video
+vi = Video xem trước
 ko = 미리보기 영상
 
 [snaps.given_back]
@@ -22,4 +23,5 @@ fr = %s libérés.
 de = %s freigegeben.
 ja = %s を解放しました。
 it = %s liberati.
+vi = Lấy lại %s.
 ko = %s 확보됨.

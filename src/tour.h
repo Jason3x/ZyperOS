@@ -29,8 +29,10 @@
  * comes after them, before the choices (my picks in the stick calibration
  * lab, 2026-12-01): the calibration's measure on the stage (src/stickcal.h,
  * the caller's to run), both sticks let go and then each spun round its
- * edge, ending by itself; a press of any button is a wrong one, START
- * skips, and a skip leaves the sticks as they were.
+ * edge, ending by itself; a press of any button is a wrong one, but Y once a
+ * stick's spin has begun: it skips that stick, which keeps what it had (a
+ * broken stick never ends its spin), and with both skipped the step is left
+ * with nothing kept. START skips, and a skip leaves the sticks as they were.
  *
  * Then four choices make the handheld the player's (2026-11-06, and
  * my picks in the onboarding lab): the theme, the home screen's layout, the
@@ -429,6 +431,10 @@ void tour_sticks_at(tour *t, int stage, int stick);
 /* The measure done and kept: the step's reward. The sound it plays, or
  * TOUR_QUIET outside the step or once it has landed. */
 int tour_sticks_done(tour *t, uint32_t now);
+/* Both sticks skipped (Y, which the caller reads in a stick's spin): nothing
+ * was kept, so no reward and no "Saved": the step is left for the next, as
+ * if it were passed. The sound to play, TOUR_QUIET out of the step. */
+int tour_sticks_skipped(tour *t, uint32_t now);
 /* The progress strip: how many segments, and which this step is (the
  * finish: all of them, done). The welcome has none. */
 int tour_segments(const tour *t);

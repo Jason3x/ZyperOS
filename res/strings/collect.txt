@@ -13,6 +13,7 @@ fr = Ajouter à une collection
 de = Zu Sammlung hinzufügen
 ja = コレクションに追加
 it = Aggiungi a raccolta
+vi = Thêm vào bộ sưu tập
 ko = 모음에 추가
 
 [collect.in]
@@ -25,6 +26,7 @@ fr = Dans %d
 de = In %d
 ja = %d 件
 it = In %d
+vi = Trong %d
 ko = %d개 모음에 포함
 
 [collect.new]
@@ -37,6 +39,7 @@ fr = Nouvelle collection
 de = Neue Sammlung
 ja = 新しいコレクション
 it = Nuova raccolta
+vi = Bộ sưu tập mới
 ko = 새 모음
 
 [collect.delete]
@@ -49,6 +52,7 @@ fr = Supprimer la collection
 de = Sammlung löschen
 ja = コレクションを削除
 it = Elimina raccolta
+vi = Xóa bộ sưu tập
 ko = 모음 삭제
 
 [collect.delete_ask]
@@ -61,6 +65,7 @@ fr = Supprimer %s ? Ses jeux restent sur la carte.
 de = %s löschen? Die Spiele bleiben auf der Karte.
 ja = 「%s」を削除しますか？ゲームはカードに残ります。
 it = Eliminare %s? I suoi giochi restano sulla scheda.
+vi = Xóa %s? Trò chơi vẫn còn trên thẻ nhớ.
 ko = %s 모음을 삭제할까요? 게임은 카드에 남습니다.
 
 [collect.remove]
@@ -73,6 +78,7 @@ fr = Retirer de la collection
 de = Aus Sammlung entfernen
 ja = コレクションから外す
 it = Rimuovi dalla raccolta
+vi = Bỏ khỏi bộ sưu tập
 ko = 모음에서 제거
 
 [collect.name_long]
@@ -85,6 +91,7 @@ fr = Ce nom est trop long. Essayez-en un plus court.
 de = Dieser Name ist zu lang. Versuche einen kürzeren.
 ja = この名前は長すぎます。もっと短い名前にしてください。
 it = Questo nome è troppo lungo. Provane uno più corto.
+vi = Tên quá dài. Hãy thử tên ngắn hơn.
 ko = 이름이 너무 깁니다. 짧게 입력하세요.
 
 [collect.name_taken]
@@ -97,6 +104,7 @@ fr = Une autre collection porte déjà ce nom.
 de = Eine andere Sammlung hat schon diesen Namen.
 ja = 同じ名前のコレクションがすでにあります。
 it = Un'altra raccolta ha già questo nome.
+vi = Đã có bộ sưu tập khác dùng tên này.
 ko = 같은 이름의 모음이 있습니다.
 
 [collect.failed]
@@ -109,4 +117,5 @@ fr = La collection n'a pas changé. Vérifiez la carte et réessayez.
 de = Die Sammlung wurde nicht geändert. Prüfe die Karte und versuche es erneut.
 ja = コレクションは変更されませんでした。カードを確認して、もう一度お試しください。
 it = La raccolta non è cambiata. Controlla la scheda e riprova.
+vi = Bộ sưu tập chưa được thay đổi. Hãy kiểm tra thẻ nhớ và thử lại.
 ko = 모음을 변경하지 못했습니다. 카드를 확인하고 다시 시도하세요.

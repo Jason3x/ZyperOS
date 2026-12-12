@@ -11,6 +11,7 @@ fr = A à Z
 de = A bis Z
 ja = A〜Z
 it = Dalla A alla Z
+vi = A đến Z
 ko = 이름순
 
 [panel.order_release]
@@ -23,6 +24,7 @@ fr = Date de sortie
 de = Jahr
 ja = 発売日
 it = Data di uscita
+vi = Ngày phát hành
 ko = 출시일순
 
 [panel.battery_bars]
@@ -35,6 +37,7 @@ fr = Barres
 de = Balken
 ja = 目盛り
 it = Barre
+vi = Vạch
 ko = 막대
 
 [panel.battery_percentage]
@@ -47,6 +50,7 @@ fr = Pourcentage
 de = Prozent
 ja = パーセント
 it = Percentuale
+vi = Phần trăm
 ko = 백분율
 
 [panel.battery_time]
@@ -59,6 +63,7 @@ fr = Temps restant
 de = Restzeit
 ja = 残り時間
 it = Tempo
+vi = Thời gian còn lại
 ko = 남은 시간
 
 [panel.battery_both]
@@ -71,6 +76,7 @@ fr = Les deux
 de = Beides
 ja = 両方
 it = Entrambi
+vi = Cả hai
 ko = 둘 다
 
 [panel.side_lights]
@@ -83,6 +89,7 @@ fr = Lumières LED
 de = LED-Lichter
 ja = LEDライト
 it = Luci LED
+vi = Đèn LED
 ko = LED 조명
 
 [panel.controls]
@@ -95,6 +102,7 @@ fr = Commandes\u00a0: %s
 de = Steuerung: %s
 ja = 操作方法：%s
 it = Comandi: %s
+vi = Điều khiển: %s
 ko = 조작법: %s
 
 [panel.cancel]
@@ -107,6 +115,7 @@ fr = Annuler
 de = Abbrechen
 ja = キャンセル
 it = Annulla
+vi = Hủy
 ko = 취소
 
 [panel.join]
@@ -119,6 +128,7 @@ fr = %s %s
 de = %s %s
 ja = %s%s
 it = %s %s
+vi = %s %s
 ko = %s %s
 
 [panel.needs_wifi]
@@ -131,6 +141,7 @@ fr = Connectez-vous d'abord au Wi-Fi.
 de = Verbinde dich zuerst mit dem WLAN.
 ja = 先に Wi-Fi に接続してください。
 it = Connettiti prima al Wi-Fi.
+vi = Hãy kết nối Wi-Fi trước.
 ko = 먼저 Wi-Fi에 연결하세요.
 
 [panel.password]
@@ -143,6 +154,7 @@ fr = Mot de passe
 de = Passwort
 ja = パスワード
 it = Password
+vi = Mật khẩu
 ko = 비밀번호
 
 [panel.signing_in]
@@ -155,6 +167,7 @@ fr = Connexion...
 de = Wird angemeldet ...
 ja = サインイン中…
 it = Accesso in corso...
+vi = Đang đăng nhập...
 ko = 로그인 중...
 
 [panel.sign_in_failed]
@@ -167,5 +180,6 @@ fr = Échec de la connexion
 de = Anmeldung fehlgeschlagen
 ja = サインインに失敗しました
 it = Accesso non riuscito
+vi = Đăng nhập thất bại
 ko = 로그인 실패
 

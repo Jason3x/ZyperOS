@@ -12,6 +12,7 @@ fr = Fort
 de = Stark
 ja = 強い
 it = Forte
+vi = Mạnh
 ko = 강함
 
 [wifimenu.good]
@@ -24,6 +25,7 @@ fr = Bon
 de = Gut
 ja = 良好
 it = Buono
+vi = Tốt
 ko = 양호
 
 [wifimenu.weak]
@@ -36,6 +38,7 @@ fr = Faible
 de = Schwach
 ja = 弱い
 it = Debole
+vi = Yếu
 ko = 약함
 
 [wifimenu.signal_connected]
@@ -48,6 +51,7 @@ fr = %s - connecté
 de = %s - verbunden
 ja = %s - 接続済み
 it = %s - connessa
+vi = %s - đã kết nối
 ko = %s - 연결됨
 
 [wifimenu.signal_saved]
@@ -60,6 +64,7 @@ fr = %s - enregistré
 de = %s - gespeichert
 ja = %s - 保存済み
 it = %s - salvata
+vi = %s - đã lưu
 ko = %s - 저장됨
 
 [wifimenu.signal_open]
@@ -72,6 +77,7 @@ fr = %s - ouvert
 de = %s - offen
 ja = %s - 保護なし
 it = %s - aperta
+vi = %s - mở
 ko = %s - 개방형
 
 [wifimenu.saved]
@@ -84,6 +90,7 @@ fr = Enregistré
 de = Gespeichert
 ja = 保存済み
 it = Salvata
+vi = Đã lưu
 ko = 저장됨
 
 [wifimenu.turn_on]
@@ -96,6 +103,7 @@ fr = Activez le Wi-Fi pour rechercher
 de = Schalte WLAN ein, um zu suchen
 ja = Wi-Fi をオンにしてスキャン
 it = Attiva il Wi-Fi per cercare reti
+vi = Bật Wi-Fi để quét
 ko = 검색하려면 Wi-Fi를 켜세요
 
 [wifimenu.none_found]
@@ -108,6 +116,7 @@ fr = Aucun réseau trouvé
 de = Keine Netzwerke gefunden
 ja = ネットワークが見つかりません
 it = Nessuna rete trovata
+vi = Không tìm thấy mạng
 ko = 네트워크 없음
 
 [wifimenu.scanning]
@@ -120,5 +129,6 @@ fr = Recherche...
 de = Suche ...
 ja = スキャン中…
 it = Ricerca...
+vi = Đang quét...
 ko = 검색 중...
 

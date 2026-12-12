@@ -12,6 +12,7 @@ fr = Jaquette et vidéo
 de = Cover und Video
 ja = パッケージ画像と動画
 it = Copertina e video
+vi = Ảnh bìa và video
 ko = 표지·영상
 
 [media.value_no_cover]
@@ -24,6 +25,7 @@ fr = Sans jaquette
 de = Kein Cover
 ja = 画像なし
 it = Senza cover
+vi = Chưa có ảnh bìa
 ko = 표지 없음
 
 [media.value_no_video]
@@ -36,6 +38,7 @@ fr = Pas de vidéo
 de = Kein Video
 ja = 動画なし
 it = Nessun video
+vi = Chưa có video
 ko = 영상 없음
 
 [media.now]
@@ -48,6 +51,7 @@ fr = Actuelle
 de = Jetzt
 ja = 現在
 it = Attuale
+vi = Hiện tại
 ko = 현재
 
 [media.found]
@@ -60,6 +64,7 @@ fr = Trouvées
 de = Gefunden
 ja = 見つかった画像
 it = Trovate
+vi = Tìm thấy
 ko = 검색 결과
 
 [media.before]
@@ -72,6 +77,7 @@ fr = Avant
 de = Vorher
 ja = 以前
 it = Prima
+vi = Trước đó
 ko = 이전
 
 [media.video]
@@ -84,6 +90,7 @@ fr = Vidéo
 de = Video
 ja = 動画
 it = Video
+vi = Video
 ko = 영상
 
 [media.kind_box]
@@ -96,6 +103,7 @@ fr = Face avant
 de = Vorderseite
 ja = パッケージ表面
 it = Fronte della scatola
+vi = Mặt hộp
 ko = 앞면 표지
 
 [media.kind_box3d]
@@ -108,6 +116,7 @@ fr = Boîte 3D
 de = 3D-Box
 ja = 3D パッケージ
 it = Scatola 3D
+vi = Hộp 3D
 ko = 3D 패키지
 
 [media.kind_title]
@@ -120,6 +129,7 @@ fr = Écran titre
 de = Titelbild
 ja = タイトル画面
 it = Schermata del titolo
+vi = Màn hình tiêu đề
 ko = 타이틀 화면
 
 [media.kind_shot]
@@ -132,6 +142,7 @@ fr = Capture d'écran
 de = Screenshot
 ja = スクリーンショット
 it = Screenshot
+vi = Ảnh chụp màn hình
 ko = 스크린샷
 
 [media.kind_fan]
@@ -144,6 +155,7 @@ fr = Jaquette de fan
 de = Fan-Cover
 ja = ファン制作の画像
 it = Copertina dei fan
+vi = Bìa do fan vẽ
 ko = 팬 제작 표지
 
 [media.region_us]
@@ -156,6 +168,7 @@ fr = États-Unis
 de = USA
 ja = アメリカ
 it = USA
+vi = Mỹ
 ko = 미국
 
 [media.region_eu]
@@ -168,6 +181,7 @@ fr = Europe
 de = Europa
 ja = ヨーロッパ
 it = Europa
+vi = Châu Âu
 ko = 유럽
 
 [media.region_jp]
@@ -180,6 +194,7 @@ fr = Japon
 de = Japan
 ja = 日本
 it = Giappone
+vi = Nhật Bản
 ko = 일본
 
 [media.region_wor]
@@ -192,6 +207,7 @@ fr = Monde
 de = Welt
 ja = ワールド
 it = Mondo
+vi = Thế giới
 ko = 세계
 
 [media.region_br]
@@ -204,6 +220,7 @@ fr = Brésil
 de = Brasilien
 ja = ブラジル
 it = Brasile
+vi = Brazil
 ko = 브라질
 
 [media.region_kr]
@@ -216,6 +233,7 @@ fr = Corée
 de = Korea
 ja = 韓国
 it = Corea
+vi = Hàn Quốc
 ko = 한국
 
 [media.region_au]
@@ -228,6 +246,7 @@ fr = Australie
 de = Australien
 ja = オーストラリア
 it = Australia
+vi = Úc
 ko = 호주
 
 [media.look]
@@ -240,6 +259,7 @@ fr = Agrandir
 de = Vergrößern
 ja = 拡大
 it = Ingrandisci
+vi = Xem kỹ
 ko = 크게 보기
 
 [media.use]
@@ -252,6 +272,7 @@ fr = Utiliser comme jaquette
 de = Als Cover nehmen
 ja = この画像にする
 it = Usa come copertina
+vi = Dùng làm ảnh bìa
 ko = 표지로 사용
 
 [media.put_back]
@@ -264,6 +285,7 @@ fr = Remettre
 de = Zurücksetzen
 ja = 元に戻す
 it = Ripristina
+vi = Khôi phục
 ko = 이전으로
 
 [media.back]
@@ -276,6 +298,7 @@ fr = Retour
 de = Zurück
 ja = 戻る
 it = Indietro
+vi = Quay lại
 ko = 뒤로
 
 [media.watch]
@@ -288,6 +311,7 @@ fr = Regarder
 de = Ansehen
 ja = 再生
 it = Guarda
+vi = Xem
 ko = 보기
 
 [media.replace]
@@ -300,6 +324,7 @@ fr = Remplacer
 de = Ersetzen
 ja = 置き換え
 it = Sostituisci
+vi = Thay thế
 ko = 교체
 
 [media.download]
@@ -312,6 +337,7 @@ fr = Télécharger
 de = Laden
 ja = ダウンロード
 it = Scarica
+vi = Tải về
 ko = 다운로드
 
 [media.delete]
@@ -324,6 +350,7 @@ fr = Supprimer
 de = Löschen
 ja = 削除
 it = Elimina
+vi = Xóa
 ko = 삭제
 
 [media.asking]
@@ -336,6 +363,7 @@ fr = Recherche sur %s
 de = Frage %s
 ja = %s に問い合わせ中
 it = Ricerca su %s
+vi = Đang hỏi %s
 ko = %s에 요청 중
 
 [media.looking]
@@ -348,6 +376,7 @@ fr = Recherche
 de = Suche läuft
 ja = 検索中
 it = Ricerca
+vi = Đang tìm
 ko = 검색 중
 
 [media.none_found]
@@ -360,6 +389,7 @@ fr = Aucune
 de = Keins gefunden
 ja = 見つかりません
 it = Nessuno
+vi = Không tìm thấy
 ko = 결과 없음
 
 [media.no_video]
@@ -372,6 +402,7 @@ fr = Pas de vidéo
 de = Kein Video
 ja = 動画なし
 it = Nessun video
+vi = Không có video
 ko = 영상 없음
 
 [media.no_cover]
@@ -384,6 +415,7 @@ fr = Sans jaquette
 de = Noch kein Cover
 ja = 画像なし
 it = Senza copertina
+vi = Chưa có ảnh bìa
 ko = 아직 표지 없음
 
 [media.or_pc]
@@ -396,6 +428,7 @@ fr = Ou ajoutez des jaquettes depuis un ordinateur avec le transfert de fichiers
 de = Oder füge Cover per Dateiübertragung vom Computer hinzu.
 ja = ファイル転送でパソコンから画像を追加することもできます。
 it = Oppure aggiungi copertine da un computer con il trasferimento file.
+vi = Hoặc thêm ảnh bìa từ máy tính bằng Truyền tệp.
 ko = PC의 파일 전송 화면에서 표지를 넣을 수도 있습니다.
 
 [media.nothing]
@@ -408,6 +441,7 @@ fr = Rien trouvé.
 de = Nichts gefunden.
 ja = 見つかりませんでした。
 it = Nessun risultato.
+vi = Không tìm thấy gì.
 ko = 찾지 못했습니다.
 
 [media.src_unknown]
@@ -420,6 +454,7 @@ fr = jeu inconnu
 de = unbekanntes Spiel
 ja = 不明なゲーム
 it = gioco sconosciuto
+vi = không rõ trò chơi
 ko = 알 수 없는 게임
 
 [media.src_no_match]
@@ -432,6 +467,7 @@ fr = aucun résultat
 de = kein Treffer
 ja = 該当なし
 it = nessun risultato
+vi = không khớp
 ko = 일치 항목 없음
 
 [media.src_not_linked]
@@ -444,6 +480,7 @@ fr = non lié
 de = nicht verknüpft
 ja = 未連携
 it = non collegato
+vi = chưa liên kết
 ko = 연결 안 됨
 
 [media.src_no_answer]
@@ -456,6 +493,7 @@ fr = pas de réponse
 de = keine Antwort
 ja = 応答なし
 it = nessuna risposta
+vi = không phản hồi
 ko = 응답 없음
 
 [media.delete_ask]
@@ -468,6 +506,7 @@ fr = Supprimer la vidéo de ce jeu\u00a0? Elle peut être téléchargée à nouv
 de = Das Video dieses Spiels löschen? Es lässt sich wieder laden.
 ja = このゲームの動画を削除しますか？あとでもう一度取得できます。
 it = Eliminare il video di questo gioco? Si può scaricare di nuovo.
+vi = Xóa video của trò chơi này? Có thể tải lại sau.
 ko = 이 게임의 영상을 삭제할까요? 나중에 다시 받을 수 있습니다.
 
 [media.delete_heading]
@@ -480,6 +519,7 @@ fr = Supprimer la vidéo
 de = Video löschen
 ja = 動画を削除
 it = Elimina video
+vi = Xóa video
 ko = 영상 삭제
 
 [media.failed]
@@ -492,6 +532,7 @@ fr = Le téléchargement a échoué. Réessayez.
 de = Nicht geladen. Versuch es noch einmal.
 ja = ダウンロードできませんでした。もう一度お試しください。
 it = Download non riuscito. Riprova.
+vi = Tải về thất bại. Hãy thử lại.
 ko = 받지 못했습니다. 다시 시도하세요.
 
 [media.vnote_offline]
@@ -504,6 +545,7 @@ fr = Connectez-vous au Wi-Fi pour chercher une vidéo de ce jeu.
 de = Verbinde dich mit WLAN, um ein Video zu diesem Spiel zu suchen.
 ja = Wi-Fi に接続すると、このゲームの動画を探せます。
 it = Connettiti al Wi-Fi per cercare un video di questo gioco.
+vi = Hãy kết nối Wi-Fi để tìm video cho trò chơi này.
 ko = 이 게임의 영상을 검색하려면 Wi-Fi에 연결하세요.
 
 [media.vnote_link]
@@ -516,6 +558,7 @@ fr = Pour les vidéos, liez ScreenScraper dans MENU > %s.
 de = Für Videos ScreenScraper unter MENU > %s verknüpfen.
 ja = 動画を探すには、MENU > %s で ScreenScraper を連携してください。
 it = Per i video, collega ScreenScraper in MENU > %s.
+vi = Để tìm video, hãy liên kết ScreenScraper trong MENU > %s.
 ko = 영상을 찾으려면 MENU > %s에서 ScreenScraper를 연결하세요.
 
 [media.vnote_none]
@@ -528,4 +571,5 @@ fr = ScreenScraper n'a pas encore de vidéo de ce jeu.
 de = ScreenScraper hat noch kein Video zu diesem Spiel.
 ja = ScreenScraper にはまだこのゲームの動画がありません。
 it = ScreenScraper non ha ancora un video di questo gioco.
+vi = ScreenScraper chưa có video của trò chơi này.
 ko = ScreenScraper에 이 게임의 영상이 아직 없습니다.

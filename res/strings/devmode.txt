@@ -12,6 +12,7 @@ fr = Mode développeur activé
 de = Entwicklermodus ist an
 ja = 開発者モードがオンになりました
 it = Modalità sviluppatore attiva
+vi = Chế độ nhà phát triển đã bật
 ko = 개발자 모드 켜짐
 
 [devmode.where]
@@ -24,6 +25,7 @@ fr = Branchez un ordinateur.
 de = Computer anschließen.
 ja = パソコンをつないでください。
 it = Collega un computer.
+vi = Hãy kết nối máy tính.
 ko = 컴퓨터를 연결하세요.
 
 [devmode.wifi]
@@ -36,6 +38,7 @@ fr = SSH en Wi-Fi
 de = SSH über WLAN
 ja = Wi-Fi で SSH
 it = SSH via Wi-Fi
+vi = SSH qua Wi-Fi
 ko = Wi-Fi로 SSH 연결
 
 [devmode.wifi_said]
@@ -48,6 +51,7 @@ fr = En Wi-Fi, seule une clé permet d'entrer, jamais le mot de passe. Ajoutez v
 de = Über WLAN meldet nur ein Schlüssel an, nie das Passwort. Füge deinen Schlüssel per Kabel oder im Ordner Developer hinzu.
 ja = Wi-Fi では鍵でのみサインインでき、パスワードは使えません。ケーブル経由か、カードの Developer フォルダに鍵を追加してください。
 it = Via Wi-Fi entra solo una chiave, mai la password. Aggiungi la tua chiave tramite il cavo o nella cartella Developer della scheda.
+vi = Qua Wi-Fi chỉ đăng nhập bằng khóa, không dùng mật khẩu. Thêm khóa qua cáp hoặc thư mục Developer.
 ko = Wi-Fi 연결은 비밀번호 대신 키 인증만 허용합니다. 케이블로 연결하거나 카드의 Developer 폴더에 키를 추가하세요.
 
 [devmode.password_is]
@@ -60,6 +64,7 @@ fr = Mot de passe : %s
 de = Passwort: %s
 ja = パスワード：%s
 it = Password: %s
+vi = Mật khẩu: %s
 ko = 비밀번호: %s
 
 [devmode.keys_on_card]
@@ -78,6 +83,7 @@ de.other = %d Schlüssel auf der Karte
 ja = カード上に鍵 %d 個
 it.one = %d chiave sulla scheda
 it.other = %d chiavi sulla scheda
+vi = %d khóa trên thẻ nhớ
 ko = 카드에 키 %d개
 
 [devmode.keys_in_folder_none]
@@ -90,4 +96,5 @@ fr = 0 clé dans le dossier Developer
 de = Kein Schlüssel im Ordner Developer
 ja = Developer フォルダに鍵 0 個
 it = 0 chiavi nella cartella Developer
+vi = Thư mục Developer chưa có khóa
 ko = Developer 폴더에 키 없음

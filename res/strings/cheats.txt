@@ -17,6 +17,7 @@ fr = Triches
 de = Cheats
 ja = チート
 it = Trucchi
+vi = Mã gian lận
 ko = 치트
 
 [cheats.row_on]
@@ -35,6 +36,7 @@ de.other = %d an
 ja = %d 個オン
 it.one = %d attivo
 it.other = %d attivi
+vi = %d đang bật
 ko = %d개 켜짐
 
 [cheats.none]
@@ -47,6 +49,7 @@ fr = Aucune
 de = Keine
 ja = なし
 it = Nessuno
+vi = Không có
 ko = 없음
 
 [cheats.ach_note]
@@ -59,6 +62,7 @@ fr = Les succès attendent avec une triche activée.
 de = Erfolge pausieren, solange ein Cheat an ist.
 ja = チートがオンの間、実績は止まります。
 it = Gli obiettivi aspettano finché un trucco è attivo.
+vi = Thành tích tạm dừng khi bật mã gian lận.
 ko = 치트 사용 중에는 도전 과제가 중지됩니다.
 
 [cheats.libretro]
@@ -71,6 +75,7 @@ fr = libretro
 de = libretro
 ja = libretro
 it = libretro
+vi = libretro
 ko = libretro
 
 [cheats.untitled]
@@ -83,6 +88,7 @@ fr = Triche %d
 de = Cheat %d
 ja = チート %d
 it = Trucco %d
+vi = Mã %d
 ko = 치트 %d
 
 [cheats.all_off]
@@ -95,6 +101,7 @@ fr = Tout désactiver
 de = Alle ausschalten
 ja = すべてオフ
 it = Disattiva tutti
+vi = Tắt tất cả
 ko = 모두 끄기
 
 [cheats.on_first]
@@ -107,6 +114,7 @@ fr = Activées d'abord
 de = Aktive zuerst
 ja = オンを先に
 it = Attivi prima
+vi = Bật lên đầu
 ko = 켜진 항목 먼저
 
 [cheats.search]
@@ -119,6 +127,7 @@ fr = Rechercher
 de = Suchen
 ja = 検索
 it = Cerca
+vi = Tìm kiếm
 ko = 검색
 
 [cheats.in_order]
@@ -131,6 +140,7 @@ fr = Dans l'ordre
 de = Reihenfolge
 ja = 元の順
 it = In ordine
+vi = Theo thứ tự
 ko = 기본 순서
 
 [cheats.found]
@@ -143,6 +153,7 @@ fr = « %s »
 de = „%s“
 ja = 「%s」
 it = «%s»
+vi = “%s”
 ko = “%s”
 
 [cheats.no_match]
@@ -155,6 +166,7 @@ fr = Aucune triche ne correspond.
 de = Kein Cheat passt.
 ja = 一致するチートはありません。
 it = Nessun trucco corrisponde.
+vi = Không có mã nào khớp.
 ko = 일치하는 치트가 없습니다.
 
 [cheats.none_libretro]
@@ -167,6 +179,7 @@ fr = libretro n'a pas de triches pour ce jeu.
 de = libretro hat keine Cheats für dieses Spiel.
 ja = libretro にはこのゲームのチートがありません。
 it = libretro non ha trucchi per questo gioco.
+vi = libretro không có mã gian lận cho trò chơi này.
 ko = libretro에 이 게임의 치트가 없습니다.
 
 [cheats.not_checked]
@@ -179,6 +192,7 @@ fr = Aucune triche sur la carte pour ce jeu.
 de = Keine Cheats für dieses Spiel auf der Karte.
 ja = カードにこのゲームのチートがありません。
 it = Nessun trucco sulla scheda per questo gioco.
+vi = Thẻ nhớ chưa có mã gian lận cho trò chơi này.
 ko = 카드에 이 게임의 치트가 없습니다.
 
 [cheats.get_downloads]
@@ -191,6 +205,7 @@ fr = %s dans MENU les récupère chez libretro.
 de = %s im MENU holt sie von libretro.
 ja = MENU の「%s」で libretro から入手できます。
 it = %s nel MENU li prende da libretro.
+vi = %s trong MENU sẽ tải chúng từ libretro.
 ko = MENU의 %s에서 받을 수 있습니다.
 
 [cheats.by_hand]
@@ -203,6 +218,7 @@ fr = Mettez un fichier .cht dans Cheats/%s sur la carte,
 de = Lege eine .cht-Datei in Cheats/%s auf der Karte ab,
 ja = カードの Cheats/%s に .cht ファイルを置き、
 it = Metti un file .cht in Cheats/%s sulla scheda,
+vi = Đặt một tệp .cht vào Cheats/%s trên thẻ nhớ,
 ko = 카드의 Cheats/%s 폴더에 .cht 파일을 넣고,
 
 [cheats.by_hand_name]
@@ -215,6 +231,7 @@ fr = au nom du jeu : %s.cht.
 de = benannt wie das Spiel: %s.cht.
 ja = ゲームと同じ名前にします：%s.cht。
 it = con il nome del gioco: %s.cht.
+vi = đặt tên theo trò chơi: %s.cht.
 ko = 게임과 같은 이름인 %s.cht로 저장하세요.
 
 [cheats.ask_title]
@@ -227,6 +244,7 @@ fr = Activer une triche ?
 de = Einen Cheat einschalten?
 ja = チートをオンにしますか？
 it = Attivare un trucco?
+vi = Bật mã gian lận?
 ko = 치트를 켤까요?
 
 [cheats.ask_body]
@@ -239,6 +257,7 @@ fr = Les succès s'arrêtent pour ce jeu jusqu'à ce qu'il redémarre avec toute
 de = Erfolge stoppen für dieses Spiel, bis es mit allen Cheats aus neu startet.
 ja = すべてのチートをオフにしてゲームを始め直すまで、このゲームの実績は止まります。
 it = Gli obiettivi si fermano per questo gioco finché non riparte con tutti i trucchi disattivati.
+vi = Thành tích của trò chơi này sẽ dừng cho đến khi chơi lại với mọi mã đều tắt.
 ko = 모든 치트를 끄고 게임을 다시 시작할 때까지 도전 과제가 중지됩니다.
 
 [cheats.ask_yes]
@@ -251,6 +270,7 @@ fr = Activer
 de = Einschalten
 ja = オンにする
 it = Attiva
+vi = Bật
 ko = 켜기
 
 [cheats.ask_heading]
@@ -263,6 +283,7 @@ fr = Activer une triche
 de = Cheat einschalten
 ja = チートをオン
 it = Attiva trucco
+vi = Bật mã gian lận
 ko = 치트 켜기
 
 [cheats.popup]
@@ -281,6 +302,7 @@ de.other = %d Cheats an
 ja = チート %d 個オン
 it.one = %d trucco attivo
 it.other = %d trucchi attivi
+vi = Đang bật %d mã gian lận
 ko = 치트 %d개 켜짐
 
 [cheats.shelf_crashed]
@@ -293,6 +315,7 @@ fr = la dernière session s'est terminée par un plantage
 de = die letzte Sitzung endete mit einem Absturz
 ja = 前回のセッションはクラッシュで終了
 it = l'ultima sessione è finita con un crash
+vi = lần chơi trước bị lỗi
 ko = 지난 실행이 오류로 종료됨
 
 [cheats.shelf_crashed_line]
@@ -305,6 +328,7 @@ fr = Planté la dernière fois
 de = Zuletzt abgestürzt
 ja = 前回クラッシュ
 it = Crash l'ultima volta
+vi = Lần trước bị lỗi
 ko = 지난번 오류로 종료됨
 
 [cheats.ach_paused]
@@ -317,6 +341,7 @@ fr = En pause
 de = Pausiert
 ja = 一時停止中
 it = In pausa
+vi = Tạm dừng
 ko = 일시 중지
 
 [cheats.ach_why]
@@ -329,6 +354,7 @@ fr = Une triche a été activée dans ce jeu : ses succès attendent qu'il redé
 de = In diesem Spiel war ein Cheat an: Seine Erfolge warten, bis es mit allen Cheats aus neu startet.
 ja = このゲームでチートがオンになりました。すべてのチートをオフにして始め直すまで、実績は止まります。
 it = In questo gioco è stato attivo un trucco: i suoi obiettivi aspettano finché non riparte con tutti i trucchi disattivati.
+vi = Trò chơi này đã bật mã gian lận, nên thành tích sẽ chờ đến khi chơi lại với mọi mã đều tắt.
 ko = 치트를 사용했습니다. 모든 치트를 끄고 게임을 다시 시작해야 도전 과제가 재개됩니다.
 
 [cheats.crash_title]
@@ -341,6 +367,7 @@ fr = Ce jeu s'est arrêté la dernière fois avec des triches activées.
 de = Dieses Spiel stoppte zuletzt mit Cheats an.
 ja = このゲームは前回、チートがオンのまま止まりました。
 it = Questo gioco si è fermato l'ultima volta con trucchi attivi.
+vi = Lần trước trò chơi này bị dừng khi đang bật mã gian lận.
 ko = 지난번 치트 사용 중 게임이 멈췄습니다.
 
 [cheats.crash_body]
@@ -353,6 +380,7 @@ fr = Le lancer sans elles ?
 de = Ohne sie starten?
 ja = チートなしで始めますか？
 it = Avviarlo senza?
+vi = Chơi mà không dùng mã?
 ko = 치트를 끄고 시작할까요?
 
 [cheats.crash_without]
@@ -365,6 +393,7 @@ fr = Sans triches
 de = Ohne Cheats
 ja = チートなし
 it = Senza trucchi
+vi = Không dùng mã
 ko = 치트 없이
 
 [cheats.crash_with]
@@ -377,6 +406,7 @@ fr = Avec triches
 de = Mit Cheats
 ja = チートあり
 it = Con trucchi
+vi = Dùng mã
 ko = 치트 사용
 
 [cheats.crash_heading]
@@ -389,4 +419,5 @@ fr = Lancer le jeu
 de = Spiel starten
 ja = ゲームを始める
 it = Avvia gioco
+vi = Bắt đầu trò chơi
 ko = 게임 시작

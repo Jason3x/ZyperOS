@@ -12,6 +12,7 @@ fr = Scraper
 de = Cover und Videos
 ja = 画像と動画
 it = Copertine e video
+vi = Tải ảnh bìa
 ko = 스크레이퍼
 
 [scraper.complete]
@@ -24,6 +25,7 @@ fr = Complet
 de = Vollständig
 ja = 取得済み
 it = Completo
+vi = Đã đủ
 ko = 완료
 
 [scraper.missing_n]
@@ -42,6 +44,7 @@ de.other = %d fehlen
 ja = %d 件不足
 it.one = %d mancante
 it.other = %d mancanti
+vi = Thiếu %d
 ko = 없는 항목 %d개
 
 [scraper.on]
@@ -54,6 +57,7 @@ fr = Activé
 de = An
 ja = オン
 it = Attivo
+vi = Bật
 ko = 켜짐
 
 [scraper.off]
@@ -66,6 +70,7 @@ fr = Désactivé
 de = Aus
 ja = オフ
 it = Disattivo
+vi = Tắt
 ko = 꺼짐
 
 [scraper.key_refused]
@@ -78,6 +83,7 @@ fr = Clé refusée
 de = Schlüssel abgelehnt
 ja = キー拒否
 it = Chiave rifiutata
+vi = Khóa bị từ chối
 ko = 키 거부됨
 
 [scraper.systems]
@@ -90,6 +96,7 @@ fr = Systèmes
 de = Systeme
 ja = システム
 it = Sistemi
+vi = Hệ máy
 ko = 시스템
 
 [scraper.done]
@@ -102,6 +109,7 @@ fr = Terminé
 de = Fertig
 ja = 完了
 it = Fatto
+vi = Xong
 ko = 완료
 
 [scraper.ss_user]
@@ -114,6 +122,7 @@ fr = Nom d'utilisateur, pas l'e-mail
 de = Benutzername, keine E-Mail
 ja = ユーザー名（メールアドレス不可）
 it = Nome utente, non l'email
+vi = Tên người dùng, không phải email
 ko = 이메일이 아닌 사용자 이름
 
 [scraper.ss_no_key]
@@ -126,6 +135,7 @@ fr = Cette version n'a pas de clé ScreenScraper.
 de = Diese Version hat keinen ScreenScraper-Schlüssel.
 ja = このビルドには ScreenScraper のキーがありません。
 it = Questa versione non ha la chiave di ScreenScraper.
+vi = Bản dựng này không có khóa ScreenScraper.
 ko = 이 빌드에는 ScreenScraper 키가 없습니다.
 
 [scraper.ss_left_today]
@@ -144,6 +154,7 @@ de.other = %d heute übrig
 ja = 本日残り %d 回
 it.one = Oggi ne resta %d
 it.other = Oggi ne restano %d
+vi = Còn %d hôm nay
 ko = 오늘 %d회 남음
 
 [scraper.ss_linked]
@@ -156,6 +167,7 @@ fr = Associé
 de = Verknüpft
 ja = 連携済み
 it = Collegato
+vi = Đã liên kết
 ko = 연결됨
 
 [scraper.unlink_account_ask]
@@ -168,6 +180,7 @@ fr = Dissocier le compte ScreenScraper\u00a0?
 de = ScreenScraper-Konto entfernen?
 ja = ScreenScraper のアカウントの連携を解除しますか？
 it = Scollegare l'account ScreenScraper?
+vi = Hủy liên kết tài khoản ScreenScraper?
 ko = ScreenScraper 계정 연결을 해제할까요?
 
 [scraper.unlink_account_heading]
@@ -180,6 +193,7 @@ fr = Dissocier le compte
 de = Konto entfernen
 ja = アカウントの連携を解除
 it = Scollega account
+vi = Hủy liên kết tài khoản
 ko = 계정 연결 해제
 
 [scraper.unlink]
@@ -192,6 +206,7 @@ fr = Dissocier
 de = Entfernen
 ja = 連携を解除
 it = Scollega
+vi = Hủy liên kết
 ko = 연결 해제
 
 [scraper.unlinked]
@@ -204,6 +219,7 @@ fr = Dissociation effectuée.
 de = Entfernt.
 ja = 連携を解除しました。
 it = Scollegamento eseguito.
+vi = Đã hủy liên kết.
 ko = 연결 해제됨.
 
 [scraper.sgdb_api_key]
@@ -216,6 +232,7 @@ fr = Clé API SteamGridDB
 de = SteamGridDB-API-Schlüssel
 ja = SteamGridDB API キー
 it = Chiave API SteamGridDB
+vi = Khóa API SteamGridDB
 ko = SteamGridDB API 키
 
 [scraper.sgdb_works]
@@ -228,6 +245,7 @@ fr = Fonctionne
 de = Funktioniert
 ja = 有効
 it = Funziona
+vi = Hoạt động
 ko = 정상
 
 [scraper.sgdb_refused]
@@ -240,6 +258,7 @@ fr = Refusée
 de = Abgelehnt
 ja = 拒否
 it = Rifiutata
+vi = Bị từ chối
 ko = 거부됨
 
 [scraper.sgdb_not_checked]
@@ -252,6 +271,7 @@ fr = Non vérifiée
 de = Nicht geprüft
 ja = 未確認
 it = Non verificata
+vi = Chưa kiểm tra
 ko = 미확인
 
 [scraper.unlink_key_ask]
@@ -264,6 +284,7 @@ fr = Dissocier la clé SteamGridDB\u00a0?
 de = SteamGridDB-Schlüssel entfernen?
 ja = SteamGridDB のキーの連携を解除しますか？
 it = Scollegare la chiave di SteamGridDB?
+vi = Hủy liên kết khóa SteamGridDB?
 ko = SteamGridDB 키 연결을 해제할까요?
 
 [scraper.unlink_key_heading]
@@ -276,6 +297,7 @@ fr = Dissocier la clé
 de = Schlüssel entfernen
 ja = キーの連携を解除
 it = Scollega chiave
+vi = Hủy liên kết khóa
 ko = 키 연결 해제
 
 # ---- MENU > Scraper's page (exploration, 2026-11-13): the plan before a
@@ -293,6 +315,7 @@ fr = Jaquettes
 de = Cover
 ja = 画像
 it = Copertine
+vi = Ảnh bìa
 ko = 표지
 
 [scraper.page_videos]
@@ -305,6 +328,7 @@ fr = Vidéos
 de = Videos
 ja = 動画
 it = Video
+vi = Video
 ko = 영상
 
 [scraper.on_n_systems]
@@ -323,6 +347,7 @@ de.other = auf %d Systemen
 ja = %d システム
 it.one = su %d sistema
 it.other = su %d sistemi
+vi = trên %d hệ máy
 ko = 시스템 %d개
 
 [scraper.names_details]
@@ -335,6 +360,7 @@ fr = Noms et détails
 de = Namen und Details
 ja = 名前と詳細
 it = Nomi e dettagli
+vi = Tên và thông tin
 ko = 이름·상세 정보
 
 [scraper.names_n]
@@ -353,6 +379,7 @@ de.other = %d Namen
 ja = 名前 %d 件
 it.one = %d nome
 it.other = %d nomi
+vi = %d tên
 ko = 이름 %d개
 
 [scraper.videos_off_all]
@@ -365,6 +392,7 @@ fr = tous désactivés
 de = alle aus
 ja = すべてオフ
 it = tutti spenti
+vi = tắt hết
 ko = 모두 꺼짐
 
 [scraper.all_done]
@@ -377,6 +405,7 @@ fr = Terminé
 de = Alles erledigt
 ja = 完了
 it = Tutto fatto
+vi = Đã xong
 ko = 모두 완료
 
 [scraper.videos_on_card]
@@ -395,6 +424,7 @@ de.other = Videos: %d Systeme, %s auf der Karte
 ja = 動画：%d システム、カードに %s
 it.one = Video: %d sistema, %s sulla scheda
 it.other = Video: %d sistemi, %s sulla scheda
+vi = Video: %d hệ máy, %s trên thẻ nhớ
 ko = 영상: 시스템 %d개 · 카드에 %s
 
 [scraper.key_fetch]
@@ -407,6 +437,7 @@ fr = Chercher
 de = Holen
 ja = 取得
 it = Cerca
+vi = Tải
 ko = 받기
 
 [scraper.videos_for]
@@ -419,6 +450,7 @@ fr = Vidéos pour
 de = Videos für
 ja = 動画の対象
 it = Video per
+vi = Video cho
 ko = 영상 대상
 
 [scraper.key_close]
@@ -431,6 +463,7 @@ fr = Fermer
 de = Schließen
 ja = 閉じる
 it = Chiudi
+vi = Đóng
 ko = 닫기
 
 [scraper.key_stop]
@@ -443,6 +476,7 @@ fr = Arrêter
 de = Stoppen
 ja = 停止
 it = Ferma
+vi = Dừng
 ko = 중단
 
 [scraper.key_again]
@@ -455,6 +489,7 @@ fr = Relancer
 de = Nochmal
 ja = もう一度
 it = Di nuovo
+vi = Lại
 ko = 다시
 
 [scraper.all_games]
@@ -467,6 +502,7 @@ fr = Tous les jeux
 de = Alle Spiele
 ja = すべてのゲーム
 it = Tutti i giochi
+vi = Mọi trò chơi
 ko = 모든 게임
 
 [scraper.played]
@@ -479,6 +515,7 @@ fr = Joués
 de = Gespielte
 ja = プレイ済み
 it = Giocati
+vi = Đã chơi
 ko = 플레이한 게임
 
 [scraper.to_fetch]
@@ -491,6 +528,7 @@ fr = %s à télécharger
 de = %s zu laden
 ja = 取得予定 %s
 it = %s da scaricare
+vi = %s cần tải
 ko = 다운로드 %s
 
 [scraper.videos_for_systems]
@@ -509,6 +547,7 @@ de.other = Für %d Systeme mit Videos an
 ja = 動画オンの %d システム
 it.one = Per %d sistema con i video attivi
 it.other = Per %d sistemi con i video attivi
+vi = Cho %d hệ máy đang bật video
 ko = 영상이 켜진 시스템 %d개
 
 [scraper.no_room]
@@ -521,6 +560,7 @@ fr = Pas assez d'espace sur la carte
 de = Nicht genug Platz auf der Karte
 ja = カードの空き容量が足りません
 it = Spazio insufficiente sulla scheda
+vi = Thẻ nhớ không đủ chỗ
 ko = 카드 공간 부족
 
 [scraper.about_time]
@@ -533,4 +573,5 @@ fr = environ %s
 de = etwa %s
 ja = 約 %s
 it = circa %s
+vi = khoảng %s
 ko = 약 %s

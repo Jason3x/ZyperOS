@@ -51,6 +51,9 @@ extern const struct pklayer_ops *const pkdev_layer;
  * mixer `mixer` (/dev/snd/controlC0, -1 for none), for the output in use:
  * `jack` a plug in the headphone jack */
 void pkdev_volume(int mixer, int vol, bool jack);
+/* The FN switch's job is Mute (src/fnswitch.h), as portkeys read it from the
+ * database as it started: where it is not, the switch cuts nothing */
+extern bool pkdev_switch_mutes;
 
 /* Rung `level` (0 to PK_BRIGHT_MAX) on the backlight */
 void pkdev_brightness(int level);

@@ -12,6 +12,7 @@ fr = Temps de jeu
 de = Spielzeit
 ja = プレイ時間
 it = Tempo di gioco
+vi = Thời gian chơi
 ko = 플레이 시간
 
 [playtime.total]
@@ -30,6 +31,7 @@ de.other = %s · %d Starts
 ja = %s · %d 回
 it.one = %s · %d avvio
 it.other = %s · %d avvii
+vi = %s · %d lần chơi
 ko = %s · 실행 %d회
 
 [playtime.nothing]
@@ -42,6 +44,7 @@ fr = Aucune partie pour l'instant
 de = Noch nichts gespielt
 ja = まだプレイしていません
 it = Non hai ancora giocato
+vi = Chưa chơi gì
 ko = 아직 플레이 기록 없음
 
 [playtime.detail]
@@ -60,6 +63,7 @@ de.other = %d Starts · längste %s · %s
 ja = %d 回 · 最長 %s · %s
 it.one = %d avvio · la più lunga %s · %s
 it.other = %d avvii · la più lunga %s · %s
+vi = %d lần chơi · lâu nhất %s · %s
 ko = 실행 %d회 · 최장 %s · %s
 
 [playtime.lost]
@@ -78,5 +82,6 @@ de.other = " · %d verloren"
 ja = " · %d 回未記録"
 it.one = " · %d persa"
 it.other = " · %d perse"
+vi = " · %d bị mất"
 ko = " · 기록 누락 %d회"
 

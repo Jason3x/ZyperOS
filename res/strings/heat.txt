@@ -12,6 +12,7 @@ fr = Ça chauffe
 de = Wird heiß
 ja = 本体が熱くなっています
 it = Si sta scaldando
+vi = Máy đang nóng
 ko = 온도 상승
 
 [heat.zyper]
@@ -24,6 +25,7 @@ fr = J'ai chaud\u00a0!
 de = Mir wird heiß!
 ja = 熱くなってきました！
 it = Ho caldo!
+vi = Tớ đang nóng quá!
 ko = 너무 더워요!
 
 [heat.slowing]
@@ -36,4 +38,5 @@ fr = Ralentissement pour refroidir.
 de = Langsamer, um abzukühlen.
 ja = 速度を落として冷却します。
 it = Rallenta per raffreddarsi.
+vi = Đang chạy chậm lại cho mát.
 ko = 온도를 낮추려고 속도를 줄입니다.

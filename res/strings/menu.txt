@@ -12,6 +12,7 @@ fr = Désactivé
 de = Aus
 ja = オフ
 it = Disattivo
+vi = Tắt
 ko = 꺼짐
 
 [menu.on_title]
@@ -24,6 +25,7 @@ fr = Activé
 de = An
 ja = オン
 it = Attivo
+vi = Bật
 ko = 켜짐
 
 [menu.off_title]
@@ -36,6 +38,7 @@ fr = Désactivé
 de = Aus
 ja = オフ
 it = Disattivo
+vi = Tắt
 ko = 꺼짐
 
 [menu.needs_wifi]
@@ -48,6 +51,7 @@ fr = Wi-Fi requis
 de = Braucht WLAN
 ja = Wi-Fi が必要
 it = Richiede Wi-Fi
+vi = Cần Wi-Fi
 ko = Wi-Fi 필요
 
 [menu.not_connected]
@@ -60,6 +64,7 @@ fr = Non connecté
 de = Nicht verbunden
 ja = 未接続
 it = Non connesso
+vi = Chưa kết nối
 ko = 연결 안 됨
 
 [menu.decimal_point]
@@ -72,6 +77,7 @@ fr = ,
 de = ,
 ja = .
 it = ,
+vi = ,
 ko = .
 
 [menu.wifi]
@@ -84,4 +90,5 @@ fr = Wi-Fi
 de = WLAN
 ja = Wi-Fi
 it = Wi-Fi
+vi = Wi-Fi
 ko = Wi-Fi

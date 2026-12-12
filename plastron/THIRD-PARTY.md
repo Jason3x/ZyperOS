@@ -31,6 +31,11 @@ Diatom's.
   (`scripts/third-party.py`). Among them: glibc, BusyBox, SDL2 with
   SDL2_image and SDL2_ttf, FFmpeg, ALSA, curl, OpenSSL, SQLite, zlib, libpng,
   exfatprogs, wpa_supplicant, and on the Brick BlueZ and bluez-alsa.
+- **Syncthing** 2.2.0 (MPL-2.0), https://syncthing.net: ZyperOS's Sync,
+  built from its source release (`buildroot/package/syncthing`), its Go
+  modules vendored in it, on the four release handhelds. Buildroot's Go
+  (go-bin, Go 1.26.3, BSD-3-Clause) builds it; a release's sources tar
+  carries Go's source too.
 - **Josefin Sans** (SIL Open Font License 1.1), by Santiago Orozco: the boot
   splash's lettering is drawn from it (`scripts/make-logo.py`).
 - **ladspa.h**, the LADSPA 1.1 API header (LGPL-2.1-or-later), by Richard
@@ -215,6 +220,12 @@ Diatom's.
   (https://github.com/zenmode-adri/Zenith, commit
   c8f9cd83d426ecceffcd4033e863d882e74f09a8,
   `rk3326-gameconsole-r36splus.dts`, GPL-2.0+ OR MIT).
+  The Powkiddy RGB20S's, `panel-rgb20s`, from ArkOS's kernel
+  (https://github.com/christianhaitian/linux, branch rg351, commit
+  ec4c2d51f3e6c1235ce0389fc195b8add390a49e, `rk3326-rg351mp-linux.dts`,
+  GPL-2.0+ OR MIT), as the RGB20S's dArkOS card has it built; its init
+  sequence and first mode are also in ROCKNIX's
+  `rk3326-powkiddy-rgb20s.dts` (20260901, GPL-2.0+ OR MIT).
   `board/r36s/overlays/README` lists which file each comes from.
 - **The clone boards' device tree**, `rk3326-gameconsole-eeclone.dts`
   (GPL-2.0-or-later or MIT), (c) 2024-present ROCKNIX and (c) 2025 Danil

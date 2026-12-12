@@ -17,6 +17,7 @@ fr = Câble Link
 de = Link-Kabel
 ja = 通信ケーブル
 it = Cavo Link
+vi = Cáp nối
 ko = 통신 케이블
 
 [link.host]
@@ -29,6 +30,7 @@ fr = Héberger
 de = Hosten
 ja = ホスト
 it = Ospita
+vi = Tạo phòng
 ko = 방 만들기
 
 [link.host_line]
@@ -41,6 +43,7 @@ fr = L'autre console rejoint celle-ci.
 de = Der andere Handheld verbindet sich mit diesem.
 ja = もう一台の本体がこちらに参加します。
 it = L'altra console si unisce a questa.
+vi = Máy kia sẽ vào máy này.
 ko = 다른 기기가 이 기기로 접속합니다.
 
 [link.join]
@@ -53,6 +56,7 @@ fr = Rejoindre
 de = Beitreten
 ja = 参加
 it = Unisciti
+vi = Vào phòng
 ko = 참여
 
 [link.join_line]
@@ -65,6 +69,7 @@ fr = Trouvez une console qui héberge.
 de = Einen hostenden Handheld finden.
 ja = ホストしている本体を探します。
 it = Trova una console che ospita.
+vi = Tìm máy đang tạo phòng.
 ko = 방을 연 기기를 찾습니다.
 
 [link.adapters]
@@ -77,6 +82,7 @@ fr = Chacune a besoin du Wi-Fi. Un Pixel 2 doit avoir un adaptateur Wi-Fi branc
 de = Jeder braucht WLAN. Ein Pixel 2 braucht einen eingesteckten WLAN-Adapter.
 ja = どちらも Wi-Fi が必要です。Pixel 2 には Wi-Fi アダプターが必要です。
 it = Ognuna ha bisogno del Wi-Fi. Un Pixel 2 deve avere un adattatore Wi-Fi inserito.
+vi = Mỗi máy cần Wi-Fi. Pixel 2 cần cắm bộ thu Wi-Fi.
 ko = 양쪽 모두 Wi-Fi가 필요합니다. Pixel 2에는 Wi-Fi 어댑터를 연결하세요.
 
 [link.waiting]
@@ -89,6 +95,7 @@ fr = En attente de l'autre console
 de = Warte auf den anderen Handheld
 ja = もう一台の本体を待っています
 it = In attesa dell'altra console
+vi = Đang chờ máy kia
 ko = 다른 기기 연결 대기
 
 [link.this_one]
@@ -101,6 +108,7 @@ fr = Celui-ci est %s.
 de = Dieser ist %s.
 ja = この本体は %s です。
 it = Questo è %s.
+vi = Máy này là %s.
 ko = 이 기기는 %s입니다.
 
 [link.then_join]
@@ -113,6 +121,7 @@ fr = Sur l'autre : Câble Link, Rejoindre, puis ce code.
 de = Auf dem anderen: Link-Kabel, Beitreten, dann dieser Code.
 ja = もう一台で：通信ケーブル、参加、そしてこのコード。
 it = Sull'altro: Cavo Link, Unisciti, poi questo codice.
+vi = Trên máy kia: Cáp nối, Vào phòng, rồi nhập mã này.
 ko = 다른 기기에서 통신 케이블 > 참여를 선택하고 이 코드를 입력하세요.
 
 [link.starting]
@@ -125,6 +134,7 @@ fr = Démarrage du réseau
 de = Netzwerk wird gestartet
 ja = ネットワークを起動しています
 it = Avvio della rete
+vi = Đang khởi động mạng
 ko = 네트워크 시작 중
 
 [link.looking]
@@ -137,6 +147,7 @@ fr = Recherche d'une console qui héberge
 de = Suche einen hostenden Handheld
 ja = ホストしている本体を探しています
 it = Ricerca di una console che ospita
+vi = Đang tìm máy tạo phòng
 ko = 방을 연 기기 검색 중
 
 [link.then_host]
@@ -149,6 +160,7 @@ fr = Sur l'autre : Câble Link, puis Héberger.
 de = Auf dem anderen: Link-Kabel, dann Hosten.
 ja = もう一台で：通信ケーブル、次にホスト。
 it = Sull'altro: Cavo Link, poi Ospita.
+vi = Trên máy kia: Cáp nối, rồi Tạo phòng.
 ko = 다른 기기에서 통신 케이블 > 방 만들기를 선택하세요.
 
 [link.pick]
@@ -161,6 +173,7 @@ fr = Choisissez la console à rejoindre
 de = Wähle den Handheld zum Beitreten
 ja = 参加する本体を選んでください
 it = Scegli la console a cui unirti
+vi = Chọn máy để vào
 ko = 참여할 기기 선택
 
 [link.joining]
@@ -173,6 +186,7 @@ fr = Connexion à %s
 de = Verbinde mit %s
 ja = %s に参加しています
 it = Connessione a %s
+vi = Đang vào %s
 ko = %s에 참여 중
 
 [link.linked_with]
@@ -185,6 +199,7 @@ fr = Relié à %s
 de = Verbunden mit %s
 ja = %s と通信中
 it = Collegato a %s
+vi = Đã nối với %s
 ko = %s와 연결됨
 
 [link.pause_line]
@@ -197,6 +212,7 @@ fr = Pendant qu'un menu est ouvert sur l'un, l'autre attend.
 de = Ist auf einem das Menü offen, wartet der andere.
 ja = 片方でメニューを開いている間、もう片方は待機します。
 it = Mentre su uno è aperto il menu, l'altro aspetta.
+vi = Khi một máy mở menu, máy kia sẽ chờ.
 ko = 한쪽에서 메뉴를 열면 다른 쪽도 기다립니다.
 
 [link.held]
@@ -209,6 +225,7 @@ fr = %s a mis son jeu en pause
 de = %s hat sein Spiel pausiert
 ja = %s がゲームを一時停止しました
 it = %s ha messo in pausa il suo gioco
+vi = %s đã tạm dừng trò chơi
 ko = %s에서 게임 일시 정지
 
 [link.held_line]
@@ -221,6 +238,7 @@ fr = Ce jeu reprend quand l'autre reprend.
 de = Dieses Spiel geht weiter, sobald das andere weitergeht.
 ja = 相手が再開すると、このゲームも再開します。
 it = Questo gioco riprende quando riprende l'altro.
+vi = Trò chơi này sẽ tiếp tục khi máy kia tiếp tục.
 ko = 상대가 게임을 재개하면 함께 진행됩니다.
 
 [link.value_waiting]
@@ -233,6 +251,7 @@ fr = En attente
 de = Wartet
 ja = 待機中
 it = In attesa
+vi = Đang chờ
 ko = 대기 중
 
 [link.value_linked]
@@ -245,6 +264,7 @@ fr = Relié
 de = Verbunden
 ja = 通信中
 it = Collegato
+vi = Đã nối
 ko = 연결됨
 
 [link.value_lost]
@@ -257,6 +277,7 @@ fr = Perdu
 de = Getrennt
 ja = 切断
 it = Perso
+vi = Mất kết nối
 ko = 연결 끊김
 
 [link.lost]
@@ -269,6 +290,7 @@ fr = Liaison perdue
 de = Verbindung verloren
 ja = 通信が切れました
 it = Collegamento perso
+vi = Mất kết nối
 ko = 통신 연결 끊김
 
 [link.left]
@@ -281,6 +303,7 @@ fr = %s est parti
 de = %s ist gegangen
 ja = %s が抜けました
 it = %s è uscito
+vi = %s đã rời đi
 ko = %s 퇴장
 
 [link.lost_line]
@@ -293,6 +316,7 @@ fr = La liaison a été perdue. Hébergez ou rejoignez à nouveau.
 de = Die Verbindung ist weg. Hoste oder tritt erneut bei.
 ja = 通信が切れました。もう一度ホストか参加をしてください。
 it = Il collegamento si è perso. Ospita o unisciti di nuovo.
+vi = Đã mất kết nối. Hãy Tạo phòng hoặc Vào phòng lại.
 ko = 연결이 끊겼습니다. 방을 만들거나 다시 참여하세요.
 
 [link.lost_heading]
@@ -305,6 +329,7 @@ fr = Liaison perdue
 de = Verbindung verloren
 ja = 通信が切れました
 it = Collegamento perso
+vi = Mất kết nối
 ko = 통신 연결 끊김
 
 [link.again]
@@ -317,6 +342,7 @@ fr = Relier à nouveau
 de = Erneut verbinden
 ja = もう一度つなぐ
 it = Collega di nuovo
+vi = Nối lại
 ko = 다시 연결
 
 [link.again_line]
@@ -329,6 +355,7 @@ fr = Hébergez ou rejoignez, et le jeu reprend où il était.
 de = Hoste oder tritt bei, und das Spiel geht weiter, wo es war.
 ja = ホストか参加をすると、止まったところから続きます。
 it = Ospita o unisciti, e il gioco riprende da dov'era.
+vi = Tạo hoặc vào phòng, trò chơi sẽ tiếp tục như cũ.
 ko = 방 만들기·참여로 이어서 진행합니다.
 
 [link.alone]
@@ -341,6 +368,7 @@ fr = Continuer à jouer
 de = Weiterspielen
 ja = このまま遊ぶ
 it = Continua a giocare
+vi = Chơi tiếp
 ko = 혼자 계속
 
 [link.alone_line]
@@ -353,6 +381,7 @@ fr = Sans l'autre console. Certains jeux s'arrêtent ou se dérèglent.
 de = Ohne den anderen Handheld. Manche Spiele bleiben stehen oder spinnen.
 ja = もう一台なしで続けます。止まったりおかしくなったりするゲームもあります。
 it = Senza l'altra console. Alcuni giochi si fermano o vanno in errore.
+vi = Không có máy kia. Một số trò chơi sẽ dừng hoặc bị lỗi.
 ko = 상대 없이 진행합니다. 일부 게임은 멈추거나 오류가 날 수 있습니다.
 
 [link.quit_line]
@@ -365,6 +394,7 @@ fr = Le jeu s'arrête.
 de = Das Spiel endet.
 ja = ゲームを終了します。
 it = Il gioco finisce.
+vi = Trò chơi kết thúc.
 ko = 게임을 종료합니다.
 
 [link.fail_network]
@@ -377,6 +407,7 @@ fr = L'adaptateur Wi-Fi n'a pas démarré. Réessayez.
 de = Der WLAN-Adapter ist nicht gestartet. Versuche es erneut.
 ja = Wi-Fi アダプターが起動しませんでした。もう一度お試しください。
 it = L'adattatore Wi-Fi non si è avviato. Riprova.
+vi = Bộ thu Wi-Fi không khởi động được. Hãy thử lại.
 ko = Wi-Fi 어댑터를 시작하지 못했습니다. 다시 시도하세요.
 
 [link.fail_join]
@@ -389,6 +420,7 @@ fr = Impossible de rejoindre cette console. Vérifiez le code et réessayez.
 de = Beitritt zu diesem Handheld fehlgeschlagen. Prüfe den Code und versuche es erneut.
 ja = その本体に参加できませんでした。コードを確認して、もう一度お試しください。
 it = Impossibile unirsi a quella console. Controlla il codice e riprova.
+vi = Không vào được máy đó. Hãy kiểm tra mã và thử lại.
 ko = 참여하지 못했습니다. 코드를 확인하고 다시 시도하세요.
 
 [link.fail_answer]
@@ -401,6 +433,7 @@ fr = Cette console n'a pas répondu. Laissez sa page ouverte et réessayez.
 de = Dieser Handheld antwortet nicht. Lass seine Seite offen und versuche es erneut.
 ja = その本体が応答しません。画面を開いたまま、もう一度お試しください。
 it = Quella console non ha risposto. Lascia aperta la sua pagina e riprova.
+vi = Máy đó không phản hồi. Hãy giữ trang của nó mở và thử lại.
 ko = 상대 기기가 응답하지 않습니다. 상대의 연결 화면을 열어 두고 다시 시도하세요.
 
 [link.fail_busy]
@@ -413,6 +446,7 @@ fr = Cette console est déjà reliée à une autre.
 de = Dieser Handheld ist schon mit einem anderen verbunden.
 ja = その本体はほかの本体と通信中です。
 it = Quella console è già collegata a un'altra.
+vi = Máy đó đang nối với máy khác.
 ko = 상대 기기가 다른 기기와 연결 중입니다.
 
 [link.fail_game]
@@ -425,6 +459,7 @@ fr = Ce jeu n'a pas pu démarrer la liaison. Réessayez.
 de = Dieses Spiel konnte die Verbindung nicht starten. Versuche es erneut.
 ja = このゲームでは通信を開始できませんでした。もう一度お試しください。
 it = Questo gioco non ha potuto avviare il collegamento. Riprova.
+vi = Trò chơi này không bắt đầu kết nối được. Hãy thử lại.
 ko = 이 게임의 통신을 시작하지 못했습니다. 다시 시도하세요.
 
 [link.stopping]
@@ -437,6 +472,7 @@ fr = Rétablissement du Wi-Fi
 de = WLAN wird wiederhergestellt
 ja = Wi-Fi を元に戻しています
 it = Ripristino del Wi-Fi
+vi = Đang bật lại Wi-Fi
 ko = Wi-Fi 복원 중
 
 [link.code_ask]
@@ -449,6 +485,7 @@ fr = Code affiché sur %s
 de = Code auf %s
 ja = %s に表示されたコード
 it = Codice mostrato su %s
+vi = Mã hiện trên %s
 ko = %s에 표시된 코드
 
 [link.fail_code]
@@ -461,6 +498,7 @@ fr = Un code compte quatre chiffres, comme l'affiche l'autre console.
 de = Ein Code hat vier Ziffern, wie der andere Handheld ihn zeigt.
 ja = コードは 4 桁の数字で、もう一台の本体に表示されています。
 it = Un codice ha quattro cifre, come lo mostra l'altra console.
+vi = Mã gồm bốn chữ số, như máy kia hiển thị.
 ko = 상대 기기에 표시된 숫자 4자리를 입력하세요.
 
 [link.cable_line]
@@ -473,6 +511,7 @@ fr = Par le câble USB-C : pas de code. D'abord Rejoindre ici, puis Héberger su
 de = Über das USB-C-Kabel: kein Code. Erst hier Beitreten, dann auf dem anderen Hosten.
 ja = USB-C ケーブルで接続：コード不要。先にこちらで参加し、次にもう一台でホストします。
 it = Con il cavo USB-C: nessun codice. Prima Unisciti qui, poi Ospita sull'altro.
+vi = Trên cáp USB-C: không cần mã. Chọn Vào phòng ở đây trước, rồi Tạo phòng ở máy kia.
 ko = USB-C 연결은 코드가 필요 없습니다. 여기서 참여를 먼저, 상대에서 방 만들기를 선택하세요.
 
 [link.cable_line_host]
@@ -485,6 +524,7 @@ fr = Par le câble USB-C : pas de code. Choisissez Héberger ici.
 de = Über das USB-C-Kabel: kein Code. Hier Hosten wählen.
 ja = USB-C ケーブルで接続：コード不要。こちらでホストを選んでください。
 it = Con il cavo USB-C: nessun codice. Scegli Ospita qui.
+vi = Trên cáp USB-C: không cần mã. Chọn Tạo phòng ở đây.
 ko = USB-C 연결은 코드가 필요 없습니다. 여기서 방 만들기를 선택하세요.
 
 [link.then_join_cable]
@@ -497,6 +537,7 @@ fr = Sur l'autre : Câble Link, puis Rejoindre.
 de = Auf dem anderen: Link-Kabel, dann Beitreten.
 ja = もう一台で：通信ケーブル、次に参加。
 it = Sull'altro: Cavo Link, poi Unisciti.
+vi = Trên máy kia: Cáp nối, rồi Vào phòng.
 ko = 상대에서 통신 케이블 > 참여를 선택하세요.
 
 [link.joining_cable]
@@ -509,6 +550,7 @@ fr = Connexion par le câble
 de = Verbinde über das Kabel
 ja = ケーブルで参加しています
 it = Connessione tramite cavo
+vi = Đang nối qua cáp
 ko = 케이블로 참여 중
 
 [link.power_line]
@@ -521,6 +563,7 @@ fr = Celui-ci alimente l'autre tant qu'ils sont reliés.
 de = Dieser versorgt den anderen mit Strom, solange sie verbunden sind.
 ja = 通信中は、この本体がもう一台に給電します。
 it = Questo alimenta l'altro finché sono collegati.
+vi = Máy này cấp điện cho máy kia khi đang nối.
 ko = 연결 중에는 이 기기가 상대 기기에 전원을 공급합니다.
 
 [link.fail_cable]
@@ -533,6 +576,7 @@ fr = Aucune liaison par le câble. Choisissez Rejoindre sur l'autre Pixel 2, pu
 de = Keine Verbindung per Kabel. Erst Beitreten auf dem anderen Pixel 2, dann hier Hosten.
 ja = ケーブルで通信できません。もう一台の Pixel 2 で参加を選び、こちらでホストしてください。
 it = Nessun collegamento sul cavo. Scegli Unisciti sull'altro Pixel 2, poi Ospita qui.
+vi = Cáp chưa nối được. Chọn Vào phòng trên Pixel 2 kia, rồi Tạo phòng ở đây.
 ko = 케이블 연결이 없습니다. 상대 Pixel 2에서 참여한 뒤 여기서 방을 만드세요.
 
 [link.fail_cable_join]
@@ -545,6 +589,7 @@ fr = Aucune liaison par le câble. Choisissez Rejoindre ici, puis Héberger sur 
 de = Keine Verbindung per Kabel. Hier Beitreten, dann Hosten auf dem anderen Pixel 2.
 ja = ケーブルで通信できません。こちらで参加を選び、もう一台の Pixel 2 でホストしてください。
 it = Nessun collegamento sul cavo. Scegli Unisciti qui, poi Ospita sull'altro Pixel 2.
+vi = Cáp chưa nối được. Chọn Vào phòng ở đây, rồi Tạo phòng trên Pixel 2 kia.
 ko = 케이블 연결이 없습니다. 여기서 참여한 뒤 상대 Pixel 2에서 방을 만드세요.
 
 [link.gambatte_heading]
@@ -557,6 +602,7 @@ fr = Redémarrer sur Gambatte
 de = Auf Gambatte neu starten
 ja = Gambatte で再起動
 it = Riavvia su Gambatte
+vi = Khởi động lại bằng Gambatte
 ko = Gambatte로 다시 시작
 
 [link.gambatte_ask]
@@ -569,6 +615,7 @@ fr = Redémarrer ce jeu sur Gambatte pour le Câble Link ?
 de = Dieses Spiel für das Link-Kabel auf Gambatte neu starten?
 ja = 通信ケーブルのため、このゲームを Gambatte で再起動しますか？
 it = Riavviare questo gioco su Gambatte per il Cavo Link?
+vi = Khởi động lại trò chơi này bằng Gambatte để dùng Cáp nối?
 ko = 통신을 위해 Gambatte로 다시 시작할까요?
 
 [link.gambatte_lost]
@@ -581,6 +628,7 @@ fr = Votre sauvegarde du jeu est conservée, mais la partie depuis est perdue. L
 de = Dein Spielstand im Spiel bleibt, aber alles danach geht verloren. Das Spiel bleibt bei Gambatte. Ändern unter Core in seinen Details.
 ja = ゲーム内のセーブは引き継がれますが、それ以降の進行は失われます。このゲームは Gambatte のままです。詳細のコアで変更できます。
 it = Il salvataggio nel gioco resta, ma quanto giocato dopo si perde. Il gioco resta su Gambatte. Cambialo in Core, nei suoi dettagli.
+vi = Bản lưu trong trò chơi vẫn còn, nhưng tiến trình từ lần lưu đó sẽ mất. Trò chơi sẽ dùng Gambatte. Có thể đổi ở mục Lõi trong phần chi tiết.
 ko = 게임 내 저장은 유지되지만 그 이후 진행은 사라집니다. 이후에도 Gambatte를 사용하며, 게임 정보의 코어에서 바꿀 수 있습니다.
 
 [link.gambatte_yes]
@@ -593,4 +641,5 @@ fr = Redémarrer
 de = Neu starten
 ja = 再起動
 it = Riavvia
+vi = Khởi động lại
 ko = 다시 시작

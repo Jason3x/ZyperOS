@@ -12,6 +12,7 @@ fr = Langue
 de = Sprache
 ja = 言語
 it = Lingua
+vi = Ngôn ngữ
 ko = 언어
 
 [tour.lang.hello]
@@ -24,4 +25,5 @@ fr = Bonjour !
 de = Hallo!
 ja = こんにちは！
 it = Ciao!
+vi = Xin chào!
 ko = 안녕하세요!

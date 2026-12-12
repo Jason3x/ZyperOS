@@ -59,9 +59,10 @@ pub struct Spec {
     pub ports: bool,
     /// The handheld whose card image carries it, on that one's system with
     /// a board of its own (config/handhelds: "id image"), "" for one with an
-    /// image of its own: the TrimUI Brick Pro's is the Brick's. Its card is
-    /// that image with a line naming it (carried.rs), and its boot label,
-    /// build and image file that handheld's
+    /// image of its own: the TrimUI Brick Pro's is the Brick's, the Powkiddy
+    /// RGB20S's the R36S's. Its card is that image with its lines (carried.rs:
+    /// a line naming it, or its own board's on an image whose boards are
+    /// picked), and its boot label, build and image file that handheld's
     pub carried_by: &'static str,
 }
 
@@ -69,7 +70,7 @@ pub struct Spec {
 /// A test handheld is here too: the page offers it as In testing, and its
 /// card is written only from an image file that is for it, until a release
 /// carries its image (config/devices).
-pub static DEVICES: [Spec; 6] = [
+pub static DEVICES: [Spec; 7] = [
     Spec {
         id: "pixel2",
         name: "GKD Pixel 2",
@@ -147,6 +148,20 @@ pub static DEVICES: [Spec; 6] = [
         boards: &[],
         ports: true,
         carried_by: "",
+    },
+    // The Powkiddy RGB20S, on the R36S's image with a board of its own: its
+    // card is the R36S's, with its board's lines in r36s-boot.txt (its panel
+    // and its motor, carried.rs), so no Board step for it
+    Spec {
+        id: "rgb20s",
+        name: "Powkiddy RGB20S",
+        the: "the Powkiddy RGB20S",
+        boot_label: "R36SBOOT",
+        image_var: "ZYPEROS_R36S_IMAGE",
+        brick_system: false,
+        boards: &[],
+        ports: true,
+        carried_by: "r36s",
     },
 ];
 
@@ -1497,21 +1512,26 @@ mod tests {
                 ("r36s", "R36S", "the R36S", "R36SBOOT", "ZYPEROS_R36S_IMAGE", false, true),
                 ("brickpro", "TrimUI Brick Pro", "the TrimUI Brick Pro", "BRICKBOOT", "ZYPEROS_BRICK_IMAGE", true, false),
                 ("g350", "BatleXP G350", "the BatleXP G350", "G350BOOT", "ZYPEROS_G350_IMAGE", false, false),
+                ("rgb20s", "Powkiddy RGB20S", "the Powkiddy RGB20S", "R36SBOOT", "ZYPEROS_R36S_IMAGE", false, false),
             ]
         );
         assert_eq!(dev("r36s").spec().boards, &crate::r36s::BOARDS[..]);
     }
 
-    /// The Brick Pro on the Brick's image, the only handheld another's image
-    /// carries here; a Brick's card is the Brick's
+    /// The Brick Pro on the Brick's image and the RGB20S on the R36S's, the
+    /// handhelds another's image carries here; a Brick's card is the
+    /// Brick's, an R36S's the R36S's
     #[test]
-    fn the_brick_pro_is_on_the_bricks_image() {
+    fn the_carried_handhelds_are_on_their_images() {
         let pro = dev("brickpro");
         assert!(pro.carried() && pro.image() == dev("brick"));
-        for d in Device::all().filter(|&d| d != pro) {
+        let rgb = dev("rgb20s");
+        assert!(rgb.carried() && rgb.image() == dev("r36s"));
+        for d in Device::all().filter(|&d| d != pro && d != rgb) {
             assert!(!d.carried() && d.image() == d, "{d:?}");
         }
         assert_eq!(system_of("BRICKBOOT"), Some(dev("brick")), "a BRICKBOOT card is the Brick's system");
+        assert_eq!(system_of("R36SBOOT"), Some(dev("r36s")), "an R36SBOOT card is the R36S's system");
     }
 
     /// Each row says what ZyperOS says of the handheld: its name and boot
@@ -1581,6 +1601,7 @@ mod tests {
             assert_eq!(row["brick_system"], s.brick_system, "{}", s.id);
             assert_eq!(row["boards"], !s.boards.is_empty(), "{}", s.id);
             assert_eq!(row["carried_by"], s.carried_by, "{}", s.id);
+            assert_eq!(row["board"], serde_json::json!(crate::carried::board_of(d).map(|b| b.id)), "{}", s.id);
             assert_eq!(row["released"], released.contains(&d.image().id()), "{}", s.id);
         }
         assert_eq!(data["flash_drive_vendor"], FLASH_DRIVE_VENDOR);

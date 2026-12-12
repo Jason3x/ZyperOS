@@ -11,6 +11,7 @@ fr = En attente
 de = Wartet
 ja = 待機中
 it = In attesa
+vi = Đang chờ
 ko = 대기 중
 
 [ssh.signed_in]
@@ -29,6 +30,7 @@ de.other = %d angemeldet
 ja = %d 人がサインイン中
 it.one = %d connesso
 it.other = %d connessi
+vi = %d đã đăng nhập
 ko = %d명 로그인
 
 [ssh.dev_image]
@@ -41,6 +43,7 @@ fr = Image de développement
 de = Entwickler-Image
 ja = 開発用イメージ
 it = Immagine di sviluppo
+vi = Bản phát triển
 ko = 개발용 이미지
 
 [ssh.locked]
@@ -53,6 +56,7 @@ fr = Verrouillé
 de = Gesperrt
 ja = ロック中
 it = Bloccato
+vi = Đã khóa
 ko = 잠김
 
 [ssh.not_with_wifi]
@@ -65,6 +69,7 @@ fr = Indisponible avec le Wi-Fi
 de = Nicht mit WLAN
 ja = Wi-Fi 使用時は不可
 it = Non con Wi-Fi attivo
+vi = Không khi có Wi-Fi
 ko = Wi-Fi 연결 불가
 
 [ssh.needs_key]
@@ -77,6 +82,7 @@ fr = Clé requise
 de = Schlüssel fehlt
 ja = 鍵が必要
 it = Serve una chiave
+vi = Cần khóa
 ko = 키 필요
 
 [ssh.off]
@@ -88,4 +94,5 @@ fr = Désactivé
 de = Aus
 ja = オフ
 it = Disattivo
+vi = Tắt
 ko = 꺼짐

@@ -21,6 +21,7 @@ fr = Joueur 2
 de = Spieler 2
 ja = プレイヤー 2
 it = Giocatore 2
+vi = Người chơi 2
 ko = 플레이어 2
 
 [player2.same]
@@ -33,6 +34,7 @@ fr = Mêmes boutons
 de = Gleiche Tasten
 ja = 同じボタン
 it = Stessi tasti
+vi = Dùng chung nút
 ko = 같은 버튼
 
 [player2.phone]
@@ -45,6 +47,7 @@ fr = Téléphone
 de = Handy
 ja = スマホ
 it = Telefono
+vi = Điện thoại
 ko = 휴대폰
 
 [player2.cable_word]
@@ -57,6 +60,7 @@ fr = Câble
 de = Kabel
 ja = ケーブル
 it = Cavo
+vi = Cáp
 ko = 케이블
 
 [player2.phone_state]
@@ -69,6 +73,7 @@ fr = Téléphone · %s
 de = Handy · %s
 ja = スマホ · %s
 it = Telefono · %s
+vi = Điện thoại · %s
 ko = 휴대폰 · %s
 
 [player2.cable_state]
@@ -81,6 +86,7 @@ fr = Câble · %s
 de = Kabel · %s
 ja = ケーブル · %s
 it = Cavo · %s
+vi = Cáp · %s
 ko = 케이블 · %s
 
 [player2.off_how]
@@ -93,6 +99,7 @@ fr = Personne ne joue le joueur 2.
 de = Niemand spielt Spieler 2.
 ja = プレイヤー 2 は誰も操作しません。
 it = Nessuno gioca come giocatore 2.
+vi = Không có người chơi 2.
 ko = 2P가 없어요.
 
 [player2.off_body]
@@ -105,6 +112,7 @@ fr = Seuls vos boutons jouent, en tant que joueur 1.
 de = Nur deine Tasten spielen, als Spieler 1.
 ja = ボタンはプレイヤー 1 だけを操作します。
 it = Solo i tuoi tasti giocano, come giocatore 1.
+vi = Chỉ nút của bạn chơi, là người chơi 1.
 ko = 내 버튼은 1P로만 작동해요.
 
 [player2.off_stops]
@@ -117,6 +125,7 @@ fr = Le choisir arrête le Joueur 2 de votre ami.
 de = Damit beendest du Spieler 2 deines Freundes.
 ja = 選ぶと、友だちのプレイヤー 2 が停止します。
 it = Sceglierlo ferma il Giocatore 2 del tuo amico.
+vi = Chọn mục này sẽ dừng Người chơi 2 của bạn bè.
 ko = 선택하면 친구의 2P 플레이가 종료돼요.
 
 [player2.same_how]
@@ -129,6 +138,7 @@ fr = Une console, deux joueurs, chacun son tour.
 de = Ein Handheld, zwei Spieler, abwechselnd.
 ja = 1 台の本体で、2 人が交代で遊びます。
 it = Una console, due giocatori, a turno.
+vi = Một máy, hai người chơi, lần lượt.
 ko = 한 기기로 두 사람이 번갈아 플레이해요.
 
 [player2.same_body]
@@ -141,6 +151,7 @@ fr = Vos boutons jouent le joueur 1 et le joueur 2 en même temps.
 de = Deine Tasten spielen Spieler 1 und Spieler 2 zugleich.
 ja = ボタンでプレイヤー 1 と 2 を同時に操作します。
 it = I tuoi tasti giocano come giocatore 1 e giocatore 2 insieme.
+vi = Nút của bạn điều khiển cả người chơi 1 và 2.
 ko = 내 버튼이 1P와 2P에 동시에 입력돼요.
 
 [player2.same_pass]
@@ -153,6 +164,7 @@ fr = Passez la console à chaque tour : rien à appuyer.
 de = Gib das Handheld bei jedem Zug weiter, ohne etwas zu drücken.
 ja = 番が来たら本体を渡すだけで、操作は不要です。
 it = Passa la console a ogni turno: non serve premere nulla.
+vi = Chuyền máy mỗi lượt; không cần nhấn gì.
 ko = 차례마다 기기를 건네주세요. 따로 누를 필요는 없어요.
 
 [player2.same_taken]
@@ -165,6 +177,7 @@ fr = Votre ami a le joueur 2 : choisissez d'abord Désactivé.
 de = Dein Freund spielt gerade Spieler 2: wähle zuerst Aus.
 ja = いまは友だちがプレイヤー 2 です。先にオフを選んでください。
 it = Il tuo amico ha il giocatore 2: scegli prima Disattivo.
+vi = Bạn bè đang là người chơi 2: hãy chọn Tắt trước.
 ko = 친구가 이미 2P로 플레이 중이에요. 먼저 끄기를 선택하세요.
 
 [player2.phone_how]
@@ -177,6 +190,7 @@ fr = Un ami joue le joueur 2 sur son téléphone.
 de = Ein Freund spielt Spieler 2 am Handy.
 ja = 友だちがスマホでプレイヤー 2 を操作します。
 it = Un amico gioca come giocatore 2 sul telefono.
+vi = Bạn bè chơi người chơi 2 trên điện thoại.
 ko = 친구가 휴대폰으로 2P를 플레이해요.
 
 [player2.cable_how]
@@ -189,6 +203,7 @@ fr = Un ami joue le joueur 2 par le câble USB.
 de = Ein Freund spielt Spieler 2 über das USB-Kabel.
 ja = 友だちが USB ケーブル経由でプレイヤー 2 を操作します。
 it = Un amico gioca come giocatore 2 tramite il cavo USB.
+vi = Bạn bè chơi người chơi 2 qua cáp USB.
 ko = 친구가 USB 케이블로 2P를 플레이해요.
 
 [player2.start_code]
@@ -201,6 +216,7 @@ fr = A le démarre : le code s'affiche ici.
 de = A startet es; der Code erscheint hier.
 ja = A で開始すると、ここにコードが出ます。
 it = A lo avvia; il codice compare qui.
+vi = Nhấn A để bắt đầu; mã sẽ hiện ở đây.
 ko = A를 누르면 시작해요. 여기에 코드가 표시돼요.
 
 [player2.start_cable]
@@ -213,6 +229,7 @@ fr = A le démarre : l'adresse s'affiche ici.
 de = A startet es; die Adresse erscheint hier.
 ja = A で開始すると、ここにアドレスが出ます。
 it = A lo avvia; l'indirizzo compare qui.
+vi = Nhấn A để bắt đầu; địa chỉ sẽ hiện ở đây.
 ko = A를 누르면 시작해요. 여기에 주소가 표시돼요.
 
 [player2.pin]
@@ -225,6 +242,7 @@ fr = PIN du jeu
 de = Spiel-PIN
 ja = ゲームの PIN
 it = PIN del gioco
+vi = PIN trò chơi
 ko = 게임 PIN
 
 [player2.waiting]
@@ -237,6 +255,7 @@ fr = En attente
 de = Wartet
 ja = 待機中
 it = In attesa
+vi = Đang chờ
 ko = 대기 중
 
 [player2.connected]
@@ -249,6 +268,7 @@ fr = Connecté
 de = Verbunden
 ja = 接続済み
 it = Connesso
+vi = Đã kết nối
 ko = 연결됨
 
 [player2.player]
@@ -261,6 +281,7 @@ fr = Joueur %d
 de = Spieler %d
 ja = プレイヤー %d
 it = Giocatore %d
+vi = Người chơi %d
 ko = 플레이어 %d
 
 [player2.joined]
@@ -273,6 +294,7 @@ fr = A rejoint la partie
 de = Ist dabei
 ja = 参加しました
 it = Si è unito alla partita
+vi = Đã vào trò chơi
 ko = 게임에 참여했어요
 
 [player2.left]
@@ -285,6 +307,7 @@ fr = A quitté la partie
 de = Ist raus
 ja = 退出しました
 it = Ha lasciato la partita
+vi = Đã rời trò chơi
 ko = 게임에서 나갔어요
 
 [player2.scan]
@@ -297,6 +320,7 @@ fr = Scannez avec l'appareil photo du téléphone : le jeu s'ouvre.
 de = Scanne mit der Handykamera, dann öffnet sich das Spiel.
 ja = スマホのカメラでスキャンすると、ゲームが開きます。
 it = Inquadra con la fotocamera del telefono: il gioco si apre.
+vi = Quét bằng camera điện thoại; trò chơi sẽ mở.
 ko = 휴대폰 카메라로 스캔하면 게임이 열립니다.
 
 [player2.cable]
@@ -309,6 +333,7 @@ fr = Ouvrez %s sur l'ordinateur.
 de = Öffne %s am Computer.
 ja = パソコンで %s を開いてください。
 it = Apri %s sul computer.
+vi = Mở %s trên máy tính.
 ko = 컴퓨터에서 %s에 접속하세요.
 
 [player2.no_link]
@@ -321,6 +346,7 @@ fr = Branchez un adaptateur Wi-Fi ou un ordinateur.
 de = Schließe einen WLAN-Adapter oder einen Computer an.
 ja = Wi-Fi アダプターかパソコンを接続してください。
 it = Collega un adattatore Wi-Fi o un computer.
+vi = Hãy cắm bộ thu Wi-Fi hoặc máy tính.
 ko = Wi-Fi 어댑터나 컴퓨터를 연결하세요.
 
 [player2.intro_wifi]
@@ -333,6 +359,7 @@ fr = Un ami joue sur son téléphone, sur un réseau Wi-Fi rien que pour ce jeu.
 de = Ein Freund spielt am Handy, in einem WLAN nur für dieses Spiel.
 ja = 友だちがスマホで参加できます。このゲーム専用の Wi-Fi を使います。
 it = Un amico gioca sul telefono, su una rete Wi-Fi solo per questo gioco.
+vi = Bạn bè chơi trên điện thoại, qua một mạng Wi-Fi riêng cho trò chơi này.
 ko = 게임 전용 Wi-Fi를 통해 친구가 휴대폰으로 참여합니다.
 
 [player2.intro_network]
@@ -345,6 +372,7 @@ fr = Un ami sur %s joue sur son téléphone ou son ordinateur.
 de = Ein Freund in %s spielt am Handy oder Computer.
 ja = %s につないだ友だちが、スマホかパソコンで参加できます。
 it = Un amico su %s gioca sul telefono o sul computer.
+vi = Bạn bè trong mạng %s chơi trên điện thoại hoặc máy tính.
 ko = %s에 연결한 친구가 휴대폰이나 PC로 참여합니다.
 
 [player2.joining]
@@ -357,6 +385,7 @@ fr = Connexion à %s...
 de = Verbinde mit %s ...
 ja = %s に参加しています…
 it = Connessione a %s...
+vi = Đang vào %s...
 ko = %s에 참여 중...
 
 [player2.intro_cable]
@@ -369,6 +398,7 @@ fr = Un ami joue sur l'ordinateur, par le câble USB.
 de = Ein Freund spielt am Computer, über das USB-Kabel.
 ja = 友だちが USB ケーブルでつないだパソコンで参加できます。
 it = Un amico gioca sul computer, tramite il cavo USB.
+vi = Bạn bè chơi trên máy tính, qua cáp USB.
 ko = USB 케이블로 연결한 컴퓨터에서 친구가 참여합니다.
 
 [player2.failed]
@@ -381,6 +411,7 @@ fr = Joueur 2 a rencontré un problème et s'est arrêté.
 de = Spieler 2 hatte ein Problem und wurde beendet.
 ja = プレイヤー 2 で問題が起きたため、停止しました。
 it = Giocatore 2 ha avuto un problema e si è fermato.
+vi = Người chơi 2 gặp sự cố và đã dừng.
 ko = 플레이어 2에 문제가 생겨 중단되었습니다.
 
 [player2.stopped]
@@ -393,6 +424,7 @@ fr = Arrêté
 de = Beendet
 ja = 停止しました
 it = Si è fermato
+vi = Đã dừng
 ko = 중단됨
 
 [player2.or_open]
@@ -405,6 +437,7 @@ fr = Ou ouvrez %s
 de = Oder öffne %s
 ja = または %s を開く
 it = Oppure apri %s
+vi = Hoặc mở %s
 ko = 또는 %s 접속
 
 [player2.stopping]
@@ -417,4 +450,5 @@ fr = Arrêt de Joueur 2...
 de = Spieler 2 wird beendet ...
 ja = プレイヤー 2 を停止しています…
 it = Arresto di Giocatore 2...
+vi = Đang dừng Người chơi 2...
 ko = 플레이어 2 종료 중...

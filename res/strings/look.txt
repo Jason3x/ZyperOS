@@ -12,6 +12,7 @@ fr = Couleur d'accent
 de = Akzentfarbe
 ja = アクセント
 it = Colore d'accento
+vi = Màu nhấn
 ko = 강조색
 
 [look.bg_light]
@@ -24,6 +25,7 @@ fr = Fond clair
 de = Heller Hintergrund
 ja = ライトの背景
 it = Sfondo chiaro
+vi = Nền sáng
 ko = 밝은 배경
 
 [look.bg_dark]
@@ -36,6 +38,7 @@ fr = Fond sombre
 de = Dunkler Hintergrund
 ja = ダークの背景
 it = Sfondo scuro
+vi = Nền tối
 ko = 어두운 배경
 
 [look.folders]
@@ -48,6 +51,7 @@ fr = Couleur des dossiers
 de = Ordnerfarbe
 ja = フォルダの色
 it = Colore cartelle
+vi = Màu thư mục
 ko = 폴더 색상
 
 [look.folders_system]
@@ -60,6 +64,7 @@ fr = Par système
 de = Systemfarben
 ja = システムごとの色
 it = Per sistema
+vi = Màu hệ máy
 ko = 시스템 색상
 
 [look.corners]
@@ -72,6 +77,7 @@ fr = Coins
 de = Ecken
 ja = 角
 it = Angoli
+vi = Góc
 ko = 모서리
 
 [look.rounded]
@@ -84,6 +90,7 @@ fr = Arrondis
 de = Abgerundet
 ja = 丸
 it = Arrotondati
+vi = Bo tròn
 ko = 둥글게
 
 [look.square]
@@ -96,6 +103,7 @@ fr = Droits
 de = Eckig
 ja = 四角
 it = Squadrati
+vi = Vuông
 ko = 각지게
 
 [look.highlight]
@@ -108,6 +116,7 @@ fr = Surbrillance
 de = Hervorhebung
 ja = ハイライト
 it = Evidenziazione
+vi = Đánh dấu
 ko = 선택 강조
 
 [look.focus_bar]
@@ -120,6 +129,7 @@ fr = Barre
 de = Balken
 ja = バー
 it = Barra
+vi = Thanh
 ko = 표시줄
 
 [look.focus_border]
@@ -132,6 +142,7 @@ fr = Contour
 de = Rahmen
 ja = 枠
 it = Bordo
+vi = Viền
 ko = 테두리
 
 [look.focus_lift]
@@ -144,6 +155,7 @@ fr = Relief
 de = Anheben
 ja = 浮き上がり
 it = Rilievo
+vi = Nổi lên
 ko = 떠오름
 
 [look.focus_none]
@@ -156,6 +168,7 @@ fr = Aucune
 de = Keine
 ja = なし
 it = Nessuna
+vi = Không có
 ko = 없음
 
 [look.focus_bar_note]
@@ -168,6 +181,7 @@ fr = L'élément sélectionné grandit un peu, avec une petite barre dessous.
 de = Das ausgewählte Element wird größer, mit kurzem Balken darunter.
 ja = 選択中の項目が少し大きくなり、下に短いバーが付きます。
 it = L'elemento selezionato si ingrandisce un po', con una barretta sotto.
+vi = Mục đang chọn to lên một chút, có thanh ngắn bên dưới.
 ko = 선택 항목을 조금 키우고 아래에 짧은 선을 표시합니다.
 
 [look.focus_border_note]
@@ -180,6 +194,7 @@ fr = Un contour de la couleur d'accent entoure l'élément sélectionné.
 de = Ein Rahmen in der Akzentfarbe umgibt das ausgewählte Element.
 ja = 選択中の項目をアクセントの色の枠が囲みます。
 it = Un bordo del colore d'accento circonda l'elemento selezionato.
+vi = Một vòng màu nhấn bao quanh mục đang chọn.
 ko = 선택 항목 둘레를 강조색으로 표시합니다.
 
 [look.focus_lift_note]
@@ -192,6 +207,7 @@ fr = L'élément sélectionné s'élève sur une ombre douce.
 de = Das ausgewählte Element hebt sich auf einem weichen Schatten ab.
 ja = 選択中の項目がやわらかい影の上に浮き上がります。
 it = L'elemento selezionato si solleva su un'ombra morbida.
+vi = Mục đang chọn nổi lên trên bóng mờ nhẹ.
 ko = 선택 항목이 부드러운 그림자 위로 떠오릅니다.
 
 [look.focus_none_note]
@@ -204,6 +220,7 @@ fr = Sans repère : l'élément sélectionné grandit et les autres s'estompent.
 de = Keine Markierung: Das Element wächst, die anderen treten zurück.
 ja = 印なし：選択中の項目が大きくなり、ほかの項目は控えめになります。
 it = Nessun segno: l'elemento selezionato si ingrandisce e gli altri si attenuano.
+vi = Không đánh dấu: mục đang chọn to lên, các mục khác lùi lại.
 ko = 표시 없이 선택 항목을 키우고 나머지는 뒤로 보냅니다.
 
 [look.zyper]
@@ -216,6 +233,7 @@ fr = Zyper
 de = Zyper
 ja = Zyper
 it = Zyper
+vi = Zyper
 ko = Zyper
 
 [look.reset]
@@ -228,6 +246,7 @@ fr = Réinitialiser
 de = Zurücksetzen
 ja = 初期設定に戻す
 it = Ripristina
+vi = Đặt lại mặc định
 ko = 기본값으로
 
 [look.accent_lime]
@@ -240,6 +259,7 @@ fr = Citron vert
 de = Limette
 ja = ライム
 it = Lime
+vi = Xanh chanh
 ko = 라임
 
 [look.accent_green]
@@ -252,6 +272,7 @@ fr = Vert
 de = Grün
 ja = グリーン
 it = Verde
+vi = Xanh lá
 ko = 초록
 
 [look.accent_teal]
@@ -264,6 +285,7 @@ fr = Turquoise
 de = Petrol
 ja = ティール
 it = Verde acqua
+vi = Xanh ngọc
 ko = 청록
 
 [look.accent_blue]
@@ -276,6 +298,7 @@ fr = Bleu
 de = Blau
 ja = ブルー
 it = Blu
+vi = Xanh dương
 ko = 파랑
 
 [look.accent_purple]
@@ -288,6 +311,7 @@ fr = Violet
 de = Lila
 ja = パープル
 it = Viola
+vi = Tím
 ko = 보라
 
 [look.accent_pink]
@@ -300,6 +324,7 @@ fr = Rose
 de = Rosa
 ja = ピンク
 it = Rosa
+vi = Hồng
 ko = 분홍
 
 [look.accent_red]
@@ -312,6 +337,7 @@ fr = Rouge
 de = Rot
 ja = レッド
 it = Rosso
+vi = Đỏ
 ko = 빨강
 
 [look.accent_orange]
@@ -324,6 +350,7 @@ fr = Orange
 de = Orange
 ja = オレンジ
 it = Arancione
+vi = Cam
 ko = 주황
 
 [look.accent_yellow]
@@ -336,6 +363,7 @@ fr = Jaune
 de = Gelb
 ja = イエロー
 it = Giallo
+vi = Vàng
 ko = 노랑
 
 [look.accent_silver]
@@ -348,6 +376,7 @@ fr = Argent
 de = Silber
 ja = シルバー
 it = Argento
+vi = Bạc
 ko = 은색
 
 [look.tone_warm]
@@ -360,6 +389,7 @@ fr = Chaud
 de = Warm
 ja = ウォーム
 it = Caldo
+vi = Ấm
 ko = 따뜻하게
 
 [look.tone_neutral]
@@ -372,6 +402,7 @@ fr = Neutre
 de = Neutral
 ja = ニュートラル
 it = Neutro
+vi = Trung tính
 ko = 중립
 
 [look.tone_cool]
@@ -384,6 +415,7 @@ fr = Froid
 de = Kühl
 ja = クール
 it = Freddo
+vi = Mát
 ko = 차갑게
 
 [look.tone_black]
@@ -396,6 +428,7 @@ fr = Noir
 de = Schwarz
 ja = ブラック
 it = Nero
+vi = Đen
 ko = 검정
 
 [look.tone_deepblue]
@@ -408,6 +441,7 @@ fr = Bleu nuit
 de = Tiefblau
 ja = ディープブルー
 it = Blu notte
+vi = Xanh đậm
 ko = 짙은 파랑
 
 [look.tone_darkgrey]
@@ -420,6 +454,7 @@ fr = Gris foncé
 de = Dunkelgrau
 ja = ダークグレー
 it = Grigio scuro
+vi = Xám đậm
 ko = 짙은 회색
 
 [look.night_from]
@@ -432,6 +467,7 @@ fr = Nuit dès
 de = Nacht ab
 ja = 開始
 it = Notte dalle
+vi = Ban đêm từ
 ko = 야간 시작
 
 [look.night_until]
@@ -444,6 +480,7 @@ fr = Jusqu'à
 de = Bis
 ja = 終了
 it = Fino alle
+vi = Đến
 ko = 종료
 
 [look.time_12h]
@@ -456,4 +493,5 @@ fr = %1$d:%2$02d %3$s
 de = %1$d:%2$02d %3$s
 ja = %3$s%1$d:%2$02d
 it = %1$d:%2$02d %3$s
+vi = %d:%02d %s
 ko = %d:%02d %s

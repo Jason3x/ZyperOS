@@ -13,6 +13,7 @@ fr = Recherche
 de = Wird gesucht
 ja = 検索中
 it = Ricerca in corso
+vi = Đang tìm
 ko = 검색 중
 
 [ss.where_by_name]
@@ -25,6 +26,7 @@ fr = Recherche par nom
 de = Suche nach Name
 ja = 名前で検索中
 it = Ricerca per nome
+vi = Đang hỏi theo tên
 ko = 이름으로 검색 중
 
 [ss.where_cover]
@@ -37,6 +39,7 @@ fr = Téléchargement de la jaquette
 de = Lädt Cover
 ja = 画像を取得中
 it = Download copertina
+vi = Đang tải ảnh bìa
 ko = 표지 받는 중
 
 [ss.where_snap]
@@ -49,6 +52,7 @@ fr = Téléchargement de l'aperçu vidéo
 de = Lädt Videovorschau
 ja = 動画を取得中
 it = Download anteprima video
+vi = Đang tải video xem trước
 ko = 미리보기 영상 받는 중
 
 [ss.sign_in_no_key]
@@ -61,6 +65,7 @@ fr = cette version n'a pas de clé ScreenScraper
 de = diese Version hat keinen ScreenScraper-Schlüssel
 ja = ScreenScraper のキーがないビルドです
 it = questa versione non ha la chiave di ScreenScraper
+vi = bản dựng này không có khóa ScreenScraper
 ko = 이 빌드에는 ScreenScraper 키가 없습니다
 
 [ss.sign_in_need_both]
@@ -72,6 +77,7 @@ fr = l'identifiant et le mot de passe sont requis
 de = Benutzername und Passwort sind nötig
 ja = ユーザー名とパスワードが必要です
 it = servono utente e password
+vi = cần cả tên người dùng và mật khẩu
 ko = 사용자 이름과 비밀번호를 모두 입력하세요
 
 [ss.sign_in_too_long]
@@ -83,6 +89,7 @@ fr = cet identifiant ou ce mot de passe est trop long
 de = Benutzername oder Passwort zu lang
 ja = ユーザー名かパスワードが長すぎます
 it = utente o password troppo lunghi
+vi = tên người dùng hoặc mật khẩu quá dài
 ko = 사용자 이름 또는 비밀번호가 너무 깁니다
 
 [ss.sign_in_no_network]
@@ -94,6 +101,7 @@ fr = pas connecté à un réseau
 de = kein Netzwerk
 ja = ネットワーク未接続
 it = nessuna rete
+vi = chưa kết nối mạng
 ko = 네트워크에 연결되지 않음
 
 [ss.sign_in_failed]
@@ -106,6 +114,7 @@ fr = connexion impossible - vérifiez le compte ou réessayez plus tard
 de = Anmeldung fehlgeschlagen - prüfe das Konto oder versuche es später
 ja = サインインできません - アカウントを確認するか、後でお試しください
 it = accesso non riuscito - controlla l'account o riprova più tardi
+vi = không đăng nhập được - hãy kiểm tra tài khoản, hoặc thử lại sau
 ko = 로그인 실패·계정을 확인하거나 나중에 시도하세요
 
 [ss.sign_in_unknown]
@@ -117,6 +126,7 @@ fr = ce compte n'a pas été reconnu
 de = dieses Konto ist unbekannt
 ja = アカウントを認識できませんでした
 it = account non riconosciuto
+vi = không nhận ra tài khoản đó
 ko = 계정을 인식하지 못했습니다
 
 [ss.sign_in_not_saved]
@@ -128,4 +138,5 @@ fr = connecté, mais le compte n'a pas pu être enregistré
 de = angemeldet, aber das Konto wurde nicht gespeichert
 ja = サインインしましたが、保存できませんでした
 it = accesso eseguito, ma impossibile salvare l'account
+vi = đã đăng nhập, nhưng không lưu được tài khoản
 ko = 로그인했지만 계정 정보를 저장하지 못했습니다

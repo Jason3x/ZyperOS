@@ -13,6 +13,7 @@ fr = Redémarrer et installer
 de = Neustart für Update
 ja = 再起動で更新
 it = Riavvia e installa
+vi = Khởi động lại để cập nhật
 ko = 재시작하여 업데이트
 
 [update.value_restart_back]
@@ -25,6 +26,7 @@ fr = Redémarrer et revenir
 de = Bei Neustart zurück
 ja = 再起動で戻す
 it = Riavvia e torna
+vi = Khởi động lại để quay về
 ko = 재시작하여 복원
 
 [update.value_downloading]
@@ -37,6 +39,7 @@ fr = Téléchargement
 de = Lädt herunter
 ja = ダウンロード中
 it = Download in corso
+vi = Đang tải
 ko = 다운로드 중
 
 [update.value_available]
@@ -49,6 +52,7 @@ fr = %s disponible
 de = %s verfügbar
 ja = %s が利用可能
 it = %s disponibile
+vi = Có bản %s
 ko = %s 업데이트 가능
 
 [update.unsupported]
@@ -61,6 +65,7 @@ fr = Ce système a été créé sans mise à jour du système.
 de = Dieses System wurde ohne Systemupdate erstellt.
 ja = このシステムにはシステムアップデートが入っていません。
 it = Questo sistema è stato creato senza Aggiornamento di sistema.
+vi = Hệ thống này được tạo khi chưa có Cập nhật hệ thống.
 ko = 이 시스템에는 업데이트 기능이 없습니다.
 
 [update.unsupported_how]
@@ -73,6 +78,7 @@ fr = Mettez à jour une fois avec l'installateur ZyperOS sur un ordinateur pour 
 de = Aktualisiere einmal mit dem ZyperOS Installer an einem Computer, um es einzuschalten. Danach kommen Updates per WLAN.
 ja = パソコンで ZyperOS Installer を使って一度アップデートすると有効になります。以降は Wi-Fi で更新できます。
 it = Aggiorna una volta con l'installer di ZyperOS su un computer per attivarlo. Poi gli aggiornamenti arrivano via Wi-Fi.
+vi = Hãy cập nhật một lần bằng ZyperOS Installer trên máy tính để bật tính năng này. Sau đó, bản cập nhật sẽ đến qua Wi-Fi.
 ko = PC의 ZyperOS Installer로 한 번 업데이트하면 이후에는 Wi-Fi로 업데이트할 수 있습니다.
 
 [update.use_installer]
@@ -85,6 +91,7 @@ fr = Utilisez l'installateur ZyperOS.
 de = Nutze den ZyperOS Installer.
 ja = ZyperOS Installer をお使いください。
 it = Usa l'installer di ZyperOS.
+vi = Hãy dùng ZyperOS Installer.
 ko = ZyperOS Installer를 사용하세요.
 
 [update.not_looked]
@@ -97,6 +104,7 @@ fr = Pas encore de recherche de mises à jour
 de = Noch nicht nach Updates gesucht
 ja = まだアップデートを確認していません
 it = Non hai ancora cercato aggiornamenti
+vi = Chưa tìm bản cập nhật
 ko = 아직 업데이트를 확인하지 않았습니다
 
 [update.look]
@@ -109,6 +117,7 @@ fr = Rechercher des mises à jour
 de = Nach Updates suchen
 ja = アップデートを確認
 it = Cerca aggiornamenti
+vi = Tìm bản cập nhật
 ko = 업데이트 확인
 
 [update.need_wifi_look]
@@ -121,6 +130,7 @@ fr = Connectez-vous au Wi-Fi pour rechercher des mises à jour.
 de = Verbinde dich mit dem WLAN, um nach Updates zu suchen.
 ja = 確認するには Wi-Fi に接続してください。
 it = Connettiti al Wi-Fi per cercare aggiornamenti.
+vi = Hãy kết nối Wi-Fi để tìm bản cập nhật.
 ko = 업데이트 확인을 위해 Wi-Fi에 연결하세요.
 
 [update.looking]
@@ -133,6 +143,7 @@ fr = Recherche de mises à jour…
 de = Suche nach Updates …
 ja = アップデートを確認中…
 it = Ricerca di aggiornamenti…
+vi = Đang tìm bản cập nhật…
 ko = 업데이트 확인 중…
 
 [update.updated_from]
@@ -145,6 +156,7 @@ fr = Mis à jour depuis %s
 de = Aktualisiert von %s
 ja = %s から更新しました
 it = Aggiornato da %s
+vi = Đã cập nhật từ %s
 ko = 이전 버전: %s
 
 [update.went_back_from]
@@ -157,6 +169,7 @@ fr = Retour en arrière depuis %s
 de = Zurückgestuft von %s
 ja = %s から戻しました
 it = Tornato indietro da %s
+vi = Đã quay về từ %s
 ko = %s에서 이전 버전으로 복원됨
 
 [update.up_to_date_checked]
@@ -169,6 +182,7 @@ fr = À jour · vérifié à %s
 de = Aktuell · geprüft um %s
 ja = 最新です · %s に確認
 it = Aggiornato · verificato alle %s
+vi = Đã mới nhất · kiểm tra lúc %s
 ko = 최신 버전 · 확인 %s
 
 [update.up_to_date]
@@ -180,6 +194,7 @@ fr = À jour
 de = Aktuell
 ja = 最新です
 it = Aggiornato
+vi = Đã mới nhất
 ko = 최신 버전
 
 [update.look_again]
@@ -192,6 +207,7 @@ fr = Rechercher à nouveau
 de = Erneut suchen
 ja = もう一度確認
 it = Cerca di nuovo
+vi = Tìm lại
 ko = 다시 확인
 
 [update.size_system]
@@ -204,6 +220,7 @@ fr = Système et ZyperOS · %s
 de = System und ZyperOS · %s
 ja = システムと ZyperOS · %s
 it = Sistema e ZyperOS · %s
+vi = Hệ thống và ZyperOS · %s
 ko = 시스템·ZyperOS · %s
 
 [update.size_both]
@@ -216,6 +233,7 @@ fr = %s à télécharger · %s au total
 de = %s Download · %s insgesamt
 ja = ダウンロード %s · 合計 %s
 it = %s da scaricare · %s in totale
+vi = %s cần tải · tổng %s
 ko = 다운로드 %s · 전체 %s
 
 [update.size_download]
@@ -228,6 +246,7 @@ fr = %s à télécharger
 de = %s Download
 ja = ダウンロード %s
 it = %s da scaricare
+vi = %s cần tải
 ko = 다운로드 %s
 
 [update.size_drive]
@@ -240,6 +259,7 @@ fr = Depuis l'ordinateur · %s
 de = Vom Computer · %s
 ja = パソコンから · %s
 it = Dal computer · %s
+vi = Từ máy tính · %s
 ko = 컴퓨터에서 복사 · %s
 
 [update.bytes]
@@ -252,6 +272,7 @@ fr = %llu octets
 de = %llu Bytes
 ja = %llu バイト
 it = %llu byte
+vi = %llu byte
 ko = %llu바이트
 
 [update.download]
@@ -264,6 +285,7 @@ fr = Télécharger
 de = Herunterladen
 ja = ダウンロード
 it = Scarica
+vi = Tải về
 ko = 다운로드
 
 [update.install]
@@ -276,6 +298,7 @@ fr = Installer
 de = Installieren
 ja = インストール
 it = Installa
+vi = Cài đặt
 ko = 설치
 
 [update.need_wifi_download]
@@ -288,6 +311,7 @@ fr = Connectez-vous au Wi-Fi pour télécharger.
 de = Verbinde dich mit dem WLAN, um herunterzuladen.
 ja = ダウンロードには Wi-Fi が必要です。
 it = Connettiti al Wi-Fi per scaricare.
+vi = Hãy kết nối Wi-Fi để tải về.
 ko = 다운로드하려면 Wi-Fi에 연결하세요.
 
 [update.battery_low]
@@ -300,6 +324,7 @@ fr = La batterie est à %d %%. Branchez le chargeur pour télécharger la mise 
 de = Der Akku ist bei %d\u00a0%%. Schließe das Ladegerät an, um das Update herunterzuladen.
 ja = バッテリー残量は %d%% です。アップデートをダウンロードするには充電器を接続してください。
 it = La batteria è al %d%%. Collega il caricabatterie per scaricare l'aggiornamento.
+vi = Pin còn %d%%. Hãy cắm sạc để tải bản cập nhật.
 ko = 배터리 %d%%입니다. 충전기를 연결한 뒤 업데이트를 받으세요.
 
 [update.preparing]
@@ -312,6 +337,7 @@ fr = Préparation
 de = Vorbereitung
 ja = 準備中
 it = Preparazione
+vi = Đang chuẩn bị
 ko = 준비 중
 
 [update.files_of]
@@ -324,6 +350,7 @@ fr = %d sur %d fichiers
 de = %d von %d Dateien
 ja = %d / %d ファイル
 it = %d di %d file
+vi = %d / %d tệp
 ko = 파일 %d / %d
 
 [update.downloading]
@@ -336,6 +363,7 @@ fr = Téléchargement
 de = Download
 ja = ダウンロード中
 it = Download
+vi = Đang tải
 ko = 다운로드 중
 
 [update.of_size]
@@ -348,6 +376,7 @@ fr = %s sur %s
 de = %s von %s
 ja = %s / %s
 it = %s di %s
+vi = %s / %s
 ko = %s / %s
 
 [update.installing]
@@ -360,6 +389,7 @@ fr = Installation
 de = Installation
 ja = インストール中
 it = Installazione
+vi = Đang cài đặt
 ko = 설치 중
 
 [update.checking_files]
@@ -372,6 +402,7 @@ fr = Vérification des fichiers
 de = Dateiprüfung
 ja = ファイルを確認中
 it = Verifica dei file
+vi = Đang kiểm tra tệp
 ko = 파일 검사 중
 
 [update.count_of]
@@ -384,6 +415,7 @@ fr = %d sur %d
 de = %d von %d
 ja = %d / %d
 it = %d di %d
+vi = %d / %d
 ko = %d / %d
 
 [update.back_goes_on]
@@ -396,6 +428,7 @@ fr = Continuer en arrière-plan
 de = Im Hintergrund weiter
 ja = バックグラウンドで続行
 it = Continua in background
+vi = Chạy nền
 ko = 백그라운드에서 계속
 
 [update.stopped]
@@ -408,6 +441,7 @@ fr = Arrêté
 de = Unterbrochen
 ja = 停止
 it = Interrotto
+vi = Đã dừng
 ko = 중단됨
 
 [update.continue]
@@ -420,6 +454,7 @@ fr = Reprendre
 de = Fortsetzen
 ja = 再開
 it = Continua
+vi = Tiếp tục
 ko = 계속
 
 [update.installed_checked]
@@ -432,6 +467,7 @@ fr = Installée et vérifiée
 de = Installiert und geprüft
 ja = インストールと確認が完了
 it = Installato e verificato
+vi = Đã cài và kiểm tra
 ko = 설치·검사 완료
 
 [update.downloaded_checked]
@@ -444,6 +480,7 @@ fr = Téléchargée et vérifiée
 de = Heruntergeladen und geprüft
 ja = ダウンロードと確認が完了
 it = Scaricato e verificato
+vi = Đã tải và kiểm tra
 ko = 다운로드·검사 완료
 
 [update.goes_in_next_start]
@@ -456,6 +493,7 @@ fr = Sinon, elle s'installe au prochain démarrage.
 de = Sonst wird es beim nächsten Start installiert.
 ja = または次回起動時に適用されます。
 it = Oppure si installa al prossimo avvio.
+vi = Hoặc sẽ cài ở lần khởi động sau.
 ko = 다음에 켤 때 적용해도 됩니다.
 
 [update.restart_now]
@@ -468,6 +506,7 @@ fr = Redémarrer maintenant
 de = Jetzt neu starten
 ja = 今すぐ再起動
 it = Riavvia ora
+vi = Khởi động lại ngay
 ko = 지금 재시작
 
 [update.later]
@@ -480,6 +519,7 @@ fr = Plus tard
 de = Später
 ja = あとで
 it = Più tardi
+vi = Để sau
 ko = 나중에
 
 [update.download_failed]
@@ -492,6 +532,7 @@ fr = Le téléchargement n'a pas abouti. Vérifiez le Wi-Fi et réessayez.
 de = Der Download wurde nicht beendet. Prüfe das WLAN und versuche es erneut.
 ja = ダウンロードが完了しませんでした。Wi-Fi を確認して、もう一度お試しください。
 it = Il download non è stato completato. Controlla il Wi-Fi e riprova.
+vi = Tải về chưa xong. Hãy kiểm tra Wi-Fi và thử lại.
 ko = 다운로드가 완료되지 않았습니다. Wi-Fi를 확인하고 다시 시도하세요.
 
 [update.try_again]
@@ -504,6 +545,7 @@ fr = Réessayer
 de = Erneut versuchen
 ja = もう一度試す
 it = Riprova
+vi = Thử lại
 ko = 다시 시도
 
 [update.check_again]
@@ -516,6 +558,7 @@ fr = Vérifier à nouveau
 de = Erneut prüfen
 ja = 再確認
 it = Ricontrolla
+vi = Kiểm tra lại
 ko = 다시 확인
 
 [update.could_not_look]
@@ -528,6 +571,7 @@ fr = Impossible de rechercher les mises à jour
 de = Suche nach Updates fehlgeschlagen
 ja = アップデートを確認できませんでした
 it = Impossibile cercare aggiornamenti
+vi = Không tìm được bản cập nhật
 ko = 업데이트를 확인하지 못했습니다
 
 [update.no_server]
@@ -540,6 +584,7 @@ fr = Impossible de joindre le serveur de mises à jour. Vérifiez le Wi-Fi et r�
 de = Der Updateserver ist nicht erreichbar. Prüfe das WLAN und versuche es erneut.
 ja = アップデートサーバーに接続できませんでした。Wi-Fi を確認して、もう一度お試しください。
 it = Impossibile raggiungere il server degli aggiornamenti. Controlla il Wi-Fi e riprova.
+vi = Không kết nối được máy chủ cập nhật. Hãy kiểm tra Wi-Fi và thử lại.
 ko = 업데이트 서버에 연결하지 못했습니다. Wi-Fi를 확인하고 다시 시도하세요.
 
 [update.drive_not_installed]
@@ -552,6 +597,7 @@ fr = La mise à jour venue de l'ordinateur n'a pas été installée
 de = Das Update vom Computer wurde nicht installiert
 ja = パソコンからの更新はインストールされませんでした
 it = L'aggiornamento dal computer non è stato installato
+vi = Bản cập nhật từ máy tính chưa được cài
 ko = 컴퓨터에서 가져온 업데이트가 설치되지 않았어요
 
 [update.drive_bad]
@@ -564,6 +610,7 @@ fr = Ses fichiers n'ont pas passé les vérifications, ils ont donc été suppri
 de = Seine Dateien haben die Prüfung nicht bestanden und wurden gelöscht. Kopiere sie mit dem ZyperOS Installer erneut.
 ja = ファイルがチェックを通らなかったため、削除しました。ZyperOS Installer でもう一度コピーしてください。
 it = I suoi file non hanno superato i controlli, quindi sono stati eliminati. Copiali di nuovo con l'installer di ZyperOS.
+vi = Các tệp không qua được kiểm tra, nên đã bị xóa. Hãy chép lại bằng ZyperOS Installer.
 ko = 파일 검사에 실패해 해당 파일을 지웠어요. ZyperOS Installer로 다시 복사하세요.
 
 [update.card_full]
@@ -576,6 +623,7 @@ fr = La carte est trop pleine pour la mise à jour. Libérez de la place, puis r
 de = Die Karte ist zu voll für das Update. Schaffe Platz und versuche es erneut.
 ja = カードの空き容量が足りません。空きを作ってから、もう一度お試しください。
 it = La scheda è troppo piena per l'aggiornamento. Libera spazio, poi riprova.
+vi = Thẻ nhớ quá đầy để cập nhật. Hãy dọn chỗ, rồi thử lại.
 ko = 카드 공간이 부족합니다. 공간을 확보한 뒤 다시 시도하세요.
 
 [update.card_needs]
@@ -588,6 +636,7 @@ fr = La mise à jour demande %s de libre, la carte en a %s. Libérez de la place
 de = Die Karte braucht %s freien Platz für das Update und hat %s. Schaffe Platz und prüfe dann erneut.
 ja = アップデートには、カードに %s の空きが必要です（いまは %s）。空きを作ってから、もう一度確認してください。
 it = La scheda deve avere %s liberi per l'aggiornamento e ne ha %s. Libera spazio, poi ricontrolla.
+vi = Thẻ nhớ cần trống %s để cập nhật, hiện có %s. Hãy dọn chỗ, rồi kiểm tra lại.
 ko = 업데이트에 %s가 필요하며 현재 %s가 남았습니다. 공간을 확보하고 다시 확인하세요.
 
 [update.needs_system]
@@ -600,6 +649,7 @@ fr = %s modifie aussi le système
 de = %s ändert auch das System
 ja = %s ではシステムも変更されます
 it = %s cambia anche il sistema
+vi = %s cũng thay đổi hệ thống
 ko = %s는 시스템도 변경합니다
 
 [update.needs_fresh]
@@ -612,6 +662,7 @@ fr = Nécessite une nouvelle installation
 de = Neuinstallation nötig
 ja = 新規インストールが必要です
 it = Serve un'installazione da zero
+vi = Cần cài mới
 ko = 새로 설치해야 합니다
 
 [update.too_big]
@@ -624,6 +675,7 @@ fr = Trop volumineuse pour les emplacements système de cette carte. Une nouvell
 de = Zu groß für die Systemslots dieser Karte. Eine Neuinstallation löscht die Karte.
 ja = このカードのシステム領域に収まりません。新規インストールではカードが消去されます。
 it = Troppo grande per gli slot di sistema di questa scheda. Un'installazione da zero cancella la scheda.
+vi = Quá lớn cho phân vùng hệ thống của thẻ này. Cài mới sẽ xóa sạch thẻ.
 ko = 카드의 시스템 영역에 들어가지 않습니다. 새로 설치하면 카드가 지워집니다.
 
 [update.going_back_to]
@@ -636,6 +688,7 @@ fr = Retour à %s
 de = Rückkehr zu %s
 ja = %s に戻します
 it = Ritorno a %s
+vi = Sẽ quay về %s
 ko = %s로 복원 예정
 
 [update.goes_back_next_start]
@@ -648,6 +701,7 @@ fr = Sinon, le retour se fait au prochain démarrage.
 de = Sonst geht es beim nächsten Start zurück.
 ja = または次回起動時に戻ります。
 it = Oppure torna indietro al prossimo avvio.
+vi = Hoặc sẽ quay về ở lần khởi động sau.
 ko = 다음에 켤 때 복원해도 됩니다.
 
 [update.rollback_stays]
@@ -660,6 +714,7 @@ fr = ZyperOS %s reste : il fonctionne aussi sur ce système.
 de = ZyperOS %s bleibt: Es läuft auch auf diesem System.
 ja = ZyperOS %s はそのまま残ります。そのシステムでも動作します。
 it = ZyperOS %s resta: funziona anche su quel sistema.
+vi = ZyperOS %s vẫn giữ: nó cũng chạy trên hệ thống đó.
 ko = ZyperOS %s는 그 시스템에서도 실행되므로 그대로 유지돼요.
 
 [update.no_rollback]
@@ -672,6 +727,7 @@ fr = ZyperOS %s ne fonctionne pas sur le système %s, il n'est donc pas possible
 de = ZyperOS %s läuft nicht auf System %s, daher ist kein Zurückstufen darauf möglich.
 ja = ZyperOS %s はシステム %s では動作しないため、そこへは戻せません。
 it = ZyperOS %s non funziona sul sistema %s, quindi non si può tornare a quello.
+vi = ZyperOS %s không chạy trên hệ thống %s, nên không thể quay về.
 ko = ZyperOS %s는 시스템 %s에서 실행되지 않아 그 버전으로 되돌릴 수 없어요.
 
 [update.back_on]
@@ -684,6 +740,7 @@ fr = De retour sur %s
 de = Wieder auf %s
 ja = %s に戻りました
 it = Di nuovo su %s
+vi = Đã về lại %s
 ko = %s로 복원됨
 
 [update.went_back_itself]
@@ -696,6 +753,7 @@ fr = %s n'a pas démarré deux fois, ZyperOS est donc revenu de lui-même à %s.
 de = %s ist zweimal nicht gestartet, daher ist ZyperOS von selbst zu %s zurückgekehrt.
 ja = %s が 2 回起動しなかったため、ZyperOS は自動で %s に戻りました。
 it = %s non si è avviato due volte, quindi ZyperOS è tornato da solo a %s.
+vi = %s hai lần không khởi động được, nên ZyperOS tự quay về %s.
 ko = %s 부팅에 두 번 실패하여 자동으로 %s로 복원했습니다.
 
 [update.back]
@@ -708,6 +766,7 @@ fr = Retour
 de = Zurück
 ja = 戻る
 it = Indietro
+vi = Quay lại
 ko = 뒤로
 
 [update.roll_back_to]
@@ -720,6 +779,7 @@ fr = Revenir à %s
 de = Zurückstufen auf %s
 ja = %s に戻す
 it = Torna a %s
+vi = Quay về %s
 ko = %s로 복원
 
 [update.resumes]
@@ -732,6 +792,7 @@ fr = Il reprendra là où il s'est arrêté au retour du Wi-Fi.
 de = Es geht dort weiter, wo es aufgehört hat, sobald WLAN wieder da ist.
 ja = Wi-Fi が戻ると、止まったところから続きます。
 it = Riprende da dove si è fermato quando torna il Wi-Fi.
+vi = Sẽ tải tiếp từ chỗ dừng khi có lại Wi-Fi.
 ko = Wi-Fi가 연결되면 중단한 곳부터 계속합니다.
 
 [update.news_available]
@@ -744,6 +805,7 @@ fr = ZyperOS %s est prêt à télécharger
 de = ZyperOS %s kann geladen werden
 ja = ZyperOS %s をダウンロードできます
 it = ZyperOS %s è pronto da scaricare
+vi = ZyperOS %s sẵn sàng để tải
 ko = ZyperOS %s 다운로드 가능
 
 [update.news_ready]
@@ -756,6 +818,7 @@ fr = ZyperOS %s est prêt à installer
 de = ZyperOS %s kann installiert werden
 ja = ZyperOS %s をインストールできます
 it = ZyperOS %s è pronto da installare
+vi = ZyperOS %s sẵn sàng để cài
 ko = ZyperOS %s 설치 준비 완료
 
 [update.news_drive]
@@ -768,6 +831,7 @@ fr = ZyperOS %s est sur la carte
 de = ZyperOS %s ist auf der Karte
 ja = ZyperOS %s がカードにあります
 it = ZyperOS %s è sulla scheda
+vi = ZyperOS %s đã có trên thẻ nhớ
 ko = 카드에 ZyperOS %s가 있어요
 
 [update.news_where]
@@ -780,6 +844,7 @@ fr = Ouvrez MENU > Mise à jour.
 de = Öffne MENU > Update.
 ja = MENU > アップデートを開いてください。
 it = Apri MENU > Aggiornamento.
+vi = Hãy mở MENU > Cập nhật.
 ko = MENU > 시스템 업데이트를 여세요.
 
 [update.channel]
@@ -792,6 +857,7 @@ fr = Canal de mise à jour
 de = Update-Kanal
 ja = アップデートチャンネル
 it = Canale di aggiornamento
+vi = Kênh cập nhật
 ko = 업데이트 채널
 
 [update.channel_stable]
@@ -804,6 +870,7 @@ fr = Stable
 de = Stabil
 ja = 安定版
 it = Stabile
+vi = Ổn định
 ko = 안정판
 
 [update.channel_test]
@@ -816,6 +883,7 @@ fr = Test
 de = Test
 ja = テスト版
 it = Test
+vi = Thử nghiệm
 ko = 테스트판
 
 [update.test_heading]
@@ -828,6 +896,7 @@ fr = Passer en Test
 de = Zu Test wechseln
 ja = テスト版に切り替え
 it = Passa a Test
+vi = Bật Thử nghiệm
 ko = 테스트판으로 전환
 
 [update.test_ask]
@@ -840,6 +909,7 @@ fr = La mise à jour du système proposera aussi les versions de test, les candi
 de = Das Systemupdate bietet dann auch Testversionen an, die Release-Kandidaten für Tester. Sie können Fehler haben, und deine Protokolle helfen, sie zu beheben. Du kannst jederzeit zu Stabil zurückwechseln.
 ja = システムアップデートでテスト版（テスター向けのリリース候補）も提供されます。不具合がある場合があり、ログが修正に役立ちます。いつでも安定版に戻せます。
 it = Aggiornamento di sistema offrirà anche le versioni di prova, le candidate per chi fa i test. Possono avere errori, e i tuoi log aiutano a correggerli. Puoi tornare a Stabile in qualsiasi momento.
+vi = Cập nhật hệ thống sẽ đưa cả bản thử nghiệm, tức bản phát hành sơ bộ cho người thử. Chúng có thể có lỗi, và nhật ký của bạn giúp sửa lỗi. Bạn có thể quay về Ổn định bất cứ lúc nào.
 ko = 테스트용 출시 후보 빌드도 표시합니다. 오류가 있을 수 있으며 로그가 개선에 도움이 됩니다. 언제든 안정판 채널로 돌아갈 수 있습니다.
 
 [update.stable_waits]
@@ -852,6 +922,7 @@ fr = %s est une version de test. Les mises à jour stables reviennent avec la pr
 de = %s ist eine Testversion. Stabile Updates kommen wieder mit der ersten stabilen Version, die neuer ist.
 ja = %s はテスト版です。これより新しい安定版が出ると、安定版のアップデートが再開します。
 it = %s è una versione di prova. Gli aggiornamenti stabili tornano con la prima versione stabile più recente.
+vi = %s là bản thử nghiệm. Bản Ổn định sẽ có lại khi có bản ổn định đầu tiên mới hơn nó.
 ko = %s는 테스트판입니다. 그보다 새로운 안정판이 나오면 다시 업데이트를 제공합니다.
 
 [update.on_test]
@@ -864,4 +935,5 @@ fr = Canal de test\u00a0: les versions de test sont aussi proposées.
 de = Testkanal: Testversionen werden auch angeboten.
 ja = テストチャンネル：テスト版も提供されます。
 it = Canale di prova: vengono offerte anche le versioni di prova.
+vi = Kênh Thử nghiệm: có cả bản thử nghiệm.
 ko = 테스트판 채널: 테스트 빌드도 표시합니다.

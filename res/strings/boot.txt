@@ -13,6 +13,7 @@ fr = Installation de ZyperOS sur cette carte
 de = ZyperOS wird auf dieser Karte eingerichtet
 ja = このカードに ZyperOS をセットアップ中
 it = Installazione di ZyperOS su questa scheda
+vi = Đang cài ZyperOS lên thẻ nhớ này
 ko = 카드에 ZyperOS 설정 중
 
 [boot.update]
@@ -25,6 +26,7 @@ fr = Mise à jour de ZyperOS sur cette carte
 de = ZyperOS wird auf dieser Karte aktualisiert
 ja = このカードの ZyperOS を更新中
 it = Aggiornamento di ZyperOS su questa scheda
+vi = Đang cập nhật ZyperOS trên thẻ nhớ này
 ko = 카드의 ZyperOS 업데이트 중
 
 # The TrimUI Brick's start when its closed files are missing from the card
@@ -43,6 +45,7 @@ fr = Il manque sur cette carte les fichiers graphiques et Wi-Fi du Brick
 de = Auf dieser Karte fehlen die Grafik- und WLAN-Dateien des Brick
 ja = このカードには Brick のグラフィックと Wi-Fi のファイルがありません
 it = In questa scheda mancano i file grafici e Wi-Fi del Brick
+vi = Thẻ nhớ này thiếu tệp đồ họa và Wi-Fi của Brick
 ko = Brick의 그래픽·Wi-Fi 파일이 없습니다
 
 [boot.closed_missing_do]
@@ -55,6 +58,7 @@ fr = Lancez la mise à jour de l'Installateur ZyperOS sur un ordinateur. POWER �
 de = Führe das Update im ZyperOS-Installer an einem Computer aus. POWER schaltet den Brick aus.
 ja = パソコンで ZyperOS インストーラーの「アップデート」を実行してください。POWER で Brick の電源が切れます。
 it = Esegui Aggiorna dell'Installer di ZyperOS su un computer. POWER spegne il Brick.
+vi = Hãy chạy Cập nhật trong ZyperOS Installer trên máy tính. Nhấn POWER để tắt Brick.
 ko = PC에서 ZyperOS Installer로 업데이트하세요. POWER를 누르면 Brick이 꺼집니다.
 
 
@@ -71,6 +75,7 @@ fr = Il manque sur cette carte les fichiers graphiques et Wi-Fi du Smart Pro
 de = Auf dieser Karte fehlen die Grafik- und WLAN-Dateien des Smart Pro
 ja = このカードには Smart Pro のグラフィックと Wi-Fi のファイルがありません
 it = In questa scheda mancano i file grafici e Wi-Fi dello Smart Pro
+vi = Thẻ nhớ này thiếu tệp đồ họa và Wi-Fi của Smart Pro
 ko = Smart Pro의 그래픽·Wi-Fi 파일이 없습니다
 
 [boot.closed_missing_smartpro_do]
@@ -83,6 +88,7 @@ fr = Lancez la mise à jour de l'Installateur ZyperOS sur un ordinateur. POWER �
 de = Führe das Update im ZyperOS-Installer an einem Computer aus. POWER schaltet den Smart Pro aus.
 ja = パソコンで ZyperOS インストーラーの「アップデート」を実行してください。POWER で Smart Pro の電源が切れます。
 it = Esegui Aggiorna dell'Installer di ZyperOS su un computer. POWER spegne lo Smart Pro.
+vi = Hãy chạy Cập nhật trong ZyperOS Installer trên máy tính. Nhấn POWER để tắt Smart Pro.
 ko = PC에서 ZyperOS Installer로 업데이트하세요. POWER를 누르면 Smart Pro가 꺼집니다.
 
 # A start that is taking longer than it should (DESIGN.md 11.20, "Slower than
@@ -102,6 +108,7 @@ fr = Plus long que d'habitude
 de = Dauert länger als sonst
 ja = いつもより時間がかかっています
 it = Ci vuole più del solito
+vi = Lâu hơn thường lệ
 ko = 평소보다 오래 걸리고 있습니다
 
 [boot.stage_mount]
@@ -114,6 +121,7 @@ fr = Ouverture de la carte
 de = Karte wird geöffnet
 ja = カードを開いています
 it = Apertura della scheda
+vi = Đang mở thẻ nhớ
 ko = 카드 여는 중
 
 [boot.stage_format]
@@ -126,6 +134,7 @@ fr = Préparation de la carte
 de = Karte wird vorbereitet
 ja = カードを準備しています
 it = Preparazione della scheda
+vi = Đang chuẩn bị thẻ nhớ
 ko = 카드 준비 중
 
 [boot.stage_check]
@@ -138,6 +147,7 @@ fr = Vérification de la carte
 de = Karte wird geprüft
 ja = カードを確認しています
 it = Controllo della scheda
+vi = Đang kiểm tra thẻ nhớ
 ko = 카드 검사 중
 
 [boot.stage_switch]
@@ -150,6 +160,7 @@ fr = Passage à la nouvelle version
 de = Wechsel zur neuen Version
 ja = 新しいバージョンに切り替えています
 it = Passaggio alla nuova versione
+vi = Đang chuyển sang phiên bản mới
 ko = 새 버전으로 전환 중
 
 [boot.stage_launch]
@@ -162,6 +173,7 @@ fr = Démarrage de ZyperOS
 de = ZyperOS wird gestartet
 ja = ZyperOS を起動しています
 it = Avvio di ZyperOS
+vi = Đang khởi động ZyperOS
 ko = ZyperOS 시작 중
 
 [boot.stuck]
@@ -174,6 +186,7 @@ fr = Bloqué ? Maintenez POWER 10 s, puis rallumez.
 de = Hängt es? Halte POWER 10 s, dann einschalten.
 ja = 止まったら POWER を 10 秒長押しして再起動。
 it = Bloccata? Tieni POWER per 10 s, poi riaccendi.
+vi = Bị treo? Giữ POWER 10 giây, rồi bật lại.
 ko = 멈췄다면 POWER를 10초 눌러 끈 뒤 켜세요.
 
 # The card's check (C3) after a power-off that was not clean, which on a full
@@ -193,6 +206,7 @@ fr = %d s
 de = %d s
 ja = %d 秒
 it = %d s
+vi = %d giây
 ko = %d초
 
 [boot.check_min_s]
@@ -205,6 +219,7 @@ fr = %d min %d s
 de = %d min %d s
 ja = %d 分 %d 秒
 it = %d min %d s
+vi = %d phút %d giây
 ko = %d분 %d초
 
 [boot.check_h_min]
@@ -217,6 +232,7 @@ fr = %d h %d min
 de = %d h %d min
 ja = %d 時間 %d 分
 it = %d h %d min
+vi = %d giờ %d phút
 ko = %d시간 %d분
 
 [boot.check_left_s]
@@ -229,6 +245,7 @@ fr = Environ %d s restantes
 de = Noch etwa %d s
 ja = 残り約 %d 秒
 it = Mancano circa %d s
+vi = Còn khoảng %d giây
 ko = 약 %d초 남음
 
 [boot.check_left_min]
@@ -241,6 +258,7 @@ fr = Environ %d min restantes
 de = Noch etwa %d min
 ja = 残り約 %d 分
 it = Mancano circa %d min
+vi = Còn khoảng %d phút
 ko = 약 %d분 남음
 
 [boot.check_almost]
@@ -253,6 +271,7 @@ fr = Presque terminé
 de = Fast fertig
 ja = まもなく完了します
 it = Quasi finito
+vi = Sắp xong
 ko = 곧 완료됩니다
 
 [boot.check_long]
@@ -265,4 +284,5 @@ fr = Une carte pleine peut prendre quelques minutes
 de = Bei voller Karte kann es einige Minuten dauern
 ja = カードがいっぱいだと数分かかることがあります
 it = Con la scheda piena può volerci qualche minuto
+vi = Có thể mất vài phút nếu thẻ nhớ đầy
 ko = 카드가 가득 차면 몇 분 걸릴 수 있습니다

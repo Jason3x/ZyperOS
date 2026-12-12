@@ -775,9 +775,31 @@ CONFIRM_QUESTIONS = (
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
-    "link-gambatte", "update-test", "phone-net", "card2-ask")
+    "link-gambatte", "update-test", "phone-net", "card2-ask", "game-delete-sync", "sync-stop")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
+# Sync (DESIGN.md 11.83, src/sync_screen.h): its page, Devices (one paired
+# here, a computer, a handheld through it), What Syncs, pairing a handheld
+# (Syncthing starting, looking, the list, the code, waiting, paired, not),
+# the ask another one brings up, a phone or computer (starting, looking, no
+# Wi-Fi, the list, the cursor on a long name, what to do there, connected,
+# linked), from away (the QR code, the code as text, its ask, adding), two
+# saves of one game, the loading picture while a newer save comes or the
+# Wi-Fi joins, the two messages; and MENU's row in each of its states
+for _k in ("page", "off", "page-starting", "page-failed", "page-card-full", "page-folder-error",
+           "status-card-full", "status-card-full-unknown", "status-folder-error",
+           "devices", "devices-up-to-date", "devices-one", "devices-busy",
+           "what", "handheld-starting", "handheld-looking", "handheld-list", "handheld-code",
+           "handheld-waiting", "handheld-paired", "handheld-no", "incoming", "incoming-waiting",
+           "computer-starting", "computer-looking", "computer-wifi-off", "computer-list", "computer-long",
+           "computer-on", "computer-connected", "computer-sharing", "computer-linked", "computer-failed", "away-qr", "away-text", "away-asks",
+           "away-adding", "conflict", "loading-getting", "loading-getting-zima", "loading-getting-long", "loading-checking", "loading-wifi",
+           "loading-bios", "what-bios", "needs-net", "turn-on"):
+    EXTRA.setdefault("sync-" + _k, ("demo", "PS1", ["--sync", _k]))
+for _v in ("syncing", "cut", "never", "now", "hours", "days", "battery", "hot", "needs-wifi", "starting", "failed",
+           "card-full"):
+    EXTRA.setdefault("sync-row-" + _v, ("demo", "PS1", ["--sync", "value-" + _v, "--menu", "Sync"]))
+EXTRA.setdefault("sync-row-min", ("demo", "PS1", ["--sync", "value-min", "--menu", "Sync"]))
 # A second card (DESIGN.md "A second card", 2026-12-10): its question with
 # one game and with its games at the card's top; its pop-ups; a game of it
 # grey while it is out (A's word, the List's grey row) and its details' Card
@@ -843,6 +865,9 @@ EXTRA.setdefault("screens-crt-curved-home", ("demo", "PS1", ["--home", "spotligh
 EXTRA.setdefault("screens-scanlines-shelf", ("demo", "PS1", ["--screen", "games"]))
 EXTRA.setdefault("screens-lcd-menu", ("demo", "PS1", ["--menu", "Search Games"]))
 
+# Shots of a row only some handhelds have (MENU > System > FN Switch): a
+# handheld without it says so, the first one too, and fails nothing
+SOME_HANDHELDS = set()
 # The README's shots' own settings, and these shots'
 SHOT_SETTINGS = {**R.SHOT_SETTINGS,
                  "menu-shader": {"launcher_shader": "crt-curved", "shader.PS1": "shimmerless"},
@@ -1131,6 +1156,14 @@ SHOT_SETTINGS["menu-rumble-list-low"] = {"rumble": "low"}
 # And at Off: the note that says so
 EXTRA.setdefault("menu-rumble-list-off", ("demo", "PS1", ["--menu", "Rumble", "--press", "a"]))
 SHOT_SETTINGS["menu-rumble-list-off"] = {"rumble": "off"}
+# MENU > System > FN Switch (DESIGN.md 11.82), on a handheld with the switch
+# alone: its row, and its list opened on each job, the job's note under it
+EXTRA.setdefault("menu-fnswitch", ("demo", "PS1", ["--menu", "FN Switch"]))
+SOME_HANDHELDS.add("menu-fnswitch")
+for _job in ("mute", "ffwd", "night", "lightsoff", "wifioff", "nothing"):
+    EXTRA.setdefault("menu-fnswitch-list-" + _job, ("demo", "PS1", ["--menu", "FN Switch", "--press", "a"]))
+    SHOT_SETTINGS["menu-fnswitch-list-" + _job] = {"fnswitch": _job}
+    SOME_HANDHELDS.add("menu-fnswitch-list-" + _job)
 CTL_FOCUS = {"gamemenu-pak": "Mario Kart 64 (USA).z64",
              "gamemenu-rumble": "Mario Kart 64 (USA).z64",
              "gamemenu-rumble-list": "Mario Kart 64 (USA).z64",
@@ -1204,6 +1237,16 @@ EXTRA.setdefault("homesys-last", ("openbor", "OPENBOR", ["--homesys-page", "3"])
 # Pixel 2; nothing over the shelf on the Brick): its page, the cursor on
 # Battery Level, Off as on a new card
 EXTRA.setdefault("lights-page", ("demo", "PS1", ["--lights-page", "2"]))
+# ...and its look at rest where the lights are RGB (the TrimUI Brick, Brick
+# Pro and Smart Pro; nothing more on the others): the rows, the cursor on
+# Effect and on the last zone's (the Smart Pro's), and each list over the
+# page, Effect's once for each choice's note
+EXTRA.setdefault("lights-rest", ("demo", "PS1", ["--lights-page", "8"]))
+EXTRA.setdefault("lights-zones", ("demo", "PS1", ["--lights-page", "12"]))
+EXTRA.setdefault("lights-color", ("demo", "PS1", ["--lights-pick", "7", "--pick-at", "5"]))
+for _i, _name in enumerate(("off", "steady", "breathe")):
+    EXTRA.setdefault("lights-effect-" + _name, ("demo", "PS1", ["--lights-pick", "8", "--pick-at", str(_i)]))
+EXTRA.setdefault("lights-glow", ("demo", "PS1", ["--lights-pick", "9", "--pick-at", "2"]))
 for _name, _flags in (("home-recents", []), ("shelf-recents", ["--screen", "games"]),
                       # when each was last played, under its name, in every View
                       ("shelf-recents-grid", ["--screen", "games", "--view", "grid"]),
@@ -1810,12 +1853,13 @@ SHOT_SETTINGS["hud-pick-corner-bottom-right"] = {"hud": "1"}
 # The pop-ups the SELECT hotkeys put over a game (src/main.c, on_quick and
 # on_speed), each as it says: the slot saved, loaded, empty or failed, a game
 # whose core keeps no states, and the speed at a half step and a whole one;
-# the ones over a game started fresh: a DS game in a new Game Language, and
-# a game whose resume the shelf's other core left; "Battery almost empty",
+# the ones over a game started fresh: a DS game in a new Game Language, a
+# game whose resume the shelf's other core left, and a DS resume made with
+# other BIOS files (with the device that made it, and without); "Battery almost empty",
 # which portkeys shows over a port (DESIGN.md 11.78); and NES Player 2's, a
 # friend's browser joining and leaving
 for _kind in ("saved", "loaded", "save_failed", "load_failed", "slot_empty", "no_states", "dslang",
-              "corestate", "battsave", "stick_on", "stick_off", "player2_joined", "player2_left",
+              "corestate", "bios", "bios_from", "battsave", "stick_on", "stick_off", "player2_joined", "player2_left",
               "player2_stopped", "player2_same", "player2_off", "player2_same_off",
               "player2_waiting", "player2_cable", "shot", "shader", "display", "cheats", "cheats_one",
               "link_linked", "link_lost", "link_left"):
@@ -2663,9 +2707,11 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             def failed(r):
                 # A row this handheld has not (the Strength row where there are
                 # no GPU shaders) is said, not failed: on the first handheld a
-                # missing row is a renamed one, and fails
+                # missing row is a renamed one, and fails, but for a row only
+                # some handhelds have (SOME_HANDHELDS)
                 ok_anyway = name in R.CORNER_OWN and R.CORNER_OWN[name] in r.stdout
-                if not first and r.returncode and re.search(r"--menu: no row called", r.stdout):
+                if (not first or name in SOME_HANDHELDS) and r.returncode and \
+                        re.search(r"--menu: no row called", r.stdout):
                     return False
                 return bool(r.returncode and not ok_anyway) or not target.is_file()
 
@@ -2714,7 +2760,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 elif line.startswith("i18n: "):
                     notes.append("%s/%s: %s" % (code, name, line[6:]))
             row = re.search(r"--menu: no row called (.*)", r.stdout)
-            if not first and r.returncode and row:
+            if (not first or name in SOME_HANDHELDS) and r.returncode and row:
                 print("not on %s: %s/%s: no row %s" % (device, code, name, row.group(1).strip()))
                 continue
             if failed(r):

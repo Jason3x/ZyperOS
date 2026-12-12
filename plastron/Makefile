@@ -446,9 +446,12 @@ charge-limit-check:
 # start measures out of the wear patch
 # (rk817_learn_fcc), the empty end out of the wear2-empty patch
 # (rk817_empty_due and its RK817_EMPTY_ limits) with ZyperOS's own
-# BATT_EMPTY_PCT beside them, and the OCV table, the internal resistance and
-# the charge's end current out of its device tree. No Docker, no kernel, no
-# device. Into out/.
+# BATT_EMPTY_PCT beside them, a full charge from another charger out of the
+# wear5-external-charger patch (rk817_external_full_due and its
+# RK817_EXT_FULL_ limits), and the OCV table, the internal resistance and
+# the charge's end current out of its device tree, with the R36S's and the
+# clones' battery values out of theirs. No Docker, no kernel, no device.
+# Into out/.
 START_SOC_PATCH := buildroot/board/px2/patches/linux/9-px2-rk817-start-soc.patch
 START_SOC_DTS := buildroot/board/px2/dts/rk3326s-gkd-pixel2.dts
 START_SOC_OUT := out/start-soc-check
@@ -464,7 +467,14 @@ CHARGER_START_PATCH := buildroot/board/px2/patches/linux/9-px2-rk817-wear3-charg
 # and the level a start begins from (the level kept over a power-off, and
 # after a full charge), which needs all four before it
 KEPT_LEVEL_PATCH := buildroot/board/px2/patches/linux/9-px2-rk817-wear4-kept-level.patch
-SOC_PATCH_ORDER := $(notdir $(START_SOC_PATCH) $(WEAR_PATCH) $(EMPTY_PATCH) $(CHARGER_START_PATCH) $(KEPT_LEVEL_PATCH))
+# and a full charge from another charger (the R36S's DC port), which needs
+# all five before it
+EXTERNAL_PATCH := buildroot/board/px2/patches/linux/9-px2-rk817-wear5-external-charger.patch
+# with the R36S's battery (its design maximum, resistance and the voltage its
+# own OCV table calls 100%) and the clones' design maximum, out of their trees
+R36S_BATTERY_DTSI := buildroot/board/r36s/dts/rk3326-gameconsole-r3xs.dtsi
+R36S_CLONE_DTS := buildroot/board/r36s/dts/rk3326-gameconsole-eeclone.dts
+SOC_PATCH_ORDER := $(notdir $(START_SOC_PATCH) $(WEAR_PATCH) $(EMPTY_PATCH) $(CHARGER_START_PATCH) $(KEPT_LEVEL_PATCH) $(EXTERNAL_PATCH))
 start-soc-check:
 	@[ "$$(printf '%s\n' $(SOC_PATCH_ORDER) | LC_ALL=C sort | tr '\n' ' ')" = "$(SOC_PATCH_ORDER) " ] || \
 		{ echo "start-soc-check: the battery's patches must sort in this order, each after what it" \
@@ -481,12 +491,19 @@ start-soc-check:
 		  for f in 'int rk817_kept_soc' 'bool rk817_start_keeps_full' 'int rk817_start_soc'; do \
 			sed -n "/^+static $$f(/,/^+}/s/^+//p" $(KEPT_LEVEL_PATCH); \
 		  done && \
+		  sed -n 's/^+\(#define RK817_EXT_FULL_[A-Z_]*[[:space:]]\)/\1/p' $(EXTERNAL_PATCH) && \
+		  sed -n '/^+static bool rk817_external_full_due(/,/^+}/s/^+//p' $(EXTERNAL_PATCH) && \
 		  sed -n 's/^#define BATT_EMPTY_PCT[[:space:]]/#define ZYPEROS_BATT_EMPTY_PCT /p' \
 			$(ZYPEROS_SRC)/src/status.h; \
 		} > $(START_SOC_OUT)/rule.c && \
 		{ sed -n 's/.*factory-internal-resistance-micro-ohms = <\([0-9]*\)>;.*/#define PX2_R_UOHM \1/p' $(START_SOC_DTS) && \
 		  sed -n 's/.*voltage-min-design-microvolt = <\([0-9]*\)>;.*/#define PX2_VMIN_UV \1/p' $(START_SOC_DTS) && \
 		  sed -n 's/.*charge-term-current-microamp = <\([0-9]*\)>;.*/#define PX2_TERM_UA \1/p' $(START_SOC_DTS) && \
+		  sed -n 's/.*voltage-max-design-microvolt = <\([0-9]*\)>;.*/#define PX2_VMAX_UV \1/p' $(START_SOC_DTS) && \
+		  sed -n 's/.*voltage-max-design-microvolt = <\([0-9]*\)>;.*/#define R36S_VMAX_UV \1/p' $(R36S_BATTERY_DTSI) && \
+		  sed -n 's/.*factory-internal-resistance-micro-ohms = <\([0-9]*\)>;.*/#define R36S_R_UOHM \1/p' $(R36S_BATTERY_DTSI) && \
+		  sed -n 's/.*ocv-capacity-table-0 *= *<\([0-9]*\) 100>.*/#define R36S_OCV_FULL_UV \1/p' $(R36S_BATTERY_DTSI) && \
+		  sed -n 's/.*voltage-max-design-microvolt = <\([0-9]*\)>;.*/#define CLONE_VMAX_UV \1/p' $(R36S_CLONE_DTS) && \
 		  echo 'static const int PX2_OCV[][2] = {' && \
 		  sed -n '/ocv-capacity-table-0/,/;/p' $(START_SOC_DTS) | grep -o '<[0-9]* [0-9]*>' | \
 			sed 's/<\([0-9]*\) \([0-9]*\)>/	{ \1, \2 },/' && \

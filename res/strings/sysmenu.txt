@@ -14,6 +14,7 @@ fr = Rechercher un jeu
 de = Spiele suchen
 ja = ゲームを検索
 it = Cerca giochi
+vi = Tìm trò chơi
 ko = 게임 검색
 
 [sysmenu.play_time]
@@ -26,6 +27,7 @@ fr = Temps de jeu
 de = Spielzeit
 ja = プレイ時間
 it = Tempo di gioco
+vi = Thời gian chơi
 ko = 플레이 시간
 
 [sysmenu.random_game]
@@ -38,6 +40,7 @@ fr = Jeu au hasard
 de = Zufallsspiel
 ja = ランダムゲーム
 it = Gioco a caso
+vi = Trò chơi ngẫu nhiên
 ko = 무작위 게임
 
 [sysmenu.wifi_connecting]
@@ -50,6 +53,7 @@ fr = Connexion…
 de = Verbindet …
 ja = 接続中
 it = Connessione…
+vi = Đang kết nối
 ko = 연결 중
 
 [sysmenu.audio_output]
@@ -62,6 +66,7 @@ fr = Sortie audio
 de = Tonausgabe
 ja = 音声出力
 it = Uscita audio
+vi = Đầu ra âm thanh
 ko = 오디오 출력
 
 [sysmenu.audio_auto]
@@ -74,6 +79,7 @@ fr = Auto (%s)
 de = Auto (%s)
 ja = 自動（%s）
 it = Auto (%s)
+vi = Tự động (%s)
 ko = 자동 (%s)
 
 [sysmenu.audio_channels]
@@ -86,6 +92,7 @@ fr = Canaux audio
 de = Audiokanäle
 ja = 音声チャンネル
 it = Canali audio
+vi = Kênh âm thanh
 ko = 오디오 채널
 
 [sysmenu.rumble]
@@ -98,6 +105,7 @@ fr = Vibration
 de = Vibration
 ja = 振動
 it = Vibrazione
+vi = Rung
 ko = 진동
 
 [sysmenu.ui_sounds]
@@ -110,6 +118,7 @@ fr = Sons de l'interface
 de = Bedientöne
 ja = 操作音
 it = Suoni dell'interfaccia
+vi = Âm thanh giao diện
 ko = 조작 효과음
 
 [sysmenu.menu_music]
@@ -122,6 +131,7 @@ fr = Musique du menu
 de = Menümusik
 ja = メニュー音楽
 it = Musica del menu
+vi = Nhạc menu
 ko = 메뉴 음악
 
 [sysmenu.xfer_wifi]
@@ -134,6 +144,7 @@ fr = Transfert Wi-Fi
 de = WLAN-Transfer
 ja = Wi-Fi ファイル転送
 it = Trasferisci Wi-Fi
+vi = Truyền tệp qua Wi-Fi
 ko = Wi-Fi 파일 전송
 
 [sysmenu.xfer_cable]
@@ -146,6 +157,7 @@ fr = Transfert USB
 de = USB-Transfer
 ja = USB ファイル転送
 it = Trasferisci USB
+vi = Truyền tệp qua USB
 ko = USB 파일 전송
 
 [sysmenu.sign_in_again]
@@ -158,6 +170,7 @@ fr = Se reconnecter
 de = Erneut anmelden
 ja = もう一度サインイン
 it = Accedi di nuovo
+vi = Đăng nhập lại
 ko = 다시 로그인
 
 [sysmenu.hotspot]
@@ -170,6 +183,7 @@ fr = Point d'accès
 de = Hotspot
 ja = ホットスポット
 it = Hotspot
+vi = Điểm phát sóng
 ko = 핫스폿
 
 [sysmenu.date_time]
@@ -182,6 +196,7 @@ fr = Date et heure
 de = Datum & Uhrzeit
 ja = 日付と時刻
 it = Data e ora
+vi = Ngày và giờ
 ko = 날짜·시간
 
 [sysmenu.clock]
@@ -194,6 +209,7 @@ fr = Horloge
 de = Uhr
 ja = 時計
 it = Orologio
+vi = Đồng hồ
 ko = 시계
 
 [sysmenu.clock_24h]
@@ -206,6 +222,7 @@ fr = 24 heures
 de = 24 Stunden
 ja = 24 時間表示
 it = 24 ore
+vi = 24 giờ
 ko = 24시간제
 
 [sysmenu.clock_12h]
@@ -218,6 +235,7 @@ fr = 12 heures
 de = 12 Stunden
 ja = 12 時間表示
 it = 12 ore
+vi = 12 giờ
 ko = 12시간제
 
 [sysmenu.auto_off]
@@ -230,6 +248,7 @@ fr = Arrêt auto
 de = Automatisch aus
 ja = 自動電源オフ
 it = Spegnimento automatico
+vi = Tự động tắt
 ko = 자동 전원 끄기
 
 [sysmenu.auto_off_never]
@@ -242,6 +261,7 @@ fr = Jamais
 de = Nie
 ja = しない
 it = Mai
+vi = Không bao giờ
 ko = 사용 안 함
 
 [sysmenu.auto_off_secs]
@@ -254,6 +274,7 @@ fr = %d s
 de = %d s
 ja = %d 秒
 it = %d s
+vi = %d giây
 ko = %d초
 
 [sysmenu.power_button]
@@ -266,6 +287,7 @@ fr = Bouton marche
 de = Ein/Aus-Taste
 ja = 電源ボタン
 it = Tasto accensione
+vi = Nút nguồn
 ko = 전원 버튼
 
 [sysmenu.power_press]
@@ -278,6 +300,7 @@ fr = Appuyer
 de = Drücken
 ja = 押す
 it = Premi
+vi = Nhấn
 ko = 짧게 누르기
 
 [sysmenu.power_hold]
@@ -290,6 +313,7 @@ fr = Maintenir
 de = Halten
 ja = 長押し
 it = Tieni premuto
+vi = Giữ
 ko = 길게 누르기
 
 [sysmenu.auto_off_mins]
@@ -302,6 +326,7 @@ fr = %d min
 de = %d min
 ja = %d 分
 it = %d min
+vi = %d phút
 ko = %d분
 
 [sysmenu.screensaver]
@@ -314,6 +339,7 @@ fr = Écran de veille
 de = Bildschirmschoner
 ja = スクリーンセーバー
 it = Salvaschermo
+vi = Bảo vệ màn hình
 ko = 화면 보호기
 
 [sysmenu.charge_limit]
@@ -326,6 +352,7 @@ fr = Limite de charge
 de = Ladelimit
 ja = 充電上限
 it = Limite di carica
+vi = Giới hạn sạc
 ko = 충전 한도
 
 [sysmenu.side_lights]
@@ -338,6 +365,7 @@ fr = Lumières LED
 de = LED-Lichter
 ja = LEDライト
 it = Luci LED
+vi = Đèn LED
 ko = LED 조명
 
 [sysmenu.home_screen]
@@ -350,6 +378,7 @@ fr = Écran d'accueil
 de = Startbildschirm
 ja = ホーム画面
 it = Schermata Home
+vi = Màn hình chính
 ko = 홈 화면
 
 [sysmenu.system_order]
@@ -362,6 +391,7 @@ fr = Ordre des systèmes
 de = Systemreihenfolge
 ja = システムの並び順
 it = Ordine dei sistemi
+vi = Thứ tự hệ máy
 ko = 시스템 순서
 
 [sysmenu.game_names]
@@ -374,6 +404,7 @@ fr = Noms des jeux
 de = Spielnamen
 ja = ゲーム名
 it = Nomi dei giochi
+vi = Tên trò chơi
 ko = 게임 이름
 
 [sysmenu.names_short]
@@ -386,6 +417,7 @@ fr = Courts
 de = Kurz
 ja = 短く
 it = Brevi
+vi = Ngắn
 ko = 간단히
 
 [sysmenu.names_file]
@@ -398,6 +430,7 @@ fr = Nom de fichier
 de = Dateiname
 ja = ファイル名
 it = Nome del file
+vi = Tên tệp
 ko = 파일 이름
 
 [sysmenu.names_short_note]
@@ -410,6 +443,7 @@ fr = Sans les mentions : Final Fantasy VII
 de = Ohne Zusätze: Final Fantasy VII
 ja = タグなし：Final Fantasy VII
 it = Senza le etichette: Final Fantasy VII
+vi = Không có nhãn: Final Fantasy VII
 ko = 태그 제외: Final Fantasy VII
 
 [sysmenu.names_file_note]
@@ -422,6 +456,7 @@ fr = Avec toutes les mentions : Final Fantasy VII (USA) (Disc 1)
 de = Mit allen Zusätzen: Final Fantasy VII (USA) (Disc 1)
 ja = タグもすべて：Final Fantasy VII (USA) (Disc 1)
 it = Con tutte le etichette: Final Fantasy VII (USA) (Disc 1)
+vi = Có mọi nhãn: Final Fantasy VII (USA) (Disc 1)
 ko = 모든 태그 포함: Final Fantasy VII (USA) (Disc 1)
 
 [sysmenu.order_az]
@@ -434,6 +469,7 @@ fr = A à Z
 de = A bis Z
 ja = A〜Z
 it = Dalla A alla Z
+vi = A đến Z
 ko = 이름순
 
 [sysmenu.order_release]
@@ -446,6 +482,7 @@ fr = Date de sortie
 de = Jahr
 ja = 発売日
 it = Data di uscita
+vi = Ngày phát hành
 ko = 출시일순
 
 [sysmenu.home_systems]
@@ -458,6 +495,7 @@ fr = Systèmes affichés
 de = Angezeigte Systeme
 ja = ホームのシステム
 it = Sistemi in Home
+vi = Hệ máy trên màn hình chính
 ko = 홈의 시스템
 
 [sysmenu.home_systems_all]
@@ -470,6 +508,7 @@ fr = Tous
 de = Alle
 ja = すべて
 it = Tutti
+vi = Tất cả
 ko = 모두
 
 [sysmenu.home_systems_some]
@@ -482,6 +521,7 @@ fr = %d sur %d
 de = %d von %d
 ja = %d / %d
 it = %d di %d
+vi = %d / %d
 ko = %d / %d
 
 [sysmenu.home_systems_note]
@@ -494,6 +534,7 @@ fr = Les jeux restent sur la carte.
 de = Spiele bleiben auf der Karte.
 ja = ゲームはカードに残ります。
 it = I giochi restano sulla scheda.
+vi = Trò chơi vẫn còn trên thẻ nhớ.
 ko = 게임은 카드에 남습니다.
 
 [sysmenu.home_systems_last]
@@ -506,6 +547,7 @@ fr = Un système reste à l'accueil.
 de = Ein System bleibt immer an.
 ja = システムは 1 つ残ります。
 it = Un sistema resta sulla Home.
+vi = Cần giữ lại một hệ máy.
 ko = 시스템을 하나 이상 남겨 주세요.
 
 [sysmenu.battery_icon]
@@ -518,6 +560,7 @@ fr = Icône de batterie
 de = Akkusymbol
 ja = バッテリーアイコン
 it = Icona della batteria
+vi = Biểu tượng pin
 ko = 배터리 표시
 
 [sysmenu.battery_bars]
@@ -530,6 +573,7 @@ fr = Barres
 de = Balken
 ja = 目盛り
 it = Barre
+vi = Vạch
 ko = 막대
 
 [sysmenu.battery_percent]
@@ -542,6 +586,7 @@ fr = Pourcentage
 de = Prozent
 ja = パーセント
 it = Percentuale
+vi = Phần trăm
 ko = 백분율
 
 [sysmenu.battery_time]
@@ -554,6 +599,7 @@ fr = Temps restant
 de = Restzeit
 ja = 残り時間
 it = Tempo
+vi = Thời gian còn lại
 ko = 남은 시간
 
 [sysmenu.appearance]
@@ -566,6 +612,7 @@ fr = Apparence
 de = Erscheinungsbild
 ja = 外観
 it = Aspetto
+vi = Giao diện
 ko = 꾸미기
 
 [sysmenu.cheevos]
@@ -578,6 +625,7 @@ fr = Succès
 de = Erfolge
 ja = 実績
 it = Obiettivi
+vi = Thành tích
 ko = 도전 과제
 
 [sysmenu.sign_in]
@@ -590,6 +638,7 @@ fr = Se connecter
 de = Anmelden
 ja = サインイン
 it = Accedi
+vi = Đăng nhập
 ko = 로그인
 
 [sysmenu.controls]
@@ -602,6 +651,7 @@ fr = Commandes
 de = Steuerung
 ja = 操作方法
 it = Comandi
+vi = Điều khiển
 ko = 조작법
 
 [sysmenu.tutorial]
@@ -614,6 +664,7 @@ fr = Voir le tutoriel
 de = Tutorial ansehen
 ja = チュートリアルを見る
 it = Mostra tutorial
+vi = Xem hướng dẫn
 ko = 사용 안내
 
 [sysmenu.developer]
@@ -626,6 +677,7 @@ fr = Mode développeur
 de = Entwicklermodus
 ja = 開発者モード
 it = Modalità sviluppatore
+vi = Chế độ nhà phát triển
 ko = 개발자 모드
 
 [sysmenu.update]
@@ -638,6 +690,7 @@ fr = Mise à jour
 de = Update
 ja = アップデート
 it = Aggiornamento
+vi = Cập nhật
 ko = 시스템 업데이트
 
 [sysmenu.about]
@@ -650,6 +703,7 @@ fr = À propos de ZyperOS
 de = Über ZyperOS
 ja = ZyperOS について
 it = Informazioni su ZyperOS
+vi = Giới thiệu ZyperOS
 ko = ZyperOS 정보
 
 # ---- MENU's tabs (DESIGN.md 11.3): the tab row, L1 and R1 going round them
@@ -664,6 +718,7 @@ fr = Jeux
 de = Spiele
 ja = ゲーム
 it = Giochi
+vi = Trò chơi
 ko = 게임
 
 [sysmenu.tab_display]
@@ -676,6 +731,7 @@ fr = Affichage
 de = Anzeige
 ja = 画面
 it = Schermo
+vi = Màn hình
 ko = 화면
 
 [sysmenu.tab_sound]
@@ -688,6 +744,7 @@ fr = Son
 de = Ton
 ja = サウンド
 it = Audio
+vi = Âm thanh
 ko = 소리
 
 [sysmenu.tab_connections]
@@ -700,6 +757,7 @@ fr = Connexions
 de = Verbindungen
 ja = 接続
 it = Connessioni
+vi = Kết nối
 ko = 연결
 
 [sysmenu.tab_system]
@@ -712,6 +770,7 @@ fr = Système
 de = System
 ja = システム
 it = Sistema
+vi = Hệ thống
 ko = 시스템
 
 [sysmenu.tab_about]
@@ -724,6 +783,7 @@ fr = À propos
 de = Info
 ja = 情報
 it = Info
+vi = Giới thiệu
 ko = 정보
 
 [sysmenu.night_mode]
@@ -736,6 +796,7 @@ fr = Mode nuit
 de = Nachtmodus
 ja = ナイトモード
 it = Modalità notte
+vi = Chế độ ban đêm
 ko = 야간 모드
 
 [sysmenu.night_by_hours]
@@ -748,6 +809,7 @@ fr = Selon l'horaire
 de = Nach Uhrzeit
 ja = 時間指定
 it = Per orario
+vi = Theo giờ
 ko = 시간에 따라
 
 [sysmenu.night_warmth]
@@ -760,6 +822,7 @@ fr = Intensité de nuit
 de = Nachtwärme
 ja = 暖色の強さ
 it = Intensità notturna
+vi = Độ ấm ban đêm
 ko = 야간 색온도
 
 [sysmenu.theme]
@@ -772,6 +835,7 @@ fr = Thème
 de = Design
 ja = テーマ
 it = Tema
+vi = Chủ đề
 ko = 테마
 
 # ---- a shelf's system menu --------------------------------------------------
@@ -786,6 +850,7 @@ fr = Jeux
 de = Spiele
 ja = ゲーム
 it = Giochi
+vi = Trò chơi
 ko = 게임
 
 [sysmenu.core]
@@ -798,6 +863,7 @@ fr = Cœur
 de = Core
 ja = コア
 it = Core
+vi = Lõi
 ko = 코어
 
 [sysmenu.core_settings]
@@ -810,6 +876,7 @@ fr = Réglages du cœur
 de = Core-Einstellungen
 ja = コア設定
 it = Impostazioni core
+vi = Cài đặt lõi
 ko = 코어 설정
 
 [sysmenu.core_settings_empty]
@@ -822,6 +889,7 @@ fr = Aucune option.
 de = Keine Optionen.
 ja = オプションはありません。
 it = Nessuna opzione.
+vi = Không có tùy chọn.
 ko = 옵션 없음.
 
 [sysmenu.dslang]
@@ -834,6 +902,7 @@ fr = Langue du jeu
 de = Spielsprache
 ja = ゲームの言語
 it = Lingua del gioco
+vi = Ngôn ngữ DS
 ko = 게임 언어
 
 [sysmenu.dslang_auto]
@@ -846,6 +915,7 @@ fr = Auto (%s)
 de = Auto (%s)
 ja = 自動（%s）
 it = Auto (%s)
+vi = Tự động (%s)
 ko = 자동 (%s)
 
 [sysmenu.sgb]
@@ -858,6 +928,7 @@ fr = Super Game Boy
 de = Super Game Boy
 ja = Super Game Boy
 it = Super Game Boy
+vi = Super Game Boy
 ko = Super Game Boy
 
 [sysmenu.sgb_games]
@@ -870,6 +941,7 @@ fr = Ses jeux
 de = Seine Spiele
 ja = 対応ソフト
 it = I suoi giochi
+vi = Trò chơi hỗ trợ
 ko = 지원 게임만
 
 [sysmenu.sgb_off_note]
@@ -882,6 +954,7 @@ fr = Comme avant : le jeu aux couleurs de l'étagère, sans bordure.
 de = Wie bisher: das Spiel in den Farben des Regals, ohne Rahmen.
 ja = これまでどおり：この棚の色で、枠はありません。
 it = Come prima: il gioco nei colori dello scaffale, senza cornice.
+vi = Như trước: trò chơi theo màu của danh sách, không có viền.
 ko = 테두리 없이 게임 목록에 설정한 색상으로 표시합니다.
 
 [sysmenu.sgb_games_note]
@@ -894,6 +967,7 @@ fr = Un jeu conçu pour lui montre ses couleurs et sa bordure. Sans BIOS.
 de = Ein Spiel dafür zeigt seine Farben und seinen Rahmen. Ohne BIOS.
 ja = 対応ソフトは自分の色と枠で表示されます。BIOS は不要です。
 it = Un gioco fatto per lui mostra i suoi colori e la sua cornice. Senza BIOS.
+vi = Trò chơi làm cho Super Game Boy hiện màu và viền riêng. Không cần BIOS.
 ko = 지원 게임은 전용 색상과 테두리를 표시합니다. BIOS는 필요 없습니다.
 
 [sysmenu.pace]
@@ -906,6 +980,7 @@ fr = Cadence
 de = Timing
 ja = タイミング
 it = Cadenza
+vi = Nhịp khung hình
 ko = 실행 타이밍
 
 [sysmenu.pace_smooth]
@@ -918,6 +993,7 @@ fr = Fluide
 de = Flüssig
 ja = なめらか
 it = Fluida
+vi = Mượt
 ko = 부드럽게
 
 [sysmenu.pace_exact]
@@ -930,6 +1006,7 @@ fr = Exacte
 de = Exakt
 ja = 正確
 it = Esatta
+vi = Chính xác
 ko = 정확하게
 
 [sysmenu.pace_smooth_note]
@@ -942,6 +1019,7 @@ fr = Une image neuve à chaque cycle : mouvement régulier, jeu un peu rapide.
 de = Pro Bildaufbau ein neues Bild: gleichmäßig, das Spiel etwas schnell.
 ja = 更新ごとに新しいフレーム：動きが均一、ゲームは少し速め。
 it = Un fotogramma nuovo a ogni ciclo: moto uniforme, gioco un po' veloce.
+vi = Một khung mới mỗi lần làm mới: chuyển động đều, trò chơi hơi nhanh.
 ko = 화면 갱신마다 새 프레임을 표시합니다. 움직임이 일정하지만 게임이 조금 빨라집니다.
 
 [sysmenu.card_picture]
@@ -954,6 +1032,7 @@ fr = Image
 de = Bild der Spiele
 ja = ゲームの画像
 it = Immagine
+vi = Hình trên thẻ
 ko = 카드 이미지
 
 [sysmenu.card_picture_cover]
@@ -966,6 +1045,7 @@ fr = Jaquette
 de = Cover
 ja = パッケージ
 it = Copertina
+vi = Ảnh bìa
 ko = 표지
 
 [sysmenu.card_picture_screen]
@@ -978,6 +1058,7 @@ fr = Dernier écran
 de = Letzter Bildschirm
 ja = 最後の画面
 it = Ultima schermata
+vi = Màn hình cuối
 ko = 마지막 화면
 
 [sysmenu.card_picture_cover_note]
@@ -990,6 +1071,7 @@ fr = Chaque jeu montre sa jaquette, comme avant.
 de = Jedes Spiel zeigt sein Cover, wie bisher.
 ja = 各ゲームのパッケージを表示します（これまでどおり）。
 it = Ogni gioco mostra la copertina, come prima.
+vi = Mỗi thẻ là ảnh bìa của trò chơi, như trước.
 ko = 각 카드에 게임 표지를 표시합니다.
 
 [sysmenu.card_picture_screen_note]
@@ -1002,6 +1084,7 @@ fr = L'écran où vous vous êtes arrêté, la jaquette en petit dans le coin.
 de = Der Bildschirm, an dem du aufgehört hast, das Cover klein in der Ecke.
 ja = やめたところの画面。隅に小さくパッケージ。
 it = La schermata dove ti sei fermato, la copertina piccola nell'angolo.
+vi = Màn hình nơi bạn dừng, ảnh bìa nhỏ ở góc.
 ko = 종료한 화면을 표시하고 구석에 표지를 작게 넣습니다.
 
 [sysmenu.pace_exact_note]
@@ -1014,6 +1097,7 @@ fr = La vitesse de la console, pour le rythme : parfois une image se répète.
 de = Das Tempo der Konsole, für Rhythmus und Zeit: ab und zu ein Bild doppelt.
 ja = 実機の速さ。リズムやタイマー向け：ときどき1フレームが重なります。
 it = La velocità della console, per ritmo e tempi: a volte un fotogramma si ripete.
+vi = Đúng tốc độ của máy gốc, cho đồng hồ và nhịp điệu: thỉnh thoảng một khung bị lặp.
 ko = 타이머·리듬을 위해 원래 속도를 유지합니다. 가끔 프레임이 반복됩니다.
 
 [sysmenu.sort_by]
@@ -1026,6 +1110,7 @@ fr = Trier par
 de = Sortieren nach
 ja = 並べ替え
 it = Ordina per
+vi = Sắp xếp theo
 ko = 정렬 기준
 
 [sysmenu.favorites_first]
@@ -1038,6 +1123,7 @@ fr = Favoris en premier
 de = Favoriten zuerst
 ja = お気に入りを先頭に
 it = Preferiti in cima
+vi = Yêu thích lên đầu
 ko = 즐겨찾기 먼저
 
 
@@ -1051,6 +1137,7 @@ fr = Réanalyser le dossier
 de = Ordner neu einlesen
 ja = フォルダを再スキャン
 it = Ripeti scansione cartella
+vi = Quét lại thư mục
 ko = 폴더 다시 검색
 
 # ---- MP4's shelf menu (music, audiobooks, videos) ---------------------------
@@ -1065,6 +1152,7 @@ fr = Livres
 de = Hörbücher
 ja = 本
 it = Libri
+vi = Sách
 ko = 책
 
 [sysmenu.mp4_videos]
@@ -1077,6 +1165,7 @@ fr = Vidéos
 de = Videos
 ja = 動画
 it = Video
+vi = Video
 ko = 영상
 
 [sysmenu.mp4_albums]
@@ -1089,6 +1178,7 @@ fr = Albums
 de = Alben
 ja = アルバム
 it = Album
+vi = Album
 ko = 앨범
 
 [sysmenu.mp4_show]
@@ -1101,6 +1191,7 @@ fr = Afficher
 de = Anzeigen
 ja = 表示
 it = Mostra
+vi = Hiển thị
 ko = 표시
 
 [sysmenu.mp4_all]
@@ -1113,6 +1204,7 @@ fr = Tout
 de = Alle
 ja = すべて
 it = Tutto
+vi = Tất cả
 ko = 모두
 
 [sysmenu.mp4_total]
@@ -1125,6 +1217,7 @@ fr = Total
 de = Gesamt
 ja = 合計
 it = Totale
+vi = Tổng cộng
 ko = 전체
 
 [sysmenu.mp4_audiobooks]
@@ -1137,6 +1230,7 @@ fr = Livres audio
 de = Hörbücher
 ja = オーディオブック
 it = Audiolibri
+vi = Sách nói
 ko = 오디오북
 
 [sysmenu.mp4_music]
@@ -1149,6 +1243,7 @@ fr = Musique
 de = Musik
 ja = 音楽
 it = Musica
+vi = Nhạc
 ko = 음악
 
 [sysmenu.mp4_author]
@@ -1161,6 +1256,7 @@ fr = Auteur
 de = Autor
 ja = 著者
 it = Autore
+vi = Tác giả
 ko = 작가
 
 [sysmenu.mp4_folder]
@@ -1173,6 +1269,7 @@ fr = Dossier
 de = Ordner
 ja = フォルダ
 it = Cartella
+vi = Thư mục
 ko = 폴더
 
 [sysmenu.mp4_artist]
@@ -1185,6 +1282,7 @@ fr = Artiste
 de = Künstler
 ja = アーティスト
 it = Artista
+vi = Nghệ sĩ
 ko = 아티스트
 
 [sysmenu.mp4_shuffle]
@@ -1197,6 +1295,7 @@ fr = Tout en aléatoire
 de = Alle zufällig
 ja = すべてシャッフル
 it = Riproduzione casuale
+vi = Phát ngẫu nhiên tất cả
 ko = 전체 무작위 재생
 
 [sysmenu.mp4_look]
@@ -1209,6 +1308,7 @@ fr = Apparence du lecteur
 de = Player-Look
 ja = プレーヤーの見た目
 it = Aspetto del lettore
+vi = Giao diện trình phát
 ko = 플레이어 모양
 
 [sysmenu.look_cover]
@@ -1221,6 +1321,7 @@ fr = Pochette
 de = Cover
 ja = ジャケット
 it = Copertina
+vi = Ảnh bìa
 ko = 표지
 
 [sysmenu.look_cover_note]
@@ -1233,6 +1334,7 @@ fr = La pochette de l'album en grand, à côté du titre.
 de = Das Cover des Albums, groß, neben dem Titel.
 ja = アルバムのジャケットを大きく、曲をその横に表示します。
 it = La copertina dell'album, grande, accanto al brano.
+vi = Ảnh bìa album, cỡ lớn, bên cạnh bài hát.
 ko = 곡 정보 옆에 앨범 표지를 크게 표시합니다.
 
 [sysmenu.look_cassette]
@@ -1245,6 +1347,7 @@ fr = Cassette
 de = Kassette
 ja = カセット
 it = Cassetta
+vi = Băng cassette
 ko = 카세트
 
 [sysmenu.look_cassette_note]
@@ -1257,6 +1360,7 @@ fr = Une cassette aux bobines qui tournent ; rembobinée à chaque titre.
 de = Eine Kassette, deren Spulen sich drehen; spult bei jedem Titel zurück.
 ja = 曲に合わせてリールが回るカセット。曲が変わると巻き戻します。
 it = Una cassetta con le bobine che girano; si riavvolge a ogni brano.
+vi = Một cuộn băng, trục quay theo bài hát. Bài mới sẽ tua lại băng.
 ko = 곡에 맞춰 릴이 돌아갑니다. 다음 곡에서는 되감습니다.
 
 [sysmenu.look_vinyl]
@@ -1269,6 +1373,7 @@ fr = Vinyle
 de = Vinyl
 ja = レコード
 it = Vinile
+vi = Đĩa than
 ko = 레코드
 
 [sysmenu.look_vinyl_note]
@@ -1281,6 +1386,7 @@ fr = Un disque de la couleur de la pochette ; le bras marque le titre.
 de = Eine Platte in der Farbe des Covers; der Arm zeigt den Titel.
 ja = ジャケットの色のレコード。アームが今の曲を指します。
 it = Un disco del colore della copertina; il braccio segna il brano.
+vi = Đĩa than theo màu ảnh bìa; cần đĩa chỉ vị trí bài hát.
 ko = 표지 색상의 레코드와 곡 위치를 가리키는 바늘입니다.
 
 [sysmenu.look_classic]
@@ -1293,6 +1399,7 @@ fr = Classique
 de = Klassisch
 ja = クラシック
 it = Classico
+vi = Cổ điển
 ko = 클래식
 
 [sysmenu.look_classic_note]
@@ -1305,6 +1412,7 @@ fr = Une grande horloge, des barres qui suivent le son et la liste des titres de
 de = Eine große Uhr, Balken im Takt des Klangs und die Titelliste des Albums.
 ja = 大きな時計、音に合わせて動くバー、アルバムの曲リスト。
 it = Un grande orologio, barre che seguono il suono e l'elenco dei brani dell'album.
+vi = Đồng hồ lớn, các vạch nhảy theo âm thanh, và danh sách bài của album.
 ko = 큰 시계·음악에 따라 움직이는 막대·트랙 목록입니다.
 
 [sysmenu.look_spectrum]
@@ -1317,6 +1425,7 @@ fr = Spectre
 de = Spektrum
 ja = スペクトラム
 it = Spettro
+vi = Phổ âm
 ko = 스펙트럼
 
 [sysmenu.look_spectrum_note]
@@ -1329,6 +1438,7 @@ fr = Le son en 32 barres sur toute la largeur de l'écran, sous la pochette.
 de = Der Klang als 32 Balken über den ganzen Bildschirm, unter dem Cover.
 ja = 音を画面いっぱいの 32 本のバーで表示します。ジャケットはその上に表示します。
 it = Il suono in 32 barre su tutto lo schermo, sotto la copertina.
+vi = Âm thanh thành 32 vạch ngang màn hình, dưới ảnh bìa.
 ko = 표지 아래에 소리를 32개 막대로 표시합니다.
 
 [sysmenu.mp4_tape]
@@ -1341,6 +1451,7 @@ fr = Style de cassette
 de = Kassettenstil
 ja = カセットのスタイル
 it = Stile cassetta
+vi = Kiểu băng
 ko = 테이프 모양
 
 [sysmenu.tape_pinstripe]
@@ -1353,6 +1464,7 @@ fr = Fines rayures
 de = Nadelstreifen
 ja = ピンストライプ
 it = Gessato
+vi = Sọc mảnh
 ko = 줄무늬
 
 [sysmenu.tape_pinstripe_note]
@@ -1365,6 +1477,7 @@ fr = Boîtier noir, étiquette crème et fines rayures rouges, en pixel art.
 de = Schwarzes Gehäuse, cremefarbenes Etikett, rote Nadelstreifen, in Pixelgrafik.
 ja = 黒いシェル、クリーム色のラベル、赤い細いストライプ。ドット絵です。
 it = Guscio nero, etichetta crema e righe rosse sottili, in pixel art.
+vi = Vỏ đen, nhãn kem và sọc đỏ mảnh, kiểu pixel art.
 ko = 검은 본체·크림색 라벨·빨간 가는 줄의 픽셀 아트입니다.
 
 [sysmenu.tape_band]
@@ -1377,6 +1490,7 @@ fr = Bande pochette
 de = Coverstreifen
 ja = ジャケット帯
 it = Fascia copertina
+vi = Dải màu bìa
 ko = 표지색 띠
 
 [sysmenu.tape_band_note]
@@ -1389,6 +1503,7 @@ fr = Boîtier noir et une bande à la couleur de la pochette, en pixel art.
 de = Schwarzes Gehäuse und ein Streifen in der Farbe des Covers, in Pixelgrafik.
 ja = 黒いシェルにジャケットの色の帯。ドット絵です。
 it = Guscio nero e una fascia del colore della copertina, in pixel art.
+vi = Vỏ đen và một dải theo màu ảnh bìa, kiểu pixel art.
 ko = 검은 본체와 표지색 띠의 픽셀 아트입니다.
 
 [sysmenu.tape_ferric]
@@ -1401,6 +1516,7 @@ fr = Ferrique
 de = Ferro
 ja = フェリック
 it = Ferrico
+vi = Ferric
 ko = 노멀 테이프
 
 [sysmenu.tape_ferric_note]
@@ -1413,6 +1529,7 @@ fr = Boîtier crème, un filet vert sauge et une bande brune, en pixel art.
 de = Cremefarbenes Gehäuse, salbeigrüne Linie, braunes Band, in Pixelgrafik.
 ja = クリーム色のシェルにセージ色の線と茶色の帯。ドット絵です。
 it = Guscio crema, una linea verde salvia e una fascia marrone, in pixel art.
+vi = Vỏ kem, một đường xanh xám và dải nâu, kiểu pixel art.
 ko = 크림색 본체·연녹색 선·갈색 띠의 픽셀 아트입니다.
 
 [sysmenu.tape_metal]
@@ -1425,6 +1542,7 @@ fr = Métal
 de = Metall
 ja = メタル
 it = Metal
+vi = Metal
 ko = 메탈
 
 [sysmenu.tape_metal_note]
@@ -1437,6 +1555,7 @@ fr = Boîtier noir et étiquette noire imprimée en or, en pixel art.
 de = Schwarzes Gehäuse, schwarzes Etikett mit Golddruck, in Pixelgrafik.
 ja = 黒いシェルに金で印刷した黒いラベル。ドット絵です。
 it = Guscio nero ed etichetta nera stampata in oro, in pixel art.
+vi = Vỏ đen và nhãn đen in chữ vàng, kiểu pixel art.
 ko = 검은 본체와 금색 글씨 라벨의 픽셀 아트입니다.
 
 [sysmenu.tape_clear]
@@ -1449,6 +1568,7 @@ fr = Transparent
 de = Transparent
 ja = クリア
 it = Trasparente
+vi = Trong suốt
 ko = 투명
 
 [sysmenu.tape_clear_note]
@@ -1461,6 +1581,7 @@ fr = Boîtier transparent, bobines bien visibles, en pixel art.
 de = Durchsichtiges Gehäuse, die Spulen ganz zu sehen, in Pixelgrafik.
 ja = リールがすべて見える透明なシェル。ドット絵です。
 it = Guscio trasparente con le bobine in vista, in pixel art.
+vi = Vỏ trong suốt, thấy rõ cả trục băng, kiểu pixel art.
 ko = 릴이 훤히 보이는 투명 본체의 픽셀 아트입니다.
 
 [sysmenu.tape_red]
@@ -1473,6 +1594,7 @@ fr = Rouge
 de = Rot
 ja = レッド
 it = Rosso
+vi = Đỏ
 ko = 빨강
 
 [sysmenu.tape_red_note]
@@ -1485,6 +1607,7 @@ fr = Boîtier rouge, étiquette crème et trois bandes noires, en pixel art.
 de = Rotes Gehäuse, cremefarbenes Etikett, drei schwarze Streifen, in Pixelgrafik.
 ja = 赤いシェル、クリーム色のラベル、3本の黒いライン。ドット絵です。
 it = Guscio rosso, etichetta crema e tre righe nere, in pixel art.
+vi = Vỏ đỏ, nhãn kem và ba sọc đen, kiểu pixel art.
 ko = 빨간 본체·크림색 라벨·검은 줄 3개의 픽셀 아트입니다.
 
 [sysmenu.tape_worn]
@@ -1497,6 +1620,7 @@ fr = Usée
 de = Abgenutzt
 ja = 使い古し
 it = Consumata
+vi = Cũ kỹ
 ko = 낡은 테이프
 
 [sysmenu.tape_worn_note]
@@ -1509,6 +1633,7 @@ fr = Une cassette écoutée pendant des années : jaunie, tachée, décollée, e
 de = Eine jahrelang gehörte Kassette: vergilbt, fleckig, abgelöst, in Pixelgrafik.
 ja = 何年も聴いたテープ。黄ばみ、しみ、はがれ。ドット絵です。
 it = Una cassetta ascoltata per anni: ingiallita, macchiata e scollata, in pixel art.
+vi = Cuộn băng đã nghe nhiều năm: nhãn ngả vàng, ố và bong tróc, kiểu pixel art.
 ko = 오래 사용해 누렇게 변하고 벗겨진 테이프의 픽셀 아트입니다.
 
 [sysmenu.mp4_lock]
@@ -1521,6 +1646,7 @@ fr = Verrouiller l'écran
 de = Bildschirmsperre
 ja = 画面ロック
 it = Blocca schermo
+vi = Khóa màn hình
 ko = 화면 잠금
 
 [sysmenu.mp4_repeat]
@@ -1533,6 +1659,7 @@ fr = Répéter
 de = Wiederholen
 ja = リピート
 it = Ripeti
+vi = Lặp lại
 ko = 반복
 
 [sysmenu.mp4_repeat_one]
@@ -1545,6 +1672,7 @@ fr = Une
 de = Eins
 ja = 1本
 it = Uno
+vi = Một
 ko = 한 곡
 
 [sysmenu.mp4_repeat_all]
@@ -1557,6 +1685,7 @@ fr = Toutes
 de = Alle
 ja = すべて
 it = Tutti
+vi = Tất cả
 ko = 전체
 
 [sysmenu.mp4_quit]
@@ -1569,6 +1698,7 @@ fr = Quitter
 de = Beenden
 ja = 終了
 it = Esci
+vi = Thoát
 ko = 종료
 
 [sysmenu.mp4_lock_when]
@@ -1581,6 +1711,7 @@ fr = En lecture
 de = Bei Wiedergabe
 ja = 再生中のみ
 it = Solo con musica
+vi = Khi đang phát
 ko = 재생 중
 
 [sysmenu.mp4_art]
@@ -1593,6 +1724,7 @@ fr = Pochettes
 de = Albumcover
 ja = アルバムアート
 it = Copertine album
+vi = Ảnh album
 ko = 앨범 표지
 
 # ---- MENU > Scraper ---------------------------------------------------------
@@ -1613,6 +1745,7 @@ de.other = %d fehlen
 ja = %d 件不足
 it.one = %d mancante
 it.other = %d mancanti
+vi = Thiếu %d
 ko = 없는 항목 %d개
 
 [sysmenu.not_in_build]
@@ -1625,6 +1758,7 @@ fr = Non disponible
 de = Nicht enthalten
 ja = 利用不可
 it = Non disponibile
+vi = Không có trong bản này
 ko = 이 빌드에 없음
 
 [sysmenu.sc_linked_as]
@@ -1637,6 +1771,7 @@ fr = Lié : %s
 de = Verknüpft als %s
 ja = 連携：%s
 it = Collegato: %s
+vi = Đã liên kết: %s
 ko = %s 연결됨
 
 [sysmenu.sc_link]
@@ -1649,6 +1784,7 @@ fr = Lier
 de = Verknüpfen
 ja = 連携する
 it = Collega
+vi = Liên kết
 ko = 연결
 
 # ---- Scraper > ScreenScraper ------------------------------------------------
@@ -1663,6 +1799,7 @@ fr = Compte
 de = Konto
 ja = アカウント
 it = Account
+vi = Tài khoản
 ko = 계정
 
 [sysmenu.ss_account_none]
@@ -1675,6 +1812,7 @@ fr = Aucun
 de = Keines
 ja = なし
 it = Nessuno
+vi = Không có
 ko = 없음
 
 [sysmenu.status]
@@ -1687,6 +1825,7 @@ fr = État
 de = Status
 ja = 状態
 it = Stato
+vi = Trạng thái
 ko = 상태
 
 [sysmenu.ss_linked]
@@ -1699,6 +1838,7 @@ fr = Lié
 de = Verknüpft
 ja = 連携済み
 it = Collegato
+vi = Đã liên kết
 ko = 연결됨
 
 [sysmenu.unlink]
@@ -1711,6 +1851,7 @@ fr = Dissocier
 de = Entfernen
 ja = 連携を解除
 it = Scollega
+vi = Hủy liên kết
 ko = 연결 해제
 
 [sysmenu.ss_note_brings]
@@ -1723,6 +1864,7 @@ fr = Jaquettes, textes et vidéos.
 de = Cover, Texte und Videovorschauen.
 ja = 画像、テキスト、動画プレビュー。
 it = Copertine, testi e anteprime video.
+vi = Ảnh bìa, văn bản và video xem trước.
 ko = 표지·설명·미리보기 영상을 받습니다.
 
 [sysmenu.ss_note_free]
@@ -1735,6 +1877,7 @@ fr = Gratuit sur screenscraper.fr.
 de = Kostenlos auf screenscraper.fr.
 ja = screenscraper.fr で無料登録できます。
 it = Gratis su screenscraper.fr.
+vi = Miễn phí tại screenscraper.fr.
 ko = screenscraper.fr에서 무료 가입.
 
 [sysmenu.ss_note_key]
@@ -1747,6 +1890,7 @@ fr = Nécessite une version avec sa clé.
 de = Braucht eine Version mit Schlüssel.
 ja = キーを含むビルドが必要です。
 it = Serve una versione con la sua chiave.
+vi = Cần bản dựng có khóa của nó.
 ko = 개발자 키가 포함된 빌드가 필요합니다.
 
 # ---- Scraper > Video Snaps --------------------------------------------------
@@ -1761,6 +1905,7 @@ fr = ScreenScraper requis
 de = braucht ScreenScraper
 ja = ScreenScraper が必要
 it = richiede ScreenScraper
+vi = cần ScreenScraper
 ko = ScreenScraper 필요
 
 [sysmenu.sn_play]
@@ -1773,6 +1918,7 @@ fr = Lire dans la liste
 de = In Spieleliste abspielen
 ja = ゲーム一覧で再生
 it = Riproduci nell'elenco
+vi = Phát trong danh sách
 ko = 목록에서 재생
 
 [sysmenu.sn_sound]
@@ -1785,6 +1931,7 @@ fr = Son
 de = Ton
 ja = サウンド
 it = Audio
+vi = Âm thanh
 ko = 소리
 
 [sysmenu.sn_muted]
@@ -1797,6 +1944,7 @@ fr = Coupé
 de = Stumm
 ja = ミュート
 it = Muto
+vi = Tắt tiếng
 ko = 음소거
 
 [sysmenu.sn_quiet]
@@ -1809,6 +1957,7 @@ fr = Faible
 de = Leise
 ja = 小さめ
 it = Basso
+vi = Nhỏ
 ko = 작게
 
 [sysmenu.sn_full]
@@ -1821,6 +1970,7 @@ fr = Plein
 de = Voll
 ja = 最大
 it = Massimo
+vi = Lớn nhất
 ko = 원래 음량
 
 [sysmenu.sn_delete]
@@ -1833,6 +1983,7 @@ fr = Tout supprimer
 de = Alle löschen
 ja = すべて削除
 it = Elimina tutto
+vi = Xóa tất cả
 ko = 모두 삭제
 
 # ---- Scraper > SteamGridDB --------------------------------------------------
@@ -1847,6 +1998,7 @@ fr = Clé
 de = Schlüssel
 ja = キー
 it = Chiave
+vi = Khóa
 ko = 키
 
 [sysmenu.sg_key_none]
@@ -1859,6 +2011,7 @@ fr = Aucune
 de = Keiner
 ja = なし
 it = Nessuna
+vi = Không có
 ko = 없음
 
 [sysmenu.sg_not_checked]
@@ -1871,6 +2024,7 @@ fr = Non vérifiée
 de = Nicht geprüft
 ja = 未確認
 it = Non verificata
+vi = Chưa kiểm tra
 ko = 미확인
 
 [sysmenu.sg_note_get]
@@ -1883,6 +2037,7 @@ fr = Obtenez-en une sur steamgriddb.com.
 de = Hol dir einen auf steamgriddb.com.
 ja = steamgriddb.com で取得できます。
 it = Ottienila su steamgriddb.com.
+vi = Lấy khóa tại steamgriddb.com.
 ko = steamgriddb.com에서 발급받으세요.
 
 [sysmenu.sg_note_paste]
@@ -1895,6 +2050,7 @@ fr = Ou collez-la via le transfert.
 de = Oder füge ihn in der Dateiübertragung ein.
 ja = ファイル転送でも貼り付けられます。
 it = O incollala in Trasferimento file.
+vi = Hoặc dán vào Truyền tệp.
 ko = 파일 전송 화면에 붙여 넣어도 됩니다.
 
 # ---- sizes ------------------------------------------------------------------
@@ -1909,6 +2065,7 @@ fr = %llu Ko
 de = %llu KB
 ja = %llu KB
 it = %llu KB
+vi = %llu KB
 ko = %llu KB
 
 [sysmenu.size_mb]
@@ -1921,6 +2078,7 @@ fr = %llu Mo
 de = %llu MB
 ja = %llu MB
 it = %llu MB
+vi = %llu MB
 ko = %llu MB
 
 [sysmenu.size_gb]
@@ -1933,6 +2091,7 @@ fr = %s Go
 de = %s GB
 ja = %s GB
 it = %s GB
+vi = %s GB
 ko = %s GB
 
 [sysmenu.usb_accessories]
@@ -1945,6 +2104,7 @@ fr = Accessoires USB
 de = USB-Zubehör
 ja = USB アクセサリー
 it = Accessori USB
+vi = Phụ kiện USB
 ko = USB 주변기기
 
 [sysmenu.usb_ask]
@@ -1957,6 +2117,7 @@ fr = Demander
 de = Fragen
 ja = 確認する
 it = Chiedi
+vi = Hỏi
 ko = 연결 시 묻기
 
 [sysmenu.usb_auto]
@@ -1969,6 +2130,7 @@ fr = Automatique
 de = Automatisch
 ja = 自動
 it = Automatico
+vi = Tự động
 ko = 자동
 
 [sysmenu.usb_auto_said]
@@ -1981,6 +2143,7 @@ fr = Les accessoires sont alimentés aussitôt. Un ordinateur non connecté reç
 de = Zubehör bekommt sofort Strom. Ein noch nicht verbundener Computer bekommt etwa 2 Sekunden Strom, bis er erkannt wird.
 ja = アクセサリーにはすぐ給電します。まだ接続していないパソコンには、検出されるまで約 2 秒給電されます。
 it = Gli accessori ricevono subito corrente. Un computer non collegato riceve circa 2 secondi di corrente prima di essere rilevato.
+vi = Phụ kiện được cấp điện ngay. Máy tính chưa kết nối sẽ được cấp điện khoảng 2 giây cho đến khi được nhận ra.
 ko = 주변기기에 즉시 전원을 공급합니다. PC도 인식되기 전 약 2초간 전원을 받을 수 있습니다.
 
 [sysmenu.usb_device]
@@ -1993,6 +2156,7 @@ fr = Périphérique USB
 de = USB-Gerät
 ja = USB 機器
 it = Dispositivo USB
+vi = Thiết bị USB
 ko = USB 장치
 
 [sysmenu.usb_choose]
@@ -2005,6 +2169,7 @@ fr = Choisir
 de = Wählen
 ja = 選択
 it = Scegli
+vi = Chọn
 ko = 선택
 
 [sysmenu.view]
@@ -2017,6 +2182,7 @@ fr = Affichage
 de = Ansicht
 ja = 表示
 it = Vista
+vi = Kiểu xem
 ko = 보기
 
 [sysmenu.view_covers]
@@ -2029,6 +2195,7 @@ fr = Jaquettes
 de = Cover
 ja = パッケージ画像
 it = Copertine
+vi = Ảnh bìa
 ko = 표지
 
 [sysmenu.view_grid]
@@ -2041,6 +2208,7 @@ fr = Grille
 de = Raster
 ja = グリッド
 it = Griglia
+vi = Lưới
 ko = 격자
 
 [sysmenu.view_list]
@@ -2053,6 +2221,7 @@ fr = Liste
 de = Liste
 ja = リスト
 it = Elenco
+vi = Danh sách
 ko = 목록
 
 
@@ -2066,4 +2235,5 @@ fr = Vidéo
 de = Video
 ja = ビデオ
 it = Video
+vi = Video
 ko = 영상

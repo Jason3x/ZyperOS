@@ -12,6 +12,7 @@ fr = Maj
 de = Groß
 ja = 大文字
 it = Maiusc
+vi = Hoa
 ko = 대문자
 
 [keyboard.unshift]
@@ -24,6 +25,7 @@ fr = Min
 de = Klein
 ja = 小文字
 it = Minusc
+vi = Nhỏ
 ko = 소문자
 
 [keyboard.delete]
@@ -36,6 +38,7 @@ fr = Suppr.
 de = Entf.
 ja = 削除
 it = Canc.
+vi = Xóa
 ko = 지우기
 
 [keyboard.done]
@@ -48,6 +51,7 @@ fr = OK
 de = OK
 ja = 完了
 it = Fatto
+vi = Xong
 ko = 완료
 
 [keyboard.cursor]
@@ -60,6 +64,7 @@ fr = Curseur
 de = Cursor
 ja = カーソル
 it = Cursore
+vi = Con trỏ
 ko = 커서
 
 [keyboard.cancel]
@@ -72,4 +77,5 @@ fr = Annuler
 de = Abbrechen
 ja = キャンセル
 it = Annulla
+vi = Hủy
 ko = 취소

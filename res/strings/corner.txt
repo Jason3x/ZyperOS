@@ -16,6 +16,7 @@ fr = %d min
 de = %d min
 ja = %d 分
 it = %d min
+vi = %d phút
 ko = %d분
 
 [corner.time_h]
@@ -28,6 +29,7 @@ fr = %d h
 de = %d h
 ja = %d 時間
 it = %d h
+vi = %d giờ
 ko = %d시간
 
 [corner.time_h_min]
@@ -40,6 +42,7 @@ fr = %d h %d min
 de = %d h %d min
 ja = %d 時間 %d 分
 it = %d h %d min
+vi = %d giờ %d phút
 ko = %d시간 %d분
 
 [corner.left_m]
@@ -52,6 +55,7 @@ fr = %dm
 de = %dm
 ja = %d分
 it = %dm
+vi = %dp
 ko = %d분
 
 [corner.left_h]
@@ -64,6 +68,7 @@ fr = %dh
 de = %dh
 ja = %d時間
 it = %dh
+vi = %dh
 ko = %d시간
 
 [corner.left_h_m]
@@ -76,6 +81,7 @@ fr = %dh %dm
 de = %dh %dm
 ja = %d時間%d分
 it = %dh %dm
+vi = %dh %dp
 ko = %d시간 %d분
 
 [corner.held]
@@ -88,6 +94,7 @@ fr = En pause
 de = Gehalten
 ja = 保持中
 it = In pausa
+vi = Đang giữ
 ko = 충전 대기
 
 [corner.full]
@@ -100,4 +107,5 @@ fr = Chargé
 de = Geladen
 ja = 充電完了
 it = Carica
+vi = Đã đầy
 ko = 충전 완료

@@ -14,6 +14,7 @@ fr = Aller
 de = Wechseln
 ja = 移動
 it = Sposta
+vi = Di chuyển
 ko = 이동
 
 [keyhint.choose]
@@ -26,6 +27,7 @@ fr = Choisir
 de = Wählen
 ja = 選択
 it = Scegli
+vi = Chọn
 ko = 선택
 
 [keyhint.close_tiles]
@@ -38,6 +40,7 @@ fr = Fermer
 de = Schließen
 ja = 閉じる
 it = Chiudi
+vi = Đóng
 ko = 닫기
 
 [keyhint.charge_only]
@@ -50,6 +53,7 @@ fr = Recharger
 de = Nur laden
 ja = 充電のみ
 it = Solo ricarica
+vi = Chỉ sạc
 ko = 충전만
 
 [keyhint.keep_going]
@@ -62,6 +66,7 @@ fr = Continuer
 de = Weiter
 ja = そのまま続ける
 it = Continua
+vi = Tiếp tục
 ko = 계속
 
 [keyhint.not_now]
@@ -74,6 +79,7 @@ fr = Plus tard
 de = Nicht jetzt
 ja = 今はやめる
 it = Non ora
+vi = Để sau
 ko = 나중에
 
 
@@ -87,6 +93,7 @@ fr = Fermer
 de = Schließen
 ja = 閉じる
 it = Chiudi
+vi = Đóng
 ko = 닫기
 
 [keyhint.turn_on]
@@ -99,6 +106,7 @@ fr = Activer
 de = Einschalten
 ja = オンにする
 it = Attiva
+vi = Bật
 ko = 켜기
 
 [keyhint.turn_on_boot]
@@ -111,6 +119,7 @@ fr = Activer au prochain démarrage
 de = Beim nächsten Start einschalten
 ja = 次回起動時にオン
 it = Attiva al prossimo avvio
+vi = Bật ở lần khởi động sau
 ko = 다음 부팅 때 켜기
 
 [keyhint.search]
@@ -123,6 +132,7 @@ fr = Chercher
 de = Suchen
 ja = 検索
 it = Cerca
+vi = Tìm
 ko = 검색
 
 [keyhint.turn_off]
@@ -135,6 +145,7 @@ fr = Désactiver
 de = Ausschalten
 ja = オフにする
 it = Disattiva
+vi = Tắt
 ko = 끄기
 
 [keyhint.disconnect]
@@ -147,6 +158,7 @@ fr = Déconnecter
 de = Trennen
 ja = 切断
 it = Disconnetti
+vi = Ngắt kết nối
 ko = 연결 해제
 
 [keyhint.unpair]
@@ -159,6 +171,7 @@ fr = Oublier
 de = Entfernen
 ja = 登録解除
 it = Dissocia
+vi = Hủy ghép nối
 ko = 등록 해제
 
 [keyhint.connect]
@@ -171,6 +184,7 @@ fr = Connecter
 de = Verbinden
 ja = 接続
 it = Connetti
+vi = Kết nối
 ko = 연결
 
 [keyhint.pair]
@@ -183,6 +197,7 @@ fr = Associer
 de = Koppeln
 ja = ペアリング
 it = Associa
+vi = Ghép nối
 ko = 페어링
 
 [keyhint.rescan]
@@ -195,6 +210,7 @@ fr = Relancer
 de = Neu suchen
 ja = 再スキャン
 it = Cerca di nuovo
+vi = Quét lại
 ko = 다시 검색
 
 [keyhint.forget]
@@ -207,6 +223,7 @@ fr = Oublier
 de = Entfernen
 ja = 削除
 it = Dimentica
+vi = Xóa mạng
 ko = 등록 해제
 
 [keyhint.go]
@@ -219,6 +236,7 @@ fr = Aller
 de = Öffnen
 ja = 移動
 it = Vai
+vi = Đi tới
 ko = 이동
 
 [keyhint.by_game]
@@ -231,6 +249,7 @@ fr = Par jeu
 de = Nach Spiel
 ja = ゲーム別
 it = Per gioco
+vi = Theo trò chơi
 ko = 게임별
 
 [keyhint.window]
@@ -243,6 +262,7 @@ fr = Période
 de = Zeitraum
 ja = 期間
 it = Periodo
+vi = Khoảng thời gian
 ko = 창
 
 [keyhint.by_system]
@@ -255,6 +275,7 @@ fr = Par système
 de = Nach System
 ja = システム別
 it = Per sistema
+vi = Theo hệ máy
 ko = 시스템별
 
 [keyhint.change]
@@ -267,6 +288,7 @@ fr = Modifier
 de = Ändern
 ja = 変更
 it = Cambia
+vi = Đổi
 ko = 변경
 
 [keyhint.stop]
@@ -279,6 +301,7 @@ fr = Arrêter
 de = Stoppen
 ja = 停止
 it = Interrompi
+vi = Dừng
 ko = 중단
 
 [keyhint.keep_going_or_stop]
@@ -291,6 +314,7 @@ fr = Continuer ou arrêter
 de = Weitermachen oder stoppen
 ja = 続行または停止
 it = Continua o interrompi
+vi = Tiếp tục hoặc dừng
 ko = 계속·중단
 
 [keyhint.hide]
@@ -303,6 +327,7 @@ fr = Masquer
 de = Ausblenden
 ja = 隠す
 it = Nascondi
+vi = Ẩn
 ko = 숨기기
 
 [keyhint.back_to_shelf]
@@ -315,6 +340,7 @@ fr = Retour à la liste des jeux
 de = Zurück zur Spieleliste
 ja = ゲーム一覧に戻る
 it = Torna all'elenco giochi
+vi = Về danh sách
 ko = 게임 목록으로
 
 [keyhint.skip]
@@ -327,6 +353,7 @@ fr = Passer
 de = Beenden
 ja = スキップ
 it = Salta
+vi = Bỏ qua
 ko = 건너뛰기
 
 [keyhint.switch_wifi]
@@ -339,6 +366,7 @@ fr = Changer de Wi-Fi
 de = WLAN wechseln
 ja = Wi-Fi 切替
 it = Cambia Wi-Fi
+vi = Đổi Wi-Fi
 ko = Wi-Fi 전환
 
 [keyhint.start]
@@ -351,4 +379,5 @@ fr = Démarrer
 de = Starten
 ja = 開始
 it = Avvia
+vi = Bắt đầu
 ko = 시작

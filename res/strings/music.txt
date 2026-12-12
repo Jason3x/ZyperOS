@@ -12,6 +12,7 @@ fr = Musique
 de = Musik
 ja = 音楽
 it = Musica
+vi = Nhạc
 ko = 음악
 
 [music.volume]
@@ -24,6 +25,7 @@ fr = Volume
 de = Lautstärke
 ja = 音量
 it = Volume
+vi = Âm lượng
 ko = 음량
 
 [music.builtin]
@@ -36,6 +38,7 @@ fr = Pistes ZyperOS
 de = ZyperOS-Titel
 ja = ZyperOS の曲
 it = Tracce di ZyperOS
+vi = Nhạc ZyperOS
 ko = ZyperOS 음악
 
 [music.track]
@@ -48,6 +51,7 @@ fr = Piste
 de = Titel
 ja = 曲
 it = Traccia
+vi = Bài nhạc
 ko = 트랙
 
 [music.popup]
@@ -60,6 +64,7 @@ fr = Titre du morceau
 de = Titelanzeige
 ja = 曲名ポップアップ
 it = Avviso brano
+vi = Thông báo bài hát
 ko = 곡 알림
 
 [music.playing]
@@ -72,6 +77,7 @@ fr = En cours
 de = Jetzt läuft
 ja = 再生中
 it = In riproduzione
+vi = Đang phát
 ko = 재생 중
 
 [music.shuffle]
@@ -84,6 +90,7 @@ fr = Aléatoire
 de = Zufall
 ja = シャッフル
 it = Casuale
+vi = Ngẫu nhiên
 ko = 무작위 재생
 
 [music.nothing]
@@ -96,6 +103,7 @@ fr = Rien
 de = Nichts
 ja = なし
 it = Niente
+vi = Không có gì
 ko = 없음
 
 [music.no_tracks]
@@ -108,6 +116,7 @@ fr = Aucune piste
 de = Keine Titel
 ja = 曲なし
 it = Nessuna traccia
+vi = Chưa có bài
 ko = 곡 없음
 
 [music.mine_and_builtin]
@@ -126,6 +135,7 @@ de.other = %d eigene, %d von ZyperOS
 ja = 自分の曲 %d 曲、ZyperOS %d 曲
 it.one = %d tua, %d di ZyperOS
 it.other = %d tue, %d di ZyperOS
+vi = %d bài của bạn, %d của ZyperOS
 ko = 내 음악 %d · ZyperOS %d
 
 [music.mine_count]
@@ -144,6 +154,7 @@ de.other = %d eigene Titel
 ja = 自分の曲 %d 曲
 it.one = %d traccia tua
 it.other = %d tracce tue
+vi = %d bài của bạn
 ko = 내 음악 %d곡
 
 [music.put_files]
@@ -156,4 +167,5 @@ fr = MP3 ou OGG dans %s
 de = MP3 oder OGG nach %s
 ja = MP3 か OGG を %s へ
 it = Metti MP3 o OGG in %s
+vi = Thêm MP3 hoặc OGG vào %s
 ko = %s에 MP3·OGG 추가

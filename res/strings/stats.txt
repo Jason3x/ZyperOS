@@ -12,6 +12,7 @@ fr = Depuis toujours
 de = Gesamt
 ja = 全期間
 it = Da sempre
+vi = Mọi lúc
 ko = 전체 기간
 
 [stats.this_year]
@@ -24,6 +25,7 @@ fr = Cette année
 de = Dieses Jahr
 ja = 今年
 it = Quest'anno
+vi = Năm nay
 ko = 올해
 
 [stats.this_month]
@@ -36,6 +38,7 @@ fr = Ce mois-ci
 de = Dieser Monat
 ja = 今月
 it = Questo mese
+vi = Tháng này
 ko = 이번 달
 
 [stats.this_week]
@@ -48,6 +51,7 @@ fr = Cette semaine
 de = Diese Woche
 ja = 今週
 it = Questa settimana
+vi = Tuần này
 ko = 이번 주
 
 [stats.today_window]
@@ -60,6 +64,7 @@ fr = Aujourd'hui
 de = Heute
 ja = 今日
 it = Oggi
+vi = Hôm nay
 ko = 오늘
 
 [stats.never]
@@ -72,6 +77,7 @@ fr = jamais
 de = nie
 ja = なし
 it = mai
+vi = chưa bao giờ
 ko = 없음
 
 [stats.secs]
@@ -84,6 +90,7 @@ fr = %ld s
 de = %ld s
 ja = %ld 秒
 it = %lds
+vi = %lds
 ko = %ld초
 
 [stats.mins_secs]
@@ -96,6 +103,7 @@ fr = %ld min %ld s
 de = %ld min %ld s
 ja = %ld 分 %ld 秒
 it = %ldm %lds
+vi = %ldp %lds
 ko = %ld분 %ld초
 
 [stats.hours_mins]
@@ -108,6 +116,7 @@ fr = %ld h %ld min
 de = %ld h %ld min
 ja = %ld 時間 %ld 分
 it = %ldh %ldm
+vi = %ldh %ldp
 ko = %ld시간 %ld분
 
 [stats.today]
@@ -120,6 +129,7 @@ fr = aujourd'hui
 de = heute
 ja = 今日
 it = oggi
+vi = hôm nay
 ko = 오늘
 
 [stats.yesterday]
@@ -132,6 +142,7 @@ fr = hier
 de = gestern
 ja = 昨日
 it = ieri
+vi = hôm qua
 ko = 어제
 
 [stats.days_ago]
@@ -144,6 +155,7 @@ fr = il y a %ld j
 de = vor %ld Tagen
 ja = %ld 日前
 it = %ld g fa
+vi = %ld ngày trước
 ko = %ld일 전
 
 [stats.weeks_ago]
@@ -156,6 +168,7 @@ fr = il y a %ld sem.
 de = vor %ld Wo.
 ja = %ld 週前
 it = %ld sett. fa
+vi = %ld tuần trước
 ko = %ld주 전
 
 [stats.months_ago]
@@ -168,4 +181,5 @@ fr = il y a %ld mois
 de = vor %ld Mon.
 ja = %ld か月前
 it = %ld mesi fa
+vi = %ld tháng trước
 ko = %ld개월 전

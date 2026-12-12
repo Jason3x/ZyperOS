@@ -14,6 +14,7 @@ fr = Couleurs de l'écran
 de = Bildschirmfarben
 ja = 画面の色
 it = Colori schermo
+vi = Màu màn hình
 ko = 화면 색상
 
 [screen.look]
@@ -26,6 +27,7 @@ fr = Style
 de = Stil
 ja = スタイル
 it = Stile
+vi = Kiểu màu
 ko = 색감
 
 [screen.standard]
@@ -38,6 +40,7 @@ fr = Standard
 de = Standard
 ja = 標準
 it = Standard
+vi = Chuẩn
 ko = 표준
 
 [screen.vivid]
@@ -50,6 +53,7 @@ fr = Vif
 de = Lebendig
 ja = 鮮やか
 it = Vivace
+vi = Sống động
 ko = 선명하게
 
 [screen.intense]
@@ -62,6 +66,7 @@ fr = Intense
 de = Intensiv
 ja = 強烈
 it = Intenso
+vi = Rực rỡ
 ko = 아주 선명하게
 
 [screen.warm]
@@ -74,6 +79,7 @@ fr = Chaud
 de = Warm
 ja = 暖色
 it = Caldo
+vi = Ấm
 ko = 따뜻하게
 
 [screen.cool]
@@ -86,6 +92,7 @@ fr = Froid
 de = Kühl
 ja = 寒色
 it = Freddo
+vi = Mát
 ko = 차갑게
 
 [screen.muted]
@@ -98,6 +105,7 @@ fr = Doux
 de = Gedämpft
 ja = 控えめ
 it = Tenue
+vi = Dịu
 ko = 부드럽게
 
 [screen.custom]
@@ -110,6 +118,7 @@ fr = Personnalisé
 de = Eigene
 ja = カスタム
 it = Personalizzato
+vi = Tùy chỉnh
 ko = 사용자 설정
 
 [screen.temperature]
@@ -122,6 +131,7 @@ fr = Température
 de = Temperatur
 ja = 色温度
 it = Temperatura
+vi = Nhiệt độ màu
 ko = 색온도
 
 [screen.tint]
@@ -134,6 +144,7 @@ fr = Teinte
 de = Farbton
 ja = 色合い
 it = Tinta
+vi = Sắc thái
 ko = 색조
 
 [screen.contrast]
@@ -146,6 +157,7 @@ fr = Contraste
 de = Kontrast
 ja = コントラスト
 it = Contrasto
+vi = Tương phản
 ko = 명암
 
 [screen.saturation]
@@ -158,6 +170,7 @@ fr = Saturation
 de = Sättigung
 ja = 彩度
 it = Saturazione
+vi = Độ bão hòa
 ko = 채도
 
 [screen.gamma]
@@ -170,6 +183,7 @@ fr = Gamma
 de = Gamma
 ja = ガンマ
 it = Gamma
+vi = Gamma
 ko = 감마
 
 [screen.standard_note]
@@ -182,6 +196,7 @@ fr = L'image telle que le jeu l'a dessinée.
 de = Das Bild, wie das Spiel es zeichnet.
 ja = ゲームが描いたままの画面。
 it = L'immagine come la disegna il gioco.
+vi = Hình đúng như trò chơi vẽ.
 ko = 게임의 원래 색상을 표시합니다.
 
 [screen.vivid_note]
@@ -194,6 +209,7 @@ fr = Couleurs et contraste plus forts.
 de = Kräftigere Farben und Kontrast.
 ja = 色とコントラストを強く。
 it = Colori e contrasto più forti.
+vi = Màu và tương phản mạnh hơn.
 ko = 색상과 명암을 강조합니다.
 
 [screen.intense_note]
@@ -206,6 +222,7 @@ fr = Couleurs et contraste bien plus forts.
 de = Viel kräftigere Farben und Kontrast.
 ja = 色とコントラストをかなり強く。
 it = Colori e contrasto molto più forti.
+vi = Màu và tương phản mạnh hơn nhiều.
 ko = 색상과 명암을 더욱 강조합니다.
 
 [screen.warm_note]
@@ -218,6 +235,7 @@ fr = Un blanc plus chaud, un peu plus de couleur.
 de = Wärmeres Weiß, etwas mehr Farbe.
 ja = 暖かい白、色は少し強め。
 it = Un bianco più caldo, un po' più di colore.
+vi = Màu trắng ấm hơn, thêm chút màu.
 ko = 흰색을 따뜻하게 하고 색을 조금 강조합니다.
 
 [screen.cool_note]
@@ -230,6 +248,7 @@ fr = Un blanc plus froid, un peu plus de contraste.
 de = Kühleres Weiß, etwas mehr Kontrast.
 ja = 冷たい白、コントラストは少し強め。
 it = Un bianco più freddo, un po' più di contrasto.
+vi = Màu trắng mát hơn, thêm chút tương phản.
 ko = 흰색을 차갑게 하고 명암을 조금 높입니다.
 
 [screen.muted_note]
@@ -242,6 +261,7 @@ fr = Couleurs plus douces, ombres plus claires.
 de = Sanftere Farben, hellere Schatten.
 ja = 色は控えめ、暗部は明るめ。
 it = Colori più tenui, ombre più chiare.
+vi = Màu dịu hơn, bóng tối nhạt hơn.
 ko = 색을 부드럽게 하고 어두운 부분을 밝힙니다.
 
 [screen.custom_note]
@@ -254,4 +274,5 @@ fr = Les lignes ci-dessous, telles que vous les avez réglées.
 de = Die Zeilen darunter, wie du sie eingestellt hast.
 ja = 下の各項目を自分で設定した状態。
 it = Le righe qui sotto, come le hai impostate.
+vi = Các mục bên dưới, theo cách bạn chỉnh.
 ko = 아래 항목의 설정을 적용합니다.

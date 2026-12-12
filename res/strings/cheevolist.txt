@@ -11,6 +11,7 @@ fr = %s\n%d / %d · %d / %d points
 de = %s\n%d / %d · %d / %d Punkte
 ja = %s\n%d / %d · %d / %d ポイント
 it = %s\n%d / %d · %d / %d punti
+vi = %s\n%d / %d · %d / %d điểm
 ko = %s\n%d / %d · %d / %d점
 
 [cheevolist.no_description]
@@ -23,6 +24,7 @@ fr = Ce succès n'a pas de description.
 de = Keine Beschreibung vorhanden.
 ja = この実績には説明がありません。
 it = Questo obiettivo non ha una descrizione.
+vi = Bộ thành tích không có mô tả.
 ko = 설명이 없습니다.
 
 [cheevolist.points]
@@ -35,6 +37,7 @@ fr = Points
 de = Punkte
 ja = ポイント
 it = Punti
+vi = Điểm
 ko = 점수
 
 [cheevolist.status]
@@ -47,6 +50,7 @@ fr = Statut
 de = Status
 ja = 状態
 it = Stato
+vi = Trạng thái
 ko = 상태
 
 [cheevolist.earned]
@@ -59,6 +63,7 @@ fr = Obtenu
 de = Erhalten
 ja = 解除済み
 it = Ottenuto
+vi = Đã đạt
 ko = 달성
 
 [cheevolist.not_earned]
@@ -71,6 +76,7 @@ fr = Non obtenu
 de = Nicht erhalten
 ja = 未解除
 it = Non ottenuto
+vi = Chưa đạt
 ko = 미달성
 
 [cheevolist.unlocked]
@@ -83,6 +89,7 @@ fr = %d sur %d débloqués
 de = %d von %d freigeschaltet
 ja = %d / %d 解除済み
 it = %d di %d sbloccati
+vi = Đã mở khóa %d / %d
 ko = %d / %d개 달성
 
 [cheevolist.heading_waiting]
@@ -101,6 +108,7 @@ de.other = %s\n%d / %d · %d noch zu senden
 ja = %s\n%d / %d · 送信待ち %d
 it.one = %s\n%d / %d · %d da inviare
 it.other = %s\n%d / %d · %d da inviare
+vi = %s\n%d / %d · %d chờ gửi
 ko = %s\n%d / %d · 전송 대기 %d개
 
 [cheevolist.earned_waiting]
@@ -113,4 +121,5 @@ fr = Obtenu, à envoyer
 de = Erhalten, noch zu senden
 ja = 解除済み・送信待ち
 it = Ottenuto, da inviare
+vi = Đã đạt, chưa gửi
 ko = 달성·전송 대기

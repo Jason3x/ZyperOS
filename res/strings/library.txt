@@ -11,6 +11,7 @@ fr = Favoris
 de = Favoriten
 ja = お気に入り
 it = Preferiti
+vi = Yêu thích
 ko = 즐겨찾기
 
 [library.recents]
@@ -23,6 +24,7 @@ fr = Récents
 de = Zuletzt
 ja = 最近
 it = Recenti
+vi = Gần đây
 ko = 최근 게임
 
 [library.collections]
@@ -35,6 +37,7 @@ fr = Collections
 de = Sammlungen
 ja = コレクション
 it = Raccolte
+vi = Bộ sưu tập
 ko = 모음
 
 [library.screenshots]
@@ -47,6 +50,7 @@ fr = Captures
 de = Screenshots
 ja = スクショ
 it = Screenshot
+vi = Ảnh chụp
 ko = 스크린샷
 
 [library.scanning]
@@ -59,6 +63,7 @@ fr = Analyse…
 de = Wird eingelesen ...
 ja = スキャン中…
 it = Scansione...
+vi = Đang quét...
 ko = 검색 중...
 
 # Zyper's pop-up while a start reads the card again (src/libpop.h, DESIGN.md
@@ -75,6 +80,7 @@ fr = Mise à jour des jeux
 de = Aktualisiere Bibliothek
 ja = ライブラリを更新中
 it = Aggiornamento giochi
+vi = Đang cập nhật thư viện
 ko = 라이브러리 업데이트 중
 
 [library.found]
@@ -93,6 +99,7 @@ de.other = %d Spiele gefunden
 ja = %d 本のゲームが見つかりました
 it.one = %d gioco trovato
 it.other = %d giochi trovati
+vi = Đã tìm thấy %d trò chơi
 ko = 게임 %d개 찾음
 
 [library.new_games]
@@ -111,6 +118,7 @@ de.other = %d neue Spiele
 ja = 新しいゲーム %d 本
 it.one = %d nuovo gioco
 it.other = %d nuovi giochi
+vi = %d trò chơi mới
 ko = 새 게임 %d개
 
 [library.games_gone]
@@ -129,6 +137,7 @@ de.other = %d Spiele entfernt
 ja = 削除されたゲーム %d 本
 it.one = %d gioco rimosso
 it.other = %d giochi rimossi
+vi = %d trò chơi đã mất
 ko = 게임 %d개 사라짐
 
 [library.new_systems]
@@ -147,6 +156,7 @@ de.other = %d neue Systeme
 ja = 新しいシステム %d 個
 it.one = %d nuovo sistema
 it.other = %d nuovi sistemi
+vi = %d hệ máy mới
 ko = 새 시스템 %d개
 
 [library.on_shelves]
@@ -159,6 +169,7 @@ fr = Désormais dans les listes de jeux
 de = Jetzt in den Spielelisten
 ja = ゲーム一覧に反映しました
 it = Ora negli elenchi giochi
+vi = Đã có trong danh sách
 ko = 현재 게임 목록
 
 [library.no_new]
@@ -171,6 +182,7 @@ fr = Aucun nouveau jeu
 de = Keine neuen Spiele
 ja = 新しいゲームはありません
 it = Nessun nuovo gioco
+vi = Không có trò chơi mới
 ko = 새 게임 없음
 
 [library.as_shown]
@@ -183,4 +195,5 @@ fr = Les listes de jeux sont à jour
 de = Die Spielelisten sind aktuell
 ja = カードとゲーム一覧は同じです
 it = Gli elenchi giochi sono aggiornati
+vi = Thẻ nhớ khớp với danh sách
 ko = 카드와 게임 목록이 일치해요

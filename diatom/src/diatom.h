@@ -374,6 +374,15 @@ typedef enum {
 	 * (cheats.h), empty for none. Answered CHEATS count=N, or ERROR
 	 * code=bad_cheats with the codes as they were. */
 	DIATOM_MSG_SETCHEATS,
+	/* Fast Forward held by the launcher (ZyperOS's FN switch on Fast
+	 * Forward, src/fnswitch.h): `on` = 1 to Fast Forward's speed, 0 back
+	 * to 1x, at the game's next turn; the hotkeys still step it between.
+	 * Answered SPEED, as a step is. */
+	DIATOM_MSG_SETFFWD,
+	/* The screen's colors file (PANELGAMMA_COLOR_FILE) changed: the port
+	 * reads it again at the next frame, as it does when it takes the
+	 * display (diatom_port_screen_again). No answer. */
+	DIATOM_MSG_SETSCREEN,
 	/* The launcher went away - or was displaced by a newer one, which means
 	 * the same thing. The game keeps running. */
 	DIATOM_MSG_HANGUP
@@ -396,6 +405,10 @@ typedef struct {
 	char exit_state[1024]; /* RUN: state written on every way out */
 	char preview[1024];    /* RUN: BMP of the frame, on pause and on exit */
 	char card[1024];       /* RUN: BMP of a frame for the game's card, once */
+	/* RUN: the folder this game's battery save (.srm, .rtc) is in, where it
+	 * is not the --save folder: its system's, Sync's (ZyperOS's
+	 * src/syncd.h). The core's own save folder stays --save's. */
+	char saves[1024];
 	/* Achievements. `console` is a RetroAchievements console id and is not
 	 * optional for them: an RA address is an offset into a per-console space,
 	 * so 0x06f3 means nothing until the launcher says which console. */

@@ -11,6 +11,7 @@ fr = %d à débloquer
 de = %d freizuschalten
 ja = 実績 %d 個
 it = %d da ottenere
+vi = %d thành tích cần đạt
 ko = 남은 과제 %d개
 
 [cheevos.all_earned]
@@ -23,6 +24,7 @@ fr = les %d déjà débloqués
 de = alle %d schon erhalten
 ja = %d 個すべて解除済み
 it = tutti i %d già ottenuti
+vi = đã đạt đủ cả %d
 ko = %d개 모두 달성
 
 [cheevos.unlocked_points]
@@ -41,6 +43,7 @@ de.other = Freigeschaltet · %d Punkte
 ja = 実績解除 · %d ポイント
 it.one = Sbloccato · %d punto
 it.other = Sbloccato · %d punti
+vi = Đã mở khóa · %d điểm
 ko = 달성 · %d점
 
 [cheevos.unlocked]
@@ -53,6 +56,7 @@ fr = Débloqué
 de = Freigeschaltet
 ja = 実績解除
 it = Sbloccato
+vi = Đã mở khóa
 ko = 달성
 
 [cheevos.mastered]
@@ -65,6 +69,7 @@ fr = Maîtrisé · %d points
 de = Gemeistert · %d Punkte
 ja = マスター · %d ポイント
 it = Padroneggiato · %d punti
+vi = Đã chinh phục · %d điểm
 ko = 모두 달성 · %d점
 
 [cheevos.progress]
@@ -77,6 +82,7 @@ fr = Progression
 de = Fortschritt
 ja = 進捗
 it = Progresso
+vi = Tiến độ
 ko = 진행률
 
 [cheevos.none]
@@ -89,6 +95,7 @@ fr = Aucun
 de = Keine
 ja = なし
 it = Nessuno
+vi = Không có
 ko = 없음
 
 [cheevos.ra_user]
@@ -101,6 +108,7 @@ fr = Utilisateur RetroAchievements
 de = RetroAchievements-Benutzer
 ja = RetroAchievements ユーザー名
 it = Utente RetroAchievements
+vi = Người dùng RetroAchievements
 ko = RetroAchievements 사용자
 
 [cheevos.unchecked]
@@ -113,6 +121,7 @@ fr = Pas encore vérifiés
 de = Noch nicht geprüft
 ja = 未確認
 it = Non ancora verificati
+vi = Chưa kiểm tra
 ko = 아직 확인 안 됨
 
 [cheevos.unchecked_said]
@@ -125,6 +134,7 @@ fr = Les succès de ce jeu arrivent la première fois que vous y jouez avec le W
 de = Die Erfolge dieses Spiels kommen beim ersten Spielen mit WLAN oder mit Laden unter MENU > Downloads. Danach gehen sie auch offline.
 ja = このゲームの実績は、Wi-Fi に接続して初めて遊んだとき、または MENU > ダウンロード で取得されます。その後はオフラインでも使えます。
 it = Gli obiettivi di questo gioco arrivano la prima volta che ci giochi con il Wi-Fi, o con Scarica in MENU > Download. Poi funzionano anche offline.
+vi = Thành tích của trò chơi này sẽ có khi bạn chơi lần đầu với Wi-Fi, hoặc khi dùng Tải về trong MENU > Tải xuống. Sau đó chúng dùng được cả khi không có mạng.
 ko = Wi-Fi에 연결해 처음 실행하거나 MENU > 다운로드에서 받으면 도전 과제를 오프라인에서도 사용할 수 있습니다.
 
 [cheevos.not_system]
@@ -137,6 +147,7 @@ fr = Pas pour ce système
 de = Nicht für dieses System
 ja = このシステムは非対応
 it = Non per questo sistema
+vi = Không hỗ trợ hệ máy này
 ko = 지원하지 않는 시스템
 
 [cheevos.not_file]
@@ -149,6 +160,7 @@ fr = Pas pour ce fichier
 de = Nicht für diese Datei
 ja = このファイルは非対応
 it = Non per questo file
+vi = Không hỗ trợ tệp này
 ko = 지원하지 않는 파일
 
 [cheevos.sent]
@@ -167,6 +179,7 @@ de.other = %d Erfolge gesendet
 ja = 実績 %d 個を送信しました
 it.one = %d obiettivo inviato
 it.other = %d obiettivi inviati
+vi = Đã gửi %d thành tích
 ko = 도전 과제 %d개 전송됨
 
 [cheevos.sent_where]
@@ -179,4 +192,5 @@ fr = Obtenus hors ligne, maintenant sur RetroAchievements
 de = Offline erhalten, jetzt bei RetroAchievements
 ja = オフラインの実績を RetroAchievements に送りました
 it = Ottenuti offline, ora su RetroAchievements
+vi = Đạt khi không có mạng, giờ đã lên RetroAchievements
 ko = 오프라인 달성 기록을 RetroAchievements에 전송함

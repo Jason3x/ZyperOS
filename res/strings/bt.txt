@@ -12,6 +12,7 @@ fr = Activation…
 de = Wird eingeschaltet ...
 ja = オンにしています…
 it = Attivazione...
+vi = Đang bật...
 ko = 켜는 중...
 
 [bt.turning_off]
@@ -24,6 +25,7 @@ fr = Désactivation…
 de = Wird ausgeschaltet ...
 ja = オフにしています…
 it = Disattivazione...
+vi = Đang tắt...
 ko = 끄는 중...
 
 [bt.not_up]
@@ -36,6 +38,7 @@ fr = Le Bluetooth n'a pas démarré
 de = Bluetooth ist nicht gestartet
 ja = Bluetooth を起動できませんでした
 it = Il Bluetooth non si è attivato
+vi = Bluetooth không khởi động được
 ko = Bluetooth를 켜지 못했습니다
 
 [bt.on]
@@ -48,6 +51,7 @@ fr = Activé
 de = Eingeschaltet
 ja = オンにしました
 it = Attivato
+vi = Đã bật
 ko = 켜짐
 
 [bt.off]
@@ -60,6 +64,7 @@ fr = Désactivé
 de = Ausgeschaltet
 ja = オフにしました
 it = Disattivato
+vi = Đã tắt
 ko = 꺼짐
 
 [bt.disconnecting]
@@ -72,6 +77,7 @@ fr = Déconnexion…
 de = Wird getrennt ...
 ja = 切断中…
 it = Disconnessione...
+vi = Đang ngắt kết nối...
 ko = 연결 해제 중...
 
 [bt.disconnected]
@@ -84,6 +90,7 @@ fr = Déconnecté
 de = Getrennt
 ja = 切断しました
 it = Disconnesso
+vi = Đã ngắt kết nối
 ko = 연결 해제됨
 
 [bt.pairing]
@@ -96,6 +103,7 @@ fr = Appairage…
 de = Wird gekoppelt ...
 ja = ペアリング中…
 it = Associazione...
+vi = Đang ghép nối...
 ko = 페어링 중...
 
 [bt.connecting]
@@ -108,6 +116,7 @@ fr = Connexion…
 de = Verbindet ...
 ja = 接続中…
 it = Connessione...
+vi = Đang kết nối...
 ko = 연결 중...
 
 [bt.connected_other_paired]
@@ -120,6 +129,7 @@ fr = Connecté. L'autre casque est maintenant appairé
 de = Verbunden. Der andere Kopfhörer ist nur noch gekoppelt
 ja = 接続しました。もう一方はペアリング済みです
 it = Connesso. L'altro auricolare ora è solo associato
+vi = Đã kết nối. Tai nghe kia trở về trạng thái đã ghép nối
 ko = 연결됨. 다른 헤드셋도 등록되었습니다
 
 [bt.connected]
@@ -132,6 +142,7 @@ fr = Connecté
 de = Verbunden
 ja = 接続しました
 it = Connesso
+vi = Đã kết nối
 ko = 연결됨
 
 [bt.forgetting]
@@ -144,6 +155,7 @@ fr = Suppression…
 de = Wird entfernt ...
 ja = 登録解除中…
 it = Dissociazione...
+vi = Đang hủy ghép nối...
 ko = 등록 해제 중...
 
 [bt.forget_heading]
@@ -156,6 +168,7 @@ fr = Supprimer le casque
 de = Kopfhörer entfernen
 ja = ヘッドセットの登録を解除
 it = Dissocia auricolare
+vi = Hủy ghép nối tai nghe
 ko = 헤드셋 등록 해제
 
 [bt.forget_ask]
@@ -168,6 +181,7 @@ fr = Supprimer %s\u00a0? Appairez-le de nouveau pour l'utiliser.
 de = %s entfernen? Zum Verwenden erneut koppeln.
 ja = %s の登録を解除しますか？使うにはもう一度ペアリングします。
 it = Dissociare %s? Associalo di nuovo per usarlo.
+vi = Hủy ghép nối %s? Muốn dùng lại thì phải ghép nối lại.
 ko = %s 등록을 해제할까요? 다시 쓰려면 페어링해야 합니다.
 
 [bt.forget]
@@ -180,6 +194,7 @@ fr = Supprimer
 de = Entfernen
 ja = 登録解除
 it = Dissocia
+vi = Hủy ghép nối
 ko = 등록 해제
 
 [bt.forgotten]
@@ -192,6 +207,7 @@ fr = Supprimé
 de = Entfernt
 ja = 登録を解除しました
 it = Dissociato
+vi = Đã hủy ghép nối
 ko = 등록 해제됨
 
 [bt.not_unpaired]
@@ -204,4 +220,5 @@ fr = Impossible de le dissocier
 de = Entkoppeln fehlgeschlagen
 ja = 登録を解除できませんでした
 it = Impossibile dissociarlo
+vi = Không hủy ghép nối được
 ko = 등록을 해제하지 못했습니다

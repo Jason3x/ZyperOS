@@ -11,6 +11,7 @@ fr = Connecté comme clé USB
 de = Als USB-Stick verbunden
 ja = USBメモリとして接続中
 it = Collegato come chiavetta USB
+vi = Đã kết nối như ổ USB
 ko = USB 저장 장치로 연결됨
 
 [usbdrive.eject]
@@ -23,6 +24,7 @@ fr = Éjectez-le sur l'ordinateur pour terminer.
 de = Wirf ihn am Computer aus, um fertig zu werden.
 ja = 終わるときはパソコンで取り出してください。
 it = Espellilo sul computer per finire.
+vi = Hãy tháo ổ trên máy tính để kết thúc.
 ko = 끝나면 컴퓨터에서 안전하게 꺼내세요.
 
 [usbdrive.two_drives]
@@ -35,6 +37,7 @@ fr = L'ordinateur voit deux disques : %s et %s.
 de = Der Computer sieht zwei Laufwerke: %s und %s.
 ja = パソコンに 2 つのドライブ：%s と %s。
 it = Il computer vede due unità: %s e %s.
+vi = Máy tính thấy hai ổ: %s và %s.
 ko = 컴퓨터에 드라이브 두 개가 표시돼요: %s, %s.
 
 [usbdrive.second_card]
@@ -47,6 +50,7 @@ fr = la deuxième carte
 de = die zweite Karte
 ja = 2枚目のカード
 it = la seconda scheda
+vi = thẻ thứ hai
 ko = 두 번째 카드
 
 [usbdrive.finishing]
@@ -59,6 +63,7 @@ fr = Un instant
 de = Einen Moment
 ja = 少々お待ちください
 it = Un momento
+vi = Chờ một chút
 ko = 잠시만 기다리세요
 
 [usbdrive.finishing_body]
@@ -71,6 +76,7 @@ fr = La carte se prépare.
 de = Die Karte wird vorbereitet.
 ja = カードを準備しています。
 it = La scheda si sta preparando.
+vi = Thẻ nhớ đang chuẩn bị.
 ko = 카드를 준비하고 있습니다.
 
 [usbdrive.failed]
@@ -83,6 +89,7 @@ fr = La carte est occupée
 de = Die Karte wird verwendet
 ja = カードを使用中です
 it = La scheda è occupata
+vi = Thẻ nhớ đang bận
 ko = 카드 사용 중
 
 [usbdrive.failed_body]
@@ -95,6 +102,7 @@ fr = Elle reste sur la console. Réessayez dans un instant.
 de = Sie bleibt auf dem Gerät. Versuche es gleich noch einmal.
 ja = カードは本体に残ります。少しして、もう一度お試しください。
 it = Resta sulla console. Riprova tra un momento.
+vi = Thẻ vẫn ở trên máy. Hãy thử lại sau giây lát.
 ko = 카드가 기기에 연결된 상태입니다. 잠시 후 다시 시도하세요.
 
 [usbdrive.stop]
@@ -107,6 +115,7 @@ fr = Arrêter et éteindre
 de = Beenden und ausschalten
 ja = 止めて電源を切る
 it = Interrompi e spegni
+vi = Dừng và tắt máy
 ko = 중단 후 전원 끄기
 
 [usbdrive.decimal]
@@ -119,6 +128,7 @@ fr = ,
 de = ,
 ja = .
 it = ,
+vi = ,
 ko = .
 
 [usbdrive.unit_b]
@@ -131,6 +141,7 @@ fr = o
 de = B
 ja = B
 it = B
+vi = B
 ko = B
 
 [usbdrive.unit_kb]
@@ -143,6 +154,7 @@ fr = Ko
 de = KB
 ja = KB
 it = KB
+vi = KB
 ko = KB
 
 [usbdrive.unit_mb]
@@ -155,6 +167,7 @@ fr = Mo
 de = MB
 ja = MB
 it = MB
+vi = MB
 ko = MB
 
 [usbdrive.unit_gb]
@@ -167,6 +180,7 @@ fr = Go
 de = GB
 ja = GB
 it = GB
+vi = GB
 ko = GB
 
 [usbdrive.per_second]
@@ -179,6 +193,7 @@ fr = /s
 de = /s
 ja = /s
 it = /s
+vi = /s
 ko = /초
 
 [usbdrive.to_card]
@@ -191,6 +206,7 @@ fr = Réception
 de = Download
 ja = ダウンロード
 it = Download
+vi = Tải về
 ko = 다운로드
 
 [usbdrive.from_card]
@@ -203,6 +219,7 @@ fr = Envoi
 de = Upload
 ja = アップロード
 it = Upload
+vi = Tải lên
 ko = 업로드
 
 [usbdrive.eject_key]
@@ -215,6 +232,7 @@ fr = Éjecter
 de = Auswerfen
 ja = 取り出す
 it = Espelli
+vi = Tháo ổ
 ko = 꺼내기
 
 [usbdrive.keep]
@@ -227,6 +245,7 @@ fr = Garder
 de = Behalten
 ja = そのまま
 it = Mantieni
+vi = Giữ
 ko = 유지
 
 [usbdrive.confirm_head]
@@ -239,6 +258,7 @@ fr = Éjecter quand même ?
 de = Trotzdem auswerfen?
 ja = それでも取り出しますか？
 it = Espellere comunque?
+vi = Vẫn tháo ổ?
 ko = 그래도 꺼낼까요?
 
 [usbdrive.confirm_body]
@@ -251,6 +271,7 @@ fr = L'ordinateur copie peut-être encore vers la carte.
 de = Der Computer kopiert vielleicht noch auf die Karte.
 ja = パソコンがまだカードにコピー中かもしれません。
 it = Il computer potrebbe ancora copiare sulla scheda.
+vi = Máy tính có thể vẫn đang chép vào thẻ.
 ko = 컴퓨터에서 카드로 복사 중일 수 있습니다.
 
 [usbdrive.installer]
@@ -263,4 +284,5 @@ fr = Pour mettre à jour, ouvrez l'installateur ZyperOS sur l'ordinateur.
 de = Zum Aktualisieren öffne den ZyperOS Installer am Computer.
 ja = 更新するには、パソコンで ZyperOS Installer を開いてください。
 it = Per aggiornare, apri l'installer di ZyperOS sul computer.
+vi = Để cập nhật, hãy mở ZyperOS Installer trên máy tính.
 ko = 업데이트하려면 컴퓨터에서 ZyperOS Installer를 여세요.

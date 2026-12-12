@@ -11,6 +11,7 @@ fr = Verrouillé
 de = Gesperrt
 ja = ロック中
 it = Bloccato
+vi = Đã khóa
 ko = 잠김
 
 [mp4.hold_unlock]
@@ -23,6 +24,7 @@ fr = Maintenez %s pour déverrouiller
 de = Halte %s zum Entsperren
 ja = %s 長押しでロック解除
 it = Tieni premuto %s per sbloccare
+vi = Giữ %s để mở khóa
 ko = %s 길게 눌러 잠금 해제
 
 [mp4.hold_off]
@@ -35,6 +37,7 @@ fr = Maintenez %s pour éteindre
 de = Halte %s zum Ausschalten
 ja = %s 長押しで電源オフ
 it = Tieni premuto %s per spegnere
+vi = Giữ %s để tắt máy
 ko = %s 길게 눌러 끄기
 
 [mp4.hint_lock]
@@ -47,6 +50,7 @@ fr = Verrouiller
 de = Sperren
 ja = ロック
 it = Blocca
+vi = Khóa
 ko = 잠금
 
 [mp4.hint_video]
@@ -59,6 +63,7 @@ fr = Vidéo
 de = Video
 ja = 動画
 it = Video
+vi = Video
 ko = 영상
 
 [mp4.too_big]
@@ -71,6 +76,7 @@ fr = Trop grande pour une lecture fluide ici.
 de = Zu groß, um hier flüssig zu laufen.
 ja = 大きすぎて、ここでは\nなめらかに再生できません。
 it = Troppo grande per una riproduzione fluida qui.
+vi = Video quá nặng để phát mượt trên máy này.
 ko = 영상이 너무 커서 원활히 재생할 수 없습니다.
 
 [mp4.no_picture]
@@ -83,6 +89,7 @@ fr = L'image de cette vidéo ne peut pas être lue ici.
 de = Das Bild dieses Videos kann hier nicht abgespielt werden.
 ja = この動画の映像は、\nここでは再生できません。
 it = L'immagine di questo video non si può riprodurre qui.
+vi = Hình của video này không phát được trên máy này.
 ko = 이 영상의 화면을 재생할 수 없습니다.
 
 # MP4's music and books (src/main.c): Now Playing, an album's tracks and Album
@@ -99,6 +106,7 @@ fr = Chapitre %d / %d
 de = Kapitel %d / %d
 ja = 第 %d 章 / 全 %d 章
 it = Capitolo %d / %d
+vi = Chương %d / %d
 ko = 챕터 %d / %d
 
 [mp4.chapter]
@@ -111,6 +119,7 @@ fr = Chapitre %d
 de = Kapitel %d
 ja = 第 %d 章
 it = Capitolo %d
+vi = Chương %d
 ko = 챕터 %d
 
 [mp4.paused]
@@ -123,6 +132,7 @@ fr = En pause
 de = Pausiert
 ja = 一時停止中
 it = In pausa
+vi = Tạm dừng
 ko = 일시 정지
 
 [mp4.playing]
@@ -135,6 +145,7 @@ fr = Lecture
 de = Wiedergabe
 ja = 再生中
 it = In riproduzione
+vi = Đang phát
 ko = 재생 중
 
 [mp4.stopped]
@@ -147,6 +158,7 @@ fr = Arrêté
 de = Gestoppt
 ja = 停止中
 it = Interrotto
+vi = Đã dừng
 ko = 정지
 
 [mp4.finished]
@@ -159,6 +171,7 @@ fr = Terminé
 de = Zu Ende
 ja = 再生完了
 it = Terminato
+vi = Đã hết
 ko = 완료
 
 [mp4.next]
@@ -171,6 +184,7 @@ fr = À suivre\u00a0: %s
 de = Danach: %s
 ja = 次：%s
 it = A seguire: %s
+vi = Tiếp theo: %s
 ko = 다음: %s
 
 [mp4.hint_play]
@@ -183,6 +197,7 @@ fr = Lecture
 de = Abspielen
 ja = 再生
 it = Riproduci
+vi = Phát
 ko = 재생
 
 [mp4.hint_pause]
@@ -195,6 +210,7 @@ fr = Pause
 de = Pausieren
 ja = 一時停止
 it = Pausa
+vi = Tạm dừng
 ko = 일시 정지
 
 [mp4.hint_track]
@@ -207,6 +223,7 @@ fr = Piste
 de = Titel
 ja = 曲
 it = Traccia
+vi = Bài
 ko = 트랙
 
 [mp4.hint_chapter]
@@ -219,6 +236,7 @@ fr = Chapitre
 de = Kapitel
 ja = 章
 it = Capitolo
+vi = Chương
 ko = 챕터
 
 [mp4.hint_file]
@@ -231,6 +249,7 @@ fr = Fichier
 de = Datei
 ja = ファイル
 it = File
+vi = Tệp
 ko = 파일
 
 [mp4.hint_seek]
@@ -243,6 +262,7 @@ fr = Avancer
 de = Spulen
 ja = 巻き戻し/早送り
 it = Scorri
+vi = Tua
 ko = 탐색
 
 [mp4.hint_speed]
@@ -255,6 +275,7 @@ fr = Vitesse
 de = Tempo
 ja = 速度
 it = Velocità
+vi = Tốc độ
 ko = 속도
 
 [mp4.hint_mode]
@@ -267,6 +288,7 @@ fr = Mode
 de = Modus
 ja = モード
 it = Modalità
+vi = Chế độ
 ko = 모드
 
 [mp4.row_playing]
@@ -279,6 +301,7 @@ fr = En lecture
 de = Läuft
 ja = 再生中
 it = In riproduzione
+vi = Đang phát
 ko = 재생 중
 
 [mp4.row_paused]
@@ -291,6 +314,7 @@ fr = En pause
 de = Pausiert
 ja = 一時停止中
 it = In pausa
+vi = Tạm dừng
 ko = 일시 정지
 
 [mp4.paused_note]
@@ -303,6 +327,7 @@ fr = En pause\u00a0: %s
 de = Pausiert: %s
 ja = 一時停止中：%s
 it = In pausa: %s
+vi = Tạm dừng: %s
 ko = 일시 정지: %s
 
 [mp4.art_title]
@@ -315,6 +340,7 @@ fr = Pochettes d'albums
 de = Albumcover
 ja = アルバムアート
 it = Copertine album
+vi = Ảnh album
 ko = 앨범 표지
 
 [mp4.art_starting]
@@ -327,6 +353,7 @@ fr = démarrage
 de = startet
 ja = 開始中
 it = avvio
+vi = đang bắt đầu
 ko = 시작 중
 
 [mp4.art_all_crisp]
@@ -339,6 +366,7 @@ fr = Tous les albums ont une pochette nette
 de = Jedes Album hat ein scharfes Cover
 ja = 全アルバムのアートが鮮明です
 it = Ogni album ha una copertina nitida
+vi = Album nào cũng có ảnh bìa rõ nét
 ko = 모든 앨범에 선명한 표지가 있습니다
 
 [mp4.art_done]
@@ -351,6 +379,7 @@ fr = Terminé
 de = Fertig
 ja = 完了
 it = Fatto
+vi = Xong
 ko = 완료
 
 [mp4.art_albums]
@@ -363,6 +392,7 @@ fr = Albums
 de = Alben
 ja = アルバム
 it = Album
+vi = Album
 ko = 앨범
 
 [mp4.art_covers]
@@ -375,6 +405,7 @@ fr = Pochettes
 de = Cover
 ja = アート
 it = Copertine
+vi = Ảnh bìa
 ko = 표지
 
 [mp4.art_counts]
@@ -387,6 +418,7 @@ fr = %d trouvées · %d introuvables
 de = %d gefunden · %d nicht gefunden
 ja = %d 件取得 · %d 件なし
 it = %d trovate · %d non trovate
+vi = %d tìm thấy · %d không thấy
 ko = 찾음 %d · 없음 %d
 
 [mp4.art_counts_failed]
@@ -399,5 +431,6 @@ fr = %d trouvées · %d introuvables · %d en échec
 de = %d gefunden · %d nicht gefunden · %d fehlgeschlagen
 ja = %d 件取得 · %d 件なし · %d 件失敗
 it = %d trovate · %d non trovate · %d errori
+vi = %d tìm thấy · %d không thấy · %d lỗi
 ko = 찾음 %d · 없음 %d · 실패 %d
 

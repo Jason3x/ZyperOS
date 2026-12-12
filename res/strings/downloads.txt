@@ -14,6 +14,7 @@ fr = Téléchargements
 de = Downloads
 ja = ダウンロード
 it = Download
+vi = Tải xuống
 ko = 다운로드
 
 [downloads.running]
@@ -26,6 +27,7 @@ fr = En cours · %d%%
 de = Lädt · %d%%
 ja = 取得中 · %d%%
 it = In corso · %d%%
+vi = Đang tải · %d%%
 ko = 다운로드 중 · %d%%
 
 [downloads.nothing]
@@ -38,6 +40,7 @@ fr = Rien à télécharger
 de = Nichts zu laden
 ja = すべて取得済み
 it = Niente da scaricare
+vi = Không có gì để tải
 ko = 받을 항목 없음
 
 [downloads.to_fetch_n]
@@ -56,6 +59,7 @@ de.other = %d zu laden
 ja = 取得予定 %d
 it.one = %d da scaricare
 it.other = %d da scaricare
+vi = %d cần tải
 ko = 받을 항목 %d개
 
 [downloads.ready]
@@ -68,6 +72,7 @@ fr = Prêts hors ligne
 de = Offline bereit
 ja = オフライン可
 it = Pronti offline
+vi = Dùng offline
 ko = 오프라인 가능
 
 [downloads.missing_n]
@@ -86,6 +91,7 @@ de.other = %d fehlen
 ja = %d 件不足
 it.one = %d mancante
 it.other = %d mancanti
+vi = Thiếu %d
 ko = 없는 항목 %d개
 
 [downloads.needs_ss]
@@ -98,6 +104,7 @@ fr = Liez votre compte
 de = Verknüpfe dein Konto
 ja = アカウントを連携
 it = Collega il tuo account
+vi = Liên kết tài khoản
 ko = 계정 연결
 
 [downloads.counting]
@@ -110,6 +117,7 @@ fr = Comptage…
 de = Zählt…
 ja = 数えています…
 it = Conteggio…
+vi = Đang đếm…
 ko = 집계 중…
 
 [downloads.everything_here]
@@ -122,6 +130,7 @@ fr = Tout est là
 de = Alles ist da
 ja = すべてそろっています
 it = C'è tutto
+vi = Đã có đủ
 ko = 모든 항목 준비됨
 
 [downloads.to_look_up_n]
@@ -140,6 +149,7 @@ de.other = %d zu suchen
 ja = 照会予定 %d
 it.one = %d da cercare
 it.other = %d da cercare
+vi = %d cần tra
 ko = 검색할 항목 %d개
 
 [downloads.to_download_n]
@@ -158,6 +168,7 @@ de.other = %d zu laden
 ja = 取得予定 %d
 it.one = %d da scaricare
 it.other = %d da scaricare
+vi = %d cần tải
 ko = 받을 항목 %d개
 
 [downloads.sign_in_first]
@@ -170,6 +181,7 @@ fr = Liez votre compte
 de = Verknüpfe dein Konto
 ja = アカウントを連携
 it = Collega il tuo account
+vi = Liên kết tài khoản
 ko = 계정 연결
 
 [downloads.add_games]
@@ -182,6 +194,7 @@ fr = Ajoutez d'abord des jeux sur la carte.
 de = Füge zuerst Spiele zur Karte hinzu.
 ja = 先にカードにゲームを追加してください。
 it = Prima aggiungi dei giochi alla scheda.
+vi = Hãy thêm trò chơi vào thẻ nhớ trước.
 ko = 카드에 게임을 먼저 추가하세요.
 
 [downloads.offline_now]
@@ -194,6 +207,7 @@ fr = Tout marche hors ligne maintenant
 de = Jetzt geht alles offline
 ja = これでオフラインでも使えます
 it = Ora funziona tutto offline
+vi = Giờ mọi thứ đều dùng được khi không có mạng
 ko = 이제 오프라인에서도 사용 가능
 
 [downloads.on_card]
@@ -206,6 +220,7 @@ fr = %s sur la carte
 de = %s auf der Karte
 ja = カードに %s
 it = %s sulla scheda
+vi = %s trên thẻ nhớ
 ko = 카드에 %s
 
 [downloads.libretro_first]
@@ -218,6 +233,7 @@ fr = libretro d'abord
 de = zuerst libretro
 ja = libretro を優先
 it = prima libretro
+vi = libretro trước
 ko = libretro 우선
 
 [downloads.for_on_n]
@@ -236,6 +252,7 @@ de.other = %s auf %d Systemen
 ja = %s・%d 機種
 it.one = %s su %d sistema
 it.other = %s su %d sistemi
+vi = %s trên %d hệ máy
 ko = %s · 시스템 %d개
 
 [downloads.one_request]
@@ -248,6 +265,7 @@ fr = Une requête ScreenScraper par jeu
 de = Eine ScreenScraper-Anfrage pro Spiel
 ja = 1 ゲームにつき ScreenScraper へ 1 回
 it = Una richiesta a ScreenScraper per gioco
+vi = Mỗi trò chơi một yêu cầu ScreenScraper
 ko = 게임당 ScreenScraper 요청 1회
 
 [downloads.from_ra]
@@ -260,6 +278,7 @@ fr = De RetroAchievements
 de = Von RetroAchievements
 ja = RetroAchievements から
 it = Da RetroAchievements
+vi = Từ RetroAchievements
 ko = RetroAchievements 제공
 
 [downloads.no_net_adapter]
@@ -272,6 +291,7 @@ fr = Un adaptateur Wi-Fi ou un mobile en USB suffit.
 de = Ein WLAN-Adapter oder Handy per USB geht auch.
 ja = Wi-Fi アダプターや USB でつないだスマホでも使えます。
 it = Basta un adattatore Wi-Fi o un telefono via USB.
+vi = Bộ thu Wi-Fi hoặc điện thoại qua USB cũng được.
 ko = Wi-Fi 어댑터나 USB로 연결한 휴대폰도 가능합니다.
 
 [downloads.no_net_builtin]
@@ -284,6 +304,7 @@ fr = Connectez-vous dans MENU > Connexions > Wi-Fi.
 de = Verbinde dich unter MENU > Verbindungen > WLAN.
 ja = MENU > 接続 > Wi-Fi で接続してください。
 it = Connettiti in MENU > Connessioni > Wi-Fi.
+vi = Hãy kết nối trong MENU > Kết nối > Wi-Fi.
 ko = MENU > 연결 > Wi-Fi에서 연결하세요.
 
 [downloads.key_open]
@@ -296,6 +317,7 @@ fr = Ouvrir
 de = Öffnen
 ja = 開く
 it = Apri
+vi = Mở
 ko = 열기
 
 [downloads.key_on_off]
@@ -308,6 +330,7 @@ fr = Oui/Non
 de = An/Aus
 ja = オン/オフ
 it = Sì/No
+vi = Bật/Tắt
 ko = 켜기/끄기
 
 [downloads.key_systems]
@@ -320,6 +343,7 @@ fr = Systèmes
 de = Systeme
 ja = システム
 it = Sistemi
+vi = Hệ máy
 ko = 시스템
 
 [downloads.key_back]
@@ -332,6 +356,7 @@ fr = Retour
 de = Zurück
 ja = 戻る
 it = Indietro
+vi = Quay lại
 ko = 뒤로
 
 [downloads.key_delete]
@@ -344,6 +369,7 @@ fr = Supprimer
 de = Löschen
 ja = 削除
 it = Elimina
+vi = Xóa
 ko = 삭제
 
 [downloads.key_games]
@@ -356,6 +382,7 @@ fr = Jeux
 de = Spiele
 ja = ゲーム
 it = Giochi
+vi = Trò chơi
 ko = 게임
 
 [downloads.tile_on_card]
@@ -368,6 +395,7 @@ fr = Sur la carte
 de = Auf der Karte
 ja = カードにあり
 it = Sulla scheda
+vi = Trên thẻ nhớ
 ko = 카드에 있음
 
 [downloads.tile_missing]
@@ -380,6 +408,7 @@ fr = Manquantes
 de = Fehlen
 ja = 不足
 it = Mancanti
+vi = Còn thiếu
 ko = 없음
 
 [downloads.tile_named]
@@ -392,6 +421,7 @@ fr = Nommés
 de = Mit Namen
 ja = 名前あり
 it = Con nome
+vi = Đã có tên
 ko = 이름 있음
 
 [downloads.tile_to_look_up]
@@ -404,6 +434,7 @@ fr = À rechercher
 de = Zu suchen
 ja = 照会予定
 it = Da cercare
+vi = Cần tra
 ko = 검색 필요
 
 [downloads.none_yet]
@@ -416,6 +447,7 @@ fr = aucun pour l'instant
 de = noch keine
 ja = まだありません
 it = nessuno per ora
+vi = chưa có
 ko = 아직 없음
 
 [downloads.all_off]
@@ -428,6 +460,7 @@ fr = tout désactivé
 de = alles aus
 ja = すべてオフ
 it = tutto spento
+vi = tắt hết
 ko = 모두 꺼짐
 
 [downloads.complete_low]
@@ -440,6 +473,7 @@ fr = complet
 de = vollständig
 ja = そろっています
 it = completo
+vi = đã đủ
 ko = 완료
 
 [downloads.names_requests]
@@ -458,6 +492,7 @@ de.other = %d Namen · je eine ScreenScraper-Anfrage
 ja = %d 件の名前・各 ScreenScraper へ 1 回
 it.one = %d nome · una richiesta a ScreenScraper
 it.other = %d nomi · una richiesta a ScreenScraper ciascuno
+vi = %d tên · mỗi tên một yêu cầu ScreenScraper
 ko = 이름 %d개 · ScreenScraper 요청 1회
 
 [downloads.n_games]
@@ -476,6 +511,7 @@ de.other = %d Spiele
 ja = %d 本のゲーム
 it.one = %d gioco
 it.other = %d giochi
+vi = %d trò chơi
 ko = 게임 %d개
 
 [downloads.has_cover]
@@ -488,6 +524,7 @@ fr = Jaquette
 de = Cover
 ja = パッケージ画像
 it = Copertina
+vi = Ảnh bìa
 ko = 표지
 
 [downloads.has_video]
@@ -500,6 +537,7 @@ fr = Vidéo
 de = Video
 ja = 動画
 it = Video
+vi = Video
 ko = 영상
 
 [downloads.has_names]
@@ -512,6 +550,7 @@ fr = Noms
 de = Namen
 ja = 名前
 it = Nomi
+vi = Tên
 ko = 이름
 
 [downloads.has_achievements]
@@ -524,6 +563,7 @@ fr = Succès
 de = Erfolge
 ja = 実績
 it = Obiettivi
+vi = Thành tích
 ko = 도전 과제
 
 [downloads.w_cover]
@@ -536,6 +576,7 @@ fr = jaquette
 de = Cover
 ja = パッケージ画像
 it = copertina
+vi = ảnh bìa
 ko = 표지
 
 [downloads.w_video]
@@ -548,6 +589,7 @@ fr = vidéo
 de = Video
 ja = 動画
 it = video
+vi = video
 ko = 영상
 
 [downloads.w_names]
@@ -560,6 +602,7 @@ fr = noms
 de = Namen
 ja = 名前
 it = nomi
+vi = tên
 ko = 이름
 
 [downloads.w_achievements]
@@ -572,6 +615,7 @@ fr = succès
 de = Erfolge
 ja = 実績
 it = obiettivi
+vi = thành tích
 ko = 도전 과제
 
 [downloads.missing_list]
@@ -584,6 +628,7 @@ fr = Manque : %s
 de = Fehlt: %s
 ja = 不足：%s
 it = Manca: %s
+vi = Còn thiếu: %s
 ko = 없음: %s
 
 [downloads.nothing_yet]
@@ -596,6 +641,7 @@ fr = Rien sur la carte pour l'instant
 de = Noch nichts auf der Karte
 ja = まだカードに何もありません
 it = Ancora niente sulla scheda
+vi = Chưa có gì trên thẻ nhớ
 ko = 카드에 아직 없음
 
 [downloads.no_achievements]
@@ -608,6 +654,7 @@ fr = Il n'a pas de succès
 de = Es hat keine Erfolge
 ja = 実績はありません
 it = Non ha obiettivi
+vi = Trò chơi này không có thành tích
 ko = 도전 과제 없음
 
 [downloads.missing]
@@ -620,6 +667,7 @@ fr = Manquant
 de = Fehlt
 ja = 不足
 it = Manca
+vi = Còn thiếu
 ko = 없음
 
 [downloads.none]
@@ -632,6 +680,7 @@ fr = Aucun
 de = Keine
 ja = なし
 it = Nessuno
+vi = Không có
 ko = 없음
 
 [downloads.not_checked]
@@ -644,6 +693,7 @@ fr = Pas vérifié
 de = Nicht geprüft
 ja = 未確認
 it = Non controllato
+vi = Chưa kiểm tra
 ko = 미확인
 
 [downloads.on_card_short]
@@ -656,6 +706,7 @@ fr = Sur la carte
 de = Auf der Karte
 ja = カードにあり
 it = Sulla scheda
+vi = Trên thẻ nhớ
 ko = 카드에 있음
 
 [downloads.sign_out]
@@ -668,6 +719,7 @@ fr = Se déconnecter
 de = Abmelden
 ja = サインアウト
 it = Esci
+vi = Đăng xuất
 ko = 로그아웃
 
 [downloads.sign_out_ask]
@@ -680,6 +732,7 @@ fr = Se déconnecter de RetroAchievements ?
 de = Von RetroAchievements abmelden?
 ja = RetroAchievements からサインアウトしますか？
 it = Uscire da RetroAchievements?
+vi = Đăng xuất khỏi RetroAchievements?
 ko = RetroAchievements에서 로그아웃할까요?
 
 [downloads.sign_out_body]
@@ -692,6 +745,7 @@ fr = Vos succès restent sur votre compte. Les déblocages en attente attendent 
 de = Deine Erfolge bleiben in deinem Konto. Wartende Freischaltungen warten auf deine nächste Anmeldung.
 ja = 実績はアカウントに残ります。送信待ちの解除は次のサインインまで待ちます。
 it = I tuoi obiettivi restano sul tuo account. Gli sblocchi in attesa aspettano il prossimo accesso.
+vi = Thành tích vẫn còn trong tài khoản của bạn. Những lần mở khóa đang chờ sẽ được giữ cho lần đăng nhập sau.
 ko = 달성 기록은 계정에 남습니다. 전송 대기 중인 기록도 다음 로그인까지 보관됩니다.
 
 [downloads.under_1mb]
@@ -704,6 +758,7 @@ fr = Moins de 1 Mo
 de = Unter 1 MB
 ja = 1 MB 未満
 it = Meno di 1 MB
+vi = Dưới 1 MB
 ko = 1 MB 미만
 
 [downloads.storage_too]
@@ -716,6 +771,7 @@ fr = Le stockage les compte aussi.
 de = Speicher zählt sie auch.
 ja = ストレージでも数えています。
 it = Anche Archiviazione li conta.
+vi = Bộ nhớ cũng tính các tệp này.
 ko = 저장 공간 집계에도 포함됩니다.
 
 [downloads.cover_where]
@@ -728,6 +784,7 @@ fr = Une jaquette se change sur la page Jaquette et vidéo du jeu.
 de = Ein Cover änderst du auf der Seite „Cover und Video“ des Spiels.
 ja = パッケージ画像はゲームの「パッケージ画像と動画」で変えます。
 it = Una copertina si cambia nella pagina Copertina e video del gioco.
+vi = Ảnh bìa nằm ở trang Ảnh bìa và video của trò chơi.
 ko = 표지는 게임의 표지·영상 화면에 표시됩니다.
 
 [downloads.names_stay]
@@ -740,6 +797,7 @@ fr = Les noms restent avec les jeux.
 de = Die Namen bleiben bei den Spielen.
 ja = 名前はゲームに残ります。
 it = I nomi restano con i giochi.
+vi = Tên vẫn đi cùng trò chơi.
 ko = 이름은 게임과 함께 보관됩니다.
 
 [downloads.delete_videos_ask]
@@ -752,6 +810,7 @@ fr = Supprimer tous les aperçus vidéo ?
 de = Alle Videovorschauen löschen?
 ja = すべての動画プレビューを削除しますか？
 it = Eliminare tutte le anteprime video?
+vi = Xóa mọi video xem trước?
 ko = 모든 미리보기 영상을 삭제할까요?
 
 [downloads.delete_videos_body]
@@ -764,6 +823,7 @@ fr = %s libérés. Un téléchargement peut les récupérer.
 de = %s werden frei. Ein Download holt sie wieder.
 ja = %s 空きます。ダウンロードでまた取得できます。
 it = Si liberano %s. Un download può riprenderli.
+vi = Lấy lại %s. Có thể tải lại sau.
 ko = %s 공간이 확보됩니다. 나중에 다시 받을 수 있습니다.
 
 [downloads.delete_sys_videos_ask]
@@ -776,6 +836,7 @@ fr = Supprimer les aperçus vidéo de %s ?
 de = Die Videovorschauen von %s löschen?
 ja = %s の動画プレビューを削除しますか？
 it = Eliminare le anteprime video di %s?
+vi = Xóa video xem trước của %s?
 ko = %s 미리보기 영상을 삭제할까요?
 
 [downloads.delete_sets_ask]
@@ -788,6 +849,7 @@ fr = Supprimer toutes les listes de succès ?
 de = Alle Erfolgslisten löschen?
 ja = すべての実績セットを削除しますか？
 it = Eliminare tutti i set di obiettivi?
+vi = Xóa mọi bộ thành tích?
 ko = 모든 도전 과제 목록을 삭제할까요?
 
 [downloads.delete_sys_sets_ask]
@@ -800,6 +862,7 @@ fr = Supprimer les listes de succès de %s ?
 de = Die Erfolgslisten von %s löschen?
 ja = %s の実績セットを削除しますか？
 it = Eliminare i set di obiettivi di %s?
+vi = Xóa bộ thành tích của %s?
 ko = %s 도전 과제 목록을 삭제할까요?
 
 [downloads.delete_sets_body]
@@ -812,6 +875,7 @@ fr = %s libérés. Ce que vous avez gagné reste sur votre compte.
 de = %s werden frei. Was du erreicht hast, bleibt in deinem Konto.
 ja = %s 空きます。獲得した実績はアカウントに残ります。
 it = Si liberano %s. Ciò che hai ottenuto resta sul tuo account.
+vi = Lấy lại %s. Thành tích đã đạt vẫn còn trong tài khoản.
 ko = %s 공간이 확보됩니다. 달성 기록은 계정에 남습니다.
 
 [downloads.delete_sets_heading]
@@ -824,6 +888,7 @@ fr = Supprimer les listes de succès
 de = Erfolgslisten löschen
 ja = 実績セットを削除
 it = Elimina set di obiettivi
+vi = Xóa bộ thành tích
 ko = 도전 과제 목록 삭제
 
 [downloads.you_stopped]
@@ -836,6 +901,7 @@ fr = Vous l'avez arrêté.
 de = Du hast ihn gestoppt.
 ja = 停止しました。
 it = L'hai fermato.
+vi = Bạn đã dừng việc tải.
 ko = 사용자가 중단했습니다.
 
 [downloads.next_from_missing]
@@ -848,6 +914,7 @@ fr = Le prochain téléchargement reprend ce qui manque
 de = Der nächste Download beginnt mit dem, was fehlt
 ja = 次のダウンロードは足りない分から始まります
 it = Il prossimo download parte da ciò che manca
+vi = Lần tải sau sẽ bắt đầu từ phần còn thiếu
 ko = 다음에는 없는 항목부터 받습니다
 
 [downloads.done_news]
@@ -860,6 +927,7 @@ fr = Téléchargements terminés
 de = Downloads fertig
 ja = ダウンロード完了
 it = Download completati
+vi = Đã tải xong
 ko = 다운로드 완료
 
 [downloads.n_covers]
@@ -878,6 +946,7 @@ de.other = %d Cover
 ja = パッケージ画像 %d 件
 it.one = %d copertina
 it.other = %d copertine
+vi = %d ảnh bìa
 ko = 표지 %d개
 
 [downloads.n_sets]
@@ -896,6 +965,7 @@ de.other = %d Erfolgslisten
 ja = 実績セット %d 件
 it.one = %d set di obiettivi
 it.other = %d set di obiettivi
+vi = %d bộ thành tích
 ko = 도전 과제 목록 %d개
 
 [downloads.n_videos]
@@ -914,6 +984,7 @@ de.other = %d Videos
 ja = 動画 %d 件
 it.one = %d video
 it.other = %d video
+vi = %d video
 ko = 영상 %d개
 
 [downloads.n_names]
@@ -932,6 +1003,7 @@ de.other = %d Namen
 ja = 名前 %d 件
 it.one = %d nome
 it.other = %d nomi
+vi = %d tên
 ko = 이름 %d개
 
 [downloads.get_missing]
@@ -944,6 +1016,7 @@ fr = Récupérer ce qui manque
 de = Fehlendes holen
 ja = 足りないものを取得
 it = Prendi ciò che manca
+vi = Tải phần còn thiếu
 ko = 없는 항목 받기
 
 [downloads.getting]
@@ -956,6 +1029,7 @@ fr = Récupération…
 de = Wird geholt…
 ja = 取得中…
 it = Download…
+vi = Đang tải…
 ko = 받는 중…
 
 [downloads.kind_cheats]
@@ -968,6 +1042,7 @@ fr = Codes de triche
 de = Cheats
 ja = チート
 it = Trucchi
+vi = Mã gian lận
 ko = 치트
 
 [downloads.to_check_n]
@@ -986,6 +1061,7 @@ de.other = %d zu prüfen
 ja = 確認予定 %d
 it.one = %d da controllare
 it.other = %d da controllare
+vi = %d cần kiểm tra
 ko = 확인할 항목 %d개
 
 [downloads.from_libretro_db]
@@ -998,6 +1074,7 @@ fr = De libretro-database · CC BY-SA 4.0
 de = Von libretro-database · CC BY-SA 4.0
 ja = libretro-database から · CC BY-SA 4.0
 it = Da libretro-database · CC BY-SA 4.0
+vi = Từ libretro-database · CC BY-SA 4.0
 ko = libretro-database 제공 · CC BY-SA 4.0
 
 [downloads.w_cheats]
@@ -1010,6 +1087,7 @@ fr = codes de triche
 de = Cheats
 ja = チート
 it = trucchi
+vi = mã gian lận
 ko = 치트
 
 [downloads.no_cheats]
@@ -1022,6 +1100,7 @@ fr = libretro n'a pas de codes pour lui
 de = libretro hat keine Cheats dafür
 ja = libretro にはこのゲームのチートがありません
 it = libretro non ha trucchi per questo gioco
+vi = libretro không có mã gian lận cho trò chơi này
 ko = libretro에 치트 없음
 
 [downloads.libretro_no_answer]
@@ -1034,6 +1113,7 @@ fr = La liste de codes de libretro n'a pas répondu.
 de = Die Cheat-Liste von libretro hat nicht geantwortet.
 ja = libretro のチート一覧から応答がありません。
 it = L'elenco dei trucchi di libretro non ha risposto.
+vi = Danh sách mã gian lận của libretro không phản hồi.
 ko = libretro 치트 목록이 응답하지 않습니다.
 
 [downloads.delete_cheats_ask]
@@ -1046,6 +1126,7 @@ fr = Supprimer les codes téléchargés ?
 de = Die geladenen Cheats löschen?
 ja = ダウンロードしたチートを削除しますか？
 it = Eliminare i trucchi scaricati?
+vi = Xóa mã gian lận đã tải?
 ko = 받은 치트를 삭제할까요?
 
 [downloads.delete_sys_cheats_ask]
@@ -1058,6 +1139,7 @@ fr = Supprimer les codes de %s ?
 de = Die Cheats von %s löschen?
 ja = %s のチートを削除しますか？
 it = Eliminare i trucchi di %s?
+vi = Xóa mã gian lận của %s?
 ko = %s 치트를 삭제할까요?
 
 [downloads.delete_cheats_body]
@@ -1070,6 +1152,7 @@ fr = Vos propres fichiers restent. Les codes actifs se désactivent.
 de = Deine eigenen Dateien bleiben. Aktive Cheats gehen aus.
 ja = 自分のファイルは残ります。オンのチートはオフになります。
 it = I tuoi file restano. I trucchi attivi si spengono.
+vi = Tệp của bạn vẫn còn. Mã đang bật sẽ tắt.
 ko = 직접 넣은 파일은 남습니다. 켜진 치트는 꺼집니다.
 
 [downloads.delete_cheats_heading]
@@ -1082,6 +1165,7 @@ fr = Supprimer les codes
 de = Cheats löschen
 ja = チートを削除
 it = Elimina trucchi
+vi = Xóa mã gian lận
 ko = 치트 삭제
 
 [downloads.n_cheats]
@@ -1100,4 +1184,5 @@ de.other = Cheats für %d Spiele
 ja = チート %d 本分
 it.one = trucchi per %d gioco
 it.other = trucchi per %d giochi
+vi = Mã gian lận của %d trò chơi
 ko = 게임 %d개의 치트

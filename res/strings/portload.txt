@@ -12,6 +12,7 @@ fr = Démarrage. Cela peut prendre une minute.
 de = Startet. Das kann eine Minute dauern.
 ja = 起動しています。1 分ほどかかる場合があります。
 it = Avvio in corso. Può volerci un minuto.
+vi = Đang khởi động. Có thể mất một phút.
 ko = 시작 중입니다. 잠시 걸릴 수 있습니다.
 
 [portload.starting]
@@ -24,6 +25,7 @@ fr = Démarrage.
 de = Startet.
 ja = 起動しています。
 it = Avvio in corso.
+vi = Đang khởi động.
 ko = 시작 중입니다.
 
 [portload.a_minute]
@@ -36,6 +38,7 @@ fr = Cela peut prendre une minute.
 de = Das kann eine Minute dauern.
 ja = 1 分ほどかかる場合があります。
 it = Può volerci un minuto.
+vi = Có thể mất một phút.
 ko = 잠시 걸릴 수 있습니다.
 
 # The same screen after a minute, when the port still has not taken the
@@ -55,6 +58,7 @@ fr = La première installation peut durer des heures. Maintenez %s et START pour
 de = Die erste Installation kann Stunden dauern. %s und START halten, um zurückzugehen.
 ja = 初回はインストールに数時間かかる場合があります。%s と START を長押しで戻ります。
 it = La prima installazione può durare ore. Tieni %s e START per tornare.
+vi = Lần chạy đầu có thể cài đặt hàng giờ. Giữ %s và START để quay lại.
 ko = 첫 실행 설치는 몇 시간 걸릴 수 있습니다. %s와 START를 길게 누르면 돌아갑니다.
 
 [portload.still_go_back_hold]
@@ -67,6 +71,7 @@ fr = La première installation peut durer des heures. Maintenez %s, puis START, 
 de = Die erste Installation kann Stunden dauern. %s halten, dann START, um zurückzugehen.
 ja = 初回はインストールに数時間かかる場合があります。%s を長押しし、続けて START で戻ります。
 it = La prima installazione può durare ore. Tieni %s, poi START, per tornare.
+vi = Lần chạy đầu có thể cài đặt hàng giờ. Giữ %s, rồi START, để quay lại.
 ko = 처음 실행할 때 설치에 몇 시간이 걸릴 수 있어요. 돌아가려면 %s를 누른 채 START를 누르세요.
 
 [portload.still]
@@ -79,6 +84,7 @@ fr = La première installation peut durer des heures.
 de = Die erste Installation kann Stunden dauern.
 ja = 初回はインストールに数時間かかる場合があります。
 it = La prima installazione può durare ore.
+vi = Lần chạy đầu có thể cài đặt hàng giờ.
 ko = 첫 실행 설치는 몇 시간 걸릴 수 있습니다.
 
 [portload.go_back]
@@ -91,6 +97,7 @@ fr = Maintenez %s et START pour revenir.
 de = %s und START halten, um zurückzugehen.
 ja = %s と START を長押しで戻ります。
 it = Tieni %s e START per tornare.
+vi = Giữ %s và START để quay lại.
 ko = %s와 START를 길게 누르면 돌아갑니다.
 
 [portload.go_back_hold]
@@ -103,6 +110,7 @@ fr = Maintenez %s, puis START, pour revenir.
 de = %s halten, dann START: zurück.
 ja = %s を長押しし、続けて START で戻ります。
 it = Tieni %s, poi START, per tornare.
+vi = Giữ %s, rồi START, để quay lại.
 ko = 돌아가려면 %s를 누른 채 START를 누르세요.
 
 [portload.keep_waiting]
@@ -115,4 +123,5 @@ fr = Continuer d'attendre
 de = Weiter warten
 ja = 待ち続ける
 it = Continua ad aspettare
+vi = Tiếp tục chờ
 ko = 계속 기다리기

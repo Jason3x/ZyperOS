@@ -14,6 +14,7 @@ fr = catalogue %s
 de = %s-Katalog
 ja = %s のカタログ
 it = catalogo di %s
+vi = Danh mục %s
 ko = %s 목록
 
 [art.now_no_art]
@@ -26,6 +27,7 @@ fr = pas de jaquette\u00a0: %s
 de = kein Cover für %s
 ja = %s の画像なし
 it = senza copertina: %s
+vi = không có ảnh cho %s
 ko = %s 이미지 없음
 
 [art.now_checksums]
@@ -38,6 +40,7 @@ fr = sommes de contrôle %s
 de = %s-Prüfsummen
 ja = %s のチェックサム
 it = checksum di %s
+vi = checksum %s
 ko = %s 체크섬
 
 [art.problem]
@@ -50,6 +53,7 @@ fr = %s : %s
 de = %s: %s
 ja = %s：%s
 it = %s: %s
+vi = %s: %s
 ko = %s: %s
 
 [art.why_no_folder]
@@ -62,6 +66,7 @@ fr = dossier introuvable
 de = Ordner fehlt
 ja = フォルダなし
 it = cartella assente
+vi = không có thư mục này
 ko = 폴더 없음
 
 [art.why_not_in_table]
@@ -74,6 +79,7 @@ fr = absent de la table
 de = nicht in der Tabelle
 ja = 一覧に未収録
 it = non in tabella
+vi = không có trong bảng
 ko = 목록에 없음
 
 [art.why_no_curl]
@@ -86,6 +92,7 @@ fr = impossible de lancer curl
 de = curl startet nicht
 ja = curl の起動に失敗
 it = curl non si avvia
+vi = không chạy được curl
 ko = curl 실행 실패
 
 [art.why_index_failed]
@@ -98,6 +105,7 @@ fr = échec de l'index
 de = Index nicht geladen
 ja = 一覧の取得に失敗
 it = indice non scaricato
+vi = không tải được danh mục
 ko = 목록 다운로드 실패
 
 [art.why_index_refused]
@@ -110,6 +118,7 @@ fr = index refusé par le serveur
 de = Server verweigert den Index
 ja = サーバーが一覧を拒否
 it = indice rifiutato dal server
+vi = máy chủ từ chối danh mục
 ko = 서버가 목록 요청을 거부함
 
 [art.problems]
@@ -122,6 +131,7 @@ fr = %d consoles ignorées\u00a0; %s
 de = %d Konsolen übersprungen; %s
 ja = %d 機種をスキップ；%s
 it = %d console saltate; %s
+vi = %d hệ máy bị bỏ qua; %s
 ko = 시스템 %d개 건너뜀; %s
 
 [art.why_index_bad]
@@ -134,6 +144,7 @@ fr = index illisible ou vide
 de = Index unlesbar oder leer
 ja = 一覧が読めないか空です
 it = indice illeggibile o vuoto
+vi = danh mục hỏng hoặc trống
 ko = 목록이 비었거나 읽을 수 없음
 
 [art.ss_quota]
@@ -146,6 +157,7 @@ fr = ScreenScraper : quota du jour épuisé
 de = ScreenScraper: Tageslimit erreicht
 ja = ScreenScraper：本日の上限に到達
 it = ScreenScraper: quota di oggi esaurita
+vi = ScreenScraper: đã hết lượt hôm nay
 ko = ScreenScraper: 오늘 사용량 소진
 
 [art.ss_too_many]
@@ -158,6 +170,7 @@ fr = ScreenScraper : trop de requêtes, arrêté
 de = ScreenScraper: zu viele Anfragen, gestoppt
 ja = ScreenScraper：リクエスト過多で停止
 it = ScreenScraper: troppe richieste, fermato
+vi = ScreenScraper: quá nhiều yêu cầu, đã dừng
 ko = ScreenScraper: 요청이 많아 중단됨
 
 [art.ss_busy]
@@ -170,6 +183,7 @@ fr = ScreenScraper : surchargé
 de = ScreenScraper: überlastet
 ja = ScreenScraper：混雑中
 it = ScreenScraper: sovraccarico
+vi = ScreenScraper: đang quá tải
 ko = ScreenScraper: 서버 혼잡
 
 [art.ss_no_answer]
@@ -182,6 +196,7 @@ fr = ScreenScraper : pas de réponse
 de = ScreenScraper: keine Antwort
 ja = ScreenScraper：応答なし
 it = ScreenScraper: nessuna risposta
+vi = ScreenScraper: không phản hồi
 ko = ScreenScraper: 응답 없음
 
 [art.sg_refused]
@@ -194,6 +209,7 @@ fr = SteamGridDB : clé refusée
 de = SteamGridDB: Schlüssel abgelehnt
 ja = SteamGridDB：キーを拒否
 it = SteamGridDB: chiave rifiutata
+vi = SteamGridDB: khóa bị từ chối
 ko = SteamGridDB: API 키 거부됨
 
 [art.sg_busy]
@@ -206,6 +222,7 @@ fr = SteamGridDB : surchargé
 de = SteamGridDB: überlastet
 ja = SteamGridDB：混雑中
 it = SteamGridDB: sovraccarico
+vi = SteamGridDB: đang quá tải
 ko = SteamGridDB: 서버 혼잡
 
 [art.sg_no_answer]
@@ -218,4 +235,5 @@ fr = SteamGridDB : pas de réponse
 de = SteamGridDB: keine Antwort
 ja = SteamGridDB：応答なし
 it = SteamGridDB: nessuna risposta
+vi = SteamGridDB: không phản hồi
 ko = SteamGridDB: 응답 없음

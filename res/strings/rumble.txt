@@ -14,6 +14,7 @@ fr = Faible
 de = Schwach
 ja = 弱
 it = Bassa
+vi = Nhẹ
 ko = 약하게
 
 [rumble.medium]
@@ -26,6 +27,7 @@ fr = Moyenne
 de = Mittel
 ja = 中
 it = Media
+vi = Vừa
 ko = 중간
 
 [rumble.full]
@@ -38,6 +40,7 @@ fr = Forte
 de = Stark
 ja = 強
 it = Forte
+vi = Tối đa
 ko = 최대로
 
 [rumble.note_off]
@@ -50,6 +53,7 @@ fr = Aucune vibration.
 de = Keine Vibration.
 ja = 振動しません。
 it = Nessuna vibrazione.
+vi = Không rung.
 ko = 진동을 사용하지 않습니다.
 
 [rumble.note_share]
@@ -62,6 +66,7 @@ fr = %d\u00a0%% de ce que demande le jeu.
 de = %d\u00a0%% dessen, was ein Spiel verlangt.
 ja = ゲームが求める強さの %d%% です。
 it = Il %d%% di quanto chiede il gioco.
+vi = %d%% mức trò chơi yêu cầu.
 ko = 게임이 요청한 강도의 %d%%입니다.
 
 [rumble.note_full]
@@ -74,6 +79,7 @@ fr = Aussi fort que le demande chaque jeu.
 de = So stark, wie jedes Spiel es verlangt.
 ja = 各ゲームが求める強さです。
 it = Forte quanto chiede ogni gioco.
+vi = Mạnh đúng như mỗi trò chơi yêu cầu.
 ko = 게임이 요청한 진동을 그대로 적용합니다.
 
 [rumble.pick_heading]
@@ -86,4 +92,5 @@ fr = Vibration : %s
 de = Vibration: %s
 ja = 振動：%s
 it = Vibrazione: %s
+vi = Rung: %s
 ko = 진동: %s

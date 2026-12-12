@@ -13,6 +13,7 @@ fr = J'ai dû redémarrer !
 de = Ich musste neu starten!
 ja = 再起動しました！
 it = Ho dovuto riavviare!
+vi = Tớ phải khởi động lại!
 ko = 다시 시작했어요!
 
 [lastboot.start]
@@ -25,6 +26,7 @@ fr = Le dernier démarrage a échoué. Code %s. Vos journaux sur le Discord nous
 de = Der letzte Start wurde nicht beendet. Code %s. Deine Protokolle im Discord helfen.
 ja = 前回の起動が完了しませんでした。コード %s。ログを Discord に送ってもらえると助かります。
 it = L'ultimo avvio non si è concluso. Codice %s. Inviare i tuoi log sul Discord aiuta.
+vi = Lần khởi động trước chưa xong. Mã %s. Gửi nhật ký lên Discord sẽ giúp ích.
 ko = 지난 부팅이 완료되지 않았습니다. 코드 %s. Discord로 로그를 보내 주시면 도움이 됩니다.
 
 [lastboot.froze]
@@ -37,6 +39,7 @@ fr = La console s'est figée. Code %s. Vos journaux sur le Discord nous aident.
 de = Die Konsole ist eingefroren. Code %s. Deine Protokolle im Discord helfen.
 ja = 本体がフリーズしました。コード %s。ログを Discord に送ってもらえると助かります。
 it = La console si è bloccata. Codice %s. Inviare i tuoi log sul Discord aiuta.
+vi = Máy đã bị treo. Mã %s. Gửi nhật ký lên Discord sẽ giúp ích.
 ko = 기기가 멈췄습니다. 코드 %s. Discord로 로그를 보내 주시면 도움이 됩니다.
 
 [lastboot.row]
@@ -49,4 +52,5 @@ fr = Dernier redémarrage
 de = Letzter Neustart
 ja = 前回の再起動
 it = Ultimo riavvio
+vi = Lần khởi động lại cuối
 ko = 지난 재시작

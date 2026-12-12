@@ -12,6 +12,7 @@ fr = Bois
 de = Holz
 ja = ウッド
 it = Legno
+vi = Gỗ
 ko = 나무
 
 [sounds.glass]
@@ -24,6 +25,7 @@ fr = Verre
 de = Glas
 ja = グラス
 it = Vetro
+vi = Kính
 ko = 유리
 
 [sounds.bubble]
@@ -36,4 +38,5 @@ fr = Bulle
 de = Blase
 ja = バブル
 it = Bolla
+vi = Bong bóng
 ko = 물방울

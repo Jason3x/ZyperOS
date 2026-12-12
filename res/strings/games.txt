@@ -11,6 +11,7 @@ fr = Aucun jeu
 de = Keine Spiele
 ja = ゲームがありません
 it = Nessun gioco
+vi = Không có trò chơi
 ko = 게임 없음
 
 [games.played]
@@ -23,6 +24,7 @@ fr = Temps de jeu : %s
 de = Spielzeit: %s
 ja = プレイ時間 %s
 it = Tempo di gioco: %s
+vi = Đã chơi %s
 ko = 플레이 %s
 
 [games.achievements]
@@ -35,6 +37,7 @@ fr = Succès %d / %d
 de = Erfolge %d / %d
 ja = 実績 %d / %d
 it = Obiettivi %d / %d
+vi = Thành tích %d / %d
 ko = 도전 과제 %d / %d
 
 [games.resume]
@@ -47,6 +50,7 @@ fr = Reprendre
 de = Fortsetzen
 ja = 再開
 it = Riprendi
+vi = Chơi tiếp
 ko = 이어하기
 
 [games.play]
@@ -59,6 +63,7 @@ fr = Jouer
 de = Spielen
 ja = プレイ
 it = Gioca
+vi = Chơi
 ko = 실행
 
 [games.systems]
@@ -71,6 +76,7 @@ fr = Systèmes
 de = Systeme
 ja = システム
 it = Sistemi
+vi = Hệ máy
 ko = 시스템
 
 [games.fresh]
@@ -83,6 +89,7 @@ fr = Depuis le début
 de = Von vorn
 ja = 最初から
 it = Dall'inizio
+vi = Chơi từ đầu
 ko = 처음부터
 
 [games.details]
@@ -95,6 +102,7 @@ fr = Détails
 de = Details
 ja = 詳細
 it = Dettagli
+vi = Chi tiết
 ko = 상세 정보
 
 [games.open]
@@ -107,6 +115,7 @@ fr = Ouvrir
 de = Öffnen
 ja = 開く
 it = Apri
+vi = Mở
 ko = 열기
 
 [games.view]
@@ -119,6 +128,7 @@ fr = Voir
 de = Ansehen
 ja = 見る
 it = Vedi
+vi = Xem
 ko = 보기
 
 [games.back]
@@ -131,6 +141,7 @@ fr = Retour
 de = Zurück
 ja = 戻る
 it = Indietro
+vi = Quay lại
 ko = 뒤로
 
 [games.to_list]
@@ -143,6 +154,7 @@ fr = Liste
 de = Liste
 ja = リスト
 it = Elenco
+vi = Danh sách
 ko = 목록
 
 [games.to_grid]
@@ -155,6 +167,7 @@ fr = Grille
 de = Raster
 ja = グリッド
 it = Griglia
+vi = Lưới
 ko = 격자
 
 [games.to_covers]
@@ -167,6 +180,7 @@ fr = Jaquettes
 de = Cover
 ja = パッケージ画像
 it = Copertine
+vi = Ảnh bìa
 ko = 표지
 
 
@@ -180,4 +194,5 @@ fr = Vidéo
 de = Video
 ja = ビデオ
 it = Video
+vi = Video
 ko = 영상

@@ -13,6 +13,7 @@ fr = Vitesse
 de = Tempo
 ja = 速度
 it = Velocità
+vi = Tốc độ
 ko = 속도
 
 [popup.speed_half]
@@ -25,6 +26,7 @@ fr = %d,5x
 de = %d,5x
 ja = %d.5x
 it = %d,5x
+vi = %d,5x
 ko = %d.5배
 
 [popup.speed_whole]
@@ -37,6 +39,7 @@ fr = %dx
 de = %dx
 ja = %dx
 it = %dx
+vi = %dx
 ko = %d배
 
 [popup.speed_max]
@@ -49,6 +52,7 @@ fr = Max
 de = Max.
 ja = 最速
 it = Massima
+vi = Tối đa
 ko = 최대
 
 [popup.saved]
@@ -61,6 +65,7 @@ fr = Sauvegardé dans
 de = Gespeichert in
 ja = セーブしました
 it = Salvato in
+vi = Đã lưu vào
 ko = 저장 완료
 
 [popup.loaded]
@@ -73,6 +78,7 @@ fr = Chargé depuis
 de = Geladen aus
 ja = ロードしました
 it = Caricato da
+vi = Đã tải từ
 ko = 불러오기 완료
 
 [popup.save_failed]
@@ -85,6 +91,7 @@ fr = Échec de la sauvegarde
 de = Speichern fehlgeschlagen
 ja = セーブできませんでした
 it = Impossibile salvare in
+vi = Không lưu được vào
 ko = 저장 실패
 
 [popup.load_failed]
@@ -97,6 +104,7 @@ fr = Échec du chargement
 de = Laden fehlgeschlagen
 ja = ロードできませんでした
 it = Impossibile caricare
+vi = Không tải được
 ko = 불러오기 실패
 
 [popup.slot_empty]
@@ -109,6 +117,7 @@ fr = Rien de sauvegardé dans
 de = Nichts gespeichert in
 ja = セーブがありません
 it = Niente salvato in
+vi = Chưa lưu gì trong
 ko = 저장 내용 없음
 
 [popup.no_states]
@@ -121,6 +130,7 @@ fr = Pas de sauvegarde d'état sur
 de = Keine Speicherstände auf
 ja = ステートセーブはありません
 it = Nessuno stato salvato su
+vi = Không có điểm lưu trên
 ko = 상태 저장 미지원
 
 [popup.dslang_head]
@@ -133,6 +143,7 @@ fr = Langue du jeu modifiée
 de = Spielsprache geändert
 ja = ゲームの言語が変わりました
 it = Lingua del gioco cambiata
+vi = Đã đổi ngôn ngữ DS
 ko = 게임 언어 변경됨
 
 [popup.dslang_body]
@@ -145,6 +156,7 @@ fr = Démarré depuis le début
 de = Von vorn gestartet
 ja = 最初から始めました
 it = Ripartito dall'inizio
+vi = Đã chơi lại từ đầu
 ko = 처음부터 시작했습니다
 
 [popup.corestate_head]
@@ -157,6 +169,7 @@ fr = Cœur modifié
 de = Core geändert
 ja = コアが変わりました
 it = Core cambiato
+vi = Đã đổi lõi
 ko = 코어 변경됨
 
 [popup.corestate_body]
@@ -169,7 +182,47 @@ fr = Démarré depuis le début
 de = Von vorn gestartet
 ja = 最初から始めました
 it = Ripartito dall'inizio
+vi = Đã chơi lại từ đầu
 ko = 처음부터 시작했습니다
+
+[popup.bios_head]
+note = Over a Nintendo DS game as it starts, first line, when its resume point was made with other BIOS files than this handheld's Bios folder has (DS BIOS dumps, or none): the DS core cannot go on from it, so the game starts from its own in-game save (src/dsbios.h). Under it popup.bios_body. When the device that made it is known, popup.bios_head_from says it instead.
+en = Resume made with other BIOS files
+zh-Hans = 进度是用其他 BIOS 文件存的
+es = Se guardó con otra BIOS
+pt-BR = Salvo com outra BIOS
+fr = Reprise faite avec un autre BIOS
+de = Mit anderen BIOS-Dateien gesichert
+ja = 別の BIOS で作った続きです
+it = Ripresa fatta con un altro BIOS
+vi = Điểm tiếp tục từ BIOS khác
+ko = 다른 BIOS로 만든 이어하기
+
+[popup.bios_head_from]
+note = As popup.bios_head, when the resume point came from another device through Sync: %s is that device's name ("R36S 1A2B"), which can be long. Keep the words around it short.
+en = Made on %s with other BIOS files
+zh-Hans = 在 %s 上用其他 BIOS 存的
+es = Hecho en %s con otra BIOS
+pt-BR = Feito no %s com outra BIOS
+fr = Fait sur %s, autre BIOS
+de = Auf %s mit anderem BIOS gesichert
+ja = %s で別の BIOS で作成
+it = Fatto su %s con altro BIOS
+vi = Làm trên %s với BIOS khác
+ko = %s에서 다른 BIOS로 만듦
+
+[popup.bios_body]
+note = Under popup.bios_head or popup.bios_head_from: the game started from its own in-game save (its battery save), not from where it was left on the other device. Short: the large line.
+en = Started from the game's save
+zh-Hans = 已从游戏存档开始
+es = Empezó desde la partida
+pt-BR = Começou do save do jogo
+fr = Reprise depuis la sauvegarde
+de = Vom Spielstand gestartet
+ja = ゲームのセーブから始めました
+it = Partito dal salvataggio
+vi = Đã bắt đầu từ bản lưu của trò chơi
+ko = 게임 저장 데이터로 시작했어요
 
 [popup.stick]
 note = The pop-up as R2 turns a PSP game's d-pad into its analog stick or back, first line: the PSP's analog stick. Under it popup.stick_on or popup.stick_off.
@@ -181,6 +234,7 @@ fr = Stick analogique
 de = Analogstick
 ja = アナログスティック
 it = Levetta analogica
+vi = Cần analog
 ko = 아날로그 스틱
 
 [popup.stick_on]
@@ -193,6 +247,7 @@ fr = Sur la croix
 de = Auf dem Steuerkreuz
 ja = 十字キーで操作
 it = Sulla croce
+vi = Trên D-pad
 ko = 방향 패드로 조작
 
 [popup.stick_off]
@@ -205,6 +260,7 @@ fr = Non, croix normale
 de = Aus, Kreuz normal
 ja = オフ、十字キーに戻る
 it = No, croce normale
+vi = Tắt, D-pad là D-pad
 ko = 꺼짐·방향 패드 원래대로
 
 [popup.disk_side]
@@ -217,6 +273,7 @@ fr = Face du disque
 de = Disk-Seite
 ja = ディスクの面
 it = Lato del disco
+vi = Mặt đĩa
 ko = 디스크 면
 
 [popup.disk_in]
@@ -229,6 +286,7 @@ fr = Disque inséré
 de = Disk eingelegt
 ja = ディスクを入れました
 it = Disco inserito
+vi = Đã lắp đĩa
 ko = 디스크 삽입됨
 
 [popup.disk_out]
@@ -241,6 +299,7 @@ fr = Disque éjecté
 de = Disk ausgeworfen
 ja = ディスクを取り出しました
 it = Disco espulso
+vi = Đã lấy đĩa ra
 ko = 디스크 꺼냄
 
 [popup.disk_which]
@@ -253,6 +312,7 @@ fr = Disque %d · Face %c
 de = Disk %d · Seite %c
 ja = ディスク %d · %c 面
 it = Disco %d · Lato %c
+vi = Đĩa %d · Mặt %c
 ko = 디스크 %d · %c면
 
 [popup.disk_eject_first]
@@ -265,4 +325,5 @@ fr = Éjectez-le d'abord avec R1
 de = Wirf sie zuerst mit R1 aus
 ja = 先に R1 で取り出してください
 it = Prima espellilo con R1
+vi = Hãy lấy đĩa ra trước bằng R1
 ko = 먼저 R1으로 꺼내세요

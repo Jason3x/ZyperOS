@@ -12,6 +12,7 @@ fr = Mise à jour du système
 de = Systemupdate
 ja = システムアップデート
 it = Aggiornamento di sistema
+vi = Cập nhật hệ thống
 ko = 시스템 업데이트
 
 [updatepage.rollback]
@@ -24,6 +25,7 @@ fr = Rétrograder
 de = Zurückstufen
 ja = バージョンを戻す
 it = Torna indietro
+vi = Quay về
 ko = 이전 버전 복원
 
 [updatepage.rollback_ask]
@@ -36,4 +38,5 @@ fr = Revenir à %s au prochain démarrage\u00a0?
 de = Beim nächsten Start zu %s zurückkehren?
 ja = 次回起動時に %s に戻しますか？
 it = Tornare a %s al prossimo avvio?
+vi = Quay về %s ở lần khởi động sau?
 ko = 다음 부팅 때 %s로 돌아갈까요?

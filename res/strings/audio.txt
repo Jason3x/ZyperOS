@@ -12,6 +12,7 @@ fr = Haut-parleur
 de = Lautsprecher
 ja = スピーカー
 it = Altoparlante
+vi = Loa
 ko = 스피커
 
 [audio.wired]
@@ -24,6 +25,7 @@ fr = Filaire
 de = Kabel
 ja = 有線
 it = Cuffie con filo
+vi = Tai nghe dây
 ko = 유선
 
 [audio.bluetooth]
@@ -36,6 +38,7 @@ fr = Bluetooth
 de = Bluetooth
 ja = Bluetooth
 it = Bluetooth
+vi = Bluetooth
 ko = Bluetooth
 
 [audio.usb]
@@ -48,6 +51,7 @@ fr = USB
 de = USB
 ja = USB
 it = USB
+vi = USB
 ko = USB
 
 [audio.stereo]
@@ -60,6 +64,7 @@ fr = Stéréo
 de = Stereo
 ja = ステレオ
 it = Stereo
+vi = Stereo
 ko = 스테레오
 
 [audio.mono]
@@ -72,6 +77,7 @@ fr = Mono
 de = Mono
 ja = モノラル
 it = Mono
+vi = Mono
 ko = 모노
 
 [audio.mono_left]
@@ -84,6 +90,7 @@ fr = Mono gauche
 de = Mono links
 ja = モノラル（左）
 it = Mono sinistra
+vi = Mono trái
 ko = 왼쪽 모노
 
 [audio.mono_right]
@@ -96,4 +103,5 @@ fr = Mono droite
 de = Mono rechts
 ja = モノラル（右）
 it = Mono destra
+vi = Mono phải
 ko = 오른쪽 모노

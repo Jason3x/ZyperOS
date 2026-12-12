@@ -40,8 +40,13 @@ static menu_row row_volume(void)
 }
 /* MENU+START, held a second (tools/zyhome.c), or HOME where it is a key,
  * and brightness, as this handheld does them (src/profile.c,
- * dev_role_keys) */
-static menu_row row_home(void)  { return (menu_row){ dev_role_keys(&chords, DEV_ROLE_HOME), T(S_CONTROLS_HOME), false }; }
+ * dev_role_keys). The chord does nothing on a quick press, so its value says
+ * to hold it, as POWER's does in Hold mode; HOME acts at its press */
+static menu_row row_home(void)
+{
+	return (menu_row){ dev_role_keys(&chords, DEV_ROLE_HOME),
+	                   T(chords.home_key ? S_CONTROLS_HOME : S_CONTROLS_HOME_HOLD), false };
+}
 static menu_row row_brightness(void)
 {
 	return (menu_row){ dev_role_keys(&chords, DEV_ROLE_BRIGHTNESS), T(S_CONTROLS_BRIGHTNESS), false };

@@ -17,6 +17,7 @@ de.other = %d Spiele
 ja = %d 本のゲーム
 it.one = %d gioco
 it.other = %d giochi
+vi = %d trò chơi
 ko = 게임 %d개
 
 [shelf.screenshots]
@@ -35,6 +36,7 @@ de.other = %d Screenshots
 ja = %d 枚のスクショ
 it.one = %d screenshot
 it.other = %d screenshot
+vi = %d ảnh chụp
 ko = 스크린샷 %d개
 
 [shelf.no_games]
@@ -47,6 +49,7 @@ fr = Aucun jeu
 de = Keine Spiele
 ja = ゲームがありません
 it = Nessun gioco
+vi = Không có trò chơi
 ko = 게임 없음
 
 [shelf.albums]
@@ -65,6 +68,7 @@ de.other = %d Alben
 ja = アルバム %d 枚
 it.one = %d album
 it.other = %d album
+vi = %d album
 ko = 앨범 %d개
 
 [shelf.books]
@@ -83,6 +87,7 @@ de.other = %d Hörbücher
 ja = 本 %d 冊
 it.one = %d libro
 it.other = %d libri
+vi = %d sách
 ko = 책 %d권
 
 [shelf.videos]
@@ -101,6 +106,7 @@ de.other = %d Videos
 ja = 動画 %d 本
 it.one = %d video
 it.other = %d video
+vi = %d video
 ko = 영상 %d개
 
 [shelf.list_sep]
@@ -113,6 +119,7 @@ fr = ", "
 de = ", "
 ja = 、
 it = ", "
+vi = ", "
 ko = ", "
 
 [shelf.open_games]
@@ -125,6 +132,7 @@ fr = Ouvrir les jeux
 de = Spiele öffnen
 ja = ゲームを見る
 it = Apri giochi
+vi = Mở trò chơi
 ko = 게임 열기
 
 [shelf.open_mp4]
@@ -137,4 +145,5 @@ fr = Ouvrir MP4
 de = MP4 öffnen
 ja = MP4 を開く
 it = Apri MP4
+vi = Mở MP4
 ko = MP4 열기

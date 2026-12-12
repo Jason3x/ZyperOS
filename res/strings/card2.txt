@@ -16,6 +16,7 @@ fr = Carte système
 de = Systemkarte
 ja = システムカード
 it = Scheda di sistema
+vi = Thẻ hệ thống
 ko = 시스템 카드
 
 [card2.second_card]
@@ -28,6 +29,7 @@ fr = Deuxième carte
 de = Zweite Karte
 ja = 2枚目のカード
 it = Seconda scheda
+vi = Thẻ thứ hai
 ko = 두 번째 카드
 
 # ---- a card the launcher has not seen: the question, once for each card ----
@@ -42,6 +44,7 @@ fr = Une deuxième carte est dans %s
 de = Eine zweite Karte steckt in %s
 ja = %s に2枚目のカードがあります
 it = C'è una seconda scheda in %s
+vi = Có thẻ thứ hai trong %s
 ko = %s에 두 번째 카드가 있어요
 
 [card2.ask_facts]
@@ -54,6 +57,7 @@ fr = %s · %s · %s.
 de = %s · %s · %s.
 ja = %s · %s · %s。
 it = %s · %s · %s.
+vi = %s · %s · %s.
 ko = %s · %s · %s.
 
 [card2.ask_games]
@@ -72,6 +76,7 @@ de.other = %d Spiele in %s/
 ja = %2$s/ に %1$d 本のゲーム
 it.one = %d gioco in %s/
 it.other = %d giochi in %s/
+vi = %d trò chơi trong %s/
 ko = %d개 게임 (%s/ 폴더)
 
 [card2.ask_games_top]
@@ -90,6 +95,7 @@ de.other = %d Spiele
 ja = %d 本のゲーム
 it.one = %d gioco
 it.other = %d giochi
+vi = %d trò chơi
 ko = 게임 %d개
 
 [card2.ask_add]
@@ -102,6 +108,7 @@ fr = Ajouter ses jeux à la bibliothèque ?
 de = Ihre Spiele zur Bibliothek hinzufügen?
 ja = このカードのゲームをライブラリに追加しますか？
 it = Aggiungere i suoi giochi alla libreria?
+vi = Thêm trò chơi trong thẻ vào thư viện?
 ko = 이 카드의 게임을 라이브러리에 추가할까요?
 
 [card2.not_now]
@@ -114,6 +121,7 @@ fr = Pas maintenant
 de = Nicht jetzt
 ja = 今はしない
 it = Non ora
+vi = Để sau
 ko = 나중에
 
 [card2.add]
@@ -126,6 +134,7 @@ fr = Ajouter ses jeux
 de = Spiele hinzufügen
 ja = ゲームを追加
 it = Aggiungi i giochi
+vi = Thêm trò chơi
 ko = 게임 추가
 
 # ---- the pop-ups at the top (src/ds/pop.h) ----------------------------------
@@ -146,6 +155,7 @@ de.other = %d Spiele von der zweiten Karte hinzugefügt
 ja = 2枚目のカードから %d 本のゲームを追加しました
 it.one = %d gioco aggiunto dalla seconda scheda
 it.other = %d giochi aggiunti dalla seconda scheda
+vi = Đã thêm %d trò chơi từ thẻ thứ hai
 ko = 두 번째 카드에서 게임 %d개를 추가했어요
 
 [card2.pop_unread]
@@ -164,6 +174,7 @@ de.other = %d Ordner darauf sind nicht lesbar: %s
 ja = 読み込めないフォルダが %d 個あります：%s
 it.one = %d cartella della scheda non si può leggere: %s
 it.other = %d cartelle della scheda non si possono leggere: %s
+vi = Không đọc được %d thư mục trong thẻ: %s
 ko = 읽을 수 없는 폴더 %d개: %s
 
 [card2.pop_unread_some]
@@ -176,6 +187,7 @@ fr = %d dossiers de la carte sont illisibles, dont %s
 de = %d Ordner darauf sind nicht lesbar, darunter %s
 ja = 読み込めないフォルダが %d 個あります（%s など）
 it = %d cartelle della scheda non si possono leggere, tra cui %s
+vi = Không đọc được %d thư mục trong thẻ, có cả %s
 ko = 읽을 수 없는 폴더 %d개 (예: %s)
 
 [card2.pop_put_in]
@@ -188,6 +200,7 @@ fr = La prochaine fois, insérez-la avec la console éteinte.
 de = Steck sie nächstes Mal bei ausgeschalteter Konsole ein.
 ja = 次からは本体の電源を切ってから入れてください。
 it = La prossima volta, inseriscila con la console spenta.
+vi = Lần sau, hãy lắp thẻ khi máy đang tắt.
 ko = 다음에는 기기를 끈 상태에서 넣어 주세요.
 
 [card2.pop_not_now]
@@ -200,6 +213,7 @@ fr = Pas maintenant : Stockage peut l'ajouter plus tard
 de = Nicht jetzt: Speicher kann sie später hinzufügen
 ja = 今はしません：あとでストレージから追加できます
 it = Non ora: Archiviazione può aggiungerla dopo
+vi = Để sau: có thể thêm trong Bộ nhớ
 ko = 나중에 저장 공간 메뉴에서 추가할 수 있어요
 
 [card2.pop_out]
@@ -212,6 +226,7 @@ fr = Deuxième carte retirée
 de = Zweite Karte entnommen
 ja = 2枚目のカードが抜かれました
 it = Seconda scheda rimossa
+vi = Đã rút thẻ thứ hai
 ko = 두 번째 카드가 빠졌어요
 
 [card2.pop_put_back]
@@ -224,6 +239,7 @@ fr = Remettez la deuxième carte dans %s
 de = Steck die zweite Karte wieder in %s
 ja = 2枚目のカードを %s に戻してください
 it = Rimetti la seconda scheda in %s
+vi = Hãy lắp lại thẻ thứ hai vào %s
 ko = 두 번째 카드를 %s에 다시 넣어 주세요
 
 [card2.pop_back]
@@ -236,6 +252,7 @@ fr = Deuxième carte de retour : ses jeux sont là
 de = Zweite Karte zurück: Ihre Spiele sind da
 ja = 2枚目のカードが戻りました：ゲームがあります
 it = Seconda scheda di nuovo dentro: i suoi giochi ci sono
+vi = Thẻ thứ hai đã về: trò chơi đã có lại
 ko = 두 번째 카드가 돌아왔어요: 게임을 사용할 수 있어요
 
 [card2.pop_ready]
@@ -254,6 +271,7 @@ de.other = Zweite Karte bereit: %d Spiele hinzugefügt
 ja = 2枚目のカードの準備ができました：%d 本のゲームを追加
 it.one = Seconda scheda pronta: %d gioco aggiunto
 it.other = Seconda scheda pronta: %d giochi aggiunti
+vi = Thẻ thứ hai sẵn sàng: đã thêm %d trò chơi
 ko = 두 번째 카드 준비 완료: 게임 %d개 추가
 
 # ---- a game on the second card -----------------------------------------------
@@ -268,6 +286,7 @@ fr = Jouer (carte retirée)
 de = Spielen (Karte fehlt)
 ja = プレイ (カードなし)
 it = Gioca (scheda rimossa)
+vi = Chơi (đã rút thẻ)
 ko = 실행 (카드 없음)
 
 [card2.card]
@@ -280,6 +299,7 @@ fr = Carte
 de = Karte
 ja = カード
 it = Scheda
+vi = Thẻ nhớ
 ko = 카드
 
 [card2.out]
@@ -292,4 +312,5 @@ fr = %s (retirée)
 de = %s (fehlt)
 ja = %s (未挿入)
 it = %s (fuori)
+vi = %s (đã rút)
 ko = %s (빠짐)
