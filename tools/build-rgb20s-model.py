@@ -34,6 +34,8 @@ import bpy
 from mathutils import Vector, Matrix
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import model_shoulders   # the R36S family's shoulder keys
 OUT = ROOT / 'build/rgb20s-model'
 OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.object.select_all(action='SELECT')
@@ -180,12 +182,12 @@ def cylinder(name,r,depth,loc,mat,axis='Y',bevel=.12):
 
 # The measures, from the body's middle (rgb20s_measures.h's)
 W,H=83.0,120.0
-DEPTH=20.0           # the grip under the ridge (picture S)
+DEPTH=22.5           # the grip under the ridge (picture S; the listings 20.8)
 FRONT=-DEPTH/2       # the face
-THIN_BACK=FRONT+11.5 # the thin part's back, 11.5 deep (S)
+THIN_BACK=FRONT+14.1 # the thin part's back, 14.1 deep (S)
 GRIP_BACK=DEPTH/2    # the grip's back
-RIDGE=FRONT+24.3     # the ridge's back, rounding out under its top (S)
-LEDGE=0.0            # the ridge's top, 60.3 under the top edge (S)
+STEP=4.4             # where the back leaves the grip for the thin part
+LEDGE=STEP
 STICK_OUT=4.5        # GUESS: the sticks' caps over the face
 
 def prism_x(name,profile,mat,x0=-W/2-2,x1=W/2+2):
@@ -199,23 +201,20 @@ def prism_x(name,profile,mat,x0=-W/2-2,x1=W/2+2):
 def arc(cy,cz,r,a0,a1,n=8):
     return [(cy+r*math.cos(math.radians(a0+(a1-a0)*i/n)),cz+r*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
 
-# Its side (S): the thin part 11.5 deep from the top edge down to the
-# ridge's top at the middle; there the back steps out, rounds over to 24.3
-# just under it and curves back in to the grip's 20.0 by 16 under it,
-# smooth, and the grip goes on to the bottom edge. The body is that side,
-# cut by the front's outline (its corners r 5.5 at the top and 6.5 at the
-# bottom, photo F); the moulded edges round the rest
+# Its side (S, read row by row): the thin part 14.1 deep from the top edge,
+# the grip 22.5 deep to the bottom edge, its corner there round (r 5), and
+# between them the back curving in over 13.5 mm from 4.4 up, the R36S
+# family's cove (tools/model_shoulders.py), under the shoulders. The body is
+# that side, cut by the front's outline (its corners r 5.5 at the top and
+# 6.5 at the bottom, photo F); the moulded edges round the rest
 side=[(FRONT,H/2+1),(THIN_BACK,H/2+1)]
-side+=arc(THIN_BACK+1.2,LEDGE+1.2,1.2,180,270,4)
-side+=arc(RIDGE-3.0,LEDGE-3.0,3.0,90,0,8)[1:]
-# from the round's foot down and in to the grip, an S of two quarter waves
-for i in range(1,13):
-    t=i/12
-    side.append((RIDGE-(RIDGE-GRIP_BACK)*(1-math.cos(math.pi*t))/2,LEDGE-3.0-13.0*t))
-side+=[(GRIP_BACK,-H/2-1),(FRONT,-H/2-1)]
+for u,_ in reversed(model_shoulders.COVE):
+    side.append((model_shoulders.back(u,GRIP_BACK,THIN_BACK),STEP+u))
+side+=arc(GRIP_BACK-5.0,-H/2+5.0,5.0,0,-90,6)
+side+=[(FRONT,-H/2)]
 side.reverse()   # counterclockwise seen from +x: y right, z up
 body=prism_x('Plastic shell',side,shell)
-front_cut=rounded('Front outline',W,H,60,(5.5,6.5),(0,(FRONT+RIDGE)/2,0),None)
+front_cut=rounded('Front outline',W,H,60,(5.5,6.5),(0,FRONT+15,0),None)
 bpy.context.view_layer.objects.active=body
 mod=body.modifiers.new('Front outline','BOOLEAN'); mod.operation='INTERSECT'; mod.solver='EXACT'; mod.object=front_cut
 bpy.ops.object.modifier_apply(modifier=mod.name)
@@ -374,29 +373,36 @@ cut(body,sidepiece('Switch slot cutter',2.2,12.5,3,1.0,1,SIDE_Y,-25.35,None,EDGE
 sidepiece('Switch slot interior',2.1,12.4,.1,.95,1,SIDE_Y,-25.35,black,EDGE-1.2)
 sidepiece('Switch knob',1.8,4.5,1.6,.8,1,SIDE_Y,-25.35-3.6,dark,EDGE-.3)
 
-# The shoulders: four curved triggers side by side, each a band hooking up
-# out of the ridge's back towards the thin part's back (picture S's
-# profile): its root on the ridge from 18.8 to 24.3 behind the front, the
-# ridge's top showing in front of it; its back bulging out to 27.9 at 5.8
-# up; its tip 17.6 up (42.4 under the top edge), 2.5 behind the thin part.
-# L1 and R1 14.6 wide about +-31.6, L2 and R2 14.7 about +-13.4 (picture
-# T). Their names moulded in their backs.
-def trigger(name,x,w):
-    d=lambda mm: FRONT+mm   # a depth from the front
-    prof=[(d(18.8),LEDGE-1.0),(d(24.3),LEDGE-1.0),(d(26.6),LEDGE+1.6),(d(27.8),LEDGE+4.2),(d(27.9),LEDGE+5.8),
-          (d(27.0),LEDGE+8.6),(d(25.0),LEDGE+11.4),(d(22.0),LEDGE+14.4),(d(18.5),LEDGE+16.6),(d(15.0),LEDGE+17.6),
-          (d(13.8),LEDGE+17.0),(d(14.4),LEDGE+14.0),(d(15.7),LEDGE+9.0),(d(17.2),LEDGE+4.5)]
-    ob=prism_x(name,prof,dark,x-w/2+.25,x+w/2-.25)
+# The shoulders: the R36S family's caps (tools/model_shoulders.py), four
+# side by side over the step: L1 and R1 14.6 wide about +-31.6, L2 and R2
+# 14.7 about +-13.4 (picture T). Dark on every colour of case. Their names
+# moulded in their backs, over the crest.
+def shoulder(name,x,w):
+    ob=prism_x(name,model_shoulders.outline(GRIP_BACK,THIN_BACK,STEP),dark,x-w/2,x+w/2)
+    # Its back is a shield: flat at the top end, round at the foot (a half
+    # circle as wide as the key), so cut by that outline laid on the back
+    (fy,fz),lean,length=model_shoulders.face(GRIP_BACK,THIN_BACK,STEP)
+    cap=rounded(name+' plan',w,length+2,40,(1.0,w/2-.01),(0,0,0),None)
+    cap.rotation_euler=(lean,0,0); cap.location=(x,fy,fz)
+    bpy.context.view_layer.objects.active=cap; cap.select_set(True)
+    bpy.ops.object.transform_apply(location=True,rotation=True,scale=True); cap.select_set(False)
+    bpy.context.view_layer.objects.active=ob
+    mod=ob.modifiers.new('Plan','BOOLEAN'); mod.operation='INTERSECT'; mod.solver='EXACT'; mod.object=cap
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    objects.remove(cap); bpy.data.objects.remove(cap,do_unlink=True)
     bpy.context.view_layer.objects.active=ob; ob.select_set(True)
-    mod=ob.modifiers.new('Rounded trigger','BEVEL'); mod.width=1.0; mod.segments=4
-    mod.limit_method='ANGLE'; mod.angle_limit=math.radians(30)
-    bpy.ops.object.modifier_apply(modifier=mod.name); ob.select_set(False)
+    mod=ob.modifiers.new('Rounded cap','BEVEL'); mod.width=1.0; mod.segments=4
+    mod.limit_method='ANGLE'; mod.angle_limit=math.radians(35)
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    for poly in ob.data.polygons: poly.use_smooth=True
+    ob.select_set(False)
     return ob
 for prefix,side in [('L',-1),('R',1)]:
     for n,x,w in [('1',31.6,14.6),('2',13.4,14.7)]:
         name=prefix+n
-        trigger(name,side*x,w)
-        text(name+' marking',name,2.4,(side*x,FRONT+26.3,LEDGE+10.0),moulded,(math.pi/2-.95,0,math.pi))
+        shoulder(name,side*x,w)
+        my,lean=model_shoulders.surface(4.5,GRIP_BACK,THIN_BACK)
+        text(name+' marking',name,2.0,(side*x,my+.15,STEP+4.5),moulded,(math.pi/2-lean,0,math.pi))
 
 # The back: screws near its corners and on the grip (picture B, a review's
 # photo of it held). GUESS: their places.

@@ -20,9 +20,9 @@
  * Picture B: the maker's picture of its back, both sides turned a little
  * towards the camera, 7.0 px a mm down the sides (the body's 120 there): the
  * side keys, the card slots and the shoulders, down from the top edge.
- * Picture S: the maker's picture of its right side straight on (white), 2.74
- * px a mm by its 120: the thin part, the ridge and the grip under it, and the
- * shoulders' profile. Picture T: the maker's picture of its top straight on,
+ * Picture S: the maker's picture of its right side straight on (white), 2.62
+ * px a mm by its 120 (314 px, read row by row): the thin part, the ridge and
+ * the grip under it, and the shoulders' profile. Picture T: the maker's picture of its top straight on,
  * 6.87 px a mm by its 83: the shoulders across the back. */
 
 /* ---- The body ------------------------------------------------------------ */
@@ -92,9 +92,10 @@
 #define RGB20S_VOL_R      4.3f
 /* Each side key 2.9 wide across the side */
 #define RGB20S_SIDE_W     2.9f
-/* The shoulders: their tops 42.4 under the top edge (S; B's 41.9), each a
- * trigger hooking up out of the ridge's top towards the thin part's back */
-#define RGB20S_SHOULDER_Z 17.6f
+/* The shoulders: the R36S family's caps (tools/model_shoulders.py, from a
+ * CAD model of an R36S), lying over the step from the grip to the thin
+ * part, their top ends 41.3 under the top edge (S; B's 41.9) */
+#define RGB20S_SHOULDER_Z 18.7f
 /* Across the back, side by side, L1 and R1 outside (T): L1 14.6 wide about
  * -32.0, L2 14.8 about -13.7, R2 14.6 about 13.1, R1 14.6 about 31.3, so
  * 12 apart at the middle */
@@ -104,24 +105,22 @@
 #define RGB20S_L2_R       7.35f
 
 /* ---- Side, picture S ---------------------------------------------------- */
-/* The thin part 11.5 deep, to the ridge's top 60.3 under the top edge (z 0);
- * under it the grip 20.0 deep to the bottom edge, the ridge's back rounding
- * out to 24.3 just under its top and back to the grip's 20.0 by 16 under
- * it; the shoulders' tips 27.9 behind the front, 6 over the ridge's top */
-#define RGB20S_THIN      11.5f
-#define RGB20S_DEPTH     20.0f
-#define RGB20S_LEDGE_Z    0.0f
-#define RGB20S_RIDGE     24.3f
-/* How far a shoulder stands past the grip's back, at its tip */
-#define RGB20S_KEY_OUT    7.9f
+/* The thin part 14.1 deep; the grip 22.5 deep to the bottom edge (the
+ * listings say 20.8); between them the back curving in over 13.5 mm from
+ * 4.4 over the middle up, under the shoulders, as the R36S family's does */
+#define RGB20S_THIN      14.1f
+#define RGB20S_DEPTH     22.5f
+#define RGB20S_LEDGE_Z    4.4f
+/* How far a shoulder stands past the grip's back, at its crest */
+#define RGB20S_KEY_OUT    4.3f
 
 /* ---- GUESSED ------------------------------------------------------------ */
-/* No picture showed these: how far under the ridge's top the shoulders'
- * roots start (1.0), where a side key is across its side (the thin part's
- * middle); the lit screen, the profile's 70.0 x 52.5 centred in the glass;
- * and the sticks' caps */
-#define RGB20S_KEY_LOW    1.0f
-#define RGB20S_SIDE_IN    5.75f
+/* No picture showed these: how far under the step the shoulders' feet
+ * start (1.1, the family's caps), where a side key is across its side (the
+ * thin part's middle); the lit screen, the profile's 70.0 x 52.5 centred in
+ * the glass; and the sticks' caps */
+#define RGB20S_KEY_LOW    1.1f
+#define RGB20S_SIDE_IN    7.0f
 #define RGB20S_SCREEN_W  70.0f
 #define RGB20S_SCREEN_H  52.5f
 #define RGB20S_STICK_CAP  6.0f

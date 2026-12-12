@@ -161,8 +161,8 @@ black keys and d-pad, A B X Y's letters in their four colours, the sticks
 as Nintendo Switch-style sticks in light grey rings (a black collar, the
 cap with a raised rim and a dished top, as the Smart Pro's), the seam under the glass, the grille's dot
 and the microphone's hole, one volume rocker, the ribs down the sides' lower
-part, the panel and the ribbed grip on the back, and the shoulders as black
-paddles angled out past it. 1.1.1 is its first release.
+part, the panel and the ribbed grip on the back, and the shoulders, the
+R36S family's caps (below). 1.1.1 is its first release.
 
 ```sh
 R36S_SCREEN=SHOT.png blender -t 4 --background --python-exit-code 1 --python tools/build-r36s-model.py -- --render
@@ -228,7 +228,7 @@ with X, angled SELECT and START pills with printed labels below them, dual
 concave analog sticks in molded circular dish wells, left volume rocker and
 TF2 slot, right POWER pill, round RESET button and TF1 slot, top USB-C port,
 two LED lenses and 3.5 mm jack, bottom centered USB-C port surround, and
-four contoured rear shoulder paddles flanking the central arch above three
+the R36S family's four shoulder caps (below) flanking the central arch above three
 horizontal grip ribs, six recessed screws and a plain upper back plate.
 
 ```sh
@@ -263,10 +263,9 @@ crescent, flat on top and round below, the d-pad and A B X Y low on the
 face; on the left side POWER, the reset key and the TF2-GAME slot, on the
 right the volume rocker, the TF1-OS slot and the Wi-Fi switch; DC, the jack
 and OTG on the bottom edge. Its side is the right side's picture: the thin
-part 11.5 deep down to a ridge at the middle, the ridge rounding out to 24.3
-and back in to the grip's 20.0, which goes on to the bottom edge; and on the
-ridge the four shoulders side by side (L1 and R1 outside), each a curved
-trigger hooking up out of the ridge's back towards the thin part.
+part 14.1 deep, the grip 22.5, and between them, just over the middle, the
+back curving in, the R36S family's cove; over it the four shoulders side by
+side (L1 and R1 outside), the family's caps (below).
 
 ```sh
 RGB20S_SCREEN=SHOT.png blender -t 4 --background --python-exit-code 1 --python tools/build-rgb20s-model.py -- --render
@@ -310,3 +309,18 @@ millimetre), 880 x 1280 for its 130 mm (`frame_mm = 145.33`), with
 `res/readme/brickpro/nowplaying.png` for `brickpro-music.png`. Its captures
 are the Brick's (the same 1024x768 screen, its words and MENU) but
 `controls-tab.png`, which shows its own drawing.
+
+## The R36S family's shoulders
+
+The R36S, the BatleXP G350 and the Powkiddy RGB20S share one shoulder key
+design, and their three scripts build it from `tools/model_shoulders.py`:
+numbers measured on a CAD model of a whole R36S (84 x 130 x 27.5 mm), sliced
+across, nothing of it copied. Each key is a curved plate 3 mm thick lying
+over the step from the grip to the thin part: its top end goes into the
+body at the thin part's back, its free lower end rests just over the grip's
+top, its crest 6.4 mm proud of the curve under it, and seen against its back
+it is a shield, flat at the top end and a half circle at the lower one, as
+wide as the key. On the RGB20S the back curves in under it as the
+reference's does (its cove, 13.5 mm tall); on the R36S's and the G350's
+models, whose backs step at once, the plate follows that cove scaled to
+their step. Each case keeps its own measured places and widths for the four.
