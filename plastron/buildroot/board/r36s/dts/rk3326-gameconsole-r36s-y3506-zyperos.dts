@@ -6,23 +6,27 @@
  * the board's stock device tree says where the board differs from the
  * genuine R36S's: every button, the volume keys, the sticks' multiplexer, the
  * RK817's interrupt, the DC port's line, the second slot's card detect, the
- * headphone jack, the light, the OTG port's 5 V, the card slots' signalling
- * and some of the RK817's rails. Neither the genuine R36S's pins nor the
+ * headphone jack's pull, the speaker's amplifier, the light, the OTG port's
+ * 5 V and some of the RK817's rails. Neither the genuine R36S's pins nor the
  * clone tree's (rk3326-gameconsole-r36s-clone-zyperos.dts): a Y3506 board on
  * either reads its L3 as the DC port, its A as the second slot's card, its
  * sticks' enable as a light, and keeps its speaker silent.
  *
- * The stock trees: boards Y3506_V05_20251215 2551 and 2601 (each board's own
- * rk3326-r36s-linux.dtb on its stock card), read as data. Both agree on
- * everything here. What they differ in (the panel, the battery) is in each
- * board's overlay (board/r36s/overlays/clone-ss*.dts, made from its stock
- * tree by plastron/scripts/r36s-panel.py --y3506, which refuses a tree with
- * other lines than these), which r36s-boot.txt's zy_clone= picks
+ * The stock trees: board Y3506_V05_20251215 marked 2551's, and the one a
+ * Y3506_V05_20251215 marked 2601 came with ("GameConsole R36S Soy Sauce
+ * Panel 5", whose panel lit that unit on 1.1.2-rc.1), each
+ * rk3326-r36s-linux.dtb, read as data. Both agree on everything here. What
+ * they differ in (the panel, the speaker's amplifier and the jack's
+ * polarity, the battery) is in each board's overlay
+ * (board/r36s/overlays/clone-ss*.dts, made from its stock tree by
+ * plastron/scripts/r36s-panel.py --y3506, which refuses a tree with other
+ * lines than these), which r36s-boot.txt's zy_clone= picks
  * (board/r36s/boot-prelude.cmd). This tree alone drives no Y3506 panel.
  *
- * The board's earlier revisions, Y3506_V03 and V04, name a speaker
- * amplifier line (gpio3 PC4) and some of them other pins for SELECT and FN
- * or for the jack: none of them has an overlay yet.
+ * The trees of the board's earlier revisions, Y3506_V03 and V04, name the
+ * amplifier line without use-ext-amplifier (the class D behind it), and
+ * some of them other pins for SELECT and FN or for the jack: none of them
+ * has an overlay yet.
  */
 #include "rk3326-gameconsole-r36s-zyperos.dts"
 
@@ -44,13 +48,15 @@
 };
 
 /*
- * The RK817's rails, where the stock tree sets them otherwise than the
+ * The RK817's rails, where the stock trees set them otherwise than the
  * R36S's tree: the PMU's I/O (the gpio0 bank's) at 3.0 V; the card slots'
- * I/O from 1.8 to 3.3 V and their power at 3.3 V, as both slots signal at
- * 3.3 V (below); LDO7 at 3.3 V and LDO9 at 1.1 V, both held on with no part
- * named on them, which the R36S's tree leaves unused; and the panel's LDO8
- * at 3.3 V, always on, for 2.8 V switched with the panel. In suspend, as the
- * stock tree has them too: the slots' I/O at 3.3 V, LDO8 and LDO9 on.
+ * I/O from 1.8 to 3.3 V, so a card starts at 3.3 V and goes to 1.8 V for its
+ * UHS modes (the R36S's holds 1.8 V), and their power at 3.3 V; LDO7 at 3.3 V
+ * and LDO9 at 1.1 V, both held on with no part named on them (the R36S's
+ * tree leaves LDO9 alone, and on 1.1.2-rc.1 a 2601 had it off); and the
+ * panel's LDO8 at 3.3 V, always on, for 2.8 V switched with the panel. In
+ * suspend, as the stock trees have them too: the slots' I/O at 3.3 V, LDO9
+ * on.
  */
 &vcc3v3_pmu {
 	regulator-min-microvolt = <3000000>;
@@ -90,8 +96,6 @@
 	regulator-boot-on;
 
 	regulator-state-mem {
-		/delete-property/ regulator-off-in-suspend;
-		regulator-on-in-suspend;
 		regulator-suspend-microvolt = <3300000>;
 	};
 };
@@ -114,25 +118,15 @@
 };
 
 /*
- * Both card slots at 3.3 V signalling alone (no-1-8-v in the stock tree, no
- * UHS modes): high speed, 50 MHz. The second slot's card detect on gpio0
- * PB2 (the genuine R36S's gpio3 PB6 is this board's A).
+ * Both card slots with the R36S's UHS modes, as the 2601's stock tree has
+ * them, and as its boot card ran on 1.1.2-rc.1 ("mmc0: new UHS-I speed
+ * SDR104 SDHC card"). The 2551's stock tree says no-1-8-v, which only the
+ * stock kernel's driver reads (this kernel reads it for sdhci hosts alone,
+ * not for dw_mmc). The second slot's card detect on gpio0 PB2 (the genuine
+ * R36S's gpio3 PB6 is this board's A).
  */
-&sdmmc {
-	/delete-property/ sd-uhs-sdr12;
-	/delete-property/ sd-uhs-sdr25;
-	/delete-property/ sd-uhs-sdr50;
-	/delete-property/ sd-uhs-sdr104;
-	no-1-8-v;
-};
-
 &sdio {
 	cd-gpios = <&gpio0 RK_PB2 GPIO_ACTIVE_LOW>;
-	/delete-property/ sd-uhs-sdr12;
-	/delete-property/ sd-uhs-sdr25;
-	/delete-property/ sd-uhs-sdr50;
-	/delete-property/ sd-uhs-sdr104;
-	no-1-8-v;
 };
 
 /*
@@ -270,14 +264,22 @@
 };
 
 /*
- * The headphone jack on gpio2 PC6, the R36S's pin, but active high, as the
- * stock tree has it, and without a pull, as its hp-det pin state. The
- * speaker is on the RK817's class D (SPKO): the stock tree names neither an
- * amplifier line nor use-ext-amplifier, so its codec plays the speaker
- * there. The R36S's card routes it ("Speaker", "SPKO"), and with zy_clone=
- * the sound follows the jack (zyaudio=JACK, board/r36s/boot-prelude.cmd):
- * the class D with nothing in it, the headphone output with a plug. Held at
- * HP, as on the genuine R36S, the speaker stays silent.
+ * The sound: two cards, one per kind of board, and the board's overlay turns
+ * on its own with its jack's polarity (the stock trees write it both ways).
+ * The stock kernel's codec plays the speaker where its node says (the
+ * Rockchip BSP's rk817_codec.c, as the clone tree's dts has it): with
+ * neither an amplifier line nor use-ext-amplifier, on the RK817's class D
+ * (SPKO), the 2551's: the R36S's card, rk817-sound, which routes "Speaker"
+ * to SPKO. With use-ext-amplifier and the line on gpio3 PC4, on an
+ * amplifier fed from the headphone output, raised with the speaker path,
+ * the 2601's: rk817-sound-amplified below, its amplifier on HPOL and HPOR.
+ * With zy_clone= the sound follows the jack (zyaudio=JACK,
+ * board/r36s/boot-prelude.cmd): SPK with nothing in it on the R36S's card,
+ * HP on the amplified one, which has an "Internal Speakers Switch"
+ * (package/jackswitch), HP with a plug on both. Held at HP, as on the
+ * genuine R36S, the speaker on the class D is silent, and so is one behind
+ * an amplifier line nothing raises (both, a 2601 on 1.1.2-rc.1). The jack's
+ * pin without a pull, as the stock trees' hp-det pin state.
  */
 &{/rk817-sound} {
 	pinctrl-names = "default";
@@ -289,10 +291,64 @@
 	rockchip,pins = <2 RK_PC6 RK_FUNC_GPIO &pcfg_pull_none>;
 };
 
+/ {
+	y3506_spk_amp: audio-amplifier {
+		compatible = "simple-audio-amplifier";
+		enable-gpios = <&gpio3 RK_PC4 GPIO_ACTIVE_HIGH>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&y3506_spk_amp_en>;
+		sound-name-prefix = "Speaker Amp";
+		status = "disabled";
+	};
+
+	rk817-sound-amplified {
+		compatible = "simple-audio-card";
+		pinctrl-names = "default";
+		pinctrl-0 = <&hp_det>;
+		simple-audio-card,name = "rk817_int";
+		simple-audio-card,aux-devs = <&y3506_spk_amp>;
+		simple-audio-card,format = "i2s";
+		simple-audio-card,hp-det-gpios = <&gpio2 RK_PC6 GPIO_ACTIVE_HIGH>;
+		simple-audio-card,mclk-fs = <256>;
+		simple-audio-card,widgets =
+			"Microphone", "Mic Jack",
+			"Headphone", "Headphones",
+			"Speaker", "Internal Speakers";
+		/* Both of the amplifier's channels, or the second keeps it on */
+		simple-audio-card,routing =
+			"MICL", "Mic Jack",
+			"Headphones", "HPOL",
+			"Headphones", "HPOR",
+			"Internal Speakers", "Speaker Amp OUTL",
+			"Internal Speakers", "Speaker Amp OUTR",
+			"Speaker Amp INL", "HPOL",
+			"Speaker Amp INR", "HPOR";
+		simple-audio-card,pin-switches = "Internal Speakers";
+		status = "disabled";
+
+		simple-audio-card,codec {
+			sound-dai = <&rk817>;
+		};
+
+		simple-audio-card,cpu {
+			sound-dai = <&i2s1_2ch>;
+		};
+	};
+};
+
+&pinctrl {
+	speaker {
+		y3506_spk_amp_en: y3506-spk-amp-en {
+			rockchip,pins = <3 RK_PC4 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+};
+
 /*
- * The light: red on gpio0 PA5, the stock tree's led-red-gpios (its panel
- * node lights it), named as the R36S's light, red:status, which plastron's
- * gauge drives (board/r36s's etc/default/gauge). Its blue line, gpio0 PA0
+ * The light: red on gpio0 PA5, the 2551's stock tree's led-red-gpios (its
+ * panel node lights it) and the 2601's chg_led_gpio (its charger lights it
+ * while charging), named as the R36S's light, red:status, which plastron's
+ * gauge drives (board/r36s's etc/default/gauge). The blue line, gpio0 PA0
  * (led-blue1-gpios), is not driven. The R36S's two (gpio0 PC1, here the
  * sticks' enable, and gpio2 PB5) are not this board's.
  */

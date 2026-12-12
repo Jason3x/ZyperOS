@@ -126,31 +126,39 @@ folders above) with arkos4clone's boot/dArkOS/consoles/:
 
 The boards printed Y3506 (the R36S "Soy Sauce") go on a tree of their own,
 dts/rk3326-gameconsole-r36s-y3506-zyperos.dts (on the genuine R36S's
-tree): their buttons, sticks, RK817 interrupt, DC port, OTG port's 5 V,
-card slots and rails are neither the genuine board's nor the clone tree's
-(that dts says where each is). r36s-boot.txt's zy_clone=ID picks one, as
-for the clone boards, and boot-prelude.cmd boots the Y3506 tree for it.
-Each one's overlay, clone-ID.dts, holds only what its board differs in:
-its panel, in its stock tree's native mode (every Y3506 tree names it
-"60Hz" whatever its numbers give, and keeps the same 50 and 75 Hz modes
-beside it whatever its panel), and its battery. Each is what
-plastron/scripts/r36s-panel.py --y3506 writes from the board's own stock
-device tree (rk3326-r36s-linux.dtb on its stock card), read as data, which
-it refuses when its lines are not the Y3506 tree's:
+tree): their buttons, sticks, RK817 interrupt, DC port, OTG port's 5 V and
+rails are neither the genuine board's nor the clone tree's (that dts says
+where each is). r36s-boot.txt's zy_clone=ID picks one, as for the clone
+boards, and boot-prelude.cmd boots the Y3506 tree for it. Each one's
+overlay, clone-ID.dts, holds only what its board differs in: its panel, in
+its stock tree's native mode, its sound card (the R36S's, the speaker on
+the class D, or the tree's amplified one, the speaker on an amplifier on
+gpio3 PC4 fed from the headphone output) with its jack's polarity, and its
+battery. Each is what plastron/scripts/r36s-panel.py --y3506 writes from
+the board's own stock device tree, read as data, which it refuses when its
+lines are not the Y3506 tree's:
 
-  clone-ss2551   Y3506_V05_20251215, marked 2551   19 init commands, 77.7 Hz
-  clone-ss2601   Y3506_V05_20251215, marked 2601   51 init commands, 101.3 Hz
+  clone-ss2551   Y3506_V05_20251215, marked 2551: its stock tree
+                 (rk3326-r36s-linux.dtb on its stock card); 19 init
+                 commands, 77.7 Hz, the class D, the jack active high
+  clone-ss2601   Y3506_V05_20251215, marked 2601: the stock tree that unit
+                 came with, "GameConsole R36S Soy Sauce Panel 5", whose
+                 panel lit it on 1.1.2-rc.1; 23 init commands, 106.7 Hz,
+                 the amplifier from HP, the jack active low
 
-The board's earlier revisions, Y3506_V03 and V04, are refused: their
-speaker has an amplifier line (gpio3 PC4), and some put SELECT and FN, or
-the jack, on other pins.
+A stock tree for another unit marked 2601 has another panel (51 init
+commands), no amplifier line and the jack active high: the mark does not
+settle the panel. The board's earlier revisions, Y3506_V03 and V04, are
+refused: their trees name the amplifier line without use-ext-amplifier
+(the class D behind it), and some put SELECT and FN, or the jack, on other
+pins.
 
-To make one again, and all of them, compared with the ones here, from a
-folder of the boards' stock trees (a folder each, named as the board's
-model):
+To make one again (NAME for a tree whose model names no board), and all of
+them, compared with the ones here, from a folder of the boards' stock trees
+(a folder each, named as r36s-clone-check.py's BOARDS has it):
 
     python3 plastron/scripts/r36s-panel.py --y3506 STOCK.dtb \
-        plastron/buildroot/board/r36s/overlays/clone-ID.dtbo
+        plastron/buildroot/board/r36s/overlays/clone-ID.dtbo [NAME]
     python3 plastron/scripts/r36s-clone-check.py --y3506-stock DIR
 
 The genuine boards' own overlays, board-ID.dts and board-ID.dtbo, go on the

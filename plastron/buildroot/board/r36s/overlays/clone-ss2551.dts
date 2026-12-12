@@ -38,6 +38,11 @@
 		"I seq=29 wait=32";
 };
 
+/* Its speaker on the RK817's class D (SPKO), the R36S's card */
+&{/rk817-sound} {
+	simple-audio-card,hp-det-gpios = <&gpio2 22 0>;	/* gpio2 PC6, active high, as its stock tree has it */
+};
+
 /* Its battery and charging */
 &battery {
 	charge-full-design-microamp-hours = <3156000>;

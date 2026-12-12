@@ -4,7 +4,7 @@
 
     python3 plastron/scripts/r36s-panel.py STOCK.dtb [OUT.dtbo]
     python3 plastron/scripts/r36s-panel.py --clone STOCK.dtb OUT.dtbo [NAME] [--sticks TREE]
-    python3 plastron/scripts/r36s-panel.py --y3506 STOCK.dtb OUT.dtbo
+    python3 plastron/scripts/r36s-panel.py --y3506 STOCK.dtb OUT.dtbo [NAME]
 
 R36S units ship with several panels (ZyperOS's docs/devices/r36s.md,
 "Panels"), and the one ZyperOS's device tree drives is only the first. The
@@ -174,24 +174,24 @@ def init_lines(seq):
     return out
 
 
-def panel_description(text, src, native=False):
+def panel_description(text, src, use_native=False):
     """The panel's generic-dsi lines out of a stock tree's text: its G line,
     one M line and its I lines; and the mode, the format and the number of
-    init commands, for the report. native: the tree's native mode, not the
-    one nearest 60 Hz"""
-    # dtc writes the property as bytes, [..], or as 32-bit cells, <..>, when
-    # its length is a multiple of four (Y3506_V05_20251215 2601's, 420 bytes)
-    m = re.search(r'panel-init-sequence\s*=\s*\[([0-9a-fA-F\s]*)\]', text)
-    if m:
-        seq = [int(b, 16) for b in m.group(1).split()]
-    else:
-        m = re.search(r'panel-init-sequence\s*=\s*<([0-9a-fA-Fx\s]*)>', text)
-        if not m:
-            sys.exit('r36s-panel: no panel-init-sequence in %s: not an R36S firmware\'s device tree?' % src)
-        seq = list(b''.join(int(c, 0).to_bytes(4, 'big') for c in m.group(1).split()))
+    init commands, for the report"""
+    # dtc writes a property back as bytes, [..], or, when its length is a
+    # multiple of 4 and no string fits it, as 32-bit cells, <0x.. ..>: the
+    # RGB20S's sequence (928 bytes) comes back as cells. The same bytes
+    # either way, each cell big-endian.
+    m = re.search(r'panel-init-sequence\s*=\s*(?:\[([0-9a-fA-F\s]*)\]|<((?:\s*0x[0-9a-fA-F]+)+\s*)>)', text)
+    if not m:
+        sys.exit('r36s-panel: no panel-init-sequence in %s: not an R36S firmware\'s device tree?' % src)
     body = node_around(text, m.start())
     props = own_lines(body)
-    modes, native_of = timings(body)
+    if m.group(1) is not None:
+        seq = [int(b, 16) for b in m.group(1).split()]
+    else:
+        seq = [b for c in m.group(2).split() for b in int(c, 16).to_bytes(4, 'big')]
+    modes, native = timings(body)
     width, height = one(props, 'width-mm', 52), one(props, 'height-mm', 70)
     # The panel's power-up waits and DSI flags as the overlay that lit
     # board R36S-V12's panel 4 has them (ZyperOS #478): prepare 20 ms, reset
@@ -217,8 +217,9 @@ def panel_description(text, src, native=False):
     # with porches that do not give their rates
     rate = lambda t: t['clock'] * 1000.0 / (sum(t['h']) * sum(t['v']))
     t = min((t for _, _, t in modes), key=lambda t: abs(rate(t) - 60))
-    if native:
-        t = next((t for _, ph, t in modes if ph == native_of), None) if native_of else None
+    # use_native: the tree's native mode instead (--y3506 says why)
+    if use_native:
+        t = next((t for _, ph, t in modes if ph == native), None) if native else None
         if t is None:
             sys.exit('r36s-panel: %s: display-timings names no native mode' % src)
     lines.append('M clock=%d horizontal=%s vertical=%s default=1' % (
@@ -318,6 +319,11 @@ class Node:
 
     def on(self):
         return self.text('status') in (None, 'okay', 'ok')
+
+    def compatible(self, c):
+        """Whether its compatible list names c ("rk817,battery", "rk817_fg")"""
+        v = self.props.get('compatible')
+        return v is not None and c in v.rstrip(b'\0').decode(errors='replace').split('\0')
 
 
 def fdt_tree(path):
@@ -422,7 +428,7 @@ def battery_of(st, charger, refuse):
     """The battery's overlay lines: the BSP battery's capacity and curve (21
     voltages from empty to full, in mV), resistance (mOhm), and its
     charger's current, voltage and end current (mA, mV)"""
-    bat = next(iter(st.find(lambda n: n.text('compatible') == 'rk817,battery')), None)
+    bat = next(iter(st.find(lambda n: n.compatible('rk817,battery'))), None)
     if bat is None or charger is None:
         refuse('no rk817 battery and charger')
     one_of = lambda n, k: (n.u32s(k) or [None])[0]
@@ -758,18 +764,21 @@ Y3506_TREE = {
     'dc_det': (3, 23, 0),      # the DC port (dc-charger)
     'sdmmc_cd': (0, 3, 1),     # the boot slot's card detect
     'sdio_cd': (0, 10, 1),     # the second slot's card detect
-    'hp_det': (2, 22, 0),      # the headphone jack, high with a plug
+    'hp_det': (2, 22),         # the headphone jack, by its pin: its polarity is each board's
+    'amp': (3, 20, 0),         # the speaker's amplifier line, where a board has one
     'reset': (3, 16, 1),       # the panel's reset
     'enable': (1, 18, 1),      # the panel's enable line
 }
 
 
 def y3506_main(args):
-    if len(args) != 2:
-        sys.exit('usage: r36s-panel.py --y3506 STOCK.dtb OUT.dtbo')
-    src, dst = args
+    if len(args) not in (2, 3):
+        sys.exit('usage: r36s-panel.py --y3506 STOCK.dtb OUT.dtbo [NAME]')
+    src, dst = args[:2]
     st = Stock(src)
-    model = st.root.text('model') or os.path.basename(src)
+    # The board's name: its stock tree's model, or NAME for a tree whose
+    # model names no board
+    model = (args[2] if len(args) == 3 else '') or st.root.text('model') or os.path.basename(src)
     refuse = lambda why: sys.exit('r36s-panel: %s: %s' % (model, why))
     line = lambda g: '%s active %s' % (pin_name(g), 'low' if g[2] else 'high') if g else 'none'
     differs = lambda what, have, want: refuse('its %s is %s, the Y3506 tree\'s %s' % (what, line(have), line(want)))
@@ -777,14 +786,19 @@ def y3506_main(args):
     panel = next(iter(st.find(lambda n: 'panel-init-sequence' in n.props)), None)
     if panel is None:
         refuse('no panel-init-sequence: not a stock tree?')
-    lines, t, fmt, no_enable, n_init = panel_description(dts_of(src), src, native=True)
+    lines, t, fmt, no_enable, n_init = panel_description(dts_of(src), src, use_native=True)
     for k, prop in (('reset', 'reset-gpios'), ('enable', 'enable-gpios')):
         if st.gpio(panel, prop) != Y3506_TREE[k]:
             differs('panel\'s ' + k, st.gpio(panel, prop), Y3506_TREE[k])
+    # Its power: the RK817's LDO8, named as the panel's supply or not (LDO8
+    # is always on in every Y3506 tree)
     psu = panel.u32s('power-supply')
     reg = st.by_phandle.get(psu[0]) if psu else None
-    if reg is None or reg.name != 'LDO_REG8':
+    if psu and (reg is None or reg.name != 'LDO_REG8'):
         refuse('its panel\'s power is on %s, not the RK817\'s LDO8' % (reg.name if reg is not None else 'nothing'))
+    ldo8 = next(iter(st.find(lambda n: n.name == 'LDO_REG8')), None)
+    if ldo8 is None or ldo8.u32s('regulator-min-microvolt') != [3300000] or 'regulator-always-on' not in ldo8.props:
+        refuse('its LDO8 is not at 3.3 V, always on')
 
     pad = next(iter(st.find(lambda n: n.text('compatible') == 'odroidgo3-joypad')), None)
     if pad is None:
@@ -809,27 +823,36 @@ def y3506_main(args):
     irq = pmic and st.by_phandle.get((pmic.u32s('interrupt-parent') or [0])[0])
     if irq is None or irq.name.split('@')[-1] != 'ff040000' or (pmic.u32s('interrupts') or [0])[0] != Y3506_TREE['pmic_int'][1]:
         refuse('its RK817\'s interrupt is not gpio0 PA7')
-    charger = next(iter(st.find(lambda n: n.text('compatible') == 'rk817,charger')), None)
+    charger = next(iter(st.find(lambda n: n.compatible('rk817,charger'))), None)
     if (charger and st.gpio(charger, 'dc_det_gpio')) != Y3506_TREE['dc_det']:
         differs('DC port', charger and st.gpio(charger, 'dc_det_gpio'), Y3506_TREE['dc_det'])
     for k, addr in (('sdmmc_cd', 'ff370000'), ('sdio_cd', 'ff380000')):
         slot = next(iter(st.find(lambda n: n.name.endswith('@' + addr) and n.on())), None)
         if (slot and st.gpio(slot, 'cd-gpios')) != Y3506_TREE[k]:
             differs(k, slot and st.gpio(slot, 'cd-gpios'), Y3506_TREE[k])
-        if slot is None or 'no-1-8-v' not in slot.props:
-            refuse('its %s signals at 1.8 V: the Y3506 tree\'s slots stay at 3.3 V' % k[:-3])
+    # The jack on its pin, either way round: the stock trees write it both
+    # ways, and the overlay keeps the board's own
     sound = next(iter(st.find(lambda n: n.name == 'rk817-sound')), None)
     jack = sound and st.gpio(sound, 'simple-audio-card,hp-det-gpio')
-    if jack != Y3506_TREE['hp_det']:
-        differs('headphone jack', jack, Y3506_TREE['hp_det'])
-    # The speaker on the RK817's class D alone, as the Y3506 tree plays it:
-    # no amplifier line (the stock kernel's codec raises spk-ctl-gpios with
-    # the speaker path) and no use-ext-amplifier (which would play it on the
-    # headphone output). The Y3506_V03 and V04 boards name a line, gpio3 PC4
-    codec = next(iter(st.find(lambda n: n.text('compatible') == 'rockchip,rk817-codec')), None)
-    if codec is None or 'spk-ctl-gpios' in codec.props or 'use-ext-amplifier' in codec.props:
-        refuse('its speaker has an amplifier line or plays on the headphone output: the Y3506 tree '
-               'plays it on the class D alone')
+    if jack is None or jack[:2] != Y3506_TREE['hp_det']:
+        refuse('its headphone jack is %s, the Y3506 tree\'s gpio2 PC6' % line(jack))
+    # The speaker, as the stock kernel's codec plays it (the Rockchip BSP's
+    # rk817_codec.c, as the clone tree's dts says): no amplifier line and no
+    # use-ext-amplifier, the RK817's class D alone (the R36S's card,
+    # rk817-sound); use-ext-amplifier and the line on gpio3 PC4, an
+    # amplifier fed from the headphone output (rk817-sound-amplified). A
+    # line without use-ext-amplifier (the class D behind the amplifier, the
+    # Y3506_V03 and V04 trees') has no card in the Y3506 tree yet
+    codec = next(iter(st.find(lambda n: n.compatible('rockchip,rk817-codec'))), None)
+    if codec is None:
+        refuse('no rk817 codec')
+    amp = st.gpio(codec, 'spk-ctl-gpios')
+    from_hp = 'use-ext-amplifier' in codec.props
+    if (amp is None) != (not from_hp) or (amp is not None and amp != Y3506_TREE['amp']):
+        refuse('its speaker\'s amplifier line is %s%s: the Y3506 tree has a card for the class D alone, '
+               'or for an amplifier fed from the headphone output on %s' % (
+                   line(amp), ' with use-ext-amplifier' if from_hp else ' without use-ext-amplifier',
+                   line(Y3506_TREE['amp'])))
 
     battery = battery_of(st, charger, refuse)
     dts = ['/dts-v1/;', '/plugin/;', '',
@@ -845,11 +868,23 @@ def y3506_main(args):
             '&internal_display {', '\tcompatible = "rocknix,generic-dsi";']
     dts += described(lines)
     dts += ['};', '']
+    jack_cells = '<&gpio%d %d %d>;\t/* %s, active %s, as its stock tree has it */' % (
+        jack[0], jack[1], jack[2], pin_name(jack), 'low' if jack[2] else 'high')
+    if amp:
+        dts += ['/* Its speaker on an amplifier of its own, from the headphone output */',
+                '&y3506_spk_amp {', '\tstatus = "okay";', '};', '',
+                '&{/rk817-sound} {', '\tstatus = "disabled";', '};', '',
+                '&{/rk817-sound-amplified} {', '\tstatus = "okay";',
+                '\tsimple-audio-card,hp-det-gpios = ' + jack_cells, '};', '']
+    else:
+        dts += ['/* Its speaker on the RK817\'s class D (SPKO), the R36S\'s card */',
+                '&{/rk817-sound} {', '\tsimple-audio-card,hp-det-gpios = ' + jack_cells, '};', '']
     dts += battery
     dtc_overlay(dts, dst)
     rate = t['clock'] * 1000.0 / (sum(t['h']) * sum(t['v']))
-    print('r36s-panel: %s: %s: %d init commands, %dx%d at %.1f Hz' % (
-        dst, model, n_init, t['h'][0], t['v'][0], rate))
+    print('r36s-panel: %s: %s: %d init commands, %dx%d at %.1f Hz, %s, the jack active %s' % (
+        dst, model, n_init, t['h'][0], t['v'][0], rate,
+        'amplifier from HP on ' + pin_name(amp) if amp else 'class D', 'low' if jack[2] else 'high'))
 
 
 def main():
