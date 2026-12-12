@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -42,6 +43,7 @@
 #define NEAR_KEEP_MS  6000     /* a handheld not heard for this long is off the list */
 #define FETCH_MS      250      /* a game's newer save asked about again while its start waits */
 #define CASE_Q        16       /* paths Syncthing could not take for their case, looked at a pass */
+#define CASE_KEPT     64       /* names renamed to another device's case, kept as they are */
 #define JOBS          16
 #define RESULTS       64       /* the last jobs' results, by number */
 
@@ -162,6 +164,12 @@ static struct {
 	int nfp;
 	struct { char folder[SYNCFOLDERS_ID], rel[1024]; } cq[CASE_Q];
 	int ncq;
+	/* the names this handheld renamed to another device's case, kept so
+	 * as its game's files are written again under its own spelling
+	 * (names_keep); set once at syncd_init and as Sync renames, read on the
+	 * launcher's thread at a game's end, both under `mu` */
+	struct { char root[SYNCFOLDERS_PATH], rel[1024]; } kept[CASE_KEPT];
+	int nkept;
 	/* Sync's thread and its jobs */
 	pthread_t th;
 	bool th_on, th_exit, wake, quit_asked, quitting, copy_asked;
@@ -182,6 +190,7 @@ static struct {
 #define UNLOCK() pthread_mutex_unlock(&mu)
 
 static int bios_prepare(bool hold_all, char (*was)[SYNCBIOS_REL], int nwas);
+static void names_keep(void);
 
 static long long now_s(void)
 {
@@ -294,6 +303,9 @@ static void start(void)
 	 * before it does, so a file of a wrong size put on the card meanwhile
 	 * is never sent (src/syncbios.h) */
 	if (g.mask & (1u << SG_BIOS)) bios_prepare(false, NULL, -1);
+	/* and the names Sync shares in another case than the games' own, as a
+	 * game left them if the handheld went off in it (names_keep) */
+	names_keep();
 	syncfile_mkdirs(g.home);
 	path_of(oom, sizeof oom, P_USERDATA, "logs");
 	syncfile_mkdirs(oom);
@@ -1784,6 +1796,85 @@ static void jobs_fail(void)
 }
 
 
+/* ---- the names renamed to another device's case, kept (src/synccase.h) ---- */
+
+static void kept_path(char *out, size_t n) { path_of(out, n, P_USERDATA, "sync/case-names.txt"); }
+
+/* The list as the card has it: "<folder's root>\t<path in it>" a line.
+ * Without `mu` (card work); `mu` held only to copy. */
+static void kept_load(void)
+{
+	char p[700], *b, *s, *save = NULL;
+	size_t n = 0;
+
+	kept_path(p, sizeof p);
+	if (!(b = syncfile_read(p, 1 << 20, &n))) return;
+	LOCK();
+	g.nkept = 0;
+	for (s = strtok_r(b, "\n", &save); s && g.nkept < CASE_KEPT; s = strtok_r(NULL, "\n", &save)) {
+		char *tab = strchr(s, '\t');
+
+		if (!tab) continue;
+		*tab = '\0';
+		snprintf(g.kept[g.nkept].root, sizeof g.kept[0].root, "%s", s);
+		snprintf(g.kept[g.nkept].rel, sizeof g.kept[0].rel, "%s", tab + 1);
+		g.nkept++;
+	}
+	UNLOCK();
+	free(b);
+}
+
+/* One more name kept, the list written whole. Under `mu`, let go of for
+ * the card. */
+static void kept_add(const char *root, const char *rel)
+{
+	char p[700], line[1700], *text;
+	size_t len = 0;
+	int i;
+
+	for (i = 0; i < g.nkept; i++)
+		if (!strcmp(g.kept[i].root, root) && !strcasecmp(g.kept[i].rel, rel)) break;
+	if (i == g.nkept && g.nkept < CASE_KEPT) g.nkept++;
+	else if (i == g.nkept) i = 0;
+	snprintf(g.kept[i].root, sizeof g.kept[0].root, "%s", root);
+	snprintf(g.kept[i].rel, sizeof g.kept[0].rel, "%s", rel);
+	if (!(text = malloc((size_t)g.nkept * sizeof line + 1))) return;
+	text[0] = '\0';
+	for (i = 0; i < g.nkept; i++) {
+		int w = snprintf(line, sizeof line, "%s\t%s\n", g.kept[i].root, g.kept[i].rel);
+
+		if (w > 0 && (size_t)w < sizeof line) {
+			memcpy(text + len, line, (size_t)w);
+			len += (size_t)w;
+		}
+	}
+	UNLOCK();
+	kept_path(p, sizeof p);
+	syncfile_mkdirs(g.home);
+	if (syncfile_write_if_changed(p, text, len) < 0) fprintf(stderr, "sync: could not write %s\n", p);
+	free(text);
+	LOCK();
+}
+
+/* Each kept name as Sync shares it again, where a write under the game's
+ * own spelling renamed it (Linux's exfat names a file replaced by a rename
+ * as the name it last looked the file up by, the game's own: measured on a
+ * loop-mounted exFAT, 2026-12-12). Run as a game ends and as Syncthing
+ * starts, before it looks at the folders, so it never sees the other
+ * spelling. Under `mu` (Syncthing stopped or not started: nothing waits). */
+static void names_keep(void)
+{
+	int n = g.nkept, i;
+
+	for (i = 0; i < n; i++) {
+		char local[1200], remote[1200];
+
+		if (!synccase_clash(g.kept[i].root, g.kept[i].rel, local, sizeof local, remote, sizeof remote)) continue;
+		if (synccase_rename(g.kept[i].root, local, remote))
+			fprintf(stderr, "sync: \"%s\" written as \"%s\": the shared name kept\n", remote, local);
+	}
+}
+
 /* ---- one name for files that differ only in case (src/synccase.h) -------- */
 
 /* A path's global time in a folder, as Syncthing's index has it; false when
@@ -1835,6 +1926,8 @@ static void case_pass(void)
 		LOCK();
 		fprintf(stderr, "sync: %s: \"%s\" %s \"%s\", the name the other device has\n", q[i].folder, local,
 		        done ? "renamed" : "could not be renamed", remote);
+		/* and kept so as the game writes its files again */
+		if (done) kept_add(root, remote);
 		if (done && rpath(path, sizeof path, "/rest/db/scan?folder=", q[i].folder, NULL, NULL)) rdo("POST", path, NULL);
 	}
 }
@@ -2341,6 +2434,7 @@ void syncd_init(const char *name, bool engine, const char *const *systems, const
 	syncstat_init(&g.st, g.last_kept);
 	g.run = g.engine ? (g.on ? SR_NO_NETWORK : SR_OFF) : SR_NO_ENGINE;
 	UNLOCK();
+	kept_load();
 }
 
 /* Sync at work now, from its own state: files moving between this one and a
@@ -3160,6 +3254,9 @@ void syncd_game_end(const char *folder)
 	unsigned mask;
 
 	LOCK();
+	/* The names Sync renamed to another device's case, as they were
+	 * before the game wrote its files: before Syncthing goes on */
+	if (g.engine && g.on) names_keep();
 	g.in_game = false;
 	if (!g.engine || !g.on) { UNLOCK(); return; }
 	g.lists_dirty = g.settings_dirty = true;

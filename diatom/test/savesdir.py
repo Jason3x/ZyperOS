@@ -6,10 +6,11 @@ it names that folder on RUN; the core's own save folder stays --save's.
   - with saves=, <rom>.srm and <rom>.rtc are written there and not in --save's;
   - the next run with saves= reads the clock back from there;
   - without it, they are written in --save's folder, as before;
-  - on a disk that ignores case (the card's exFAT; this Mac's): a save the
-    card spells in another case than the game's file ("moss knight.srm" for
-    "Moss Knight.gb", a name Sync shares with a handheld that spells the
-    game so) is written under the card's name, never renamed to the game's.
+  - on a disk that ignores case (the card's exFAT; this Mac's): a game's
+    file the card spells in another case than the game's ("moss knight.rtc"
+    for "Moss Knight.gb", a name Sync shares with a handheld that spells the
+    game so) is read and written under the card's name, never renamed to
+    the game's.
 
 The stub reports 512 bytes of battery from frame 1 (STUBCORE_LATE_SRAM) and a
 clock (STUBCORE_RTC). Needs build/desktop (diatom and stubcore.so) and SKIPS
@@ -43,18 +44,10 @@ def check(name, ok, got=None):
         fails.append(name)
 
 
-def mtime(path):
-    try:
-        return os.stat(path).st_mtime_ns
-    except OSError:
-        return None
-
-
-def session(keys, srm, was=None):
+def session(keys, srm):
     """One Diatom and a game with RUN's extra keys, run until its battery is
     written at `srm` (at most 15 s: the battery is looked for every few
-    frames, then written within a second; with `was`, until its time is no
-    longer that), then stopped"""
+    frames, then written within a second), then stopped"""
     sock = f"{TMP}/d.sock"
     if os.path.exists(sock):
         os.unlink(sock)
@@ -91,7 +84,7 @@ def session(keys, srm, was=None):
     s.sendall((f"RUN\tcore={STUB}\trom={ROM}" + keys + "\n").encode())
     until("RUNNING")
     end = time.time() + 15
-    while (not os.path.exists(srm) or (was is not None and mtime(srm) == was)) and time.time() < end:
+    while not os.path.exists(srm) and time.time() < end:
         time.sleep(0.05)
     s.sendall(b"STOP\n")
     until("EXIT")
@@ -129,18 +122,23 @@ check("without saves=, they go in --save's folder, as before",
 
 open(f"{TMP}/Case", "w").close()
 if os.path.exists(f"{TMP}/case"):
-    print("\na save the card spells in another case than the game:")
+    # The game's clock, which Diatom writes as the game ends, kept by the
+    # card under another case than the game's file: a clock of before,
+    # copied in as "moss knight.rtc"
+    print("\na game's file the card spells in another case than the game:")
+    before = open(f"{SAVE}/Moss Knight.rtc", "rb").read()
     for n in os.listdir(SYSTEM):
         os.unlink(f"{SYSTEM}/{n}")
-    open(f"{SYSTEM}/moss knight.srm", "wb").write(b"\1" * 512)
-    os.utime(f"{SYSTEM}/moss knight.srm", (1797000000, 1797000000))
-    session(f"\tsaves={SYSTEM}", f"{SYSTEM}/moss knight.srm", mtime(f"{SYSTEM}/moss knight.srm"))
-    names = sorted(n for n in os.listdir(SYSTEM) if n.lower() == "moss knight.srm")
-    check("written under the card's name, not renamed to the game's", names == ["moss knight.srm"], names)
-    check("and it is the game's new save", mtime(f"{SYSTEM}/moss knight.srm") != 1797000000 * 10**9,
-          mtime(f"{SYSTEM}/moss knight.srm"))
+    open(f"{SYSTEM}/moss knight.rtc", "wb").write(before)
+    was = clock(f"{SYSTEM}/moss knight.rtc")
+    session(f"\tsaves={SYSTEM}", f"{SYSTEM}/Moss Knight.srm")
+    names = sorted(n for n in os.listdir(SYSTEM) if n.lower() == "moss knight.rtc")
+    check("written under the card's name, not renamed to the game's", names == ["moss knight.rtc"], names)
+    now = clock(f"{SYSTEM}/moss knight.rtc")
+    check("and it is the game's clock, read and written again", was is not None and now is not None and now > was,
+          (was, now))
 else:
-    print("\n(a disk that tells case apart: a save in another case is another file, nothing to keep)")
+    print("\n(a disk that tells case apart: a file in another case is another file, nothing to keep)")
 
 print("\n" + ("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}"))
 sys.exit(1 if fails else 0)

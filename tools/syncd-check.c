@@ -545,6 +545,27 @@ int main(int argc, char **argv)
 		pass(&f, TASK_HOLD_MS + 300);
 		CHECK(!task_noted(plat_now_ms(), NULL), "Auto Off no longer held once nothing moves: %s",
 		      task_holding(NULL, plat_now_ms()) ? task_holding(NULL, plat_now_ms()) : "nothing");
+		/* A game writes its files again under its own spelling (Linux's
+		 * exfat names a file replaced by a rename as it was last looked up):
+		 * as the game ends, before Syncthing goes on, the shared name is back */
+		snprintf(p, sizeof p, "%s/sync/case-names.txt", user);
+		CHECK(has_text(p, "Genesis/.libretro/Sonic The Hedgehog (USA, Europe)"), "the renamed name kept on the card");
+		{
+			char a2[900], b2[900];
+
+			snprintf(a2, sizeof a2, "%s/Cheats/Genesis/.libretro/Sonic The Hedgehog (USA, Europe)", card);
+			snprintf(b2, sizeof b2, "%s/Cheats/Genesis/.libretro/x.zyperos-new", card);
+			syncd_game_begin();
+			pass(&f, 100);
+			CHECK(!rename(a2, b2), "a game's write");
+			snprintf(a2, sizeof a2, "%s/Cheats/Genesis/.libretro/Sonic the Hedgehog (USA, Europe)", card);
+			CHECK(!rename(b2, a2), "under its own spelling");
+			syncd_game_end("Genesis");
+			snprintf(p, sizeof p, "%s/Cheats/Genesis/.libretro", card);
+			CHECK(dir_has(p, "Sonic The Hedgehog") && !dir_has(p, "Sonic the Hedgehog"),
+			      "as the game ends, the shared name back before Syncthing goes on");
+			pass(&f, 200);
+		}
 	}
 #endif
 	/* Free space in MB, never Syncthing's 1% (1.2 GB of this card): for its

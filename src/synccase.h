@@ -26,9 +26,16 @@
  * older copies; the other handheld renames nothing. Two copies with other
  * bytes then meet under one name as two versions do (src/syncconfl.h: the
  * start asks which to play). The game finds its files under its own spelling
- * still (exFAT finds a name in any case), and a file replaced on the card
- * keeps the name the card has (src/atomic.h, diatom/src/save.c), so a save
- * written under the game's spelling does not rename the shared one back.
+ * still (exFAT finds a name in any case). A file replaced on the card is
+ * renamed onto the name the card has (src/atomic.h, diatom/src/save.c), but
+ * Linux's exfat names it as it was last looked up, and a game looks its
+ * files up by its own spelling: measured on a loop-mounted exFAT, a clock
+ * Diatom wrote went back to the game's case either way. So the handheld
+ * keeps the names it renamed (sync/case-names.txt) and puts each back as a
+ * game ends, and as Syncthing starts, before Syncthing looks at the folder:
+ * Syncthing never sees the other spelling, and the two never take turns.
+ * Such a rename goes through a temporary name for an instant; a power cut
+ * in that instant leaves the file under it, whole.
  *
  * A path comes from Syncthing, another device's name, and is not trusted to
  * stay inside the folder: a part that is empty, "." or "..", an absolute

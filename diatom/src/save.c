@@ -96,12 +96,14 @@ static void logf_(diatom_log_level lvl, const char *fmt, ...)
 /* The name a file has on the card. The card is exFAT: a game's save found
  * by "Sonic the Hedgehog.srm" may be "Sonic The Hedgehog.srm" there (another
  * handheld named the game so, and ZyperOS's Sync shares one name for both),
- * and a rename onto it takes the rename's spelling once its directory entry
- * is no longer cached (Linux's exfat, measured 2026-12-12), so each write
- * would rename the file Sync shares, and the handhelds never settle. So a
- * file replaced here keeps the name it has: `path` with its last name as
- * the card spells it, one look at its folder a path a game (the launcher's
- * Sync renames nothing while a game runs: its Syncthing is stopped). */
+ * and a rename onto it takes the spelling the file was last looked up by
+ * (Linux's exfat, measured 2026-12-12). So the rename is made to the name
+ * the card has: `path` with its last name as the card spells it, one look at
+ * its folder a path a game (the launcher's Sync renames nothing while a game
+ * runs: its Syncthing is stopped). Where the file was looked up by the
+ * game's spelling first (a core that opens its save itself) the kernel may
+ * still give it that one; the launcher's Sync puts the shared name back as
+ * the game ends, before Syncthing goes on (src/synccase.h). */
 #define CARD_NAMES 8
 static struct { char asked[1024], real[1024]; } g_card[CARD_NAMES];
 static int g_ncard;

@@ -40,12 +40,13 @@ FILE *atomic_open(const char *path, int mode);
  * card spells it, when a file of that name in another case is there (into
  * `out`; true), else `path` itself (false). The card is exFAT, which finds
  * "Sonic The Hedgehog.srm" by "Sonic the Hedgehog.srm", but a file replaced
- * by a rename takes the spelling of the rename (measured on Linux's exfat,
- * 2026-12-12: once its directory entry is no longer cached), so a save or a
- * state written under one handheld's spelling of its game renamed the file
- * Sync shares with another handheld that spells the game otherwise, and the
- * two never settled (src/synccase.h). So a file replaced here keeps its
- * name: atomic_commit renames onto this. */
+ * by a rename takes the spelling it was last looked up by (measured on
+ * Linux's exfat, 2026-12-12), so a save or a state written under one
+ * handheld's spelling of its game renamed the file Sync shares with another
+ * handheld that spells the game otherwise (src/synccase.h). So atomic_commit
+ * renames onto the name the card has; where the kernel still gives the file
+ * the caller's spelling, Sync puts the shared one back before Syncthing
+ * sees it. */
 bool atomic_card_path(const char *path, char *out, size_t n);
 
 /* Close and rename into place, keeping the name the file has on the card

@@ -1869,11 +1869,12 @@ static void launch_on(app *a)
 
 	t_back0 = plat_now_ms();
 	present_ground(a);
+	/* The language its auto state was just written in, if it was: before
+	 * Sync goes on, so the file is the game's whole as Syncthing sees it */
+	ds_resume_record(st, ds_lang, &ds_before, ds_had);
 	/* Sync's engine goes on, and the game's folders are scanned at once: its
 	 * save leaves as it ends (src/syncd.h) */
 	syncd_game_end(game_folder(s, &v->list.items[v->cursor]));
-	/* The language its auto state was just written in, if it was */
-	ds_resume_record(st, ds_lang, &ds_before, ds_had);
 	/* The zipped DS games DSperate unpacked beside this one, kept under its
 	 * own frontend's cap, this game's copy kept (src/dscache.h) */
 	if (!strcmp(s->tag, "NDS") && !strcmp(s->core, "dsperate")) {
