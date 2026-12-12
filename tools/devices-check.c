@@ -278,8 +278,10 @@ static void smartpros(void)
 		   "smartpros: its motor (pwm-vibrator), the N64's Rumble Pak and Doom's rumble its only core options");
 	}
 	ck(p->side_lights == LIGHTS_ALL, "smartpros: its LEDs, as four lights, show every part of LED Lights");
-	ck(!p->player2 && !p->link_wifi && !p->link_cable && !p->screen_colors,
-	   "smartpros: Player 2, the Link Cable and Screen Colors off until built");
+	ck(p->player2 && p->link_wifi && !p->link_cable,
+	   "smartpros: Player 2 and the Link Cable over Wi-Fi, as the Smart Pro's; not on the USB cable (its Type-C "
+	   "chip has no driver: never a host)");
+	ck(!p->screen_colors, "smartpros: Screen Colors off until built");
 	ck(menu && !strcmp(menu->label, "MENU") && menu->icon == DEV_ICON_NONE && home &&
 	   !strcmp(home->label, "HOME") && dev_button_of(p, IN_L3) && dev_button_of(p, IN_R3),
 	   "smartpros: MENU and HOME as words, and the sticks' clicks");

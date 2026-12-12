@@ -28,7 +28,8 @@ people's notes, and nothing is seen on a Smart Pro S.
 | Rumble | built, never run |
 | LED Lights (the sticks' rings and the middle light) | built, never run |
 | Power levels (CPU and GPU ceilings for a game) | built, never run |
-| Ports, Player 2, Link Cable, USB host, video out | off, not built for it yet |
+| NES Player 2 (its hotspot, the USB cable), Link Cable over Wi-Fi | built, never run |
+| Ports, Link Cable on a USB cable, USB host, video out | off, not built for it yet |
 
 ## What is done
 
@@ -79,6 +80,11 @@ people's notes, and nothing is seen on a Smart Pro S.
   clock (fast forward, a core that draws with the GPU, a DS game) holds both
   clusters at their tops, and the GPU at 888 MHz with it. On-Screen Stats
   reads its own zones and battery.
+- **NES Player 2 and the Link Cable over Wi-Fi**, as on the Smart Pro: p2d
+  in its payload, on its own radio's hotspot (the AIC8800 as an access
+  point, its Wi-Fi script's `radio`) and on the USB cable to a computer.
+  Not the Link Cable on a USB cable: its port's role is its Type-C chip's
+  (HUSB311), which nothing here drives yet.
 - **The boot animation**: the DRM splash, its frames and first start
   pictures turned onto the 720x1280 panel (`make-splash-frames.py --smartpros`).
 - **ZyperOS Installer**: its row, the Brick's card layout, and its closed file.
@@ -175,8 +181,10 @@ partition's `closed/`. Without it nothing draws, and the card's
 8. The power levels on a unit: a light and a medium system at full speed
    under their ceilings (On-Screen Stats, the log's "power up" lines), and
    the battery they save against FULL.
-9. Ports and portkeys on its DRM display.
-10. The USB-C chip (HUSB311), the USB3 host and DisplayPort out.
+9. Player 2 from a phone on its hotspot and from a computer on the cable;
+   the Link Cable between it and another handheld over Wi-Fi.
+10. Ports and portkeys on its DRM display.
+11. The USB-C chip (HUSB311), the USB3 host and DisplayPort out.
 
 ## What only a unit can answer
 
