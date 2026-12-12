@@ -620,6 +620,17 @@ void diatom_port_menu_hold(bool on, unsigned ms, unsigned at, const char *mark);
 /* (Full, the port draws MENU's check coming in at the pill's right end on
  * its own clock, in quick: osdbar_look's done.) */
 
+/* MENU and START held together, the way Home (ZyperOS's tools/zyhome.c,
+ * which ends the game, and draws nothing): the level bar's Home kind
+ * (osdbar.h, OSDBAR_HOME) over the game, its segments filling on the port's
+ * own clock over `ms` (src/homehold.h's HOME_HOLD_MS), `at` of which have
+ * gone already, the house's outline on its left; full, the house goes solid
+ * on the port's clock, in quick (osdbar_look's done), and the bar stays full
+ * for as long as it is on. on=false takes it off at once, as the bar goes
+ * after a level step: one of the two let go early. A port with no screen of
+ * its own implements this as a no-op and is correct. */
+void diatom_port_home_hold(bool on, unsigned ms, unsigned at);
+
 /* Hold the CPU at its top clock (`cpu`), and the GPU at its top with it
  * (`gpu`), or give each clock back to its governor. The host says true while
  * a game runs fast, and false at 1x, in the menu, at the end of a session and

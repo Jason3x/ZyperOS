@@ -2029,6 +2029,24 @@ the lock, where MENU opens nothing and the unlock has its own (below). A
 SELECT tap shows the pill for as long as it is down, as a POWER press does.
 Host shot: `--osd menu LEVEL`.
 
+**MENU+START held, the way Home** (tools/zyhome.c, 11.61's Home) is the same
+pill *(2026-12-12, my pick: the hold showed nothing, and a tester took it for
+broken)*: from the moment MENU and START are both held, in either order, MENU
+the MENU Button (its own key, a stick's press, SELECT past its hold), 20
+segments in **accent-ink** over **track**, one lit for each twentieth of
+Home's second (src/homehold.h's HOME_HOLD_MS, which zyhome and the three that
+draw the pill all read), and on the left a house in the marks' line in
+**accent-ink**: its outline while it fills; full, it goes solid in **quick**
+(out), its door cut out, with the motor's **arm-tap**, as zyhome ends what
+runs and the home comes back. Let go early, it goes in **fade.out** at once
+and nothing happens: both held end MENU's hold as a chord of its does, so
+MENU's own pill gives way as START goes down and MENU opens nothing after.
+zyhome has no screen, so the one that owns it draws the pill and judges the
+hold on its own clock: the launcher on its screens, Diatom over a game,
+portkeys over a port. Not under the lock, where SELECT and START are the
+unlock's and its pill stays; and none for the Brick Pro's HOME key, which
+goes as it is pressed. Host shot: `--osd home LEVEL`.
+
 **Hold to Unlock** (11.61's one lock, SELECT and START held) is the same
 pill *(2026-12-12, my pick: the lock's pop-up had a bar of its own)*: the
 lock screen's padlock on the left (a body 0.72 of the mark across under a
@@ -9287,7 +9305,9 @@ the Pixel 2's FUNCTION always has (it is the brightness chord's too) and as
 MENU does in a game, so a button pressed under it is MENU's chord and MENU
 then opens nothing; only the two chords' buttons are taken, every other
 press under MENU goes through as it did. Never START (MENU+START held is
-Home), SELECT, the d-pad or a volume key. *(2026-11-27, moroboshi69 on
+Home), SELECT, the d-pad or a volume key. START under MENU goes through too,
+but it ends MENU's hold as Home's chord: MENU then opens nothing, let go
+early or not (11.6, MENU+START held). *(2026-11-27, moroboshi69 on
 1.1.1-rc.1: on the Brick MENU+L1 took a screenshot in a game but not on the
 home or its menus. The Brick's MENU went straight down as it was pressed,
 past the chord's rule, and opened its menu at once; it goes through the rule

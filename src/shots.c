@@ -2895,8 +2895,10 @@ static void shot_compose_once(app *a)
 		if (kind) {
 			levels_shot(kind, val, shot_osd_boost);
 			plat_osd_show(kind, val, shot_osd_max(kind));
-			/* A hold full is done: MENU's check, the open padlock */
-			if ((kind == OSDBAR_MENU || kind == OSDBAR_UNLOCK) && val >= OSDBAR_HOLD_STEPS) plat_osd_hold_done();
+			/* A hold full is done: MENU's check, the open padlock, the
+			 * solid house */
+			if ((kind == OSDBAR_MENU || kind == OSDBAR_UNLOCK || kind == OSDBAR_HOME) && val >= OSDBAR_HOLD_STEPS)
+				plat_osd_hold_done();
 			SDL_Delay(OSDBAR_IN_MS + 10);
 			plat_draw_osd(a->r);
 		}
@@ -3409,7 +3411,8 @@ static void shot_tour_draw(app *a)
 	if (shot_osd_kind) {
 		levels_shot(shot_osd_kind, shot_osd_val, shot_osd_boost);
 		plat_osd_show(shot_osd_kind, shot_osd_val, shot_osd_max(shot_osd_kind));
-		if ((shot_osd_kind == OSDBAR_MENU || shot_osd_kind == OSDBAR_UNLOCK) && shot_osd_val >= OSDBAR_HOLD_STEPS)
+		if ((shot_osd_kind == OSDBAR_MENU || shot_osd_kind == OSDBAR_UNLOCK || shot_osd_kind == OSDBAR_HOME) &&
+		    shot_osd_val >= OSDBAR_HOLD_STEPS)
 			plat_osd_hold_done();
 		SDL_Delay(OSDBAR_IN_MS + 10);
 		plat_draw_osd(a->r);
