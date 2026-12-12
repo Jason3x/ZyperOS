@@ -2393,11 +2393,37 @@ def clone(src, dst):
         shutil.copytree(src, dst, symlinks=True)
 
 
+# A card's folders that nothing writes while it is shot, as make_cards made
+# them: the system icons on every card, the menu music, the tutorial's
+# pictures and the Shader list's from res/, and the stand-in BIOS files. No
+# shot's files go there (SHOT_FILES, SHOT_TEXT), and the launcher writes
+# only STATE.
+READ_ONLY = ("ZyperOS/res", "ZyperOS/system-icons", "Bios")
+
+
+def clone_card(src, dst):
+    """A card of make_cards as dst, a run's own to write but for READ_ONLY,
+    which are src's, linked. Each run copied its cards whole: where the file
+    system clones (APFS) that cost nothing, but where it cannot (ext4 and
+    overlayfs, as in Docker and on GitHub's runners) it was 316 MB a run,
+    49 MB of each card the same res/ folders, and every handheld and
+    language at once (72 runs in tools/merge-train.py's Linux half) ran the disk
+    out: ENOSPC under /tmp/zyperos-i18n-en-.../demo, more with each
+    handheld added. What a run copies now is what its shots may write, about
+    3 MB, whatever the file system."""
+    def read_only(folder, names):
+        return [n for n in names if (Path(folder) / n).relative_to(src).as_posix() in READ_ONLY]
+
+    shutil.copytree(src, dst, symlinks=True, ignore=read_only)
+    for rel in READ_ONLY:
+        if (src / rel).is_dir():
+            (dst / rel).symlink_to(src / rel, target_is_directory=True)
+
+
 def clone_cards(template, tmp):
-    """The cards of make_cards into tmp/, a run's own to write: eighteen
-    runs share one copy's blocks and take a quarter of a second each"""
+    """The cards of make_cards into tmp/, a run's own to write (clone_card)"""
     for name in CARDS:
-        clone(template / name, Path(tmp) / name)
+        clone_card(template / name, Path(tmp) / name)
     return {name: Path(tmp) / name for name in CARDS}
 
 
