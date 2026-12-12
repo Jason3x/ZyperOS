@@ -12,7 +12,7 @@
  *
  * So everything here is the R36S's (src/device/r36s_profile.c says why each
  * is so) but its names, its keys as its case prints them (rgb20s_buttons.h:
- * FN a pill), its motor, its GPIO lines, the OTG port's 5 V and its drawing
+ * FN a crescent), its motor, its GPIO lines, the OTG port's 5 V and its drawing
  * (rgb20s_model.c), and tools/devices-check.c holds the rest to the
  * R36S's. */
 #include "profile.h"

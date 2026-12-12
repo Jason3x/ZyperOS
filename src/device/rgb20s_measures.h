@@ -12,14 +12,18 @@
  *
  * Its listings: 120 x 83 x 20.8 mm (some say 21, one 25), a 3.5 in 4:3
  * 640x480 panel.
- * Photo F: a review's photo of its front straight down from above (orange),
+ * Photo F: a review's photo of its front straight down from above,
  * 1280 x 720, the body 244 px across at its middle. The photo's top edge is
  * 3% wider than its bottom (the camera nearer the top), so each row is
  * scaled by its own width, 83 across: the body comes out 119.7 tall, within
  * 0.3% of the listings' 120. Each key's place is the middle of its dark cap.
  * Picture B: the maker's picture of its back, both sides turned a little
  * towards the camera, 7.0 px a mm down the sides (the body's 120 there): the
- * side keys, the card slots and the shoulders, down from the top edge. */
+ * side keys, the card slots and the shoulders, down from the top edge.
+ * Picture S: the maker's picture of its right side straight on (white), 2.74
+ * px a mm by its 120: the thin part, the ridge and the grip under it, and the
+ * shoulders' profile. Picture T: the maker's picture of its top straight on,
+ * 6.87 px a mm by its 83: the shoulders across the back. */
 
 /* ---- The body ------------------------------------------------------------ */
 #define RGB20S_BODY_W    83.0f
@@ -54,7 +58,8 @@
 #define RGB20S_SELSTART_X  7.5f
 #define RGB20S_SELSTART_Z -32.3f
 #define RGB20S_SELSTART_R  3.6f
-/* FN under them, a pill 10.3 x 5.2 */
+/* FN under them, 10.3 x 5.2, a crescent: flat on top, round below (the
+ * maker calls it the combination function key) */
 #define RGB20S_FN_Z     -41.8f
 #define RGB20S_FN_R       5.15f
 #define RGB20S_FN_H       5.2f
@@ -87,32 +92,36 @@
 #define RGB20S_VOL_R      4.3f
 /* Each side key 2.9 wide across the side */
 #define RGB20S_SIDE_W     2.9f
-/* The shoulders: their tops 41.9 under the top edge (R1 41.4, R2 42.4 in
- * B), their faces seen from the back down to 59.9 under it */
-#define RGB20S_SHOULDER_Z 18.1f
-/* Across the back, side by side, L1 and R1 outside: R1 4 to 21 in from the
- * body's edge, R2 21 to 38, as B has them turned (a review's photo of the
- * back has the same four across, 7 apart at the middle) */
-#define RGB20S_L1_X      29.6f
-#define RGB20S_L1_R       8.2f
-#define RGB20S_L2_X      12.4f
-#define RGB20S_L2_R       7.8f
+/* The shoulders: their tops 42.4 under the top edge (S; B's 41.9), each a
+ * trigger hooking up out of the ridge's top towards the thin part's back */
+#define RGB20S_SHOULDER_Z 17.6f
+/* Across the back, side by side, L1 and R1 outside (T): L1 14.6 wide about
+ * -32.0, L2 14.8 about -13.7, R2 14.6 about 13.1, R1 14.6 about 31.3, so
+ * 12 apart at the middle */
+#define RGB20S_L1_X      31.6f
+#define RGB20S_L1_R       7.3f
+#define RGB20S_L2_X      13.4f
+#define RGB20S_L2_R       7.35f
+
+/* ---- Side, picture S ---------------------------------------------------- */
+/* The thin part 11.5 deep, to the ridge's top 60.3 under the top edge (z 0);
+ * under it the grip 20.0 deep to the bottom edge, the ridge's back rounding
+ * out to 24.3 just under its top and back to the grip's 20.0 by 16 under
+ * it; the shoulders' tips 27.9 behind the front, 6 over the ridge's top */
+#define RGB20S_THIN      11.5f
+#define RGB20S_DEPTH     20.0f
+#define RGB20S_LEDGE_Z    0.0f
+#define RGB20S_RIDGE     24.3f
+/* How far a shoulder stands past the grip's back, at its tip */
+#define RGB20S_KEY_OUT    7.9f
 
 /* ---- GUESSED ------------------------------------------------------------ */
-/* No picture showed these: how thick the body is in front of the ridge the
- * shoulders stand on (from the maker's picture of the front turned, about
- * 0.15 of its width), the ridge's depth as the listings' 20.8, how far
- * under the ridge's top the shoulders start (the R36S's 5.4), so the ridge's
- * top where their faces end, and how far they stand past its back (the
- * R36S's 3.0); where a side key is across its side (the thin part's
+/* No picture showed these: how far under the ridge's top the shoulders'
+ * roots start (1.0), where a side key is across its side (the thin part's
  * middle); the lit screen, the profile's 70.0 x 52.5 centred in the glass;
  * and the sticks' caps */
-#define RGB20S_THIN      12.5f
-#define RGB20S_DEPTH     20.8f
-#define RGB20S_KEY_LOW    5.4f
-#define RGB20S_LEDGE_Z    5.5f
-#define RGB20S_KEY_OUT    3.0f
-#define RGB20S_SIDE_IN    6.2f
+#define RGB20S_KEY_LOW    1.0f
+#define RGB20S_SIDE_IN    5.75f
 #define RGB20S_SCREEN_W  70.0f
 #define RGB20S_SCREEN_H  52.5f
 #define RGB20S_STICK_CAP  6.0f

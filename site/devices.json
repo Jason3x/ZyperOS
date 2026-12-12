@@ -283,7 +283,7 @@
       "short": "RGB20S",
       "test": true,
       "size_mm": [83, 120],
-      "color": { "hex": "#ee9430", "of": "orange", "source": "the orange RGB20S of its reviews and the maker's picture of its back (tools/build-rgb20s-model.py)" },
+      "color": { "hex": "#26272a", "of": "black", "source": "the black RGB20S of the maker's pictures (tools/build-rgb20s-model.py)" },
       "model": {
         "glb": "models/rgb20s.glb",
         "poster": "models/rgb20s-poster.webp",
@@ -291,8 +291,8 @@
         "music": "models/rgb20s-music.png",
         "poster_px": [880, 1200],
         "frame_mm": 136.25,
-        "label": "Orange Powkiddy RGB20S",
-        "studio": { "env": 0.97, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
+        "label": "Black Powkiddy RGB20S",
+        "studio": { "env": 0.98, "tone": 0.48, "softbox": 0.35, "coat": 0.2 }
       },
       "captures": "rgb20s",
       "alts": {

@@ -1209,10 +1209,11 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
  * the grip to 20.2, the ledge lower (z -1.5) and the shoulders taller.
  *
  * The Powkiddy RGB20S: the R36S's two blocks with its own measures, the
- * thin part 12.5 deep and the grip to 20.8 below a ridge above the middle
- * (z 5.5), the four shoulders side by side on it; the glass from near the
- * top edge, the sticks under it and the speaker's slots between them, two
- * columns of three; SELECT and START round, FN a wide pill under them; the
+ * thin part 11.5 deep and the grip to 20.0 below a ridge at the middle (z
+ * 0), the four shoulders side by side on it, standing out past the grip as
+ * its triggers' tips do; the glass from near the top edge, the sticks under
+ * it and the speaker's slots between them, two columns of three; SELECT and
+ * START round, FN a crescent under them, flat on top and round below; the
  * d-pad and A B X Y low on the face; POWER a pill and the reset key under
  * it.
  *
@@ -1231,8 +1232,9 @@ typedef struct {
 	/* SELECT and START as angled pills (ss_pill_h 0: round) */
 	float ss_pill_h, ss_pill_deg;
 	/* MENU (FN) a level pill this tall, its model's r its half length (0:
-	 * round) */
+	 * round); with menu_crescent, flat on top and round below instead */
 	float menu_pill_h;
+	bool  menu_crescent;
 	/* SELECT's square and START's triangle, this big (0 none); in MENU's
 	 * dots' colors (on-accent lit, a soft text at rest) */
 	float icon;
@@ -1381,7 +1383,7 @@ static const slab SLAB_RGB20S = {
 	.glass_w = RGB20S_GLASS_W, .glass_h = RGB20S_GLASS_H, .glass_x = 0.0f, .glass_z = RGB20S_GLASS_Z,
 	.glass_r = 1.5f, .screen_w = RGB20S_SCREEN_W, .screen_h = RGB20S_SCREEN_H,
 	.arm = 3.6f,
-	.menu_pill_h = RGB20S_FN_H,
+	.menu_pill_h = RGB20S_FN_H, .menu_crescent = true,
 	.slots = RGB20S_SLOTS, .n_slots = 6, .slot_h = RGB20S_SLOT_H,
 	.stick_x = RGB20S_STICK_X, .stick_z = RGB20S_STICK_Z, .stick_well = RGB20S_STICK_WELL,
 	.stick_cap = RGB20S_STICK_CAP,
@@ -1585,9 +1587,27 @@ static int round_pts(const view *v, int k, float press, float y, SDL_FPoint *p)
 }
 
 /* A slab front key: round, an angled pill for SELECT/START when the slab
- * sets ss_pill_h, or a level pill for MENU when it sets menu_pill_h */
+ * sets ss_pill_h, or a level pill for MENU when it sets menu_pill_h (a
+ * crescent with menu_crescent: its top edge straight, the half ellipse under
+ * it as wide and as tall as the key) */
 static int bk_round_pts(const view *v, int k, float press, SDL_FPoint *p)
 {
+	if (k == TD_MENU && g_slab->menu_pill_h > 0.0f && g_slab->menu_crescent) {
+		const td_part *pa = &v->part[k];
+		const float q = 1.0f - 0.08f * press;
+		const float w = pa->r * q, h = g_slab->menu_pill_h * q;
+		const int n = 24;
+		int i;
+
+		/* From its top right corner round under to its top left: the top
+		 * edge closes the shape */
+		for (i = 0; i <= n; i++) {
+			const float a = (float)M_PI * (float)i / (float)n;
+
+			p[i] = at(v, pa->x + w * cosf(a), BK_FRONT, pa->z + h / 2.0f - h * sinf(a));
+		}
+		return n + 1;
+	}
 	if (k == TD_MENU && g_slab->menu_pill_h > 0.0f) {
 		const td_part *pa = &v->part[k];
 		const float q = 1.0f - 0.08f * press;

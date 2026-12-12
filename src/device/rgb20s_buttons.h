@@ -7,7 +7,7 @@
  * pins (src/device/r36s_input.h; docs/devices/r36s.md, "The Powkiddy
  * RGB20S"), but its case is its own, as its maker's pictures show it: the
  * sticks under the glass, the speaker's slots between them, SELECT and START
- * under the slots, FN a wide pill under them, and the d-pad and A B X Y low
+ * under the slots, FN a crescent under them, and the d-pad and A B X Y low
  * on the face. Everything is the R36S's buttons table but where the case
  * prints or shapes a key otherwise, said beside it. */
 
@@ -35,9 +35,10 @@ static const dev_button rgb20s_buttons[] = {
 	/* Round blank keys, the words printed on the body over them */
 	{ IN_SELECT, "SELECT", DEV_CAP_ROUND,    DEV_ICON_NONE, 0 },
 	{ IN_START,  "START",  DEV_CAP_ROUND,    DEV_ICON_NONE, 0 },
-	/* FN, printed on a wide pill under SELECT and START: the R36S's is
+	/* FN, printed on a crescent under SELECT and START, flat on top and
+	 * round below (the maker's combination function key): the R36S's is
 	 * round */
-	{ IN_MENU,   "FN",     DEV_CAP_PILL,     DEV_ICON_NONE, 0 },
+	{ IN_MENU,   "FN",     DEV_CAP_CRESCENT, DEV_ICON_NONE, 0 },
 	/* The volume rocker on the right side, + towards the top */
 	{ IN_VOLUP,  "VOL+",   DEV_CAP_ROCKER,   DEV_ICON_NONE, 0 },
 	{ IN_VOLDN,  "VOL-",   DEV_CAP_ROCKER,   DEV_ICON_NONE, 0 },

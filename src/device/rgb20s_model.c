@@ -5,8 +5,8 @@
  *
  * Its layout, its own: the glass from near the top edge down past the
  * middle; under it the two sticks either side and the speaker's slots
- * between them; SELECT and START under the slots, and FN, a wide pill,
- * under them; the d-pad low on the left and A B X Y low on the right (A
+ * between them; SELECT and START under the slots, and FN, a crescent, under
+ * them; the d-pad low on the left and A B X Y low on the right (A
  * right, B bottom, X top, Y left). The sticks are pressed as L3 and R3. The
  * left side: POWER, a pill, and the reset key under it (art only); the
  * right side: the volume rocker, VOL+ towards the top. The body is a thin
@@ -28,7 +28,7 @@ static const td_part rgb20s_parts[] = {
 	{ TD_B,      TD_FACE_FRONT, RGB20S_B_X, RGB20S_B_Z, RGB20S_FACE_R },
 	{ TD_X,      TD_FACE_FRONT, RGB20S_X_X, RGB20S_X_Z, RGB20S_FACE_R },
 	{ TD_Y,      TD_FACE_FRONT, RGB20S_Y_X, RGB20S_Y_Z, RGB20S_FACE_R },
-	/* FN, a pill: its half length */
+	/* FN, a crescent: its half width */
 	{ TD_MENU,   TD_FACE_FRONT, 0.0f, RGB20S_FN_Z, RGB20S_FN_R },
 	{ TD_SELECT, TD_FACE_FRONT, -RGB20S_SELSTART_X, RGB20S_SELSTART_Z, RGB20S_SELSTART_R },
 	{ TD_START,  TD_FACE_FRONT, RGB20S_SELSTART_X, RGB20S_SELSTART_Z, RGB20S_SELSTART_R },
@@ -49,9 +49,10 @@ static const td_part rgb20s_parts[] = {
 };
 
 /* Drawn flat (td_model.h): desk mode's window and the Simulator's. The
- * orange RGB20S of its reviews: an orange body, black keys, A B X Y's
- * letters on their caps, FN on its pill, SELECT and START printed over
- * theirs, the two sticks, no side lights */
+ * black RGB20S of the maker's pictures: a black body, light grey keys, A B
+ * X Y's letters on their caps, FN on its key (a pill here: the flat
+ * drawing has no crescent), SELECT and START printed over theirs, the two
+ * sticks, no side lights */
 static const td_flat_key rgb20s_flat_keys[] = {
 	{ .key = TD_X, .label = "X", .hint = TD_HINT_ABOVE },
 	{ .key = TD_Y, .label = "Y", .hint = TD_HINT_LEFT },
@@ -87,8 +88,8 @@ static const td_flat rgb20s_flat = {
 	.screen = { 0, RGB20S_GLASS_Z, RGB20S_SCREEN_W, RGB20S_SCREEN_H },
 	.dpad_arm = 3.6f,
 	.side_out = 0.8f, .side_w = RGB20S_SIDE_W, .shoulder_rise = 0.65f, .shoulder_h = 3.6f,
-	.body_hi = 0xF6A54A, .body = 0xEE9430, .body_lo = 0xD47E1F, .recess_c = 0xC9741C,
-	.cap = 0x2A2B2E, .cap_down = 0x141517, .marking = 0x5A3A12, .glass_c = 0x0A0B0D, .light_off = 0xC9741C,
+	.body_hi = 0x3A3B3E, .body = 0x2A2B2E, .body_lo = 0x1C1D1F, .recess_c = 0x161719,
+	.cap = 0x9C9EA1, .cap_down = 0x7C7E81, .marking = 0xB4B6B9, .glass_c = 0x0A0B0D, .light_off = 0x161719,
 	.keys = rgb20s_flat_keys, .n_keys = (int)(sizeof rgb20s_flat_keys / sizeof rgb20s_flat_keys[0]),
 	.labels = rgb20s_flat_labels, .n_labels = (int)(sizeof rgb20s_flat_labels / sizeof rgb20s_flat_labels[0]),
 	.sticks = rgb20s_flat_sticks, .n_sticks = (int)(sizeof rgb20s_flat_sticks / sizeof rgb20s_flat_sticks[0]),
@@ -116,9 +117,10 @@ const td_model td_model_rgb20s = {
 	/* Every vertex of every pose and turn, a halo's faint edge too, as
 	 * --handheld-box measures it under --device rgb20s (src/tourdevice.c,
 	 * td_box_holds), with a unit or more to spare: the R36S's boxes, the
-	 * tutorial's 6 further left and 2 wider and the Controls tab's 4 taller
-	 * for its 3 mm more across and 1 more down */
+	 * tutorial's 6 further left and 2 wider for its 3 mm more across, and the
+	 * Controls tab's 3 further left, 4 wider and 4 taller, its shoulders'
+	 * tips standing out behind it: x 2.0 to 227.5 and y 9.9 to 301.7 */
 	.keep_tour = { 4, 85, 258, 354 },
-	.keep_tab = { 111, 148, 226, 304 },
+	.keep_tab = { 114, 148, 230, 304 },
 	.flat = &rgb20s_flat,
 };

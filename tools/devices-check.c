@@ -391,7 +391,7 @@ static void r36h(void)
 /* The Powkiddy RGB20S: the R36S's board design in a case of its own with
  * another 640x480 panel and a rumble motor, which the R36S's image carries
  * (config/handhelds). Its profile is the R36S's but its names, FN's cap (a
- * pill), its motor on GPIO0_B7, which is the R36S's OTG 5 V switch, so its
+ * crescent), its motor on GPIO0_B7, which is the R36S's OTG 5 V switch, so its
  * GPIO lines and that port's 5 V, and its 3D drawing. So a change to the
  * R36S's board is the RGB20S's too, or this says where they part. */
 static void rgb20s(void)
@@ -421,9 +421,9 @@ static void rgb20s(void)
 	   !strcmp(p->sdl_pad.name, r->sdl_pad.name) && p->sdl_pad.dpad == r->sdl_pad.dpad &&
 	   p->sdl_pad.a == r->sdl_pad.a,
 	   "rgb20s: the R36S's keys, codes, sticks, chords and pad: the same pins");
-	ck(dev_button_of(p, IN_MENU) && dev_button_of(p, IN_MENU)->cap == DEV_CAP_PILL &&
+	ck(dev_button_of(p, IN_MENU) && dev_button_of(p, IN_MENU)->cap == DEV_CAP_CRESCENT &&
 	   dev_button_of(r, IN_MENU)->cap == DEV_CAP_ROUND,
-	   "rgb20s: FN a pill on its case, the R36S's round");
+	   "rgb20s: FN a crescent on its case, the R36S's round");
 	for (j = 0; p->thermal_zones[j] && r->thermal_zones[j]; j++)
 		if (strcmp(p->thermal_zones[j], r->thermal_zones[j])) break;
 	ck(!p->thermal_zones[j] && !r->thermal_zones[j] && p->coreopts == r->coreopts &&

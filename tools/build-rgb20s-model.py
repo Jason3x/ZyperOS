@@ -6,7 +6,8 @@ blender --background --python tools/build-rgb20s-model.py -- [--render]
 Source dimensions: its listings (120 tall x 83 wide x 20.8 deep mm) and the
 places src/device/rgb20s_measures.h gives the launcher's own drawing of it,
 each with the published picture it comes from (a review's photo of its
-front straight down, the maker's picture of its back and sides). The
+front straight down, the maker's pictures of its back, its right side and
+its top). The
 pictures are reference only: nothing is traced from them, and no maker's
 mark is on the model. This is a visual reconstruction, not CAD or a
 printable part.
@@ -64,16 +65,18 @@ def coated(m, weight=.6, rough=.12):
     p.inputs['Coat Weight'].default_value=weight
     p.inputs['Coat Roughness'].default_value=rough
     return m
-# The orange RGB20S of its reviews and the maker's picture of its back: an
-# orange plastic shell, black keys and sticks, A B X Y's letters moulded in
-# their caps. Plastic, so no metal: a satin finish under a light clear coat.
-shell = coated(material('Orange plastic shell', os.environ.get('RGB20S_SHELL','e8700c'), 0, .4), .35)
-# Glossy black keys; the sticks' caps matte on a black base
-plastic = coated(material('Black plastic keys', '0d0e10', 0, .22), .8, .06)
+# The black RGB20S of the maker's pictures: a black plastic shell, light
+# grey keys and d-pad with their letters moulded in them, black sticks and
+# shoulders. Plastic, so no metal: a satin finish under a light clear coat.
+shell = coated(material('Black plastic shell', os.environ.get('RGB20S_SHELL','1c1d20'), 0, .42), .3)
+# Light grey keys; the sticks' caps matte black on a black base; the
+# shoulders a black a shade off the shell's
+plastic = coated(material('Light grey plastic keys', '9c9ea2', 0, .3), .6, .08)
+dark = coated(material('Black plastic shoulders and sticks', '17181b', 0, .3), .6, .08)
 rubber = material('Stick caps', '121315', 0, .65)
 base = material('Stick bases', '17181a', 0, .55)
-printed = material('Printed words', '5a3a12', 0, .5)
-moulded = material('Moulded letters', '3a3c40', 0, .45)
+printed = material('Printed words', 'a6a8ab', 0, .5)
+moulded = material('Moulded letters', '66686c', 0, .45)
 black = material('Port and socket interiors', '0b0c10', 0, .75)
 silver = material('Steel port rims', 'b9bfc0', .9, .24)
 glass = material('Black glass', '07080b', .05, .12)
@@ -177,28 +180,46 @@ def cylinder(name,r,depth,loc,mat,axis='Y',bevel=.12):
 
 # The measures, from the body's middle (rgb20s_measures.h's)
 W,H=83.0,120.0
-DEPTH=20.8           # the listings', at the ridge behind the shoulders
+DEPTH=20.0           # the grip under the ridge (picture S)
 FRONT=-DEPTH/2       # the face
-THIN_BACK=FRONT+12.5 # GUESS: the thin part's back, 12.5 deep
-GRIP_BACK=DEPTH/2    # the ridge's back
-LEDGE=5.5            # GUESS: the ridge's top, where the shoulders stand
+THIN_BACK=FRONT+11.5 # the thin part's back, 11.5 deep (S)
+GRIP_BACK=DEPTH/2    # the grip's back
+RIDGE=FRONT+24.3     # the ridge's back, rounding out under its top (S)
+LEDGE=0.0            # the ridge's top, 60.3 under the top edge (S)
 STICK_OUT=4.5        # GUESS: the sticks' caps over the face
 
-# One body, full depth, then the thin part's back cut away above the ledge.
-# The corners, r 5.5 at the top and 6.5 at the bottom (photo F).
-body=rounded('Plastic shell',W,H,GRIP_BACK-FRONT,(5.5,6.5),(0,(FRONT+GRIP_BACK)/2,0),shell,1.0)
-step=rounded('Ledge cutter',W+4,H,30,.1,(0,THIN_BACK+15,LEDGE+H/2),None)
-cut(body,step)
-# Under the ridge the back slopes down towards the bottom edge (the
-# maker's picture of its back, a review's photo of it held). GUESS: from
-# the ridge's full depth 15 under its top to 3 mm behind the thin part at
-# the bottom edge.
-z0,z1=LEDGE-15.0,-H/2-1
-y0,y1=GRIP_BACK+.01,THIN_BACK+3.0
-slope=mesh('Slope cutter',[(x,y,z) for x in (-W,W) for y,z in [(y0,z0),(y1,z1),(GRIP_BACK+10,z1),(GRIP_BACK+10,z0)]],
-           [(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],None)
-consistent(slope)
-cut(body,slope)
+def prism_x(name,profile,mat,x0=-W/2-2,x1=W/2+2):
+    """A prism along x from a (y, z) outline, counterclockwise seen from +x"""
+    n=len(profile)
+    v=[(x,y,z) for x in (x0,x1) for y,z in profile]
+    f=[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+    ob=mesh(name,v,f,mat); consistent(ob)
+    return ob
+
+def arc(cy,cz,r,a0,a1,n=8):
+    return [(cy+r*math.cos(math.radians(a0+(a1-a0)*i/n)),cz+r*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
+
+# Its side (S): the thin part 11.5 deep from the top edge down to the
+# ridge's top at the middle; there the back steps out, rounds over to 24.3
+# just under it and curves back in to the grip's 20.0 by 16 under it,
+# smooth, and the grip goes on to the bottom edge. The body is that side,
+# cut by the front's outline (its corners r 5.5 at the top and 6.5 at the
+# bottom, photo F); the moulded edges round the rest
+side=[(FRONT,H/2+1),(THIN_BACK,H/2+1)]
+side+=arc(THIN_BACK+1.2,LEDGE+1.2,1.2,180,270,4)
+side+=arc(RIDGE-3.0,LEDGE-3.0,3.0,90,0,8)[1:]
+# from the round's foot down and in to the grip, an S of two quarter waves
+for i in range(1,13):
+    t=i/12
+    side.append((RIDGE-(RIDGE-GRIP_BACK)*(1-math.cos(math.pi*t))/2,LEDGE-3.0-13.0*t))
+side+=[(GRIP_BACK,-H/2-1),(FRONT,-H/2-1)]
+side.reverse()   # counterclockwise seen from +x: y right, z up
+body=prism_x('Plastic shell',side,shell)
+front_cut=rounded('Front outline',W,H,60,(5.5,6.5),(0,(FRONT+RIDGE)/2,0),None)
+bpy.context.view_layer.objects.active=body
+mod=body.modifiers.new('Front outline','BOOLEAN'); mod.operation='INTERSECT'; mod.solver='EXACT'; mod.object=front_cut
+bpy.ops.object.modifier_apply(modifier=mod.name)
+objects.remove(front_cut); bpy.data.objects.remove(front_cut,do_unlink=True)
 bpy.context.view_layer.objects.active=body; body.select_set(True)
 mod=body.modifiers.new('Moulded edges','BEVEL'); mod.width=.6; mod.segments=3
 mod.limit_method='ANGLE'; mod.angle_limit=math.radians(40)
@@ -257,12 +278,24 @@ for name,x in [('SELECT',-7.5),('START',7.5)]:
     cylinder(name+' socket',3.6+.38,.3,(x,FRONT+1.4,z),black,bevel=.1)
     cylinder(name+' key',3.6,2.4,(x,FRONT+.05,z),plastic,bevel=.45)
     text(name+' word',name,1.6,(x,FRONT-.02,z+5.0),printed)
-# FN under them, a pill 10.3 x 5.2, its word on its cap
+# FN under them, 10.3 x 5.2, a crescent (the maker's combination function
+# key): its top edge straight, a half ellipse under it; its word on it
 fz=-41.8
-cut(body,rounded('FN bore',10.3+.8,5.2+.8,3,(5.2+.8)/2,(0,FRONT,fz),None))
-rounded('FN socket',10.3+.76,5.2+.76,.3,(5.2+.76)/2,(0,FRONT+1.4,fz),black,.1)
-rounded('FN key',10.3,5.2,2.4,2.6,(0,FRONT+.05,fz),plastic,.45)
-text('FN marking','FN',1.9,(0,FRONT-1.17,fz),moulded)
+def crescent(name,w,h,front,rear,mat,bevel=.3,n=24):
+    pts=[(w/2*math.cos(math.pi*i/n),h/2-h*math.sin(math.pi*i/n)) for i in range(n+1)]
+    verts=[(x,y,fz+z) for y in (front,rear) for x,z in pts]
+    m=len(pts); faces=[tuple(range(m)),tuple(reversed(range(m,2*m)))]
+    for i in range(m): faces.append((i,(i+1)%m,(i+1)%m+m,i+m))
+    ob=mesh(name,verts,faces,mat); consistent(ob)
+    if bevel:
+        bpy.context.view_layer.objects.active=ob; ob.select_set(True)
+        mod=ob.modifiers.new('Rounded crescent','BEVEL'); mod.width=bevel; mod.segments=3
+        bpy.ops.object.modifier_apply(modifier=mod.name); ob.select_set(False)
+    return ob
+cut(body,crescent('FN bore',10.3+.8,5.2+.8,FRONT-1,FRONT+1.6,None,0))
+crescent('FN socket',10.3+.76,5.2+.76,FRONT+1.2,FRONT+1.5,black,.1)
+crescent('FN key',10.3,5.2,FRONT-1.15,FRONT+1.3,plastic,.45)
+text('FN marking','FN',1.9,(0,FRONT-1.17,fz+.6),moulded)
 
 # The speaker's slots between the sticks (photo F): two columns of three,
 # 5.0 either side of the middle, rows 3.4 apart from z -14.5; the top and
@@ -289,7 +322,7 @@ def switch_stick(name,x,z,well_r,cap_r,out,cap_mat,collar_mat):
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     for poly in collar.data.polygons: poly.use_smooth=True
     collar.data.materials.append(collar_mat); objects.append(collar); collar.select_set(False)
-    cylinder(name+' stick shaft',cap_r*.4,out,(x,FRONT-out/2,z),plastic,bevel=0)
+    cylinder(name+' stick shaft',cap_r*.4,out,(x,FRONT-out/2,z),dark,bevel=0)
     cap=cylinder(name+' stick cap',cap_r,1.4,(x,FRONT-out+.7,z),cap_mat,bevel=.45)
     # The dish: a sphere's cap 0.5 deep
     dish_r,deep=cap_r-1.3,.5
@@ -306,7 +339,7 @@ for side in (-1,1):
     x,z=side*25.5,-20.7
     cut(body,cylinder('Stick well',7.7+.3,3,(x,FRONT,z),None,bevel=0))
     cylinder('Stick base',7.7,.4,(x,FRONT+.6,z),base,bevel=.1)
-    switch_stick(('Left','Right')[side>0],x,z,7.2,6.0,STICK_OUT,rubber,plastic)
+    switch_stick(('Left','Right')[side>0],x,z,7.2,6.0,STICK_OUT,rubber,dark)
 
 # Side keys stand on the thin part's sides, across its middle
 SIDE_Y=(FRONT+THIN_BACK)/2
@@ -316,7 +349,7 @@ def sidepiece(name,w,h,depth,r,side,y,z,mat,surface):
     ob.location=(side*surface,y,z)
     return ob
 EDGE=W/2
-def side_key(name,length,width,side,z,mat=plastic):
+def side_key(name,length,width,side,z,mat=dark):
     cut(body,sidepiece(name+' bore',width+.6,length+.6,3,min(width,length)/2+.3,side,SIDE_Y,z,None,EDGE))
     sidepiece(name+' socket',width+.55,length+.55,.2,min(width,length)/2+.27,side,SIDE_Y,z,black,EDGE-1.2)
     sidepiece(name,width,length,1.8,min(width,length)/2,side,SIDE_Y,z,mat,EDGE-.1)
@@ -339,34 +372,36 @@ side_slot('TF1 slot',10.8,1,6.3)
 text('TF1 word','TF1-OS',1.3,(EDGE+.02,SIDE_Y,16.5),printed,(math.pi/2,math.pi/2,math.pi/2))
 cut(body,sidepiece('Switch slot cutter',2.2,12.5,3,1.0,1,SIDE_Y,-25.35,None,EDGE))
 sidepiece('Switch slot interior',2.1,12.4,.1,.95,1,SIDE_Y,-25.35,black,EDGE-1.2)
-sidepiece('Switch knob',1.8,4.5,1.6,.8,1,SIDE_Y,-25.35-3.6,plastic,EDGE-.3)
+sidepiece('Switch knob',1.8,4.5,1.6,.8,1,SIDE_Y,-25.35-3.6,dark,EDGE-.3)
 
-# The shoulders: four paddles side by side on the ridge, from just behind
-# the thin part to past the ridge's back, their tops 41.9 under the top
-# edge (z 18.1): L1 and R1 16.4 wide at +-29.6, L2 and R2 15.6 wide at
-# +-12.4 (picture B). GUESS: how far they stand past the back, 1.5 at the
-# ridge and 3.0 at the top, and their rounding.
-def paddle(name,x,w):
-    y0,yb,yt=THIN_BACK+.3,GRIP_BACK+1.5,GRIP_BACK+3.0
-    z0,z1=LEDGE-5.4,18.1
-    x0,x1=x-w/2+.3,x+w/2-.3
-    v=[(x0,y0,z0),(x1,y0,z0),(x1,yb,z0),(x0,yb,z0),(x0,y0,z1),(x1,y0,z1),(x1,yt,z1),(x0,yt,z1)]
-    f=[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]
-    ob=mesh(name,v,f,plastic); consistent(ob)
+# The shoulders: four curved triggers side by side, each a band hooking up
+# out of the ridge's back towards the thin part's back (picture S's
+# profile): its root on the ridge from 18.8 to 24.3 behind the front, the
+# ridge's top showing in front of it; its back bulging out to 27.9 at 5.8
+# up; its tip 17.6 up (42.4 under the top edge), 2.5 behind the thin part.
+# L1 and R1 14.6 wide about +-31.6, L2 and R2 14.7 about +-13.4 (picture
+# T). Their names moulded in their backs.
+def trigger(name,x,w):
+    d=lambda mm: FRONT+mm   # a depth from the front
+    prof=[(d(18.8),LEDGE-1.0),(d(24.3),LEDGE-1.0),(d(26.6),LEDGE+1.6),(d(27.8),LEDGE+4.2),(d(27.9),LEDGE+5.8),
+          (d(27.0),LEDGE+8.6),(d(25.0),LEDGE+11.4),(d(22.0),LEDGE+14.4),(d(18.5),LEDGE+16.6),(d(15.0),LEDGE+17.6),
+          (d(13.8),LEDGE+17.0),(d(14.4),LEDGE+14.0),(d(15.7),LEDGE+9.0),(d(17.2),LEDGE+4.5)]
+    ob=prism_x(name,prof,dark,x-w/2+.25,x+w/2-.25)
     bpy.context.view_layer.objects.active=ob; ob.select_set(True)
-    mod=ob.modifiers.new('Rounded paddle','BEVEL'); mod.width=1.2; mod.segments=4
+    mod=ob.modifiers.new('Rounded trigger','BEVEL'); mod.width=1.0; mod.segments=4
+    mod.limit_method='ANGLE'; mod.angle_limit=math.radians(30)
     bpy.ops.object.modifier_apply(modifier=mod.name); ob.select_set(False)
     return ob
 for prefix,side in [('L',-1),('R',1)]:
-    for n,x,w in [('1',29.6,16.4),('2',12.4,15.6)]:
+    for n,x,w in [('1',31.6,14.6),('2',13.4,14.7)]:
         name=prefix+n
-        paddle(name,side*x,w)
-        text(name+' marking',name,2.4,(side*x,GRIP_BACK+2.2,12.5),moulded,(math.pi/2-.2,0,math.pi))
+        trigger(name,side*x,w)
+        text(name+' marking',name,2.4,(side*x,FRONT+26.3,LEDGE+10.0),moulded,(math.pi/2-.95,0,math.pi))
 
-# The back: screws near its corners and by the ridge (picture B, a review's
+# The back: screws near its corners and on the grip (picture B, a review's
 # photo of it held). GUESS: their places.
 for x,y,z in [(-37.0,THIN_BACK,55.0),(37.0,THIN_BACK,55.0),(-37.0,THIN_BACK,24.0),(37.0,THIN_BACK,24.0),
-              (-37.0,THIN_BACK+3.2,-55.0),(37.0,THIN_BACK+3.2,-55.0)]:
+              (-37.0,GRIP_BACK,-50.0),(37.0,GRIP_BACK,-50.0)]:
     cylinder('Screw',1.1,.4,(x,y+.1,z),silver,bevel=.15)
 
 # Bottom edge: DC (USB-C), the jack, OTG (USB-C), across the thin part.
