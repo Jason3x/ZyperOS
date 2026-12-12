@@ -4159,8 +4159,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "15a30591460fa87638761f2eaeb133af2933acb1abeeb192100fadd7d35e35c9",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "f31328e69e6d1054f7b2725f5da74eb576c52991aa6d0135f53e7fbf38fa8e9e",
+      "source_commit": "144cc8d5e4c94db7fb0a36935c4001396ab7d726",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
