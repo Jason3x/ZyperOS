@@ -15,6 +15,10 @@
   by another process is waited for and taken once it ends, however it ends
   (a lock, not a folder left behind); and the time a check waited said on
   its line
+- a check that takes every slot (ALL_SLOTS): no other heavy check beside it,
+  the light ones beside it, the other heavy ones as many at once as before;
+  every slot or none, so with one held elsewhere it holds none and waits,
+  a plain heavy check taking the free one meanwhile
 - the skips: a check that passed and said "skipped" named with its line
   ("check-x: skipped, no SDL2", "skipped: ...", a part "... skipped, ..."),
   one that failed, a test's "ok ... skipped ..." line or a recipe echoed
@@ -85,8 +89,9 @@ def shards(cr):
 # loaded Mac running make check four at a time could stretch past it
 # (2026-11-24). What is to be shown, waited for: "together:N", N checks
 # running at once at some point; "heavies-together:N", N heavy ones;
-# "lights-ended:N", N light ones ended. 30 s at most, then "gave-up NAME":
-# what was to be shown never happened.
+# "lights-ended:N", N light ones ended. CHECKRUN_WAIT_<NAME> (its dashes
+# as _) for one check alone. 30 s at most, then "gave-up NAME": what was
+# to be shown never happened.
 STAND_IN = r'''
 import os, sys, time
 name = sys.argv[1]
@@ -123,7 +128,8 @@ def shown(rule):
 
 
 say('start')
-rule = os.environ.get('CHECKRUN_HEAVY_WAIT' if name.startswith('heavy') else 'CHECKRUN_LIGHT_WAIT', '')
+rule = os.environ.get('CHECKRUN_WAIT_' + name.replace('-', '_'),
+                      os.environ.get('CHECKRUN_HEAVY_WAIT' if name.startswith('heavy') else 'CHECKRUN_LIGHT_WAIT', ''))
 until = time.monotonic() + 30
 while not shown(rule):
     if time.monotonic() > until:
@@ -273,6 +279,63 @@ def slots(cr):
     check(got not in (None, True), 'the slot is free again after the run')
     cr.Slots(1).give(got)
     check(cr.Slots(1).holders() == [], 'a slot let go says it is free')
+
+    # A check that takes every slot, two slots: no other heavy check beside
+    # it, the light ones beside it (it is held until all six have ended), the
+    # other heavy ones two at once, as before. New to times.tsv, it is the
+    # first to start
+    trace.write_text('')
+    os.environ['CHECK_HEAVY_SLOTS'] = '2'
+    cr.HEAVY = cr.HEAVY | {'heavy-all'}
+    cr.ALL_SLOTS = {'heavy-all'}
+    os.environ['CHECKRUN_WAIT_heavy_all'] = f'lights-ended:{len(light)}'
+    os.environ['CHECKRUN_HEAVY_WAIT'] = 'heavies-together:2'
+    rc = cr.main(['-j', '6', 'heavy-all'] + heavy + light)
+    sp = spans(trace)
+    check(rc == 0 and len(sp) == 11 and not gave_up(trace),
+          f'every slot: every check ran and passed ({len(sp)} of 11, gave up: {gave_up(trace)})')
+    beside = [n for n in heavy if n in sp and sp[n][0] < sp['heavy-all'][1] and sp[n][1] > sp['heavy-all'][0]]
+    check('heavy-all' in sp and not beside, f'every slot: no other heavy check beside it ({beside})')
+    check('heavy-all' in sp and all(sp[n][1] < sp['heavy-all'][1] for n in light),
+          'every slot: the light ones beside it')
+    check(most_at_once(sp, heavy) == 2, f'every slot: the other heavy ones two at once ({most_at_once(sp, heavy)})')
+
+    # Every slot or none: another run holds one of two. The check that takes
+    # every slot holds neither while it waits, so a plain heavy one takes the
+    # free one and runs (held until the light one has ended); the one that
+    # takes every slot starts once the other run is killed
+    trace.write_text('')
+    os.environ['CHECKRUN_WAIT_heavy_all'] = ''
+    os.environ['CHECKRUN_HEAVY_WAIT'] = 'lights-ended:1'
+    other = subprocess.Popen([sys.executable, '-c', HOLD, str(cr.SLOTS_DIR / 'slot-1'), '120'],
+                             stdout=subprocess.PIPE, text=True)
+    check(other.stdout.readline().strip() == 'held', 'the other run holds one of the two slots')
+    check(cr.Slots(2).take('mine', every=True) is None, 'every slot: one held elsewhere, none taken')
+    got = cr.Slots(2).take('mine')
+    check(got not in (None, True), 'every slot: and the free one left free')
+    cr.Slots(2).give(got)
+
+    def killer2():
+        until = time.monotonic() + 30
+        while time.monotonic() < until and 'heavy-1' not in {n for k, n in events(trace) if k == 'end'}:
+            time.sleep(0.005)
+        with open(trace, 'a') as f:
+            f.write('kill other\n')
+        other.kill()
+    threading.Thread(target=killer2, daemon=True).start()
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = cr.main(['-j', '3', 'heavy-all', 'heavy-1', 'light-1'])
+    other.wait()
+    sp = spans(trace)
+    killed = at(trace, 'kill', 'other')
+    check(rc == 0 and not gave_up(trace) and {'heavy-all', 'heavy-1', 'light-1'} <= set(sp),
+          f'every slot or none: every check ran and passed (gave up: {gave_up(trace)})')
+    check(killed is not None and 'heavy-all' in sp and sp['heavy-1'][1] < killed < sp['heavy-all'][0],
+          'every slot or none: a plain heavy one ran in the free slot while it waited, and it started '
+          'once the other run ended')
+    os.environ.pop('CHECKRUN_WAIT_heavy_all', None)
+    check(cr.Slots(2).holders() == [], 'every slot: let go, both say they are free')
+    os.environ['CHECK_HEAVY_SLOTS'] = '1'
 
     # Planted: a folder anyone writes, a slot that is a link
     where = str(load().SLOTS_DIR)
