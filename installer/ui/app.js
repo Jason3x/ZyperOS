@@ -64,7 +64,7 @@ const CLOSED = Object.fromEntries(DEVICES.map((d) => [d.id, d.closed]));
 // newest release carries them too: they are released from the start, before
 // GitHub answers and when it can't be reached, and the release only adds to
 // them (a test kit's image of a device no release carries yet)
-const CARRIED = /* carried-devices */["pixel2", "brick", "r36s", "smartpro", "g350"]/* /carried-devices */;
+const CARRIED = /* carried-devices */["pixel2", "brick", "r36s", "smartpro", "g350", "smartpros"]/* /carried-devices */;
 // The boards' groups, in the page's order (r36s.rs's BOARDS)
 const BOARD_GROUPS = { common: "Most common", other: "Other boards", clone: "Clone boards", panel: "By panel" };
 // Under the clone boards' heading: how to tell one, and what has run on them
@@ -137,10 +137,11 @@ const TRACK = { device: "Handheld", card: "Card", action: "What to do", board: "
 // The device picks, a card a device, from DEVICES: its picture, to scale
 // with the others (its poster, once the site's list is in: readSite()), and
 // its name under it, with In testing for one no release carries
-// (released()). All of them from the first frame (offered()), In testing on
-// those this installer's release does not carry until the newest release
-// says it has them too. The chosen one's picture turns into its model
-// (renderSide())
+// (released()), or one the site's list calls a test handheld ("test": true,
+// testing()) though a release candidate carries it. All of them from the
+// first frame (offered()), In testing on those this installer's release
+// does not carry until the newest release says it has them too. The chosen
+// one's picture turns into its model (renderSide())
 for (const d of DEVICES) {
 	const b = document.createElement("button");
 	b.className = "pick";
@@ -372,6 +373,14 @@ function offered() {
 // as the BatleXP G350's is) is in testing, and its pick says so
 function released(d) {
 	return CARRIED.includes(d) || !!(state.devices && state.devices.includes(d));
+}
+
+// In testing on its pick: no release carries it, or the site's list (its
+// copy in 3d/devices.json, once read: readSite()) says it is a test
+// handheld, as it says of one a release candidate carries before anyone has
+// run it
+function testing(d) {
+	return !released(d) || !!(state.siteTests && state.siteTests.includes(d));
 }
 
 // Why an update can't be done on this card, or null if it can (or there is
@@ -673,7 +682,7 @@ function render() {
 	const tabTo = devices.includes(state.device) ? state.device : devices[0];
 	for (const b of document.querySelectorAll("[data-group=device] [data-value]")) {
 		b.hidden = !devices.includes(b.dataset.value);
-		b.querySelector(".test").hidden = released(b.dataset.value);
+		b.querySelector(".test").hidden = !testing(b.dataset.value);
 		b.tabIndex = b.dataset.value === tabTo ? 0 : -1;
 	}
 	renderScale();
@@ -1857,6 +1866,7 @@ async function readSite() {
 		const r = await fetch("3d/devices.json");
 		if (!r.ok) return;
 		side.info = Object.fromEntries((await r.json()).devices.map((d) => [d.id, d]));
+		state.siteTests = Object.values(side.info).filter((d) => d.test).map((d) => d.id);
 	} catch (_) { return; }
 	for (const b of document.querySelectorAll("[data-group=device] [data-value]")) {
 		const d = side.info[b.dataset.value];

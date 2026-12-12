@@ -171,7 +171,10 @@ firmware into `~/smartpros-runtime`, each checked. The image is
 
 ### Writing it
 
-ZyperOS Installer, Image file: it puts ARM's Mali library in the boot
+From 1.1.2's release candidates a release carries its image
+(`config/devices`), in testing: ZyperOS Installer's pick says In testing, as
+the site's list does, until someone has run it. The installer writes the
+release's image, or an image file, and puts ARM's Mali library in the boot
 partition's `closed/`. Without it nothing draws, and the card's
 `zyperos-no-start.txt` says why.
 

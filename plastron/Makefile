@@ -50,7 +50,7 @@ STAMP += -e PLASTRON_CLEAN=$(CLEAN) -e PLASTRON_DEV=$(filter 0 1,$(DEV))
 # on, and the build goes on with nothing waiting for it
 DOCKER_RUN := docker run --rm -t --init $(STAMP) -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE)
 
-.PHONY: gauge-check charge-limit-check start-soc-check push all builder volume cores image base qemu sdk brick brick-fetch brick-inputs brick-kernel smartpro smartpro-kernel brick-bootloader smartpro-bootloader smartpros smartpros-fetch smartpros-inputs smartpros-kernel smartpros-bootloader brick-probe r36s r36s-kernel kernel-config kernel-config-check g350 g350-kernel bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick release-r36s release-g350 release-qemu third-party third-party-r36s third-party-g350
+.PHONY: gauge-check charge-limit-check start-soc-check push all builder volume cores image base qemu sdk brick brick-fetch brick-inputs brick-kernel smartpro smartpro-kernel brick-bootloader smartpro-bootloader smartpros smartpros-fetch smartpros-inputs smartpros-kernel smartpros-bootloader brick-probe r36s r36s-kernel kernel-config kernel-config-check g350 g350-kernel bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick release-r36s release-g350 release-smartpros release-qemu third-party third-party-r36s third-party-g350 third-party-smartpros
 
 all: image
 
@@ -353,6 +353,12 @@ third-party-g350:
 	docker run --rm -v $(VOLUME):/work -v $(CURDIR):/src:ro $(IMAGE) python3 /src/scripts/third-party.py \
 		/work/release-output-g350/legal-info/manifest.csv g350 > buildroot/board/g350/third-party-packages.md
 
+# The TrimUI Smart Pro S's, from its release build (make release-smartpros),
+# on its own
+third-party-smartpros:
+	docker run --rm -v $(VOLUME):/work -v $(CURDIR):/src:ro $(IMAGE) python3 /src/scripts/third-party.py \
+		/work/release-output-smartpros/legal-info/manifest.csv smartpros > buildroot/board/smartpros/third-party-packages.md
+
 release-pixel2: cores
 	@mkdir -p out
 	$(DOCKER_RUN) sh /src/scripts/release.sh $(VERSION) pixel2 > out/release-pixel2.log 2>&1 || \
@@ -385,6 +391,17 @@ release-smartpro: brick-inputs cores
 	@mkdir -p out
 	$(BRICK_RUN) sh /src/scripts/release.sh $(VERSION) smartpro > out/release-smartpro.log 2>&1 || \
 		{ tail -30 out/release-smartpro.log; exit 1; }
+
+# The TrimUI Smart Pro S's, for its releases from 1.1.2 (ZyperOS's
+# tools/release.sh): make smartpros-kernel first, as release-brick needs
+# brick-kernel; ARM's library to link against and the AIC8800's firmware as
+# make smartpros has them (smartpros-inputs)
+release-smartpros: smartpros-inputs cores
+	@mkdir -p out
+	@docker run --rm -v $(VOLUME):/work $(IMAGE) test -f /work/smartpros-kernel/images/aic8800_bsp.ko || \
+		{ echo "no Smart Pro S kernel modules yet: make smartpros-kernel first" >&2; exit 1; }
+	$(SMARTPROS_RUN) sh /src/scripts/release.sh $(VERSION) smartpros > out/release-smartpros.log 2>&1 || \
+		{ tail -30 out/release-smartpros.log; exit 1; }
 
 # QEMU's image for a release, ZyperOS-v<VERSION>-qemu.tar.xz, and the
 # sources of what only it has, ZyperOS-v<VERSION>-qemu-sources.tar
