@@ -169,8 +169,19 @@ void dt_row_draw(app *a, int x, int y, int w, const dt_row *row, bool sel)
 		lc = vc = dt_col(t->on_accent);
 	}
 	if (row->v && *row->v) {
+		/* a value longer than the label leaves it (a device's name, read
+		 * from the handheld) takes that room and slides in it, or is
+		 * shortened, as a long label is */
+		const int lw = row->l && *row->l ? ui_text_width(f, row->l) + DT_ROW_IN : 0;
+		const int vroom = w - 2 * DT_ROW_IN - lw;
+
 		vw = ui_text_tabular_width(f, row->v);
-		ui_text_tabular(a->r, f, row->v, x + w - DT_ROW_IN, ui_cap_y(f, mid), 1, vc);
+		if (vw <= vroom || vroom <= 0) {
+			ui_text_tabular(a->r, f, row->v, x + w - DT_ROW_IN, ui_cap_y(f, mid), 1, vc);
+		} else {
+			dt_text(a, f, row->v, x + w - DT_ROW_IN - vroom, ui_cap_y(f, mid), vroom, vc, sel);
+			vw = vroom;
+		}
 	}
 	if (row->l && *row->l) {
 		/* never under the value: a label that runs long slides on the row

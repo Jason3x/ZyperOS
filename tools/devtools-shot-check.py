@@ -15,8 +15,8 @@ sysfs and procfs (sysroot below, ZYPEROS_DEVTOOLS_ROOT). On a wide canvas
 the readout stands beside the rows, on the others over them. Every frame is drawn (the launcher says nothing is cut:
 "devtools: cut: ..." where a word did not fit its place, src/
 devtools_screen.c's fits), the test is a frame of its own, the two themes
-differ, and the R36S's stick gauges stand where a Pixel 2 has its F keys'
-room empty. And MENU > About, opened on its last row: Developer Tools is
+differ, and Buttons and Input's test is each handheld's own 3D model, its
+keys pressed and turned to R1. And MENU > About, opened on its last row: Developer Tools is
 there with Developer Mode on, and the tab is the one without it once it is
 off (src/sys_menu.h, PM_DEVTOOLS).
 

@@ -119,6 +119,13 @@ void dt_steps(app *a, int x, int y, int w, int n, int cur);
  * underlined, the d-pad's < > before them, from (x, y) */
 void dt_tabs(app *a, int x, int y, const char *const *names, int n, int on);
 
+/* What the USB port is doing, in words (src/devtools_network.c): "Host ·
+ * 802.11ac WLAN Adapter (Wi-Fi, wlan0)" with each device plugged in, or
+ * "Gadget · Nothing Attached", "Gadget · A Computer, `peer`". The role
+ * switch decides where the port has one (/sys/class/usb_role); else a
+ * gadget with a session is a gadget and a port with a device in it a host */
+void dt_usb_port(char *out, size_t n, const char *peer);
+
 /* ---- the parts ------------------------------------------------------------------ */
 
 SDL_Color dt_col(ds_rgb c);

@@ -11648,16 +11648,23 @@ its picture, side by side in the card's `Developer` folder
 **raised** pill over the keys for **hold-long**, and the Screenshot's
 shutter.
 
-**Buttons and Input** (Input): the readout is every control the handheld
-has, drawn as it prints them (11.9): the shoulders over the d-pad, SELECT,
-START and MENU, the face buttons; under them the volume rocker, POWER, and
-the F keys or the sticks (each a well in **edge**, its push a dot in
-**accent-ink**, its click the well lit). **Nothing is read from the keys
-until the test starts**: before it the picture rests and the keys are the
-page's (*2026-12-12, on a Pixel 2: "only start capturing when we click
-start test"*). During the test each is lit while the hand holds it (the
-engine's `held`, on every handheld alike), and a second line under the
-first says where the sticks are, raw. Beside it the
+**Buttons and Input** (Input): the readout is the handheld itself, its 3D
+model (`src/tourdevice.h`, the 3D Model page's and the tutorial's, its
+picture kept while it holds still), facing as the tutorial's front does.
+**Nothing is read from the keys until the test starts**: before it the
+model rests and the keys are the page's (*2026-12-12, on a Pixel 2: "only
+start capturing when we click start test"*). During the test a key held
+presses down on the model in **press** and lights in the accent, as the
+tutorial's lit key does (the engine's `held`, on every handheld alike), the
+d-pad by its arms; a stick's cap leans the way the stick is pushed, in its
+well; and the model turns to show a key pressed that the front does not, as
+the tutorial turns to a lesson's key (`td_view_for`): tilted back to the
+Pixel 2's shoulders, round to the Brick's back ledge, to the side of a side
+key, in **turn**, staying for **hold-spin** after the let-go and turning
+back (*2026-12-12, on a Pixel 2: "use the 3d model of the device (and
+animate it) to show the button pressed"*). A second line under the first
+says where the sticks are, raw. A handheld with no model has the flat
+picture of its controls instead (11.9's glyphs). Beside it the
 rows: **Start Test**, the key codes the handheld sends, its sticks, what
 MENU does, and how the last test ended. **A starts the test** (capture):
 every key, both sticks, MENU, START, the shoulders, the volume keys and the
@@ -11669,13 +11676,16 @@ glyph; the line under the picture and the rows names the last event the
 log has ("BTN_EAST 305 · 1"), "Press any key" until there is one (the let-go
 of the A that started it is none). Nothing navigates and nothing fires: MENU's chords and the battery's take nothing,
 the volume keys move no level, and the sticks move no cursor. **Leaving:**
-B held for **hold-test-end** (five seconds), a ring filling round B's glyph
-from the top in **accent-ink** (the stick gauge's wait ring,
-`ds_ring_fill`), and the foot's hint "Hold to Stop" beside B; a short B is
+B held for **hold-test-end** (five seconds), a ring filling from the top
+in **accent-ink** round B where B is on the model (`td_key_spot`), outside
+the lit key's own ring (the stick gauge's wait ring, `ds_ring_fill`), and
+the foot's hint "Hold to Stop" beside B; a short B is
 tested as any key. Nothing pressed, held or pushed for **hold-test-idle**
 (ten seconds from the last let-go) ends it too, and "Stops in N s" counts
 its last five down at the rows' top right; a key held (a repeat being
-timed) is a hand on the handheld, not idle. POWER pressed shows and turns nothing off and locks
+timed) is a hand on the handheld, not idle. The test's end says in the log
+what the model cost: a frame's copy of its kept picture and a frame that
+drew it again, in ms ("devtools: button test model: ..."). POWER pressed shows and turns nothing off and locks
 nothing; held for **hold-power** it turns the handheld off, the pill filling
 as in Hold mode. MENU+START held still goes Home: tools/zyhome.c runs outside
 the launcher as the way out of a screen that stops answering.
@@ -11685,10 +11695,16 @@ the launcher as the way out of a screen that stops answering.
 motor and its lights. The readout is the filters, Left/Right going round
 All, Keys, Power, Lights and Other, the one on underlined in
 **accent-ink**, and **Read Only** at the right; the rows are
-each line's pin, number and name, and its direction and level now as the
+each line's pin, number and name, and its direction and state now as the
 kernel says it (debugfs's gpio list, mounted read-only for the page where
-it is not, as the kits' Hardware Check mounts it). A line no driver holds
-says "Unused". A shows a line's facts: the tree's direction, active level,
+it is not, as the kits' Hardware Check mounts it): **1 for active**, the
+pin's level turned by its active-low (the kernel's ACTIVE LOW where it
+writes one, the tree's where it writes none, as 4.9 does;
+`devtools_gpio_active`), so a key held reads 1 on a line that goes low
+for it (*2026-12-12, on a Pixel 2: "showing 0 when its actually active"*:
+debugfs writes the pin, not the state). A line no driver holds
+says "Unused". A shows a line's facts: active or not with the pin's own
+level beside it, the tree's direction, active level,
 pull and owner, the kernel's label for it now, and **Writes: Read Only**.
 Nothing on the page writes a line.
 
@@ -11720,10 +11736,27 @@ tone for 1.2 s at a quarter of full scale, through an output of its own on
 the system's mixed device, at the volume set; two bars at the right, L and
 R, rise with each side's level as it plays.
 
-**Power and USB** (Hardware): the readout is the battery large (**title**)
-with its volts and its current in or out under it, and its current over
-the last 20 seconds as a line in **accent-ink**. The rows: the battery's
-state, its full charge and heat; every other supply the kernel has (each
+**Power and USB** (Hardware): the readout is one row of three figures in
+**title**, each with its word under it in **text-soft**: the battery's
+level and its state, its current now, In or Out, and its average over the
+last 20 seconds; beside them, where the row has room (a wide screen's),
+that current's last 20 seconds as a line in **accent-ink**. The row stands
+over the rows on a wide screen too: it needs more width than a wide
+screen's readout column has. *(2026-12-12, on a Pixel 2: "the top row should
+have the percentage and mA, 20s in the same row".)* The battery is read as
+the handheld reads it for its charging screen (`plat_charge_read`, each
+device's own file), not by fixed names: its gauge's files where its driver
+has them (the RK817's battery power_supply has `voltage_avg` and
+`current_avg` and no `_now`, which this page read until 2026-12-12, so a
+Pixel 2 and an R36S showed no current and no voltage), the current into the
+battery positive, and the charger in as the board knows it (the R36S's DC
+line, beside the RK817's input). **Charging** while current goes in or a
+charger is in, **Full**, **Held at Limit**, else **Discharging**; where the
+gauge's driver says otherwise, a row says what it says (an R36S on its DC
+charger: the RK817's charger is off, "Not charging"). Where the device has
+no such reading (a computer's shots), the battery power_supply's `_now`
+files, else its `_avg`. The rows: the battery's
+state, its voltage, its full charge and heat; every other supply the kernel has (each
 `/sys/class/power_supply` entry: the USB charger, the R36S's DC line) with
 its kind, its USB type and online or not; the port's role; its 5 V out
 (the profile's `usb_5v` regulator, on or off); what is plugged in; and each
@@ -11745,8 +11778,15 @@ Up/Down through them.
 
 **Network** (System): two tiles side by side (stacked on a wide screen's
 readout): **Cable · usb0** with its address and the computer's, and
-**Wi-Fi** with its network, signal and address, or off. The rows: the USB
-gadget's state, the cable's address, the computer, the name
+**Wi-Fi** with its network, signal and address, or off. The rows: **USB
+Port**, what the port is doing: **Host** with each device plugged into it
+by its name and the interface it made ("802.11ac WLAN Adapter (Wi-Fi,
+wlan0)"), or **Gadget** with what is at its far end ("Nothing Attached", "A
+Computer"), the role switch deciding where the port has one, else a gadget
+with a session is a gadget and a port with a device in it a host
+(`dt_usb_port`; *2026-12-12: a Wi-Fi adapter in a Pixel 2 read "usb gadget
+not attached", true of the gadget and no word of the host*); the gadget
+controller's own state under it while it is a gadget; the cable's address, the computer, the name
 zyperos.local answers on, SSH and its sessions, whether there is a way out,
 and **Internet**: A fetches zyperos.com once on a thread of its own and
 says its time in ms or "No Answer".

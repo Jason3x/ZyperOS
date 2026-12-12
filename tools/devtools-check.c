@@ -577,6 +577,26 @@ static void check_gpio_parse(void)
 	CHECK(devtools_gpio_parse(" gpio-237 (                    |pmu vbus det        ) in  hi    ", &g) &&
 	      g.number == 237 && !g.out && g.level == 1 && !strcmp(g.consumer, "pmu vbus det"),
 	      "the 4.9 kernel's line read");
+	/* Active, not the pin: a key held on an active-low line reads 1, by the
+	 * kernel's flag or, where the kernel writes none (4.9), the tree's */
+	{
+		const dev_gpio low = { 109, "gpio3 PB5", "DPAD-UP", DEV_GPIO_KEYS, false, true, DEV_PULL_UP, "gpio-keys", IN_UP };
+		const dev_gpio high = { 15, "gpio0 PB7", "rumble", DEV_GPIO_OTHER, true, false, DEV_PULL_NONE, "pwm", IN_NONE };
+		dt_gpio_now k;
+
+		devtools_gpio_parse(" gpio-13  (                    |DPAD-UP             ) in  lo IRQ ACTIVE LOW", &k);
+		CHECK(devtools_gpio_active(&k, &high) == 1, "a key held on an active-low line (the kernel's flag) is active");
+		devtools_gpio_parse(" gpio-13  (                    |DPAD-UP             ) in  hi IRQ ACTIVE LOW", &k);
+		CHECK(devtools_gpio_active(&k, &low) == 0, "an active-low key let go is not active");
+		devtools_gpio_parse(" gpio-237 (                    |key                 ) in  lo    ", &k);
+		CHECK(devtools_gpio_active(&k, &low) == 1, "no flag from the kernel (4.9): the tree's active-low");
+		devtools_gpio_parse(" gpio-15  (                    |rumble-off          ) out hi ", &k);
+		CHECK(devtools_gpio_active(&k, &high) == 1, "an active-high output driven high is active");
+		devtools_gpio_parse(" gpio-12  (                    |battery1            ) out ?   ACTIVE LOW", &k);
+		CHECK(devtools_gpio_active(&k, &high) == -1, "no level read: unknown");
+		memset(&k, 0, sizeof k);
+		CHECK(devtools_gpio_active(&k, &low) == -1, "a line no driver holds: unknown");
+	}
 	CHECK(!devtools_gpio_parse(" gpio-14  (named-only          )", &g) && !devtools_gpio_parse("", &g) &&
 	      !devtools_gpio_parse(" gpio-12 (x|y) sideways", &g),
 	      "a line no driver holds, an empty line or a broken one is no held GPIO");

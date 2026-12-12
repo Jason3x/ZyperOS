@@ -1868,10 +1868,11 @@ to the group's next one; B goes back. **Y** on any page saves a snapshot:
 the page's values as text and its picture, in the card's `Developer`
 folder. Nothing on a page changes the handheld unless **A** asks first.
 
-- **Buttons and Input** shows every control the handheld has. **A** starts
-  a test, and only then are the keys read: every key, both sticks, the
-  volume keys and the hotkey chords light their picture while you hold
-  them and show what the kernel sent (its evdev code, 1 down, 0 up, 2 a
+- **Buttons and Input** shows the handheld's 3D model. **A** starts a test,
+  and only then are the keys read: every key you hold presses down on the
+  model and lights, the sticks lean the way you push them, and the model
+  turns to show a shoulder or a side key you press; each shows what the
+  kernel sent (its evdev code, 1 down, 0 up, 2 a
   repeat, and the time held); nothing opens, nothing changes and no chord
   fires. Hold **B** for five seconds to stop, a ring filling round it (a
   short B is tested like any key); ten seconds with nothing pressed or
@@ -1880,7 +1881,8 @@ folder. Nothing on a page changes the handheld unless **A** asks first.
   off as always. MENU+START held a second still goes Home.
 - **GPIO** lists every line the handheld's device tree names (its keys,
   the headphone jack's, the charger's, the motor's and the lights'), each
-  with its direction and its level now, read twice a second; Left/Right
+  with its direction and its state now, 1 for active (a key held reads 1),
+  read twice a second; Left/Right
   filter them, A shows a line's facts. It only reads.
 - **Hardware Check** buzzes the motor once at the level chosen, and walks
   the lights: each one white alone for a second, in order.
@@ -1889,15 +1891,18 @@ folder. Nothing on a page changes the handheld unless **A** asks first.
   Left/Right stepping the backlight for the test; B puts it back.
 - **Sound** plays a tone (440 Hz, 1 kHz, a sweep or noise) on the left, the
   right or both sides, with where the sound goes and the volume.
-- **Power and USB** shows the battery, its draw over the last 20 seconds,
+- **Power and USB** shows the battery's level, its current now and its
+  average over the last 20 seconds on one row, with its voltage and
+  whether it charges (from a DC charger too),
   every charger and power line the kernel has, the USB port's role and 5 V,
   what is plugged in and the temperatures.
 - **Clocks** shows the CPU's, the GPU's and the memory's clocks live, each
   step they have and the one they are on.
 - **Memory and Card** shows the memory used and each program's share; A
   measures the card's read speed (it only reads).
-- **Network** shows the cable and Wi-Fi, the USB gadget, zyperos.local and
-  SSH; A checks the internet.
+- **Network** shows the cable and Wi-Fi, what the USB port is doing (a host
+  and what is plugged in, such as a Wi-Fi adapter, or a gadget and what is
+  at its far end), zyperos.local and SSH; A checks the internet.
 - **Logs** shows zyperos.log as it grows, the kernel's log, the crash
   reports and the last restart; a long line goes on under itself, so
   nothing is cut. Up holds a log still, and **START** saves the log pack

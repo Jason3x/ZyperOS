@@ -509,6 +509,12 @@ int devtools_gpio_read(FILE *f, const dev_gpio *rows, int n, dt_gpio_now *now)
 	return found;
 }
 
+int devtools_gpio_active(const dt_gpio_now *k, const dev_gpio *g)
+{
+	if (!k->known || k->level < 0) return -1;
+	return k->level ^ (k->active_low || (g && g->active_low) ? 1 : 0);
+}
+
 const char *devtools_gpio_group_name(dev_gpio_group g)
 {
 	switch (g) {

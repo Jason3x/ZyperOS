@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Developer Tools' Network page (DESIGN.md 11.80): the cable and Wi-Fi side
- * by side, then the USB gadget's state, the cable's addresses, the name
+ * by side, then what the USB port is doing (a host, and what is plugged into
+ * it; or a gadget, and what is at its far end), the cable's addresses, the name
  * zyperos.local answers on, SSH, and on A a check of the internet, one
  * fetch of zyperos.com on a thread of its own, its time or its failure.
  * The cheap reads twice a second; Wi-Fi's, the supplicant's, every two. */
@@ -25,7 +26,7 @@
 
 static struct {
 	char     cable[48], peer[48];
-	char     gadget[48];
+	char     gadget[48], port[160];
 	char     ssid[64], ip[64], signal[48];
 	wifi_state ws;
 	bool     way_out;
@@ -56,11 +57,120 @@ static int check(void *unused)
 
 static bool checking(void) { return g_nw.th && !SDL_AtomicGet(&g_nw.done); }
 
-static void read_all(unsigned now)
+/* The first file `file` under any entry of the class `dir`: its first line */
+static bool class_first(const char *dir, const char *file, char *out, size_t n)
 {
 	char path[512];
-	DIR *d;
+	DIR *d = opendir(dt_path(dir, path, sizeof path));
 	struct dirent *e;
+	bool got = false;
+
+	out[0] = '\0';
+	while (d && !got && (e = readdir(d))) {
+		char abs[300];
+
+		if (e->d_name[0] == '.') continue;
+		snprintf(abs, sizeof abs, "%s/%s/%s", dir, e->d_name, file);
+		got = dt_read(abs, out, n);
+	}
+	if (d) closedir(d);
+	return got;
+}
+
+/* The network interface a USB device's interfaces made ("wlan0"), "" none */
+static void usb_net(const char *dev, char *out, size_t n)
+{
+	char path[512];
+	DIR *d = opendir(dt_path("/sys/bus/usb/devices", path, sizeof path));
+	struct dirent *e;
+	const size_t dl = strlen(dev);
+
+	out[0] = '\0';
+	while (d && !out[0] && (e = readdir(d))) {
+		char abs[300], p2[512];
+		DIR *nd;
+		struct dirent *ne;
+
+		if (strncmp(e->d_name, dev, dl) || e->d_name[dl] != ':') continue;
+		snprintf(abs, sizeof abs, "/sys/bus/usb/devices/%s/net", e->d_name);
+		if (!(nd = opendir(dt_path(abs, p2, sizeof p2)))) continue;
+		while ((ne = readdir(nd)))
+			if (ne->d_name[0] != '.') {
+				snprintf(out, n, "%s", ne->d_name);
+				break;
+			}
+		closedir(nd);
+	}
+	if (d) closedir(d);
+}
+
+/* What is plugged into the port as a host: each USB device past the root
+ * hubs, by its product's name (or its ids), and the interface it made:
+ * "802.11ac WLAN Adapter (Wi-Fi, wlan0)". How many */
+static int usb_devices(char *out, size_t n)
+{
+	char path[512];
+	DIR *d = opendir(dt_path("/sys/bus/usb/devices", path, sizeof path));
+	struct dirent *e;
+	int k = 0;
+
+	out[0] = '\0';
+	while (d && (e = readdir(d))) {
+		char abs[300], name[64], vid[16], pid[16], net[32];
+		size_t at = strlen(out);
+
+		if (e->d_name[0] == '.' || !strncmp(e->d_name, "usb", 3) || strchr(e->d_name, ':')) continue;
+		snprintf(abs, sizeof abs, "/sys/bus/usb/devices/%s/product", e->d_name);
+		if (!dt_read(abs, name, sizeof name)) {
+			snprintf(abs, sizeof abs, "/sys/bus/usb/devices/%s/idVendor", e->d_name);
+			if (!dt_read(abs, vid, sizeof vid)) continue;
+			snprintf(abs, sizeof abs, "/sys/bus/usb/devices/%s/idProduct", e->d_name);
+			if (!dt_read(abs, pid, sizeof pid)) pid[0] = '\0';
+			snprintf(name, sizeof name, "%s:%s", vid, pid);
+		}
+		usb_net(e->d_name, net, sizeof net);
+		if (net[0] && !strncmp(net, "wlan", 4))
+			snprintf(out + at, n - at, "%s%s (Wi-Fi, %s)", k ? ", " : "", name, net);
+		else if (net[0])
+			snprintf(out + at, n - at, "%s%s (%s)", k ? ", " : "", name, net);
+		else
+			snprintf(out + at, n - at, "%s%s", k ? ", " : "", name);
+		k++;
+	}
+	if (d) closedir(d);
+	return k;
+}
+
+void dt_usb_port(char *out, size_t n, const char *peer)
+{
+	char role[24], udc[32], devs[160];
+	const int nd = usb_devices(devs, sizeof devs);
+	const bool has_role = class_first("/sys/class/usb_role", "role", role, sizeof role);
+	const bool has_udc = class_first("/sys/class/udc", "state", udc, sizeof udc);
+	/* the gadget controller has a computer's session, or is making one */
+	const bool session = has_udc && strcmp(udc, "not attached");
+	bool host;
+
+	/* The role switch says, where the port has one; else a gadget with a
+	 * session is a gadget, and a port with something plugged in a host */
+	if (has_role) host = !strcmp(role, "host");
+	else host = !session && nd > 0;
+	if (host) {
+		snprintf(out, n, "Host \xc2\xb7 %s", nd ? devs : "Nothing Plugged In");
+	} else if (has_udc) {
+		if (!session) snprintf(out, n, "Gadget \xc2\xb7 Nothing Attached");
+		else if (!strcmp(udc, "configured"))
+			snprintf(out, n, "Gadget \xc2\xb7 A Computer%s%s", peer && *peer ? ", " : "", peer ? peer : "");
+		else snprintf(out, n, "Gadget \xc2\xb7 A Computer, %s", udc);
+	} else if (has_role) {
+		snprintf(out, n, "%s", role);
+	} else {
+		snprintf(out, n, "No USB Port Found");
+	}
+}
+
+static void read_all(unsigned now)
+{
 	int n = 0;
 
 	if (!sshlink_if_addr("usb0", g_nw.cable, sizeof g_nw.cable)) g_nw.cable[0] = '\0';
@@ -69,17 +179,10 @@ static void read_all(unsigned now)
 
 		if (!cableid_if_peer("usb0", own, sizeof own, g_nw.peer, sizeof g_nw.peer)) g_nw.peer[0] = '\0';
 	}
-	g_nw.gadget[0] = '\0';
-	if ((d = opendir(dt_path("/sys/class/udc", path, sizeof path)))) {
-		while ((e = readdir(d))) {
-			char abs[200];
-
-			if (e->d_name[0] == '.') continue;
-			snprintf(abs, sizeof abs, "/sys/class/udc/%s/state", e->d_name);
-			if (dt_read(abs, g_nw.gadget, sizeof g_nw.gadget)) break;
-		}
-		closedir(d);
-	}
+	/* what the port is doing: a host and what is in it, or a gadget and its
+	 * far end (dt_usb_port); the gadget controller's own word under it */
+	dt_usb_port(g_nw.port, sizeof g_nw.port, g_nw.peer);
+	class_first("/sys/class/udc", "state", g_nw.gadget, sizeof g_nw.gadget);
 	if (plat_has_wifi() && (!g_nw.wifi_at || now - g_nw.wifi_at >= NW_WIFI_MS)) {
 		g_nw.ws = wifi_status(g_nw.ssid, sizeof g_nw.ssid, g_nw.ip, sizeof g_nw.ip);
 		if (g_nw.ws != WIFI_CONNECTED || !wifi_signal_poll(g_nw.signal, sizeof g_nw.signal)) g_nw.signal[0] = '\0';
@@ -88,7 +191,8 @@ static void read_all(unsigned now)
 	g_nw.way_out = net_internet(NULL);
 #define ROW(label, ...) do { snprintf(g_nw.v[n], sizeof g_nw.v[n], __VA_ARGS__); \
 		g_nw.rows[n] = (dt_row){ (label), g_nw.v[n], false }; n++; } while (0)
-	ROW("USB Gadget", "%s", g_nw.gadget[0] ? g_nw.gadget : "None");
+	ROW("USB Port", "%s", g_nw.port);
+	if (g_nw.gadget[0] && !strncmp(g_nw.port, "Gadget", 6)) ROW("Gadget State", "%s", g_nw.gadget);
 	ROW("Cable Address", "%s", g_nw.cable[0] ? g_nw.cable : "Not Up");
 	if (g_nw.peer[0]) ROW("Computer", "%s", g_nw.peer);
 	ROW("zyperos.local", "%s", mdns_ready() ? (mdns_name()[0] ? mdns_name() : "Answers") : "Not Answering");
@@ -128,7 +232,7 @@ static void body(app *a, const SDL_Rect *r)
 		const int tw = wide ? ro.w : (ro.w - 3 * DS_GRID) / 2;
 
 		snprintf(l1, sizeof l1, "%s", g_nw.cable[0] ? g_nw.cable : "Not up");
-		snprintf(l2, sizeof l2, "%s", g_nw.peer[0] ? g_nw.peer : (g_nw.gadget[0] ? g_nw.gadget : "No gadget"));
+		snprintf(l2, sizeof l2, "%s", g_nw.peer[0] ? g_nw.peer : g_nw.port);
 		tile(a, ro.x, ro.y, tw, "Cable \xc2\xb7 usb0", l1, l2);
 		if (!plat_has_wifi()) {
 			snprintf(l1, sizeof l1, "No radio here");

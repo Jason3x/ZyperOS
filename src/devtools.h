@@ -233,6 +233,12 @@ int devtools_gpio_soc(const dt_gpio_chip *c, int number);
 /* The whole file `f` into `now`, one a table row (`rows`, `n` of them),
  * matched by SoC number; how many were found */
 int devtools_gpio_read(FILE *f, const dev_gpio *rows, int n, dt_gpio_now *now);
+/* Whether line `k` is active now: its pin's level (debugfs writes the raw
+ * level, "lo" for a key held down on an active-low line) turned by its
+ * active-low, the kernel's flag where it writes one ("ACTIVE LOW", 5.x
+ * and later) or the tree's (`g`, its table row: 4.9 writes none). 1
+ * active, 0 not, -1 unknown (not held by a driver, or no level read) */
+int devtools_gpio_active(const dt_gpio_now *k, const dev_gpio *g);
 /* A group's name for the filters: "Keys", "Power", "Lights", "Other" */
 const char *devtools_gpio_group_name(dev_gpio_group g);
 const char *devtools_pull_name(dev_pull p);
