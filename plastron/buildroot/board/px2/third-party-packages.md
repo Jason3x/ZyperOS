@@ -7,6 +7,7 @@ the boot loader and the closed parts.
 
 | Package | Version | License | From |
 |---|---|---|---|
+| aic8800 | 139780f220e8d9b3fe59d453996f208fc77ab9da | GPL-2.0-only (driver), PROPRIETARY (firmware) | https://github.com/shenmintao/aic8800d80/archive/139780f220e8d9b3fe59d453996f208fc77ab9da |
 | alsa-lib | 1.2.15.3 | LGPL-2.1+ (library), GPL-2.0+ (aserver) | https://www.alsa-project.org/files/pub/lib |
 | bash | 5.2.37 | GPL-3.0+ | https://ftpmirror.gnu.org/bash |
 | busybox | 1.37.0 | GPL-2.0, bzip2-1.0.4 | https://www.busybox.net/downloads |
@@ -23,8 +24,10 @@ the boot loader and the closed parts.
 | gauge | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
 | gcc-final | 15.2.0 | GPL-3.0-with-GCC-exception | https://ftpmirror.gnu.org/gcc/gcc-15.2.0 |
 | glibc | 2.42-67-g4ebd33dd77eabe8d4c45232bed4b42a31d2f9edc | GPL-2.0+ (programs), LGPL-2.1+, BSD-3-Clause, MIT (library) | https://sourceware.org/git/glibc.git |
+| grep | 3.12 | GPL-3.0+ | https://ftpmirror.gnu.org/grep |
 | hostapd | 2.11 | BSD-3-Clause | http://w1.fi/releases |
 | hwdog | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
+| icu | 78.2 | ICU License | https://github.com/unicode-org/icu/releases/download/release-78.2 |
 | jackswitch | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
 | jimtcl | 0.83 | BSD-2-Clause | https://github.com/msteveb/jimtcl/archive/0.83 |
 | jpeg-turbo | 3.1.2 | IJG (libjpeg), BSD-3-Clause (TurboJPEG), Zlib (SIMD) | https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.1.2 |

@@ -18,20 +18,21 @@
 #include <stdlib.h>
 #include <string.h>
 #include "systemart_data.h"
+#include "homerest.h"
 
 /* Stills asked for a pass: eight, as the loader's queue is shared with the
  * covers; a shot, which has no loader, takes every one at once, for the
  * Grid home shows eighteen (main.c) */
 int home_asks = 8;
 static TTF_Font *page_fonts[PAGE_FONTS];
-/* The same four in the cuts of Noto Sans SC, JP and KR for 简体中文, 日本語 and 한국어
- * (src/ui.h, ui_fonts_for, ui_font_set 1 through 3): each opened the first time
- * its language is on, and kept */
+/* The same six in the cuts of Noto Sans SC, JP and KR, for 简体中文, 日本語
+ * and 한국어 (src/ui.h, ui_fonts_for, ui_font_set 1 through 3): each opened
+ * the first time its language is on, and kept */
 static TTF_Font *page_fonts_cjk[4][PAGE_FONTS];
 static bool page_cjk_tried[4];
 static void page_fonts_cjk_open(int set)
 {
-    static const int sizes[] = {DS_TYPE_CHROME,DS_TYPE_SUPPORT,DS_TYPE_SUPPORT,DS_TYPE_GAME_TITLE};
+    static const int sizes[] = {DS_TYPE_CHROME,DS_TYPE_SUPPORT,DS_TYPE_SUPPORT,DS_TYPE_GAME_TITLE,DS_TYPE_TOPBAR,DS_TYPE_TOPBAR_CLOCK};
     char menu[1024], title[1024];
     if(page_cjk_tried[set]) return;
     page_cjk_tried[set]=true;
@@ -44,7 +45,7 @@ static void page_fonts_cjk_open(int set)
 }
 bool page_fonts_init(const char *path)
 {
-    static const int sizes[] = {DS_TYPE_CHROME,DS_TYPE_SUPPORT,DS_TYPE_SUPPORT,DS_TYPE_GAME_TITLE};
+    static const int sizes[] = {DS_TYPE_CHROME,DS_TYPE_SUPPORT,DS_TYPE_SUPPORT,DS_TYPE_GAME_TITLE,DS_TYPE_TOPBAR,DS_TYPE_TOPBAR_CLOCK};
     char bold[2048];
     snprintf(bold,sizeof bold,"%s",path);
     char *slash=strrchr(bold,'/');
@@ -123,6 +124,7 @@ void home_reset(home *h, int cursor, int count, uint32_t now)
 {
     h->initialized = true; h->cursor = cursor; h->count = count;
     h->from = h->target = (float)cursor; h->moved = h->animation = now;
+    h->input_at = now; h->skip = 0; h->rested = false;
     h->grid_cols = 0;              /* the grid placed again on its next frame */
     h->grid_ax = -1;
     row_reset(&h->motion,cursor,count,now);
@@ -141,6 +143,7 @@ void home_select(home *h, int cursor, int count, int direction, uint32_t now)
         if (delta < -count/2.0f) delta += count;
     }
     h->target += delta; h->cursor = cursor; h->moved = h->animation = now;
+    h->skip = 0; h->rested = false;
     /* Bound long-running navigation without changing any rendered distance. */
     if (fabsf(h->target) > 4096) {
         float turns = floorf(h->target/count)*count;
@@ -302,6 +305,25 @@ done:
     free(a);
     free(line);
     return t;
+}
+/* The phase the sprite has been waiting for a press till DS_MS_HOME_REST,
+ * in its own count (the skip included) */
+static uint32_t rest_due(const home *h)
+{
+    int32_t d=(int32_t)(h->input_at+DS_MS_HOME_REST-h->animation);
+    return (d>0?(uint32_t)d:0)+h->skip;
+}
+void home_touch(home *h, uint32_t now)
+{
+    if (h->tracked && h->rested && h->atlas.asset>=0 && h->atlas.asset<(int)(sizeof SA_ASSETS/sizeof *SA_ASSETS)) {
+        const sa_asset *a=&SA_ASSETS[h->atlas.asset];
+        /* Its loop goes on from the end of its rest as of now */
+        uint32_t into=(now-h->animation)%a->duration_ms;
+        h->skip=(hr_wake(a)+a->duration_ms-into)%a->duration_ms;
+    }
+    h->rested=false;
+    h->tracked=true;
+    h->input_at=now;
 }
 /* Every pose's opaque texels together, in the cell's coordinates: the first
  * pose's (the top cell of `c`, ARGB8888) and the region where the others
@@ -513,7 +535,15 @@ static void sprite(home *h, SDL_Renderer *r, const home_item *item,
         /* The focus draws its atlas, the pose due written into it; any
          * other sprite its still, smaller (SA_STILL), the whole texture */
         if(active && h->atlas.asset==id && h->atlas.tex) {
-            uint32_t w; unsigned tile=frame_at(a,phase,&w);
+            uint32_t w, at=phase+h->skip; unsigned tile;
+            /* No press for DS_MS_HOME_REST: it plays to its rest pose and
+             * holds there, and asks for no more frames */
+            if(h->tracked && hr_moves(a) &&
+               at>=hr_hold_from(a,rest_due(h))) {
+                tile=hr_tile(a); w=UINT32_MAX;
+                if(!h->rested) fprintf(stderr,"home: the sprite rests\n");
+                h->rested=true;
+            } else tile=frame_at(a,at,&w);
             show_pose(&h->atlas,a,tile);
             t=h->atlas.tex;
             if(w<*wait) *wait=w;
@@ -1440,10 +1470,10 @@ uint32_t home_header(SDL_Renderer *r,const home_song *song,int status_left,unsig
     /* The clock stands at the left end now (src/topbar.h), not the
      * wordmark; the song keeps the middle, clear of both. */
     if(song && song->active) {
-        const int left=272, right=status_left-24, mark=24, gap=12;
-        if(right-left>=mark+gap+32) {
-            TTF_Font *font=page_font(PAGE_CHROME);
-            int maxw=right-left-mark-gap; if(maxw>256) maxw=256;
+        const int left=272, right=status_left-24, mark=STATUS_NOTE, gap=15;
+        if(right-left>=mark+gap+40) {
+            TTF_Font *font=page_font(PAGE_TOPBAR);
+            int maxw=right-left-mark-gap; if(maxw>320) maxw=320;
             /* A name wider than its room slides, as every other long name
              * does (ui_text_marquee: the same hold, pace and faded ends);
              * one that fits stands still, centered. The room is then the
