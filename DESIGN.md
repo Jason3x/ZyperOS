@@ -2185,6 +2185,11 @@ is, plain off the fill and UI_BUTTON_ON_ACCENT on it. The in-game menu's Quit
 (11.28) and the Quit of MP4's MENU (11.14) are the two. "MENU, X" names the
 press on a Controls page: MENU's glyph, a comma and X's, for one press after
 the other, as a plus is for held together.
+Home's row, where the way home is MENU+START held a second
+(tools/zyhome.c), reads "Hold: go home", since a quick press does nothing,
+as POWER's reads "Hold: save and turn off" in Hold mode *(asked for on the
+Discord, 2026-12-12)*; the Brick Pro's HOME key acts at its press and reads
+"Home Screen".
 
 A pressed glyph is 92% size, its ring **accent**, with a soft **accent** halo
 (16 units of blur at three quarters), in **press**. A pressed arm of the
