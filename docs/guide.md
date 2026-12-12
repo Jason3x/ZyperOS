@@ -7,7 +7,7 @@ the reasons behind them.
 
 **On this page**
 
-- [Installing](#installing), [the first start](#the-first-start), [the TrimUI Brick](#the-trimui-brick), [the TrimUI Smart Pro](#the-trimui-smart-pro) and [the R36S](#the-r36s)
+- [Installing](#installing), [the first start](#the-first-start), [the TrimUI Brick](#the-trimui-brick), [the TrimUI Smart Pro](#the-trimui-smart-pro), [the R36S](#the-r36s) and [the Powkiddy RGB20S](#the-powkiddy-rgb20s)
 - [Supported systems](#supported-systems), [BIOS files](#bios-files) and a note for [each system](#nintendo-ds)
 - [Controls and menus](#controls-and-menus), [Scraper](#where-covers-names-and-videos-come-from), [Achievements](#achievements), [Screensaver](#screensaver), [Date & Time](#date--time), [Shaders](#shaders) and [in a game](#in-a-game)
 - [Languages](#languages), [Light and dark](#light-and-dark), [Screen Colors and Night Mode](#screen-colors-and-night-mode), [Battery and power](#battery-and-power) and [Rumble](#rumble)
@@ -201,6 +201,22 @@ From 1.1.1, ZyperOS runs on the R36S, the cheap vertical handheld with two stick
 - **What it does not have:** Bluetooth, a rumble motor, Wi-Fi of its own on most boards, and a Charge Limit, since its DC port charges through a charger of its own that ZyperOS cannot stop. A charger going in while it is off does not turn it on.
 
 I test it on my own R36S-V21, and players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it on theirs. If you have one, your logs help a lot (**Download logs** on Wi-Fi File Transfer's page, or the card's `.userdata/r36s/logs`). [Its page for developers](devices/r36s.md) has what is known about its hardware.
+
+## The Powkiddy RGB20S
+
+<p align="center">
+  <img src="../res/readme/rgb20s/controls-tab.png" width="512" alt="The in-game Controls tab on the Powkiddy RGB20S, beside a drawing of the RGB20S that lights the keys you set">
+</p>
+
+In testing: the Powkiddy RGB20S is the R36S's board design, the RK3326 and the same keys on the same lines, in a case of its own with another 640x480 screen and a rumble motor. So the R36S's card runs it, and from 1.1.2 ZyperOS wears its own name, keys and drawing on it.
+
+- **Install it with ZyperOS Installer.** Pick **R36S**, then **Powkiddy RGB20S** on the **Board** step. That writes two lines in the card's `r36s-boot.txt`: `zy_panel=rgb20s` for its screen, which also tells ZyperOS it is an RGB20S, and `zy_board=rgb20s` for its motor (without it the motor runs from the start). It needs no closed files. Put the card in the slot marked **TF1-OS**, on its right side. A second card with games goes in **TF2-GAME**, on its left, with the handheld off.
+- **Its keys and sticks.** The R36S's: FN, the pill under SELECT and START, is ZyperOS's **MENU**, and FN with VOL+ or VOL- sets the brightness. Its sticks are under the screen; both reach your games, with L3 and R3, and the left one moves through the menus. Its four shoulder keys stand side by side on the ridge across its back, L1 and R1 outside.
+- **Rumble.** Its motor is the pad's rumble: a game that rumbles makes it buzz ([Rumble](#rumble)).
+- **The rest is the R36S's:** Wi-Fi from a USB adapter in its OTG port, File Transfer over Wi-Fi or over the USB cable (open **USB File Transfer** first), its one light in **MENU > LED Lights**, and charging from its DC port.
+- **Not tried on one yet:** headphones, a second card in TF2, a phone's USB tethering and the Link Cable. Some units have a Wi-Fi switch on the right side; no device tree for it names a radio, so ZyperOS takes its Wi-Fi from an adapter.
+
+[Its notes for developers](devices/r36s.md#the-powkiddy-rgb20s) say how its screen and its motor work on the R36S's card.
 
 ## Supported systems
 
