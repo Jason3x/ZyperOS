@@ -217,8 +217,10 @@ start() {
 	fi
 	mark pad
 
-	# The mute switch (PH19), exported for ZyperOS, which reads
-	# /sys/class/gpio/gpio243/value: 1 when down. The direction is what makes
+	# The FN switch (PH19: the Brick's side switch, the Smart Pro's on its
+	# bottom edge, which TrimUI's start script exports as its DIP switch),
+	# exported for ZyperOS, which reads /sys/class/gpio/gpio243/value: 1 when
+	# down (on), and gives it the job MENU > System > FN Switch says. The direction is what makes
 	# the pin an input: exported alone it stays disabled and reads a stale 1
 	[ -d /sys/class/gpio/gpio243 ] || echo 243 > /sys/class/gpio/export
 	echo in > /sys/class/gpio/gpio243/direction

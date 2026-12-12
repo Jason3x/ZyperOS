@@ -374,6 +374,15 @@ typedef enum {
 	 * (cheats.h), empty for none. Answered CHEATS count=N, or ERROR
 	 * code=bad_cheats with the codes as they were. */
 	DIATOM_MSG_SETCHEATS,
+	/* Fast Forward held by the launcher (ZyperOS's FN switch on Fast
+	 * Forward, src/fnswitch.h): `on` = 1 to Fast Forward's speed, 0 back
+	 * to 1x, at the game's next turn; the hotkeys still step it between.
+	 * Answered SPEED, as a step is. */
+	DIATOM_MSG_SETFFWD,
+	/* The screen's colors file (PANELGAMMA_COLOR_FILE) changed: the port
+	 * reads it again at the next frame, as it does when it takes the
+	 * display (diatom_port_screen_again). No answer. */
+	DIATOM_MSG_SETSCREEN,
 	/* The launcher went away - or was displaced by a newer one, which means
 	 * the same thing. The game keeps running. */
 	DIATOM_MSG_HANGUP

@@ -125,8 +125,9 @@ int shot_tab_from = -1, shot_tab_ms;
  * Screen Colors' or its Look's list (DESIGN.md 11.42), the cursor on `row` */
 const char *shot_look, *shot_look_page;
 int shot_homesys = -1;     /* --homesys-page ROW: MENU > Home Systems' page */
-int shot_lights = -1;
-const char *shot_sync;      /* --lights-page ROW: MENU > LED Lights' page */
+int shot_lights = -1;      /* --lights-page ROW: MENU > LED Lights' page */
+int shot_lights_pick = -1; /* --lights-pick ROW: that row's list over it (--pick-at for its cursor) */
+const char *shot_sync;     /* --sync KIND: a page of Sync's (src/sync_screen.h) */
 int shot_coreopts = -1;    /* --coreopts-page ROW: Core Settings host shot */
 int shot_look_row;
 int shot_kb, shot_kb_layer;
@@ -2061,6 +2062,18 @@ static void shot_compose_once(app *a)
 	if (shot_homesys >= 0) homesys_shot_draw(a, shot_homesys);
 	if (shot_lights >= 0) lights_shot_draw(a, shot_lights);
 	if (shot_sync) sync_shot(a, shot_sync);
+	if (shot_lights_pick >= 0) {
+		const char *label = NULL;
+		const menu_choice *ch = lights_shot_choice(shot_lights_pick, &label);
+
+		/* Nothing over the page where the row has no list, as a handheld
+		 * whose lights are not RGB has no such row */
+		if (ch) {
+			if (shot_lights < 0) lights_shot_draw(a, shot_lights_pick);
+			ui_scrim(a->r, 0);
+			shot_list_draw(a, label, ch, menu_std_width(a), MENU_ZYPEROS);
+		}
+	}
 	if (shot_coreopts >= 0) coreopts_shot_draw(a, shot_coreopts);
 	if (shot_slots) shot_draw_slots(a);
 	if (shot_cheats_crash) cheats_crash_shot(a);
@@ -2903,8 +2916,10 @@ static void shot_compose_once(app *a)
 		if (kind) {
 			levels_shot(kind, val, shot_osd_boost);
 			plat_osd_show(kind, val, shot_osd_max(kind));
-			/* A hold full is done: MENU's check, the open padlock */
-			if ((kind == OSDBAR_MENU || kind == OSDBAR_UNLOCK) && val >= OSDBAR_HOLD_STEPS) plat_osd_hold_done();
+			/* A hold full is done: MENU's check, the open padlock, the
+			 * solid house */
+			if ((kind == OSDBAR_MENU || kind == OSDBAR_UNLOCK || kind == OSDBAR_HOME) && val >= OSDBAR_HOLD_STEPS)
+				plat_osd_hold_done();
 			SDL_Delay(OSDBAR_IN_MS + 10);
 			plat_draw_osd(a->r);
 		}
@@ -3417,7 +3432,8 @@ static void shot_tour_draw(app *a)
 	if (shot_osd_kind) {
 		levels_shot(shot_osd_kind, shot_osd_val, shot_osd_boost);
 		plat_osd_show(shot_osd_kind, shot_osd_val, shot_osd_max(shot_osd_kind));
-		if ((shot_osd_kind == OSDBAR_MENU || shot_osd_kind == OSDBAR_UNLOCK) && shot_osd_val >= OSDBAR_HOLD_STEPS)
+		if ((shot_osd_kind == OSDBAR_MENU || shot_osd_kind == OSDBAR_UNLOCK || shot_osd_kind == OSDBAR_HOME) &&
+		    shot_osd_val >= OSDBAR_HOLD_STEPS)
 			plat_osd_hold_done();
 		SDL_Delay(OSDBAR_IN_MS + 10);
 		plat_draw_osd(a->r);

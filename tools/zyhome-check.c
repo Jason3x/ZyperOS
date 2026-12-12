@@ -168,7 +168,7 @@ int main(void)
 	CHECK(!zychord_due(&c, 5000), "MENU alone never fires");
 	CHECK(zychord_wait(&c, 5000) == -1, "MENU alone: no deadline");
 	zychord_key(&c, false, true, 5000);
-	CHECK(zychord_wait(&c, 5000) == ZYCHORD_HOLD_MS, "the deadline is a full hold away");
+	CHECK(zychord_wait(&c, 5000) == HOME_HOLD_MS, "the deadline is a full hold away");
 	CHECK(!zychord_due(&c, 5999), "not before a second");
 	CHECK(zychord_due(&c, 6000), "fires at a second");
 	CHECK(!zychord_due(&c, 9000), "once per hold");

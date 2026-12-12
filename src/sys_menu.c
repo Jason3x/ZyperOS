@@ -77,6 +77,8 @@ int sys_menu_zyperos_rows(const sys_ui *u, pm_row *out)
 		if (u->no_rumble && r == PM_RUMBLE) continue;
 		/* Sticks where the driver can scale them */
 		if (u->no_sticks && r == PM_STICKS) continue;
+		/* FN Switch where the handheld has one */
+		if (u->no_fnswitch && r == PM_FNSWITCH) continue;
 		out[n++] = (pm_row)r;
 	}
 	return n;
@@ -98,7 +100,7 @@ pm_tab sys_menu_tab_of(pm_row r)
 	case PM_DEVELOPER: case PM_SS: case PM_RA:
 		return PT_CONNECTIONS;
 	case PM_CLOCK: case PM_HOURS: case PM_LANGUAGE: case PM_HOTKEYS: case PM_STICKS:
-	case PM_POWER: case PM_SLEEP:
+	case PM_FNSWITCH: case PM_POWER: case PM_SLEEP:
 	case PM_CHARGE: case PM_LIGHTS: case PM_STORAGE: case PM_UPDATE: case PM_CHANNEL:
 		return PT_SYSTEM;
 	case PM_ABOUT: case PM_CONTROLS: case PM_TOUR: case PM_DEVTOOLS:
@@ -235,6 +237,27 @@ int sys_menu_lights_rows(side_lights on, side_lights parts, menu_row *out, side_
 	return n;
 }
 
+int sys_menu_lights_rest_rows(side_lights on, const char *const *zone_names, int zones, menu_row *out, int *ids)
+{
+	const side_rest r = side_rest_of(on);
+	int n = 0, k;
+
+	ids[n] = LR_NONE;
+	out[n++] = MENU_RULE;
+	ids[n] = LR_COLOR;
+	out[n++] = (menu_row){ T(S_LIGHTS_COLOR), side_rest_color_name(r.color), true };
+	ids[n] = LR_EFFECT;
+	out[n++] = (menu_row){ T(S_LIGHTS_EFFECT), side_rest_effect_name(r.effect), true };
+	ids[n] = LR_GLOW;
+	out[n++] = (menu_row){ T(S_LIGHTS_GLOW), side_glow_name(r.glow), true };
+	for (k = 0; k < zones && k < SIDE_ZONES_MAX; k++) {
+		ids[n] = LR_ZONE + k;
+		out[n++] = (menu_row){ zone_names[k],
+		                       (r.unlit >> k) & 1u ? T(S_MENU_OFF_TITLE) : T(S_MENU_ON_TITLE), true };
+	}
+	return n;
+}
+
 int sys_menu_homesys_rows(const homesys_ui *u, menu_row *out, const char **ids)
 {
 	static const char *const groups[HS_GROUPS] = { HOMESYS_FAV, HOMESYS_RECENT, HOMESYS_COLL, HOMESYS_SHOT };
@@ -331,6 +354,8 @@ static const unsigned char PM_SOUND[PM_ROWS] = {
 	[PM_SOUNDS]     = MENU_SND_OWN,
 	[PM_SLEEP]      = MENU_SND_NO_A,
 	[PM_POWER]      = MENU_SND_RING,
+	/* Its jobs round; A opens the list */
+	[PM_FNSWITCH]   = MENU_SND_RING,
 	[PM_CHARGE]     = MENU_SND_RING,
 	[PM_SAVER]      = MENU_SND_NO_A,
 	[PM_APPEARANCE] = MENU_SND_RING,
@@ -725,6 +750,9 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* The sticks' calibration, the Controls tab's row (src/stickcal_screen.h):
 	 * A opens it */
 	full[PM_STICKS]       = (menu_row){ T(S_STICKS_ROW), u->sticks ? u->sticks : T(S_CONTROLS_DEFAULT), true };
+	/* What the FN switch does while it is on (src/fnswitch.h): A opens the
+	 * list of its jobs */
+	full[PM_FNSWITCH]     = (menu_row){ T(S_FNSWITCH_ROW), u->fnswitch ? u->fnswitch : T(S_CONTROLS_NOTHING), true };
 	/* Press or Hold: what turns the handheld off (src/powerhold.h) */
 	full[PM_POWER]        = (menu_row){ T(S_SYSMENU_POWER_BUTTON),
 	                                   u->power_hold ? T(S_SYSMENU_POWER_HOLD)

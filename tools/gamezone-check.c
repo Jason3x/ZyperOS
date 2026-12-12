@@ -64,6 +64,9 @@ void plat_coreopts_invalidate(void) {}
 
 const char *plat_coreopt(const char *tag, int i) { (void)tag; (void)i; return NULL; }
 bool plat_mute_poll(bool own_volume) { (void)own_volume; return false; }
+/* The FN switch (src/fnswitch.h): none here */
+bool fns_poll(bool own_volume) { (void)own_volume; return false; }
+bool fns_ffwd_held(void) { return false; }
 bool plat_muted(void) { return false; }
 void plat_set_power_pressed(bool on) { (void)on; }
 void plat_side_lights_say(const char *line) { (void)line; }

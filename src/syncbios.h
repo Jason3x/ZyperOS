@@ -2,7 +2,7 @@
 #ifndef ZYPEROS_SYNCBIOS_H
 #define ZYPEROS_SYNCBIOS_H
 
-/* What Syncs' BIOS group: the card's Bios/ folder, shared (DESIGN.md 11.82).
+/* What Syncs' BIOS group: the card's Bios/ folder, shared (DESIGN.md 11.83).
  * A DS state made with BIOS dumps does not load where the card runs
  * DSperate's free BIOS (src/dsbios.h), so a handheld that resumes another
  * one's game needs the same files. Four rules, each held whatever order

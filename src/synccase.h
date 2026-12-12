@@ -3,7 +3,7 @@
 #define ZYPEROS_SYNCCASE_H
 
 /* A game whose file names differ only in case between two handhelds: one
- * name, everywhere (DESIGN.md 11.82).
+ * name, everywhere (DESIGN.md 11.83).
  *
  * A save, a state and a game's cheats are named after the game's file, and
  * two cards may spell one game two ways ("Sonic the Hedgehog (USA,

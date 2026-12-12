@@ -38,6 +38,7 @@
 #include "loading.h"
 #include "mic.h"
 #include "heap.h"
+#include "homehold.h"
 #include "thname.h"
 
 /* --- the frame the core last handed us ----------------------------------- */
@@ -1456,6 +1457,9 @@ static const int SPEED_HALVES[] = { 2, 3, 4, 6, SPEED_MAX_HALVES };
 #define FAST_PRESENT_GUESS_US 7000.0
 static int  g_speed_ix;     /* into SPEED_HALVES; 0 is 1x */
 static int  g_ff_ix = SPEED_FF_DEFAULT_IX;  /* where Fast Forward goes from 1x */
+/* SETFFWD's, for the game's next turn: 1 Fast Forward's speed, 0 back to
+ * 1x, -1 nothing asked (the launcher's FN switch, ZyperOS's src/fnswitch.h) */
+static int  g_ffwd_set = -1;
 
 /* "1.5", "2", "3" or "max": Fast Forward's speed; anything else is 2x */
 static void ffspeed_set(const char *v)
@@ -2597,6 +2601,8 @@ static bool state_plane_msg(const diatom_msg *m)
 		return true;
 	case DIATOM_MSG_SETLSTICK:  diatom_input_set_lstick(!strcmp(m->lstick, "dpad")); return true;
 	case DIATOM_MSG_SETHOTKEYS: ffspeed_set(m->ffspeed); hotkeys_set(m->hotkeys, true); return true;
+	case DIATOM_MSG_SETFFWD:    g_ffwd_set = m->on != 0; return true;
+	case DIATOM_MSG_SETSCREEN:  diatom_port_screen_again(); return true;
 	case DIATOM_MSG_PLAYER2:    player2_emit();      return true;
 	case DIATOM_MSG_SETPLAYER2: player2_set(m->on, m->buttons, m->players); return true;
 	case DIATOM_MSG_SAME:       same_emit();         return true;
@@ -2857,6 +2863,36 @@ static void sel_pill(const chord_out *o)
 	g_sel_pill = show;
 }
 
+/* MENU and START held together, the way Home (ZyperOS's tools/zyhome.c,
+ * which ends the game and draws nothing): the settings pill's Home kind
+ * (diatom_port_home_hold), as the launcher shows it on its screens, judged
+ * at the same polls as SELECT's, on this clock, over HOME_HOLD_MS
+ * (homehold.h, zyhome's), MENU the MENU Button as this game has it (its own
+ * key, a stick's press, SELECT past its hold); full, the motor's tap
+ * (diatom_levels_buzz) as the house goes solid; down at once when one is
+ * let go. Both held end MENU's hold as a chord of its does: MENU opens
+ * nothing as it is let go (g_sel_mc, and the frame loop's menu_chorded) */
+static bool     g_home, g_home_full;
+static uint64_t g_home_at;
+
+static void home_pill(bool home)
+{
+	const uint64_t now = diatom_port_now_us() / 1000;
+
+	if (home && !g_home) {
+		g_home_at = now;
+		g_home_full = false;
+		diatom_port_home_hold(true, HOME_HOLD_MS, 0);
+	} else if (!home && g_home) {
+		diatom_port_home_hold(false, 0, 0);
+	}
+	if (home && !g_home_full && now - g_home_at >= HOME_HOLD_MS) {
+		g_home_full = true;
+		diatom_levels_buzz();
+	}
+	g_home = home;
+}
+
 static uint32_t sel_poll(uint32_t pad, uint32_t pressed, uint32_t *give)
 {
 	uint32_t view;
@@ -2891,8 +2927,13 @@ static uint32_t sel_poll(uint32_t pad, uint32_t pressed, uint32_t *give)
 	}
 	if (o.menu_held && g_mc_acts != mc_before) g_sel_mc = true;
 	if (o.menu && diatom_levels_presses() != g_sel_presses) g_sel_mc = true;
+	/* MENU+START: Home's, and the hold's MENU no more */
+	const bool home = (menu_pad & DIATOM_BIT(DIATOM_BTN_MENU)) && (pad & DIATOM_BIT(DIATOM_BTN_START));
+
+	if (home && o.menu_held) g_sel_mc = true;
 	if (o.menu_held != g_sel_held_was) diatom_port_input_menu(diatom_env_menu_as(), o.menu_held);
 	sel_pill(&o);
+	home_pill(home);
 	/* Let go inside the hold: the menu opens unless a chord under it took
 	 * it, read at the next turn's MENU check as a pause the game did not
 	 * ask for (a brightness step under it took it too). Standalone
@@ -2931,7 +2972,9 @@ static void sel_reset(uint32_t pad)
 	chord_menu_hold(&g_sel, g_sel_menu_ms);
 	if (g_sel_held_was) diatom_port_input_menu(diatom_env_menu_as(), false);
 	if (g_sel_pill) diatom_port_menu_hold(false, 0, 0, NULL);
+	if (g_home) diatom_port_home_hold(false, 0, 0);
 	g_sel_mc = g_sel_held_was = g_sel_pill = g_sel_armed = false;
+	g_home = g_home_full = false;
 	sel_live_update();
 	g_sel_was = g_sel_pad = pad;
 	g_sel_acts = 0;
@@ -3153,6 +3196,7 @@ static int run_session_inner(const diatom_session *sn)
 
 	/* Per-game state that must not carry over from the previous session. */
 	g_speed_ix = 0;
+	g_ffwd_set = -1;
 	g_sel_states = true;
 	hotkeys_set(sn->hotkeys, false);
 	menukeys_set(sn->menukeys);
@@ -3938,6 +3982,7 @@ static int run_session_inner(const diatom_session *sn)
 		{
 			unsigned acts = g_sel_acts;
 			int step = ((acts >> CHORD_FASTER) & 1) - ((acts >> CHORD_SLOWER) & 1);
+			const int ffwd_set = g_ffwd_set;
 
 			g_sel_acts = 0;
 			sel_took = g_sel_took;
@@ -3959,13 +4004,18 @@ static int run_session_inner(const diatom_session *sn)
 				         (acts & (1u << CHORD_QUIT)) ? "quit" : "reset");
 				g_pause_requested = true;
 			}
-			if (acts & ((1u << CHORD_FASTER) | (1u << CHORD_SLOWER) | (1u << CHORD_FFWD))) {
+			g_ffwd_set = -1;
+			if ((acts & ((1u << CHORD_FASTER) | (1u << CHORD_SLOWER) | (1u << CHORD_FFWD))) ||
+			    ffwd_set >= 0) {
 				int to = g_speed_ix + step;
 
 				/* One press each way, as RetroArch's toggle: from 1x to
 				 * the speed it is given, from any fast step (one SELECT+R2
 				 * reached too) back to 1x. Over a step in the same turn. */
 				if (acts & (1u << CHORD_FFWD)) to = g_speed_ix > 0 ? 0 : g_ff_ix;
+				/* The launcher's FN switch, over both: Fast Forward's speed
+				 * while it is on, 1x as it goes off (SETFFWD) */
+				if (ffwd_set >= 0) to = ffwd_set ? g_ff_ix : 0;
 				if (to < 0) to = 0;
 				if (to >= SPEED_STEPS) to = SPEED_STEPS - 1;
 				if (to != g_speed_ix) {
@@ -4092,6 +4142,9 @@ static int run_session_inner(const diatom_session *sn)
 			 * Read every frame so `levels_moved` stays current. */
 			if (levels_moved() && (buttons & DIATOM_BIT(DIATOM_BTN_MENU)))
 				menu_chorded = true;
+			/* MENU+START held, the way Home (home_pill): Home's, and
+			 * MENU opens nothing as it is let go */
+			if (g_home && (buttons & DIATOM_BIT(DIATOM_BTN_MENU))) menu_chorded = true;
 		}
 
 		/* MENU's chords (chord.h, mchord), judged at the core's polls and
