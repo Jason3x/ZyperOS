@@ -394,7 +394,7 @@ EXTRA = {
                                        "--video-size", "1920x1080", "--video-trouble", "too-big"]),
     "video-no-picture": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "hidden",
                                           "--video-size", "1920x1080", "--video-trouble", "no-picture"]),
-    # MP4's lock screen, its panel with the bar a hold fills: over music, and
+    # MP4's lock screen, its panel, and the pill a hold fills over it: over music, and
     # over a video, where the panel is the same and the picture is under it
     # The home on MP4 with the card's one film: its line counts "1 video"
     # (shelf.videos' one form). Until 2026-12-01 no shot drew it: a question's
@@ -440,11 +440,13 @@ EXTRA = {
     # asks MusicBrainz, which no shot can hold still)
     "mp4-menu-art": ("media", "MP4", ["--screen", "games", "--menu", "Album Art"]),
     "mp4-locked": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--locked"]),
-    # ...with music playing: how to turn off, POWER held, under the bar
+    # ...with music playing: how to turn off, POWER held, under how to unlock
     "mp4-locked-music": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--locked-music"]),
     # MENU+L2's lock on any screen (src/menukeys_screen.h), its unlock held
-    # half way; and MENU+L1's notice over the shelf
+    # half way (the pill over it); as a press shows it, no hold; and MENU+L1's
+    # notice over the shelf
     "menu-locked": ("demo", "PS1", ["--menu-lock", ".5"]),
+    "menu-locked-press": ("demo", "PS1", ["--menu-lock", "0"]),
     "menu-shot-notice": ("demo", "PS1", ["--screen", "games", "--menu-shot-notice"]),
     "mp4-locked-video": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "hidden", "--locked"]),
     "tour-lang": ("demo", "PS1", ["--tour", "lang", "3500"]),
@@ -465,7 +467,7 @@ EXTRA = {
     "tour-lock": ("demo", "PS1", ["--tour", "lock", "2600"]),
     "tour-lock-wrong": ("demo", "PS1", ["--tour", "lock", "3000", "--tour-wrong", "l2", "420"]),
     "tour-lock-wrong-menu": ("demo", "PS1", ["--tour", "lock", "3000", "--tour-wrong", "menu", "420"]),
-    # Unlock the Screen: SELECT and START held, the lock's bar filling, and
+    # Unlock the Screen: SELECT and START held, the unlock's pill filling, and
     # a wrong press's answer
     "tour-unlock": ("demo", "PS1", ["--tour", "unlock", "2000", "--tour-held", "1000"]),
     "tour-unlock-wrong": ("demo", "PS1", ["--tour", "unlock", "3000", "--tour-wrong", "a", "420"]),
