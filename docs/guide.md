@@ -2250,18 +2250,30 @@ meet.
 
 **What syncs.** **Sync > What Syncs** has a switch for each: Saves, States,
 Favorites and Play Time, Theme and Look, Sounds and Music, Language and
-Clock, and Game Options and Cheats are on; Wi-Fi and Accounts (your saved
-networks and their passwords, your RetroAchievements and ScreenScraper
+Clock, Game Options and Cheats, and BIOS are on; Wi-Fi and Accounts (your
+saved networks and their passwords, your RetroAchievements and ScreenScraper
 sign-ins) is off. What belongs to one handheld's hardware never syncs: the
 display, the sticks' calibration, the lights, brightness and volume,
 hotkeys and button maps, shaders, the battery, USB.
+
+**BIOS.** The card's **Bios** folder goes to your other handhelds, so a
+game you left on one goes on on the other: a Nintendo DS resume made with
+BIOS files does not load on a handheld without them, and the other way
+round. A BIOS file only one handheld has is copied to the others; a file of
+a wrong size is never sent, and a good one replaces it; when two handhelds
+have different good files of one name (a DS's **firmware.bin**, with its
+owner's name and language), the one already shared stays and the other is
+kept with the older copies. A BIOS file you delete on one handheld stays on
+the others. If a DS game's resume still cannot load, the game starts from
+its own save and says so: **Made on ... with other BIOS files**.
 
 On **Devices**, each connected device says **Up to date**, or how many
 files are still to send or to get.
 
 **When.** A game's save is sent as the game ends, and a newer one is
 fetched before a game starts: the loading picture says **Getting your newer
-save from ...** (press **B** to play the one you have). Sync never runs
+save from ...**, or **Getting BIOS files from ...** (press **B** to play
+with what you have). Sync never runs
 while a game runs, and waits off the charger under 20% and while the
 handheld is hot. The top bar shows two arrows while files move, and keeps
 them in orange when a sync was cut short (the Wi-Fi lost), until it
