@@ -16,6 +16,7 @@
 #include "stickcal.h" /* plat_stick_tuning_here: the handheld's stick reader */
 
 #include "levels.h"
+#include "menubutton.h" /* SELECT held as MENU: its hold and its mark */
 #include "osdbar.h" /* the volume and brightness bar, drawn here and elsewhere */
 #include "powerhold.h"
 #include "theme.h"  /* which theme the bar is drawn in */
@@ -298,13 +299,16 @@ void plat_on_input_wait(unsigned (*hook)(unsigned ms)) { g_wait_hook = hook; }
 
 static inengine *engine(void);
 
+static int menu_pill_next(void);
+
 unsigned plat_input_wait_hook(unsigned ms)
 {
 	/* SELECT held as MENU's stand-in: woken when the hold is MENU, which
-	 * no event marks (src/menubutton.h) */
-	const int hold = ie_wait(engine(), SDL_GetTicks());
+	 * no event marks (src/menubutton.h), and for its pill's next segment */
+	const int hold = ie_wait(engine(), SDL_GetTicks()), seg = menu_pill_next();
 
 	if (hold >= 0 && (unsigned)hold < ms) ms = (unsigned)hold;
+	if (seg >= 0 && (unsigned)seg < ms) ms = (unsigned)seg;
 	return g_wait_hook ? g_wait_hook(ms) : ms;
 }
 
@@ -433,10 +437,14 @@ static bool g_menu_again;
 
 void plat_menu_again(void) { g_menu_again = true; }
 
+static void menu_pill(void);
+
 void plat_menu_after(in_state *st)
 {
 	in_button b;
 
+	/* SELECT's hold as MENU, on the pill, as this poll left it */
+	menu_pill();
 	/* POWER clicked with music playing: the lock, on any screen */
 	if (plat_power_clicked() && g_power_click) g_power_click(st);
 	b = ie_due(engine());
@@ -802,6 +810,67 @@ void plat_osd_fade(void)
 	if (now - osd_changed_at < OSDBAR_HOLD_MS) osd_changed_at = now - OSDBAR_HOLD_MS;
 }
 
+void plat_osd_now(int *kind, int *level)
+{
+	Uint32 now = SDL_GetTicks();
+	float a, rise;
+	const bool up = osd_kind && osdbar_envelope(now - osd_shown_at, now - osd_changed_at, &a, &rise);
+
+	*kind = up ? osd_kind : 0;
+	*level = up ? osd_val : 0;
+}
+
+/* ---- SELECT held as MENU: the settings pill over its hold -------------------
+ *
+ * Where SELECT held is the MENU Button (src/menubutton.h), its hold shows as
+ * the pill's MENU kind (src/osdbar.h): filling over MB_HOLD_MS while SELECT
+ * is held alone, full while it is MENU and nothing has taken it, MENU's key
+ * as running text writes it on the left. Let go early, a button pressed
+ * under it first (its chord, the hotkeys and the unlock), a chord of MENU's
+ * under the hold (the screenshot, the lock, the backlight), or let go as
+ * MENU, it goes at once, as POWER's does let go early: the menu opening is
+ * what follows. One rule for the launcher's screens (here, at every poll's
+ * end), a game (Diatom) and a port (portkeys). Not under the lock, where
+ * MENU opens nothing and the unlock has its own pill (plat_menu_pill). */
+static bool g_menu_pill;           /* the pill shows SELECT's hold */
+static bool g_menu_pill_off;       /* the lock's screen: no MENU */
+
+static int menu_pill_held(void)
+{
+	return g_menu_pill_off ? -1 : ie_select_hold(engine(), SDL_GetTicks());
+}
+
+static void menu_pill(void)
+{
+	const int held = menu_pill_held();
+
+	if (held >= 0) {
+		/* Said once a hold, as POWER's is */
+		if (!g_menu_pill) fprintf(stderr, "menu: SELECT held as MENU, its pill up\n");
+		plat_osd_show(OSDBAR_MENU, osdbar_hold_lit((uint32_t)held, MB_HOLD_MS), OSDBAR_HOLD_STEPS);
+		g_menu_pill = true;
+	} else if (g_menu_pill) {
+		g_menu_pill = false;
+		fprintf(stderr, "menu: SELECT's pill down\n");
+		/* Not a volume or brightness bar that came over it meanwhile */
+		if (osd_kind == OSDBAR_MENU) plat_osd_fade();
+	}
+}
+
+/* The ms to the pill's next segment while SELECT's hold fills it, -1 none */
+static int menu_pill_next(void)
+{
+	const int held = menu_pill_held();
+
+	return held < 0 ? -1 : osdbar_hold_next_ms((uint32_t)held, MB_HOLD_MS);
+}
+
+void plat_menu_pill(bool on)
+{
+	g_menu_pill_off = !on;
+	menu_pill();
+}
+
 /* The next tick the bar looks different: the coming frame while it slides or
  * fades, the start of the fade while it holds, and POWER's next segment
  * while a hold fills it. */
@@ -814,12 +883,18 @@ Uint32 plat_osd_until(void)
 		return UINT32_MAX;
 	/* The boost charging, opening or folding, and the mark following the
 	 * level: every frame until it stops (src/levels.c) */
-	if (osd_kind != OSDBAR_POWER && levels_moving()) return now;
+	if ((osd_kind == OSDBAR_VOLUME || osd_kind == OSDBAR_BRIGHT) && levels_moving()) return now;
 	if (g_power_pill) {
 		Uint32 next = now + osdbar_next_change(now - osd_shown_at, now - osd_changed_at);
 		Uint32 step = now + plat_power_wait(OSDBAR_HOLD_MS);
 
 		return step < next ? step : next;
+	}
+	if (g_menu_pill && osd_kind == OSDBAR_MENU) {
+		Uint32 next = now + osdbar_next_change(now - osd_shown_at, now - osd_changed_at);
+		const int seg = menu_pill_next();
+
+		return seg >= 0 && now + (Uint32)seg < next ? now + (Uint32)seg : next;
 	}
 	return now + osdbar_next_change(now - osd_shown_at, now - osd_changed_at);
 }
@@ -888,7 +963,13 @@ void plat_draw_osd(SDL_Renderer *r)
 	if (theme_index() != osd_theme) osd_dirty = true;
 	/* The level's bar as the boost has it now (src/levels.c), moving while
 	 * it charges or opens; POWER's as it was */
-	if (!levels_look(osd_kind, &look)) osdbar_look_plain(&look, osd_kind, osd_val, osd_max);
+	if (osd_kind == OSDBAR_MENU) {
+		/* MENU's key as running text writes it on this handheld */
+		char mark[8];
+
+		mb_menu_mark(plat_profile(), MB_SELECT, mark, sizeof mark);
+		osdbar_look_menu(&look, osd_val, osd_max, mark);
+	} else if (!levels_look(osd_kind, &look)) osdbar_look_plain(&look, osd_kind, osd_val, osd_max);
 	/* The side switch down: the volume's bar says Muted, not steps moving
 	 * that play nothing (#482) */
 	look.muted = osd_kind == OSDBAR_VOLUME && plat_muted();
