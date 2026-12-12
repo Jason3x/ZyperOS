@@ -120,10 +120,13 @@ void dt_steps(app *a, int x, int y, int w, int n, int cur);
 void dt_tabs(app *a, int x, int y, const char *const *names, int n, int on);
 
 /* What the USB port is doing, in words (src/devtools_network.c): "Host ·
- * 802.11ac WLAN Adapter (Wi-Fi, wlan0)" with each device plugged in, or
- * "Gadget · Nothing Attached", "Gadget · A Computer, `peer`". The role
- * switch decides where the port has one (/sys/class/usb_role); else a
- * gadget with a session is a gadget and a port with a device in it a host */
+ * 802.11ac WLAN Adapter (Wi-Fi, wlan0)" with each device plugged in,
+ * "Gadget · A Computer, `peer`", "Gadget · A Charger", or "Nothing Plugged
+ * In". As the rest of ZyperOS knows it: a host as usbrole says
+ * (plat_usb_power, /run/usbrole/state), what is on the cable as the handheld
+ * tells it (plat_usb_peer, File Transfer's truth), never the gadget
+ * controller's state alone, which a Pixel 2 leaves at "configured" after the
+ * cable comes out; that only where the handheld cannot tell */
 void dt_usb_port(char *out, size_t n, const char *peer);
 
 /* ---- the parts ------------------------------------------------------------------ */

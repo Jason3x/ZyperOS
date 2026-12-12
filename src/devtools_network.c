@@ -14,6 +14,7 @@
 #include "panel.h"
 #include "sshlink.h"
 #include "status.h"         /* status_rssi_dbm */
+#include "usbpeer.h"        /* plat_usb_peer, plat_usb_power */
 #include "uisound.h"
 #include "wifi.h"
 
@@ -29,7 +30,8 @@
 static struct {
 	char     cable[48], peer[48];
 	char     gadget[48], port[160];
-	bool     linked;           /* the cable has a computer at its far end now */
+	bool     computer;         /* a computer on the cable now (plat_usb_peer) */
+	bool     linked;           /* ...and the link up to it: usb0's carrier, the gadget configured */
 	char     ssid[64], ip[64], signal[48];
 	wifi_state ws;
 	bool     way_out;
@@ -161,28 +163,48 @@ void dt_usb_port(char *out, size_t n, const char *peer)
 {
 	char role[24], udc[32], devs[160];
 	const int nd = usb_devices(devs, sizeof devs);
+	usb_power up;
+	const bool told = plat_usb_power(&up) && up.known;
+	/* What is on the cable, as the handheld knows it and File Transfer
+	 * reads it (plat_usb_peer: the Pixel 2's power in and its PHY's
+	 * charger detection, a held port's gadget, the Brick's link owner) */
+	const usb_peer pe = plat_usb_peer();
 	const bool has_role = class_first("/sys/class/usb_role", "role", role, sizeof role);
 	const bool has_udc = class_first("/sys/class/udc", "state", udc, sizeof udc);
-	/* the gadget controller has a computer's session, or is making one */
-	const bool session = has_udc && strcmp(udc, "not attached");
 	bool host;
 
-	/* The role switch says, where the port has one; else a gadget with a
-	 * session is a gadget, and a port with something plugged in a host */
-	if (has_role) host = !strcmp(role, "host");
-	else host = !session && nd > 0;
+	/* A host: usbrole says so where it runs, else the role switch */
+	if (told) host = up.host;
+	else if (has_role) host = !strcmp(role, "host");
+	else host = pe == USB_PEER_UNKNOWN && nd > 0;
 	if (host) {
 		snprintf(out, n, "Host \xc2\xb7 %s", nd ? devs : "Nothing Plugged In");
-	} else if (has_udc) {
-		if (!session) snprintf(out, n, "Gadget \xc2\xb7 Nothing Attached");
-		else if (!strcmp(udc, "configured"))
-			snprintf(out, n, "Gadget \xc2\xb7 A Computer%s%s", peer && *peer ? ", " : "", peer ? peer : "");
-		else snprintf(out, n, "Gadget \xc2\xb7 A Computer, %s", udc);
-	} else if (has_role) {
-		snprintf(out, n, "%s", role);
-	} else {
-		snprintf(out, n, "No USB Port Found");
+		return;
 	}
+	switch (pe) {
+	case USB_PEER_COMPUTER:
+		snprintf(out, n, "Gadget \xc2\xb7 A Computer%s%s", peer && *peer ? ", " : "", peer ? peer : "");
+		return;
+	case USB_PEER_CHARGER:
+		snprintf(out, n, "Gadget \xc2\xb7 A Charger");
+		return;
+	case USB_PEER_NONE:
+		/* nothing gives power: empty, or something that wants power from
+		 * the port, which usbrole has the plug's question for */
+		snprintf(out, n, told && usbpower_waits(&up) ? "Gadget \xc2\xb7 Something Waits for Power"
+		                                              : "Nothing Plugged In");
+		return;
+	case USB_PEER_UNKNOWN:
+		break;
+	}
+	/* No word from the handheld (a computer's shots): the controllers' */
+	if (has_udc && !strcmp(udc, "configured"))
+		snprintf(out, n, "Gadget \xc2\xb7 A Computer%s%s", peer && *peer ? ", " : "", peer ? peer : "");
+	else if (has_udc && strcmp(udc, "not attached"))
+		snprintf(out, n, "Gadget \xc2\xb7 A Computer, %s", udc);
+	else if (has_udc) snprintf(out, n, "Gadget \xc2\xb7 Nothing Attached");
+	else if (has_role) snprintf(out, n, "%s", role);
+	else snprintf(out, n, "No USB Port Found");
 }
 
 static void read_all(unsigned now)
@@ -196,10 +218,18 @@ static void read_all(unsigned now)
 	 * and after it came out*) */
 	{
 		char carrier[8], own[48];
+		/* a computer on the cable, as the handheld knows it (plat_usb_peer):
+		 * on the Pixel 2 the gadget controller says "configured" and usb0
+		 * keeps its carrier after the cable comes out, so neither alone
+		 * says a computer is there (*2026-12-12: "A Computer" and both
+		 * addresses with nothing plugged in*); where the handheld cannot
+		 * tell (a computer's shots), the controllers alone */
+		const usb_peer pe = plat_usb_peer();
 
 		class_first("/sys/class/udc", "state", g_nw.gadget, sizeof g_nw.gadget);
-		g_nw.linked = dt_read("/sys/class/net/usb0/carrier", carrier, sizeof carrier) && !strcmp(carrier, "1") &&
-		              !strcmp(g_nw.gadget, "configured");
+		g_nw.computer = pe == USB_PEER_COMPUTER || (pe == USB_PEER_UNKNOWN && !strcmp(g_nw.gadget, "configured"));
+		g_nw.linked = g_nw.computer && dt_read("/sys/class/net/usb0/carrier", carrier, sizeof carrier) &&
+		              !strcmp(carrier, "1") && !strcmp(g_nw.gadget, "configured");
 		if (!g_nw.linked || !sshlink_if_addr("usb0", g_nw.cable, sizeof g_nw.cable)) g_nw.cable[0] = '\0';
 		if (!g_nw.linked || !cableid_if_peer("usb0", own, sizeof own, g_nw.peer, sizeof g_nw.peer))
 			g_nw.peer[0] = '\0';
@@ -219,7 +249,9 @@ static void read_all(unsigned now)
 #define ROW(label, ...) do { snprintf(g_nw.v[n], sizeof g_nw.v[n], __VA_ARGS__); \
 		g_nw.rows[n] = (dt_row){ (label), g_nw.v[n], false }; n++; } while (0)
 	ROW("USB Port", "%s", g_nw.port);
-	if (g_nw.gadget[0] && !strncmp(g_nw.port, "Gadget", 6)) ROW("Gadget State", "%s", g_nw.gadget);
+	/* the gadget controller's own word, while a computer is there to give
+	 * it meaning */
+	if (g_nw.gadget[0] && g_nw.computer) ROW("Gadget State", "%s", g_nw.gadget);
 	ROW("Cable Address", "%s", g_nw.cable[0] ? g_nw.cable : "Not Connected");
 	if (g_nw.peer[0]) ROW("Computer", "%s", g_nw.peer);
 	ROW("zyperos.local", "%s", mdns_ready() ? (mdns_name()[0] ? mdns_name() : "Answers") : "Not Answering");
@@ -269,9 +301,12 @@ static void body(app *a, const SDL_Rect *r)
 		} else if (!strncmp(g_nw.port, "Host", 4)) {
 			snprintf(l1, sizeof l1, "Not in use");
 			snprintf(l2, sizeof l2, "The port is a host");
+		} else if (g_nw.computer) {
+			snprintf(l1, sizeof l1, "Not connected");
+			snprintf(l2, sizeof l2, "A computer, no link yet");
 		} else {
 			snprintf(l1, sizeof l1, "Not connected");
-			snprintf(l2, sizeof l2, "No computer on it");
+			snprintf(l2, sizeof l2, "Nothing plugged in");
 		}
 		tile(a, ro.x, ro.y, tw, "Cable \xc2\xb7 usb0", l1, l2);
 		if (!plat_has_wifi()) {

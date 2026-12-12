@@ -11788,9 +11788,12 @@ Up/Down through them.
 **Network** (System): two tiles side by side (stacked on a wide screen's
 readout), each line in the tile's own room, sliding where it is longer:
 **Cable · usb0** with its address and the computer's while it is a link
-(usb0 has a carrier and the gadget a computer's session: its address
-stays on usb0 when the cable goes or the port becomes a host, and is no
-link then), else "Not connected", or "Not in use" with "The port is a
+(a computer on the cable as the handheld tells it, `plat_usb_peer`, File
+Transfer's truth, and usb0's carrier with the gadget configured: on a
+Pixel 2 the gadget controller stays "configured" and usb0 keeps its
+carrier and address after the cable comes out, *2026-12-12: "A Computer"
+and both addresses with nothing plugged in*), else "Not connected" with
+"Nothing plugged in", or "Not in use" with "The port is a
 host" (*2026-12-12, on a Pixel 2: usb0's address showed with a Wi-Fi
 adapter in, and after it came out*); and **Wi-Fi** with its network, its
 signal in dBm and link speed ("-56 dBm · 72 Mbps", from the supplicant's
@@ -11798,11 +11801,12 @@ lines, which drew as a box where they broke) and address, or off. The rows: **US
 Port**, what the port is doing: **Host** with each device plugged into it
 by its name and the interface it made ("802.11ac WLAN Adapter (Wi-Fi,
 wlan0)"), or **Gadget** with what is at its far end ("Nothing Attached", "A
-Computer"), the role switch deciding where the port has one, else a gadget
-with a session is a gadget and a port with a device in it a host
-(`dt_usb_port`; *2026-12-12: a Wi-Fi adapter in a Pixel 2 read "usb gadget
+Computer", "A Charger"), or **Nothing Plugged In**: a host as usbrole
+says (`/run/usbrole/state`, `plat_usb_power`), what is on the cable as the
+handheld tells it (`plat_usb_peer`), the controllers' state only where it
+cannot tell (`dt_usb_port`; *2026-12-12: a Wi-Fi adapter in a Pixel 2 read "usb gadget
 not attached", true of the gadget and no word of the host*); the gadget
-controller's own state under it while it is a gadget; the cable's address, the computer, the name
+controller's own state under it while a computer is on the cable; the cable's address, the computer, the name
 zyperos.local answers on, SSH and its sessions, whether there is a way out,
 and **Internet**: A fetches zyperos.com once on a thread of its own and
 says its time in ms or "No Answer".
