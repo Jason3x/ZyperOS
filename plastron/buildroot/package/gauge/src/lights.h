@@ -82,6 +82,11 @@ struct lights_state {
 	long pv_last;     /* its last line */
 
 	long asked_at;    /* L2+R2 (SIGUSR1), or -1 */
+
+	/* The launcher's "dark on": every light dark under the preview and
+	 * L2+R2, which are asked for, until "dark off" (ZyperOS's FN switch on
+	 * Lights Off) */
+	int  dark;
 };
 
 void lights_parse(struct lights_cfg *c, const char *text);
@@ -108,6 +113,9 @@ void lights_battery(struct lights_state *s, int pct, int plugged, int held, long
  *                                                    the last line or "preview
  *                                                    off"; the same part said
  *                                                    again goes on, not over
+ *   "dark on", "dark off"                            every light dark, the low
+ *                                                    red too, but a preview and
+ *                                                    L2+R2; until "dark off"
  * Anything else is left alone, so a newer launcher can say more. A part the
  * setting turns off is not shown, and not kept for later. */
 void lights_line(struct lights_state *s, const struct lights_cfg *c, const char *line, long now);

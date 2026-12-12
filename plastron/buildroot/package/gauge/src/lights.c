@@ -307,6 +307,12 @@ void lights_line(struct lights_state *s, const struct lights_cfg *c, const char 
 		return;
 	}
 
+	/* The FN switch's Lights Off: a state, kept until said otherwise */
+	if (!strcmp(line, "dark on") || !strcmp(line, "dark off")) {
+		s->dark = line[6] == 'n';
+		return;
+	}
+
 	if (!strncmp(line, "move ", 5)) {
 		if (!c->done || !move_parse(line, &in, &out))
 			return;
@@ -478,6 +484,13 @@ int lights_frame(const struct lights_cfg *c, struct lights_state *s, long now, i
 		}
 	}
 
+	/* Dark (the FN switch's Lights Off): nothing of that shows, and nothing
+	 * of it wakes the gauge. What is asked for, below, still does */
+	if (s->dark) {
+		bits = 0;
+		w = IDLE_MS;
+	}
+
 	/* MENU > Side Lights' preview over all of that, the low red included:
 	 * it is what you are looking at */
 	if (s->pv_part != PV_NONE) {
@@ -505,8 +518,9 @@ int lights_frame(const struct lights_cfg *c, struct lights_state *s, long now, i
 	}
 
 	/* The red flash shows through everything: it is the bottom light's red,
-	 * which no pattern uses but silence */
-	if (low_red(c, s, now, &w) && !previewing)
+	 * which no pattern uses but silence. Not dark: the player asked for
+	 * no light at all */
+	if (!s->dark && low_red(c, s, now, &w) && !previewing)
 		bits |= L_RED;
 
 	*wait = w;

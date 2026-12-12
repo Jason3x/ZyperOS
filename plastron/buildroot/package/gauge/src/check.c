@@ -672,6 +672,40 @@ static void asked(void)
 	CHECK(at(&c, &s, 0) == L_ALL, "asked: over the patterns");
 }
 
+/* "dark on" (ZyperOS's FN switch on Lights Off): nothing shows, not the bar,
+ * the level, a pattern, files moving or the low red, until "dark off"; a
+ * preview and L2+R2, which are asked for, still do */
+static void dark(void)
+{
+	struct lights_cfg c = cfg("auto battery");
+	struct lights_state s = battery(60, 1, 0);
+	int w;
+
+	CHECK(at(&c, &s, 0) != 0, "dark: the bar shows before");
+	lights_line(&s, &c, "dark on", 0);
+	CHECK(s.dark && at(&c, &s, 0) == 0 && at(&c, &s, 400) == 0 && at(&c, &s, 1200) == 0, "dark: no bar");
+	lights_frame(&c, &s, 1300, &w);
+	CHECK(w == IDLE_MS, "dark: the bar wakes nothing (%d)", w);
+	s.plugged = 0;
+	CHECK(at(&c, &s, 1400) == 0, "dark: no battery level");
+	lights_line(&s, &c, "level volume 10 20", 1500);
+	lights_line(&s, &c, "cheer", 1500);
+	lights_line(&s, &c, "move 2000000 0", 1500);
+	CHECK(at(&c, &s, 1500) == 0 && at(&c, &s, 1650) == 0, "dark: no level, sparkle or wave");
+	s = battery(3, 0, 0);
+	lights_line(&s, &c, "dark on", 0);
+	CHECK(at(&c, &s, 0) == 0 && at(&c, &s, 150) == 0 && at(&c, &s, 300) == 0, "dark: not even the low red");
+	lights_line(&s, &c, "preview bar", 500);
+	CHECK(at(&c, &s, 900) == BAR(1), "dark: a preview still shows");
+	lights_line(&s, &c, "preview off", 1000);
+	lights_ask(&s, 1000);
+	CHECK(at(&c, &s, 1000) == L_RED, "dark: L2+R2 still flashes the level");
+	lights_line(&s, &c, "dark off", 4000);
+	CHECK(!s.dark && (at(&c, &s, 4000) & L_RED), "dark off: the low red is back");
+	lights_line(&s, &c, "dark maybe", 4100);
+	CHECK(!s.dark, "dark: another word changes nothing");
+}
+
 /* No wake of zero ms anywhere: the gauge would spin */
 static void never_spins(void)
 {
@@ -920,6 +954,7 @@ int main(void)
 	battery_level();
 	previews();
 	asked();
+	dark();
 	never_spins();
 	one_light();
 	printf("gauge-check: %d checks, %d failed\n", checks, fails);

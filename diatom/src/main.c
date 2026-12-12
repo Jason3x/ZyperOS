@@ -1452,6 +1452,9 @@ static const int SPEED_HALVES[] = { 2, 3, 4, 6, SPEED_MAX_HALVES };
 #define FAST_PRESENT_GUESS_US 7000.0
 static int  g_speed_ix;     /* into SPEED_HALVES; 0 is 1x */
 static int  g_ff_ix = SPEED_FF_DEFAULT_IX;  /* where Fast Forward goes from 1x */
+/* SETFFWD's, for the game's next turn: 1 Fast Forward's speed, 0 back to
+ * 1x, -1 nothing asked (the launcher's FN switch, ZyperOS's src/fnswitch.h) */
+static int  g_ffwd_set = -1;
 
 /* "1.5", "2", "3" or "max": Fast Forward's speed; anything else is 2x */
 static void ffspeed_set(const char *v)
@@ -2593,6 +2596,8 @@ static bool state_plane_msg(const diatom_msg *m)
 		return true;
 	case DIATOM_MSG_SETLSTICK:  diatom_input_set_lstick(!strcmp(m->lstick, "dpad")); return true;
 	case DIATOM_MSG_SETHOTKEYS: ffspeed_set(m->ffspeed); hotkeys_set(m->hotkeys, true); return true;
+	case DIATOM_MSG_SETFFWD:    g_ffwd_set = m->on != 0; return true;
+	case DIATOM_MSG_SETSCREEN:  diatom_port_screen_again(); return true;
 	case DIATOM_MSG_PLAYER2:    player2_emit();      return true;
 	case DIATOM_MSG_SETPLAYER2: player2_set(m->on, m->buttons, m->players); return true;
 	case DIATOM_MSG_SAME:       same_emit();         return true;
@@ -3149,6 +3154,7 @@ static int run_session_inner(const diatom_session *sn)
 
 	/* Per-game state that must not carry over from the previous session. */
 	g_speed_ix = 0;
+	g_ffwd_set = -1;
 	g_sel_states = true;
 	hotkeys_set(sn->hotkeys, false);
 	menukeys_set(sn->menukeys);
@@ -3934,6 +3940,7 @@ static int run_session_inner(const diatom_session *sn)
 		{
 			unsigned acts = g_sel_acts;
 			int step = ((acts >> CHORD_FASTER) & 1) - ((acts >> CHORD_SLOWER) & 1);
+			const int ffwd_set = g_ffwd_set;
 
 			g_sel_acts = 0;
 			sel_took = g_sel_took;
@@ -3955,13 +3962,18 @@ static int run_session_inner(const diatom_session *sn)
 				         (acts & (1u << CHORD_QUIT)) ? "quit" : "reset");
 				g_pause_requested = true;
 			}
-			if (acts & ((1u << CHORD_FASTER) | (1u << CHORD_SLOWER) | (1u << CHORD_FFWD))) {
+			g_ffwd_set = -1;
+			if ((acts & ((1u << CHORD_FASTER) | (1u << CHORD_SLOWER) | (1u << CHORD_FFWD))) ||
+			    ffwd_set >= 0) {
 				int to = g_speed_ix + step;
 
 				/* One press each way, as RetroArch's toggle: from 1x to
 				 * the speed it is given, from any fast step (one SELECT+R2
 				 * reached too) back to 1x. Over a step in the same turn. */
 				if (acts & (1u << CHORD_FFWD)) to = g_speed_ix > 0 ? 0 : g_ff_ix;
+				/* The launcher's FN switch, over both: Fast Forward's speed
+				 * while it is on, 1x as it goes off (SETFFWD) */
+				if (ffwd_set >= 0) to = ffwd_set ? g_ff_ix : 0;
 				if (to < 0) to = 0;
 				if (to >= SPEED_STEPS) to = SPEED_STEPS - 1;
 				if (to != g_speed_ix) {

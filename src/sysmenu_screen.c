@@ -75,6 +75,7 @@
 #include "usblink.h"
 #include "shaderdemo.h"
 #include "rumble.h"
+#include "fnswitch.h"
 
 #include <math.h>
 #include <sys/stat.h>
@@ -812,7 +813,7 @@ static void menu_choices(app *a, int sys, bool games)
 {
 	/* A system's menu and MENU each their own words: the shelf under MENU
 	 * builds a system's rows too, and must not write over MENU's */
-	static ch_pool PS[PS_SLOTS], PM[14];
+	static ch_pool PS[PS_SLOTS], PM[15];
 	ch_pool *P = games ? PS : PM;
 	int i, n, cur;
 
@@ -1141,6 +1142,23 @@ static void menu_choices(app *a, int sys, bool games)
 		g_pm_choice[PM_RUMBLE].notes = rnotes;
 		g_pm_choice[PM_RUMBLE].hover = &PM_RUMBLE_HOVER;
 	}
+	{
+		/* FN Switch's jobs, the ones this handheld can do, in the order
+		 * Left and Right step them (pm_fnswitch_step), each with what it
+		 * does while the switch is on (src/fnswitch.h) */
+		static const char *fnotes[FNS_JOBS];
+		fns_job jobs[FNS_JOBS];
+		const fns_job on = fns_job_get();
+
+		n = fns_jobs_offered(fns_caps_here(), jobs);
+		for (i = 0, cur = 0; i < n; i++) {
+			if (jobs[i] == on) cur = i;
+			P[14].lab[i] = fns_job_name(jobs[i]);
+			fnotes[i] = fns_job_note(jobs[i]);
+		}
+		g_pm_choice[PM_FNSWITCH] = ch_make(&P[14], n, cur, false);
+		g_pm_choice[PM_FNSWITCH].notes = fnotes;
+	}
 	g_pm_choice[PM_LANGUAGE] = (menu_choice){ .n = LANG_COUNT, .cur = (unsigned char)i18n_lang(), .own = true };
 }
 
@@ -1172,6 +1190,8 @@ int menu_build(app *a, screen_id screen, int sys,
 	u.no_rumble = !plat_has_rumble();
 	u.no_sticks = !plat_stick_tuning_here();
 	u.sticks = stickcal_row_value();
+	u.no_fnswitch = !plat_has_fn_switch();
+	u.fnswitch = fns_job_name(fns_job_get());
 	u.no_screen_colors = !plat_screen_colors_here();
 	u.no_charge_limit = !charge_limit_offered();
 	u.charge_limit = g_charge_limit;
@@ -2913,6 +2933,22 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	/* Power Button, Press or Hold (src/powerhold.h): two choices, so A
 	 * switches it as Left and Right do. Saved as its word, which portkeys
 	 * reads from the same database as a port starts. */
+	/* FN Switch: its jobs round both ways, a set of names, in the list's
+	 * order; A opens the list (its choices). The switch, if on, lets go of
+	 * the old job and takes the new one at once (fns_job_set) */
+	if (sel == PM_FNSWITCH && d) {
+		fns_job jobs[FNS_JOBS];
+		const int n = fns_jobs_offered(fns_caps_here(), jobs);
+		const fns_job was = fns_job_get();
+		int k, at = 0;
+
+		for (k = 0; k < n; k++)
+			if (jobs[k] == was) at = k;
+		if (n < 2) return MENU_STAY;
+		fns_job_set(jobs[((at + d) % n + n) % n]);
+		redraw_now();
+		return MENU_CHANGED;
+	}
 	if (sel == PM_POWER && (d || key == IN_ACCEPT)) {
 		powerhold_set_mode(!powerhold_mode());
 		db_set_str(db_dev(), POWERHOLD_KEY, powerhold_mode() ? "hold" : "press");

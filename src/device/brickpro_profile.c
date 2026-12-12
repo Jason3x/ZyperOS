@@ -20,6 +20,7 @@
 #include "brickpro_buttons.h"
 #include "brickpro_gpio.h"
 #include "../sidelights.h"   /* LIGHTS_ALL */
+#include "../fnswitch.h"    /* FNS_MUTE */
 
 /* The Brick's core options (src/device/brick_coreopts.c), in its image */
 extern const dev_default dev_coreopts_brick[];
@@ -74,8 +75,9 @@ const device_profile device_profile_brickpro = {
 	.coreopts = dev_coreopts_brick,
 	.speaker_mono = false,
 	/* The side switch, gpio243 (PH19) as on the Brick (TrimUI's start
-	 * script reads the same pin, its FN switch): mute */
-	.mute_switch = true,
+	 * script reads the same pin, its FN switch): Mute, as on the Brick */
+	.fn_switch = true,
+	.fn_switch_job = FNS_MUTE,
 	/* PH3 (GPIO 227), as on the Brick (TrimUI's start script sets it low) */
 	.rumble = true,
 	/* brick-pad's gain for each stick direction, in sysfs as the R36S's

@@ -351,12 +351,18 @@ static time_t           g_night_looked;
 /* The brightness boost's lift (diatom_port_level_lift), never in the file:
  * put on what is read at each take */
 static int              g_gamma_lift;
+/* The file changed over the game (diatom_port_screen_again): read as at a
+ * take, at the next frame */
+static int              g_gamma_again;
+
+void diatom_port_screen_again(void) { __atomic_store_n(&g_gamma_again, 1, __ATOMIC_RELAXED); }
 
 static void display_gamma(bool take)
 {
 	time_t now = time(NULL);
 	char msg[96];
 
+	if (__atomic_exchange_n(&g_gamma_again, 0, __ATOMIC_RELAXED)) take = true;
 	if (take) {
 		panelgamma_screen_read(PANELGAMMA_COLOR_FILE, &g_gamma_color, &g_gamma_night);
 		g_gamma_color.night = panelgamma_night_at(&g_gamma_night, (long long)now);

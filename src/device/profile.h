@@ -130,10 +130,16 @@ typedef struct device_profile {
 	 * speaker was heard to take (the R36S's four, src/device/
 	 * r36s_levels.h) */
 	int boost_vol_cells;
-	/* A side switch that mutes every output (the Brick's, gpio243): the top
-	 * bar's muted speaker and the volume bar's Muted follow it. The Smart
-	 * Pro has none, though the pin is exported on its system too */
-	bool mute_switch;
+	/* The FN switch: a switch with two positions the handheld's file reads
+	 * (plat_fn_switch; the TrimUI Brick's and Brick Pro's side switch and
+	 * the Smart Pro's on its bottom edge, PH19, gpio243), and the job MENU >
+	 * System > FN Switch gives it (src/fnswitch.h). fn_switch_job is that
+	 * job on a new card, an fns_job: Mute where the switch always muted (the
+	 * Brick's, so a card from before keeps it), Nothing where it did nothing
+	 * before (the Smart Pro's). With Mute held, the top bar's muted speaker
+	 * and the volume bar's Muted follow it */
+	bool fn_switch;
+	int  fn_switch_job;
 	/* A rumble motor the launcher and Diatom run (Diatom's caps.rumble):
 	 * MENU > Sound > Rumble and the in-game Controls tab's row are here
 	 * alone, and the step's buzz (plat_rumble_buzz) */
@@ -324,9 +330,11 @@ bool plat_gpu_frames(void);
 bool plat_speaker_mono(void);
 /* The profile's boost_vol_cells, 0 for every handheld's own */
 int plat_boost_vol_cells(void);
-/* Whether the handheld has a mute switch (the profile's mute_switch): the
- * Brick's side switch. Where it has none the switch is never read. */
-bool plat_has_mute_switch(void);
+/* Whether the handheld has an FN switch (the profile's fn_switch), and its
+ * job on a new card (fn_switch_job, an fns_job). Where it has none the
+ * switch is never read. */
+bool plat_has_fn_switch(void);
+int plat_fn_switch_job(void);
 /* Whether the handheld has a rumble motor ZyperOS runs (the profile's
  * rumble): the Pixel 2's, on PWM0 through the joypad's force feedback, and
  * the Brick's and the Smart Pro's, GPIO 227 on the bldo3 rail run as a duty
