@@ -166,8 +166,9 @@ pub static DEVICES: [Spec; 7] = [
     },
     // The TrimUI Smart Pro S (TrimUI's TG5050, Allwinner A523): an image of
     // its own (plastron's board/smartpros) on the Brick's card layout, so the
-    // Brick's update, and closed files of its own: ARM's Mali-G57 library
-    // (plastron's package/mali-g57, its list in the image)
+    // Brick's update, closed files of its own: ARM's Mali-G57 library
+    // (plastron's package/mali-g57, its list in the image), and ports, which
+    // its system runs on that library
     Spec {
         id: "smartpros",
         name: "TrimUI Smart Pro S",
@@ -177,7 +178,7 @@ pub static DEVICES: [Spec; 7] = [
         boot_loader_at: 128 * 1024,
         closed: true,
         boards: &[],
-        ports: false,
+        ports: true,
         carried_by: "",
     },
 ];
