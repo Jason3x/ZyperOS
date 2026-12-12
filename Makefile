@@ -2867,7 +2867,9 @@ build-native/idle-check: tools/idle-check.c src/idle.c src/idle.h src/chargedark
 
 # Long tasks and Auto Off (src/taskhold.h): what a loop says holds the clock,
 # lets go by itself, and the real clock does not fire during a task and comes
-# back whole after it. Which jobs hold is long_task_busy (src/zyperdraw.c).
+# back whole after it. Which job holds is task_holding (the Downloads lanes
+# not in a game); gathering what each job says is long_task_busy
+# (src/zyperdraw.c).
 check-taskhold: build-native/taskhold-check
 	@./build-native/taskhold-check
 

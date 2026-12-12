@@ -9415,8 +9415,14 @@ int main(int argc, char *argv[])
 				if (!usblink_dev_image() && usblink_developer(db_dev()))
 					usblink_follow(db_dev(), plat_now_ms());
 				dev_ssh_tick();
-				if (g_xs.on) { xs_tick(&a); SDL_Delay(xs_moving() ? 4 : 50); }
-				else SDL_Delay(100);
+				/* ...and the Downloads lanes go on: the dark is the
+				 * screen's, not the jobs'. A pass here draws nothing, so
+				 * tick_theme, which steps them as a screen draws, never
+				 * comes, and a run behind the shelf stood still until a
+				 * button (dlq_wait: a step, and a wait cut short while a
+				 * lane runs) */
+				if (g_xs.on) { xs_tick(&a); SDL_Delay(dlq_wait(xs_moving() ? 4 : 50)); }
+				else SDL_Delay(dlq_wait(100));
 				continue;
 			case CHARGE_WAKE:
 				plat_backlight(true, "charger wake");

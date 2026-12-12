@@ -5901,22 +5901,39 @@ doing so: it opens nothing. Nothing is heard. *(Defaults mine: a minute, 15 s
 a clip, START and then anything.)*
 
 ### 11.38 Long tasks and Auto Off
-**One rule.** A job the device was asked to do holds Auto Off the way the
+**One rule.** A job running in the background holds Auto Off the way the
 charger does: the countdown does not run while it works, and a whole fresh
-one starts when it ends. The jobs: the scraper's art and video downloads
-(a run of the Scraper's page, from MENU > Downloads or a console's Box Art),
-System Update's download, check of its files and install, PortMaster's install (whichever
-screen is up, or a game), Storage's walk of the card, File Transfer's copies
-and connected browsers, and MP4's album covers. A Scraper or Achievements
-run holds it behind the screens too, its page closed (11.19, src/dlq.h). The rule is one function,
+one starts when it ends. The jobs: MENU > Downloads' lanes (covers, videos,
+names and details, achievements and their badges, cheats; a run of the
+Scraper's page, from MENU > Downloads or a console's Box Art, and one behind
+the screens, its page closed: 11.19, src/dlq.h), System Update's download,
+check of its files and install, PortMaster's install or update (whichever
+screen is up, or a game), the library read again (11.79, its tidying too),
+the second card read, checked or repaired by cardslot or its games listed,
+Storage's walk of a card and its repair of the second, File Transfer's
+copies, connected browsers and phones, a Developer Mode SSH session, MP4's
+album covers, and music playing (`idle_due`). The rule is one function,
 `long_task_busy` in src/zyperdraw.c, asked by `idle_due` for every screen
-and by the game's SETIDLE; a new long job is a line there or a `task_note`
-from its loop (src/taskhold.h), never a clock reset of its own. A job that
-is a process or a state of its own is asked; a loop says it each pass and the
-note lasts 2 s, so a loop that ends by any road out stops holding by itself.
-The battery running flat still ends everything, and the power button always
-does. The log says it once when it changes: "idle: Auto Off waits, Scraper is
-running", "idle: Auto Off is back, nothing long is running".
+and by the game's SETIDLE; a new job is one more thing it asks, or a
+`task_note` from its loop (src/taskhold.h), never a clock reset of its own.
+A job that is a process or a state of its own is asked (a lock, a run's
+flag, a thread's count, each ending with the job); a loop says it each pass
+and the note lasts 2 s, so a loop that ends by any road out stops holding by
+itself. Which job holds is `task_holding`, where tools/taskhold-check.c
+reaches it. Not jobs: System Update's look for a release (a second's
+request, made again if cut off, and a fresh countdown each time Wi-Fi
+connects would keep a handheld on), a game's first hash for its
+achievements and the unlocks sent behind the shelf (seconds, and done again
+next time). In a game the Downloads lanes wait, so they do not hold it
+there: a download left behind a game is no reason for the game to run
+until the battery is flat. The screen is not a job's: the dark on the
+charger comes at its time as before, and the lanes go on in the dark. The
+battery running flat still ends everything, and the power button
+always does. The log says it once when it changes: "idle: Auto Off waits,
+Scraper is running", "idle: Auto Off is back, nothing long is running".
+*(2026-12-12: every job in the background, not only the first few; the
+library read and the second card were the ones that did not hold, and a
+download left behind a game held a game on.)*
 **Somebody there.** A button down counts, one the screen ignores too, and
 so does a stick off its dead middle, on either stick, read as buttons or as
 they are, in a game as on the launcher's screens (`ie_sticks_pushed`; in a

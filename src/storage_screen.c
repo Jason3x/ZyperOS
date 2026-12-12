@@ -1890,9 +1890,10 @@ void storage_screen(app *a)
 		walks = v->repairing && v->repair_back ? st2_walks() : 0;
 		if (v->card == STORE_SECOND) st2_snapshot(&c);
 		else st_snapshot(&c);
-		/* The walk of the card is a long task: Auto Off waits for it
-		 * (src/taskhold.h) */
-		if (c.walking) task_note(TASK_STORAGE, plat_now_ms());
+		/* The walk of a card is a long task, and so is the second card's
+		 * repair (cardslot's fsck, minutes on a big card): Auto Off waits
+		 * for both (src/taskhold.h) */
+		if (c.walking || v->repairing) task_note(TASK_STORAGE, plat_now_ms());
 		if (c.gen != v->gen || v->nrows == 0 || v->stale) {
 			v->c = c;
 			v->gen = c.gen;
