@@ -1433,7 +1433,8 @@ Video Snaps, Menu Music:
     Distance, Opacity and Text Color keep the strip of the paused game,
     the stats where and as the choice puts them.
 
-  No preview, and why: Screensaver and Auto Off (a wait), Charge Limit (how
+  No preview, and why: FN Switch (what a flip of the switch does, which the
+  switch shows when flipped), Screensaver and Auto Off (a wait), Charge Limit (how
   far the battery charges), Night From and Until (a time of day; Night
   Mode's own rows show the warmth), Core and a DS game's Game Language
   (only in a game), Disc (it swaps the disc: an action, never on a hover),
@@ -1647,7 +1648,7 @@ where it was.)*
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
 | **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode, ScreenScraper, RetroAchievements (the accounts, 11.53) |
-| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
+| **System** | Date & Time, Clock, Language, Hotkeys, Sticks (11.74), FN Switch (a handheld with the switch, 11.82), Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
 | **About** | About ZyperOS, Controls, Show Tutorial |
 
 **Wi-Fi and Bluetooth forget after asking.** X on a saved network (Wi-Fi)
@@ -1967,9 +1968,11 @@ the muted pill was too wide.)* The switch flipped while the bar is up
 replaces it whole on the next frame, the word measured before the pill is
 painted: its width is what it holds, not a level, so it does not slide as
 the level's mark does. The level still moves under it, as it did.
-Brightness has no mute. Host shots: `ZYPEROS_MUTE_SWITCH=on` with
-`--device brick` and `--osd volume N`; `--status muted` for the corner's
-mark (11.12). *(#482, 2026-11-26.)*
+Brightness has no mute. It is the FN switch's job Mute (11.82), the Brick's
+on a new card: on another job the switch mutes nothing and the bar never
+says Muted. Host shots: `ZYPEROS_FN_SWITCH=on` with `--device brick` and
+`--osd volume N`; `--status muted` for the corner's mark (11.12). *(#482,
+2026-11-26.)*
 
 **A hold fills the pill in the player's accent** *(2026-12-12, my pick after
 trying the holds on my Pixel 2)*: every hold below fills its segments in
@@ -2784,13 +2787,14 @@ it has priority for direct volume or brightness feedback.
   the jack (the codec's SW_HEADPHONE_INSERT): a headband of radius 11.25, a
   4-unit stroke as the rune's, its ends inside two cups 7.5 by 12.5, in
   **text-soft** (2026-11-09). Audio Channels' Auto plays stereo there.
-- **Muted**, 33 wide, between the fan and the battery, while the Brick's
-  side switch is down (gpio243 reads 1) and every output is silent,
-  headphones too: the volume bar's speaker, a body and a cone, and a cross
-  where its waves would be, a 4-unit stroke as the headphones', in
-  **text-soft**. Only on a handheld with the switch (the profile's
-  `mute_switch`: the Brick; the Smart Pro has none). The launcher's log
-  says "brick: mute switch on" or "off" at the start and at each flip.
+- **Muted**, 33 wide, between the fan and the battery, while the FN switch
+  is on (the Brick's side switch down, gpio243 reads 1) with Mute its job
+  (11.82) and every output is silent, headphones too: the volume bar's
+  speaker, a body and a cone, and a cross where its waves would be, a
+  4-unit stroke as the headphones', in **text-soft**. Only on a handheld
+  with the switch (the profile's `fn_switch`) and only on Mute. The
+  launcher's log says "brick: mute switch on" or "off" at the start and at
+  each flip.
   *(#482, 2026-11-26: "no sound" on a Brick whose bar still moved; my
   answer there: "I'll make the mute show on screen so this doesn't confuse
   anyone".)*
@@ -4511,6 +4515,12 @@ as long as they move. The low-battery red is laid over everything, a
 pattern included (it is the bottom light's red, which no pattern uses but
 silence), and is hidden only when Low Battery is off. L2+R2 flashes the
 battery level over all of it, four times in 2 s, in every setting.
+
+**Dark** (the FN switch on Lights Off, 11.82): while the switch is on, no
+light shows, the low battery's red included; MENU's previews on this page
+and L2+R2, which are asked for, still do. The launcher tells the gauge
+`dark on` and `dark off` on its FIFO, at its start and at each flip, and the
+gauge keeps it until told otherwise; an older gauge leaves both lines alone.
 
 **LED Lights** in MENU, under Charge Limit, says how many parts are on ("All
 on", "3 on", "Off"); A opens its page ("A page of switches"): Charging Bar,
@@ -6472,7 +6482,10 @@ blink. Night Mode never changes the theme (Appearance's Auto does, by the
 same hours), and the Look list has no Night
 look. *(My move from Screen Colors' Night look and Appearance's Auto,
 approved on the sheet 2026-11-16; one row and its page for 1.0.6 rc.2, all
-of Night Mode's settings in Night Mode's row.)*
+of Night Mode's settings in Night Mode's row.)* The FN switch on Night Mode
+(11.82) turns it On while the switch is on, at Night Warmth, over a game too;
+the row and the page keep saying what was set, and a change there shows at
+once, still On while the switch is.
 
 ### 11.43 Player 2
 Who plays the game's second player, in one place: nobody (**Off**), the
@@ -11949,3 +11962,71 @@ with the RAM its pages take (`src/hwreport.c`, `hw_memory_from`).
 **Checks.** `check-zram` (each handheld's kernel config, each image's start,
 and the script on stand-in files), `check-hwreport` (the Memory line),
 `check-kernel-config` (the Pixel 2's config made from its fragment).
+
+### 11.82 The FN switch
+
+The TrimUI handhelds have a switch with two positions: the Brick's and the
+Brick Pro's on the side, the Smart Pro's on the bottom edge, all PH19
+(gpio243). Until 1.1.2 it muted the Brick and did nothing on the Smart Pro.
+Now **FN Switch**, a row of MENU's System tab under Sticks and over Power
+Button, with the handheld's own controls, gives it one job (my call,
+2026-12-12, from players' ideas on the Discord: the switch for fast
+forward, Night Mode, the lights, Wi-Fi). Only on a handheld whose profile
+has the switch (`fn_switch`); none elsewhere, and no word of one.
+
+| Job | While the switch is on | Offered |
+|---|---|---|
+| **Mute** | every output silent, headphones too; the corner's crossed speaker and the volume bar's Muted (11.6, 11.12) | every handheld with the switch |
+| **Fast Forward** | a game at Fast Forward's speed (the Hotkeys list's, 11.61); 1x again as it goes off; the hotkeys still step it between | every one |
+| **Night Mode** | Night Mode on (11.42), whatever its own row says, at its own warmth; off, as that row says | a display with a table |
+| **Lights Off** | the LED lights dark, but MENU's previews and L2+R2 (11.27) | handhelds with lights |
+| **Wi-Fi Off** | the radio off; back on as it goes off, if Wi-Fi was on | handhelds with Wi-Fi |
+| **Nothing** | nothing | every one |
+
+**Its value is the job; A opens the list**, a note under each job saying
+what it does, as every option row with more than two choices (11.3); Left
+and Right step the jobs round. A job chosen with the switch on lets go of
+the old job and takes the new one at once, never two at once (Lights Off to
+Night Mode: the lights come back, then the screen warms). No preview: what
+the job does shows when the switch is flipped.
+
+**On a new card** the job is the one the switch had: Mute on the Brick and
+the Brick Pro (the profile's `fn_switch_job`), Nothing on the Smart Pro,
+whose switch ZyperOS read for nothing before. Which way is on: the Brick's
+switch down (it reads 1), the way that muted; the Smart Pro's, the way that
+reads 1, taken as the Brick's and not yet seen on a unit.
+
+**When it acts.** At the start and at each flip: the switch is read where
+the mute switch always was, once a frame on every screen and every 100 ms
+while a game runs. The first reading acts as a flip to where the switch is,
+so what was left before the start is put right (the lights dark after a
+port the switch was flipped off over). Fast Forward and Night Mode reach a
+running game by Diatom's `SETFFWD` and `SETSCREEN` (the screen's colors read
+again); a game starts at 1x and is told at once if the switch holds Fast
+Forward. Wi-Fi Off at the start: `launch.sh` brings no Wi-Fi up while the
+switch holds it off (its `boot.env` says the job), so the radio never comes
+up just to go down. Over a port the launcher is not running: Mute still cuts
+the port's sound (portkeys reads the job as it starts), and the other jobs
+keep what they were as the port started until the launcher is back, which
+reads the switch again. TrimUI's own system does the same: a program reads
+the pin and runs the action the player picked for it at each change.
+
+**One place decides.** `src/fnswitch.h`: the handheld's file reads the
+position (`plat_fn_switch`) and keeps its codec's mute (`plat_mute_poll`, on
+`fns_mute_held`); what the switch means is shared code, so a new handheld
+with a switch gives its reading and the profile's two fields. The setting is
+`fnswitch` in the device's database (`mute`, `ffwd`, `night`, `lightsoff`,
+`wifioff`, `nothing`). The log says `fnswitch: the switch on, night held` at
+the start and at each flip or change.
+
+**Checks.** `check-fnswitch` (the words, the jobs a handheld is offered,
+their names and notes in every language, each step of the switch),
+`check-menus` (the row's place and value), `check-fnswitch-walk` (in the real
+launcher, with a switch and without one: the keys act on the rows drawn, A on
+Storage opens Storage), `check-mute` (the switch on Mute
+mutes, on another job and on the Smart Pro's own it does not), `check-gauge`
+(dark), `check-nightmode` (Night Mode shown On while held, kept as chosen),
+`check-db` (`boot.env`'s FNSWITCH and `launch.sh` reading it),
+`check-devices` (each handheld's switch and job), and the i18n shots'
+`menu-fnswitch` and its lists.
+

@@ -333,6 +333,16 @@ static bool wpa_running(void)
 	return access(WPA_SOCK "/" WLAN, F_OK) == 0;
 }
 
+void wifi_turn(bool on)
+{
+	char *argv[] = { (char *)"/etc/init.d/wpa_supplicant",
+	                 (char *)(on ? "start" : "stop"), NULL };
+
+	if (on == wpa_running()) return;
+	if (spawn_detached(argv, NULL, NULL) < 0)
+		fprintf(stderr, "wifi: could not %s the service\n", on ? "start" : "stop");
+}
+
 wifi_state wifi_status(char *ssid, int ssid_cap, char *ip, int ip_cap)
 {
 	char out[2048], state[64];
@@ -578,6 +588,7 @@ void wifi_join_temp_end(void)
 bool wifi_up(void) { return false; }
 void wifi_down(void) { }
 long wifi_down_begin(void) { return -1; }
+void wifi_turn(bool on) { (void)on; }
 int wifi_scan(wifi_net *out, int max) { (void)out; (void)max; return -1; }
 int wifi_known(wifi_net *out, int max) { (void)out; (void)max; return 0; }
 bool wifi_scan_start(void) { return false; }

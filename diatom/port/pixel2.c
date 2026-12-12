@@ -886,9 +886,17 @@ static int put_on_glass(uint32_t fb, bool *done)
  * Standard. Present thread, before a flip,
  * with no flip pending: loading it is an atomic commit, which waits a
  * refresh or two, at a brightness step or when the display comes back. */
+/* The file changed over the game (diatom_port_screen_again): read again, and
+ * the table loaded, at the next frame */
+static int g_gamma_again;
+
+void diatom_port_screen_again(void) { __atomic_store_n(&g_gamma_again, 1, __ATOMIC_RELAXED); }
+
 static void display_gamma(void)
 {
 	int want = __atomic_load_n(&g_gamma_want, __ATOMIC_RELAXED), n;
+
+	if (__atomic_exchange_n(&g_gamma_again, 0, __ATOMIC_RELAXED)) g_gamma_have = -2;
 
 	if (want < 0) {
 		int unset = -1, now = backlight_read();

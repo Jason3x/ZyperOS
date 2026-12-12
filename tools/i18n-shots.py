@@ -843,6 +843,9 @@ EXTRA.setdefault("screens-crt-curved-home", ("demo", "PS1", ["--home", "spotligh
 EXTRA.setdefault("screens-scanlines-shelf", ("demo", "PS1", ["--screen", "games"]))
 EXTRA.setdefault("screens-lcd-menu", ("demo", "PS1", ["--menu", "Search Games"]))
 
+# Shots of a row only some handhelds have (MENU > System > FN Switch): a
+# handheld without it says so, the first one too, and fails nothing
+SOME_HANDHELDS = set()
 # The README's shots' own settings, and these shots'
 SHOT_SETTINGS = {**R.SHOT_SETTINGS,
                  "menu-shader": {"launcher_shader": "crt-curved", "shader.PS1": "shimmerless"},
@@ -1131,6 +1134,14 @@ SHOT_SETTINGS["menu-rumble-list-low"] = {"rumble": "low"}
 # And at Off: the note that says so
 EXTRA.setdefault("menu-rumble-list-off", ("demo", "PS1", ["--menu", "Rumble", "--press", "a"]))
 SHOT_SETTINGS["menu-rumble-list-off"] = {"rumble": "off"}
+# MENU > System > FN Switch (DESIGN.md 11.82), on a handheld with the switch
+# alone: its row, and its list opened on each job, the job's note under it
+EXTRA.setdefault("menu-fnswitch", ("demo", "PS1", ["--menu", "FN Switch"]))
+SOME_HANDHELDS.add("menu-fnswitch")
+for _job in ("mute", "ffwd", "night", "lightsoff", "wifioff", "nothing"):
+    EXTRA.setdefault("menu-fnswitch-list-" + _job, ("demo", "PS1", ["--menu", "FN Switch", "--press", "a"]))
+    SHOT_SETTINGS["menu-fnswitch-list-" + _job] = {"fnswitch": _job}
+    SOME_HANDHELDS.add("menu-fnswitch-list-" + _job)
 CTL_FOCUS = {"gamemenu-pak": "Mario Kart 64 (USA).z64",
              "gamemenu-rumble": "Mario Kart 64 (USA).z64",
              "gamemenu-rumble-list": "Mario Kart 64 (USA).z64",
@@ -2673,9 +2684,11 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             def failed(r):
                 # A row this handheld has not (the Strength row where there are
                 # no GPU shaders) is said, not failed: on the first handheld a
-                # missing row is a renamed one, and fails
+                # missing row is a renamed one, and fails, but for a row only
+                # some handhelds have (SOME_HANDHELDS)
                 ok_anyway = name in R.CORNER_OWN and R.CORNER_OWN[name] in r.stdout
-                if not first and r.returncode and re.search(r"--menu: no row called", r.stdout):
+                if (not first or name in SOME_HANDHELDS) and r.returncode and \
+                        re.search(r"--menu: no row called", r.stdout):
                     return False
                 return bool(r.returncode and not ok_anyway) or not target.is_file()
 
@@ -2724,7 +2737,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 elif line.startswith("i18n: "):
                     notes.append("%s/%s: %s" % (code, name, line[6:]))
             row = re.search(r"--menu: no row called (.*)", r.stdout)
-            if not first and r.returncode and row:
+            if (not first or name in SOME_HANDHELDS) and r.returncode and row:
                 print("not on %s: %s/%s: no row %s" % (device, code, name, row.group(1).strip()))
                 continue
             if failed(r):

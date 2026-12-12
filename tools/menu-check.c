@@ -17,6 +17,7 @@
 #include "../src/ctltab.h"
 #include "../src/padglyph.h"
 #include "../src/sidelights.h"
+#include "../src/fnswitch.h"
 #include "legend.h"   /* legend_form: DESIGN.md 11.4's one form */
 
 #include <stdio.h>
@@ -3768,15 +3769,65 @@ static void power_row(void)
 	u.tab = PT_SYSTEM;
 	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
 	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;
-	ck(k < n && k + 1 < n && tab[k + 1] == PM_SLEEP && k > 2 && tab[k - 1] == PM_STICKS &&
-	   tab[k - 2] == PM_HOTKEYS && tab[k - 3] == PM_LANGUAGE,
-	   "on System's page between Sticks (after Hotkeys and Language) and Auto Off");
+	ck(k < n && k + 1 < n && tab[k + 1] == PM_SLEEP && k > 3 && tab[k - 1] == PM_FNSWITCH &&
+	   tab[k - 2] == PM_STICKS && tab[k - 3] == PM_HOTKEYS && tab[k - 4] == PM_LANGUAGE,
+	   "on System's page between FN Switch (after Sticks, Hotkeys and Language) and Auto Off");
 	ck(!strcmp(rows[PM_HOTKEYS].label, "Hotkeys") && rows[PM_HOTKEYS].live && !rows[PM_HOTKEYS].value,
 	   "Hotkeys: a row that opens its list");
+	u.no_fnswitch = true;
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;
+	ck(k < n && k > 0 && tab[k - 1] == PM_STICKS, "right under Sticks where there is no FN switch");
 	u.no_sticks = true;
 	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
 	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;
-	ck(k < n && k > 0 && tab[k - 1] == PM_HOTKEYS, "and right under Hotkeys where there is no stick at all");
+	ck(k < n && k > 0 && tab[k - 1] == PM_HOTKEYS, "and right under Hotkeys with no stick and no switch at all");
+}
+
+/* MENU > System > FN Switch (src/fnswitch.h, DESIGN.md 11.82): under Sticks
+ * and over Power Button, with the handheld's own controls; its value the
+ * job, Nothing when none is said; heard as a ring, as its jobs go round;
+ * and no row where the handheld has no switch */
+static void fnswitch_row(void)
+{
+	sys_ui u;
+	menu_bufs b;
+	menu_row rows[MENU_MAX_ROWS];
+	const char *heading;
+	pm_row tab[PM_ROWS];
+	int n, k;
+
+	printf("the FN Switch row:\n");
+	ck(sys_menu_tab_of(PM_FNSWITCH) == PT_SYSTEM && PM_FNSWITCH == PM_STICKS + 1 && PM_POWER == PM_FNSWITCH + 1,
+	   "FN Switch is on System, under Sticks and over Power Button");
+	memset(&u, 0, sizeof u);
+	u.tab = PT_TABS;
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(rows[PM_FNSWITCH].label, "FN Switch") && rows[PM_FNSWITCH].live,
+	   "it is there and live where the handheld has a switch");
+	ck(!strcmp(val(&rows[PM_FNSWITCH]), "Nothing"), "Nothing when no job is said");
+	ck(b.sound[PM_FNSWITCH] == MENU_SND_RING, "its jobs heard as a ring");
+	u.fnswitch = fns_job_name(FNS_MUTE);
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(val(&rows[PM_FNSWITCH]), "Mute"), "the job's name, Mute");
+	u.fnswitch = fns_job_name(FNS_WIFI);
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(val(&rows[PM_FNSWITCH]), "Wi-Fi Off"), "and Wi-Fi Off");
+	u.tab = PT_SYSTEM;
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0; k < n && tab[k] != PM_FNSWITCH; k++) ;
+	ck(k < n && k > 0 && tab[k - 1] == PM_STICKS && k + 1 < n && tab[k + 1] == PM_POWER,
+	   "on System's page between Sticks and Power Button");
+	u.no_fnswitch = true;
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0; k < n && tab[k] != PM_FNSWITCH; k++) ;
+	ck(k == n, "and no row where there is no switch");
+	for (k = 0; k < PT_TABS; k++) {
+		pm_row in[PM_ROWS];
+		int i, m = sys_menu_tab_rows(&u, (pm_tab)k, in);
+
+		for (i = 0; i < m; i++) ck(in[i] != PM_FNSWITCH, "nor on any other tab");
+	}
 }
 
 /* Left Stick as D-pad (src/lstick.h, DESIGN.md 11.76) is a game's choice,
@@ -4301,6 +4352,7 @@ int main(void)
 	rumble_row();
 	charge_row();
 	power_row();
+	fnswitch_row();
 	sticks_row();
 	lstick_not_in_menu();
 	homesys_rows();

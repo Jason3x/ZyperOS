@@ -182,6 +182,7 @@ struct dma_buf_sync { __u64 flags; };
 #include "pkssh.h"
 #include "pkvpad.h"
 #include "powerhold.h"
+#include "fnswitch.h"   /* the FN switch's job: Mute cuts a port's sound */
 #include "portmenu.h"
 #include "ctl.h"
 #include "zychord.h"
@@ -228,6 +229,10 @@ _Static_assert(PK_KEY_VOLUMEUP == KEY_VOLUMEUP && PK_KEY_VOLUMEDOWN == KEY_VOLUM
  * empty voltage. How its hardware is driven is tools/pkdev_<backend>.c's. */
 extern const device_profile ZYPEROS_PROFILE;
 #define DEV ZYPEROS_PROFILE
+
+/* tools/pkdev.h's: the FN switch cuts the sound (its job Mute), read from
+ * the database as the port starts */
+bool pkdev_switch_mutes;
 /* Its MENU, by its table (main): BTN_TRIGGER_HAPPY1 on the Pixel 2,
  * BTN_MODE on the Brick; and its battery's empty voltage, in mV (its
  * profile's batt_empty_mv). tools/portkeys-flow-check.c has its own. */
@@ -4160,6 +4165,15 @@ int main(int argc, char **argv)
 		char pb[8];
 
 		if (pkset_text(db, POWERHOLD_KEY, pb, sizeof pb)) powerhold_set_mode(!strcmp(pb, "hold"));
+	}
+	/* MENU > System > FN Switch, the same way: Mute, or the profile's job
+	 * where the card chose none (src/fnswitch.h). Its other jobs keep what
+	 * the launcher left as the port started */
+	{
+		char job[16] = "";
+
+		pkset_text(db, FNS_KEY, job, sizeof job);
+		pkdev_switch_mutes = fns_job_parse(job, (fns_job)ZYPEROS_PROFILE.fn_switch_job) == FNS_MUTE;
 	}
 	pkset_zone_load(argc > 2 ? argv[2] : NULL);
 	/* Night Mode: the launcher left the table right as the port started */

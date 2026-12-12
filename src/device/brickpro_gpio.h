@@ -51,7 +51,7 @@ static const dev_gpio BRICKPRO_GPIO[] = {
 	{ 107, "PD11", "vcc-5v-sticks", DEV_GPIO_POWER, true, false, DEV_PULL_NONE, "reg-fixed-voltage", IN_NONE },
 	{ 235, "PH11", "lcd_bl_en",     DEV_GPIO_OTHER, true, false, DEV_PULL_NONE, "sunxi lcd", IN_NONE },
 	BRICK_GPIO_COMMON,
-	{ 243, "PH19", "mute switch",   DEV_GPIO_OTHER, false, false, DEV_PULL_NONE, "sysfs, exported", IN_NONE },
+	{ 243, "PH19", "FN switch",     DEV_GPIO_OTHER, false, false, DEV_PULL_NONE, "sysfs, exported", IN_NONE },
 };
 
 #endif

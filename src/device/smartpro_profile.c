@@ -26,6 +26,7 @@
 #include "smartpro_input.h"
 #include "brick_gpio.h"   /* the same SoC and tree lines as the Brick's */
 #include "../sidelights.h"   /* LIGHTS_ALL */
+#include "../fnswitch.h"    /* FNS_NOTHING */
 #include "../i18n_ids.h"     /* S_LIGHTS_ZONE_CENTER ... */
 
 /* The Brick's core options (src/device/brick_coreopts.c), which its build
@@ -108,6 +109,14 @@ const device_profile device_profile_smartpro = {
 	.gpu_frames = true,
 	.coreopts = dev_coreopts_brick,
 	.speaker_mono = false,
+	/* Its switch on the bottom edge, PH19 (gpio243) as the Brick's: TrimUI's
+	 * own start script for it exports the pin as "DIP Switch PH19", its
+	 * input daemon reads it, and its scene daemon runs the action the player
+	 * picked for it at each change. ZyperOS read nothing there until MENU >
+	 * System > FN Switch, so it does Nothing on a new card; which way is on
+	 * is taken as the Brick's (1 on) and is not yet seen on a unit */
+	.fn_switch = true,
+	.fn_switch_job = FNS_NOTHING,
 	/* PH3 (GPIO 227) on BLDO3, as the Brick's, run as a duty cycle
 	 * (diatom/port/brick_motor.h): moroboshi69 felt the Hardware Check buzz
 	 * it (2026-11-30), and its log shows bldo3 on at 3.3 V and gpio227
