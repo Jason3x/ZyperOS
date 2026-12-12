@@ -743,7 +743,10 @@ static void what_screen(app *a)
 	what_page pg;
 
 	memset(&pg, 0, sizeof pg);
-	menu_run(a, &(menu_style){ .accent = MENU_ZYPEROS, .fixed_w = menu_std_width(a), .sound = pg.sound },
+	/* Its notes (what never syncs, game options by model) kept in view
+	 * under the switches, which scroll above them */
+	menu_run(a, &(menu_style){ .accent = MENU_ZYPEROS, .fixed_w = menu_std_width(a), .sound = pg.sound,
+	                           .pin_foot = true },
 	         what_build, what_key, &pg);
 }
 
@@ -856,6 +859,22 @@ typedef struct {
 	char status[96], devices[64], what[32], trouble[160];
 } sync_page;
 
+/* Why a folder will not sync, in plain words: what A on Status says while
+ * the row says Card Almost Full or Folder Error (the page's notes are
+ * under its rows, out of view on a 4:3 screen). False with no trouble. */
+static bool trouble_text(char *out, size_t n)
+{
+	long free_mb, need_mb;
+	syncd_trouble_kind tk = syncd_trouble(&free_mb, &need_mb);
+
+	if (tk == SYNCD_TROUBLE_SPACE) {
+		if (free_mb >= 0) snprintf(out, n, T(S_SYNC_CARD_FULL_NOTE), free_mb, need_mb);
+		else snprintf(out, n, T(S_SYNC_CARD_FULL_FREE_NOTE), need_mb);
+	} else if (tk == SYNCD_TROUBLE_FOLDER)
+		snprintf(out, n, "%s", T(S_SYNC_FOLDER_ERROR_NOTE));
+	return tk != SYNCD_TROUBLE_NONE;
+}
+
 static int page_build(void *ctx, menu_row *rows, int max, const char **heading)
 {
 	sync_page *pg = ctx;
@@ -873,25 +892,14 @@ static int page_build(void *ctx, menu_row *rows, int max, const char **heading)
 	snprintf(pg->what, sizeof pg->what, T(S_SYNC_WHAT_COUNT), on, SG_COUNT);
 	pg->sound[n] = MENU_SND_RING;
 	rows[n++] = (menu_row){ T(S_SYNC_ROW), syncd_on() ? T(S_MENU_ON_TITLE) : T(S_MENU_OFF_TITLE), true };
-	pg->sound[n] = MENU_SND_NO_A;
+	/* A on Status says why, while a folder will not sync */
+	pg->sound[n] = trouble_text(pg->trouble, sizeof pg->trouble) ? 0 : MENU_SND_NO_A;
 	rows[n++] = (menu_row){ T(S_SYSMENU_STATUS), pg->status, true };
 	pg->sound[n] = 0;
 	rows[n++] = (menu_row){ T(S_SYNC_DEVICES), pg->devices, true };
 	pg->sound[n] = 0;
 	rows[n++] = (menu_row){ T(S_SYNC_WHAT), pg->what, true };
 	rows[n++] = MENU_RULE;
-	/* A folder Syncthing will not sync: why, first */
-	{
-		long free_mb, need_mb;
-		syncd_trouble_kind tk = syncd_trouble(&free_mb, &need_mb);
-
-		if (tk == SYNCD_TROUBLE_SPACE) {
-			if (free_mb >= 0) snprintf(pg->trouble, sizeof pg->trouble, T(S_SYNC_CARD_FULL_NOTE), free_mb, need_mb);
-			else snprintf(pg->trouble, sizeof pg->trouble, T(S_SYNC_CARD_FULL_FREE_NOTE), need_mb);
-			rows[n++] = MENU_NOTE(pg->trouble);
-		} else if (tk == SYNCD_TROUBLE_FOLDER)
-			rows[n++] = MENU_NOTE(T(S_SYNC_FOLDER_ERROR_NOTE));
-	}
 	rows[n++] = MENU_NOTE(T(S_SYNC_NOTE_EDGES));
 	rows[n++] = MENU_NOTE(T(S_SYNC_NOTE_START));
 	rows[n++] = MENU_NOTE(T(S_SYNC_NOTE_GAME));
@@ -907,6 +915,12 @@ static menu_result page_key_fn(app *a, void *ctx, in_button key, int sel)
 	}
 	if (key != IN_ACCEPT) return MENU_STAY;
 	switch (sel) {
+	case SP_STATUS: {
+		char why[192];
+
+		if (trouble_text(why, sizeof why)) result_message(a, T(S_SYNC_ROW), why);
+		break;
+	}
 	case SP_DEVICES: if (!syncd_on()) { engine_up(a, T(S_SYNC_DEVICES)); break; } devices_screen(a); break;
 	case SP_WHAT:    what_screen(a); break;
 	default: break;
@@ -1115,16 +1129,51 @@ bool sync_shot(app *a, const char *k)
 		shot_menu(a, page_build, &pg, 0);
 		return true;
 	}
-	if (!strcmp(k, "devices") || !strcmp(k, "devices-up-to-date")) {
+	if (!strcmp(k, "devices") || !strcmp(k, "devices-up-to-date") || !strcmp(k, "devices-one") ||
+	    !strcmp(k, "devices-busy")) {
 		static devices_page pg;
 
+		memset(&pg, 0, sizeof pg);
+		/* Den PC being taken out (Stop Syncing) */
+		if (!strcmp(k, "devices-busy")) {
+			syncd_device d[SYNCD_DEVICES];
+
+			if (syncd_devices(d, SYNCD_DEVICES) > 1) snprintf(pg.removing, sizeof pg.removing, "%s", d[1].id);
+		}
 		shot_menu(a, devices_build, &pg, 0);
 		return true;
 	}
 	if (!strcmp(k, "what")) {
 		static what_page pg;
 
-		shot_menu(a, what_build, &pg, 0);
+		memset(&pg, 0, sizeof pg);
+		draw_shelf(a);
+		ui_scrim(a->r, 0);
+		{
+			menu_row rows[48];
+			const char *heading = "";
+			int n = what_build(&pg, rows, 48, &heading);
+
+			menu_draw_styled(a, &(menu_style){ .accent = MENU_ZYPEROS, .fixed_w = menu_std_width(a), .sound = pg.sound,
+			                                   .pin_foot = true }, heading, rows, n, 0);
+		}
+		return true;
+	}
+	/* A on Status while a folder will not sync: why */
+	if (!strcmp(k, "status-card-full") || !strcmp(k, "status-card-full-unknown") || !strcmp(k, "status-folder-error")) {
+		char why[192] = "";
+
+		trouble_text(why, sizeof why);
+		draw_shelf(a);
+		ui_scrim(a->r, 0);
+		result_preview(a, T(S_SYNC_ROW), why);
+		return true;
+	}
+	/* A change Syncthing did not take, after a pick */
+	if (!strcmp(k, "computer-failed")) {
+		pv.big = T(S_SYNC_DID_NOT_ANSWER);
+		pv.legend = legend2("A", S_KEYHINT_CLOSE, NULL, S_COUNT);
+		page_draw_at(a, T(S_SYNC_ADD_COMPUTER), &pv, 1.0f, false);
 		return true;
 	}
 	if (!strcmp(k, "conflict")) {

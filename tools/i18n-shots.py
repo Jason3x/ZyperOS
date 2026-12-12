@@ -787,11 +787,12 @@ for _q in CONFIRM_QUESTIONS:
 # saves of one game, the loading picture while a newer save comes or the
 # Wi-Fi joins, the two messages; and MENU's row in each of its states
 for _k in ("page", "off", "page-starting", "page-failed", "page-card-full", "page-folder-error",
-           "devices", "devices-up-to-date",
+           "status-card-full", "status-card-full-unknown", "status-folder-error",
+           "devices", "devices-up-to-date", "devices-one", "devices-busy",
            "what", "handheld-starting", "handheld-looking", "handheld-list", "handheld-code",
            "handheld-waiting", "handheld-paired", "handheld-no", "incoming", "incoming-waiting",
            "computer-starting", "computer-looking", "computer-wifi-off", "computer-list", "computer-long",
-           "computer-on", "computer-connected", "computer-sharing", "computer-linked", "away-qr", "away-text", "away-asks",
+           "computer-on", "computer-connected", "computer-sharing", "computer-linked", "computer-failed", "away-qr", "away-text", "away-asks",
            "away-adding", "conflict", "loading-getting", "loading-getting-zima", "loading-getting-long", "loading-checking", "loading-wifi",
            "needs-net", "turn-on"):
     EXTRA.setdefault("sync-" + _k, ("demo", "PS1", ["--sync", _k]))

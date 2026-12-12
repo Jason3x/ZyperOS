@@ -2756,15 +2756,19 @@ void syncd_shot(const char *kind)
 	g.failed = !strcmp(kind, "value-failed") || !strcmp(kind, "page-failed");
 	/* A card too full for it; a folder in error */
 	g.nfs = 0;
-	if (!strcmp(kind, "page-card-full") || !strcmp(kind, "value-card-full") || !strcmp(kind, "page-folder-error")) {
+	if (!strcmp(kind, "page-card-full") || !strcmp(kind, "value-card-full") || !strcmp(kind, "page-folder-error") ||
+	    !strcmp(kind, "status-card-full") || !strcmp(kind, "status-card-full-unknown") ||
+	    !strcmp(kind, "status-folder-error")) {
 		fstate *fs = folder_state("zyperos-states");
 
 		fs->error = true;
-		snprintf(fs->why, sizeof fs->why, "%s", strcmp(kind, "page-folder-error")
-		         ? "insufficient space on disk for database (/mnt/SDCARD/.userdata/pixel2/sync/index-v2): "
-		           "current 12.3 MB < required 64 MB"
-		         : "folder path missing");
+		snprintf(fs->why, sizeof fs->why, "%s", strstr(kind, "folder-error") ? "folder path missing"
+		         : !strcmp(kind, "status-card-full-unknown") ? "insufficient space in folder"
+		         : "insufficient space on disk for database (/mnt/SDCARD/.userdata/pixel2/sync/index-v2): "
+		           "current 12.3 MB < required 64 MB");
 	}
+	/* A folder looked at for changes (the connected rows say Scanning) */
+	if (!strcmp(kind, "devices-busy")) folder_state("zyperos-states")->scanning = true;
 	g.run = !g.on ? SR_OFF : !strcmp(kind, "value-needs-wifi") ? SR_NEEDS_WIFI
 	      : !strcmp(kind, "value-battery") ? SR_WAIT_BATTERY : !strcmp(kind, "value-hot") ? SR_WAIT_HEAT
 	      : !strcmp(kind, "computer-wifi-off") ? SR_NO_NETWORK
@@ -2777,15 +2781,21 @@ void syncd_shot(const char *kind)
 	snprintf(g.dev[0].id, sizeof g.dev[0].id, "%s", SHOT_BRICK);
 	snprintf(g.dev[0].name, sizeof g.dev[0].name, "Brick 0C11");
 	g.dev[0].connected = true;
-	/* Connected with three saves still to go to it; Up to Date once none */
+	/* Connected with three saves still to go to it; Up to Date once none;
+	 * one to send, and one and four to get on two more connected ones */
 	g.dev[0].known = true;
-	g.dev[0].to_send = strcmp(kind, "devices-up-to-date") ? 3 : 0;
+	g.dev[0].to_send = !strcmp(kind, "devices-up-to-date") ? 0 : !strcmp(kind, "devices-one") ? 1 : 3;
 	snprintf(g.dev[1].id, sizeof g.dev[1].id, "%s", SHOT_PC);
 	snprintf(g.dev[1].name, sizeof g.dev[1].name, "Den PC");
 	snprintf(g.dev[2].id, sizeof g.dev[2].id, "%s", SHOT_OTHER);
 	snprintf(g.dev[2].name, sizeof g.dev[2].name, "Pixel 2 3B90");
 	snprintf(g.dev[2].via, sizeof g.dev[2].via, "Den PC");
 	g.dev[1].seen = now - 9 * 60;
+	if (!strcmp(kind, "devices-one")) {
+		g.dev[1].connected = g.dev[1].known = g.dev[2].connected = g.dev[2].known = true;
+		g.dev[1].to_get = 1;
+		g.dev[2].to_get = 4;
+	}
 	g.nnear = 2;
 	snprintf(g.near[0].id, sizeof g.near[0].id, "%s", SHOT_BRICK);
 	snprintf(g.near[0].name, sizeof g.near[0].name, "Brick 0C11");

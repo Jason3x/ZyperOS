@@ -11977,6 +11977,8 @@ only between handhelds of the same model, since each model's profile tunes
 the cores' defaults and a core picked on one may not be on another (each
 settings file names its model; one that names none gives no core option).
 Its note says so: "Game options: same model only." (2026-12-12, my pick).
+The page's two notes stay in view under its switches, which scroll above
+them.
 Never: the display and the panel, the sticks' calibration, LED Lights,
 brightness and volume, hotkeys and button maps, shaders, the battery, USB,
 Bluetooth (`src/syncgroups.h` names each setting a group has).
@@ -12011,9 +12013,11 @@ folder at all and every one stayed empty on the other devices. Sync keeps
 64 MB free instead (SYNCFOLDERS_MIN_FREE_MB: its database, a few MB, and the
 largest state a core makes coming in, with margin), set at every start, so
 a config made before changes too. Under that, the row and Status say Card
-almost full and the page's note "Only 12 MB free. Sync needs 64 MB."; a
-folder Syncthing will not sync for another reason says A folder cannot sync
-and where its log is. Never Not synced yet while a folder is in error.
+almost full, and A on Status says "Only 12 MB free. Sync needs 64 MB." (the
+page's notes are under its rows, out of view on a 4:3 screen); a folder
+Syncthing will not sync for another reason says Folder error, and A on
+Status says where its log is. Never Not synced yet while a folder is in
+error.
 
 **History** (my pick: Thinning Out, 30 Days). Every folder keeps older
 copies in Syncthing's Staggered versioning, 30 days (`.stversions`), since a
