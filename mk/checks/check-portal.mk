@@ -7,8 +7,9 @@ CHECKS += check-portal
 #| folder of games too, each picture drawn, and a picture or a `gamelist.xml` sent from the page
 #| shown on the next listing, a console's `.media` dropped or picked going up with its covers and
 #| nothing else hidden, files of an exact multiple of 128 KiB (which Safari over the cable never
-#| hears the answer to) sent with the trailer and landing to the byte, the room, the time left, the
-#| handheld's stop, the update over the cable, its name after the link it came over, USB File
+#| hears the answer to) sent with the trailer and landing to the byte, the room, the time left for
+#| every file not sent yet, the handheld's stop however soon after it the file on its way ends (the
+#| rest stay, said in that file's answer), the update over the cable, its name after the link it came over, USB File
 #| Transfer or Wi-Fi File Transfer, opened over one and then the other, and in one tab kept open
 #| from one File Transfer to the next at the same address (its PIN screen, past its PIN, and back
 #| from the browser's back/forward cache), and a drop in the middle of an upload: the file waits
