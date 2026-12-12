@@ -9,8 +9,9 @@
  * line, the speaker's amplifier, the LEDs' 5 V (led_power_gpio, PD11), the
  * panel's line and the card's detect, in both. Two more the trees do not
  * name: the motor, PH3, which TrimUI's kernel drives on the BLDO3 rail and
- * Diatom's port runs as a duty cycle (diatom/port/brick_motor.h), and the
- * Brick's side switch, PH19, exported and read by src/device/brick.c.
+ * Diatom's port runs as a duty cycle (diatom/port/brick_motor.h), and the FN
+ * switch, PH19 (the Brick's side switch, the Smart Pro's on its bottom edge),
+ * exported and read by src/device/brick.c.
  *
  * The Brick's buttons are pins too: brick-pad reads them (plastron's kernel
  * patches 0009, 0010 and 0039: its key table, each pin pulled up there and
@@ -58,7 +59,7 @@ static const dev_gpio BRICK_GPIO[] = {
 	BRICK_KEY(117, "PD21", "Volume up",   IN_VOLUP),
 	BRICK_GPIO_COMMON,
 	BRICK_GPIO_LED5V,
-	{ 243, "PH19", "mute switch",   DEV_GPIO_OTHER, false, false, DEV_PULL_NONE, "sysfs, exported", IN_NONE },
+	{ 243, "PH19", "FN switch",     DEV_GPIO_OTHER, false, false, DEV_PULL_NONE, "sysfs, exported", IN_NONE },
 };
 
 static const dev_gpio SMARTPRO_GPIO[] = {
@@ -67,6 +68,7 @@ static const dev_gpio SMARTPRO_GPIO[] = {
 	{ 236, "PH12", "pmu_acin_usbid_drv", DEV_GPIO_POWER, false, false, DEV_PULL_NONE, "axp2202", IN_NONE },
 	BRICK_GPIO_COMMON,
 	BRICK_GPIO_LED5V,
+	{ 243, "PH19", "FN switch",     DEV_GPIO_OTHER, false, false, DEV_PULL_NONE, "sysfs, exported", IN_NONE },
 };
 
 #endif

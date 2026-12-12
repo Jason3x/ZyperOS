@@ -1161,8 +1161,10 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 		return missed(t, k, now);
 	}
 	/* The sticks step: every press is a wrong one; the measure lands it
-	 * (tour_sticks_done) */
-	if (t->step == TOUR_STICKS) return missed(t, k, now);
+	 * (tour_sticks_done). Y is the exception once a stick's spin has begun:
+	 * it skips that stick (the caller's, tour_sticks_skipped) and is no
+	 * wrong press */
+	if (t->step == TOUR_STICKS) return k == TK_Y && t->sticks_stage != 0 ? TOUR_QUIET : missed(t, k, now);
 	/* Lock the Screen: every press that reaches the step is a wrong one,
 	 * the chord itself coming as TK_LOCK (above); Unlock the Screen's is
 	 * a hold (tour_hold), and any press is a wrong one there too */
@@ -1283,6 +1285,13 @@ int tour_sticks_done(tour *t, uint32_t now)
 {
 	if (t->over || t->step != TOUR_STICKS || t->done) return TOUR_QUIET;
 	return landed(t, now);
+}
+
+int tour_sticks_skipped(tour *t, uint32_t now)
+{
+	if (t->over || t->step != TOUR_STICKS || t->done) return TOUR_QUIET;
+	enter(t, next_step(t, t->step), now);
+	return DS_SOUND_BACK;
 }
 
 bool tour_takes_power(const tour *t)

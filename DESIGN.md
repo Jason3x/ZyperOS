@@ -380,7 +380,9 @@ the pause's word, the print) stays Lexend.
 | **game-title** | 37 (23 px on the Pixel 2) | SemiBold | the full game name below its cover row: meta's size, title's weight; its lines 40 apart (38 and 44 until 1.0.6) |
 | **card** | 71 (44 px on the Pixel 2) | Regular | the title drawn into a generated card (512 px wide) |
 | **clock** | 120 (75 px on the Pixel 2) | SemiBold | MP4's Classic look: the time played, large; digits only, so Lexend in every language |
-| **cell** | 18 (11 px on the Pixel 2) | SemiBold | the battery's charge inside its mark in the top bar (11.12): digits 13 units tall, the most the mark's 24 holds; digits only, so Lexend in every language |
+| **cell** | 22 (14 px on the Pixel 2) | SemiBold | the battery's charge inside its mark in the top bar (11.12): digits 16 units tall, the most the mark's 30 holds; digits only, so Lexend in every language (18 and 13 tall until 1.1.2-rc.1) |
+| **topbar** | 30 (19 px on the Pixel 2) | Regular | the top bar's time left beside the battery (11.12): chrome's 24 and a quarter more (chrome until 1.1.2-rc.1) |
+| **topbar-clock** | 35 (22 px on the Pixel 2) | Regular | the top bar's clock (11.12): the action's 28 and a quarter more (action until 1.1.2-rc.1) |
 <!-- /generated:type -->
 
 - Text is placed by its capitals, not its em box: centered on them in a row,
@@ -751,6 +753,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **zyper-ears** | 420 | - | Zyper's ears swinging out and back as he says hello |
 | **zyper-follow** | 60 | follow | Zyper's head and his lying down as they follow a stick each frame, in the stick calibration's Try It (DESIGN.md 11.74): follow's tau |
 | **hold-egg** | 5000 | - | a stick held past the run line of the stick calibration's Try It, down or up, this long without a break, before Zyper falls asleep or puts on his cape |
+| **home-rest** | 5000 | - | the home's sprite with no press: after this long it plays to its rest pose and holds there, and draws nothing more until a press wakes it |
 | **zyper-doze** | 600 | out | Zyper falling asleep: his head going down onto his paws, his eyes shut at 60% of it; then he curls up |
 | **zyper-sleep** | 4000 | - | a sleeping Zyper's breath, one loop (Try It, and the charging screen) |
 | **zyper-z** | 3000 | - | each of a sleeping Zyper's three pixel z's on its way up, a third of it apart |
@@ -786,7 +789,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **sharpen** | 200 | fade | a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it |
 | **hold-load** | 500 | - | a game's start or resume still loading this long after it was asked for, before its loading picture comes (DESIGN.md 11.73): a start or a resume that is done by then never shows it |
 | **load-in** | 200 | fade | ...and the loading picture coming in over what the panel showed |
-| **hold-scan** | 1000 | - | the card read again after a start still going this long after it began, before Zyper's pop-up says the library is updating (DESIGN.md 11.79): a read that is done by then never shows it; a read the player asked for (Rescan Folder) shows at once |
+| **hold-scan** | 1000 | - | how long a card read again after a start was to go on before Zyper's pop-up said the library is updating; unused since DESIGN.md 11.79 shows nothing while a start's read goes on (a read the player asked for shows at once) |
 | **rest-read** | 600 | - | both sticks let go and still this long before the stick calibration reads their middle (DESIGN.md 11.74), a ring filling round its circle |
 | **hold-steady** | 1000 | - | ...and a stick's outline steady this long, every way reached, before that stick is done by itself |
 | **hold-low-battery** | 6000 | - | the low-battery start screen before the handheld powers off |
@@ -1212,6 +1215,17 @@ two neighbors' are decoded, at most 2.1 MiB each. The row and every other
 place draw the stills. Movement uses **ms.move** and **out**, including
 interrupted reversals.
 
+**The sprite rests** *(2026-12-12)*. With no press, held button or pushed
+stick for **home-rest** (5 s), the focused sprite plays on to the next time
+its loop is at its first pose, which every loop holds between its gestures,
+holds there, and asks for no more frames: a still home draws nothing but the
+heartbeat's one frame a second (src/pace.h). A sprite whose loop never shows
+its first pose rests on its first frame. Any press wakes it at once and with no
+jump: the loop goes on from the end of its rest, the pose shown the first step
+the loop takes out of it, and it rests again after **home-rest**. It is never
+cut mid-gesture, so settling can end up to one loop after the 5 s
+(src/homerest.h; tools/home-check.c holds the times).
+
 Nothing a step on the home does waits on a file *(2026-11-19: on the Pixel 2
 the home's frames stalled to 50 ms and more as the cursor crossed systems)*:
 the stills and atlases are decoded on the art workers, and an atlas arrives
@@ -1404,6 +1418,10 @@ Video Snaps, Menu Music:
     track that played, from its start).
   - *Felt*: Rumble, each level buzzed as the cursor reaches it, the kept
     one too (the hover's `at`).
+  - *On the lights*: LED Lights' Color, Effect and Brightness, the look at
+    rest on the handheld's RGB lights as the choice would make it, said to
+    the gauge again each second while the list is open (the hover's `at`,
+    11.27).
   - *A picture beside the list* (the column above): a system's Shader,
     Strength and Display, Border and Handheld Color, Timing, Super Game
     Boy, Recents' Card Picture, MP4's Player Look, the Equalizer's presets,
@@ -1415,7 +1433,8 @@ Video Snaps, Menu Music:
     Distance, Opacity and Text Color keep the strip of the paused game,
     the stats where and as the choice puts them.
 
-  No preview, and why: Screensaver and Auto Off (a wait), Charge Limit (how
+  No preview, and why: FN Switch (what a flip of the switch does, which the
+  switch shows when flipped), Screensaver and Auto Off (a wait), Charge Limit (how
   far the battery charges), Night From and Until (a time of day; Night
   Mode's own rows show the warmth), Core and a DS game's Game Language
   (only in a game), Disc (it swaps the disc: an action, never on a hover),
@@ -1629,7 +1648,7 @@ where it was.)*
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
 | **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode, ScreenScraper, RetroAchievements (the accounts, 11.53) |
-| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
+| **System** | Date & Time, Clock, Language, Hotkeys, Sticks (11.74), FN Switch (a handheld with the switch, 11.82), Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
 | **About** | About ZyperOS, Controls, Show Tutorial |
 
 **Wi-Fi and Bluetooth forget after asking.** X on a saved network (Wi-Fi)
@@ -1949,18 +1968,20 @@ the muted pill was too wide.)* The switch flipped while the bar is up
 replaces it whole on the next frame, the word measured before the pill is
 painted: its width is what it holds, not a level, so it does not slide as
 the level's mark does. The level still moves under it, as it did.
-Brightness has no mute. Host shots: `ZYPEROS_MUTE_SWITCH=on` with
-`--device brick` and `--osd volume N`; `--status muted` for the corner's
-mark (11.12). *(#482, 2026-11-26.)*
+Brightness has no mute. It is the FN switch's job Mute (11.82), the Brick's
+on a new card: on another job the switch mutes nothing and the bar never
+says Muted. Host shots: `ZYPEROS_FN_SWITCH=on` with `--device brick` and
+`--osd volume N`; `--status muted` for the corner's mark (11.12). *(#482,
+2026-11-26.)*
 
 **A hold fills the pill in the player's accent** *(2026-12-12, my pick after
 trying the holds on my Pixel 2)*: every hold below fills its segments in
 **accent-ink** over **track**, the accent as a mark, the one the player
 chose in Your look (3.5), lime until then, as the volume's segments are;
-never the brightness's **light**. SELECT's hold and the unlock's draw their
-mark in **text** while they are held, and in **accent-ink** once they are
-done (MENU's check, the open padlock); POWER's mark is the accent, as it
-always was.
+never the brightness's **light**. The mark on the left is in **accent-ink**
+too, in every hold: SELECT's MENU, the unlock's padlock (shut while it fills,
+open as it opens) and POWER's, as it always was; the check of MENU's hold is
+the same accent *(2026-12-12, my pick: the icon in the accent as the fill)*.
 
 **POWER held** (MENU > Power Button on **Hold**, 11.47) is the same pill with
 the power mark - a ring open at the top and the line down into it, as every
@@ -1978,7 +1999,7 @@ go)*: from the moment SELECT goes down alone, 20 segments in **accent-ink**
 over **track**, one lit for each twentieth of the hold's second
 (src/menubutton.h's MB_HOLD_MS), and on the left, in place of the speaker,
 MENU as running text writes it on this handheld (11.9): the Pixel 2's key,
-its ring and the three dots down it, in the marks' line, in **text**; where the
+its ring and the three dots down it, in the marks' line, in **accent-ink**; where the
 key is printed with a word, the word (MENU on the Brick, the Brick Pro and
 the Smart Pro, FN on the R36S and the R36S Plus, M on the G350, SELECT on
 the R36H, which has no MENU key), in **support** capitals from On-Screen
@@ -2008,14 +2029,32 @@ the lock, where MENU opens nothing and the unlock has its own (below). A
 SELECT tap shows the pill for as long as it is down, as a POWER press does.
 Host shot: `--osd menu LEVEL`.
 
+**MENU+START held, the way Home** (tools/zyhome.c, 11.61's Home) is the same
+pill *(2026-12-12, my pick: the hold showed nothing, and a tester took it for
+broken)*: from the moment MENU and START are both held, in either order, MENU
+the MENU Button (its own key, a stick's press, SELECT past its hold), 20
+segments in **accent-ink** over **track**, one lit for each twentieth of
+Home's second (src/homehold.h's HOME_HOLD_MS, which zyhome and the three that
+draw the pill all read), and on the left a house in the marks' line in
+**accent-ink**: its outline while it fills; full, it goes solid in **quick**
+(out), its door cut out, with the motor's **arm-tap**, as zyhome ends what
+runs and the home comes back. Let go early, it goes in **fade.out** at once
+and nothing happens: both held end MENU's hold as a chord of its does, so
+MENU's own pill gives way as START goes down and MENU opens nothing after.
+zyhome has no screen, so the one that owns it draws the pill and judges the
+hold on its own clock: the launcher on its screens, Diatom over a game,
+portkeys over a port. Not under the lock, where SELECT and START are the
+unlock's and its pill stays; and none for the Brick Pro's HOME key, which
+goes as it is pressed. Host shot: `--osd home LEVEL`.
+
 **Hold to Unlock** (11.61's one lock, SELECT and START held) is the same
 pill *(2026-12-12, my pick: the lock's pop-up had a bar of its own)*: the
 lock screen's padlock on the left (a body 0.72 of the mark across under a
 shackle 0.46 across) in the marks' line, shut, both legs in the body, in
-**text**, and 20 segments in **accent-ink** lit over Hold to Unlock's time,
+**accent-ink**, and 20 segments in **accent-ink** lit over Hold to Unlock's time,
 while the pair is held. Let go early, it goes in **fade.out** at once. Done,
 the lock opens: the padlock opens in **quick** (out), its shackle lifting 4
-and its right leg coming up out of the body, and turns **accent-ink**, with
+and its right leg coming up out of the body, still in **accent-ink**, with
 the motor's **arm-tap** as MENU's hold has it *(2026-12-12, my pick: shut
 while it fills, open as it opens)*; the pill is full and holds and fades over the screen that comes
 back, as after a level step. The pop-up
@@ -2171,6 +2210,11 @@ is, plain off the fill and UI_BUTTON_ON_ACCENT on it. The in-game menu's Quit
 (11.28) and the Quit of MP4's MENU (11.14) are the two. "MENU, X" names the
 press on a Controls page: MENU's glyph, a comma and X's, for one press after
 the other, as a plus is for held together.
+Home's row, where the way home is MENU+START held a second
+(tools/zyhome.c), reads "Hold: go home", since a quick press does nothing,
+as POWER's reads "Hold: save and turn off" in Hold mode *(asked for on the
+Discord, 2026-12-12)*; the Brick Pro's HOME key acts at its press and reads
+"Home Screen".
 
 A pressed glyph is 92% size, its ring **accent**, with a soft **accent** halo
 (16 units of blur at three quarters), in **press**. A pressed arm of the
@@ -2266,7 +2310,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 | Volume | the VOL rocker | a stand-in bar slides onto the stage and steps up | VOL+ or VOL-, which change the real volume and show the real bar |
 | Brightness | MENU+VOL: the MENU pill, a plus and the rocker (F1 and F2 on the Brick) | the stand-in bar's sun steps up | the chord, which changes the real brightness |
 | Power | POWER | the shelf fades to the ground and the power-off's own frames play small, "Saved. See you soon." | POWER, which in this step only does not turn the handheld off; the line under it says so, and after the press it says to hold POWER for 10 s only if the screen stops answering |
-| Calibrate the Sticks (11.74), only where the sticks can be calibrated | the stick measured as the handheld prints its click, L3 then R3, lit on the handheld | the calibration's own measure on the stage: "Let go of both sticks." while a ring fills, then "Spin the left stick all the way round." with the circle and the outline growing, then the right stick; "Saved. Every push now reaches the end." | the measure ends by itself, both sticks done and kept; every button press is a wrong one, and START skips it, leaving the sticks as they were |
+| Calibrate the Sticks (11.74), only where the sticks can be calibrated | the stick measured as the handheld prints its click, L3 then R3, lit on the handheld | the calibration's own measure on the stage: "Let go of both sticks." while a ring fills, then "Spin the left stick all the way round." with the circle and the outline growing, then the right stick; "Saved. Every push now reaches the end." | the measure ends by itself, both sticks done and kept; every button press is a wrong one but Y from a stick's spin on, which skips that stick (the other is measured, or with both skipped the step ends with nothing kept); START skips it, leaving the sticks as they were |
 | Theme | none: the choices side by side | the home screen in Light and in Dark | A, on the one focused |
 | Home Screen | none | the home screen in Spotlight, in Gallery and in Grid | A |
 | Sounds | none | four tiles, Wood, Glass, Bubble and Off, heard as they are focused | A |
@@ -2686,11 +2730,19 @@ it: no line starts with one.
 ### 11.12 Header and status corner
 
 A quiet header sits on **ground**, without a container or divider. The clock
-stands at its left end, from x64, in **action** **text** with tabular digits,
-where a ZyperOS wordmark was until the time took its place
-(2026-11-05). The home and games pages carry no wordmark.
+stands at its left end, from x64, in **topbar-clock** **text** with tabular
+digits (35, the action's 28 and a quarter more), where a ZyperOS wordmark was
+until the time took its place (2026-11-05). The home and games pages carry no
+wordmark.
 
-The status row is 24 units high, centered on y64, and right-aligned to x960.
+The top bar is a quarter larger than it was until 1.1.2-rc.1 *(my call,
+2026-12-12, after the first release candidate)*: every mark, every gap, the battery's
+charge and the time left, and the clock. The status row is 30 units high (24
+until 1.1.2-rc.1), centered on y64, so it stands from y49 to y79, and
+right-aligned to x960. Each measure below is the older one times 1.25, with
+the strokes kept to half units. The bar has its own text roles, **topbar**
+(30, chrome's 24 grown) and **topbar-clock** (35), and its own **cell** (22),
+so **chrome** and **action** stay as they are on every other screen.
 Battery, Wi-Fi, a connected Bluetooth headset and headphones in the jack
 retain the marks below. It
 is one component in one layout, the top bar (src/topbar.c), and the same
@@ -2704,13 +2756,13 @@ a video with its controls puts its title there in **action**
 **text**, centered, or sliding when it is longer, as a long name slides
 everywhere (2026-11-18: it was cut). A background track
 occupies only the space between the logo and the measured status corner. Its
-music mark, two eighth notes on one beam (heads of radius 3.5, stems and
-beam 2.5-unit strokes) in a 24-unit cell, uses **accent-ink**; paused
-playback uses a pause's two bars, 4.5 wide. Both are drawn as the status
+music mark, two eighth notes on one beam (heads of radius 4.5, stems and
+beam 3-unit strokes) in a 30-unit cell, uses **accent-ink**; paused
+playback uses a pause's two bars, 5.5 wide. Both are drawn as the status
 marks are, by signed distance (src/status.c), at the row's height and in
 each theme (2026-11-09: the note of rectangles and discs before it looked
 bad). The track uses
-**chrome**, **text-soft**. A name wider than its room (at most 256) slides
+**topbar**, **text-soft**. A name wider than its room (at most 320) slides
 back and forth inside it, the launcher's one marquee (ui_text_marquee: the
 same hold, pace and faded ends as a long game title), starting over with each
 new song and drawn only while it moves, the holds slept through
@@ -2728,54 +2780,55 @@ it has priority for direct volume or brightness feedback.
   corner into the systems card), or "22:08" and "09:05" when MENU > Clock is
   24-hour. None while the clock reads before 2026: a Pixel 2 never set keeps
   2018.
-- **Wi-Fi**, 36 wide: a wedge of radius 8 and arcs at 14 and 22, 45 degrees
-  each side of straight up, 4-unit strokes as the bar's speaker waves. The
+- **Wi-Fi**, 45 wide: a wedge of radius 10 and arcs at 17.5 and 27.5, 45
+  degrees each side of straight up, 5-unit strokes as the bar's speaker waves. The
   lit parts **text-soft** and the rest **track**: all three at -60 dBm or
   better, two to -70, one under, from `wpa_cli signal_poll` every 2 s
   (My call: a second fork beside the state's, never in the same frame,
   since neither kernel fills `/proc/net/wireless`); all three when the
   driver cannot say. On but not connected (no network, or one joined with no
-  address yet), the whole fan in **text-dim**, crossed by a 4-unit slash cut
-  3 units out of it. Off, or no radio (a Pixel 2 with no adapter): no mark.
-- **Online through a phone**, 30 wide, right of the fan, on the Pixel 2
+  address yet), the whole fan in **text-dim**, crossed by a 5-unit slash cut
+  4 units out of it. Off, or no radio (a Pixel 2 with no adapter): no mark.
+- **Online through a phone**, 38 wide, right of the fan, on the Pixel 2
   while the route out to the internet with the lowest metric is a phone's
   USB tethering (11.36; `net_via_phone`, phonelink_way_out's own reading of
   /proc/net/route, no fork): two links of a chain, each half a circle of
-  radius 4.5 with arms 4 long toward the other, and a bar 10 long through
-  both, a 3-unit stroke as the rune's, in **text-soft**. None while the
+  radius 5.6 with arms 5 long toward the other, and a bar 12.5 long through
+  both, a 4-unit stroke as the rune's, in **text-soft**. None while the
   phone has given no address yet: the phone message says what to do until
   then. It comes as the route does: the shelf asks for a frame when it
   changes. Host shot: `--status tether=on`. *(My pick in the phone
   tethering lab, 2026-11-30, for #481: an icon next to the battery.)*
-- **Bluetooth**, 16 wide: the rune, a 3-unit stroke in **text-soft**, on the
+- **Bluetooth**, 20 wide: the rune, a 4-unit stroke in **text-soft**, on the
   Brick while a headset is connected.
-- **Headphones**, 24 wide, between the rune and the fan, while a cable is in
-  the jack (the codec's SW_HEADPHONE_INSERT): a headband of radius 9, a
-  3-unit stroke as the rune's, its ends inside two cups 6 by 10, in
+- **Headphones**, 30 wide, between the rune and the fan, while a cable is in
+  the jack (the codec's SW_HEADPHONE_INSERT): a headband of radius 11.25, a
+  4-unit stroke as the rune's, its ends inside two cups 7.5 by 12.5, in
   **text-soft** (2026-11-09). Audio Channels' Auto plays stereo there.
-- **Muted**, 26 wide, between the fan and the battery, while the Brick's
-  side switch is down (gpio243 reads 1) and every output is silent,
-  headphones too: the volume bar's speaker, a body and a cone, and a cross
-  where its waves would be, a 3-unit stroke as the headphones', in
-  **text-soft**. Only on a handheld with the switch (the profile's
-  `mute_switch`: the Brick; the Smart Pro has none). The launcher's log
-  says "brick: mute switch on" or "off" at the start and at each flip.
+- **Muted**, 33 wide, between the fan and the battery, while the FN switch
+  is on (the Brick's side switch down, gpio243 reads 1) with Mute its job
+  (11.82) and every output is silent, headphones too: the volume bar's
+  speaker, a body and a cone, and a cross where its waves would be, a
+  4-unit stroke as the headphones', in **text-soft**. Only on a handheld
+  with the switch (the profile's `fn_switch`) and only on Mute. The
+  launcher's log says "brick: mute switch on" or "off" at the start and at
+  each flip.
   *(#482, 2026-11-26: "no sound" on a Brick whose bar still moved; my
   answer there: "I'll make the mute show on screen so this doesn't confuse
   anyone".)*
-- **File Transfer**, 24 wide, left of the others while it runs behind the
-  shelf (11.23): an arrow up and one down, 2.5-unit strokes, in **text-dim**
-  with nothing moving and **text-soft** while files move; then a 2-unit ring
-  of radius 11 round them in **track**, filled clockwise from the top in
+- **File Transfer**, 30 wide, left of the others while it runs behind the
+  shelf (11.23): an arrow up and one down, 3-unit strokes, in **text-dim**
+  with nothing moving and **text-soft** while files move; then a 2.5-unit ring
+  of radius 13.75 round them in **track**, filled clockwise from the top in
   **accent-ink** as far as the upload on its way. Not while its own screen is
   up. *(My pick in the File Transfer 2 lab, 2026-11-06: "A mark in the
   corner".)*
-- **A download**, 24 wide, right of the USB plug, while System Update
+- **A download**, 30 wide, right of the USB plug, while System Update
   downloads or installs behind the screen (11.17), or a Scraper or
   Achievements run goes on behind it (11.19): an arrow down into a tray in
   **text-soft**, in File Transfer's ring, swept as far as the download, or
   as far as the runs have got together. Not on the page that shows it.
-- **The second card**, 20 wide, between the mute switch and the battery,
+- **The second card**, 25 wide, between the mute switch and the battery,
   on a handheld with a second card slot while cardslot reads or checks the
   card in it or its games are listed (11.77): a microSD card, filled, its top
   right corner cut and a notch in its right side, in **text-soft**. It
@@ -2783,14 +2836,14 @@ it has priority for direct volume or brightness feedback.
   thirds, a third, two thirds), and asks for those frames for its first
   minute only, then stands at full: a check of a big card can take minutes.
   Host shot: `card2-corner` (`--card2 busy`; `--status card2=STEP` for a step of its pulse).
-- **USB plug**, 24 wide, leftmost, on the Pixel 2 while something on the
+- **USB plug**, 30 wide, leftmost, on the Pixel 2 while something on the
   USB port waits for an answer to What did you plug in? (11.36): a plug
-  pointing up, its metal end with two slots over a body of radius 2.5 and a
-  1.25-unit cable under it, in **accent-ink**: something waits for you.
+  pointing up, its metal end with two slots over a body of radius 3.1 and a
+  3-unit cable under it, in **accent-ink**: something waits for you.
   MENU > USB Device asks again. *(2026-11-10.)*
-- **Battery**, 44 wide: a 40 x 24 body in a **frame** outline with
-  **radius-chip** corners, a 3 x 8 tip, and a fill up to 28 x 12, at least 4
-  wide while there is any charge. **text-soft**; **warning**, outline and
+- **Battery**, 55 wide: a 50 x 30 body in a **frame** outline, 4 units thick,
+  with **radius-chip** corners, a 4 x 10 tip, and a fill up to 35 x 20, at
+  least 5 wide while there is any charge. **text-soft**; **warning**, outline and
   fill, at 10% and under off the charger, the fill blinking a second on and a
   second off at 5%, the same as Diatom's disc over a game; charging, the fill
   in **accent-ink** and a bolt over the body, cut out of it by its own
@@ -2800,45 +2853,45 @@ it has priority for direct volume or brightness feedback.
 - **The charge in the battery** (Battery Icon's **Percentage** and **Both**,
   below; what I chose on 2026-12-11, from each way drawn on the five
   handhelds at their real size): the number alone, "82" with no percent
-  sign, inside the body, in Lexend SemiBold at **cell** (18), the largest
-  the body's height allows: a 0 is 13 units tall, its ink on the row's
-  middle (8 panel pixels on the Pixel 2, 0.62 mm on its 48.8 mm of glass,
-  small there; 0.83 mm on the Brick, 0.89 on the R36S and the G350, 0.91 on
-  the R36S Plus, 1.04 on the Smart Pro), the digits centered on their advance
+  sign, inside the body, in Lexend SemiBold at **cell** (22), the largest
+  the body's height allows: a 0 is 16 units tall, its ink on the row's
+  middle (10 panel pixels on the Pixel 2, 0.76 mm on its 48.8 mm of glass;
+  1.02 mm on the Brick, 1.10 on the R36S and the G350, 1.12 on the R36S Plus,
+  1.28 on the Smart Pro; 13 units, 0.62 to 1.04 mm, until 1.1.2-rc.1), the digits centered on their advance
   (proportional: centered in the body, they move nothing beside it). The
-  fill is the level, 1 unit inside the outline, up to 32 x 16 with 4-unit
-  corners, at least 4 wide while there is any charge, and the digits are cut
+  fill is the level, 1 unit inside the outline, up to 40 x 20 with 5-unit
+  corners, at least 5 wide while there is any charge, and the digits are cut
   out of it, so the ground shows through them where they cross it; past the
   fill's end they are in the outline's ink. The number and the level are
   read at once, over the filled part and the empty part alike. The body
-  grows for "100": it is as wide as the digits and 10 more
-  (`STATUS_NUM_AIR`: the outline, the fill's unit, air), never under 40, so
-  only 100% makes it wider, by 4, and the marks before it glide left by
+  grows for "100": it is as wide as the digits and 12 more
+  (`STATUS_NUM_AIR`: the outline, the fill's unit, air), never under 50, so
+  only 100% makes it wider, by 2, and the marks before it glide left by
   that (below). Charging: the fill in **accent-ink**, the digits cut out of it as
   always, nothing over the body, and the bolt beside it: 0.8 of the mark's
-  bolt (13.2 x 18.4) in **accent-ink**, on the row's middle, at the right end
-  of 17 units of room right of the tip (`STATUS_BESIDE`), so the marks glide
-  left by 17 on the cable; held at the Charge Limit, the plug there, as
+  bolt (16.5 x 23) in **accent-ink**, on the row's middle, at the right end
+  of 21 units of room right of the tip (`STATUS_BESIDE`), so the marks glide
+  left by 21 on the cable; held at the Charge Limit, the plug there, as
   tall, in **text**. Low, 10% and under off the cable, all of it in
   **warning**: the outline, the tip, the fill and the digits; at 5% the fill
   blinks as the mark's does, and the digits stay. The digits are drawn into
   the marks' texture with the rest (`src/topbar.c`'s cell_digits renders
   them once a value, `src/status.c` cuts them out of the fill), so the
   corner paints again only when the percent changes. The other marks keep
-  their 12 to whatever is beside them. It replaces the percentage written
+  their 15 to whatever is beside them. It replaces the percentage written
   left of the mark, "82%" in the clock's font, from 2026-11-05: no
   percentage is written beside the battery any more. The low-battery start
   screen (11.24) and the charging screen (11.25) keep the mark without it.
 - **Battery Icon** (MENU, under Home Screen): **Bars** is the mark alone;
   **Percentage**, the default on a new card since 2026-12-11, is the charge
-  in the battery (above); **Time Left** writes the time 8 units left of the
-  mark in the clock's font and tabular digits, in **text-soft** (**text**
+  in the battery (above); **Time Left** writes the time 10 units left of the
+  mark in **topbar** and tabular digits, in **text-soft** (**text**
   over a paused game, where a white frame under **scrim.game** leaves
   text-soft short of its contrast) or **warning** when the battery is low
   *(2026-11-07)*; **Both** is the charge in the battery and
   the time left beside it, at once *(2026-12-11; asked for on the Discord on
   2026-12-06, "Battery percentage + Time left?")*. Nothing takes turns. The
-  marks before the time stand 12 units left of it. When what stands left of
+  marks before the time stand 15 units left of it. When what stands left of
   the battery's right end changes width - the time comes, goes or changes
   width, the battery grows for 100, the bolt's room comes or goes with the
   cable - it glides to its new place in **move** (160 ms) on the **out**
@@ -2893,7 +2946,7 @@ it has priority for direct volume or brightness feedback.
   *(2026-11-08)*; and nothing while there is no time yet, or where none can
   come (a charger whose gauge cannot say its current): the battery says the
   rest *(2026-12-11; three dots and the percentage stood there before)*. Up
-  to `STATUS_PCT_MAX` (160) units are kept for the text; the corner asks for
+  to `STATUS_PCT_MAX` (200) units are kept for the text; the corner asks for
   a frame each minute while it shows a time, as the clock does.
 
 The games title lives below the cover row (11.1), separate from the header.
@@ -3470,7 +3523,11 @@ Check Again)*. The buttons at the foot, centered on y 714: 11.9's glyph at 48
 and its word in **meta** **text-soft**, 40 between pairs. A is the page's
 action (Download, Continue, Restart Now, Look Again, Try Again), B is Back
 ("Continue in background" while it works; "Later" when it is ready), Y is "Roll
-Back to 0.0.9" when the image allows one. Opened with a network and no look
+Back to 0.0.9" when the image allows one, and **Cancel** while it downloads
+or checks its files *(2026-12-12)*: the download stops, what it fetched is
+removed, nothing is staged, and the page is the one before it, with Download.
+Cancel is not on the page once the update is ready or a system is being
+installed. It is the Scraper's Stop on this page (11.19). Opened with a network and no look
 in the last ten minutes, it looks at once. It also looks each time Wi-Fi
 connects and once a day, and a release it finds is said once, by Zyper's
 bubble on the shelf (11.23's, "ZyperOS 1.0.4 is ready to download" over
@@ -4477,6 +4534,12 @@ pattern included (it is the bottom light's red, which no pattern uses but
 silence), and is hidden only when Low Battery is off. L2+R2 flashes the
 battery level over all of it, four times in 2 s, in every setting.
 
+**Dark** (the FN switch on Lights Off, 11.82): while the switch is on, no
+light shows, the low battery's red included; MENU's previews on this page
+and L2+R2, which are asked for, still do. The launcher tells the gauge
+`dark on` and `dark off` on its FIFO, at its start and at each flip, and the
+gauge keeps it until told otherwise; an older gauge leaves both lines alone.
+
 **LED Lights** in MENU, under Charge Limit, says how many parts are on ("All
 on", "3 on", "Off"); A opens its page ("A page of switches"): Charging Bar,
 Low Battery, Battery Level, Volume and Brightness, Files and Covers,
@@ -4499,6 +4562,48 @@ low, off), which an older gauge reads alone, then `level`/`-level`,
 `done`/`-done`, `cheer`/`-cheer`, `battery`/`-battery` (off unless named,
 whatever the first word; an older gauge leaves the word alone); `done`
 covers files moving too, so the line needed no new word for it.
+
+**RGB lights at rest** (2026-12-12, my ask: the Brick's lights, and any
+handheld's RGB lights, in colors the player picks; each zone on its own was
+asked for on the Discord). Where the lights are
+RGB LEDs that the gauge writes as one frame (the profile's `rgb_lights`: the
+TrimUI Brick's, Brick Pro's and Smart Pro's 23), LED Lights' page has, under
+its parts and a rule (the Hotkeys list's kind, 11.3):
+
+- **Color**: Theme Accent, the theme's own accent and followed when Theme's
+  Accent changes, then the ten accents by Theme's names (3.5). No free color
+  picker. A dot in the color before the value, as Theme's Accent row has
+  one. Its list on A.
+- **Effect**: Off (as it ships: dark at rest, as the lights always were),
+  Steady, or Breathe (dim to bright and back in 4 s, a step every 100 ms,
+  never quite dark). Its list on A, a note under each choice.
+- **Brightness**: Low, Medium (as it ships: the level the lights always had)
+  or High (TrimUI's own limit), for every light, the parts' and the color
+  alike: the board's three levels (FRAME_LEVELS, 20, 40 and 60). A scale, so
+  Left and Right stop at its ends. Its list on A, one note.
+- **Each zone**, On or Off, where the profile names zones (`light_zones`,
+  the same words as its board's FRAME_ZONES): the Smart Pro's Center Light
+  (LED 0), Left Stick Ring (1 to 11) and Right Stick Ring (12 to 22). A zone
+  that is off keeps the color at rest dark there; the parts use every LED as
+  they always did. The Brick and the Brick Pro have no zone rows until a
+  tester has seen which of their LEDs is where.
+
+The color shows only when the lights have nothing else to say: no charging
+bar, no Battery Level, no level, no files moving, no pattern, no preview, no
+L2+R2, and no low battery off the cable (dark between its flashes too, so
+the red reads alone). Any of them shows over it in its own colors, the LEDs
+it does not light dark, and the color comes back after it. The row of the
+look under the cursor shows the look on the lights, and a list the choice
+under its cursor (*on the lights*, 11.3), over everything but L2+R2, Color
+and Brightness Steady while Effect is Off so there is something to see;
+nothing is saved until A. The look is kept on the same line, in words an
+older gauge leaves alone and written only away from their defaults, so a
+card that never had them keeps the line it had: `rest=steady` or
+`rest=breathe`, `rgb=RRGGBB` (the color itself, which the launcher works
+out: the gauge cannot know the theme), `color=` (the row's choice, an
+accent's id), `glow=low` or `glow=high`, and `unlit=` (the zones that are
+off, by their words). The line is written again when Theme's Accent changes
+while the color is Theme Accent and shows.
 
 ### 11.28 Controls in a game
 
@@ -6395,7 +6500,10 @@ blink. Night Mode never changes the theme (Appearance's Auto does, by the
 same hours), and the Look list has no Night
 look. *(My move from Screen Colors' Night look and Appearance's Auto,
 approved on the sheet 2026-11-16; one row and its page for 1.0.6 rc.2, all
-of Night Mode's settings in Night Mode's row.)*
+of Night Mode's settings in Night Mode's row.)* The FN switch on Night Mode
+(11.82) turns it On while the switch is on, at Night Warmth, over a game too;
+the row and the page keep saying what was set, and a change there shows at
+once, still On while the switch is.
 
 ### 11.43 Player 2
 Who plays the game's second player, in one place: nobody (**Off**), the
@@ -7433,7 +7541,7 @@ the tiles' style is read off a name.
 | A choice's picture | `src/ds/preview.c`, `preview.h` | 11.3: the column at an option list's left (`menu_pick_hover`): `ds_preview_layout` on the layout engine (the small screen a 4:3 leaf, **preview-note-gap**, the note's room in meta lines, the set's tallest), `ds_preview_screen_begin` / `ds_preview_screen_end` (the screen's ink, its **edge** frame of `DS_FRAME` and its corners `DS_RADIUS_ROW`, the focus fill's beside it), `ds_preview_note`; the column **preview-col-w**, to **preview-col-min** where the choices run long (`ds_preview_col_w`), **preview-gap** from the rows. The Display list's picture is `src/dmodepreview.c`, each mode placed as Diatom places it (`src/dmodefit.c`, `check-dmodefit`). |
 | A row's scale | `src/ds/scale.c`, `scale.h` | 11.3: the graded bar a row carries as its value (`ds_scale_value`, `ds_scale_parse`), drawn by `menu_draw` in the page's scales' column (`ds_scale_draw`, `DS_SCALE_MIN_W`, `ds_scale_num_w`); `check-scale` holds the value's round trip and range and the knob's place in both themes. |
 | A color chart | `src/ds/colorref.c`, `colorref.h` | 11.3: `ds_color_ref_draw`, the 24-patch chart, a grey ramp and the hues, tall in a column or wide in a list's picture. |
-| Status corner | `src/status.c`; the charge's digits `src/topbar.c` (cell_digits) | 11.12. Its marks keep drawings of their own, by decision (2026-11-14, round 2 of the design system): at 24 units, 15 pixels on the panel, each shows a state - a signal's lit arcs, a charge, a sweep - and is drawn for that size as a distance field, where `ui_glyph`'s are 56 to 72-unit marks for a choice. They share their distances (`src/ds/sdf.h`), not their shapes. |
+| Status corner | `src/status.c`; the charge's digits `src/topbar.c` (cell_digits) | 11.12. Its marks keep drawings of their own, by decision (2026-11-14, round 2 of the design system): at 30 units, 19 pixels on the panel (24 and 15 until 1.1.2-rc.1), each shows a state - a signal's lit arcs, a charge, a sweep - and is drawn for that size as a distance field, where `ui_glyph`'s are 56 to 72-unit marks for a choice. They share their distances (`src/ds/sdf.h`), not their shapes. |
 | Zyper | `tools/zyperdef.py` → `src/zypermark.h`; `src/zyper.h` (`src/zyperhead.c`, `src/zyperbody.c`); `src/zyperdraw.c` | section 10 |
 | Art | `res/` | the table below |
 
@@ -8073,8 +8181,8 @@ once the card is counted), B Close. A run that ends well behind the screens
 says so in Zyper's bubble on the shelf: `Downloads done`, `41 covers · 150
 achievement sets`.
 
-The top bar's download mark (11.12) is the row's whole 24: its ring and its
-arrow take the battery outline's 3-unit stroke and its ring is whole in
+The top bar's download mark (11.12) is the row's whole 30: its ring and its
+arrow take the battery outline's 4-unit stroke and its ring is whole in
 **text-dim**, swept in **accent-ink**, so it stands as tall and as heavy as
 the fan and the battery.
 
@@ -9197,7 +9305,9 @@ the Pixel 2's FUNCTION always has (it is the brightness chord's too) and as
 MENU does in a game, so a button pressed under it is MENU's chord and MENU
 then opens nothing; only the two chords' buttons are taken, every other
 press under MENU goes through as it did. Never START (MENU+START held is
-Home), SELECT, the d-pad or a volume key. *(2026-11-27, moroboshi69 on
+Home), SELECT, the d-pad or a volume key. START under MENU goes through too,
+but it ends MENU's hold as Home's chord: MENU then opens nothing, let go
+early or not (11.6, MENU+START held). *(2026-11-27, moroboshi69 on
 1.1.1-rc.1: on the Brick MENU+L1 took a screenshot in a game but not on the
 home or its menus. The Brick's MENU went straight down as it was pressed,
 past the chord's rule, and opened its menu at once; it goes through the rule
@@ -10931,6 +11041,26 @@ the R36S's left stick moves no cursor. B cancels and gives back the eight
 gains read before the measure, exactly (a learning way learning again). Any
 other button plays **deny**.
 
+**Skip Stick.** *(2026-12-12, after an R36S whose left stick broke: its spin
+never ends, so the right stick could never be reached.)* **Y**, from a
+stick's spin on (not in the rest, which has no stick yet), gives up the stick
+being measured, and the keys at the foot say **Skip Stick**. Y is the one
+face button free in the measure: B cancels, X is Reset where a calibration is
+kept, A is OK and a press of it by mistake would give a stick up, and START
+skips the whole of the tutorial; Y is where a screen's second action is
+(11.4's keyboard, Try It's other gains), and it is named as the handheld
+prints it, on every handheld that has the row. A skipped stick **keeps what
+it had**: its calibration, or Default where it had none. Skipping the left
+goes on to the right as usual; skipping the right (or the right's spin done
+after the left's skip) ends the measure. What was measured is kept by itself
+(the right's four reaches alone, or the left's), and the skipped stick's
+reaches in the database and its gains in the reader are what they were (the
+gains read before the measure are put back first, so the skipped stick does
+not keep the measure's 100). Both skipped: nothing changes, as with B, and
+no Try It. Try It after one skip shows the skipped stick as it is,
+uncalibrated if it was. The shared rule is `stickcal_skip` and
+`stickcal_finish` (`src/stickcal.h`); no handheld is named.
+
 **Reset.** With a calibration kept, X is **Reset** in the keys. It asks first
 (11.3's question, the cursor on Cancel): **Reset Sticks**, "Put back the
 sticks as they came? Your calibration goes.", Reset in the warning color.
@@ -11015,8 +11145,11 @@ the real screen save the same gains with his secret as without it.
 **The tutorial.** The sticks step (11.10) after Power, before the choices:
 the same measure on the stage, the step's glyph the stick measured. Every
 button press is a wrong one, and Zyper says to use the sticks, or, while it
-waits for the rest, to let go of them. START skips, and a skip leaves the
-sticks as they were.
+waits for the rest, to let go of them; Y is no wrong press from a stick's
+spin on but the same **Skip Stick** (above), its hint to the left of START's
+**Skip** at the foot: the right stick is next, or with both skipped the step
+ends at once with nothing kept, no reward and no "Saved" (`tour_sticks_skipped`).
+START skips the whole tutorial, and a skip leaves the sticks as they were.
 
 **Performance.** Nothing runs in a game: the gains are given once at the
 launcher's start, and the reader applies them where it already scales each
@@ -11027,6 +11160,10 @@ only where a reach is kept, 100 for the measure, the device tree's gains with
 its inverts from a stand-in folder, the measure's rules from scripted spins,
 all through the R36S's reader as before the readers had a file each; and
 the shared files naming no handheld, no reader and no device path),
+`check-stickcal-skip` (Y in a stick's spin on the real screen and in the
+tutorial's step: the left skipped and the right saved alone, a calibrated
+left left as it was, both skipped keeping nothing; its unit side in
+`check-stickcal` and `check-tour`),
 `check-stickcal-sppad` (the Smart Pro's reader against sppad's own side on a
 socket: each way kept, given and read back on the way it names, the measure,
 a cancel, Try It, Reset, sppad not answering), `check-sppad` (the centre at
@@ -11340,6 +11477,15 @@ as the word needs to end at the page's margin. Its card back and mounted: "Secon
 games are in", the same games, read again (and joined again only if they
 moved). The next start without it lists none of them.
 
+**A game on it at a power-off** *(2026-12-12, my pick: an R36H powered off
+by Auto Off in a game on TF2 started on the home)*: the start does not wait
+for the card. Its home comes as ever, and when the card's games join
+("Second card ready") the start goes back into the game, as it does into one
+on the system card, if the player is still on the home where the start put
+them; else the record waits for the next start. With the card not in, or
+its games not used, the record waits too; with its games read and the game
+not among them, the record is cleared.
+
 **The repair Storage asks for** (cardslot's `repairing`): the card stays in
 its slot, so its games go grey as when it is out but nothing is said; A on
 one is refused with the deny sound alone, and the status corner has the
@@ -11509,14 +11655,15 @@ what the read compares. One read at a time: one asked for while another
 runs comes right after it, the pop-up staying up between them, its end
 saying what they changed together.
 
-**When.** A start's read only when it is still going **hold-scan** (1000 ms)
-after it began. On my card, 8,844 games with nothing changed, the read is 0.6
-to 0.7 s, so a usual start never shows it. A read the player asked for
-(Rescan Folder, closing File Transfer) comes up at once, the answer to the
-press. In over **quick** on **out**, sliding down 14 as it fades up, as the
-song's; Zyper hops as it comes and breathes and blinks while it stays.
+**When.** A read the player asked for (Rescan Folder, closing File
+Transfer) comes up at once, the answer to the press. A start's read, which
+nobody asked for, shows nothing while it reads, however long it takes: on a
+big card the read is long and, with nothing added, it is the same on every
+start, so a pop-up for it said "Updating the library" and then "No new games"
+each time. In over **quick** on **out**, sliding down 14 as it fades up, as
+the song's; Zyper hops as it comes and breathes and blinks while it stays.
 
-**The count.** The games the read has found so far, growing as it reads:
+**The count.** On a read the player asked for, the games it has found so far, growing as it reads:
 each folder's games are said one by one while its directory is read
 (`lib_scan_listing_seen`), not only once the folder is done, so a folder of
 thousands counts up on a card that reads slowly. It never goes back.
@@ -11525,14 +11672,16 @@ thousands counts up on a card that reads slowly. It never goes back.
 pop-up says what changed, a fact a line, where it was: the new games
 ("4307 new games"), or the games gone when none came, under the systems
 that came ("4 new systems"), else the games gone beside new ones, else "On
-the shelves now". A read that was up and found nothing new says "No new
-games" under "The card is as the shelves show it". A new and a gone game
+the shelves now". A read the player asked for that found nothing new says "No new
+games" under "The card is as the shelves show it"; a read nobody asked for
+never does. A new and a gone game
 are counted by their files against what the shelf showed, so a renamed one
 is both. Held **hold-short** from the end, then out over **fade-out**; Zyper
-hops again as it changes, with no second slide. A start's read over before
-**hold-scan**, or one the files File Transfer brought began, says nothing
-unless games came or went, and then only what changed; a read asked for
-always says its end. A read whose answer is nobody's (the shelves read again
+hops again as it changes, with no second slide. A start's read, or one the
+files File Transfer brought began, says nothing unless games came or went,
+and then it comes in from nothing with only what changed; a read asked for
+always says its end. A read that learns partway that something changed does
+not come up then: only the end speaks. A read whose answer is nobody's (the shelves read again
 meanwhile another way: System Order turned, a game deleted or renamed) goes
 over **fade-out** with nothing said. A read begun while the last one's words
 are up takes the slab where it is.
@@ -11558,8 +11707,7 @@ shelves again from the saved library, keep their "Scanning..." panel.
 **Checks.** `check-libpop`: the pop-up's life on the design's clocks and its
 words, an asked read's, the count said while a directory is read, and five
 starts of the launcher in desk mode, two on a card that reads slowly
-(`tools/slowcard.c`, each directory entry 1 ms): up a hold-scan in and not
-before, its count rising also inside a folder, a press moving the cursor
+(`tools/slowcard.c`, each directory entry 1 ms): nothing while the start's read goes on, a press moving the cursor
 meanwhile, the end's words and SNES coming into the row; an unchanged card
 that shows nothing; a game more that says only that; and MENU > Rescan
 Folder with games copied on while it runs, the menu closing at once, no
@@ -11834,3 +11982,71 @@ with the RAM its pages take (`src/hwreport.c`, `hw_memory_from`).
 **Checks.** `check-zram` (each handheld's kernel config, each image's start,
 and the script on stand-in files), `check-hwreport` (the Memory line),
 `check-kernel-config` (the Pixel 2's config made from its fragment).
+
+### 11.82 The FN switch
+
+The TrimUI handhelds have a switch with two positions: the Brick's and the
+Brick Pro's on the side, the Smart Pro's on the bottom edge, all PH19
+(gpio243). Until 1.1.2 it muted the Brick and did nothing on the Smart Pro.
+Now **FN Switch**, a row of MENU's System tab under Sticks and over Power
+Button, with the handheld's own controls, gives it one job (my call,
+2026-12-12, from players' ideas on the Discord: the switch for fast
+forward, Night Mode, the lights, Wi-Fi). Only on a handheld whose profile
+has the switch (`fn_switch`); none elsewhere, and no word of one.
+
+| Job | While the switch is on | Offered |
+|---|---|---|
+| **Mute** | every output silent, headphones too; the corner's crossed speaker and the volume bar's Muted (11.6, 11.12) | every handheld with the switch |
+| **Fast Forward** | a game at Fast Forward's speed (the Hotkeys list's, 11.61); 1x again as it goes off; the hotkeys still step it between | every one |
+| **Night Mode** | Night Mode on (11.42), whatever its own row says, at its own warmth; off, as that row says | a display with a table |
+| **Lights Off** | the LED lights dark, but MENU's previews and L2+R2 (11.27) | handhelds with lights |
+| **Wi-Fi Off** | the radio off; back on as it goes off, if Wi-Fi was on | handhelds with Wi-Fi |
+| **Nothing** | nothing | every one |
+
+**Its value is the job; A opens the list**, a note under each job saying
+what it does, as every option row with more than two choices (11.3); Left
+and Right step the jobs round. A job chosen with the switch on lets go of
+the old job and takes the new one at once, never two at once (Lights Off to
+Night Mode: the lights come back, then the screen warms). No preview: what
+the job does shows when the switch is flipped.
+
+**On a new card** the job is the one the switch had: Mute on the Brick and
+the Brick Pro (the profile's `fn_switch_job`), Nothing on the Smart Pro,
+whose switch ZyperOS read for nothing before. Which way is on: the Brick's
+switch down (it reads 1), the way that muted; the Smart Pro's, the way that
+reads 1, taken as the Brick's and not yet seen on a unit.
+
+**When it acts.** At the start and at each flip: the switch is read where
+the mute switch always was, once a frame on every screen and every 100 ms
+while a game runs. The first reading acts as a flip to where the switch is,
+so what was left before the start is put right (the lights dark after a
+port the switch was flipped off over). Fast Forward and Night Mode reach a
+running game by Diatom's `SETFFWD` and `SETSCREEN` (the screen's colors read
+again); a game starts at 1x and is told at once if the switch holds Fast
+Forward. Wi-Fi Off at the start: `launch.sh` brings no Wi-Fi up while the
+switch holds it off (its `boot.env` says the job), so the radio never comes
+up just to go down. Over a port the launcher is not running: Mute still cuts
+the port's sound (portkeys reads the job as it starts), and the other jobs
+keep what they were as the port started until the launcher is back, which
+reads the switch again. TrimUI's own system does the same: a program reads
+the pin and runs the action the player picked for it at each change.
+
+**One place decides.** `src/fnswitch.h`: the handheld's file reads the
+position (`plat_fn_switch`) and keeps its codec's mute (`plat_mute_poll`, on
+`fns_mute_held`); what the switch means is shared code, so a new handheld
+with a switch gives its reading and the profile's two fields. The setting is
+`fnswitch` in the device's database (`mute`, `ffwd`, `night`, `lightsoff`,
+`wifioff`, `nothing`). The log says `fnswitch: the switch on, night held` at
+the start and at each flip or change.
+
+**Checks.** `check-fnswitch` (the words, the jobs a handheld is offered,
+their names and notes in every language, each step of the switch),
+`check-menus` (the row's place and value), `check-fnswitch-walk` (in the real
+launcher, with a switch and without one: the keys act on the rows drawn, A on
+Storage opens Storage), `check-mute` (the switch on Mute
+mutes, on another job and on the Smart Pro's own it does not), `check-gauge`
+(dark), `check-nightmode` (Night Mode shown On while held, kept as chosen),
+`check-db` (`boot.env`'s FNSWITCH and `launch.sh` reading it),
+`check-devices` (each handheld's switch and job), and the i18n shots'
+`menu-fnswitch` and its lists.
+

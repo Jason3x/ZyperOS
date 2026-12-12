@@ -1394,17 +1394,43 @@ static float legend_left(void)
 	return TOUR_CW - DS_INSET - legend_w();
 }
 
-static void legend(SDL_Renderer *r)
+/* The sticks step's second hint, from a stick's spin on: Y gives up the
+ * stick measured (the calibration's own key, src/stickcal_screen.c), to the
+ * left of START's */
+static bool skip_stick_on(const tour *t)
+{
+	return t && t->step == TOUR_STICKS && t->sticks_stage != 0;
+}
+
+static float skip_stick_w(void)
+{
+	return g_hint_w ? (float)g_hint_w("Y", T(S_STICKS_KEY_SKIP))
+	                : (float)(ui_button_width("Y", 32) + 12) + words_w(UI_F_META, T(S_STICKS_KEY_SKIP));
+}
+
+/* Where the legend begins at the left: START's hint, and Y's before it */
+static float legend_left_of(const tour *t)
+{
+	return skip_stick_on(t) ? legend_left() - DS_HINTS_GAP - skip_stick_w() : legend_left();
+}
+
+static void legend(SDL_Renderer *r, const tour *t)
 {
 	/* at a page's foot (src/ds/page.h; 724, the screen less 44, until 1.0.6) */
 	int x = (int)legend_left(), cy = DS_FOOT_Y + canvas_more_h(), bw = ui_button_width("START", DS_HINT_GLYPH);
 	const float ox = g_ox, oy = g_oy;
+	const int yx = (int)legend_left_of(t), yw = ui_button_width("Y", DS_HINT_GLYPH);
 
 	if (g_hint) {
+		if (skip_stick_on(t)) g_hint(r, "Y", T(S_STICKS_KEY_SKIP), yx, cy);
 		g_hint(r, "START", T(S_KEYHINT_SKIP), x, cy);
 		return;
 	}
 	g_ox = g_oy = 0.0f;
+	if (skip_stick_on(t)) {
+		ui_button(r, "Y", yx + yw / 2, cy, DS_HINT_GLYPH, UI_BUTTON_PLAIN);
+		words(r, UI_F_META, T(S_STICKS_KEY_SKIP), (float)yx + skip_stick_w(), cy, 1, theme()->text_soft, 1.0f);
+	}
 	ui_button(r, "START", x + bw / 2, cy, DS_HINT_GLYPH, UI_BUTTON_PLAIN);
 	words(r, UI_F_META, T(S_KEYHINT_SKIP), TOUR_CW - DS_INSET, cy, 1, theme()->text_soft, 1.0f);
 	g_ox = ox;
@@ -1470,9 +1496,9 @@ static corner_say corner_say_now(const tour *t, uint32_t now)
 }
 
 /* The room the corner's bubble has, to "START: Skip" */
-static float bubble_room(void)
+static float bubble_room(const tour *t)
 {
-	return legend_left() - LEGEND_GAP - BUBBLE_X;
+	return legend_left_of(t) - LEGEND_GAP - BUBBLE_X;
 }
 
 /* A lesson's note, which yields to his bubble: where the bubble's box would
@@ -1491,7 +1517,7 @@ static void lesson_note(SDL_Renderer *r, const tour *t, uint32_t now, const char
 		const float ncx = fminf(512.0f, TOUR_CW - DS_INSET - g_ox - nw / 2.0f) + g_ox;
 		float top, bw, bh;
 
-		bubble_box(b.say, BUBBLE_X, b.cy, bubble_room(), &top, &bw, &bh);
+		bubble_box(b.say, BUBBLE_X, b.cy, bubble_room(t), &top, &bw, &bh);
 		/* 8 units clear, the room a word keeps from a key's glyph (11.4) */
 		if (BUBBLE_X + bw + 8.0f > ncx - nw / 2.0f && top - 8.0f < NOTE_Y + g_oy + nh / 2.0f)
 			yield = b.op;
@@ -1514,10 +1540,10 @@ static void step_corner(SDL_Renderer *r, const tour *t, uint32_t now, const tour
 	 * he is (tour_zyper_now). One Zyper at a time (section 10): in the power
 	 * step the stage's is the one, until the press. */
 	if (z.corner) zyper(hk, CORNER_X, CORNER_Y + TOUR_FOOT + CORNER_DROP * z.drop, CORNER_H, &z.pose, 1.0f, 0.0f);
-	if (b.say) bubble(r, b.say, BUBBLE_X, b.cy, b.op, bubble_room());
+	if (b.say) bubble(r, b.say, BUBBLE_X, b.cy, b.op, bubble_room(t));
 	/* Not in Unlock the Screen, whose START is half of its hold and skips
 	 * nothing there (tour_press) */
-	if (t->step != TOUR_UNLOCK) legend(r);
+	if (t->step != TOUR_UNLOCK) legend(r, t);
 }
 
 static void lesson(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hooks *hk)
@@ -1668,7 +1694,7 @@ static void welcome(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hoo
 
 		bubble(r, t->hint, SAY_X, 140.0f + 6.0f * (1.0f - op), op, SCR_W - DS_INSET - SAY_X);
 	}
-	if (!finish) legend(r);
+	if (!finish) legend(r, t);
 }
 
 /* ---- the language ------------------------------------------------------------------ */
@@ -1736,7 +1762,7 @@ static void lang_step(SDL_Renderer *r, const tour *t, uint32_t now, const tour_h
 		}
 	}
 	g_op = 1.0f;
-	legend(r);
+	legend(r, t);
 }
 
 /* ---- the choices ------------------------------------------------------------------- */

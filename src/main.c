@@ -5138,6 +5138,34 @@ void up_spawn(const char *cmd)
 	g_up_read_at = 0;
 }
 
+/* Cancel on System Update's page (SUA_CANCEL, DESIGN.md 11.17): the program
+ * that is at work is told with SIGUSR1, stops, removes what it staged and
+ * says the release is there to download (update/main.c, do_cancel). The pid
+ * is the one it wrote in the status file; it is told only when that is
+ * the update program now (/proc/<pid>/comm), as a status left by one that was
+ * killed names a pid that may be another process's by now. */
+void up_cancel(void)
+{
+	const su_view *v = up_view(true);
+	char p[64], comm[32] = "";
+	FILE *f;
+
+	if (!v->running || v->st.pid <= 1) return;
+	snprintf(p, sizeof p, "/proc/%ld/comm", v->st.pid);
+	if ((f = fopen(p, "r"))) {
+		if (!fgets(comm, sizeof comm, f)) comm[0] = 0;
+		fclose(f);
+	}
+	comm[strcspn(comm, "\r\n")] = 0;
+	if (strcmp(comm, "zyperos-update")) {
+		fprintf(stderr, "update: cancel: pid %ld is not the update program\n", v->st.pid);
+		return;
+	}
+	fprintf(stderr, "update: cancel\n");
+	kill((pid_t)v->st.pid, SIGUSR1);
+	g_up_read_at = 0;
+}
+
 /* System Update's news, said once per release (DESIGN.md 11.17): a new
  * release a look found, and a download done in the background. Zyper's
  * bubble on the shelf (the heat pop-up's, with these words), or a notice
@@ -7178,6 +7206,10 @@ int main(int argc, char *argv[])
 		 * (src/lights_screen.c) */
 		else if (!strcmp(argv[i], "--lights-page") && i + 1 < argc)
 			shot_lights = atoi(argv[++i]);
+		/* --lights-pick ROW: that row's list open over the page (Color,
+		 * Effect, Brightness), --pick-at K its cursor */
+		else if (!strcmp(argv[i], "--lights-pick") && i + 1 < argc)
+			shot_lights_pick = atoi(argv[++i]);
 		/* --coreopts-page ROW: Core Settings drawn for a host shot
 		 * (src/coreopts_page.c), definitions from the userdata fixture */
 		else if (!strcmp(argv[i], "--coreopts-page") && i + 1 < argc)
@@ -7320,15 +7352,17 @@ int main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "--delete-now")) shot_delete_now = 1;
 		/* --osd volume|brightness|power|menu|unlock LEVEL [+CELLS]: the
 		 * settings bar at that level, on top of the rest of the shot; power,
-		 * menu and unlock are the holds, LEVEL segments of OSDBAR_HOLD_STEPS
-		 * lit: POWER's (MENU > Power Button on Hold), SELECT's where it is
-		 * the MENU Button, the lock's Hold to Unlock; +CELLS, the boost past
+		 * menu, unlock and home are the holds, LEVEL segments of
+		 * OSDBAR_HOLD_STEPS lit: POWER's (MENU > Power Button on Hold),
+		 * SELECT's where it is the MENU Button, the lock's Hold to Unlock,
+		 * MENU+START's way Home; +CELLS, the boost past
 		 * the top open with that many filled (src/boost.h). */
 		else if (!strcmp(argv[i], "--osd") && i + 2 < argc) {
 			shot_osd_kind = !strcmp(argv[i + 1], "brightness") ? OSDBAR_BRIGHT
 			              : !strcmp(argv[i + 1], "power") ? OSDBAR_POWER
 			              : !strcmp(argv[i + 1], "menu") ? OSDBAR_MENU
-			              : !strcmp(argv[i + 1], "unlock") ? OSDBAR_UNLOCK : OSDBAR_VOLUME;
+			              : !strcmp(argv[i + 1], "unlock") ? OSDBAR_UNLOCK
+			              : !strcmp(argv[i + 1], "home") ? OSDBAR_HOME : OSDBAR_VOLUME;
 			shot_osd_val = atoi(argv[i + 2]);
 			i += 2;
 			if (i + 1 < argc && argv[i + 1][0] == '+') shot_osd_boost = atoi(argv[++i] + 1);
@@ -9284,6 +9318,14 @@ int main(int argc, char *argv[])
 		 * not seen (src/card2_shelf.h); after the first frame, which never
 		 * waits for it */
 		if (last_render) card2_shelf_step(&a);
+		/* Its games joined at the start, and the game a power-off left was
+		 * among them (playing_restore_joined): back into it, as the start
+		 * goes back into one on the system card */
+		if (a.resume_menu && a.running) {
+			a.screen = SCREEN_GAMES;
+			launch(&a);
+			continue;
+		}
 		/* What became of a PICO-8 zip copied by hand, once the home is up */
 		if (g_p8_said[0] && last_render) {
 			char said[sizeof g_p8_said];
@@ -9492,6 +9534,10 @@ int main(int argc, char *argv[])
 			for (b = 0; b < IN_COUNT && !touched; b++)
 				touched = a.in.pressed[b] || a.in.down[b];
 			last_pass = now;
+			/* The home's sprite rests after DS_MS_HOME_REST with no press
+			 * (src/homerest.h); a press, a held button or a pushed stick
+			 * wakes it, and the first pass starts its count */
+			if (touched || plat_sticks_pushed() || !a.home.tracked) home_touch(&a.home, now);
 
 			/* texload_ready because finished art is installed while drawing:
 			 * a loop that never drew would never find it. */

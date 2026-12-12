@@ -47,6 +47,7 @@ skips cleanly without SDL2.
 """
 import argparse
 import concurrent.futures
+import fcntl
 import importlib.util
 import os
 from pathlib import Path
@@ -842,6 +843,9 @@ EXTRA.setdefault("screens-crt-curved-home", ("demo", "PS1", ["--home", "spotligh
 EXTRA.setdefault("screens-scanlines-shelf", ("demo", "PS1", ["--screen", "games"]))
 EXTRA.setdefault("screens-lcd-menu", ("demo", "PS1", ["--menu", "Search Games"]))
 
+# Shots of a row only some handhelds have (MENU > System > FN Switch): a
+# handheld without it says so, the first one too, and fails nothing
+SOME_HANDHELDS = set()
 # The README's shots' own settings, and these shots'
 SHOT_SETTINGS = {**R.SHOT_SETTINGS,
                  "menu-shader": {"launcher_shader": "crt-curved", "shader.PS1": "shimmerless"},
@@ -1130,6 +1134,14 @@ SHOT_SETTINGS["menu-rumble-list-low"] = {"rumble": "low"}
 # And at Off: the note that says so
 EXTRA.setdefault("menu-rumble-list-off", ("demo", "PS1", ["--menu", "Rumble", "--press", "a"]))
 SHOT_SETTINGS["menu-rumble-list-off"] = {"rumble": "off"}
+# MENU > System > FN Switch (DESIGN.md 11.82), on a handheld with the switch
+# alone: its row, and its list opened on each job, the job's note under it
+EXTRA.setdefault("menu-fnswitch", ("demo", "PS1", ["--menu", "FN Switch"]))
+SOME_HANDHELDS.add("menu-fnswitch")
+for _job in ("mute", "ffwd", "night", "lightsoff", "wifioff", "nothing"):
+    EXTRA.setdefault("menu-fnswitch-list-" + _job, ("demo", "PS1", ["--menu", "FN Switch", "--press", "a"]))
+    SHOT_SETTINGS["menu-fnswitch-list-" + _job] = {"fnswitch": _job}
+    SOME_HANDHELDS.add("menu-fnswitch-list-" + _job)
 CTL_FOCUS = {"gamemenu-pak": "Mario Kart 64 (USA).z64",
              "gamemenu-rumble": "Mario Kart 64 (USA).z64",
              "gamemenu-rumble-list": "Mario Kart 64 (USA).z64",
@@ -1203,6 +1215,16 @@ EXTRA.setdefault("homesys-last", ("openbor", "OPENBOR", ["--homesys-page", "3"])
 # Pixel 2; nothing over the shelf on the Brick): its page, the cursor on
 # Battery Level, Off as on a new card
 EXTRA.setdefault("lights-page", ("demo", "PS1", ["--lights-page", "2"]))
+# ...and its look at rest where the lights are RGB (the TrimUI Brick, Brick
+# Pro and Smart Pro; nothing more on the others): the rows, the cursor on
+# Effect and on the last zone's (the Smart Pro's), and each list over the
+# page, Effect's once for each choice's note
+EXTRA.setdefault("lights-rest", ("demo", "PS1", ["--lights-page", "8"]))
+EXTRA.setdefault("lights-zones", ("demo", "PS1", ["--lights-page", "12"]))
+EXTRA.setdefault("lights-color", ("demo", "PS1", ["--lights-pick", "7", "--pick-at", "5"]))
+for _i, _name in enumerate(("off", "steady", "breathe")):
+    EXTRA.setdefault("lights-effect-" + _name, ("demo", "PS1", ["--lights-pick", "8", "--pick-at", str(_i)]))
+EXTRA.setdefault("lights-glow", ("demo", "PS1", ["--lights-pick", "9", "--pick-at", "2"]))
 for _name, _flags in (("home-recents", []), ("shelf-recents", ["--screen", "games"]),
                       # when each was last played, under its name, in every View
                       ("shelf-recents-grid", ["--screen", "games", "--view", "grid"]),
@@ -1955,6 +1977,15 @@ UPDATE_STATES = {
     # A download cut short, Wi-Fi gone: it says it goes on by itself
     "update-stopped-offline": ("state stopped\ninstalled 0.1.0\nversion 0.1.1\nkind system\n"
                                "done 31000000\ntotal 83000000\ndownload 83000000\ntime {now}\n", False),
+    # At work: the program runs (UPDATE_RUNNING), so B goes on in the background
+    # and Y is Cancel, while it downloads or checks its files; written into its
+    # slot, only B
+    "update-downloading": ("state downloading\ninstalled 0.1.0\nversion 0.1.1\nkind system\n"
+                           "done 31000000\ntotal 83000000\ndownload 83000000\ntime {now}\n", True),
+    "update-verifying": ("state verifying\ninstalled 0.1.0\nversion 0.1.1\nkind system\n"
+                         "done 52000000\ntotal 83000000\nfiles 214 301\ntime {now}\n", True),
+    "update-installing": ("state installing\ninstalled 0.1.0\nversion 0.1.1\nkind system\n"
+                          "done 24000000\ntotal 83000000\ntime {now}\n", True),
     "update-error": ("state error\ntime {now}\n", True),
     "update-error-download": ("state error\nversion 0.1.1\ndownload 83000000\nkind system\ntime {now}\n", True),
     "update-needs-system": ("state needs-system\nversion 0.3.0\ntime {now}\n", True),
@@ -1992,6 +2023,9 @@ EXTRA.update({name: ("demo", "PS1", ["--update"]) for name in UPDATE_STATES})
 # for those (src/main.c, up_view): the installer's folder with this device's
 # list (named by the card's userdata folder, as on a handheld its device's),
 # and the program's mark of a folder it refused
+# The states where the update program is at work: the shot holds the lock the
+# launcher asks (src/main.c, up_running) while it is taken
+UPDATE_RUNNING = {"update-downloading", "update-verifying", "update-installing"}
 UPDATE_FILES = {"update-drive": {"drive/ZyperOS-{device}-update.txt": ""},
                 "update-drive-refused": {"drive-refused": "error\n"}}
 # The installed version a state's shot stands on (the card's ZyperOS/VERSION),
@@ -2631,8 +2665,16 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 set_lib(card, SHOT_LIB.get(name), True)
                 set_files(card, SHOT_FILES.get(name), True)
                 set_text(card, SHOT_TEXT.get(name), True)
-                r = subprocess.run(command, cwd=ROOT, env=env, text=True, errors="replace",
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                busy = None
+                if name in UPDATE_RUNNING:
+                    busy = open(up / "lock", "w")
+                    fcntl.flock(busy, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                try:
+                    r = subprocess.run(command, cwd=ROOT, env=env, text=True, errors="replace",
+                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                finally:
+                    if busy:
+                        busy.close()
                 R.set_settings(card, SHOT_SETTINGS.get(name), False)
                 set_lib(card, SHOT_LIB.get(name), False)
                 set_files(card, SHOT_FILES.get(name), False)
@@ -2642,9 +2684,11 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             def failed(r):
                 # A row this handheld has not (the Strength row where there are
                 # no GPU shaders) is said, not failed: on the first handheld a
-                # missing row is a renamed one, and fails
+                # missing row is a renamed one, and fails, but for a row only
+                # some handhelds have (SOME_HANDHELDS)
                 ok_anyway = name in R.CORNER_OWN and R.CORNER_OWN[name] in r.stdout
-                if not first and r.returncode and re.search(r"--menu: no row called", r.stdout):
+                if (not first or name in SOME_HANDHELDS) and r.returncode and \
+                        re.search(r"--menu: no row called", r.stdout):
                     return False
                 return bool(r.returncode and not ok_anyway) or not target.is_file()
 
@@ -2693,7 +2737,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 elif line.startswith("i18n: "):
                     notes.append("%s/%s: %s" % (code, name, line[6:]))
             row = re.search(r"--menu: no row called (.*)", r.stdout)
-            if not first and r.returncode and row:
+            if (not first or name in SOME_HANDHELDS) and r.returncode and row:
                 print("not on %s: %s/%s: no row %s" % (device, code, name, row.group(1).strip()))
                 continue
             if failed(r):

@@ -35,6 +35,7 @@
 #include <stdint.h>
 
 #include "boost.h"
+#include "homehold.h"          /* HOME_HOLD_MS: MENU+START's hold, the way Home */
 #include "menubutton.h"        /* mb_choice: the MENU Button */
 #include "menukeys.h"          /* mk_table: MENU's chords */
 #include "device/devinput.h"   /* the handheld's table of its codes */
@@ -107,6 +108,10 @@ typedef struct {
 	bool      sel_wait, sel_chorded, sel_menu;
 	int64_t   sel_down_ms;
 	uint32_t  held;
+	/* START down, MENU and START held together (the way Home,
+	 * tools/zyhome.c), and since when (ms on the events' clock) */
+	bool      start_held, home;
+	int64_t   home_ms;
 } pkkeys;
 
 /* Nothing held, the Pixel 2's table and no MENU chords */
@@ -125,8 +130,8 @@ void pkkeys_menu_keys(pkkeys *k, in_button shot, in_button lock);
 void pkkeys_menu_as(pkkeys *k, in_button as);
 
 /* Filter before buffering: only MENU, the volume keys, the brightness keys
- * where the handheld has them and MENU's chords' buttons, their presses and
- * let-gos */
+ * where the handheld has them, MENU's chords' buttons and START (Home's
+ * chord with MENU), their presses and let-gos */
 bool pkkeys_relevant(const pkkeys *k, uint16_t code, int32_t value);
 
 /* One complete, bounded pass over ALL open nonblocking devices. `cutoff_us`
@@ -158,6 +163,14 @@ int pkkeys_wait(const pkkeys *k, int64_t now_ms);
  * 0 to MB_HOLD_MS, while SELECT waits alone; MB_HOLD_MS while it is MENU and
  * no chord or step has been made under it; -1 for none */
 int pkkeys_select_hold(const pkkeys *k, int64_t now_ms);
+
+/* MENU+START's hold, the way Home (tools/zyhome.c, which acts on it), for
+ * the settings pill (src/osdbar.h's OSDBAR_HOME), as the launcher's
+ * src/inengine.h's ie_home_hold: ms both have been held, 0 to HOME_HOLD_MS
+ * (src/homehold.h), in either order, MENU the MENU Button; -1 while they
+ * are not both held. Both held end MENU's hold: its pill goes and its let-go
+ * is no tap (pkkeys_menu_tapped) */
+int pkkeys_home_hold(const pkkeys *k, int64_t now_ms);
 
 /* MENU was let go without a step under it since the last call: the in-game
  * menu over a port that has one (portkeys --menu). Taken once: the next call

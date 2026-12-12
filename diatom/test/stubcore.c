@@ -110,10 +110,28 @@
  * resume's load as long as its check wants, its picture up meanwhile
  * (tools/loadstate-check.py).
  *
+ * And a core that names the thread it runs on, as some do for their own
+ * debugging: STUBCORE_RENAME=name sets the calling thread's name, both ways
+ * (prctl and pthread_setname_np), in retro_init, retro_load_game, every
+ * retro_run and retro_reset. On Linux that is what /proc/<pid>/comm says
+ * (test/thname.py).
+ *
+ * And a game's memory: STUBCORE_HEAP_MB=N has retro_load_game take N MB
+ * from the process heap in small pieces (below malloc's mmap threshold, as a
+ * core's many small buffers are), touch them, and put one small block after
+ * them that the process keeps, as the frontend's own allocations made later
+ * are kept. retro_unload_game frees the pieces. The heap cannot shrink past
+ * that block, so what is free in it stays resident unless the frontend gives
+ * it back (test/heaptrim.py).
+ *
  * Test fixture. Not part of Diatom's runtime.
  */
 #define _GNU_SOURCE           /* RTLD_DEFAULT, on glibc */
 #include <dlfcn.h>
+#include <pthread.h>
+#ifdef __linux__
+#include <sys/prctl.h>
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -149,6 +167,7 @@ static long     late_at = -1;          /* STUBCORE_LATE_SRAM, or -1 */
 static int      box_x = 96, box_y = 80;
 static double   phase;
 static double   audio_accum;
+static void     heap_take(void);          /* STUBCORE_HEAP_MB, below */
 static void     rumble_configure(void);   /* STUBCORE_RUMBLE, below */
 static void     mic_configure(void);      /* STUBCORE_MIC, below */
 static void     mic_unload(void);
@@ -257,8 +276,21 @@ static struct retro_disk_control_ext_callback tray = {
  * against (save.c, test/statereads.py). */
 static int loads;
 
+/* STUBCORE_RENAME: see the top. */
+static void core_renames_thread(void)
+{
+#ifdef __linux__
+	const char *n = getenv("STUBCORE_RENAME");
+
+	if (!n || !*n) return;
+	prctl(PR_SET_NAME, (unsigned long)n, 0, 0, 0);
+	pthread_setname_np(pthread_self(), n);
+#endif
+}
+
 void retro_init(void)
 {
+	core_renames_thread();
 	unsigned v = 0;
 
 	frame = 0;
@@ -562,8 +594,10 @@ static void frame_cost(void)
 bool retro_load_game(const struct retro_game_info *game)
 {
 	enum retro_pixel_format fmt = RETRO_PIXEL_FORMAT_RGB565;
+	core_renames_thread();
 	report_load(game);                           /* content is optional here */
 	crash_configure();
+	heap_take();
 	{
 		const char *e = getenv("STUBCORE_LOAD_MS");
 		long ms = e && *e ? strtol(e, NULL, 10) : 0;
@@ -670,9 +704,41 @@ bool retro_load_game(const struct retro_game_info *game)
 }
 bool retro_load_game_special(unsigned t, const struct retro_game_info *i, size_t n)
 { (void)t; (void)i; (void)n; return false; }
+#define HEAP_PIECE (48 * 1024)
+static void  **heap_piece;
+static size_t  heap_pieces;
+
+static void heap_take(void)
+{
+	const char *e = getenv("STUBCORE_HEAP_MB");
+	size_t i, n = e && *e ? (size_t)strtol(e, NULL, 10) * 1024 * 1024 / HEAP_PIECE : 0;
+
+	if (!n) return;
+	heap_piece = calloc(n, sizeof *heap_piece);
+	if (!heap_piece) return;
+	for (i = 0; i < n; i++) {
+		heap_piece[i] = malloc(HEAP_PIECE);
+		if (!heap_piece[i]) break;
+		memset(heap_piece[i], 0xA5, HEAP_PIECE);
+	}
+	heap_pieces = i;
+	(void)!malloc(64);       /* kept: the heap's top, so it cannot shrink */
+}
+
+static void heap_give(void)
+{
+	size_t i;
+
+	for (i = 0; i < heap_pieces; i++) free(heap_piece[i]);
+	free(heap_piece);
+	heap_piece = NULL;
+	heap_pieces = 0;
+}
+
 void retro_unload_game(void)
 {
 	mic_unload();
+	heap_give();
 	if (shown_log) fclose(shown_log);
 	shown_log = NULL;
 	frame_unshown = false;
@@ -924,6 +990,7 @@ size_t retro_get_memory_size(unsigned id)
 }
 void retro_reset(void)
 {
+	core_renames_thread();
 	const char *e = getenv("STUBCORE_RESET_MS");
 	long ms = e && *e ? strtol(e, NULL, 10) : 0;
 	struct timespec ts = { ms / 1000, (ms % 1000) * 1000000L };
@@ -967,6 +1034,7 @@ static uint16_t rgb565(int r, int g, int b)
 
 void retro_run(void)
 {
+	core_renames_thread();
 	int x, y, xs;
 	int16_t audio[AUDIO_MAX_FRAMES * 2];
 	size_t n, i;
