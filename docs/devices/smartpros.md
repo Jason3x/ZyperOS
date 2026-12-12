@@ -27,6 +27,7 @@ people's notes, and nothing is seen on a Smart Pro S.
 | Bluetooth (headsets, pads) | built, never run |
 | Rumble | built, never run |
 | LED Lights (the sticks' rings and the middle light) | built, never run |
+| Power levels (CPU and GPU ceilings for a game) | built, never run |
 | Ports, Player 2, Link Cable, USB host, video out | off, not built for it yet |
 
 ## What is done
@@ -70,6 +71,14 @@ people's notes, and nothing is seen on a Smart Pro S.
   kernel patch 0003 adds the Brick's frame, every LED in one write and one
   transfer, packed red first as TrimUI's kernel packs it, each channel held
   to TrimUI's 60, the transfers one at a time, and dark at a power-off.
+- **Power levels**: a game's FULL, MEDIUM and LIGHT (`config/systems.cfg`)
+  on the A523's own clocks (`diatom/port/smartpros.c`): both clusters of
+  Cortex-A55 and the Mali-G57's devfreq, from its device tree's OPP tables.
+  FULL is each one's top; LIGHT holds each cluster to 1008 MHz and the GPU to
+  400 MHz, MEDIUM to 1344 MHz and 648 MHz, where the voltage steps. The fast
+  clock (fast forward, a core that draws with the GPU, a DS game) holds both
+  clusters at their tops, and the GPU at 888 MHz with it. On-Screen Stats
+  reads its own zones and battery.
 - **The boot animation**: the DRM splash, its frames and first start
   pictures turned onto the 720x1280 panel (`make-splash-frames.py --smartpros`).
 - **ZyperOS Installer**: its row, the Brick's card layout, and its closed file.
@@ -163,8 +172,11 @@ partition's `closed/`. Without it nothing draws, and the card's
 7. LED Lights on a unit: red and green the right way round (the bottom
    light red at a low battery), where in its ring each of the gauge's runs
    sits (a photo of L2+R2 at a known level), the Hardware Check's walk.
-8. Ports and portkeys on its DRM display.
-9. The USB-C chip (HUSB311), the USB3 host and DisplayPort out.
+8. The power levels on a unit: a light and a medium system at full speed
+   under their ceilings (On-Screen Stats, the log's "power up" lines), and
+   the battery they save against FULL.
+9. Ports and portkeys on its DRM display.
+10. The USB-C chip (HUSB311), the USB3 host and DisplayPort out.
 
 ## What only a unit can answer
 

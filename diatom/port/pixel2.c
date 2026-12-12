@@ -1762,10 +1762,19 @@ bool diatom_port_level_plugged(void)
 
 int diatom_port_level_boost_cells(void) { return RK_BOOST_VOL_CELLS; }
 
-/* On-Screen Stats' host side (port/hud_host.h), on the Pixel 2's sensors */
+/* On-Screen Stats' host side (port/hud_host.h), on the Pixel 2's sensors,
+ * or the ones a port names first (RK_HUD_ZONE_A, RK_HUD_ZONE_B, its two
+ * thermal zones' types, the hotter shown, and RK_HUD_BATTERY, its battery's
+ * capacity) */
+#ifdef RK_HUD_ZONE_A
+#define HUD_ZONE_A       RK_HUD_ZONE_A
+#define HUD_ZONE_B       RK_HUD_ZONE_B
+#define HUD_BATTERY_FILE RK_HUD_BATTERY
+#else
 #define HUD_ZONE_A       "soc-thermal"
 #define HUD_ZONE_B       "gpu-thermal"
 #define HUD_BATTERY_FILE "/sys/class/power_supply/battery/capacity"
+#endif
 #include "hud_host.h"
 
 void diatom_port_low_battery(bool on, bool blink)
@@ -1793,7 +1802,19 @@ bool diatom_port_mute_get(void) { return g_muted; }
  * maximum, and 0 to a devfreq max_freq, which the kernel reads as no
  * ceiling. The DDR runs under the performance governor (plastron's
  * S01governor), so its ceiling is its rate. And the GPU's floor at its top
- * step, 520 MHz, while a core draws with it (see diatom_port.h). */
+ * step, 520 MHz, while a core draws with it (see diatom_port.h).
+ *
+ * A port on another chip says its own table first, RK_POWER (a
+ * diatom_power_profile's initializer, used for the steady-memory card too
+ * where it has no DDR to steady), and the cpufreq folder of its second
+ * cluster of cores, RK_CPUFREQ2, which the fast clock holds at its top with
+ * policy 0's. */
+#define PX2_STEADY_MEMORY "/mnt/SDCARD/.userdata/" RK_PORT "/steady-memory"
+#define PX2_STEADY_MEMORY_BOOT "/run/zyperos-steady-memory"
+#ifdef RK_POWER
+static const diatom_power_profile PX2_POWER = RK_POWER;
+static const diatom_power_profile PX2_POWER_STEADY = RK_POWER;
+#else
 static const diatom_power_profile PX2_POWER = {
 	.clock = {
 		{ DIATOM_CPUFREQ "scaling_max_freq", { NULL, "1008000", "816000" },
@@ -1814,9 +1835,8 @@ static const diatom_power_profile PX2_POWER = {
  * 328 MHz and the
  * lifts from it (the in-game menu, Fast Forward, a late frame) each switched
  * the DDR while the display read it, at any moment of its scan. ZyperOS's
- * src/device/pixel2.c (plat_ram_idle) says why it is there, and off. */
-#define PX2_STEADY_MEMORY "/mnt/SDCARD/.userdata/" RK_PORT "/steady-memory"
-#define PX2_STEADY_MEMORY_BOOT "/run/zyperos-steady-memory"
+ * src/device/pixel2.c (plat_ram_idle) says why it is there, and off. The two
+ * files' names are above */
 static const diatom_power_profile PX2_POWER_STEADY = {
 	.clock = {
 		{ DIATOM_CPUFREQ "scaling_max_freq", { NULL, "1008000", "816000" },
@@ -1830,13 +1850,22 @@ static const diatom_power_profile PX2_POWER_STEADY = {
 	.gpu_floor = "/sys/class/devfreq/ff400000.gpu/min_freq",
 	.gpu_floor_top = "520000000",
 };
+#endif
 
 void diatom_port_fast_clock(bool cpu, bool gpu)
 {
 	static bool said;
 	static int gpu_held = -1;
+	bool ok = diatom_cpufreq_hold_top(cpu);
 
-	if (!diatom_cpufreq_hold_top(cpu) && !said) {
+#ifdef RK_CPUFREQ2
+	{
+		static int held2 = -1;
+
+		ok &= diatom_cpufreq_hold_dir(RK_CPUFREQ2, cpu, &held2);
+	}
+#endif
+	if (!ok && !said) {
 		said = true;
 		diatom_port_log(DIATOM_LOG_WARN, RK_PORT ": could not set the CPU's lowest clock");
 	}
