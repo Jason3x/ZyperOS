@@ -1903,18 +1903,18 @@ Brightness has no mute. Host shots: `ZYPEROS_MUTE_SWITCH=on` with
 `--device brick` and `--osd volume N`; `--status muted` for the corner's
 mark (11.12). *(#482, 2026-11-26.)*
 
-**A hold is the same pill in the theme's text** *(2026-12-12, my pick after
-trying the holds on my Pixel 2: no hold in the volume's lime or the
-brightness's yellow; one meaning per color)*. Every hold below fills its
-segments in **text** over **track**, the neutral ink of the theme (dark on
-Beard, light on Salt & Pepper, at the text's own contrast with the pill's
-**surface** and **track**), and its mark is in **text** too. Lime
-(**accent-ink**, lime as a mark) is only for what is done: MENU's check,
-the unlock's open padlock.
+**A hold fills the pill in the player's accent** *(2026-12-12, my pick after
+trying the holds on my Pixel 2)*: every hold below fills its segments in
+**accent-ink** over **track**, the accent as a mark, the one the player
+chose in Your look (3.5), lime until then, as the volume's segments are;
+never the brightness's **light**. SELECT's hold and the unlock's draw their
+mark in **text** while they are held, and in **accent-ink** once they are
+done (MENU's check, the open padlock); POWER's mark is the accent, as it
+always was.
 
 **POWER held** (MENU > Power Button on **Hold**, 11.47) is the same pill with
 the power mark - a ring open at the top and the line down into it, as every
-power button has it - and 20 segments in **text** over **track**, one
+power button has it - and 20 segments in **accent-ink** over **track**, one
 lit for each twentieth of **hold-power** while POWER is held. Full, the
 handheld turns off as a press does, and the pill holds and fades as after a
 level step; let go early, it goes in **fade.out** at once and nothing else
@@ -1924,11 +1924,11 @@ port (portkeys reads POWER there). A host shot: `--osd power LEVEL`.
 
 **SELECT held as MENU** (MENU Button on **Hold SELECT**, 11.61) is the same
 pill too *(2026-12-12, my pick: holding SELECT gave no sign until it was let
-go)*: from the moment SELECT goes down alone, 20 segments in **text**
+go)*: from the moment SELECT goes down alone, 20 segments in **accent-ink**
 over **track**, one lit for each twentieth of the hold's second
 (src/menubutton.h's MB_HOLD_MS), and on the left, in place of the speaker,
 MENU as running text writes it on this handheld (11.9): the Pixel 2's key,
-its ring and the three dots down it, in the marks' line and ink; where the
+its ring and the three dots down it, in the marks' line, in **text**; where the
 key is printed with a word, the word (MENU on the Brick, the Brick Pro and
 the Smart Pro, FN on the R36S and the R36S Plus, M on the G350, SELECT on
 the R36H, which has no MENU key), in **support** capitals from On-Screen
@@ -1962,13 +1962,12 @@ Host shot: `--osd menu LEVEL`.
 pill *(2026-12-12, my pick: the lock's pop-up had a bar of its own)*: the
 lock screen's padlock on the left (a body 0.72 of the mark across under a
 shackle 0.46 across) in the marks' line, shut, both legs in the body, in
-**text**, and 20 segments in **text** lit over Hold to Unlock's time, while
-the pair is held. Let go early, it goes in **fade.out** at once. Done, the
-lock opens: the padlock opens in **quick** (out), its shackle lifting 4 and
-its right leg coming up out of the body, and turns **accent-ink**, the one
-lime on the pill beside the neutral segments, with the motor's **arm-tap**
-as MENU's hold has it *(2026-12-12, my pick: shut while it fills, open as it
-opens)*; the pill is full and holds and fades over the screen that comes
+**text**, and 20 segments in **accent-ink** lit over Hold to Unlock's time,
+while the pair is held. Let go early, it goes in **fade.out** at once. Done,
+the lock opens: the padlock opens in **quick** (out), its shackle lifting 4
+and its right leg coming up out of the body, and turns **accent-ink**, with
+the motor's **arm-tap** as MENU's hold has it *(2026-12-12, my pick: shut
+while it fills, open as it opens)*; the pill is full and holds and fades over the screen that comes
 back, as after a level step. The pop-up
 under it has no bar now. Host shots: `--menu-lock K` and `--locked` put it
 over the lock, K of the hold (`--osd unlock LEVEL` alone; at 20 it is done,

@@ -601,7 +601,7 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 	    painted.scale != scale || painted.gen != colors_gen || memcmp(&painted.look, &L, sizeof L)) {
 		canvas cv = { f, w, h, scale };
 		const ds_theme *th = colors_on[theme] ? &colors[theme] : &DS_THEME[theme];
-		float col[3], track[3], surface[3], edge[3], ink[3], warn[3], dim[3], btrack[3], soft[3], lime[3];
+		float col[3], track[3], surface[3], edge[3], ink[3], warn[3], dim[3], btrack[3], soft[3], accent[3], held[3];
 		const float pix = 1.0f / scale;            /* a pixel, in units */
 		const float cy = PILL_Y0 + PILL_H / 2;
 		const float sw = (SEG_X1 - SEG_X0 - SEG_GAP * (L.max - 1)) / L.max;
@@ -615,10 +615,14 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 		shape body = rbox(x0, PILL_Y0, x1, PILL_Y0 + PILL_H, PILL_R);
 		int i;
 
-		/* The levels' colors are theirs alone; a hold is the theme's
-		 * text, lime only for what is done */
-		rgb3(col, L.kind == OSDBAR_BRIGHT ? th->light : L.kind == OSDBAR_VOLUME ? th->accent_ink : th->text);
-		rgb3(lime, th->accent_ink);
+		/* The segments: the light for brightness, the player's accent as
+		 * a mark (accent-ink) for the rest, the volume and every hold. The
+		 * mark: the segments' color, but SELECT's and the unlock's, in the
+		 * text while held and the accent once done (their check, the
+		 * padlock open) */
+		rgb3(col, L.kind == OSDBAR_BRIGHT ? th->light : th->accent_ink);
+		rgb3(accent, th->accent_ink);
+		rgb3(held, L.kind == OSDBAR_MENU || L.kind == OSDBAR_UNLOCK ? th->text : (L.kind == OSDBAR_BRIGHT ? th->light : th->accent_ink));
 		rgb3(track, th->track);
 		rgb3(surface, th->surface);
 		rgb3(edge, th->edge);
@@ -646,13 +650,13 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 			else if (L.kind == OSDBAR_POWER)
 				power_mark(&cv, x0 + 40, cy, col, pix);
 			else if (L.kind == OSDBAR_MENU && L.word[0])
-				menu_word(&cv, x0 + WORD_IN, cy, L.word, col);
+				menu_word(&cv, x0 + WORD_IN, cy, L.word, held);
 			else if (L.kind == OSDBAR_MENU)
-				menu_dots(&cv, x0 + 40, cy, col, pix);
+				menu_dots(&cv, x0 + 40, cy, held, pix);
 			else if (L.kind == OSDBAR_UNLOCK) {
 				float open[3];
 
-				mixc(open, col, lime, L.done);
+				mixc(open, held, accent, L.done);
 				unlock_mark(&cv, x0 + 40, cy, L.done, open, pix);
 			}
 			else
@@ -672,7 +676,7 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 		 * the pill grows to hold it */
 		if (L.kind == OSDBAR_MENU && L.done > 0.004f)
 			check_mark(&cv, seg0 + L.max * (sw + SEG_GAP) - SEG_GAP + TOP_GAP + CHECK_SIZE / 2, cy,
-			           CHECK_SIZE, lime, L.done, pix);
+			           CHECK_SIZE, accent, L.done, pix);
 
 		/* Past the top: its mark, then each boost cell coming out of the
 		 * end as the pill grows (its share of the growth past its place),

@@ -240,15 +240,16 @@ static void pill(int theme, float scale)
 }
 
 /* The holds (src/osdbar.h's OSDBAR_HOLD_STEPS): POWER's, SELECT's as the
- * MENU Button and Hold to Unlock fill the same pill, twenty segments in the
- * theme's text over track (never the volume's lime or the brightness's
- * yellow), the levels' boost no part of them; their marks where the
- * speaker is, in the same text: MENU's key as running text draws it (its
- * ring and the three dots down its middle; or its word, the pill as much
- * wider as the word needs and the steps after it), and the lock screen's
- * padlock shut. Done, and only then, accent-ink: MENU's check past the last
- * segment, the pill grown both ways to hold it, and the padlock open, its
- * shackle up with its right leg out of the body. */
+ * MENU Button and Hold to Unlock fill the same pill, twenty segments in
+ * accent-ink (the player's accent as a mark, as the volume's) over track,
+ * the levels' boost no part of them. Their marks where the speaker is:
+ * POWER's in the accent, as it always was; SELECT's and the unlock's in the
+ * text while held: MENU's key as running text draws it (its ring and the
+ * three dots down its middle; or its word, the pill as much wider as the
+ * word needs and the steps after it), and the lock screen's padlock shut.
+ * Done, accent-ink: MENU's check past the last segment, the pill grown both
+ * ways to hold it, and the padlock open, its shackle up with its right leg
+ * out of the body. */
 static void holds(int theme, float scale)
 {
 	static uint32_t px[OSDBAR_W * OSDBAR_H], other[OSDBAR_W * OSDBAR_H];
@@ -266,7 +267,7 @@ static void holds(int theme, float scale)
 	dump(name, px, w, h);
 	for (i = 0; i < OSDBAR_HOLD_STEPS; i++) {
 		snprintf(what, sizeof what, "%s: segment %d %s", name, i + 1, i < 9 ? "lit" : "dark");
-		ck(is_rgb(at(px, w, scale, SEG_X0 + i * (sw + 4) + sw / 2, MID_Y), i < 9 ? th->text : th->track),
+		ck(is_rgb(at(px, w, scale, SEG_X0 + i * (sw + 4) + sw / 2, MID_Y), i < 9 ? th->accent_ink : th->track),
 		   what);
 	}
 	snprintf(what, sizeof what, "%s: the middle dot, the ring round it, the surface between", name);
@@ -279,8 +280,10 @@ static void holds(int theme, float scale)
 	{
 		int lime = 0, k;
 
-		for (k = 0; k < w * h; k++) lime += is_rgb(px[k], th->accent_ink) && memcmp(&th->accent_ink, &th->text, sizeof th->text);
-		snprintf(what, sizeof what, "%s: no lime while it fills", name);
+		for (k = 0; k < w * h; k++)
+			lime += (k % w) < (int)((PILL_L + 80) * scale) && is_rgb(px[k], th->accent_ink) &&
+			        memcmp(&th->accent_ink, &th->text, sizeof th->text);
+		snprintf(what, sizeof what, "%s: no accent in its mark while it fills", name);
 		ck(!lime, what);
 	}
 	/* Full and done: the check in accent-ink past the last segment, the
@@ -304,8 +307,8 @@ static void holds(int theme, float scale)
 			        is_rgb(px[(int)((MID_Y - 2) * scale) * w + k], th->accent_ink);
 		snprintf(what, sizeof what, "%s: the check in accent-ink past the last segment (%d)", name, lime);
 		ck(lime >= 2, what);
-		snprintf(what, sizeof what, "%s: segment 20 lit in text, where it moved to", name);
-		ck(is_rgb(at(px, w, scale, seg_end - sw / 2, MID_Y), th->text), what);
+		snprintf(what, sizeof what, "%s: segment 20 lit, where it moved to", name);
+		ck(is_rgb(at(px, w, scale, seg_end - sw / 2, MID_Y), th->accent_ink), what);
 		l.done = 0.5f;
 		osdbar_render_look(other, w, h, w, scale, theme, &l, 1.0f, false);
 		snprintf(what, sizeof what, "%s: half done, the pill half grown", name);
@@ -332,7 +335,7 @@ static void holds(int theme, float scale)
 		   fabsf(body_edge(px, w, scale, -1) - (x0 + pw)) < 2.5f / scale, what);
 		for (i = 0; i < OSDBAR_HOLD_STEPS; i++) {
 			snprintf(what, sizeof what, "%s: segment %d lit, after the word", name, i + 1);
-			ck(is_rgb(at(px, w, scale, x0 + room + i * (sw + 4) + sw / 2, MID_Y), th->text), what);
+			ck(is_rgb(at(px, w, scale, x0 + room + i * (sw + 4) + sw / 2, MID_Y), th->accent_ink), what);
 		}
 		for (k = (int)((x0 + 24) * scale); k < (int)((x0 + room - 20) * scale); k++)
 			ink += is_rgb(px[(int)(MID_Y * scale) * w + k], th->text);
@@ -365,14 +368,14 @@ static void holds(int theme, float scale)
 	ck(!strcmp(l.word, "SELECTE"), "a word is cut to the room the look keeps");
 
 	/* Hold to Unlock: the padlock shut while it fills, in the text, both
-	 * legs in the body */
+	 * legs in the body; its segments the accent */
 	osdbar_look_plain(&l, OSDBAR_UNLOCK, 12, OSDBAR_HOLD_STEPS);
 	osdbar_render_look(px, w, h, w, scale, theme, &l, 1.0f, false);
 	snprintf(name, sizeof name, "%s-unlock-12-at-%.3f", tag(theme), scale);
 	dump(name, px, w, h);
 	for (i = 0; i < OSDBAR_HOLD_STEPS; i++) {
 		snprintf(what, sizeof what, "%s: segment %d %s", name, i + 1, i < 12 ? "lit" : "dark");
-		ck(is_rgb(at(px, w, scale, SEG_X0 + i * (sw + 4) + sw / 2, MID_Y), i < 12 ? th->text : th->track),
+		ck(is_rgb(at(px, w, scale, SEG_X0 + i * (sw + 4) + sw / 2, MID_Y), i < 12 ? th->accent_ink : th->track),
 		   what);
 	}
 	snprintf(what, sizeof what, "%s: shut, in the text: the body and both legs down into it", name);
@@ -392,14 +395,15 @@ static void holds(int theme, float scale)
 	   is_rgb(at(px, w, scale, cx, MID_Y - 18.5f), th->accent_ink) &&
 	   near_rgb(at(px, w, scale, cx + 7.2f, MID_Y - 3), th->surface) &&
 	   near_rgb(at(px, w, scale, cx, MID_Y - 11), th->surface), what);
-	snprintf(what, sizeof what, "%s: the segments still the text", name);
-	ck(is_rgb(at(px, w, scale, SEG_X0 + sw / 2, MID_Y), th->text), what);
-	/* POWER's hold the same text: no hold has the levels' colors */
+	snprintf(what, sizeof what, "%s: the segments still the accent", name);
+	ck(is_rgb(at(px, w, scale, SEG_X0 + sw / 2, MID_Y), th->accent_ink), what);
+	/* POWER's hold as it always was: its segments and its mark the accent */
 	osdbar_look_plain(&l, OSDBAR_POWER, 12, OSDBAR_HOLD_STEPS);
 	osdbar_render_look(px, w, h, w, scale, theme, &l, 1.0f, false);
-	snprintf(what, sizeof what, "%s at %.3f: POWER's hold in the text", tag(theme), scale);
-	ck(is_rgb(at(px, w, scale, SEG_X0 + sw / 2, MID_Y), th->text) &&
-	   is_rgb(at(px, w, scale, SEG_X0 + 15 * (sw + 4) + sw / 2, MID_Y), th->track), what);
+	snprintf(what, sizeof what, "%s at %.3f: POWER's hold in the accent, its mark too", tag(theme), scale);
+	ck(is_rgb(at(px, w, scale, SEG_X0 + sw / 2, MID_Y), th->accent_ink) &&
+	   is_rgb(at(px, w, scale, SEG_X0 + 15 * (sw + 4) + sw / 2, MID_Y), th->track) &&
+	   is_rgb(at(px, w, scale, cx, MID_Y - 14), th->accent_ink), what);
 
 	/* The boost is the levels' alone: a hold's look with cells draws none;
 	 * and done is the holds' alone: a level's look with it draws the same */
