@@ -53,9 +53,9 @@
 #
 # A POWKIDDY RGB20S? Its board is the R36S's with another screen and a
 # rumble motor. Take the # off both lines below: the first drives its
-# screen, the second keeps the motor still until a game rumbles (without
-# it the motor runs from the start). ZyperOS's docs/devices/r36s.md,
-# "The Powkiddy RGB20S".
+# screen and tells ZyperOS it is an RGB20S, the second keeps the motor
+# still until a game rumbles (without it the motor runs from the start).
+# ZyperOS's docs/devices/r36s.md, "The Powkiddy RGB20S".
 #zy_panel=rgb20s
 #zy_board=rgb20s
 #

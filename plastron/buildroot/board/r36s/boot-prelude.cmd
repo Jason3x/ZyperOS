@@ -63,11 +63,15 @@ fi
 # out (src/profile.c); an id it has no profile for keeps the R36S's. The
 # card's line is kept as it is. A card that names none: zy_panel=plus is
 # the R36S Plus (board R36S Plus-V20 2025-03-18), the R36S's board with a
-# 720x720 panel, so that panel names it; any other panel names nothing, and
-# the system runs as the R36S.
+# 720x720 panel, so that panel names it; zy_panel=rgb20s is the Powkiddy
+# RGB20S, whose panel no other board of the R36S's has, so it names that
+# one; any other panel names nothing, and the system runs as the R36S.
 if test -z "${zy_handheld}"; then
 	if test "${zy_panel}" = "plus"; then
 		setenv zy_handheld r36splus
+	fi
+	if test "${zy_panel}" = "rgb20s"; then
+		setenv zy_handheld rgb20s
 	fi
 fi
 # With no panel picked and no overlays/mipi-panel.dtbo on the card, panel 4's

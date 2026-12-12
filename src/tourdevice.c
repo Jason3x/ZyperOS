@@ -35,6 +35,7 @@
 #include "ui.h"
 #include "device/r36splus_measures.h"   /* SLAB_R36SPLUS */
 #include "device/brickpro_measures.h"   /* SLAB_BRICKPRO */
+#include "device/rgb20s_measures.h"   /* SLAB_RGB20S */
 
 /* ---- the model ----------------------------------------------------------- */
 
@@ -1181,9 +1182,10 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
 
 /* ---- the TrimUI Brick and the R36S ----------------------------------------------- */
 
-/* The slab handhelds' art (TD_ART_BRICK, TD_ART_BRICKPRO, TD_ART_R36S, TD_ART_R36SPLUS, TD_ART_G350): a body of two
- * blocks, the thin part, the whole outline from the front, and behind it a
- * thicker part below a ledge across the back, which carries the shoulders.
+/* The slab handhelds' art (TD_ART_BRICK, TD_ART_BRICKPRO, TD_ART_R36S, TD_ART_R36SPLUS, TD_ART_G350,
+ * TD_ART_RGB20S): a body of two blocks, the thin part, the whole outline
+ * from the front, and behind it a thicker part below a ledge across the
+ * back, which carries the shoulders.
  * Each one's measures and marks are its own `slab`, below; its keys are
  * where its model has them (src/device/brick_model.c, r36s_model.c), in its
  * millimetres: x right, z up, y deep, from the body's middle. The back view
@@ -1206,6 +1208,14 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
  * The R36S Plus: the R36S's, longer and thinner, the thin part 13.9 deep,
  * the grip to 20.2, the ledge lower (z -1.5) and the shoulders taller.
  *
+ * The Powkiddy RGB20S: the R36S's two blocks with its own measures, the
+ * thin part 12.5 deep and the grip to 20.8 below a ridge above the middle
+ * (z 5.5), the four shoulders side by side on it; the glass from near the
+ * top edge, the sticks under it and the speaker's slots between them, two
+ * columns of three; SELECT and START round, FN a wide pill under them; the
+ * d-pad and A B X Y low on the face; POWER a pill and the reset key under
+ * it.
+ *
  * The TrimUI Brick Pro: the Brick's, larger (86 x 130), the thin part 12.0
  * deep and the grip to 22.0, the ledge lower (z 5.3) and the shoulders
  * taller blocks on it; the Brick's pills, marks, grilles, slider over
@@ -1220,6 +1230,9 @@ typedef struct {
 	float pill_h;                      /* F1 and F2, pills this tall */
 	/* SELECT and START as angled pills (ss_pill_h 0: round) */
 	float ss_pill_h, ss_pill_deg;
+	/* MENU (FN) a level pill this tall, its model's r its half length (0:
+	 * round) */
+	float menu_pill_h;
 	/* SELECT's square and START's triangle, this big (0 none); in MENU's
 	 * dots' colors (on-accent lit, a soft text at rest) */
 	float icon;
@@ -1342,6 +1355,39 @@ static const slab SLAB_R36SPLUS = {
 	.key_low = R36SP_KEY_LOW, .key_press = 1.2f, .key_out = R36SP_KEY_OUT,
 	.panel_w = R36SP_PANEL_W, .panel_h = R36SP_PANEL_H, .panel_z = R36SP_PANEL_Z,
 	.rib_z = R36SP_RIB_Z, .rib_gap = R36SP_RIB_GAP, .rib_w = R36SP_RIB_W, .rib_n = R36SP_RIB_N,
+};
+
+/* The RGB20S's slots, two columns of three either side of the middle: the
+ * top and bottom ones long, the middle one shorter and flush with the
+ * column's inner end (src/device/rgb20s_measures.h) */
+#define RGB20S_ROW(i)  (RGB20S_GRILLE_Z - (i) * RGB20S_GRILLE_DZ)
+#define RGB20S_SHORT_X (RGB20S_GRILLE_X - (RGB20S_SLOT_LONG - RGB20S_SLOT_SHORT) / 2.0f)
+static const float RGB20S_SLOTS[6][3] = {
+	{ -RGB20S_GRILLE_X, RGB20S_ROW(0), RGB20S_SLOT_LONG },
+	{ -RGB20S_SHORT_X, RGB20S_ROW(1), RGB20S_SLOT_SHORT },
+	{ -RGB20S_GRILLE_X, RGB20S_ROW(2), RGB20S_SLOT_LONG },
+	{ RGB20S_GRILLE_X, RGB20S_ROW(0), RGB20S_SLOT_LONG },
+	{ RGB20S_SHORT_X, RGB20S_ROW(1), RGB20S_SLOT_SHORT },
+	{ RGB20S_GRILLE_X, RGB20S_ROW(2), RGB20S_SLOT_LONG },
+};
+
+/* Its measures, each with where it comes from, and the few guessed, in
+ * src/device/rgb20s_measures.h: the grip as deep as the listings' 20.8,
+ * the front half of it before the middle */
+static const slab SLAB_RGB20S = {
+	.w = RGB20S_BODY_W, .top = RGB20S_BODY_H / 2.0f, .rt = RGB20S_CORNER_TOP, .rb = RGB20S_CORNER_BOT,
+	.front = -RGB20S_DEPTH / 2.0f, .thin = -RGB20S_DEPTH / 2.0f + RGB20S_THIN, .back = RGB20S_DEPTH / 2.0f,
+	.ledge = RGB20S_LEDGE_Z,
+	.glass_w = RGB20S_GLASS_W, .glass_h = RGB20S_GLASS_H, .glass_x = 0.0f, .glass_z = RGB20S_GLASS_Z,
+	.glass_r = 1.5f, .screen_w = RGB20S_SCREEN_W, .screen_h = RGB20S_SCREEN_H,
+	.arm = 3.6f,
+	.menu_pill_h = RGB20S_FN_H,
+	.slots = RGB20S_SLOTS, .n_slots = 6, .slot_h = RGB20S_SLOT_H,
+	.stick_x = RGB20S_STICK_X, .stick_z = RGB20S_STICK_Z, .stick_well = RGB20S_STICK_WELL,
+	.stick_cap = RGB20S_STICK_CAP,
+	.vol_w = RGB20S_SIDE_W, .power_pill = true,
+	.reset_z = RGB20S_RESET_Z, .reset_r = RGB20S_RESET_R,
+	.key_low = RGB20S_KEY_LOW, .key_press = 1.2f, .key_out = RGB20S_KEY_OUT,
 };
 
 /* Its measures, each with where it comes from, and the few guessed, in
@@ -1538,9 +1584,21 @@ static int round_pts(const view *v, int k, float press, float y, SDL_FPoint *p)
 	return disc(v, 0, pa->x, y, pa->z, pa->r * (1.0f - 0.08f * press), p);
 }
 
-/* A slab front key: round, or an angled pill for SELECT/START when the slab sets ss_pill_h */
+/* A slab front key: round, an angled pill for SELECT/START when the slab
+ * sets ss_pill_h, or a level pill for MENU when it sets menu_pill_h */
 static int bk_round_pts(const view *v, int k, float press, SDL_FPoint *p)
 {
+	if (k == TD_MENU && g_slab->menu_pill_h > 0.0f) {
+		const td_part *pa = &v->part[k];
+		const float q = 1.0f - 0.08f * press;
+		const float h = g_slab->menu_pill_h * q;
+		float ab[MAXP * 2];
+		const int n = rrect(2.0f * pa->r * q, h, h / 2.0f, 0.0f, 4, ab);
+		int i;
+
+		for (i = 0; i < n; i++) p[i] = at(v, pa->x + ab[i * 2], BK_FRONT, pa->z + ab[i * 2 + 1]);
+		return n;
+	}
 	if ((k == TD_SELECT || k == TD_START) && g_slab->ss_pill_h > 0.0f) {
 		const td_part *pa = &v->part[k];
 		const float q = 1.0f - 0.08f * press;
@@ -2755,10 +2813,11 @@ static void draw_view(SDL_Renderer *r, view *vp)
 	if (!v.m) return;
 	v.r = r;
 	if (v.m->art == TD_ART_BRICK || v.m->art == TD_ART_R36S || v.m->art == TD_ART_R36SPLUS ||
-	    v.m->art == TD_ART_BRICKPRO || v.m->art == TD_ART_G350) {
+	    v.m->art == TD_ART_BRICKPRO || v.m->art == TD_ART_G350 || v.m->art == TD_ART_RGB20S) {
 		slab_draw(&v, v.m->art == TD_ART_G350 ? &SLAB_G350 :
 			      v.m->art == TD_ART_R36S ? &SLAB_R36S :
 			      v.m->art == TD_ART_R36SPLUS ? &SLAB_R36SPLUS :
+			      v.m->art == TD_ART_RGB20S ? &SLAB_RGB20S :
 			      v.m->art == TD_ART_BRICKPRO ? &SLAB_BRICKPRO : &SLAB_BRICK);
 		flush(r);
 		return;
