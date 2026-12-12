@@ -766,7 +766,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **tour-pulse** | 440 | - | the right glyph's two pulses after a press of the wrong button |
 | **hold-unlock** | 2000 | - | MP4's lock: SELECT and START held together this long unlock it |
 | **hold-power** | 1000 | - | POWER held this long turns the handheld off with Power Button on Hold, and starts the charging screen's handheld |
-| **arm-tap** | 40 | - | the motor's one short pulse as a hold on the settings pill is done (SELECT's becoming MENU, Hold to Unlock opening), at MENU > Sound > Rumble's level; none with no motor |
+| **arm-tap** | 40 | - | the motor's one short pulse as any hold on the settings pill is full (POWER's, SELECT's becoming MENU, Hold to Unlock opening, MENU+START's), at MENU > Sound > Rumble's level; none with no motor or with Rumble off |
 | **hold-boost** | 1000 | - | a level key held this long on the top opens the boost past it; the charging cell fills over it, linearly, and drains back the same way when let go early |
 | **tap-gap** | 1000 | - | the most time between two presses on the top that count toward the three that open the boost; the charge drains after it |
 | **boost-open** | 240 | out | the bar opening to its boost cells while the charging cell settles to a cell's size |
@@ -1976,13 +1976,28 @@ too, in every hold: SELECT's MENU, the unlock's padlock (shut while it fills,
 open as it opens) and POWER's, as it always was; the check of MENU's hold is
 the same accent *(2026-12-12, my pick: the icon in the accent as the fill)*.
 
+**Every hold pill taps when full** *(2026-12-12, my pick: as the volume and
+the brightness do at the boost, so POWER held taps too)*: the moment any
+hold below is full the motor taps once, **arm-tap** (40 ms) at MENU > Sound >
+Rumble's level, none with no motor or with Rumble off, none for a hold let go
+early, and none for a level at its top. One rule (src/osdbar.h's
+osdbar_hold_tap) asked wherever the bar is shown: the launcher's
+plat_osd_show, portkeys' bar_show, and Diatom for the holds it judges
+(SELECT's, Home's), so a new hold taps with no code of its own. POWER's tap
+comes from the one that judges the hold, before the power-off starts: the
+launcher on its screens and over a game (Diatom draws that pill and taps
+none, so it is felt once), portkeys over a port before it asks launch.sh to
+end it; the save and the goodbye take far longer than the tap, so it is
+felt whole and nothing waits for it. `check-osdbar`, `check-menubutton`,
+`check-portkeys-flow`.
+
 **POWER held** (MENU > Power Button on **Hold**, 11.47) is the same pill with
 the power mark - a ring open at the top and the line down into it, as every
 power button has it - and 20 segments in **accent-ink** over **track**, one
 lit for each twentieth of **hold-power** while POWER is held. Full, the
-handheld turns off as a press does, and the pill holds and fades as after a
-level step; let go early, it goes in **fade.out** at once and nothing else
-happens. On the shelf and every screen, over a Diatom game (the launcher
+motor taps (**arm-tap**, above), the handheld turns off as a press does, and
+the pill holds and fades as after a level step; let go early, it goes in
+**fade.out** at once and nothing else happens. On the shelf and every screen, over a Diatom game (the launcher
 tells Diatom, SETPOWERHOLD, and Diatom fills it on its own clock) and over a
 port (portkeys reads POWER there). A host shot: `--osd power LEVEL`.
 

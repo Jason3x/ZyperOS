@@ -13,7 +13,8 @@
  * and its life, in and held and out, at the moments the hosts ask about.
  * And the holds that fill the same pill (holds): SELECT's as MENU, with
  * MENU's key on its left as a mark or a word, and Hold to Unlock's, with an
- * open padlock, their segments over the hold's twentieths.
+ * open padlock, their segments over the hold's twentieths; and the motor's
+ * tap every hold pill gives as it is full (hold_taps).
  *
  *   osdbar-check                checks
  *   osdbar-check --pam DIR      also writes the bars it drew as PAM images
@@ -438,6 +439,67 @@ static void hold_steps(void)
 	ck(osdbar_hold_lit(0, 0) == OSDBAR_HOLD_STEPS && osdbar_hold_next_ms(0, 0) == -1, "a hold of no time is done");
 }
 
+/* Every hold pill taps once as it is full (osdbar_hold_tap), the rule the
+ * launcher's plat_osd_show, portkeys' bar_show and Diatom's hold_tap ask:
+ * POWER's, SELECT's as MENU, the unlock's and Home's, each filled segment by
+ * segment and held full; none let go early, none for a level at its top,
+ * one again for the next hold, one for each hold kind in turn */
+static int taps_of(int kind, int upto, int held_full, int *tapped)
+{
+	int lit, n = 0;
+
+	for (lit = 0; lit <= upto; lit++) n += osdbar_hold_tap(kind, lit, OSDBAR_HOLD_STEPS, tapped);
+	while (held_full-- > 0) n += osdbar_hold_tap(kind, upto, OSDBAR_HOLD_STEPS, tapped);
+	return n;
+}
+
+static void hold_taps(void)
+{
+	static const int HOLDS[] = { OSDBAR_POWER, OSDBAR_MENU, OSDBAR_UNLOCK, OSDBAR_HOME };
+	char what[96];
+	size_t k;
+
+	for (k = 0; k < sizeof HOLDS / sizeof HOLDS[0]; k++) {
+		const int kind = HOLDS[k];
+		int tapped = 0, n;
+
+		ck(osdbar_is_hold(kind), "every hold kind is a hold");
+		n = taps_of(kind, OSDBAR_HOLD_STEPS, 30, &tapped);
+		snprintf(what, sizeof what, "hold kind %d: filled and held full, one tap (%d)", kind, n);
+		ck(n == 1, what);
+		/* Let go early: shown short of full, then gone (the host fades it) */
+		tapped = 0;
+		n = taps_of(kind, OSDBAR_HOLD_STEPS - 1, 5, &tapped);
+		snprintf(what, sizeof what, "hold kind %d: let go a segment short, no tap (%d)", kind, n);
+		ck(n == 0, what);
+		/* The next hold, after one done */
+		n = taps_of(kind, OSDBAR_HOLD_STEPS, 3, &tapped) + taps_of(kind, OSDBAR_HOLD_STEPS, 3, &tapped);
+		snprintf(what, sizeof what, "hold kind %d: two holds one after the other, two taps (%d)", kind, n);
+		ck(n == 2, what);
+	}
+	{
+		int tapped = 0, n = 0;
+
+		/* MENU's full, then Home's over it (MENU+START), each its own */
+		n += taps_of(OSDBAR_MENU, OSDBAR_HOLD_STEPS, 2, &tapped);
+		n += osdbar_hold_tap(OSDBAR_HOME, OSDBAR_HOLD_STEPS, OSDBAR_HOLD_STEPS, &tapped);
+		n += osdbar_hold_tap(OSDBAR_HOME, OSDBAR_HOLD_STEPS, OSDBAR_HOLD_STEPS, &tapped);
+		ck(n == 2, "MENU's hold full, then Home's shown full: one tap each");
+		/* The levels at their top: no hold, no tap */
+		tapped = 0;
+		n = osdbar_hold_tap(OSDBAR_VOLUME, 20, 20, &tapped) + osdbar_hold_tap(OSDBAR_BRIGHT, 11, 11, &tapped);
+		ck(n == 0 && !osdbar_is_hold(OSDBAR_VOLUME) && !osdbar_is_hold(OSDBAR_BRIGHT),
+		   "the volume and the brightness at their top: no tap");
+		/* A level's bar over a full hold, the hold shown full again: a
+		 * new show of it, as the hosts' done look comes again */
+		tapped = 0;
+		n = taps_of(OSDBAR_POWER, OSDBAR_HOLD_STEPS, 1, &tapped);
+		n += osdbar_hold_tap(OSDBAR_VOLUME, 5, 20, &tapped);
+		n += osdbar_hold_tap(OSDBAR_POWER, OSDBAR_HOLD_STEPS, OSDBAR_HOLD_STEPS, &tapped);
+		ck(n == 2, "a level's bar between: the hold full again taps again");
+	}
+}
+
 /* The bar is painted once and then only converted while it fades: a host
  * that fades by redrawing asks for the same bar at a new opacity on every
  * frame of the fade, and the opacity (and premultiplying) is the last step.
@@ -545,6 +607,7 @@ int main(int argc, char **argv)
 	}
 	repaints();
 	hold_steps();
+	hold_taps();
 
 	/* A theme that is no theme draws the default, Beard, rather than past
 	 * the table: the index comes from a file another process writes */

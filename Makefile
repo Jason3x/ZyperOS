@@ -2021,12 +2021,13 @@ check-menubutton: build-native/menubutton-check
 build-native/menubutton-check: tools/menubutton-check.c src/menubutton.c src/menubutton.h src/inengine.c \
                                src/inengine.h src/inmodel.h src/inbutton.h src/ds/button.c src/ds/button.h \
                                src/device/devinput.h src/device/profile.h tools/zychord.h src/homehold.h diatom/src/chord.h \
+                               src/osdbar.h src/powerhold.c src/powerhold.h \
                                $(wildcard src/device/*_input.h) $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -D_GNU_SOURCE -O1 -g -Isrc -Idiatom/src -Idiatom/include \
 	      -DZYPEROS_PROFILE=device_profile_desktop -DZYPEROS_PROFILES_ALL \
 	      -o $@ tools/menubutton-check.c src/menubutton.c src/inengine.c src/stickpad.c src/ds/button.c \
-	      src/config.c src/db.c src/atomic.c src/profile.c src/thermal.c src/canvas.c \
+	      src/config.c src/db.c src/atomic.c src/profile.c src/thermal.c src/canvas.c src/powerhold.c \
 	      $(I18N_SRC) $(DEVICE_PROFILES) $(DEVICE_BUILDS) -lsqlite3 -lm
 
 # The tutorial's steps (DESIGN.md 11.10): what each launcher button is to it

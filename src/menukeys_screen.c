@@ -498,7 +498,7 @@ static void lock_draw(app *a, lock_over over, const mk_live *live, SDL_Texture *
  * the lock panel had its bar: the padlock, shut, a segment lit for each
  * twentieth of the hold while SELECT and START are held; let go early it
  * goes at once, as POWER's does; done, full as the lock opens, the padlock
- * opening with the motor's tap (plat_osd_hold_done), held and faded over
+ * opening with the motor's tap (plat_osd_show), held and faded over
  * the screen that comes back, as after a level step. -1 for none, else the
  * segments lit, for the loop's redraw. */
 static int unlock_pill(const mp4lock *l, bool *shown)
@@ -592,7 +592,6 @@ static bool lock_run(app *a, lock_over over, const mk_live *live, SDL_Texture *f
 			/* Opened: the pill full, the padlock opening and the motor's
 			 * tap, held and faded over what comes back */
 			plat_osd_show(OSDBAR_UNLOCK, OSDBAR_HOLD_STEPS, OSDBAR_HOLD_STEPS);
-			plat_osd_hold_done();
 			break;
 		}
 		seg = unlock_pill(&l, &pill);

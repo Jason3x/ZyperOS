@@ -74,6 +74,32 @@ enum { OSDBAR_BRIGHT = 1, OSDBAR_VOLUME = 2, OSDBAR_POWER = 3,   /* plat_osd_sho
 #define OSDBAR_HOLD_STEPS  20
 #define OSDBAR_POWER_STEPS OSDBAR_HOLD_STEPS
 
+/* Whether `kind` is a hold's: POWER's, SELECT's as MENU, the unlock's or
+ * Home's, not a level's */
+static inline bool osdbar_is_hold(int kind)
+{
+	return kind == OSDBAR_POWER || kind == OSDBAR_MENU || kind == OSDBAR_UNLOCK || kind == OSDBAR_HOME;
+}
+
+/* Every hold pill taps the motor as it is full (DESIGN.md 11.6): the
+ * arm-tap, once a hold, at MENU > Sound > Rumble's level, none with no motor
+ * or with Rumble off; never a level at its top, never a hold let go early.
+ * The one rule for the three that draw the pill, each asking it wherever it
+ * shows the bar (the launcher's plat_osd_show, portkeys' bar_show, Diatom's
+ * holds as it shows them): true the moment `kind` is shown at `level` ==
+ * `max`, then false until it is shown short of full or another kind shows.
+ * `tapped` is the host's, 0 to start: the hold kind that last tapped. */
+static inline bool osdbar_hold_tap(int kind, int level, int max, int *tapped)
+{
+	if (!osdbar_is_hold(kind) || level < max) {
+		*tapped = 0;
+		return false;
+	}
+	if (*tapped == kind) return false;
+	*tapped = kind;
+	return true;
+}
+
 /* A hold `total` ms long, `held` ms into it: the segments lit, and the ms
  * until the next one is or the hold is done (-1 once it is), which a host
  * that waits for events wakes for, as no event marks them */

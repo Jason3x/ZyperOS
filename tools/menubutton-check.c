@@ -24,6 +24,9 @@
  *   held together, in either order, MENU the MENU Button, fill the pill from
  *   the moment both are; MENU's own pill gives way, and MENU opens nothing
  *   after, Home or not; never for SELECT+START together, the unlock's;
+ * - every hold pill taps the motor once as it is full and never let go
+ *   early (osdbar_hold_tap, as src/platform.c shows them): SELECT's as MENU,
+ *   Home's and POWER's (src/powerhold.h, Power Button on Hold);
  * - one hold everywhere: the launcher's, Diatom's (RUN menu=select) and Home's
  *   (tools/zychord.h).
  *
@@ -40,6 +43,8 @@
 #include "../src/inengine.h"
 #include "../src/inmodel.h"
 #include "../src/menubutton.h"
+#include "../src/osdbar.h"
+#include "../src/powerhold.h"
 #include "../tools/zychord.h"
 #include "chord.h"   /* Diatom's: DIATOM_MENU_HOLD_MS */
 
@@ -424,6 +429,111 @@ static void home_hold(const device_profile *p)
 	key(&r, sel, 0);
 }
 
+/* ---- the motor's tap as a hold pill is full --------------------------------- */
+
+/* The pill as src/platform.c shows its holds at each poll's end (menu_pill,
+ * then home_pill; power_pill), each show through plat_osd_show's
+ * osdbar_hold_tap: a hold shown while it is under way, none while not */
+typedef struct { int tapped, taps; } pills;
+
+static void pill_show(pills *q, int kind, int held, int total)
+{
+	if (held >= 0)
+		q->taps += osdbar_hold_tap(kind, osdbar_hold_lit((uint32_t)held, (uint32_t)total), OSDBAR_HOLD_STEPS,
+		                           &q->tapped);
+}
+
+static void pill_poll(rig *r, pills *q, const int *codes, const int *values, int n)
+{
+	poll(r, codes, values, n);
+	pill_show(q, OSDBAR_MENU, ie_select_hold(&r->e, r->now), MB_HOLD_MS);
+	pill_show(q, OSDBAR_HOME, ie_home_hold(&r->e, r->now), HOME_HOLD_MS);
+}
+
+static void pill_key(rig *r, pills *q, int code, int value) { pill_poll(r, q, &code, &value, 1); }
+
+static void pill_idle(rig *r, pills *q, unsigned ms)
+{
+	const uint32_t until = r->now + ms;
+
+	while (r->now < until) pill_poll(r, q, NULL, NULL, 0);
+}
+
+static void pill_taps(const device_profile *p)
+{
+	const int menu = code_of(p, IN_MENU), sel = code_of(p, IN_SELECT), start = code_of(p, IN_START);
+	pills q = { 0, 0 };
+	rig r;
+
+	if (sel < 0 || start < 0) return;   /* home_hold says so */
+	/* SELECT held as MENU: one tap as it is MENU, however long it is held */
+	rig_init(&r, p, IN_SELECT);
+	pill_key(&r, &q, sel, 1);
+	pill_idle(&r, &q, MB_HOLD_MS * 3);
+	ck(q.taps == 1, "%s: SELECT held as MENU, full and held: one tap (%d)", p->id, q.taps);
+	pill_key(&r, &q, sel, 0);
+	/* Let go early: none */
+	q.taps = 0;
+	pill_key(&r, &q, sel, 1);
+	pill_idle(&r, &q, MB_HOLD_MS - 80);
+	pill_key(&r, &q, sel, 0);
+	ck(q.taps == 0, "%s: SELECT let go before MENU: no tap (%d)", p->id, q.taps);
+	/* Held again: its own tap; then START under it: Home's, its own */
+	pill_key(&r, &q, sel, 1);
+	pill_idle(&r, &q, MB_HOLD_MS + 40);
+	pill_key(&r, &q, start, 1);
+	pill_idle(&r, &q, HOME_HOLD_MS * 2);
+	ck(q.taps == 2, "%s: SELECT as MENU, then START held: MENU's tap, then Home's (%d)", p->id, q.taps);
+	pill_key(&r, &q, start, 0);
+	pill_key(&r, &q, sel, 0);
+	if (menu < 0) return;
+	/* MENU's own key with START: one as Home's is full, none let go early */
+	rig_init(&r, p, IN_NONE);
+	q.taps = 0;
+	pill_key(&r, &q, menu, 1);
+	pill_key(&r, &q, start, 1);
+	pill_idle(&r, &q, HOME_HOLD_MS - 80);
+	pill_key(&r, &q, start, 0);
+	ck(q.taps == 0, "%s: MENU+START let go early: no tap (%d)", p->id, q.taps);
+	pill_key(&r, &q, start, 1);
+	pill_idle(&r, &q, HOME_HOLD_MS * 2);
+	ck(q.taps == 1, "%s: MENU+START held: one tap as Home's pill is full (%d)", p->id, q.taps);
+	pill_key(&r, &q, start, 0);
+	pill_key(&r, &q, menu, 0);
+}
+
+/* POWER held, Power Button on Hold: the pill as power_pill shows it, from
+ * the hold's permille while it is under way and full once it is done (the
+ * turn-off then), at each poll of `step` ms; let go at `up` ms, 0 never.
+ * The taps */
+static int power_taps(unsigned step, unsigned up)
+{
+	powerhold h = { 0 };
+	pills q = { 0, 0 };
+	bool shown = false;
+	unsigned t;
+
+	powerhold_set_mode(true);
+	powerhold_key(&h, true, 1000);
+	for (t = 1000; t <= 1000 + POWERHOLD_MS * 3; t += step) {
+		int pm;
+
+		if (up && t >= 1000 + up && h.down) powerhold_key(&h, false, t);
+		(void)powerhold_due(&h, t);
+		pm = powerhold_permille(&h, t);
+		if (pm >= 0) {
+			q.taps += osdbar_hold_tap(OSDBAR_POWER, pm * OSDBAR_POWER_STEPS / 1000, OSDBAR_POWER_STEPS, &q.tapped);
+			shown = true;
+		} else if (shown) {
+			shown = false;
+			if (h.fired)
+				q.taps += osdbar_hold_tap(OSDBAR_POWER, OSDBAR_POWER_STEPS, OSDBAR_POWER_STEPS, &q.tapped);
+		}
+	}
+	powerhold_set_mode(false);
+	return q.taps;
+}
+
 /* ---- the glyph ------------------------------------------------------------- */
 
 static void glyph(const device_profile *p)
@@ -491,6 +601,7 @@ int main(void)
 		stick_as_menu(p, IN_L3);
 		select_as_menu(p);
 		home_hold(p);
+		pill_taps(p);
 		glyph(p);
 		if (!strcmp(p->id, "r36s")) r36s = p;
 	}
@@ -559,6 +670,10 @@ int main(void)
 		home_hold(h);
 		home_hold(bare);
 	}
+	/* POWER held on Hold: one tap as the pill is full, before the turn-off
+	 * the same poll; none let go early */
+	ck(power_taps(40, 0) == 1 && power_taps(7, 0) == 1, "POWER held on Hold: one tap as its pill is full");
+	ck(power_taps(40, POWERHOLD_MS - 100) == 0, "POWER let go before its hold: no tap");
 	/* One hold: the launcher's, Diatom's and Home's */
 	ck(MB_HOLD_MS == DIATOM_MENU_HOLD_MS && MB_HOLD_MS == ZYCHORD_HOLD_MS,
 	   "one hold: launcher %d, Diatom %d, Home %d ms", MB_HOLD_MS, DIATOM_MENU_HOLD_MS, ZYCHORD_HOLD_MS);
