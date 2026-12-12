@@ -11610,10 +11610,12 @@ language.
 ZyperOS on the handheld itself, behind **MENU > About**'s last row,
 **Developer Tools**, which is there only while Developer Mode is on (the
 Developer Mode row says On; `src/sys_menu.h`, PM_DEVTOOLS). A player who
-never unlocks Developer Mode sees no new row. Its words are English only,
-the MENU row's too, as the test kits' pages were: a tool for people
-who use SSH, kept out of `res/strings` so translators never get it, its
-raw names (BTN_SOUTH, gpio3 PB6) raw (`src/devtools.h`).
+never unlocks Developer Mode sees no new row. The row's name is in the
+language on, as About's other rows (`sysmenu.devtools`; *2026-12-12, in
+English in every language before*); the pages' words are English only, as
+the test kits' pages were: a tool for people who use SSH, kept out of
+`res/strings` so translators never get it, its raw names (BTN_SOUTH, gpio3
+PB6) raw (`src/devtools.h`).
 
 **Its first screen** is a menu with tabs, as MENU is: five groups (Input,
 Output, Hardware, System, Design), L1/R1 going round them, each group's
@@ -11635,8 +11637,9 @@ screen's hints are (11.4). **Nothing is cut** (1's rule 8): a line wider
 than its room slides back and forth in it, the menus' marquee
 (**slide-hold**, **slide-end**, `ui_text_marquee`, through `dt_text` in
 `src/devtools_screen.c`, which every page's lines are drawn by), and so does
-the label of the row under the cursor; the other rows' labels are
-shortened as a menu's are. Only what does not fit moves, and the redraw
+the label of the row under the cursor, and a value on any row (the
+handheld's own words, a device's name, to be read whole); the other rows'
+labels are shortened as a menu's are. Only what does not fit moves, and the redraw
 clock sleeps through its holds (*2026-12-12: Português's heading on Text
 ran past the panel's edge on a Pixel 2*). Cheap values are read while the page is open,
 twice a second (**dev-read**); a heavy read waits for A; nothing is read in
@@ -11650,7 +11653,11 @@ shutter.
 
 **Buttons and Input** (Input): the readout is the handheld itself, its 3D
 model (`src/tourdevice.h`, the 3D Model page's and the tutorial's, its
-picture kept while it holds still), facing as the tutorial's front does.
+picture kept while it holds still), facing as the tutorial's front does,
+sized so every view it turns to stays whole in its box, turned and tilted
+with every key's halo (measured with `td_bounds` once a model and a box;
+*2026-12-12, on a Pixel 2: tilted to show a side, its top and bottom were
+cut*).
 **Nothing is read from the keys until the test starts**: before it the
 model rests and the keys are the page's (*2026-12-12, on a Pixel 2: "only
 start capturing when we click start test"*). During the test a key held
@@ -11660,8 +11667,10 @@ d-pad by its arms; a stick's cap leans the way the stick is pushed, in its
 well; and the model turns to show a key pressed that the front does not, as
 the tutorial turns to a lesson's key (`td_view_for`): tilted back to the
 Pixel 2's shoulders, round to the Brick's back ledge, to the side of a side
-key, in **turn**, staying for **hold-spin** after the let-go and turning
-back (*2026-12-12, on a Pixel 2: "use the 3d model of the device (and
+key, in **turn**, from wherever it is, to the keys held now or, with none,
+the one let go last (POWER then VOL+ turns all the way to the volume keys,
+not to the front between them), staying for **hold-spin** after the
+let-go and turning back (*2026-12-12, on a Pixel 2: "use the 3d model of the device (and
 animate it) to show the button pressed"*). A second line under the first
 says where the sticks are, raw. A handheld with no model has the flat
 picture of its controls instead (11.9's glyphs). Beside it the
@@ -11777,8 +11786,15 @@ cache on a thread of its own, "Reading N%" as it goes, then "Read N MB/s"
 Up/Down through them.
 
 **Network** (System): two tiles side by side (stacked on a wide screen's
-readout): **Cable · usb0** with its address and the computer's, and
-**Wi-Fi** with its network, signal and address, or off. The rows: **USB
+readout), each line in the tile's own room, sliding where it is longer:
+**Cable · usb0** with its address and the computer's while it is a link
+(usb0 has a carrier and the gadget a computer's session: its address
+stays on usb0 when the cable goes or the port becomes a host, and is no
+link then), else "Not connected", or "Not in use" with "The port is a
+host" (*2026-12-12, on a Pixel 2: usb0's address showed with a Wi-Fi
+adapter in, and after it came out*); and **Wi-Fi** with its network, its
+signal in dBm and link speed ("-56 dBm · 72 Mbps", from the supplicant's
+lines, which drew as a box where they broke) and address, or off. The rows: **USB
 Port**, what the port is doing: **Host** with each device plugged into it
 by its name and the interface it made ("802.11ac WLAN Adapter (Wi-Fi,
 wlan0)"), or **Gadget** with what is at its far end ("Nothing Attached", "A

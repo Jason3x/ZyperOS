@@ -24,7 +24,8 @@
  *  - Y saves a snapshot of the page: its values as text and its picture,
  *    side by side in the card's Developer folder (src/devmode.h's
  *    DEVMODE_KEYS_DIR, where Developer Mode's keys go).
- *  - English only: a tool for people who use SSH, kept out of res/strings
+ *  - English only (but About's row, sysmenu.devtools): a tool for people
+ *    who use SSH, kept out of res/strings
  *    so translators never get it, and its raw names (BTN_SOUTH, gpio3 PB6)
  *    raw.
  *

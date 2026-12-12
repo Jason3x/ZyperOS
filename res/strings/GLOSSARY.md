@@ -177,6 +177,7 @@ written to match. Change a term here first, then everywhere it is used.
 | volume / brightness | 音量 / 亮度 | volumen / brillo | volume / brilho | volume / luminosité | Lautstärke / Helligkeit | 音量 / 明るさ | volume / luminosità |
 | Show Tutorial / tutorial | 查看教程 / 教程 | Ver tutorial / tutorial | Ver tutorial / tutorial | Voir le tutoriel / tutoriel | Tutorial ansehen / Tutorial | チュートリアルを見る / チュートリアル | Mostra tutorial / tutorial |
 | Developer Mode | 开发者模式 | Modo desarrollador | Modo desenvolvedor | Mode développeur | Entwicklermodus | 開発者モード | Modalità sviluppatore |
+| Developer Tools | 开发者工具 | Herramientas de desarrollador | Ferramentas do desenvolvedor | Outils développeur | Entwicklertools | 開発者ツール | Strumenti sviluppatore |
 | System Update (the page; MENU's row and where a line names it use the short form) | 系统更新 | Actualización del sistema; short: Actualización | Atualização do sistema; short: Atualização | Mise à jour du système; short: Mise à jour | Systemupdate; short: Update | システムアップデート; short: アップデート | Aggiornamento di sistema; short: Aggiornamento |
 | About ZyperOS | 关于 ZyperOS | Acerca de ZyperOS | Sobre o ZyperOS | À propos de ZyperOS | Über ZyperOS | ZyperOS について | Informazioni su ZyperOS |
 | battery | 电池 | batería | bateria | batterie | Akku | バッテリー | batteria |

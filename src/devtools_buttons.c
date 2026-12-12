@@ -52,6 +52,11 @@ static struct {
 	td_view    from, to;
 	unsigned   turn_at;
 	td_pose    drawn;
+	/* Its size and its middle's offset for the box, so every view it turns
+	 * to stays whole in it (model_fit), and what they were worked out for */
+	float      fit, ox, oy;
+	const td_model *fit_m;
+	int        fit_w, fit_h;
 	/* What the model costs a frame, for the log at the test's end */
 	unsigned   frames, made;
 	double     ms, ms_max, made_ms, made_max;
@@ -119,20 +124,91 @@ static float press_of(in_button b, unsigned now)
 	return roundf(k * 4.0f) / 4.0f;
 }
 
-/* The keys held, and let go less than hold-spin ago, as the model's
- * (1u << td_key): where the model turns to show them */
+/* The keys the model turns to show (1u << td_key): those held now; with
+ * none held, the one let go last, for hold-spin after it. Only those: a key
+ * let go a moment ago is no reason to stop short of the side of the one
+ * pressed now (POWER, then VOL+, turns all the way round to the volume
+ * keys, not to the front between them) */
 static unsigned keys_shown(unsigned now)
 {
-	unsigned bits = 0;
-	int b;
+	unsigned bits = 0, last = 0;
+	int b, newest = -1;
 
 	for (b = 0; b < IN_COUNT; b++) {
 		const td_key k = in_info_of((in_button)b)->key;
 
 		if (k >= TD_KEYS) continue;
-		if (g_bt.was[b] || (g_bt.up_at[b] && now - g_bt.up_at[b] < DS_MS_HOLD_SPIN)) bits |= 1u << k;
+		if (g_bt.was[b]) bits |= 1u << k;
+		else if (g_bt.up_at[b] && now - g_bt.up_at[b] < DS_MS_HOLD_SPIN &&
+		         (newest < 0 || (int)(g_bt.up_at[b] - g_bt.up_at[newest]) > 0)) {
+			newest = b;
+			last = 1u << k;
+		}
 	}
-	return bits;
+	return bits ? bits : last;
+}
+
+/* The views the model turns to (td_view_for gives one of these) */
+static void views_of(const td_model *m, td_view v[6])
+{
+	v[0] = m->front; v[1] = m->right; v[2] = m->left; v[3] = m->both; v[4] = m->top; v[5] = m->back;
+}
+
+/* What every view reaches at `s` units a millimetre (the front's size; the
+ * others' as much larger as the tutorial has them), every key lit and its
+ * halo with it, about a middle at (0, 0): the box round all of them */
+static void reach_at(const td_model *m, float s, float *x0, float *y0, float *x1, float *y1)
+{
+	td_view v[6];
+	int i, k;
+
+	views_of(m, v);
+	*x0 = *y0 = 1e9f;
+	*x1 = *y1 = -1e9f;
+	for (i = 0; i < 6; i++) {
+		td_pose p;
+		SDL_FRect b;
+
+		memset(&p, 0, sizeof p);
+		p.model = m;
+		p.scale = s * (m->front.s > 0.0f ? v[i].s / m->front.s : 1.0f);
+		p.deg = v[i].deg;
+		p.pitch = v[i].pitch;
+		p.op = 1.0f;
+		for (k = 0; k < TD_KEYS; k++) p.on[k] = 1.0f;
+		td_bounds(&p, &b);
+		if (b.w < 0.0f) continue;
+		if (b.x < *x0) *x0 = b.x;
+		if (b.y < *y0) *y0 = b.y;
+		if (b.x + b.w > *x1) *x1 = b.x + b.w;
+		if (b.y + b.h > *y1) *y1 = b.y + b.h;
+	}
+}
+
+/* The size that keeps the model whole in `box` in every view it turns to,
+ * turned and tilted, its lit halos too (*2026-12-12, on a Pixel 2: tilted
+ * to show a side, its top and bottom were cut*), and where its middle goes
+ * so they are centered. Measured at two sizes (what is drawn grows with
+ * the size, a halo's reach does not), once a model and a box */
+static void model_fit(const td_model *m, const SDL_Rect *box)
+{
+	const float room_w = (float)box->w * 0.96f, room_h = (float)box->h * 0.96f;
+	float a0, a1, b0, b1, c0, c1, d0, d1, sw, sh;
+
+	if (g_bt.fit_m == m && g_bt.fit_w == box->w && g_bt.fit_h == box->h) return;
+	reach_at(m, 1.0f, &a0, &b0, &c0, &d0);
+	reach_at(m, 2.0f, &a1, &b1, &c1, &d1);
+	/* each edge goes as a + b s: its width and height at 1 and at 2 */
+	sw = (c1 - a1) > (c0 - a0) ? 1.0f + (room_w - (c0 - a0)) / ((c1 - a1) - (c0 - a0)) : 1.0f;
+	sh = (d1 - b1) > (d0 - b0) ? 1.0f + (room_h - (d0 - b0)) / ((d1 - b1) - (d0 - b0)) : 1.0f;
+	g_bt.fit = sw < sh ? sw : sh;
+	if (g_bt.fit < 0.1f) g_bt.fit = 0.1f;
+	/* the middle of what they reach, at that size, onto the box's middle */
+	g_bt.ox = -((a0 + c0) / 2.0f + ((a1 + c1) / 2.0f - (a0 + c0) / 2.0f) * (g_bt.fit - 1.0f));
+	g_bt.oy = -((b0 + d0) / 2.0f + ((b1 + d1) / 2.0f - (b0 + d0) / 2.0f) * (g_bt.fit - 1.0f));
+	g_bt.fit_m = m;
+	g_bt.fit_w = box->w;
+	g_bt.fit_h = box->h;
 }
 
 /* The pose now: the keys pressed and lit, the d-pad's arms, the sticks
@@ -141,9 +217,6 @@ static unsigned keys_shown(unsigned now)
 static void model_pose(app *a, const td_model *m, const SDL_Rect *box, unsigned now, td_pose *p)
 {
 	static const in_button ARM[4] = { IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT };
-	/* as large as the box holds it turned and tilted, its halos in it */
-	const float fit = (float)box->h * 0.84f / m->body_h < (float)box->w * 0.84f / m->body_w
-	                  ? (float)box->h * 0.84f / m->body_h : (float)box->w * 0.84f / m->body_w;
 	td_view want, at;
 	float k;
 	int b, i;
@@ -165,11 +238,12 @@ static void model_pose(app *a, const td_model *m, const SDL_Rect *box, unsigned 
 	}
 	k = (float)(now - g_bt.turn_at) / (float)DS_MS_TURN;
 	at = td_view_mix(g_bt.from, g_bt.to, ds_turn(k < 0.0f ? 0.0f : k > 1.0f ? 1.0f : k));
+	model_fit(m, box);
 	memset(p, 0, sizeof *p);
 	p->model = m;
-	p->cx = (float)(box->x + box->w / 2);
-	p->cy = (float)(box->y + box->h / 2);
-	p->scale = fit * (m->front.s > 0.0f ? at.s / m->front.s : 1.0f);
+	p->cx = (float)box->x + (float)box->w / 2.0f + g_bt.ox;
+	p->cy = (float)box->y + (float)box->h / 2.0f + g_bt.oy;
+	p->scale = g_bt.fit * (m->front.s > 0.0f ? at.s / m->front.s : 1.0f);
 	p->deg = at.deg;
 	p->pitch = at.pitch;
 	p->op = 1.0f;

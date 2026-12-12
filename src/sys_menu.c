@@ -774,10 +774,9 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* The first-launch tutorial again, as often as anyone likes. Needs
 	 * nothing either: it is drawn from shapes, not from the library. */
 	full[PM_TOUR]         = (menu_row){ T(S_SYSMENU_TUTORIAL), NULL, true  };
-	/* Its name in English in every language, as Developer Tools' pages are
-	 * (src/devtools.h): a tool for people who use SSH, kept from the
-	 * translations */
-	full[PM_DEVTOOLS]     = (menu_row){ "Developer Tools", NULL, true  };
+	/* Its name in the language on, as About's other rows; its pages stay
+	 * English (src/devtools.h): a tool for people who use SSH */
+	full[PM_DEVTOOLS]     = (menu_row){ T(S_SYSMENU_DEVTOOLS), NULL, true  };
 	full[PM_DEVELOPER]    = (menu_row){ T(S_SYSMENU_DEVELOPER),
 	                                   u->developer ? T(S_MENU_ON_TITLE) : T(S_MENU_OFF_TITLE), true };
 	/* The two accounts (DESIGN.md 11.53): the row is the account's page. Its
