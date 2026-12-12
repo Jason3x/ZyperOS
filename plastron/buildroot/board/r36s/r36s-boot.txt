@@ -41,6 +41,8 @@
 #   K36, Panel 4                               zy_clone=k36p4
 #   R36 Ultra, its first stock card            zy_clone=ultrav1
 #   R36 Ultra, its V2 stock card               zy_clone=ultrav2
+#   Y3506_V05_20251215, marked 2551            zy_clone=ss2551
+#   Y3506_V05_20251215, marked 2601            zy_clone=ss2601
 # ZyperOS has not been tried on a clone yet (ZyperOS's docs/devices/r36s.md,
 # "Clones", says what is known).
 #zy_clone=v2p1

@@ -2081,6 +2081,8 @@ function demo() {
 		{"id": "k36p4", "name": "K36 · Panel 4", "group": "clone", "panel": null, "clone": "k36p4"},
 		{"id": "ultrav1", "name": "R36 Ultra · V1", "group": "clone", "panel": null, "clone": "ultrav1"},
 		{"id": "ultrav2", "name": "R36 Ultra · V2", "group": "clone", "panel": null, "clone": "ultrav2"},
+		{"id": "ss2551", "name": "Y3506_V05_20251215 · 2551", "group": "clone", "panel": null, "clone": "ss2551"},
+		{"id": "ss2601", "name": "Y3506_V05_20251215 · 2601", "group": "clone", "panel": null, "clone": "ss2601"},
 		{"id": "panel-0", "name": "Panel 0", "group": "panel", "panel": "0"},
 		{"id": "panel-1", "name": "Panel 1", "group": "panel", "panel": "1"},
 		{"id": "panel-2", "name": "Panel 2", "group": "panel", "panel": "2"},

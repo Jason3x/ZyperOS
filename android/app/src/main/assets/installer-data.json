@@ -96,7 +96,9 @@
       "k36p1",
       "k36p4",
       "ultrav1",
-      "ultrav2"
+      "ultrav2",
+      "ss2551",
+      "ss2601"
     ],
     "handhelds": [
       "r36h"
@@ -324,6 +326,24 @@
         "group": "clone",
         "panel": null,
         "clone": "ultrav2",
+        "tested": false,
+        "handheld": null
+      },
+      {
+        "id": "ss2551",
+        "name": "Y3506_V05_20251215 · 2551",
+        "group": "clone",
+        "panel": null,
+        "clone": "ss2551",
+        "tested": false,
+        "handheld": null
+      },
+      {
+        "id": "ss2601",
+        "name": "Y3506_V05_20251215 · 2601",
+        "group": "clone",
+        "panel": null,
+        "clone": "ss2601",
         "tested": false,
         "handheld": null
       },

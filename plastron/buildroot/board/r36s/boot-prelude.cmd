@@ -127,3 +127,15 @@ if test -n "${zy_clone}"; then
 		setenv zy_audio JACK
 	fi
 fi
+# A board printed Y3506 (the R36S "Soy Sauce"), by its zy_clone=: its own
+# tree, rk3326-gameconsole-r36s-y3506-zyperos.dts, with its board's overlay
+# as above. Its buttons, sticks, RK817 interrupt and rails are neither the
+# genuine R36S's nor the clone tree's (the tree's dts says where each is).
+# One line per Y3506 board the installer lists (scripts/r36s-clone-check.py
+# holds that each has its line).
+if test "${zy_clone}" = "ss2551"; then
+	setenv zy_dtb rk3326-gameconsole-r36s-y3506-zyperos.dtb
+fi
+if test "${zy_clone}" = "ss2601"; then
+	setenv zy_dtb rk3326-gameconsole-r36s-y3506-zyperos.dtb
+fi
