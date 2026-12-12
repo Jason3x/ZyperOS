@@ -25,8 +25,9 @@
  *   - a launcher stopped in the middle of a measure: the next start ends
  *     it, nothing kept or not;
  *   - sppad gone (its socket there, nothing reading it): nothing given,
- *     nothing read, and no wait past sppad_sticks.c's own; what was asked
- *     then not done when sppad reads again;
+ *     nothing read, and no question asks to wait past SP_ASK_MS in all
+ *     (what it hands poll, below); what was asked then not done when sppad
+ *     reads again;
  *   - sppad's scale and the calibration's are one (SP_AXIS_MAX,
  *     STICKCAL_FULL; the eight ways; the 1000 a gain goes to).
  *
@@ -36,13 +37,13 @@
 #include "sppad.h"
 
 #include <dirent.h>
+#include <dlfcn.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <time.h>
 #include <unistd.h>
 
 _Static_assert(SP_AXIS_MAX == STICKCAL_FULL, "sppad's full scale is the calibration's");
@@ -153,12 +154,21 @@ static const int CENTRE[SP_AXES] = { 1946, 2040, 2036, 1934 };
 static const int LOW[SP_AXES]    = { 1200, 1500, 1100, 1300 };   /* raw under the centre: reported + */
 static const int HIGH[SP_AXES]   = { 2500, 2900, 2700, 2600 };   /* raw over it: reported - */
 
-static unsigned long ms(void)
-{
-	struct timespec t;
+/* What a question waits for is what it hands poll: every poll of the
+ * check's own thread (the questions'; the stand-in's are its thread's)
+ * passes here, its timeout added up, -1 once one waits for ever. A wait
+ * timed with the clock is that and however late a loaded machine wakes the
+ * thread after it: three questions of 300 ms each took 1576 ms beside a
+ * build, past the 1500 ms the check gave them. What a question asks of
+ * poll is its own and no load changes it. */
+static int (*real_poll)(struct pollfd *, nfds_t, int);
+static pthread_t asker;
+static long asked;
 
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return (unsigned long)t.tv_sec * 1000 + (unsigned long)t.tv_nsec / 1000000;
+int poll(struct pollfd *fds, nfds_t n, int timeout)
+{
+	if (pthread_equal(pthread_self(), asker)) asked = timeout < 0 || asked < 0 ? -1 : asked + timeout;
+	return real_poll(fds, n, timeout);
 }
 
 int main(void)
@@ -167,6 +177,10 @@ int main(void)
 	char dir[64], folder[96], dbpath[96], other[128], path[192];
 	int fd, i, k, g[STICKCAL_DIRS], before[STICKCAL_DIRS], reach[2][4];
 	db *d;
+
+	asker = pthread_self();
+	real_poll = (int (*)(struct pollfd *, nfds_t, int))dlsym(RTLD_NEXT, "poll");
+	if (!real_poll) { fprintf(stderr, "FAIL no poll of the system's\n"); return 1; }
 
 	/* Every file of the check in a folder of its own, closed to others */
 	snprintf(dir, sizeof dir, "/tmp/stickcal-sppad-XXXXXX");
@@ -309,17 +323,29 @@ int main(void)
 	for (k = 0; k < SP_AXES; k++)
 		CHECK(!ax[k].measure && !ax[k].gain[0] && !ax[k].gain[1], "axis %d left measuring or not learning", k);
 
-	/* sppad gone: its socket there, no answer; nothing taken, and the wait
-	 * no longer than sppad_sticks.c's own (300 ms each) */
+	/* sppad gone: its socket there, no answer; nothing taken, and no
+	 * question asks poll to wait past SP_ASK_MS in all */
 	stop_answering();
 	{
-		const unsigned long t0 = ms();
+		static const char *const Q[3] = { "read", "write", "measure" };
+		long waits[3];
+		bool took[3];
 
 		CHECK(stickcal_here(), "the socket there, and not here");
 		/* The measure last: done late, it would still be on below */
-		CHECK(!stickcal_read(g) && stickcal_write(before) == 0 && stickcal_measure() == 0,
-		      "sppad not answering, and something taken");
-		CHECK(ms() - t0 < 1500, "three questions with no answer took %lu ms", ms() - t0);
+		asked = 0;
+		took[0] = stickcal_read(g);
+		waits[0] = asked;
+		asked = 0;
+		took[1] = stickcal_write(before) != 0;
+		waits[1] = asked;
+		asked = 0;
+		took[2] = stickcal_measure() != 0;
+		waits[2] = asked;
+		CHECK(!took[0] && !took[1] && !took[2], "sppad not answering, and something taken");
+		for (i = 0; i < 3; i++)
+			CHECK(waits[i] >= 0 && waits[i] <= SP_ASK_MS, "%s with no answer asked to wait %ld ms (-1: for "
+			      "ever), past SP_ASK_MS (%d)", Q[i], waits[i], SP_ASK_MS);
 	}
 
 	/* sppad reading again: the three asked while it did not, their askers
