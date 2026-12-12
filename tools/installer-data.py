@@ -103,6 +103,8 @@ def handhelds():
     # order, and which have boards to pick. A handheld config/handhelds has and
     # DEVICES hasn't (the R36S Plus, the R36H) is one of the R36S's boards
     specs = re.findall(r'Spec \{\s*id: "([a-z0-9]+)",(.*?)\n    \}', one(r"pub static DEVICES: [^=]+= \[(.*?)\n\];", cards, "DEVICES"), re.S)
+    picks = {d: "boards: &[]" not in body for d, body in specs}
+    board_ids = [b["id"] for b in r36s()["boards"]]
     out = []
     for d, body in specs:
         if d not in image_of:
@@ -122,7 +124,12 @@ def handhelds():
             "update_skip": skips[brick],
             "boards": "boards: &[]" not in body,
             "carried_by": "" if image == d else image,
+            # A handheld on an image whose boards are picked is its board
+            # there, by its id (carried.rs's board_of): the RGB20S's
+            "board": d if image != d and picks.get(image) else None,
         })
+        if out[-1]["board"] and out[-1]["board"] not in board_ids:
+            raise SystemExit("installer-data: %s rides on %s's image and is no board of its" % (d, image))
     return out
 
 

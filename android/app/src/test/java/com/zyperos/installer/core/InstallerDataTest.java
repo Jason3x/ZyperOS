@@ -61,6 +61,16 @@ public class InstallerDataTest {
         assertEquals("brick", d.imageOf(d.handheld("brickpro")).id);
         assertEquals("a/brickpro.dtb", d.carried.treeOf("brickpro"));
         assertEquals("zy_handheld=brickpro\n", d.carried.text("brickpro"));
+        assertNull(d.handheld("brickpro").board);
+        // The RGB20S rides on the R36S's image as its board there, by its id
+        assertEquals("r36s", d.imageOf(d.handheld("rgb20s")).id);
+        assertEquals("rgb20s", d.handheld("rgb20s").board);
+        assertFalse(d.handheld("rgb20s").boards);
+        for (InstallerData.Handheld h : d.handhelds) {
+            assertEquals(h.id, h.board != null, h.carried() && d.imageOf(h).boards);
+            if (h.board != null) assertEquals(h.id, h.board);
+            if (h.board != null) assertNotNull(d.r36s.board(h.board));
+        }
         assertEquals(2, d.updateThrough);
         assertNull(d.byBootLabel("ZYPEROS"));
         assertEquals("ZyperOS", d.flashDriveVendor);

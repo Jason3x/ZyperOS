@@ -13,7 +13,8 @@
       "brick_system": false,
       "update_skip": 32768,
       "boards": false,
-      "carried_by": ""
+      "carried_by": "",
+      "board": null
     },
     {
       "id": "brick",
@@ -23,7 +24,8 @@
       "brick_system": true,
       "update_skip": 131072,
       "boards": false,
-      "carried_by": ""
+      "carried_by": "",
+      "board": null
     },
     {
       "id": "smartpro",
@@ -33,7 +35,8 @@
       "brick_system": true,
       "update_skip": 131072,
       "boards": false,
-      "carried_by": ""
+      "carried_by": "",
+      "board": null
     },
     {
       "id": "r36s",
@@ -43,7 +46,8 @@
       "brick_system": false,
       "update_skip": 32768,
       "boards": true,
-      "carried_by": ""
+      "carried_by": "",
+      "board": null
     },
     {
       "id": "brickpro",
@@ -53,7 +57,8 @@
       "brick_system": true,
       "update_skip": 131072,
       "boards": false,
-      "carried_by": "brick"
+      "carried_by": "brick",
+      "board": null
     },
     {
       "id": "g350",
@@ -63,7 +68,19 @@
       "brick_system": false,
       "update_skip": 32768,
       "boards": false,
-      "carried_by": ""
+      "carried_by": "",
+      "board": null
+    },
+    {
+      "id": "rgb20s",
+      "name": "Powkiddy RGB20S",
+      "boot_label": "R36SBOOT",
+      "released": true,
+      "brick_system": false,
+      "update_skip": 32768,
+      "boards": false,
+      "carried_by": "r36s",
+      "board": "rgb20s"
     }
   ],
   "update_through": 2,

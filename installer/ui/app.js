@@ -34,7 +34,8 @@ const listen = TAURI ? TAURI.event.listen : demo().listen;
 // ports (ports: PortMaster's row), whether its images need closed files on
 // the card (closed: the Brick's system's graphics and Wi-Fi files), the
 // handheld whose card image it is written with (image: its own, or the one
-// whose image carries it, the Brick's for the TrimUI Brick Pro), and the line
+// whose image carries it, the Brick's for the TrimUI Brick Pro, the R36S's for
+// the Powkiddy RGB20S), and the line
 // under its name (note). Which of them it offers is offered()'s
 const DEVICES = /* devices */[
 	{"id": "pixel2", "name": "GKD Pixel 2", "the": "the GKD Pixel 2", "boards": false, "ports": true, "closed": false, "image": "pixel2", "note": ""},
@@ -42,7 +43,8 @@ const DEVICES = /* devices */[
 	{"id": "smartpro", "name": "TrimUI Smart Pro", "the": "the TrimUI Smart Pro", "boards": false, "ports": true, "closed": true, "image": "smartpro", "note": ""},
 	{"id": "r36s", "name": "R36S", "the": "the R36S", "boards": true, "ports": true, "closed": false, "image": "r36s", "note": ""},
 	{"id": "brickpro", "name": "TrimUI Brick Pro", "the": "the TrimUI Brick Pro", "boards": false, "ports": true, "closed": true, "image": "brick", "note": "TG4040 only"},
-	{"id": "g350", "name": "BatleXP G350", "the": "the BatleXP G350", "boards": false, "ports": true, "closed": false, "image": "g350", "note": ""}
+	{"id": "g350", "name": "BatleXP G350", "the": "the BatleXP G350", "boards": false, "ports": true, "closed": false, "image": "g350", "note": ""},
+	{"id": "rgb20s", "name": "Powkiddy RGB20S", "the": "the Powkiddy RGB20S", "boards": false, "ports": true, "closed": false, "image": "r36s", "note": ""}
 ]/* /devices */;
 const DEVICE = Object.fromEntries(DEVICES.map((d) => [d.id, d.name]));
 const PORTS = Object.fromEntries(DEVICES.map((d) => [d.id, d.ports]));

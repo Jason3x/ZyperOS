@@ -324,9 +324,9 @@
         "headphones": "The RGB20S has a headphone jack; headphones are not tried on one yet.",
         "bluetooth": "The RGB20S has no Bluetooth.",
         "wifi-faq": "For Wi-Fi, yes: the RGB20S takes a USB Wi-Fi adapter in its OTG port, which gives it Wi-Fi and its own hotspot. File Transfer works over the USB cable too.",
-        "guide": "The guide shows the GKD Pixel 2; the RGB20S installs the same way, as the R36S with its own row on the installer's Board step."
+        "guide": "The guide shows the GKD Pixel 2; the RGB20S installs the same way, on the R36S's card."
       },
-      "install": "It runs the R36S's card from ZyperOS 1.1.2: pick the R36S in ZyperOS Installer, then Powkiddy RGB20S on its Board step, for its screen and its motor. It needs no closed files.",
+      "install": "It runs the R36S's card from ZyperOS 1.1.2: pick it in ZyperOS Installer, which writes that card with its screen's and its motor's lines. It needs no closed files.",
       "after_install": "The RGB20S has no storage of its own: it starts from this card, in its TF1-OS slot.",
       "faq": [
         {

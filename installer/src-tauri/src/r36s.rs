@@ -422,7 +422,7 @@ pub fn into_boot(boot: Vec<u8>, board: &str) -> Result<Vec<u8>, String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// The card's own r36s-boot.txt, as plastron's build puts it on R36SBOOT

@@ -129,6 +129,14 @@ public final class R36sBoot {
         return "overlays/board-" + parts + ".dtbo";
     }
 
+    /** The overlays a board's lines need on the boot partition: its panel's or clone board's, and its parts' */
+    public static java.util.List<String> overlaysOf(InstallerData.R36s r, InstallerData.Board board) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (board.value() != null) out.add(overlayOf(r, board.value()));
+        if (board.parts != null) out.add(partsOverlay(board.parts));
+        return out;
+    }
+
     /**
      * The whole file for {@code board}: its panel's or clone board's line, the handheld it names or
      * none, and its own parts or none

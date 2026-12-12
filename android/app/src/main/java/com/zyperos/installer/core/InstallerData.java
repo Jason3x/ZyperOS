@@ -34,6 +34,12 @@ public final class InstallerData {
          * Pro, on the Brick's image), or "" for one with an image of its own
          */
         public final String carriedBy;
+        /**
+         * Its board on the image that carries it, where that image's boards are picked (the
+         * RGB20S's row on the R36S's): its card gets that board's lines, not a line naming it.
+         * Null for the rest
+         */
+        public final String board;
 
         Handheld(Map<String, Object> o) {
             id = Json.str(o, "id");
@@ -44,6 +50,7 @@ public final class InstallerData {
             updateSkip = Json.num(o, "update_skip");
             boards = Json.bool(o, "boards");
             carriedBy = Json.str(o, "carried_by");
+            board = Json.strOrNull(o, "board");
         }
 
         public boolean carried() {
