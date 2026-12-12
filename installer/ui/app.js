@@ -2068,7 +2068,7 @@ function demo() {
 		{"id": "hl-r36h-v20", "name": "HL-R36H-V20", "group": "common", "panel": "4", "handheld": "r36h"},
 		{"id": "hl-r36h-v21", "name": "HL-R36H-V21", "group": "common", "panel": "4v22", "handheld": "r36h"},
 		{"id": "y02", "name": "R36S-Y02", "group": "other", "panel": "0"},
-		{"id": "r36xx-v21", "name": "R36XX-V21", "group": "other", "panel": "4v22"},
+		{"id": "r36xx-v21", "name": "R36XX-V21", "group": "other", "panel": "4v22", "parts": "r36xx"},
 		{"id": "rk3326-d3", "name": "RK3326-D3", "group": "other", "panel": "4"},
 		{"id": "v1p3a", "name": "R36S-V12 Variant 1 · Panel 3 A", "group": "clone", "panel": null, "clone": "v1p3a"},
 		{"id": "v1p8a", "name": "R36S-V12 Variant 1 · Panel 8 A", "group": "clone", "panel": null, "clone": "v1p8a"},

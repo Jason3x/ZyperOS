@@ -103,7 +103,8 @@
       "r36h"
     ],
     "board_parts": [
-      "rgb20s"
+      "rgb20s",
+      "r36xx"
     ],
     "boards": [
       {
@@ -234,7 +235,7 @@
         "clone": null,
         "tested": false,
         "handheld": null,
-        "parts": null
+        "parts": "r36xx"
       },
       {
         "id": "rk3326-d3",

@@ -22,7 +22,8 @@ reads from its assets, from what is already the truth in this repository:
   installer/src-tauri/src/r36s.rs      the R36S's boards, clone boards and
                                        panels, the handhelds a board names (the
                                        R36H), a board's own parts (the
-                                       RGB20S's), and its boot file
+                                       RGB20S's, the R36XX's), and its boot
+                                       file
   installer/src-tauri/src/closed.rs    where an image keeps its closed files'
                                        lists, and the files of the images
                                        from before their sums (1.0.6-1.1.0)
@@ -159,12 +160,12 @@ def r36s():
             rows.append({"id": m.group(1), "name": m.group(2), "group": "common", "panel": m.group(3),
                          "clone": None, "tested": False, "handheld": m.group(4), "parts": None})
             continue
-        # One whose panel names it, with parts of its own (the RGB20S's): its
+        # A board with parts of its own (the R36XX's, the RGB20S's): its
         # panel, and the parts its zy_board= line names
-        m = re.fullmatch(r'own_parts\("([^"]+)", "([^"]+)", "([^"]+)", "([^"]+)"\),', line)
+        m = re.fullmatch(r'own_parts\("([^"]+)", "([^"]+)", "([a-z]+)", "([^"]+)", "([^"]+)"\),', line)
         if m:
-            rows.append({"id": m.group(1), "name": m.group(2), "group": "common", "panel": m.group(3),
-                         "clone": None, "tested": False, "handheld": None, "parts": m.group(4)})
+            rows.append({"id": m.group(1), "name": m.group(2), "group": m.group(3), "panel": m.group(4),
+                         "clone": None, "tested": False, "handheld": None, "parts": m.group(5)})
             continue
         m = re.fullmatch(r'clone\("([^"]+)", "([^"]+)", (true|false)\),', line)
         if m:

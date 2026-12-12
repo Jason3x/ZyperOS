@@ -66,7 +66,7 @@ public final class InstallerData {
         public final boolean tested;
         /** The handheld its zy_handheld= line names (the R36H's boards), or null */
         public final String handheld;
-        /** The board's own parts its zy_board= line names (the RGB20S's), or null */
+        /** The board's own parts its zy_board= line names (the RGB20S's, the R36XX's), or null */
         public final String parts;
 
         Board(Map<String, Object> o) {

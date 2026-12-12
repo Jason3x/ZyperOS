@@ -92,6 +92,9 @@ public class InstallerDataTest {
         assertEquals("rgb20s", r.board("rgb20s").parts);
         assertNull(r.board("rgb20s").handheld);
         assertNull(r.board("hl-r36h-v21").parts);
+        // The R36XX's board: its panel and the power for its own Wi-Fi chip
+        assertEquals("4v22", r.board("r36xx-v21").value());
+        assertEquals("r36xx", r.board("r36xx-v21").parts);
         for (InstallerData.Board b : r.boards) assertTrue(b.id, b.parts == null || r.boardParts.contains(b.parts));
         assertTrue(r.panels.contains(r.defaultPanel));
         assertEquals("v2p1", r.board("v2p1").value());
