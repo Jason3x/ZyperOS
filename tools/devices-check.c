@@ -261,8 +261,24 @@ static void smartpros(void)
 	   "smartpros: its own drawing, the GPU path, two speakers, its own Wi-Fi, the FN switch as mute, "
 	   "sppad's stick gains");
 	ck(p->bluetooth, "smartpros: the AIC8800's Bluetooth, attached over its UART, as the Brick's for headsets and pads");
-	ck(!p->rumble && !p->player2 && !p->link_wifi && !p->link_cable && !p->screen_colors && p->side_lights == 0,
-	   "smartpros: the motor, Player 2, the Link Cable, Screen Colors and the LEDs off until built");
+	{
+		/* Its motor on pwm-vibrator, and only the options it needs: the
+		 * N64's Rumble Pak in both cores and PrBoom's rumble */
+		const dev_default *d;
+		int rumble = 0, other = 0;
+
+		for (d = p->coreopts; d && d->key; d++) {
+			if ((strstr(d->key, "pak1") && !strcmp(d->value, "rumble")) ||
+			    (strstr(d->key, "prboom-rumble") && !strcmp(d->value, "enabled")))
+				rumble++;
+			else
+				other++;
+		}
+		ck(p->rumble && rumble == 3 && !other,
+		   "smartpros: its motor (pwm-vibrator), the N64's Rumble Pak and Doom's rumble its only core options");
+	}
+	ck(!p->player2 && !p->link_wifi && !p->link_cable && !p->screen_colors && p->side_lights == 0,
+	   "smartpros: Player 2, the Link Cable, Screen Colors and the LEDs off until built");
 	ck(menu && !strcmp(menu->label, "MENU") && menu->icon == DEV_ICON_NONE && home &&
 	   !strcmp(home->label, "HOME") && dev_button_of(p, IN_L3) && dev_button_of(p, IN_R3),
 	   "smartpros: MENU and HOME as words, and the sticks' clicks");

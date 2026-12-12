@@ -838,6 +838,11 @@ void device_display_take(void)
 
 static int fd_pad = -1;     /* "gkd_pixel2_joypad": the face, d-pad, shoulders, FUNCTION */
 static int pad_node = -1;   /* its N in /dev/input/eventN, for the motor (plat_rumble_buzz) */
+/* The motor: the pad's own force feedback where the pad has it (the Pixel
+ * 2's joypad driver runs PWM0), else a force-feedback device of its own
+ * (the Smart Pro S's pwm-vibrator, whose pad is sppad's): its N, -1 for
+ * none. Found by what the nodes report, as the rest */
+static int motor_node = -1;
 static int fd_keys = -1;    /* "gpio-keys": volume */
 static int fd_power = -1;   /* "rk805 pwrkey" */
 static int jack_fd = -1;    /* "rk817_int Headphones": the jack switch, for the settings */
@@ -878,9 +883,9 @@ static void stick_probe(void)
  * closed at all. */
 static void input_scan(void)
 {
-	unsigned long keys[NLONGS(KEY_MAX)], sw[NLONGS(SW_MAX)];
+	unsigned long keys[NLONGS(KEY_MAX)], sw[NLONGS(SW_MAX)], ff[NLONGS(FF_MAX)];
 	char path[32];
-	int i, fd;
+	int i, fd, ff_node = -1;
 
 	for (i = 0; i < 32; i++) {
 		bool kept = true;
@@ -889,8 +894,10 @@ static void input_scan(void)
 		if ((fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)) < 0) continue;
 		memset(keys, 0, sizeof keys);
 		memset(sw, 0, sizeof sw);
+		memset(ff, 0, sizeof ff);
 		ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys);
 		ioctl(fd, EVIOCGBIT(EV_SW, sizeof sw), sw);
+		ioctl(fd, EVIOCGBIT(EV_FF, sizeof ff), ff);
 		/* Not the pad portkeys gives your PICO-8 while it holds the
 		 * joypad (tools/pkvpad.h, "ZyperOS pad for PICO-8"), which is
 		 * there while the in-game menu over PICO-8 runs: its devices are
@@ -901,14 +908,21 @@ static void input_scan(void)
 			ioctl(fd, EVIOCGNAME(sizeof name), name);
 			if (!strncmp(name, "ZyperOS ", 8)) keys[BTN_SOUTH / BITS_PER_LONG] &= ~(1UL << (BTN_SOUTH % BITS_PER_LONG));
 		}
-		if      (fd_pad < 0   && BIT_IS_SET(keys, BTN_SOUTH))           { fd_pad = fd; pad_node = i; stick_probe(); }
+		if      (fd_pad < 0   && BIT_IS_SET(keys, BTN_SOUTH)) {
+			fd_pad = fd;
+			pad_node = i;
+			stick_probe();
+			if (BIT_IS_SET(ff, FF_RUMBLE)) motor_node = i;
+		}
 		else if (fd_keys < 0  && BIT_IS_SET(keys, KEY_VOLUMEUP))        fd_keys = fd;
 		else if (fd_power < 0 && BIT_IS_SET(keys, KEY_POWER))           fd_power = fd;
 		else if (RK_JACK && jack_fd < 0 && BIT_IS_SET(sw, SW_HEADPHONE_INSERT)) jack_fd = fd;
 		else if (RK_MUTE_SW >= 0 && mute_fd < 0 && BIT_IS_SET(sw, RK_MUTE_SW >= 0 ? RK_MUTE_SW : 0)) mute_fd = fd;
 		else kept = false;
+		if (!kept && ff_node < 0 && BIT_IS_SET(ff, FF_RUMBLE)) ff_node = i;
 		if (!kept) close(fd);
 	}
+	if (motor_node < 0) motor_node = ff_node;
 }
 
 bool plat_input_init(void)
@@ -964,12 +978,12 @@ void plat_input_alone(void) { }
 
 /* ---------- the motor: a step's buzz -------------------------------------- */
 
-/* The joypad again, opened to write: the motor is its force feedback (PWM0,
- * the joypad driver's; diatom/port/rumble_evdev.c says how). Opened at the
- * first buzz and kept, so a step costs one upload and one write, never an
- * open or a close (a close waits out an RCU grace period, input_scan). Our
- * effect is ours alone: Diatom's, on its own descriptor, plays beside it,
- * held still while its game is paused. */
+/* The motor's node, opened to write: the joypad's force feedback (PWM0, the
+ * joypad driver's; diatom/port/rumble_evdev.c says how), or the motor's own
+ * device (motor_node). Opened at the first buzz and kept, so a step costs
+ * one upload and one write, never an open or a close (a close waits out an
+ * RCU grace period, input_scan). Our effect is ours alone: Diatom's, on its
+ * own descriptor, plays beside it, held still while its game is paused. */
 static int rumble_fd = -1;
 static int rumble_id = -1;
 
@@ -982,8 +996,8 @@ bool plat_rumble_buzz(float scale, int ms)
 
 	if (scale <= 0.0f || ms <= 0) return true;      /* Off: nothing to feel */
 	if (rumble_fd < 0) {
-		if (pad_node < 0) return false;
-		snprintf(path, sizeof path, "/dev/input/event%d", pad_node);
+		if (motor_node < 0) return false;
+		snprintf(path, sizeof path, "/dev/input/event%d", motor_node);
 		if ((rumble_fd = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC)) < 0) {
 			fprintf(stderr, "rumble: %s: %s\n", path, strerror(errno));
 			return false;

@@ -335,6 +335,9 @@ static const unsigned char bright_ladder[] = RK_BRIGHT_LADDER;
 
 static int      g_pad_fd = -1;      /* the gamepad: "gkd_pixel2_joypad" */
 static char     g_pad_path[32];     /* its node, opened again to rumble */
+/* A force-feedback device beside the pad, the motor where the pad has
+ * none (the Smart Pro S's pwm-vibrator: its pad is sppad's); "" for none */
+static char     g_motor_path[32];
 static int      g_keys_fd = -1;     /* the volume keys: "gpio-keys" */
 static int      g_jack_fd = -1;     /* the codec's jack switch */
 static uint32_t g_buttons;
@@ -408,7 +411,7 @@ static void port_logf(diatom_log_level lvl, const char *fmt, ...)
  * scan was the same shape - one per device, closing everything passed over. */
 static void input_scan(void)
 {
-	unsigned long keys[NLONGS(KEY_MAX)], sw[NLONGS(SW_MAX)];
+	unsigned long keys[NLONGS(KEY_MAX)], sw[NLONGS(SW_MAX)], ff[NLONGS(FF_MAX)];
 	char path[32];
 	int i, fd;
 
@@ -419,8 +422,10 @@ static void input_scan(void)
 		if ((fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)) < 0) continue;
 		memset(keys, 0, sizeof keys);
 		memset(sw, 0, sizeof sw);
+		memset(ff, 0, sizeof ff);
 		ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys);
 		ioctl(fd, EVIOCGBIT(EV_SW, sizeof sw), sw);
+		ioctl(fd, EVIOCGBIT(EV_FF, sizeof ff), ff);
 		if      (g_pad_fd < 0  && BIT_IS_SET(keys, BTN_SOUTH)) {
 			g_pad_fd = fd;
 			snprintf(g_pad_path, sizeof g_pad_path, "%s", path);
@@ -428,8 +433,25 @@ static void input_scan(void)
 		else if (g_keys_fd < 0 && BIT_IS_SET(keys, KEY_VOLUMEUP))       g_keys_fd = fd;
 		else if (RK_JACK && g_jack_fd < 0 && BIT_IS_SET(sw, SW_HEADPHONE_INSERT)) g_jack_fd = fd;
 		else kept = false;
+		if (!kept && !g_motor_path[0] && BIT_IS_SET(ff, FF_RUMBLE))
+			snprintf(g_motor_path, sizeof g_motor_path, "%s", path);
 		if (!kept) close(fd);
 	}
+}
+
+/* The motor: the pad's force feedback where it has it, else the device of
+ * its own input_scan found (opened read-only to be asked, as the pad's
+ * descriptor is, then again to write by rumble_evdev.c). True with one */
+static bool motor_open(void)
+{
+	int fd;
+	bool ok;
+
+	if (evdev_rumble_open(g_pad_fd, g_pad_path)) return true;
+	if (!g_motor_path[0] || (fd = open(g_motor_path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)) < 0) return false;
+	ok = evdev_rumble_open(fd, g_motor_path);
+	close(fd);
+	return ok;
 }
 
 /* Is there a plug in the headphone jack? SW_HEADPHONE_INSERT on the codec's
@@ -1941,9 +1963,11 @@ bool diatom_port_init(diatom_port_caps *out)
 	jack_open();
 	input_open();
 	/* The motor is the joypad's: plastron's device tree hands PWM0 to the
-	 * joypad driver, which makes the pad an FF_RUMBLE device. An image
-	 * without that has no motor to run, and says so here. */
-	out->rumble = evdev_rumble_open(g_pad_fd, g_pad_path);
+	 * joypad driver, which makes the pad an FF_RUMBLE device. Or a device
+	 * of its own, the kernel's pwm-vibrator, where the pad is a program's
+	 * (the Smart Pro S's sppad). An image with neither has no motor to
+	 * run, and says so here. */
+	out->rumble = motor_open();
 
 	/* No audio here: it opens once the launcher has drawn, or at the first
 	 * game; see diatom_port_audio_start. */

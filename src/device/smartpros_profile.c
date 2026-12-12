@@ -16,6 +16,8 @@
 #include "smartpros_buttons.h"
 #include "smartpros_gpio.h"
 
+extern const dev_default dev_coreopts_smartpros[];
+
 /* The A523's sensors as its device tree names their zones (plastron's
  * board/smartpros dts, TrimUI's names): the big cores, the little ones, the
  * GPU */
@@ -71,15 +73,21 @@ const device_profile device_profile_smartpros = {
 	 * the installer puts on the card) */
 	.gpu_shaders = true,
 	.gpu_frames = true,
-	.coreopts = NULL,
+	/* Its motor's options: the N64's Rumble Pak, PrBoom's rumble
+	 * (src/device/smartpros_coreopts.c) */
+	.coreopts = dev_coreopts_smartpros,
 	/* Two speakers on the codec's line out, one amplifier (TrimUI's tree:
 	 * LINEOUTL and LINEOUTR, PH6) */
 	.speaker_mono = false,
 	/* The FN switch, PL11, as the Brick's side switch: mute (gpio-keys,
 	 * SW_TABLET_MODE, plastron's board/smartpros dts) */
 	.mute_switch = true,
-	/* A PWM motor (pwm-vibrator, PWM0 channel 7): off until built */
-	.rumble = false,
+	/* A PWM motor, PWM0 channel 7 (PK23), which the kernel's pwm-vibrator
+	 * makes a force-feedback device of its own (plastron's board/smartpros
+	 * dts), as TrimUI's tree has it: the launcher and Diatom run it as the
+	 * Pixel 2's, whose motor is its pad's (src/device/pixel2.c,
+	 * diatom/port/pixel2.c find it by what it reports) */
+	.rumble = true,
 	/* sppad's gain for each stick direction (tools/sppad.h), given by the
 	 * calibration (src/device/sppad_sticks.c), as on the Smart Pro */
 	.stick_gains = true,
