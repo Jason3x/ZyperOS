@@ -122,9 +122,26 @@ static SDL_AudioDeviceID g_audio;
 static int               g_pad_fd = -1;  /* "Brick Gamepad": every button */
 static bool              g_quit;
 static uint32_t          g_buttons;
+/* MENU as the host says it besides MENU's own key (diatom_port_input_menu):
+ * the buttons that are MENU too, and MENU held by its rule */
+static uint32_t g_menu_also;
+static bool     g_menu_held;
+
+void diatom_port_input_menu(uint32_t also, bool held)
+{
+	g_menu_also = also;
+	g_menu_held = held;
+}
+
+/* MENU held, its own key or the player's MENU Button */
+static bool menu_down(void)
+{
+	return (g_buttons & (DIATOM_BIT(DIATOM_BTN_MENU) | g_menu_also)) || g_menu_held;
+}
 /* The pad's sticks, where it has them (the Smart Pro's, ABS_X and ABS_Y,
- * ABS_RX and ABS_RY from tools/sppad.c): the Brick's has none. g_axis_max is
- * ABS_X's end, 0 for no sticks. */
+ * ABS_RX and ABS_RY from tools/sppad.c; the Brick Pro's, the same axes from
+ * brick-pad): the Brick's has none. g_axis_max is ABS_X's end, 0 for no
+ * sticks. */
 static int16_t           g_axes[4];
 static int               g_axis_max;
 static uint32_t          g_pressed;     /* went down during the last poll */
@@ -382,14 +399,23 @@ static uint64_t g_osd_shown, g_osd_changed;
 static bool     g_osd_on;
 static int      g_osd_level;    /* what the bar shows - volume OR brightness */
 static int      g_osd_max = GAIN_LEVELS;   /* out of what: the two differ now */
-static int      g_osd_kind;     /* 0 volume, 1 brightness, 2 POWER's hold */
-/* POWER held, with the launcher's Power Button on Hold (SETPOWERHOLD): the
- * bar's power kind filling on this clock from g_hold_t0 over g_hold_ms;
+static int      g_osd_kind;     /* 0 volume, 1 brightness, 2 POWER's hold,
+                                 * 3 SELECT's as MENU */
+/* A hold filling the bar on this clock from g_hold_t0 over g_hold_ms;
  * hold_tick turns it into the bar's level each frame. The frame loop's
- * thread, as the rest of the bar. */
+ * thread, as the rest of the bar. g_hold_kind is whose: 2 POWER held, with
+ * the launcher's Power Button on Hold (SETPOWERHOLD), which then holds and
+ * fades; 3 SELECT held as the MENU Button (diatom_port_menu_hold), full for
+ * as long as it is on, MENU's key g_hold_mark on its left */
 static bool     g_hold_on;
 static uint64_t g_hold_t0;
 static unsigned g_hold_ms;
+static int      g_hold_kind;
+static char     g_hold_mark[8];
+/* When MENU's hold was full on this clock (0 not yet), and its check's
+ * way in from then, 0..1, in quick (osdbar_look's done) */
+static uint64_t g_hold_full;
+static float    g_osd_done;
 static int      g_osd_theme;    /* DS_LIGHT or DS_DARK */
 /* The bar's colors in that theme, as the player's look has them (the theme
  * file's second line, themefile_read_bar); the gen moves when they do */
@@ -601,8 +627,9 @@ static void gain_apply(void)
 	 * mute came off. */
 }
 
-/* The hold's segments by now: the bar kept up while they fill, then left to
- * hold and fade as after a level step once all are lit */
+/* The hold's segments by now: the bar kept up while they fill, then
+ * POWER's left to hold and fade as after a level step once all are lit, and
+ * MENU's kept up full while it is on */
 static void hold_tick(uint64_t now)
 {
 	uint64_t t;
@@ -610,14 +637,21 @@ static void hold_tick(uint64_t now)
 
 	if (!g_hold_on) return;
 	t = (now - g_hold_t0) / 1000;
-	lit = t >= g_hold_ms ? OSDBAR_POWER_STEPS
-	                     : (int)(t * OSDBAR_POWER_STEPS / g_hold_ms);
+	lit = osdbar_hold_lit(t > UINT32_MAX ? UINT32_MAX : (uint32_t)t, g_hold_ms);
 	g_osd_on = true;
-	g_osd_kind = 2;
-	g_osd_max = OSDBAR_POWER_STEPS;
+	g_osd_kind = g_hold_kind;
+	g_osd_max = OSDBAR_HOLD_STEPS;
 	g_osd_level = lit;
 	g_osd_changed = now;
-	if (lit >= OSDBAR_POWER_STEPS) g_hold_on = false;
+	if (lit >= OSDBAR_HOLD_STEPS && g_hold_kind == 3) {
+		const float k = (float)(now - (g_hold_full ? g_hold_full : (g_hold_full = now))) / 1000.0f / DS_MS_QUICK;
+
+		g_osd_done = k >= 1 ? 1.0f : ds_out(k);
+	} else {
+		g_hold_full = 0;
+		g_osd_done = 0;
+	}
+	if (lit >= OSDBAR_HOLD_STEPS && g_hold_kind == 2) g_hold_on = false;
 }
 
 static void osd_show(int kind, int level, int max)
@@ -658,9 +692,14 @@ static void osd_show(int kind, int level, int max)
  * yet). Under g_mx on the GPU path's thread (port/gles_present.h). */
 static void osd_look_now(osdbar_look *l)
 {
-	const int kind = g_osd_kind == 2 ? OSDBAR_POWER : g_osd_kind ? OSDBAR_BRIGHT : OSDBAR_VOLUME;
+	const int kind = g_osd_kind == 3 ? OSDBAR_MENU : g_osd_kind == 2 ? OSDBAR_POWER
+	               : g_osd_kind ? OSDBAR_BRIGHT : OSDBAR_VOLUME;
 
-	if (g_osd_kind != 2 && g_osd_look.kind == kind) *l = g_osd_look;
+	if (kind == OSDBAR_MENU) {
+		osdbar_look_menu(l, g_osd_level, g_osd_max, g_hold_mark);
+		l->done = g_osd_done;
+	}
+	else if (g_osd_kind != 2 && g_osd_look.kind == kind) *l = g_osd_look;
 	else osdbar_look_plain(l, kind, g_osd_level, g_osd_max);
 	/* The launcher's SETMUTE, the side switch down: the volume's bar says
 	 * so, with no steps moving that play nothing (#482). No word here: the
@@ -2785,12 +2824,14 @@ size_t diatom_port_audio_queued(void)
 	return SDL_GetQueuedAudioSize(g_audio) / AUDIO_FRAME_BYTES;
 }
 
-/* Kernel code -> Diatom button: the launcher's table of the Brick's keys
- * (ZyperOS's src/device/brick_input.h: brick-pad sends the Pixel 2's codes,
- * MENU BTN_MODE, the two front keys BTN_THUMBL and BTN_THUMBR; the Smart
- * Pro's reader sends the same codes and no front keys), its game buttons as
- * port/padmap.h has them. */
-static padmap_row keymap[sizeof BRICK_KEYS / sizeof BRICK_KEYS[0]];
+/* Kernel code -> Diatom button: the launcher's table of every key a pad on
+ * the Brick's system sends (ZyperOS's src/device/brick_input.h,
+ * BRICKPRO_KEYS: brick-pad sends the Pixel 2's codes, MENU BTN_MODE, the two
+ * front keys BTN_THUMBL and BTN_THUMBR, and on the Brick Pro L3 and R3 and
+ * HOME on codes the Brick never sends; the Smart Pro's reader sends the same
+ * codes and no front keys), its game buttons as port/padmap.h has them. One
+ * table for the three: a code one of them does not send is never read. */
+static padmap_row keymap[sizeof BRICKPRO_KEYS / sizeof BRICKPRO_KEYS[0]];
 static size_t keymap_n;
 
 /* The four level buttons, as level keys: volume on its own two, brightness on
@@ -2800,7 +2841,7 @@ static size_t keymap_n;
  * key the events say is held is checked against the kernel, so a release this
  * port never saw cannot leave the host repeating. The stepping and the repeat
  * are the host's. */
-static struct { int code; uint32_t key; } level_buttons[sizeof BRICK_KEYS / sizeof BRICK_KEYS[0]];
+static struct { int code; uint32_t key; } level_buttons[sizeof BRICKPRO_KEYS / sizeof BRICKPRO_KEYS[0]];
 static size_t level_n;
 #define LEVEL_BUTTONS level_n
 
@@ -2810,11 +2851,11 @@ static void keymap_ready(void)
 	size_t i;
 
 	if (keymap_n) return;
-	keymap_n = padmap_build(BRICK_KEYS, sizeof BRICK_KEYS / sizeof BRICK_KEYS[0], keymap);
-	for (i = 0; i < sizeof BRICK_KEYS / sizeof BRICK_KEYS[0]; i++)
-		if (padmap_level(BRICK_KEYS[i].b))
-			level_buttons[level_n++] = (__typeof__(level_buttons[0])){ BRICK_KEYS[i].code,
-			                                                          padmap_level(BRICK_KEYS[i].b) };
+	keymap_n = padmap_build(BRICKPRO_KEYS, sizeof BRICKPRO_KEYS / sizeof BRICKPRO_KEYS[0], keymap);
+	for (i = 0; i < sizeof BRICKPRO_KEYS / sizeof BRICKPRO_KEYS[0]; i++)
+		if (padmap_level(BRICKPRO_KEYS[i].b))
+			level_buttons[level_n++] = (__typeof__(level_buttons[0])){ BRICKPRO_KEYS[i].code,
+			                                                          padmap_level(BRICKPRO_KEYS[i].b) };
 }
 static uint32_t g_level_down;      /* held, by the events */
 static uint32_t g_level_pressed;   /* went down since the host last asked */
@@ -2951,7 +2992,7 @@ void diatom_port_input_poll(void)
 			}
 			g_vol_key[key].down    = true;
 			g_vol_key[key].pressed = true;
-			g_vol_key[key].bright  = (g_buttons & DIATOM_BIT(DIATOM_BTN_MENU)) != 0;
+			g_vol_key[key].bright  = menu_down();
 		}
 	}
 }
@@ -2967,7 +3008,8 @@ bool diatom_port_input_axes(int16_t axes[4])
 }
 
 /* The left stick as the d-pad's: as the core has it, since the Smart Pro's
- * reader already took its dead middle out (ZyperOS's SMARTPRO_INPUT, dead 0) */
+ * reader and the Brick Pro's brick-pad already took its dead middle out
+ * (ZyperOS's SMARTPRO_INPUT and BRICKPRO_INPUT, dead 0) */
 bool diatom_port_input_lstick(int16_t *x, int16_t *y)
 {
 	if (g_axis_max <= 0) return false;
@@ -3323,29 +3365,59 @@ bool diatom_port_level_plugged(void)
 
 int diatom_port_level_boost_cells(void) { return 0; }   /* every handheld's own */
 
+/* A hold coming up on the bar: `kind` 2 or 3, `ms` long, `at` of it gone
+ * already */
+static void hold_start(int kind, unsigned ms, unsigned at, int theme, const ds_theme *colors)
+{
+	const uint64_t now = diatom_port_now_us();
+	float a, rise;
+
+	if (theme != g_osd_theme || memcmp(&colors->ground, &g_osd_colors.ground,
+	                                   sizeof colors->ground * 18)) {
+		g_osd_colors = *colors;
+		g_osd_colors_gen++;
+	}
+	if (!g_osd_on || !osdbar_envelope((uint32_t)((now - g_osd_shown) / 1000),
+	                                  (uint32_t)((now - g_osd_changed) / 1000), &a, &rise))
+		g_osd_shown = now;
+	g_osd_theme = theme;
+	g_hold_kind = kind;
+	g_hold_full = 0;
+	g_osd_done = 0;
+	g_hold_ms = ms ? ms : 2000;
+	g_hold_t0 = now - (uint64_t)(at < g_hold_ms ? at : g_hold_ms) * 1000;
+	g_hold_on = true;
+	hold_tick(now);
+}
+
+void diatom_port_menu_hold(bool on, unsigned ms, unsigned at, const char *mark)
+{
+	ds_theme colors;
+	uint64_t now = diatom_port_now_us();
+
+	if (on) {
+		const int theme = themefile_read_bar(THEME_FILE, &colors);
+
+		snprintf(g_hold_mark, sizeof g_hold_mark, "%s", mark ? mark : "");
+		hold_start(3, ms, at, theme, &colors);
+		return;
+	}
+	if (g_hold_kind == 3) g_hold_on = false;
+	/* Out at once, as POWER's hold let go early */
+	if (g_osd_on && g_osd_kind == 3 && now - g_osd_changed < (uint64_t)OSDBAR_HOLD_MS * 1000)
+		g_osd_changed = now - (uint64_t)OSDBAR_HOLD_MS * 1000;
+}
+
 void diatom_port_power_hold(bool on, unsigned ms, unsigned at, bool done)
 {
 	ds_theme colors;
 	int theme = themefile_read_bar(THEME_FILE, &colors);
 	uint64_t now = diatom_port_now_us();
-	float a, rise;
 
 	if (on) {
-		if (theme != g_osd_theme || memcmp(&colors.ground, &g_osd_colors.ground,
-		                                   sizeof colors.ground * 18)) {
-			g_osd_colors = colors;
-			g_osd_colors_gen++;
-		}
-		if (!g_osd_on || !osdbar_envelope((uint32_t)((now - g_osd_shown) / 1000),
-		                                  (uint32_t)((now - g_osd_changed) / 1000), &a, &rise))
-			g_osd_shown = now;
-		g_osd_theme = theme;
-		g_hold_ms = ms ? ms : 2000;
-		g_hold_t0 = now - (uint64_t)(at < g_hold_ms ? at : g_hold_ms) * 1000;
-		g_hold_on = true;
-		hold_tick(now);
+		hold_start(2, ms, at, theme, &colors);
 	} else {
-		g_hold_on = false;
+		if (g_hold_kind == 2) g_hold_on = false;
 		if (g_osd_on && g_osd_kind == 2) {
 			if (done) {
 				g_osd_level = g_osd_max;

@@ -877,6 +877,14 @@ void diatom_port_input_poll(void)
 uint32_t diatom_port_input_state(void) { return g_buttons; }
 uint32_t diatom_port_input_pressed(void) { return g_pressed; }
 
+/* The desktop's keys have no volume key of their own to make brightness
+ * under MENU: nothing here reads MENU, so nothing to keep */
+void diatom_port_input_menu(uint32_t also, bool held)
+{
+	(void)also;
+	(void)held;
+}
+
 /* No sticks: the keyboard is a d-pad. A script's left stick where it moves
  * one (DIATOM_INPUT_SCRIPT's lx= and ly=), the right one in the middle. */
 bool diatom_port_input_axes(int16_t axes[4])
@@ -1033,6 +1041,19 @@ void diatom_port_hud_style(const diatom_hud_words *w) { (void)w; }
 void diatom_port_power_hold(bool on, unsigned ms, unsigned at, bool done)
 {
 	(void)on; (void)ms; (void)at; (void)done;
+}
+/* No bar on a desktop. With DIATOM_HOLD_LOG set, the hold's pill is said on
+ * stdout as the port is told it, so test/menubutton.py can read when it
+ * comes up and goes */
+void diatom_port_menu_hold(bool on, unsigned ms, unsigned at, const char *mark)
+{
+	static int log = -1;
+
+	if (log < 0) log = getenv("DIATOM_HOLD_LOG") != NULL;
+	if (!log) return;
+	if (on) printf("diatom: menu hold on ms=%u at=%u mark=%s\n", ms, at, mark ? mark : "");
+	else printf("diatom: menu hold off\n");
+	fflush(stdout);
 }
 
 /* Nothing to drain: this port presents synchronously inside

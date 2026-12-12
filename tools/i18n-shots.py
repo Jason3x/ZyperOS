@@ -394,7 +394,7 @@ EXTRA = {
                                        "--video-size", "1920x1080", "--video-trouble", "too-big"]),
     "video-no-picture": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "hidden",
                                           "--video-size", "1920x1080", "--video-trouble", "no-picture"]),
-    # MP4's lock screen, its panel with the bar a hold fills: over music, and
+    # MP4's lock screen, its panel, and the pill a hold fills over it: over music, and
     # over a video, where the panel is the same and the picture is under it
     # The home on MP4 with the card's one film: its line counts "1 video"
     # (shelf.videos' one form). Until 2026-12-01 no shot drew it: a question's
@@ -440,11 +440,13 @@ EXTRA = {
     # asks MusicBrainz, which no shot can hold still)
     "mp4-menu-art": ("media", "MP4", ["--screen", "games", "--menu", "Album Art"]),
     "mp4-locked": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--locked"]),
-    # ...with music playing: how to turn off, POWER held, under the bar
+    # ...with music playing: how to turn off, POWER held, under how to unlock
     "mp4-locked-music": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--locked-music"]),
     # MENU+L2's lock on any screen (src/menukeys_screen.h), its unlock held
-    # half way; and MENU+L1's notice over the shelf
+    # half way (the pill over it); as a press shows it, no hold; and MENU+L1's
+    # notice over the shelf
     "menu-locked": ("demo", "PS1", ["--menu-lock", ".5"]),
+    "menu-locked-press": ("demo", "PS1", ["--menu-lock", "0"]),
     "menu-shot-notice": ("demo", "PS1", ["--screen", "games", "--menu-shot-notice"]),
     "mp4-locked-video": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--video", "hidden", "--locked"]),
     "tour-lang": ("demo", "PS1", ["--tour", "lang", "3500"]),
@@ -465,7 +467,7 @@ EXTRA = {
     "tour-lock": ("demo", "PS1", ["--tour", "lock", "2600"]),
     "tour-lock-wrong": ("demo", "PS1", ["--tour", "lock", "3000", "--tour-wrong", "l2", "420"]),
     "tour-lock-wrong-menu": ("demo", "PS1", ["--tour", "lock", "3000", "--tour-wrong", "menu", "420"]),
-    # Unlock the Screen: SELECT and START held, the lock's bar filling, and
+    # Unlock the Screen: SELECT and START held, the unlock's pill filling, and
     # a wrong press's answer
     "tour-unlock": ("demo", "PS1", ["--tour", "unlock", "2000", "--tour-held", "1000"]),
     "tour-unlock-wrong": ("demo", "PS1", ["--tour", "unlock", "3000", "--tour-wrong", "a", "420"]),
@@ -807,6 +809,20 @@ for _k in ("available", "ready", "drive"):
 EXTRA.setdefault("lastboot-start", ("demo", "PS1", ["--lastboot", "stage=L1;reason=W;kernel_time=118.4"]))
 EXTRA.setdefault("lastboot-froze", ("demo", "PS1", ["--lastboot", "stage=H;reason=P;kernel_time=18342.5"]))
 EXTRA.setdefault("about-0-restart", ("demo", "PS1", ["--about", "0"]))
+# Zyper's pop-up while a start reads the card again (src/libpop.h, DESIGN.md
+# 11.79): the games found so far, and at its end what changed, each count in
+# its forms (one, many), or that nothing did
+EXTRA.setdefault("libpop-found", ("demo", "PS1", ["--libpop", "found:12345"]))
+EXTRA.setdefault("libpop-found-one", ("demo", "PS1", ["--libpop", "found:1"]))
+EXTRA.setdefault("libpop-result", ("demo", "PS1", ["--libpop", "result:43070,0,12"]))
+EXTRA.setdefault("libpop-result-one", ("demo", "PS1", ["--libpop", "result:1,0,1"]))
+EXTRA.setdefault("libpop-result-gone", ("demo", "PS1", ["--libpop", "result:40,12345,0"]))
+EXTRA.setdefault("libpop-result-gone-one", ("demo", "PS1", ["--libpop", "result:0,1,0"]))
+EXTRA.setdefault("libpop-result-shelves", ("demo", "PS1", ["--libpop", "result:0,43070,0"]))
+EXTRA.setdefault("libpop-same", ("demo", "PS1", ["--libpop", "same"]))
+# ...and over a games shelf, where MENU > Rescan Folder reads the card again
+EXTRA.setdefault("libpop-shelf", ("demo", "PS1", ["--screen", "games", "--libpop", "found:600"]))
+EXTRA.setdefault("libpop-shelf-result", ("demo", "PS1", ["--screen", "games", "--libpop", "result:600,0,1"]))
 EXTRA.setdefault("hotspot-waiting", ("demo", "PS1", ["--hotspot", "ZyperOS-7A2B", "q7mx-3kpa", "0 joined", "waiting"]))
 EXTRA.setdefault("gamemenu-dual", ("demo", "PS1", ["--gamemenu", "0", "dual"]))
 # ...and its Display tab, where the screens' three rows are, on the Stylus row
@@ -1078,13 +1094,20 @@ for _i, _name in enumerate(("rest", "left", "left-hold", "right", "right-hold", 
 # Try It's other pushes, so each of its words is drawn: both sticks let go
 # (Still), the right stick fully right (R3, Right, Run), the left half left
 # (Walk), the left 60% up and the right 50% down (Look Up, Look Down, Zyper's
-# head that way); and the left fully up (Jump, at its top) and fully down
-# (Lie Down)
+# head that way); and the left fully up (Jump, at its top), fully down (Lie
+# Down) and down with 30% left (Crawl)
 for _name, _push in (("still", ["0", "0", "0"]), ("right", ["1", "100", "0"]), ("walk", ["0", "-50", "0"]),
                      ("up", ["0", "0", "-60"]), ("down", ["1", "0", "50"]),
-                     ("jump", ["0", "0", "-100"]), ("lie", ["0", "0", "100"])):
+                     ("jump", ["0", "0", "-100"]), ("lie", ["0", "0", "100"]), ("crawl", ["0", "-30", "95"])):
     EXTRA.setdefault("stickcal-try-" + _name, ("demo", "PS1", ["--stickcal", "5", "--sticks-kept", "1",
                                                               "--stickcal-push"] + _push))
+# Zyper partway through what a stick held 5 s does in Try It (nothing on the
+# screen says it is there): asleep, curled up with his z's; waking, in his
+# bow with a yawn, then stretching his hind legs; in his cape (the accent);
+# flying off; and coming back
+for _i, _name in enumerate(("asleep", "bow", "reach", "cape", "fly", "back")):
+    EXTRA.setdefault("stickcal-egg-" + _name, ("demo", "PS1", ["--stickcal", "5", "--sticks-kept", "1",
+                                                              "--stickcal-egg", str(_i + 1)]))
 EXTRA.setdefault("stickcal-game", ("demo", "N64", ["--screen", "games", "--gm-tab", "2", "--gamemenu", "40",
                                                    "--stickcal", "1", "--sticks-kept", "0"]))
 # A Nintendo 64 game's Pak row, back in the Controls tab
@@ -1464,17 +1487,21 @@ EXTRA.setdefault("menu-saver-off", ("demo", "PS1", ["--menu-tab", "1", "--menu",
 # cursor does under it, from a system's menu and from the in-game menu
 EXTRA.setdefault("menu-autooff-list", ("demo", "PS1", ["--menu", "Auto Off", "--press", "a"]))
 # MENU's values off their defaults, each on its row: the clock in 12 hours
-# and the battery's icon as a percentage and as time left (the shot's own
-# --status, SHOT_STATUS), Auto Off off, and the systems in release order
+# and the battery's icon as the mark alone, as time left and as both (the
+# shot's own --status, SHOT_STATUS; Time Left also on the hour, so each of
+# the time's three short forms is drawn), Auto Off off, and the systems in
+# release order
 SHOT_STATUS = {}
 EXTRA.setdefault("menu-hours-12h", ("demo", "PS1", ["--menu", "Language"]))
 # On a day of two digits, as the Date & Time row's widest: with no date= it
 # was the day the check ran, so the row fitted on the 19th and was tight on
 # the 20th (German on the Brick, 2026-11-20)
 SHOT_STATUS["menu-hours-12h"] = "10:08 12h wifi=off batt=82 date=2026-11-28"
-for _icon in ("percentage", "time"):
+for _icon in ("bars", "time", "both"):
     EXTRA.setdefault("menu-battery-" + _icon, ("demo", "PS1", ["--menu-tab", "1", "--menu", "Battery Icon"]))
     SHOT_STATUS["menu-battery-" + _icon] = "10:08 24h wifi=off batt=82 eta=95 icon=" + _icon
+EXTRA.setdefault("menu-battery-time-hours", ("demo", "PS1", ["--menu-tab", "1", "--menu", "Battery Icon"]))
+SHOT_STATUS["menu-battery-time-hours"] = "10:08 24h wifi=off batt=82 eta=180 icon=time"
 EXTRA.setdefault("menu-autooff-never", ("demo", "PS1", ["--menu", "Auto Off"]))
 SHOT_SETTINGS["menu-autooff-never"] = {"autooff": "0"}
 EXTRA.setdefault("menu-order-release", ("demo", "PS1", ["--menu-tab", "1", "--menu", "System Order"]))
@@ -1760,8 +1787,9 @@ SHOT_STATUS["night-page-off-auto"] = "10:08 12h wifi=off batt=82"
 # What a list's cursor shows (src/ds/hover.h, DESIGN.md 11.3): each list
 # with its cursor off the choice kept, the screen showing the one under it
 # and the tick on the kept one (Theme's three are above)
-EXTRA.setdefault("menu-battery-list-percentage", ("demo", "PS1", ["--menu-tab", "1", "--menu", "Battery Icon",
-                                                                   "--press", "a", "--pick-at", "1"]))
+EXTRA.setdefault("menu-battery-list-both", ("demo", "PS1", ["--menu-tab", "1", "--menu", "Battery Icon",
+                                                             "--press", "a", "--pick-at", "3"]))
+SHOT_STATUS["menu-battery-list-both"] = "10:08 24h wifi=off batt=82 eta=45"
 EXTRA.setdefault("menu-home-list-gallery", ("demo", "PS1", ["--menu-tab", "1", "--menu", "Home Screen",
                                                              "--press", "a", "--pick-at", "1"]))
 EXTRA.setdefault("system-menu-view-list-grid", ("demo", "NES", ["--screen", "games", "--menu", "View",
@@ -1782,10 +1810,11 @@ SHOT_SETTINGS["hud-pick-corner-bottom-right"] = {"hud": "1"}
 # on_speed), each as it says: the slot saved, loaded, empty or failed, a game
 # whose core keeps no states, and the speed at a half step and a whole one;
 # the ones over a game started fresh: a DS game in a new Game Language, and
-# a game whose resume the shelf's other core left; and NES Player 2's, a
+# a game whose resume the shelf's other core left; "Battery almost empty",
+# which portkeys shows over a port (DESIGN.md 11.78); and NES Player 2's, a
 # friend's browser joining and leaving
 for _kind in ("saved", "loaded", "save_failed", "load_failed", "slot_empty", "no_states", "dslang",
-              "corestate", "stick_on", "stick_off", "player2_joined", "player2_left",
+              "corestate", "battsave", "stick_on", "stick_off", "player2_joined", "player2_left",
               "player2_stopped", "player2_same", "player2_off", "player2_same_off",
               "player2_waiting", "player2_cable", "shot", "shader", "display", "cheats", "cheats_one",
               "link_linked", "link_lost", "link_left"):
@@ -1821,8 +1850,18 @@ for _name, _flags in (
         ("menu-keys", ["--hotkeys", "109"]),
         ("menu-capture", ["--hotkeys", "107", "--hk-capture", "1"]),
         ("menu-capture-keys", ["--hotkeys", "107", "--hk-capture", "2", "--hk-key", "4"]),
-        ("menu-swap", ["--hotkeys", "107", "--hk-ask", "1"])):
+        ("menu-swap", ["--hotkeys", "107", "--hk-ask", "1"]),
+        # MENU Button (src/menubutton.h), first of MENU's rows, its footer
+        ("menu-button", ["--hotkeys", "110"])):
     EXTRA.setdefault("hotkeys-" + _name, ("demo", "PS1", _flags))
+# MENU Button set to SELECT held (its words), to R3 and to L3 (the stick's
+# glyph where the handheld has it, its own key's where it has none to offer)
+EXTRA.setdefault("hotkeys-menu-button-hold", ("demo", "PS1", ["--hotkeys", "110", "--menu-button", "select"]))
+EXTRA.setdefault("hotkeys-menu-button-r3", ("demo", "PS1", ["--hotkeys", "110", "--menu-button", "r3"]))
+EXTRA.setdefault("hotkeys-menu-button-l3", ("demo", "PS1", ["--hotkeys", "110", "--menu-button", "l3"]))
+# ...and its chords' rows with it, MENU drawn as the button that opens it
+EXTRA.setdefault("hotkeys-menu-keys-r3", ("demo", "PS1", ["--hotkeys", "109", "--menu-button", "r3"]))
+EXTRA.setdefault("hotkeys-menu-keys-hold", ("demo", "PS1", ["--hotkeys", "109", "--menu-button", "select"]))
 # Fast Forward and its speed under it (src/hotkeys.h): as they come, None and
 # 2x; set, SELECT+Y and Max, both in the accent-ink, in MENU > System's and a
 # game's; and its capture screen
@@ -2119,6 +2158,14 @@ EXTRA["portmaster-details"] = ("pmcard", "PRT", ["--screen", "games", "--info"])
 # contrast and Zyper's frame, in English)
 EXTRA["portload"] = ("portdocs", "PRT", ["--portload", "Star Farm"])
 EXTRA["portload-later"] = ("portdocs", "PRT", ["--portload-later", "--portload", "Star Farm"])
+# Where SELECT held opens MENU (MENU > System > Hotkeys > MENU Button) on a
+# handheld with no MENU key of its own, the words say to hold SELECT: the way
+# back from the port loading screen, the tutorial's Settings and Leave a Game.
+# A handheld with its own key keeps its key's words in these shots
+for _name, _flags in (("portload-later-hold", ["--portload-later", "--portload", "Star Farm"]),):
+    EXTRA[_name] = ("portdocs", "PRT", _flags + ["--menu-button", "select"])
+EXTRA["tour-menu-hold"] = ("demo", "PS1", ["--tour", "menu", "2000", "--menu-button", "select"])
+EXTRA["tour-quit-hold"] = ("demo", "PS1", ["--tour", "quit", "1900", "--menu-button", "select"])
 
 # A game's loading picture (src/loadstate.c, DESIGN.md 11.73): a start's, the
 # cover zoomed in, at each of its three lines (a zip unpacking, its bar part
@@ -2348,11 +2395,37 @@ def clone(src, dst):
         shutil.copytree(src, dst, symlinks=True)
 
 
+# A card's folders that nothing writes while it is shot, as make_cards made
+# them: the system icons on every card, the menu music, the tutorial's
+# pictures and the Shader list's from res/, and the stand-in BIOS files. No
+# shot's files go there (SHOT_FILES, SHOT_TEXT), and the launcher writes
+# only STATE.
+READ_ONLY = ("ZyperOS/res", "ZyperOS/system-icons", "Bios")
+
+
+def clone_card(src, dst):
+    """A card of make_cards as dst, a run's own to write but for READ_ONLY,
+    which are src's, linked. Each run copied its cards whole: where the file
+    system clones (APFS) that cost nothing, but where it cannot (ext4 and
+    overlayfs, as in Docker and on GitHub's runners) it was 316 MB a run,
+    49 MB of each card the same res/ folders, and every handheld and
+    language at once (72 runs in tools/merge-train.py's Linux half) ran the disk
+    out: ENOSPC under /tmp/zyperos-i18n-en-.../demo, more with each
+    handheld added. What a run copies now is what its shots may write, about
+    3 MB, whatever the file system."""
+    def read_only(folder, names):
+        return [n for n in names if (Path(folder) / n).relative_to(src).as_posix() in READ_ONLY]
+
+    shutil.copytree(src, dst, symlinks=True, ignore=read_only)
+    for rel in READ_ONLY:
+        if (src / rel).is_dir():
+            (dst / rel).symlink_to(src / rel, target_is_directory=True)
+
+
 def clone_cards(template, tmp):
-    """The cards of make_cards into tmp/, a run's own to write: eighteen
-    runs share one copy's blocks and take a quarter of a second each"""
+    """The cards of make_cards into tmp/, a run's own to write (clone_card)"""
     for name in CARDS:
-        clone(template / name, Path(tmp) / name)
+        clone_card(template / name, Path(tmp) / name)
     return {name: Path(tmp) / name for name in CARDS}
 
 

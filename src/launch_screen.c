@@ -425,6 +425,10 @@ static void launch_port_core(app *a, const system_cfg *s, const char *file, cons
 	 * can turn it while the port runs */
 	notice_render_mark(HEAT_HEAD, HEAT_BODY, NOTICE_MARK_HEAT, PORT_HEAT_LIGHT, DS_LIGHT);
 	notice_render_mark(HEAT_HEAD, HEAT_BODY, NOTICE_MARK_HEAT, PORT_HEAT_DARK, DS_DARK);
+	/* And "Battery almost empty", for portkeys to show at the critical
+	 * battery: a port has no save state, so the player saves in it */
+	notice_render_mark(BATTSAVE_HEAD, BATTSAVE_BODY, NOTICE_MARK_BATTERY, PORT_BATT_LIGHT, DS_LIGHT);
+	notice_render_mark(BATTSAVE_HEAD, BATTSAVE_BODY, NOTICE_MARK_BATTERY, PORT_BATT_DARK, DS_DARK);
 	/* Your PICO-8's hotkeys and buttons (src/portmenu.h, src/p8pad.h): what
 	 * portkeys and PICO-8.sh are handed, and "Screenshot saved" with room
 	 * for the shot, in both themes, as Diatom's pop-up has it (on_hotkey) */
@@ -1199,6 +1203,24 @@ static void launch_on(app *a)
 			if (strlen(keys) + strlen(mk) + 12 <= sizeof keys)
 				snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%smenukeys=%s",
 				         keys[0] ? "\t" : "", mk);
+		}
+		/* The MENU Button where it is not the handheld's own key
+		 * (src/menubutton.h): R3, L3 or SELECT held is MENU in the game too,
+		 * and the game never sees it. None where it is the key's own, as
+		 * before it */
+		if (mb_stand_in(mk_menu_button()) != IN_NONE && strlen(keys) + 16 <= sizeof keys)
+			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%smenu=%s",
+			         keys[0] ? "\t" : "", mb_word(mk_menu_button()));
+		/* With SELECT held as MENU, MENU's key as this handheld writes it,
+		 * on the pill Diatom fills over the hold: none for the three dots,
+		 * which is what a Diatom told nothing draws */
+		if (mb_held(mk_menu_button())) {
+			char mark[8];
+
+			mb_menu_mark(plat_profile(), mk_menu_button(), mark, sizeof mark);
+			if (mark[0] && strlen(keys) + strlen(mark) + 12 <= sizeof keys)
+				snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%smenumark=%s",
+				         keys[0] ? "\t" : "", mark);
 		}
 		/* The cheats that are on for this game, handed over as it loads
 		 * (src/cheats_screen.h): cheats= on RUN, none for most games */

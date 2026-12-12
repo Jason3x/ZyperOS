@@ -35,6 +35,7 @@
 #include <stdint.h>
 
 #include "boost.h"
+#include "menubutton.h"        /* mb_choice: the MENU Button */
 #include "menukeys.h"          /* mk_table: MENU's chords */
 #include "device/devinput.h"   /* the handheld's table of its codes */
 #include "osdbar.h"
@@ -97,6 +98,15 @@ typedef struct {
 	} key[PK_KEYS];              /* VOL+, VOL-, and BRIGHT+, BRIGHT- where the handheld has them */
 	pk_key waiting[PK_WAITING];  /* stamped after the last pass began */
 	int    nwaiting;
+	/* The player's MENU Button (src/menubutton.h, pkkeys_menu_as): IN_NONE,
+	 * IN_R3 or IN_L3 (that stick's press is MENU), IN_SELECT (SELECT alone
+	 * held MB_HOLD_MS is MENU). For SELECT's hold: it waits, a button
+	 * pressed under it made it a chord, MENU for this hold, when it went
+	 * down (ms on the events' clock), and the game buttons held (1 << b) */
+	in_button menu_as;
+	bool      sel_wait, sel_chorded, sel_menu;
+	int64_t   sel_down_ms;
+	uint32_t  held;
 } pkkeys;
 
 /* Nothing held, the Pixel 2's table and no MENU chords */
@@ -108,6 +118,11 @@ void pkkeys_reset(pkkeys *k);
  * the launcher's MENU > System > Hotkeys), IN_NONE for none */
 void pkkeys_use(pkkeys *k, const dev_input *in);
 void pkkeys_menu_keys(pkkeys *k, in_button shot, in_button lock);
+/* The player's MENU Button, the launcher's (MB_DB_KEY): IN_NONE for the
+ * handheld's own MENU alone, IN_R3 or IN_L3, IN_SELECT for SELECT held. Its
+ * rule is the launcher's (src/inengine.h's): over a port the port still sees
+ * the button, as it sees MENU's chords' */
+void pkkeys_menu_as(pkkeys *k, in_button as);
 
 /* Filter before buffering: only MENU, the volume keys, the brightness keys
  * where the handheld has them and MENU's chords' buttons, their presses and
@@ -137,6 +152,12 @@ int pkkeys_tick(pkkeys *k, int64_t now_ms, pk_step *out, int max);
 /* How long poll may wait before pkkeys_tick has a repeat to give, in ms: -1
  * for nothing held, 0 when one is due or events wait for a pass. */
 int pkkeys_wait(const pkkeys *k, int64_t now_ms);
+
+/* SELECT's hold as the MENU Button, for the settings pill (src/osdbar.h's
+ * OSDBAR_MENU), as the launcher's src/inengine.h's ie_select_hold: ms held,
+ * 0 to MB_HOLD_MS, while SELECT waits alone; MB_HOLD_MS while it is MENU and
+ * no chord or step has been made under it; -1 for none */
+int pkkeys_select_hold(const pkkeys *k, int64_t now_ms);
 
 /* MENU was let go without a step under it since the last call: the in-game
  * menu over a port that has one (portkeys --menu). Taken once: the next call
@@ -180,6 +201,9 @@ int  pk_db_get(sqlite3 *db, const char *key, int fallback);
 /* MENU's chords and Hold to Unlock as the launcher keeps them (its
  * "menukeys", src/menukeys.h), ZyperOS's own where none or unread */
 void pk_menu_keys_load(sqlite3 *db, mk_table *out);
+/* The player's MENU Button as the launcher keeps it (MB_DB_KEY), for the
+ * handheld `p`: its first choice where none is kept or `p` does not offer it */
+mb_choice pk_menu_button_load(sqlite3 *db, const device_profile *p);
 void pk_db_set(sqlite3 *db, const char *key, int v);
 
 /* As the launcher starts: the saved levels, or for the backlight, the rung

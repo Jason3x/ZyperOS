@@ -426,6 +426,16 @@ bool diatom_port_input_lstick(int16_t *x, int16_t *y);
  * and diatom_port_input_reset clears it. */
 uint32_t diatom_port_input_pressed(void);
 
+/* Where the player's MENU Button is not the handheld's own MENU key
+ * (ZyperOS's src/menubutton.h): `also`, the buttons (DIATOM_BIT) that are
+ * MENU too (R3 or L3, 0 for none), said at each game's start; and `held`,
+ * MENU held by the host's own rule (SELECT alone held a second, chord.h),
+ * said at every turn. The port reads MENU for itself in one place only:
+ * whether a volume key that goes down is brightness (MENU+VOL, the Pixel
+ * 2's and the R36S's), which it decides under either as under MENU. It
+ * reports the buttons as they are; the host turns `also` into MENU. */
+void diatom_port_input_menu(uint32_t also, bool held);
+
 /* Called when a pause ends, before the next poll. While paused nothing polls,
  * and the launcher's menu was time somebody spent pressing buttons: a port
  * whose input queues (evdev, SDL's event queue) would read it all back on the
@@ -576,6 +586,19 @@ void diatom_port_hud(bool on, double fps, double speed);
  * after a level step. A port with no screen of its own implements this as a
  * no-op and is correct. */
 void diatom_port_power_hold(bool on, unsigned ms, unsigned at, bool done);
+
+/* SELECT held as the launcher's MENU Button (RUN menu=select, chord.h): the
+ * level bar's MENU kind (osdbar.h, OSDBAR_MENU) over the game, its segments
+ * filling on the port's own clock over `ms`, `at` of which have gone
+ * already, and then full for as long as it stays on: SELECT is MENU then,
+ * and opens the menu as it is let go. `mark` is MENU's key as the launcher
+ * writes it (RUN menumark=): "" its three dots, else its word. on=false
+ * takes it off at once, as the bar goes after a level step: let go early, a
+ * chord, or the menu opening. A port with no screen of its own implements
+ * this as a no-op and is correct. */
+void diatom_port_menu_hold(bool on, unsigned ms, unsigned at, const char *mark);
+/* (Full, the port draws MENU's check coming in at the pill's right end on
+ * its own clock, in quick: osdbar_look's done.) */
 
 /* Hold the CPU at its top clock (`cpu`), and the GPU at its top with it
  * (`gpu`), or give each clock back to its governor. The host says true while
