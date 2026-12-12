@@ -44,6 +44,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 _Static_assert(SP_AXIS_MAX == STICKCAL_FULL, "sppad's full scale is the calibration's");
@@ -154,36 +155,53 @@ static const int CENTRE[SP_AXES] = { 1946, 2040, 2036, 1934 };
 static const int LOW[SP_AXES]    = { 1200, 1500, 1100, 1300 };   /* raw under the centre: reported + */
 static const int HIGH[SP_AXES]   = { 2500, 2900, 2700, 2600 };   /* raw over it: reported - */
 
-/* What a question waits for is what it hands poll: every poll of the
- * check's own thread (the questions'; the stand-in's are its thread's)
- * passes here, its timeout added up, -1 once one waits for ever. A wait
- * timed with the clock is that and however late a loaded machine wakes the
- * thread after it: three questions of 300 ms each took 1576 ms beside a
- * build, past the 1500 ms the check gave them. What a question asks of
- * poll is its own and no load changes it.
+/* A question's time, the check's own. sppad_sticks.c times a question by
+ * CLOCK_MONOTONIC and gives up SP_ASK_MS after it began. On the check's own
+ * thread (asker, the questions'; the stand-in's thread is its own) that
+ * clock moves only by the waits that ran out (poll returning 0 after its
+ * timeout), so a machine that leaves the thread waiting for the CPU uses
+ * none of a question's time; a real clock there counted the load too.
+ *
+ * What a question waits for is what it hands poll: each of the asker's
+ * polls adds its timeout to `asked`, -1 once one waits for ever. Timed with
+ * the clock, three questions of 300 ms each took 1576 ms beside a build,
+ * past the 1500 ms the check gave them; what a question asks of poll is its
+ * own and no load changes it.
  *
  * And an answering sppad has answered before a question waits: the
  * question's line is sent by then, and the stand-in serves it here, on the
- * question's own thread (its thread serves too, whichever comes first). Left
- * to its thread alone, an answer came only once the machine ran it, and a
- * question waits SP_ASK_MS by the launcher's clock, not more: starved, the
- * check failed questions sppad was there to answer. */
+ * question's own thread (its thread serves too, whichever comes first).
+ * Left to its thread alone, an answer came once the machine ran it, and a
+ * starved check failed questions sppad was there to answer. */
 static int (*real_poll)(struct pollfd *, nfds_t, int);
+static int (*real_clock_gettime)(clockid_t, struct timespec *);
 static pthread_t asker;
 static long asked;
+static long long ask_ns;  /* the asker's CLOCK_MONOTONIC */
 static int served = -1;   /* the stand-in's socket, once it is up */
 
 int poll(struct pollfd *fds, nfds_t n, int timeout)
 {
-	if (pthread_equal(pthread_self(), asker)) {
-		asked = timeout < 0 || asked < 0 ? -1 : asked + timeout;
-		if (served >= 0) {
-			pthread_mutex_lock(&lock);
-			if (answering) sp_serve(served, axes, allowed);
-			pthread_mutex_unlock(&lock);
-		}
+	int r;
+
+	if (!pthread_equal(pthread_self(), asker)) return real_poll(fds, n, timeout);
+	asked = timeout < 0 || asked < 0 ? -1 : asked + timeout;
+	if (served >= 0) {
+		pthread_mutex_lock(&lock);
+		if (answering) sp_serve(served, axes, allowed);
+		pthread_mutex_unlock(&lock);
 	}
-	return real_poll(fds, n, timeout);
+	r = real_poll(fds, n, timeout);
+	if (r == 0 && timeout > 0) ask_ns += timeout * 1000000LL;
+	return r;
+}
+
+int clock_gettime(clockid_t id, struct timespec *t)
+{
+	if (id != CLOCK_MONOTONIC || !pthread_equal(pthread_self(), asker)) return real_clock_gettime(id, t);
+	t->tv_sec = (time_t)(ask_ns / 1000000000LL);
+	t->tv_nsec = (long)(ask_ns % 1000000000LL);
+	return 0;
 }
 
 int main(void)
@@ -193,9 +211,13 @@ int main(void)
 	int fd, i, k, g[STICKCAL_DIRS], before[STICKCAL_DIRS], reach[2][4];
 	db *d;
 
-	asker = pthread_self();
 	real_poll = (int (*)(struct pollfd *, nfds_t, int))dlsym(RTLD_NEXT, "poll");
-	if (!real_poll) { fprintf(stderr, "FAIL no poll of the system's\n"); return 1; }
+	real_clock_gettime = (int (*)(clockid_t, struct timespec *))dlsym(RTLD_NEXT, "clock_gettime");
+	if (!real_poll || !real_clock_gettime) {
+		fprintf(stderr, "FAIL no poll or clock_gettime of the system's\n");
+		return 1;
+	}
+	asker = pthread_self();
 
 	/* Every file of the check in a folder of its own, closed to others */
 	snprintf(dir, sizeof dir, "/tmp/stickcal-sppad-XXXXXX");
