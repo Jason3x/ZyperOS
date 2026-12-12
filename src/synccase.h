@@ -30,6 +30,14 @@
  * keeps the name the card has (src/atomic.h, diatom/src/save.c), so a save
  * written under the game's spelling does not rename the shared one back.
  *
+ * A path comes from Syncthing, another device's name, and is not trusted to
+ * stay inside the folder: a part that is empty, "." or "..", an absolute
+ * path, or one of Sync's temporary names is refused, the card is read with
+ * lstat and a link stops the walk (none is followed out of the folder), and
+ * only a plain file or folder under plain folders of the root is renamed,
+ * within its own folder. An exFAT card holds no links, but the rule does not
+ * lean on that.
+ *
  * POSIX only: tools/sync-check.c holds it on scratch folders, which may be
  * case-sensitive (Linux) or not (macOS). */
 

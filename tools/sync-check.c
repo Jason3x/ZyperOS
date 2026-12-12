@@ -719,6 +719,52 @@ static void check_case(void)
 	snprintf(p, sizeof p, "%s/Genesis/.libretro", pixel);
 	CHECK(names_like(p, "Sonic The Hedgehog (USA, Europe).zyperos-new", got, sizeof got) == 0, "no temporary name left");
 
+	/* A name from Syncthing is not trusted: no ".." or "." part, no
+	 * absolute path, no empty part, no temporary name, no link followed,
+	 * and a rename only of a plain file or folder in its own folder */
+	{
+		char out[1200], link[1200];
+
+		snprintf(p, sizeof p, "%s/outside", scratch);
+		mkdir(p, 0755);
+		snprintf(p, sizeof p, "%s/outside/Sonic the Hedgehog (USA, Europe)", scratch);
+		mkdir(p, 0755);
+		CHECK(!synccase_clash(pixel, "../outside/Sonic The Hedgehog (USA, Europe)", local, sizeof local, remote,
+		                      sizeof remote), "a \"..\" part is refused");
+		CHECK(!synccase_clash(pixel, "Genesis/./.libretro/Sonic The Hedgehog (USA, Europe)/Sonic.cht", local,
+		                      sizeof local, remote, sizeof remote), "a \".\" part is refused");
+		snprintf(out, sizeof out, "%s/outside/Sonic The Hedgehog (USA, Europe)", scratch);
+		CHECK(!synccase_clash(pixel, out, local, sizeof local, remote, sizeof remote), "an absolute name is refused");
+		CHECK(!synccase_clash(pixel, "Genesis//.libretro/Sonic The Hedgehog (USA, Europe)", local, sizeof local, remote,
+		                      sizeof remote), "an empty part is refused");
+		/* A link in the folder to a folder outside it, where a name in
+		 * another case is: never walked */
+		snprintf(link, sizeof link, "%s/Genesis/away", pixel);
+		snprintf(out, sizeof out, "%s/outside", scratch);
+		CHECK(!symlink(out, link), "a link made");
+		CHECK(!synccase_clash(pixel, "Genesis/away/Sonic The Hedgehog (USA, Europe)", local, sizeof local, remote,
+		                      sizeof remote), "a link part stops the walk: nothing outside is looked at");
+		snprintf(link, sizeof link, "%s/Genesis/.libretro/Streets", pixel);
+		snprintf(out, sizeof out, "%s/outside/Sonic the Hedgehog (USA, Europe)", scratch);
+		CHECK(!symlink(out, link), "a link made");
+		CHECK(!synccase_clash(pixel, "Genesis/.libretro/STREETS", local, sizeof local, remote, sizeof remote),
+		      "a link in another case is no clash");
+		CHECK(!synccase_rename(pixel, "Genesis/.libretro/Streets", "Genesis/.libretro/STREETS"),
+		      "a link is never renamed");
+		CHECK(!synccase_rename(pixel, "../outside/Sonic the Hedgehog (USA, Europe)",
+		                       "../outside/Sonic The Hedgehog (USA, Europe)"), "a \"..\" name is never renamed");
+		CHECK(!synccase_rename(pixel, "Genesis/.libretro/Sonic The Hedgehog (USA, Europe)",
+		                       "Genesis/Sonic The Hedgehog (USA, Europe)"), "nor moved to another folder");
+		CHECK(!synccase_rename(pixel, "Genesis/.libretro/Sonic The Hedgehog (USA, Europe)",
+		                       "Genesis/.libretro/Streets of Rage"), "nor renamed to another name");
+		CHECK(!synccase_rename(pixel, "Genesis/away/Sonic the Hedgehog (USA, Europe)",
+		                       "Genesis/away/Sonic The Hedgehog (USA, Europe)"), "nor anything through a link");
+		snprintf(p, sizeof p, "%s/outside", scratch);
+		CHECK(names_like(p, the, got, sizeof got) == 1 && !strcmp(got, the), "outside the folder, untouched: %s", got);
+		CHECK(!synccase_clash(pixel, "Genesis/.libretro/Sonic The Hedgehog (USA, Europe).zyperos-new", local,
+		                      sizeof local, remote, sizeof remote), "a temporary name is refused");
+	}
+
 	/* A save renamed to the shared name is found and kept under it: the
 	 * game's own spelling finds it, a write under that spelling keeps the
 	 * card's (on a card that ignores case; a disk that does not has no such
