@@ -811,7 +811,11 @@ def y3506_main(args):
     for k, want in Y3506_STICKS.items():
         if st.gpio(pad, k) != want:
             differs('sticks\' ' + k, st.gpio(pad, k), want)
-    if (pad.u32s('amux-channel-mapping') != [3, 2, 0, 1] or (pad.u32s('io-channels') or [0, 0])[1] != 1
+    # The sticks' channels 3 2 0 1, or no order named: the board's own
+    # stock tree (the 2551's) leaves it to its kernel's joypad driver, and
+    # the Y3506 tree keeps the order every other Y3506 tree names
+    mapping = pad.u32s('amux-channel-mapping')
+    if (mapping not in ([3, 2, 0, 1], None) or (pad.u32s('io-channels') or [0, 0])[1] != 1
             or sorted(k for k in pad.props if k.startswith('invert-abs')) != ['invert-absx', 'invert-absy']):
         refuse('its sticks are not on ADC channel 1, channels 3 2 0 1, the left one turned round')
     keys = next(iter(st.find(lambda n: n.on() and n.text('compatible') == 'gpio-keys')), None)
@@ -832,27 +836,30 @@ def y3506_main(args):
             differs(k, slot and st.gpio(slot, 'cd-gpios'), Y3506_TREE[k])
     # The jack on its pin, either way round: the stock trees write it both
     # ways, and the overlay keeps the board's own
+    # ways, and the overlay keeps the board's own. On the sound card, or on
+    # the BSP's headset node (rockchip_headset's headset_gpio, active high:
+    # in when high), where the 2551's own tree has it
     sound = next(iter(st.find(lambda n: n.name == 'rk817-sound')), None)
-    jack = sound and st.gpio(sound, 'simple-audio-card,hp-det-gpio')
+    headset = next(iter(st.find(lambda n: n.compatible('rockchip_headset'))), None)
+    jack = (sound and st.gpio(sound, 'simple-audio-card,hp-det-gpio')) or (headset and st.gpio(headset, 'headset_gpio'))
     if jack is None or jack[:2] != Y3506_TREE['hp_det']:
         refuse('its headphone jack is %s, the Y3506 tree\'s gpio2 PC6' % line(jack))
     # The speaker, as the stock kernel's codec plays it (the Rockchip BSP's
     # rk817_codec.c, as the clone tree's dts says): no amplifier line and no
     # use-ext-amplifier, the RK817's class D alone (the R36S's card,
-    # rk817-sound); use-ext-amplifier and the line on gpio3 PC4, an
-    # amplifier fed from the headphone output (rk817-sound-amplified). A
-    # line without use-ext-amplifier (the class D behind the amplifier, the
-    # Y3506_V03 and V04 trees') has no card in the Y3506 tree yet
+    # rk817-sound); the line on gpio3 PC4 without use-ext-amplifier, the
+    # class D with the line raised (rk817-sound-classd-amp); with
+    # use-ext-amplifier, an amplifier fed from the headphone output
+    # (rk817-sound-amplified)
     codec = next(iter(st.find(lambda n: n.compatible('rockchip,rk817-codec'))), None)
     if codec is None:
         refuse('no rk817 codec')
     amp = st.gpio(codec, 'spk-ctl-gpios')
     from_hp = 'use-ext-amplifier' in codec.props
-    if (amp is None) != (not from_hp) or (amp is not None and amp != Y3506_TREE['amp']):
-        refuse('its speaker\'s amplifier line is %s%s: the Y3506 tree has a card for the class D alone, '
-               'or for an amplifier fed from the headphone output on %s' % (
-                   line(amp), ' with use-ext-amplifier' if from_hp else ' without use-ext-amplifier',
-                   line(Y3506_TREE['amp'])))
+    if (from_hp and amp is None) or (amp is not None and amp != Y3506_TREE['amp']):
+        refuse('its speaker\'s amplifier line is %s%s: the Y3506 tree has cards for none and for %s' % (
+            line(amp), ' with use-ext-amplifier' if from_hp else '', line(Y3506_TREE['amp'])))
+    card = 'rk817-sound-amplified' if from_hp else 'rk817-sound-classd-amp' if amp else 'rk817-sound'
 
     battery = battery_of(st, charger, refuse)
     dts = ['/dts-v1/;', '/plugin/;', '',
@@ -870,11 +877,14 @@ def y3506_main(args):
     dts += ['};', '']
     jack_cells = '<&gpio%d %d %d>;\t/* %s, active %s, as its stock tree has it */' % (
         jack[0], jack[1], jack[2], pin_name(jack), 'low' if jack[2] else 'high')
+    if mapping is None:
+        dts += ['/* Its stock tree names no order for the sticks\' channels: the Y3506 tree\'s 3 2 0 1 */', '']
     if amp:
-        dts += ['/* Its speaker on an amplifier of its own, from the headphone output */',
+        dts += ['/* Its speaker on %s, its amplifier line raised with it */' % (
+                    'an amplifier of its own, from the headphone output' if from_hp else 'the RK817\'s class D (SPKO)'),
                 '&y3506_spk_amp {', '\tstatus = "okay";', '};', '',
                 '&{/rk817-sound} {', '\tstatus = "disabled";', '};', '',
-                '&{/rk817-sound-amplified} {', '\tstatus = "okay";',
+                '&{/%s} {' % card, '\tstatus = "okay";',
                 '\tsimple-audio-card,hp-det-gpios = ' + jack_cells, '};', '']
     else:
         dts += ['/* Its speaker on the RK817\'s class D (SPKO), the R36S\'s card */',
@@ -884,7 +894,8 @@ def y3506_main(args):
     rate = t['clock'] * 1000.0 / (sum(t['h']) * sum(t['v']))
     print('r36s-panel: %s: %s: %d init commands, %dx%d at %.1f Hz, %s, the jack active %s' % (
         dst, model, n_init, t['h'][0], t['v'][0], rate,
-        'amplifier from HP on ' + pin_name(amp) if amp else 'class D', 'low' if jack[2] else 'high'))
+        ('amplifier from HP on ' if from_hp else 'class D, amplifier line ') + pin_name(amp) if amp else 'class D',
+        'low' if jack[2] else 'high'))
 
 
 def main():

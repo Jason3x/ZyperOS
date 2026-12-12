@@ -132,23 +132,26 @@ where each is). r36s-boot.txt's zy_clone=ID picks one, as for the clone
 boards, and boot-prelude.cmd boots the Y3506 tree for it. Each one's
 overlay, clone-ID.dts, holds only what its board differs in: its panel, in
 its stock tree's native mode, its sound card (the R36S's, the speaker on
-the class D, or the tree's amplified one, the speaker on an amplifier on
-gpio3 PC4 fed from the headphone output) with its jack's polarity, and its
-battery. Each is what plastron/scripts/r36s-panel.py --y3506 writes from
+the class D alone; the class D's with its amplifier line on gpio3 PC4; or
+an amplifier on that line fed from the headphone output) with its jack's
+polarity, and its battery. Each is what plastron/scripts/r36s-panel.py --y3506 writes from
 the board's own stock device tree, read as data, which it refuses when its
 lines are not the Y3506 tree's:
 
-  clone-ss2551   Y3506_V05_20251215, marked 2551: its stock tree
-                 (rk3326-r36s-linux.dtb on its stock card); 19 init
-                 commands, 77.7 Hz, the class D, the jack active high
+  clone-ss2551   Y3506_V05_20251215, marked 2551: the stock tree that unit
+                 came with (rk3326-r35s-linux.dtb on its stock card); 51
+                 init commands, 101.3 Hz, the class D with its amplifier
+                 line, the jack active high (its rockchip_headset node);
+                 it names no order for the sticks' channels, so the Y3506
+                 tree's 3 2 0 1 stays
   clone-ss2601   Y3506_V05_20251215, marked 2601: the stock tree that unit
                  came with, "GameConsole R36S Soy Sauce Panel 5", whose
                  panel lit it on 1.1.2-rc.1; 23 init commands, 106.7 Hz,
                  the amplifier from HP, the jack active low
 
-A stock tree for another unit marked 2601 has another panel (51 init
-commands), no amplifier line and the jack active high: the mark does not
-settle the panel. The board's earlier revisions, Y3506_V03 and V04, are
+Stock trees for other units marked 2551 and 2601 have other panels (19 and
+51 init commands), no amplifier line and no-1-8-v: the mark does not settle
+the panel. The board's earlier revisions, Y3506_V03 and V04, are
 refused: their trees name the amplifier line without use-ext-amplifier
 (the class D behind it), and some put SELECT and FN, or the jack, on other
 pins.

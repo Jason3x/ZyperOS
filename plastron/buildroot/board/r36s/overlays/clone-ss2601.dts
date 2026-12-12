@@ -42,7 +42,7 @@
 		"I seq=29 wait=32";
 };
 
-/* Its speaker on an amplifier of its own, from the headphone output */
+/* Its speaker on an amplifier of its own, from the headphone output, its amplifier line raised with it */
 &y3506_spk_amp {
 	status = "okay";
 };

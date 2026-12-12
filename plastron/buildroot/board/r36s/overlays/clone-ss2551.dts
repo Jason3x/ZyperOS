@@ -4,7 +4,7 @@
 /*
  * The Y3506 board Y3506_V05_20251215 2551, on ZyperOS's Y3506 tree
  * (rk3326-gameconsole-r36s-y3506-zyperos.dts), from its stock tree
- * (Y3506_V05_20251215 2551/rk3326-r36s-linux.dtb) by plastron/scripts/r36s-panel.py --y3506
+ * (Y3506_V05_20251215-2551/rk3326-r35s-linux.dtb) by plastron/scripts/r36s-panel.py --y3506
  */
 
 &{/} {
@@ -16,39 +16,82 @@
 	compatible = "rocknix,generic-dsi";
 	panel_description =
 		"G size=71,71 delays=20,150,20,120,20 format=rgb888 lanes=4 flags=0xe03",
-		"M clock=40000 horizontal=640,120,120,120 vertical=480,17,5,13 default=1",
-		"I seq=b9f11283",
-		"I seq=ba338105f90e0e2000000000000000442500910a0000024fd1000037",
-		"I seq=b825",
-		"I seq=bf021100",
-		"I seq=b30c100a5003ff00000000",
-		"I seq=c0737350500000087000",
-		"I seq=bc46",
-		"I seq=cc0b",
-		"I seq=b480",
-		"I seq=b20013f0",
-		"I seq=e307070b0b030b00000000ff00c010",
-		"I seq=c153001e1e77e1ccdd67773333",
-		"I seq=b51010",
-		"I seq=b66c7c",
-		"I seq=e908000e0000b0b11131232810b0b127080004020000000004020000008888ba60240888888888888888ba713518888888888800000001000000000000000000",
-		"I seq=ea970a820213070000000000008088ba17538888888888888188ba0642888888888888231000028000000000000000000000000000000000000000000000",
-		"I seq=e000070b272d3f3b37050a0b0f110f12121800070b272d3f3b37050a0b0f110f121218",
+		"M clock=40000 horizontal=640,60,2,60 vertical=480,20,4,14 default=1",
+		"I seq=f0aa55970800",
+		"I seq=ba01",
+		"I seq=a1ff",
+		"I seq=a0cc",
+		"I seq=a4ff",
+		"I seq=a50b",
+		"I seq=937a",
+		"I seq=b602",
+		"I seq=9daa",
+		"I seq=e495",
+		"I seq=f0aa55970801",
+		"I seq=6006",
+		"I seq=62c8",
+		"I seq=6362",
+		"I seq=6580",
+		"I seq=6689",
+		"I seq=6891",
+		"I seq=69c3",
+		"I seq=60ff",
+		"I seq=61ff",
+		"I seq=62ff",
+		"I seq=63ff",
+		"I seq=64ff",
+		"I seq=65ff",
+		"I seq=66ff",
+		"I seq=67ff",
+		"I seq=68ff",
+		"I seq=69ff",
+		"I seq=e35a87",
+		"I seq=cf2d",
+		"I seq=e951",
+		"I seq=b33f3434342829090b0d0f013f34343f3f3f3f3f3f3f3f3f3434342829080a0c0e003f34343f3f3f3f3f3f3f3f",
+		"I seq=a01805525218045252",
+		"I seq=a71152525252",
+		"I seq=a8000301fb00000401fc030300",
+		"I seq=a9080301f500080201f5030300",
+		"I seq=aa080101f700080001f8030300",
+		"I seq=ab000101f900000201fa030300",
+		"I seq=a400080f080a0000",
+		"I seq=a611ff880611ff8806",
+		"I seq=b0222222222222f4",
+		"I seq=b727",
+		"I seq=f17f6d615657484c354c4948644f574b45382600",
+		"I seq=f27f6d615657484c354c4948644f574b45382600",
+		"I seq=e710027f0000",
+		"I seq=ed02",
+		"I seq=ee22",
+		"I seq=e6e835",
+		"I seq=3500",
 		"I seq=11 wait=96",
 		"I seq=29 wait=32";
 };
 
-/* Its speaker on the RK817's class D (SPKO), the R36S's card */
+/* Its stock tree names no order for the sticks' channels: the Y3506 tree's 3 2 0 1 */
+
+/* Its speaker on the RK817's class D (SPKO), its amplifier line raised with it */
+&y3506_spk_amp {
+	status = "okay";
+};
+
 &{/rk817-sound} {
+	status = "disabled";
+};
+
+&{/rk817-sound-classd-amp} {
+	status = "okay";
 	simple-audio-card,hp-det-gpios = <&gpio2 22 0>;	/* gpio2 PC6, active high, as its stock tree has it */
 };
 
 /* Its battery and charging */
 &battery {
-	charge-full-design-microamp-hours = <3156000>;
-	factory-internal-resistance-micro-ohms = <132000>;
+	charge-full-design-microamp-hours = <3188000>;
+	factory-internal-resistance-micro-ohms = <113000>;
 	constant-charge-current-max-microamp = <2000000>;
 	constant-charge-voltage-max-microvolt = <4200000>;
 	charge-term-current-microamp = <52000>;
-	ocv-capacity-table-0 = <4177000 100>, <4087000 95>, <4005000 90>, <3942000 85>, <3887000 80>, <3838000 75>, <3794000 70>, <3754000 65>, <3719000 60>, <3689000 55>, <3655000 50>, <3628000 45>, <3612000 40>, <3599000 35>, <3586000 30>, <3571000 25>, <3550000 20>, <3521000 15>, <3486000 10>, <3438000 5>, <3400000 0>;
+	ocv-capacity-table-0 = <4182000 100>, <4075000 95>, <4028000 90>, <4012000 85>, <3961000 80>, <3911000 75>, <3886000 70>, <3852000 65>, <3809000 60>, <3759000 55>, <3701000 50>, <3660000 45>, <3634000 40>, <3615000 35>, <3599000 30>, <3582000 25>, <3559000 20>, <3529000 15>, <3493000 10>, <3444000 5>, <3400000 0>;
 };

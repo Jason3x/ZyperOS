@@ -36,7 +36,7 @@ from the script that makes the overlays, so a change to either shows.
       arkos4clone's boot/dArkOS/consoles/ for their sticks.
   r36s-clone-check.py --y3506-stock DIR
       The same for the Y3506 boards, from DIR's stock trees (a folder each,
-      named as BOARDS has it: Y3506_V05_20251215 2551, R36S Soy Sauce Panel
+      named as BOARDS has it: Y3506_V05_20251215-2551, R36S Soy Sauce Panel
       5), made by r36s-panel.py --y3506.
 
 The Y3506 boards (the R36S "Soy Sauce") go on a tree of their own,
@@ -154,13 +154,16 @@ BOARDS = {
                     mode='45000 720,140,80,140 720,20,4,20'),
     # The Y3506 boards, on the Y3506 tree (tree='y3506'): their overlays
     # hold the panel, in its stock tree's native mode, the sound card (the
-    # R36S's, the class D's, or the amplified one, its amplifier line
-    # raised), the jack's polarity and the battery, and nothing else (Y3506
-    # below holds the rest). The 2601's stock tree is the one its owner's
-    # unit came with ("GameConsole R36S Soy Sauce Panel 5", in a folder of
-    # that name), whose panel lit it on 1.1.2-rc.1
-    'ss2551': dict(stock='Y3506_V05_20251215 2551', tree='y3506', mah=3156, init=19,
-                   mode='40000 640,120,120,120 480,17,5,13', card='rk817-sound', jack_low=False),
+    # R36S's for the class D alone, the class D's with its amplifier line,
+    # or the one with an amplifier fed from HP), the jack's polarity and the
+    # battery, and nothing else (Y3506 below holds the rest). Each from the
+    # stock tree its owner's unit came with: the 2551's, its own
+    # rk3326-r35s-linux.dtb (file), in a folder named as its board; the
+    # 2601's "GameConsole R36S Soy Sauce Panel 5", in a folder of that name,
+    # whose panel lit it on 1.1.2-rc.1
+    'ss2551': dict(stock='Y3506_V05_20251215-2551', name='Y3506_V05_20251215 2551', file='rk3326-r35s-linux.dtb',
+                   tree='y3506', mah=3188, init=51, mode='40000 640,60,2,60 480,20,4,14',
+                   card='rk817-sound-classd-amp', jack_low=False),
     'ss2601': dict(stock='R36S Soy Sauce Panel 5', name='Y3506_V05_20251215 2601', tree='y3506', mah=3156,
                    init=23, mode='40000 640,46,2,44 480,16,2,14', card='rk817-sound-amplified', jack_low=True),
 }
@@ -184,7 +187,7 @@ Y3506 = dict(
     pmic_int=P('gpio0 PA7'), dc=P('gpio3 PC7'), sdio_cd=P('gpio0 PB2'), jack=P('gpio2 PC6'),
     led=P('gpio0 PA5'), reset=P('gpio3 PC0'), enable=P('gpio1 PC2'), amp=P('gpio3 PC4'),
 )
-Y3506_CARDS = ('rk817-sound', 'rk817-sound-amplified')
+Y3506_CARDS = ('rk817-sound', 'rk817-sound-classd-amp', 'rk817-sound-amplified')
 
 # An RK915's slot, as board/r36s/dts/rk3326-rk915.dtsi sets it up: its enable
 # line, GPIO0_A2, the slot's power sequence; the slot's switches
@@ -383,9 +386,9 @@ def check_overlay(oid, b):
     if b.get('tree') == 'y3506':
         # Its panel, its sound card and its battery alone: the Y3506 tree
         # holds the rest
-        amped = b['card'] == 'rk817-sound-amplified'
+        amped = b['card'] != 'rk817-sound'
         want = ['/', '/rk817-sound', 'battery', 'internal_display'] + (
-            ['/rk817-sound-amplified', 'y3506_spk_amp'] if amped else [])
+            ['/' + b['card'], 'y3506_spk_amp'] if amped else [])
         check(sorted(o.by) == sorted(want) and sorted(panel.props) == ['compatible', 'panel_description'],
               'nothing but its model, its panel\'s mode and init, its sound card, its battery')
         card = o.by.get('/' + b['card'])
@@ -582,12 +585,13 @@ def check_y3506_applied(oid, b, base, tool):
           'the sound card %s, the only one on, the jack on %s active %s' % (
               b['card'], name(Y['jack']), 'low' if b['jack_low'] else 'high'))
     amp = label('y3506_spk_amp')
-    if b['card'] == 'rk817-sound-amplified':
+    if b['card'] != 'rk817-sound':
+        feed = ('HPOL', 'HPOR') if b['card'] == 'rk817-sound-amplified' else ('SPKO', 'SPKO')
         check(amp.on() and gp(amp, 'enable-gpios') == Y['amp'] + (0,)
               and ph.get(card.u32s('simple-audio-card,aux-devs')[0]) is amp
-              and ('Speaker Amp INL', 'HPOL') in route and ('Speaker Amp INR', 'HPOR') in route
-              and 'Internal Speakers' in card.texts('simple-audio-card,pin-switches'),
-              'the speaker on its amplifier, on %s, fed from HPOL and HPOR' % name(Y['amp']))
+              and ('Speaker Amp INL', feed[0]) in route and ('Speaker Amp INR', feed[1]) in route
+              and ('Internal Speakers' in card.texts('simple-audio-card,pin-switches')) == (feed[0] == 'HPOL'),
+              'the speaker on its amplifier, its line on %s, fed from %s' % (name(Y['amp']), ' and '.join(sorted(set(feed)))))
     else:
         check(not amp.on() and ('Speaker', 'SPKO') in route, 'the speaker on the class D (SPKO), no amplifier line')
     led = [n for n in label('leds').kids if n.on() and 'gpios' in n.props]
@@ -880,13 +884,14 @@ def check_sound():
     r3xs = code_of(read(B + 'dts/rk3326-gameconsole-r3xs.dtsi'))
     y3506 = code_of(read(B + 'dts/rk3326-gameconsole-r36s-y3506-zyperos.dts'))
     bodies = {'rk817-sound': block(r3xs, '\trk817-sound {'),
+              'rk817-sound-classd-amp': block(y3506, '\trk817-sound-classd-amp {'),
               'rk817-sound-amplified': block(y3506, '\trk817-sound-amplified {')}
     for oid, b in sorted(BOARDS.items()):
         if b.get('tree') != 'y3506':
             continue
         body = bodies[b['card']]
         route = list(zip(*[iter(strings(body, 'simple-audio-card,routing'))] * 2))
-        if ('Speaker', 'SPKO') in route:
+        if ('Speaker', 'SPKO') in route or (('Speaker Amp INL', 'SPKO') in route and ('Speaker Amp INR', 'SPKO') in route):
             need = 'SPK'
         elif ('Speaker Amp INL', 'HPOL') in route and ('Speaker Amp INR', 'HPOR') in route:
             need = 'HP'
@@ -961,7 +966,7 @@ def check_y3506_stock(stock):
         for oid, b in sorted(BOARDS.items()):
             if b.get('tree') != 'y3506':
                 continue
-            src = os.path.join(stock, b['stock'], 'rk3326-r36s-linux.dtb')
+            src = os.path.join(stock, b['stock'], b.get('file', 'rk3326-r36s-linux.dtb'))
             if not check(os.path.isfile(src), '%s is there' % os.path.relpath(src, stock)):
                 continue
             out = os.path.join(t, 'clone-%s.dtbo' % oid)

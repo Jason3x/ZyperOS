@@ -12,10 +12,12 @@
  * either reads its L3 as the DC port, its A as the second slot's card, its
  * sticks' enable as a light, and keeps its speaker silent.
  *
- * The stock trees: board Y3506_V05_20251215 marked 2551's, and the one a
- * Y3506_V05_20251215 marked 2601 came with ("GameConsole R36S Soy Sauce
- * Panel 5", whose panel lit that unit on 1.1.2-rc.1), each
- * rk3326-r36s-linux.dtb, read as data. Both agree on everything here. What
+ * The stock trees: the ones a Y3506_V05_20251215 marked 2551 came with
+ * (rk3326-r35s-linux.dtb on its stock card) and one marked 2601 came with
+ * ("GameConsole R36S Soy Sauce Panel 5", whose panel lit that unit on
+ * 1.1.2-rc.1), read as data. Both agree on everything here, but the 2551's
+ * names no order for the sticks' channels (its kernel's joypad driver holds
+ * it): 3 2 0 1 is the 2601's, and that of every other Y3506 tree. What
  * they differ in (the panel, the speaker's amplifier and the jack's
  * polarity, the battery) is in each board's overlay
  * (board/r36s/overlays/clone-ss*.dts, made from its stock tree by
@@ -118,12 +120,12 @@
 };
 
 /*
- * Both card slots with the R36S's UHS modes, as the 2601's stock tree has
- * them, and as its boot card ran on 1.1.2-rc.1 ("mmc0: new UHS-I speed
- * SDR104 SDHC card"). The 2551's stock tree says no-1-8-v, which only the
- * stock kernel's driver reads (this kernel reads it for sdhci hosts alone,
- * not for dw_mmc). The second slot's card detect on gpio0 PB2 (the genuine
- * R36S's gpio3 PB6 is this board's A).
+ * Both card slots with the R36S's UHS modes, as both owners' stock trees
+ * have them, and as the 2601's boot card ran on 1.1.2-rc.1 ("mmc0: new
+ * UHS-I speed SDR104 SDHC card"). Other units' trees saying no-1-8-v would
+ * change nothing here: this kernel reads it for sdhci hosts alone, not for
+ * dw_mmc. The second slot's card detect on gpio0 PB2 (the genuine R36S's
+ * gpio3 PB6 is this board's A).
  */
 &sdio {
 	cd-gpios = <&gpio0 RK_PB2 GPIO_ACTIVE_LOW>;
@@ -264,22 +266,24 @@
 };
 
 /*
- * The sound: two cards, one per kind of board, and the board's overlay turns
- * on its own with its jack's polarity (the stock trees write it both ways).
- * The stock kernel's codec plays the speaker where its node says (the
+ * The sound: three cards, one per kind of board, and the board's overlay
+ * turns on its own with its jack's polarity (the stock trees write it both
+ * ways). The stock kernel's codec plays the speaker where its node says (the
  * Rockchip BSP's rk817_codec.c, as the clone tree's dts has it): with
  * neither an amplifier line nor use-ext-amplifier, on the RK817's class D
- * (SPKO), the 2551's: the R36S's card, rk817-sound, which routes "Speaker"
- * to SPKO. With use-ext-amplifier and the line on gpio3 PC4, on an
- * amplifier fed from the headphone output, raised with the speaker path,
- * the 2601's: rk817-sound-amplified below, its amplifier on HPOL and HPOR.
- * With zy_clone= the sound follows the jack (zyaudio=JACK,
- * board/r36s/boot-prelude.cmd): SPK with nothing in it on the R36S's card,
- * HP on the amplified one, which has an "Internal Speakers Switch"
- * (package/jackswitch), HP with a plug on both. Held at HP, as on the
- * genuine R36S, the speaker on the class D is silent, and so is one behind
- * an amplifier line nothing raises (both, a 2601 on 1.1.2-rc.1). The jack's
- * pin without a pull, as the stock trees' hp-det pin state.
+ * (SPKO): the R36S's card, rk817-sound, which routes "Speaker" to SPKO. With
+ * the line on gpio3 PC4 and no use-ext-amplifier, on the class D, the line
+ * raised with the speaker path (the 2551's own stock tree):
+ * rk817-sound-classd-amp below, its amplifier fed from SPKO. With
+ * use-ext-amplifier and the line, on an amplifier fed from the headphone
+ * output (the 2601's): rk817-sound-amplified, its amplifier on HPOL and
+ * HPOR. With zy_clone= the sound follows the jack (zyaudio=JACK,
+ * board/r36s/boot-prelude.cmd): with nothing in it SPK on the first two, HP
+ * on the amplified one, which has an "Internal Speakers Switch"
+ * (package/jackswitch), and HP with a plug on all three. Held at HP, as on
+ * the genuine R36S, a speaker on the class D is silent, and so is one behind
+ * an amplifier line nothing raises (a 2601 on 1.1.2-rc.1). The jack's pin
+ * without a pull, as the stock trees' hp-det pin state.
  */
 &{/rk817-sound} {
 	pinctrl-names = "default";
@@ -299,6 +303,39 @@
 		pinctrl-0 = <&y3506_spk_amp_en>;
 		sound-name-prefix = "Speaker Amp";
 		status = "disabled";
+	};
+
+	rk817-sound-classd-amp {
+		compatible = "simple-audio-card";
+		pinctrl-names = "default";
+		pinctrl-0 = <&hp_det>;
+		simple-audio-card,name = "rk817_int";
+		simple-audio-card,aux-devs = <&y3506_spk_amp>;
+		simple-audio-card,format = "i2s";
+		simple-audio-card,hp-det-gpios = <&gpio2 RK_PC6 GPIO_ACTIVE_HIGH>;
+		simple-audio-card,mclk-fs = <256>;
+		simple-audio-card,widgets =
+			"Microphone", "Mic Jack",
+			"Headphone", "Headphones",
+			"Speaker", "Internal Speakers";
+		/* Both of the amplifier's channels, or the second keeps it on */
+		simple-audio-card,routing =
+			"MICL", "Mic Jack",
+			"Headphones", "HPOL",
+			"Headphones", "HPOR",
+			"Internal Speakers", "Speaker Amp OUTL",
+			"Internal Speakers", "Speaker Amp OUTR",
+			"Speaker Amp INL", "SPKO",
+			"Speaker Amp INR", "SPKO";
+		status = "disabled";
+
+		simple-audio-card,codec {
+			sound-dai = <&rk817>;
+		};
+
+		simple-audio-card,cpu {
+			sound-dai = <&i2s1_2ch>;
+		};
 	};
 
 	rk817-sound-amplified {
@@ -348,7 +385,8 @@
  * The light: red on gpio0 PA5, the 2551's stock tree's led-red-gpios (its
  * panel node lights it) and the 2601's chg_led_gpio (its charger lights it
  * while charging), named as the R36S's light, red:status, which plastron's
- * gauge drives (board/r36s's etc/default/gauge). The blue line, gpio0 PA0
+ * gauge drives (board/r36s's etc/default/gauge). The 2551's tree names
+ * gpio0 PA1 its charger's light instead. The blue line, gpio0 PA0
  * (led-blue1-gpios), is not driven. The R36S's two (gpio0 PC1, here the
  * sticks' enable, and gpio2 PB5) are not this board's.
  */
