@@ -37,7 +37,8 @@
  * a repeat, and how long since the last of that key); nothing navigates and
  * nothing fires. B held DS_MS_HOLD_TEST_END (five seconds) ends it, a ring
  * filling round B's glyph, and a short B is tested as any key; nothing
- * pressed or pushed for DS_MS_HOLD_TEST_IDLE (ten seconds) ends it too.
+ * pressed, held or pushed for DS_MS_HOLD_TEST_IDLE (ten seconds) ends it
+ * too. Nothing is read from the keys before A starts it.
  * POWER pressed shows and does not lock; held, it turns the handheld off as
  * POWER held always does (src/powerhold.h). MENU+START held still goes Home
  * (tools/zyhome.c): it runs outside the launcher, the way out of a screen
@@ -179,7 +180,7 @@ void devtools_cap_key(dt_capture *c, int code, in_button b, int value, unsigned 
  * clock; no event in the log */
 void devtools_cap_push(dt_capture *c, unsigned now);
 /* Each pass: whether it goes on, or ended now (B held its time, or nothing
- * for the idle's), and off when it ended */
+ * pressed or held for the idle's), and off when it ended */
 dt_cap_end devtools_cap_step(dt_capture *c, unsigned now);
 /* B's ring, 0 to 1: how far B's hold has come */
 float devtools_cap_ring(const dt_capture *c, unsigned now);

@@ -11631,7 +11631,14 @@ left, the rows beside it (`dt_split`): the same parts, side by side. The rows
 are 37-unit words six grid steps tall (**meta**, `DT_ROW_H`), the label
 **text-soft** at the left, the value **text** at the right, the focus fill
 under the row the cursor is on; the keys at the body's foot as every
-screen's hints are (11.4). Cheap values are read while the page is open,
+screen's hints are (11.4). **Nothing is cut** (1's rule 8): a line wider
+than its room slides back and forth in it, the menus' marquee
+(**slide-hold**, **slide-end**, `ui_text_marquee`, through `dt_text` in
+`src/devtools_screen.c`, which every page's lines are drawn by), and so does
+the label of the row under the cursor; the other rows' labels are
+shortened as a menu's are. Only what does not fit moves, and the redraw
+clock sleeps through its holds (*2026-12-12: Português's heading on Text
+ran past the panel's edge on a Pixel 2*). Cheap values are read while the page is open,
 twice a second (**dev-read**); a heavy read waits for A; nothing is read in
 the background or once the page closes. Anything that changes the
 handheld's state asks first with A (11.3's question); a page that only reads
@@ -11645,24 +11652,30 @@ shutter.
 has, drawn as it prints them (11.9): the shoulders over the d-pad, SELECT,
 START and MENU, the face buttons; under them the volume rocker, POWER, and
 the F keys or the sticks (each a well in **edge**, its push a dot in
-**accent-ink**, its click the well lit), each lit while the hand holds it
-(the engine's `held`, on every handheld alike). During the test a second
-line under the first says where the sticks are, raw. Beside it the
+**accent-ink**, its click the well lit). **Nothing is read from the keys
+until the test starts**: before it the picture rests and the keys are the
+page's (*2026-12-12, on a Pixel 2: "only start capturing when we click
+start test"*). During the test each is lit while the hand holds it (the
+engine's `held`, on every handheld alike), and a second line under the
+first says where the sticks are, raw. Beside it the
 rows: **Start Test**, the key codes the handheld sends, its sticks, what
 MENU does, and how the last test ended. **A starts the test** (capture):
 every key, both sticks, MENU, START, the shoulders, the volume keys and the
 hotkey chords only light their picture, and the rows become what the
 kernel sent, newest first: the button's glyph, its evdev code in decimal
 as evtest writes it, and the value, 1 down, 0 up and 2 a repeat, with the
-time since its down or last repeat; the line under the picture and the rows
-names the last ("BTN_EAST 305 · 1"). Nothing navigates and nothing fires: MENU's chords and the battery's take nothing,
+time since its down or last repeat, the codes in one column past the widest
+glyph; the line under the picture and the rows names the last event the
+log has ("BTN_EAST 305 · 1"), "Press any key" until there is one (the let-go
+of the A that started it is none). Nothing navigates and nothing fires: MENU's chords and the battery's take nothing,
 the volume keys move no level, and the sticks move no cursor. **Leaving:**
 B held for **hold-test-end** (five seconds), a ring filling round B's glyph
 from the top in **accent-ink** (the stick gauge's wait ring,
 `ds_ring_fill`), and the foot's hint "Hold to Stop" beside B; a short B is
-tested as any key. Nothing pressed or pushed for **hold-test-idle** (ten
-seconds) ends it too, and "Stops in N s" counts its last five down at the
-rows' top right. POWER pressed shows and turns nothing off and locks
+tested as any key. Nothing pressed, held or pushed for **hold-test-idle**
+(ten seconds from the last let-go) ends it too, and "Stops in N s" counts
+its last five down at the rows' top right; a key held (a repeat being
+timed) is a hand on the handheld, not idle. POWER pressed shows and turns nothing off and locks
 nothing; held for **hold-power** it turns the handheld off, the pill filling
 as in Hold mode. MENU+START held still goes Home: tools/zyhome.c runs outside
 the launcher as the way out of a screen that stops answering.
@@ -11743,11 +11756,16 @@ says its time in ms or "No Answer".
 log now), **Crashes** (the logs folder's crash reports, newest first; A
 opens one, B closes it) and **Restart** (the last restart ZyperOS made,
 `src/lastboot.h`). A log's lines fill the body, the newest at the bottom, a
-line with "error" or "FAIL" in **warning**; Up holds it back a line at a
-time ("Held · N below" at the top right, new lines counted under it), Down
-brings it on, and at the end it follows again. A report that does not grow
-(the restart's summary, its code first, and an open crash report) reads
-from its top instead, Down reading on. **START saves the log
+line with "error" or "FAIL" in **warning**. A line longer than the body
+goes on under itself, as many screen lines as it takes, at the line's own
+indent and in its color: nothing is cut (*2026-12-12, on a Pixel 2: "when
+line is too long, i see '...'"*). Up holds the log back a screen line at a
+time, the lines that come staying under it (the more mark at the foot
+says there is more), Down brings it on, and at the end it follows again;
+no overlay counts them (*the "Held · N below" there until 2026-12-12 ran
+over the source tabs*). A report that does not grow (the restart's
+summary, its code first, and an open crash report) reads from its top
+instead, Down reading on, a screen line at a time. **START saves the log
 pack**, the one File Transfer's Download logs makes, in the card's
 `Developer` folder beside the snapshots, and a line in **accent-ink** over
 the keys says "Saved Developer/<name>".
@@ -11756,12 +11774,29 @@ the keys says "Saved Developer/<name>".
 sections in a tab row: **Colors** (each role of the theme on, a swatch, its
 hex and its contrast on **ground**), **Type** (each size in its own role's
 font), **Motion** (each time; A runs a dot across a track in it, eased out)
-and **Zyper** (at rest, his tongue out, blinking and asleep; A makes him
-hop).
+and **Zyper**: a gallery of every Zyper the launcher has (10), on the
+panel's surface, each drawn live as the place he is from draws him, with
+that place under him in **text-soft**: his head in each pose the screens
+give it (Menus, PIN Typed, Wrong PIN, New Song, Low Battery, Power Off,
+Charging with his z's, Boot's pant, Tutorial's hello), Try It's hero in his
+poses (standing, walking, running, jumping, crawling, dozing, curled up
+asleep, waking, in his cape, flying), and the card's two pictures: the
+loading loop's frames at their 12 a second and About's photo. A cell is no
+narrower than 272 units, as many across as fit (three on a 4:3 screen,
+four on the Smart Pro's), two rows in sight; his head 80 units at most
+(the Pixel 2's finest cells, 10.1) with a hop's room in the gap over it;
+the pictures fitted whole. Up/Down scroll a row at a time, the rows
+gliding there in **move**, **out** (the grid's window of rows, 11.47), the
+more marks over and under them; Y's snapshot lists each with every place
+it is used (*2026-12-12, on a Pixel 2: "it is poorly designed, and i know
+we have more zypers"*; four heads in a row before).
 
 **Glyphs** (Design): every control of a handheld as its glyph draws (11.9),
 large and pressed in the readout, and its word, cap and evdev code in the
 rows; Left/Right go through the handhelds this build links, its own first.
+A handheld's build links its own profile and those its image carries (the
+R36S's the R36S Plus's, `src/profile.c`), so on a Pixel 2 the page shows the
+Pixel 2's alone, by design; the host build links them all.
 
 **3D Model** (Design): the Controls tab's handheld (`src/tourdevice.h`),
 Left/Right turning it up to 60° each way, Up/Down tilting it back up to
@@ -11770,13 +11805,16 @@ each key it has in turn, a second each, its name under it.
 
 **Text** (Design): every string in `res/strings` in the language chosen
 (Left/Right through every language), each cut to the row on purpose with
-its number at the right, and **Wide** in **warning** where it is wider than
-a menu row's room in the menu's type: the words a screen may cut. A shows
-the wide ones alone, or all again; Y's snapshot has each wide one whole.
+its number at the right, the one under the cursor sliding to its end, and
+**Wide** in **warning** where it is wider than a menu row's room in the
+menu's type: the words a screen may cut. Its heading (the language, the
+count, the wide ones) slides where the language's name makes it wider than
+the page. A shows the wide ones alone, or all again; Y's snapshot has each
+wide one whole.
 
 **Checks.** `check-devtools` (the test on a clock moved by hand: every key
 of every handheld, chords and repeats, B's five seconds and a short B, the
-ten seconds' idle; no chord under it; the groups and pages; a write only
+ten seconds' idle and none under a key held; no chord under it; the groups and pages; a write only
 with its question, a test only in Output; every GPIO table against its
 pins; debugfs's list as 7.1 and 4.9 write it; cpufreq's, devfreq's,
 meminfo's and a process's text; WCAG's contrast; and nothing in the code

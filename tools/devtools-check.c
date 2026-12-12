@@ -181,6 +181,14 @@ static void check_idle(void)
 	devtools_cap_start(&c, t + 20000);
 	CHECK(c.ended == DT_CAP_END_HOLD && c.events == 0 && c.nlog == 0,
 	      "a new test starts empty and keeps how the last ended");
+	/* Another key held is a hand on the handheld too (a repeat being
+	 * timed): no idle under it, and the ten seconds from its let-go */
+	devtools_cap_start(&c, t);
+	devtools_cap_key(&c, 0x220, IN_UP, 1, t + 1000);
+	CHECK(devtools_cap_step(&c, t + 20000) == DT_CAP_ON, "a key held past ten seconds ended the test as idle");
+	devtools_cap_key(&c, 0x220, IN_UP, 0, t + 20000);
+	CHECK(devtools_cap_step(&c, t + 29999) == DT_CAP_ON, "ended before ten seconds after the let-go");
+	CHECK(devtools_cap_step(&c, t + 30000) == DT_CAP_END_IDLE, "ten seconds after the let-go it ends");
 }
 
 /* ---- the engine under the test (ie_capture) ---------------------------------------- */

@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Developer Tools' Buttons and Input page (DESIGN.md 11.80): every control
- * the handheld has, lit while held, and its test, which shows what the
- * kernel sends and lets nothing navigate or fire (src/devtools.h). */
+ * the handheld has, and its test, which lights each while it is held, shows
+ * what the kernel sends and lets nothing navigate or fire
+ * (src/devtools.h). Nothing is read from the keys until A starts the test:
+ * before it the picture rests and the keys are the page's. */
 #include "devtools_page.h"
 
 #include "ds/gauge.h"       /* ds_ring_fill */
@@ -42,7 +44,8 @@ static const device_profile *prof(void) { return plat_profile(); }
 
 static bool has(in_button b) { return dev_button_of(prof(), b) != NULL; }
 
-static float lit(app *a, in_button b) { return a->in.held[b] ? 1.0f : 0.0f; }
+/* Lit while the hand holds it, under the test alone */
+static float lit(app *a, in_button b) { return g_bt.cap.on && a->in.held[b] ? 1.0f : 0.0f; }
 
 static void glyph(app *a, in_button b, int cx, int cy, int size)
 {
@@ -66,12 +69,13 @@ static bool stick_at(int i, int *x, int *y)
 static void stick_draw(app *a, int i, int cx, int cy, int rad)
 {
 	const ds_theme *t = theme();
-	const bool click = a->in.held[i ? IN_R3 : IN_L3];
+	const bool click = lit(a, i ? IN_R3 : IN_L3) > 0.0f;
 	int x, y;
 
 	ds_ring_fill(a->r, (float)cx, (float)cy, (float)rad, click ? 6.0f : 3.0f, 1.0f,
 	             dt_col(click ? t->accent_ink : t->edge));
-	if (stick_at(i, &x, &y)) {
+	/* where it is, under the test alone */
+	if (g_bt.cap.on && stick_at(i, &x, &y)) {
 		const float k = (float)rad / STICKCAL_FULL;
 		const int dx = (int)(x * k), dy = (int)(y * k);
 
@@ -225,18 +229,24 @@ static void body(app *a, const SDL_Rect *r)
 
 		snprintf(line, sizeof line, "%d event%s", g_bt.cap.events, g_bt.cap.events == 1 ? "" : "s");
 		dt_line_draw(a, cx + DT_ROW_IN, r->y, line, t->text_soft, -1);
-		/* the idle's last five seconds, counted down */
-		if (!g_bt.cap.b_down && idle + 5000 > DS_MS_HOLD_TEST_IDLE && idle < DS_MS_HOLD_TEST_IDLE) {
+		/* the idle's last five seconds, counted down: nothing held */
+		if (!g_bt.cap.b_down && !g_bt.cap.nheld && idle + 5000 > DS_MS_HOLD_TEST_IDLE && idle < DS_MS_HOLD_TEST_IDLE) {
 			snprintf(line, sizeof line, "Stops in %u s", (DS_MS_HOLD_TEST_IDLE - idle + 999) / 1000);
 			dt_line_draw(a, cx + cw - DT_ROW_IN, r->y, line, t->text_dim, 1);
 		}
 	}
+	/* the codes in one column, past the widest glyph a row can have (the
+	 * volume keys' pills) */
+	const int wd = ui_button_width(in_info_of(IN_VOLDN)->name, BT_LOG),
+	          wu = ui_button_width(in_info_of(IN_VOLUP)->name, BT_LOG), gw = wd > wu ? wd : wu;
+
 	for (i = 0, y = r->y + DT_ROW_H; i < g_bt.cap.nlog && y + DT_ROW_H <= bottom; i++, y += DT_ROW_H) {
 		const dt_event *e = &g_bt.cap.log[i];
 		char code[24], val[48];
 		int x = cx + DT_ROW_IN, mid = y + DT_ROW_H / 2;
 
-		if (e->b != IN_NONE) x += event_glyph(a, e->b, x, mid) + 2 * DS_GRID;
+		if (e->b != IN_NONE) event_glyph(a, e->b, x, mid);
+		x += gw + 2 * DS_GRID;
 		/* the code as evtest writes it, in decimal; the value as the
 		 * kernel sends it, 1 down, 0 up, 2 a repeat, and its time */
 		snprintf(code, sizeof code, "%d", e->code);
@@ -318,10 +328,16 @@ static void watch(int type, int code, int value)
 	int i;
 
 	if (type == 1) {
+		const int was = g_bt.cap.events;
+
 		devtools_cap_key(&g_bt.cap, code, ie_code(p, code), value, now);
-		g_bt.last_code = code;
-		g_bt.last_value = value;
-		g_bt.last_seen = true;
+		/* the line under the picture names what the log has: not the
+		 * let-go of the A that started the test, which is no event */
+		if (g_bt.cap.events != was) {
+			g_bt.last_code = code;
+			g_bt.last_value = value;
+			g_bt.last_seen = true;
+		}
 		return;
 	}
 	/* A stick moved past its dead middle's width since it last counted:

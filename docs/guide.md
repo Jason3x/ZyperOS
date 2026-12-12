@@ -1868,13 +1868,14 @@ to the group's next one; B goes back. **Y** on any page saves a snapshot:
 the page's values as text and its picture, in the card's `Developer`
 folder. Nothing on a page changes the handheld unless **A** asks first.
 
-- **Buttons and Input** shows every control the handheld has, each lit
-  while you hold it. **A** starts a test: from then on every key, both
-  sticks, the volume keys and the hotkey chords only light their picture
-  and show what the kernel sent (its evdev code, 1 down, 0 up, 2 a repeat,
-  and the time held); nothing opens, nothing changes and no chord fires.
-  Hold **B** for five seconds to stop, a ring filling round it (a short B
-  is tested like any key); ten seconds with nothing pressed stops it too.
+- **Buttons and Input** shows every control the handheld has. **A** starts
+  a test, and only then are the keys read: every key, both sticks, the
+  volume keys and the hotkey chords light their picture while you hold
+  them and show what the kernel sent (its evdev code, 1 down, 0 up, 2 a
+  repeat, and the time held); nothing opens, nothing changes and no chord
+  fires. Hold **B** for five seconds to stop, a ring filling round it (a
+  short B is tested like any key); ten seconds with nothing pressed or
+  held stops it too.
   **POWER** pressed is shown and does nothing; held, it turns the handheld
   off as always. MENU+START held a second still goes Home.
 - **GPIO** lists every line the handheld's device tree names (its keys,
@@ -1898,16 +1899,17 @@ folder. Nothing on a page changes the handheld unless **A** asks first.
 - **Network** shows the cable and Wi-Fi, the USB gadget, zyperos.local and
   SSH; A checks the internet.
 - **Logs** shows zyperos.log as it grows, the kernel's log, the crash
-  reports and the last restart; Up holds a log still, and **START** saves
-  the log pack into the `Developer` folder.
+  reports and the last restart; a long line goes on under itself, so
+  nothing is cut. Up holds a log still, and **START** saves the log pack
+  into the `Developer` folder.
 - **Design System**, **Glyphs**, **3D Model** and **Text** show ZyperOS's
-  colors with their contrast, its type, its motion and Zyper; every
-  handheld's button glyphs; the handheld's 3D drawing, turned by hand with
-  each key lit; and every string in each language, the ones too wide for a
-  row marked.
+  colors with their contrast, its type, its motion and a gallery of every
+  Zyper, each with the place he is used; this handheld's button glyphs;
+  the handheld's 3D drawing, turned by hand with each key lit; and every
+  string in each language, the ones too wide for a row marked.
 
 On a wide screen such as the Smart Pro's, a page's readout stands beside
-its rows.
+its rows. A line too long for its place slides to show its end.
 
 ## System Update
 
