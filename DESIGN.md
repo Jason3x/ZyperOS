@@ -2266,7 +2266,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 | Volume | the VOL rocker | a stand-in bar slides onto the stage and steps up | VOL+ or VOL-, which change the real volume and show the real bar |
 | Brightness | MENU+VOL: the MENU pill, a plus and the rocker (F1 and F2 on the Brick) | the stand-in bar's sun steps up | the chord, which changes the real brightness |
 | Power | POWER | the shelf fades to the ground and the power-off's own frames play small, "Saved. See you soon." | POWER, which in this step only does not turn the handheld off; the line under it says so, and after the press it says to hold POWER for 10 s only if the screen stops answering |
-| Calibrate the Sticks (11.74), only where the sticks can be calibrated | the stick measured as the handheld prints its click, L3 then R3, lit on the handheld | the calibration's own measure on the stage: "Let go of both sticks." while a ring fills, then "Spin the left stick all the way round." with the circle and the outline growing, then the right stick; "Saved. Every push now reaches the end." | the measure ends by itself, both sticks done and kept; every button press is a wrong one, and START skips it, leaving the sticks as they were |
+| Calibrate the Sticks (11.74), only where the sticks can be calibrated | the stick measured as the handheld prints its click, L3 then R3, lit on the handheld | the calibration's own measure on the stage: "Let go of both sticks." while a ring fills, then "Spin the left stick all the way round." with the circle and the outline growing, then the right stick; "Saved. Every push now reaches the end." | the measure ends by itself, both sticks done and kept; every button press is a wrong one but Y from a stick's spin on, which skips that stick (the other is measured, or with both skipped the step ends with nothing kept); START skips it, leaving the sticks as they were |
 | Theme | none: the choices side by side | the home screen in Light and in Dark | A, on the one focused |
 | Home Screen | none | the home screen in Spotlight, in Gallery and in Grid | A |
 | Sounds | none | four tiles, Wood, Glass, Bubble and Off, heard as they are focused | A |
@@ -10931,6 +10931,26 @@ the R36S's left stick moves no cursor. B cancels and gives back the eight
 gains read before the measure, exactly (a learning way learning again). Any
 other button plays **deny**.
 
+**Skip Stick.** *(2026-12-12, after an R36S whose left stick broke: its spin
+never ends, so the right stick could never be reached.)* **Y**, from a
+stick's spin on (not in the rest, which has no stick yet), gives up the stick
+being measured, and the keys at the foot say **Skip Stick**. Y is the one
+face button free in the measure: B cancels, X is Reset where a calibration is
+kept, A is OK and a press of it by mistake would give a stick up, and START
+skips the whole of the tutorial; Y is where a screen's second action is
+(11.4's keyboard, Try It's other gains), and it is named as the handheld
+prints it, on every handheld that has the row. A skipped stick **keeps what
+it had**: its calibration, or Default where it had none. Skipping the left
+goes on to the right as usual; skipping the right (or the right's spin done
+after the left's skip) ends the measure. What was measured is kept by itself
+(the right's four reaches alone, or the left's), and the skipped stick's
+reaches in the database and its gains in the reader are what they were (the
+gains read before the measure are put back first, so the skipped stick does
+not keep the measure's 100). Both skipped: nothing changes, as with B, and
+no Try It. Try It after one skip shows the skipped stick as it is,
+uncalibrated if it was. The shared rule is `stickcal_skip` and
+`stickcal_finish` (`src/stickcal.h`); no handheld is named.
+
 **Reset.** With a calibration kept, X is **Reset** in the keys. It asks first
 (11.3's question, the cursor on Cancel): **Reset Sticks**, "Put back the
 sticks as they came? Your calibration goes.", Reset in the warning color.
@@ -11015,8 +11035,11 @@ the real screen save the same gains with his secret as without it.
 **The tutorial.** The sticks step (11.10) after Power, before the choices:
 the same measure on the stage, the step's glyph the stick measured. Every
 button press is a wrong one, and Zyper says to use the sticks, or, while it
-waits for the rest, to let go of them. START skips, and a skip leaves the
-sticks as they were.
+waits for the rest, to let go of them; Y is no wrong press from a stick's
+spin on but the same **Skip Stick** (above), its hint to the left of START's
+**Skip** at the foot: the right stick is next, or with both skipped the step
+ends at once with nothing kept, no reward and no "Saved" (`tour_sticks_skipped`).
+START skips the whole tutorial, and a skip leaves the sticks as they were.
 
 **Performance.** Nothing runs in a game: the gains are given once at the
 launcher's start, and the reader applies them where it already scales each
@@ -11027,6 +11050,10 @@ only where a reach is kept, 100 for the measure, the device tree's gains with
 its inverts from a stand-in folder, the measure's rules from scripted spins,
 all through the R36S's reader as before the readers had a file each; and
 the shared files naming no handheld, no reader and no device path),
+`check-stickcal-skip` (Y in a stick's spin on the real screen and in the
+tutorial's step: the left skipped and the right saved alone, a calibrated
+left left as it was, both skipped keeping nothing; its unit side in
+`check-stickcal` and `check-tour`),
 `check-stickcal-sppad` (the Smart Pro's reader against sppad's own side on a
 socket: each way kept, given and read back on the way it names, the measure,
 a cancel, Try It, Reset, sppad not answering), `check-sppad` (the centre at
