@@ -9241,7 +9241,9 @@ the Pixel 2's FUNCTION always has (it is the brightness chord's too) and as
 MENU does in a game, so a button pressed under it is MENU's chord and MENU
 then opens nothing; only the two chords' buttons are taken, every other
 press under MENU goes through as it did. Never START (MENU+START held is
-Home), SELECT, the d-pad or a volume key. *(2026-11-27, moroboshi69 on
+Home), SELECT, the d-pad or a volume key. START under MENU goes through too,
+but it ends MENU's hold as Home's chord: MENU then opens nothing, let go
+early or not (11.6, MENU+START held). *(2026-11-27, moroboshi69 on
 1.1.1-rc.1: on the Brick MENU+L1 took a screenshot in a game but not on the
 home or its menus. The Brick's MENU went straight down as it was pressed,
 past the chord's rule, and opened its menu at once; it goes through the rule
