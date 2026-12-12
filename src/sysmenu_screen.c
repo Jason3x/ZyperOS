@@ -1162,42 +1162,33 @@ static void menu_choices(app *a, int sys, bool games)
 	g_pm_choice[PM_LANGUAGE] = (menu_choice){ .n = LANG_COUNT, .cur = (unsigned char)i18n_lang(), .own = true };
 }
 
+static sys_ui menu_dev(void);
+
 int menu_build(app *a, screen_id screen, int sys,
                menu_row *out, menu_bufs *b, const char **heading)
 {
 	char ss[WIFI_SSID_MAX];
-	sys_ui u = { 0 };
+	/* Which rows the device has: menu_dev's, the one answer the key
+	 * handler, the menu's opening and a jump to a row read too, so a row
+	 * drawn is the row a key acts on. A row's own flag goes there, never
+	 * here alone: FN Switch's, set here only, left the R36S's System tab
+	 * one row off, A on Storage opening LED Lights */
+	sys_ui u = menu_dev();
 
 	/* Asked once. The cache is why - see menu_wifi - and three rows used to
 	 * ask separately, which is how it got expensive in the first place. */
 	u.wifi  = menu_wifi(ss, sizeof ss);
 	u.ssid  = ss;
 	u.games = screen == SCREEN_GAMES;
-	u.no_wifi = !plat_has_wifi();
-	u.no_bt   = !plat_has_bluetooth();
-	/* USB File Transfer over the cable, or over a phone's tethering */
-	u.cable_xfer = xfer_link_up();
-	/* A way out to the internet with no radio: a phone's tethering */
-	u.online = net_internet(NULL);
-	u.no_developer = !dev_offered();
 	u.developer  = dev_row_on();
-	u.no_devtools = !devtools_offered();
 	u.hotspot = hotspot_available();     /* two stats, no fork */
 	/* File Transfer behind the shelf: its row says so, under its name */
 	u.xfer = xs_row_value();
 	u.xfer_cable = xs_row_cable();
-	u.no_lights = !plat_side_light_parts();
-	u.no_rumble = !plat_has_rumble();
-	u.no_sticks = !plat_stick_tuning_here();
 	u.sticks = stickcal_row_value();
-	u.no_fnswitch = !plat_has_fn_switch();
 	u.fnswitch = fns_job_name(fns_job_get());
-	u.no_screen_colors = !plat_screen_colors_here();
-	u.no_charge_limit = !charge_limit_offered();
 	u.charge_limit = g_charge_limit;
-	u.no_usb_power = !usb_power_offered();
 	u.usb_auto = g_usb_auto;
-	u.no_usb_wait = !usb_wait_row();
 	u.tab = g_tabs.at;
 
 	if (u.games) {
@@ -2468,7 +2459,8 @@ static sys_ui menu_dev(void)
 	                 .no_shader = !plat_gpu_shaders(),
 	                 .no_night = !plat_night_here(),
 	                 .no_rumble = !plat_has_rumble(),
-	                 .no_sticks = !plat_stick_tuning_here() };
+	                 .no_sticks = !plat_stick_tuning_here(),
+	                 .no_fnswitch = !plat_has_fn_switch() };
 }
 
 /* The account a kind that needs one sent the player to (DESIGN.md 11.53):

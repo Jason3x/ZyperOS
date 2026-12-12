@@ -11989,7 +11989,9 @@ the start and at each flip or change.
 
 **Checks.** `check-fnswitch` (the words, the jobs a handheld is offered,
 their names and notes in every language, each step of the switch),
-`check-menus` (the row's place and value), `check-mute` (the switch on Mute
+`check-menus` (the row's place and value), `check-fnswitch-walk` (in the real
+launcher, with a switch and without one: the keys act on the rows drawn, A on
+Storage opens Storage), `check-mute` (the switch on Mute
 mutes, on another job and on the Smart Pro's own it does not), `check-gauge`
 (dark), `check-nightmode` (Night Mode shown On while held, kept as chosen),
 `check-db` (`boot.env`'s FNSWITCH and `launch.sh` reading it),
