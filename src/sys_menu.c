@@ -234,6 +234,27 @@ int sys_menu_lights_rows(side_lights on, side_lights parts, menu_row *out, side_
 	return n;
 }
 
+int sys_menu_lights_rest_rows(side_lights on, const char *const *zone_names, int zones, menu_row *out, int *ids)
+{
+	const side_rest r = side_rest_of(on);
+	int n = 0, k;
+
+	ids[n] = LR_NONE;
+	out[n++] = MENU_RULE;
+	ids[n] = LR_COLOR;
+	out[n++] = (menu_row){ T(S_LIGHTS_COLOR), side_rest_color_name(r.color), true };
+	ids[n] = LR_EFFECT;
+	out[n++] = (menu_row){ T(S_LIGHTS_EFFECT), side_rest_effect_name(r.effect), true };
+	ids[n] = LR_GLOW;
+	out[n++] = (menu_row){ T(S_LIGHTS_GLOW), side_glow_name(r.glow), true };
+	for (k = 0; k < zones && k < SIDE_ZONES_MAX; k++) {
+		ids[n] = LR_ZONE + k;
+		out[n++] = (menu_row){ zone_names[k],
+		                       (r.unlit >> k) & 1u ? T(S_MENU_OFF_TITLE) : T(S_MENU_ON_TITLE), true };
+	}
+	return n;
+}
+
 int sys_menu_homesys_rows(const homesys_ui *u, menu_row *out, const char **ids)
 {
 	static const char *const groups[HS_GROUPS] = { HOMESYS_FAV, HOMESYS_RECENT, HOMESYS_COLL, HOMESYS_SHOT };

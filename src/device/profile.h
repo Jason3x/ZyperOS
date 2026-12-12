@@ -76,6 +76,11 @@ typedef struct {
  * option tuned on it ("coreopt.<tag>.<option>", src/coreopts.h) */
 typedef struct { const char *key, *value; } dev_default;
 
+/* A zone of RGB lights a player turns on and off for their colour at rest
+ * (MENU > LED Lights, DESIGN.md 11.27): its word, as the board's gauge file
+ * names it (FRAME_ZONES), and its row's name, a string id */
+typedef struct { const char *word; int name; } dev_light_zone;
+
 typedef enum { DEV_WIFI_NONE, DEV_WIFI_ADAPTER, DEV_WIFI_BUILTIN } dev_wifi;
 
 typedef struct device_profile {
@@ -197,6 +202,17 @@ typedef struct device_profile {
 	 * one light, red or green and never dark, shows those a colour can say
 	 * (docs/devices/r36s.md, "The light"). */
 	unsigned side_lights;
+	/* Those lights are RGB LEDs that plastron's gauge writes as one frame
+	 * (the TrimUI Brick's, Brick Pro's and Smart Pro's 23, kernel patch
+	 * 0046's /sys/class/led/frame), with three levels of brightness in its
+	 * board file (FRAME_LEVELS): LED Lights' page has their Color, Effect
+	 * and Brightness too (src/sidelights.h). And the zones a player turns on
+	 * and off one by one where it is known which LEDs are where: the board
+	 * file's FRAME_ZONES, the same words in the same order, NULL-ended;
+	 * NULL where it is not known (the Brick's and the Brick Pro's, until a
+	 * tester has seen them lit one by one). */
+	bool rgb_lights;
+	const dev_light_zone *light_zones;
 	dev_wifi wifi;
 	/* The chip's thermal zones by their type, as its device tree names
 	 * them, the hottest of them its temperature (src/thermal.h);
@@ -351,6 +367,11 @@ bool plat_battery_lights(void);
 /* The parts of MENU > Side Lights this device's lights show (the profile's
  * side_lights): its page's rows, and no row in MENU where it is 0. */
 unsigned plat_side_light_parts(void);
+/* Whether those lights are RGB, with a colour, an effect and a brightness
+ * at rest (the profile's rgb_lights), and their zones (light_zones: NULL,
+ * or NULL-ended) */
+bool plat_rgb_lights(void);
+const dev_light_zone *plat_light_zones(void);
 /* Whether NES Player 2 (src/p2.h) is offered here: a device whose own
  * hotspot (hostapd on a USB Wi-Fi adapter or the board's radio) and cable
  * link (the USB network gadget) it was built for, the Pixel 2, the Brick

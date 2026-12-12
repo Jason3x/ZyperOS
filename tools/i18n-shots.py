@@ -1215,6 +1215,16 @@ EXTRA.setdefault("homesys-last", ("openbor", "OPENBOR", ["--homesys-page", "3"])
 # Pixel 2; nothing over the shelf on the Brick): its page, the cursor on
 # Battery Level, Off as on a new card
 EXTRA.setdefault("lights-page", ("demo", "PS1", ["--lights-page", "2"]))
+# ...and its look at rest where the lights are RGB (the TrimUI Brick, Brick
+# Pro and Smart Pro; nothing more on the others): the rows, the cursor on
+# Effect and on the last zone's (the Smart Pro's), and each list over the
+# page, Effect's once for each choice's note
+EXTRA.setdefault("lights-rest", ("demo", "PS1", ["--lights-page", "8"]))
+EXTRA.setdefault("lights-zones", ("demo", "PS1", ["--lights-page", "12"]))
+EXTRA.setdefault("lights-color", ("demo", "PS1", ["--lights-pick", "7", "--pick-at", "5"]))
+for _i, _name in enumerate(("off", "steady", "breathe")):
+    EXTRA.setdefault("lights-effect-" + _name, ("demo", "PS1", ["--lights-pick", "8", "--pick-at", str(_i)]))
+EXTRA.setdefault("lights-glow", ("demo", "PS1", ["--lights-pick", "9", "--pick-at", "2"]))
 for _name, _flags in (("home-recents", []), ("shelf-recents", ["--screen", "games"]),
                       # when each was last played, under its name, in every View
                       ("shelf-recents-grid", ["--screen", "games", "--view", "grid"]),

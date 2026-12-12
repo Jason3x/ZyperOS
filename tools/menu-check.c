@@ -4073,6 +4073,38 @@ static void lights_row(void)
 		ck(n == 0 && !strcmp(side_lights_value(LIGHTS_ALL, 0, buf, sizeof buf), "Off"),
 		   "no lights: no rows");
 	}
+
+	/* RGB lights (DESIGN.md 11.27): under the parts, a rule and the look at
+	 * rest, Color, Effect and Brightness, then each zone On or Off; the
+	 * look's settings change no part and the parts' count says nothing of
+	 * them */
+	{
+		static const char *const zones[] = { "Center Light", "Left Stick Ring", "Right Stick Ring" };
+		menu_row rest[LIGHTS_REST_ROWS];
+		int rids[LIGHTS_REST_ROWS];
+		side_lights on;
+
+		n = sys_menu_lights_rest_rows(LIGHTS_DEFAULT, zones, 3, rest, rids);
+		ck(n == 7 && rids[0] == LR_NONE && !rest[0].label && !rest[0].live && rids[1] == LR_COLOR &&
+		   rids[2] == LR_EFFECT && rids[3] == LR_GLOW && rids[4] == LR_ZONE && rids[6] == LR_ZONE + 2,
+		   "a rule, Color, Effect, Brightness, then the three zones");
+		ck(!strcmp(lbl(&rest[1]), "Color") && !strcmp(val(&rest[1]), "Theme Accent") &&
+		   !strcmp(lbl(&rest[2]), "Effect") && !strcmp(val(&rest[2]), "Off") &&
+		   !strcmp(lbl(&rest[3]), "Brightness") && !strcmp(val(&rest[3]), "Medium") &&
+		   !strcmp(lbl(&rest[5]), "Left Stick Ring") && !strcmp(val(&rest[5]), "On"),
+		   "a new card: Theme Accent, Off (dark at rest, as before), Medium, every zone on");
+		on = side_rest_put(LIGHTS_DEFAULT, (side_rest){ SL_REST_BREATHE, 4, SL_GLOW_HIGH, 2 });
+		n = sys_menu_lights_rest_rows(on, zones, 3, rest, rids);
+		ck(!strcmp(val(&rest[1]), "Blue") && !strcmp(val(&rest[2]), "Breathe") && !strcmp(val(&rest[3]), "High") &&
+		   !strcmp(val(&rest[4]), "On") && !strcmp(val(&rest[5]), "Off") && !strcmp(val(&rest[6]), "On"),
+		   "Blue, Breathe, High, the left ring off");
+		ck(!strcmp(side_lights_value(on, LIGHTS_ALL, buf, sizeof buf), "5 on"),
+		   "LED Lights' value counts the parts alone");
+		n = sys_menu_lights_rest_rows(on, NULL, 0, rest, rids);
+		ck(n == 4 && rids[3] == LR_GLOW, "no zones: Color, Effect and Brightness alone");
+		n = sys_menu_lights_rows(on, LIGHTS_ALL, page, ids);
+		ck(n == 6 && !strcmp(val(&page[0]), "On"), "the parts' rows as they were");
+	}
 }
 
 /* How each row sounds (DESIGN.md 9): the class each build sets beside its
