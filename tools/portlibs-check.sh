@@ -416,6 +416,44 @@ else
 	fail "$last a link to nothing: exit $s, $out"
 fi
 
+# A closed file: a link, through a relative one, to the card's
+# /boot/closed/<name>, as the Smart Pro S's GPU library is in its image
+# (package/mali-g57). It counts where the image's list of closed files names
+# it, as ZyperOS Installer puts each one it names on the card, and is a link
+# to nothing where no list does
+cp -R "$D/full" "$D/closed"
+for d in usr/lib lib; do
+	if [ -e "$D/closed/$d/$last" ] || [ -L "$D/closed/$d/$last" ]; then
+		rm -f "$D/closed/$d/$last" "$D/closed/$d/$last.real"
+		ln -s /boot/closed/0123456789abcdef-libgpu.so.1 "$D/closed/$d/libgpu.so.1"
+		ln -s libgpu.so.1 "$D/closed/$d/$last"
+	fi
+done
+out=$(sh "$LIBS" "$D/closed" 2>&1)
+s=$?
+if [ "$s" -eq 1 ] && printf '%s\n' "$out" | grep -q "$last is not in the image"; then
+	ok "$last a link to a closed file no list names: fails and names it"
+else
+	fail "$last a link to a closed file no list names: exit $s, $out"
+fi
+mkdir -p "$D/closed/usr/share/zyperos/closed"
+printf '1024 0123456789abcdef-libgpu.so.1 %s https://example.org/libgpu.so.1\n' \
+	0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef > "$D/closed/usr/share/zyperos/closed/gpu.list"
+if out=$(sh "$LIBS" "$D/closed" 2>&1); then
+	ok "$last a link to a closed file the image's list names: passes"
+else
+	fail "$last a link to a closed file the image's list names: $out"
+fi
+printf '1024 fedcba9876543210-libgpu.so.1 %s https://example.org/libgpu.so.1\n' \
+	0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef > "$D/closed/usr/share/zyperos/closed/gpu.list"
+out=$(sh "$LIBS" "$D/closed" 2>&1)
+s=$?
+if [ "$s" -eq 1 ] && printf '%s\n' "$out" | grep -q "$last is not in the image"; then
+	ok "$last a link to a closed file the list names otherwise: fails and names it"
+else
+	fail "$last a link to a closed file the list names otherwise: exit $s, $out"
+fi
+
 # A command gone, one that is a link to nothing (busybox gone under an
 # applet), and one that is there but no program (not executable)
 cfirst=$(awk 'NR == 1 { print $1 }' "$D/cmdnames")
