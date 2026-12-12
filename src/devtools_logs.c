@@ -280,14 +280,21 @@ static void keys(app *a)
 	{
 		const int up = in_repeat(&a->in, IN_UP), down = in_repeat(&a->in, IN_DOWN);
 		const int more = top_down() ? down : up, less = top_down() ? up : down;
+		const in_button mb = top_down() ? IN_DOWN : IN_UP, lb = top_down() ? IN_UP : IN_DOWN;
 
+		/* Each step heard as a list's: held at the end, edge once
+		 * (DESIGN.md 9) */
 		if (more) {
-			if (g_lg.back + 1 < g_lg.nline) { g_lg.back++; uisound_play(DS_SOUND_MOVE); }
-			else uisound_play(DS_SOUND_EDGE);
+			int was = g_lg.back;
+
+			if (g_lg.back + 1 < g_lg.nline) g_lg.back++;
+			step_sound(a, mb, was, g_lg.back);
 		}
 		if (less) {
-			if (g_lg.back > 0) { g_lg.back--; uisound_play(DS_SOUND_MOVE); }
-			else uisound_play(DS_SOUND_EDGE);
+			int was = g_lg.back;
+
+			if (g_lg.back > 0) g_lg.back--;
+			step_sound(a, lb, was, g_lg.back);
 		}
 	}
 	if (a->in.pressed[IN_ACCEPT]) uisound_play(DS_SOUND_DENY);

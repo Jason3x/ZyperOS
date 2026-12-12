@@ -369,6 +369,7 @@ static void sink_hold(void *ctx, in_button b, bool down)
 	if (down && !st->down[b]) {
 		st->down_since[b] = SDL_GetTicks();
 		st->last_repeat[b] = 0;
+		st->repeat_every[b] = 0;
 	}
 	st->down[b] = down;
 }
@@ -568,6 +569,7 @@ void plat_set_btn(in_state *st, in_button b, bool down)
 			st->power_tap = true;
 			st->down_since[b] = SDL_GetTicks();
 			st->last_repeat[b] = 0;
+			st->repeat_every[b] = 0;
 		}
 		st->down[b] = down;
 		if (plat_power_event(down)) press(st, b);
@@ -577,6 +579,7 @@ void plat_set_btn(in_state *st, in_button b, bool down)
 		press(st, b);
 		st->down_since[b] = SDL_GetTicks();
 		st->last_repeat[b] = 0;
+		st->repeat_every[b] = 0;
 	}
 	st->down[b] = down;
 }
@@ -593,22 +596,48 @@ static volatile sig_atomic_t g_terminating;
 void plat_terminate(void) { g_terminating = 1; }
 bool plat_terminating(void) { return g_terminating != 0; }
 
-bool in_repeat(in_state *st, in_button b)
+/* A press, or a repeat due on the clock src/keyrepeat.h gives: a list's Up
+ * and Down sooner the longer they are held, unless `even` */
+static bool repeat_on(in_state *st, in_button b, bool even)
 {
+	unsigned last, every = 0;
+
 	if (st->pressed[b]) return true;
 	if (!st->down[b]) return false;
-	Uint32 now = SDL_GetTicks();
-	if (now - st->down_since[b] < REPEAT_DELAY_MS) return false;
-	if (now - st->last_repeat[b] < REPEAT_RATE_MS) return false;
-	st->last_repeat[b] = now;
+	last = st->last_repeat[b];
+	if (!repeat_take(SDL_GetTicks(), st->down_since[b], &last, &every,
+	                 !even && (b == IN_UP || b == IN_DOWN)))
+		return false;
+	st->last_repeat[b] = last;
+	st->repeat_every[b] = every;
 	return true;
 }
+
+bool in_repeat(in_state *st, in_button b) { return repeat_on(st, b, false); }
+bool in_repeat_even(in_state *st, in_button b) { return repeat_on(st, b, true); }
 
 int in_repeat_axis(in_state *st, in_button neg, in_button pos)
 {
 	bool n = in_repeat(st, neg), p = in_repeat(st, pos);
 
 	return p ? 1 : n ? -1 : 0;
+}
+
+int in_repeat_axis_even(in_state *st, in_button neg, in_button pos)
+{
+	bool n = in_repeat_even(st, neg), p = in_repeat_even(st, pos);
+
+	return p ? 1 : n ? -1 : 0;
+}
+
+unsigned in_glide_ms(const in_state *st, unsigned ms)
+{
+	unsigned every = 0;
+
+	if (st->down[IN_UP] && st->repeat_every[IN_UP]) every = st->repeat_every[IN_UP];
+	if (st->down[IN_DOWN] && st->repeat_every[IN_DOWN] && (!every || st->repeat_every[IN_DOWN] < every))
+		every = st->repeat_every[IN_DOWN];
+	return repeat_glide(ms, every);
 }
 
 /* Whether the last game ended because the player hit power rather than because

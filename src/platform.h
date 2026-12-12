@@ -113,6 +113,10 @@ typedef struct {
 	bool   held[IN_COUNT];
 	Uint32 down_since[IN_COUNT];
 	Uint32 last_repeat[IN_COUNT];
+	/* The soonest this button's next repeat can come, set by its last
+	 * (repeat_take, src/keyrepeat.h; 0 from its press to its first): what
+	 * a glide has to fit in to keep up, in_glide_ms */
+	Uint32 repeat_every[IN_COUNT];
 	bool   quit_requested;
 	/* POWER went down this frame, whatever MENU > Power Button says:
 	 * pressed[IN_POWER] is the turn-off, a press or a hold done
@@ -282,13 +286,25 @@ unsigned plat_input_wait_hook(unsigned ms);   /* shared: platform.c */
  * leave `st` empty. How long that takes depends on the device - on one whose
  * input arrives in bursts as it starts, settling means waiting them out. */
 void plat_input_settle(in_state *st);   /* required */
+/* `b` pressed this frame, or held and its repeat due (src/keyrepeat.h). Up
+ * and Down are a list's, and repeat sooner the longer they are held
+ * (repeat_list_rate); every other button keeps the one pace. */
 bool in_repeat(in_state *st, in_button b);
+/* The same at the one pace for Up and Down too: the game lists (the home,
+ * the shelf, Storage's list), which go further on a hold in their own way,
+ * and what is not a list (the keyboard's grid, a model's tilt) */
+bool in_repeat_even(in_state *st, in_button b);
 /* A pair of opposite buttons, `neg` and `pos` (Up and Down, Left and Right),
  * each read once this frame by in_repeat: -1 for `neg`'s press or repeat,
  * +1 for `pos`'s (both: `pos`), 0 for neither. A repeat is true once: a
  * second in_repeat of the same button in a frame is false, so a held
  * direction read twice turns round */
 int in_repeat_axis(in_state *st, in_button neg, in_button pos);
+int in_repeat_axis_even(in_state *st, in_button neg, in_button pos);
+/* A glide of `ms` (a list's focus fill, its give) short enough to be on its
+ * row before the next repeat of a held Up or Down (repeat_glide): `ms` while
+ * neither is held or repeating faster than at first */
+unsigned in_glide_ms(const in_state *st, unsigned ms);
 
 /* Tell the input layer the process is going away. The next plat_input_poll
  * raises quit_requested, which every loop already checks. */

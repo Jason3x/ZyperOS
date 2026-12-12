@@ -928,7 +928,8 @@ audio rows.)*
   from the first plays **edge**. A shelf or the home that wraps from the last
   item to the first plays **move**. A held wrap uses the normal held level. A
   blocked edge still plays **edge**.
-- A held direction repeats every 90 ms after 300 ms. Its first step plays at
+- A held direction repeats every 90 ms after 300 ms (on a list, sooner the
+  longer it is held: 11.3). Its first step plays at
   full level and every repeat at half (**held**, 6 dB down), so the shelf is
   heard running and a long hold does not fill the room. The edge a hold comes
   to is news, and plays at full level. *(2026-11-04, in the sound lab,
@@ -1510,6 +1511,16 @@ for a press and `menu_step_sel` for a hold (src/menu.c), and
 `menu_step_index` for the loops that keep a plain index. *(2026-11-12: I
 want lists to go round, and a held direction to stop at the end. From 1.0.1
 to then they stopped at both.)*
+
+**A held list goes faster.** Up or Down held on a list repeats every 90 ms
+for its first second, every 50 ms to 2 s, and every 30 ms after: 10, 20 and
+30 rows a second at 60 frames. It still stops at the end with **edge** once,
+and a new hold starts slow again. The focus fill and the list's give glide
+in **quick** made as much shorter, so they are on the row before the next
+repeat. One clock, `repeat_list_rate` and `repeat_glide` (src/keyrepeat.h),
+under `in_repeat`; `check-listhold` holds it. The game lists keep the one
+pace (`in_repeat_even`): the home, the shelf and Storage's list, which go
+further on a hold their own way, and the keyboard's grid. *(2026-12-12)*
 
 **A list's page goes by the same rule.** Where L1 and R1 page a list - the
 shelf's list (11.39) and grid (11.47), the home's Grid (11.1), the
