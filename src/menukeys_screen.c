@@ -494,11 +494,12 @@ static void lock_draw(app *a, lock_over over, const mk_live *live, SDL_Texture *
 }
 
 /* Hold to Unlock on the settings pill (src/osdbar.h's OSDBAR_UNLOCK), where
- * the lock panel had its bar: the open padlock, a segment lit for each
+ * the lock panel had its bar: the padlock, shut, a segment lit for each
  * twentieth of the hold while SELECT and START are held; let go early it
- * goes at once, as POWER's does; done, full as the lock opens, held and
- * faded over the screen that comes back, as after a level step. -1 for
- * none, else the segments lit, for the loop's redraw. */
+ * goes at once, as POWER's does; done, full as the lock opens, the padlock
+ * opening with the motor's tap (plat_osd_hold_done), held and faded over
+ * the screen that comes back, as after a level step. -1 for none, else the
+ * segments lit, for the loop's redraw. */
 static int unlock_pill(const mp4lock *l, bool *shown)
 {
 	const int held = mp4lock_held_ms(l);
@@ -587,8 +588,10 @@ static bool lock_run(app *a, lock_over over, const mk_live *live, SDL_Texture *f
 		 * over your PICO-8 the shared file's cut) */
 		l.music = plat_music_plays();
 		if (mp4lock_step(&l, plat_now_ms(), a->in.down, a->in.pressed)) {
-			/* Opened: the pill full, holding and fading over what comes back */
+			/* Opened: the pill full, the padlock opening and the motor's
+			 * tap, held and faded over what comes back */
 			plat_osd_show(OSDBAR_UNLOCK, OSDBAR_HOLD_STEPS, OSDBAR_HOLD_STEPS);
+			plat_osd_hold_done();
 			break;
 		}
 		seg = unlock_pill(&l, &pill);

@@ -19,6 +19,7 @@
 #include "menubutton.h" /* SELECT held as MENU: its hold and its mark */
 #include "osdbar.h" /* the volume and brightness bar, drawn here and elsewhere */
 #include "powerhold.h"
+#include "rumble.h" /* the motor's tap as a hold is done, at MENU's Rumble */
 #include "theme.h"  /* which theme the bar is drawn in */
 #include "wdog.h"   /* fed while a program has the screen */
 #include "ui.h"     /* the muted bar's word */
@@ -779,6 +780,9 @@ void plat_request_reboot(void)
 static int    osd_kind = 0; /* 0 none, 1 brightness, 2 volume */
 static int    osd_val = 0, osd_max = 1;
 static Uint32 osd_shown_at = 0, osd_changed_at = 0;
+/* When the hold on the pill was done (plat_osd_hold_done), 0 for not yet:
+ * MENU's check and the unlock's open padlock come in from then */
+static Uint32 osd_done_at = 0;
 static bool   osd_dirty = true;
 static int    osd_theme = -1; /* what osd_tex was painted in; -1 nothing yet */
 
@@ -792,6 +796,8 @@ void plat_osd_show(int kind, int val, int max)
 	if (!osd_kind || !osdbar_envelope(now - osd_shown_at, now - osd_changed_at, &a, &rise))
 		osd_shown_at = now;
 	if (kind != osd_kind || max != osd_max || val != osd_val) osd_dirty = true;
+	/* Another bar, or a hold not done (a new one under way): not done */
+	if (kind != osd_kind || val < max) osd_done_at = 0;
 	osd_kind = kind;
 	osd_max = max > 0 ? max : 1;
 	osd_val = val < 0 ? 0 : (val > osd_max ? osd_max : val);
@@ -808,6 +814,35 @@ void plat_osd_fade(void)
 	if (!osd_kind || !osdbar_envelope(now - osd_shown_at, now - osd_changed_at, &a, &rise))
 		return;
 	if (now - osd_changed_at < OSDBAR_HOLD_MS) osd_changed_at = now - OSDBAR_HOLD_MS;
+}
+
+void plat_osd_hold_done(void)
+{
+	bool felt;
+
+	if (osd_done_at) return;
+	osd_done_at = SDL_GetTicks() ? SDL_GetTicks() : 1;
+	/* The motor's tap, as the boost's opening is felt (src/levels.c), at
+	 * MENU > Sound > Rumble's level; nothing with no motor */
+	felt = plat_rumble_buzz((float)rumble_level_pct(rumble_menu()) / 100.0f, DS_MS_ARM_TAP);
+	fprintf(stderr, "osd: the hold done (%s), its mark in accent-ink, %s\n",
+	        osd_kind == OSDBAR_MENU ? "MENU" : osd_kind == OSDBAR_UNLOCK ? "unlock" : "?",
+	        felt ? "the motor's tap" : "no motor");
+}
+
+bool plat_osd_is_done(void)
+{
+	int kind, level;
+
+	plat_osd_now(&kind, &level);
+	return kind && osd_done_at;
+}
+
+/* The hold's done look, 0..1, on the pill's own way in */
+static float osd_done(Uint32 now)
+{
+	if (!osd_done_at) return 0;
+	return now - osd_done_at >= DS_MS_QUICK ? 1.0f : ds_out((float)(now - osd_done_at) / DS_MS_QUICK);
 }
 
 void plat_osd_now(int *kind, int *level)
@@ -848,6 +883,8 @@ static void menu_pill(void)
 		/* Said once a hold, as POWER's is */
 		if (!g_menu_pill) fprintf(stderr, "menu: SELECT held as MENU, its pill up\n");
 		plat_osd_show(OSDBAR_MENU, osdbar_hold_lit((uint32_t)held, MB_HOLD_MS), OSDBAR_HOLD_STEPS);
+		/* Full: MENU, the check and the tap */
+		if (held >= MB_HOLD_MS) plat_osd_hold_done();
 		g_menu_pill = true;
 	} else if (g_menu_pill) {
 		g_menu_pill = false;
@@ -884,6 +921,8 @@ Uint32 plat_osd_until(void)
 	/* The boost charging, opening or folding, and the mark following the
 	 * level: every frame until it stops (src/levels.c) */
 	if ((osd_kind == OSDBAR_VOLUME || osd_kind == OSDBAR_BRIGHT) && levels_moving()) return now;
+	/* A hold's check or padlock coming in: every frame of it */
+	if (osd_done_at && now - osd_done_at < DS_MS_QUICK) return now;
 	if (g_power_pill) {
 		Uint32 next = now + osdbar_next_change(now - osd_shown_at, now - osd_changed_at);
 		Uint32 step = now + plat_power_wait(OSDBAR_HOLD_MS);
@@ -970,6 +1009,7 @@ void plat_draw_osd(SDL_Renderer *r)
 		mb_menu_mark(plat_profile(), MB_SELECT, mark, sizeof mark);
 		osdbar_look_menu(&look, osd_val, osd_max, mark);
 	} else if (!levels_look(osd_kind, &look)) osdbar_look_plain(&look, osd_kind, osd_val, osd_max);
+	look.done = osd_done(now);
 	/* The side switch down: the volume's bar says Muted, not steps moving
 	 * that play nothing (#482) */
 	look.muted = osd_kind == OSDBAR_VOLUME && plat_muted();

@@ -143,9 +143,9 @@ SELRUN = ";".join([
     "34:select", "36:",                     # 0.2 s: the game's SELECT, no menu
     "46:select", "47:select+~r1", "48:select", "49:",   # SELECT, R1 tapped: save
 ])
-HOLDS = f"{TMP}/select.out"
+HOLDS, MOTOR = f"{TMP}/select.out", f"{TMP}/select.rumble"
 got, pads = session("select", SELRUN, 70, "\tmenu=select\tmenumark=FN", "",
-                    dict(SLOW, DIATOM_HOLD_LOG="1"), HOLDS)
+                    dict(SLOW, DIATOM_HOLD_LOG="1", DIATOM_RUMBLE_LOG=MOTOR, DIATOM_RUMBLE_LOG_US="1"), HOLDS)
 check("menu=select: SELECT held a second opens the menu once", paused(got) == 1,
       [l for l in got if l.startswith("PAUSED")])
 check("menu=select: SELECT+R1 inside the second still saves", got.count("HOTKEY\tkey=save") == 1,
@@ -161,6 +161,10 @@ check("menu=select: the core never reads the held one",
 holds = [l.split("diatom: menu hold ", 1)[1].strip() for l in open(HOLDS) if "diatom: menu hold " in l]
 check("menu=select: the pill up and down once for each of the three holds",
       [h.split()[0] for h in holds] == ["on", "off"] * 3, holds)
+motor = [list(map(int, l.split())) for l in open(MOTOR)] if os.path.exists(MOTOR) else []
+runs = sum(1 for i, m in enumerate(motor) if m[0] and (i == 0 or not motor[i - 1][0]))
+check("menu=select: the motor's tap once, as the one hold that reached the second became MENU",
+      runs == 1, motor[:8])
 check("menu=select: each up from SELECT's press, over the second, MENU written as menumark= says",
       all(h.startswith("on ms=1000 at=") and h.endswith(" mark=FN") and int(h.split("at=")[1].split()[0]) < 200
           for h in holds if h.startswith("on")), holds)

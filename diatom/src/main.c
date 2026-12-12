@@ -2813,16 +2813,22 @@ static unsigned g_sel_presses;
 /* The hold on the settings pill (diatom_port_menu_hold), as the launcher
  * shows it on its screens: up from SELECT's press while it waits alone,
  * filling over g_sel_menu_ms, and full while the hold is MENU with no chord
- * under it; down at once when SELECT is let go, a button makes it a chord,
- * a chord takes the hold's MENU, or the menu opens. g_menu_mark is MENU's
- * key as the launcher writes it (RUN menumark=). */
-static bool     g_sel_pill;
+ * under it, its check coming and the motor's tap (diatom_levels_buzz, the
+ * arm-tap's 40 ms) as it is; down at once when SELECT is let go, a button
+ * makes it a chord, a chord takes the hold's MENU, or the menu opens.
+ * g_menu_mark is MENU's key as the launcher writes it (RUN menumark=). */
+static bool     g_sel_pill, g_sel_armed;
 static char     g_menu_mark[8];
 
 static void sel_pill(const chord_out *o)
 {
 	const bool chorded = g_sel_mc || diatom_levels_presses() != g_sel_presses;
 	const bool show = o->menu_wait || (o->menu_held && !chorded);
+
+	/* The hold done, SELECT now MENU: the motor's tap, once (the port
+	 * draws the check from its own clock) */
+	if (show && o->menu_held && !g_sel_armed) diatom_levels_buzz();
+	g_sel_armed = o->menu_held;
 
 	if (show && !g_sel_pill) {
 		const uint64_t now = diatom_port_now_us() / 1000;
@@ -2891,7 +2897,7 @@ static void sel_reset(uint32_t pad)
 	chord_menu_hold(&g_sel, g_sel_menu_ms);
 	if (g_sel_held_was) diatom_port_input_menu(diatom_env_menu_as(), false);
 	if (g_sel_pill) diatom_port_menu_hold(false, 0, 0, NULL);
-	g_sel_mc = g_sel_held_was = g_sel_pill = false;
+	g_sel_mc = g_sel_held_was = g_sel_pill = g_sel_armed = false;
 	sel_live_update();
 	g_sel_was = g_sel_pad = pad;
 	g_sel_acts = 0;

@@ -1336,6 +1336,9 @@ static void the_boost_buzz(void)
 	ck(launcher_buzz_ms() == PK_BUZZ_MS && define_in("diatom/src/levels.c", "BUZZ_MS") == PK_BUZZ_MS,
 	   "buzz: %d ms, as the launcher's (src/levels.c, %ld) and Diatom's (BUZZ_MS, %ld)", PK_BUZZ_MS,
 	   launcher_buzz_ms(), define_in("diatom/src/levels.c", "BUZZ_MS"));
+	/* The tap as a hold on the pill is done (MENU armed, the lock open):
+	 * the design's arm-tap, the same short pulse everywhere */
+	ck(DS_MS_ARM_TAP == PK_BUZZ_MS, "the hold's tap (arm-tap, %d ms) is the buzz's %d ms", DS_MS_ARM_TAP, PK_BUZZ_MS);
 	for (pct = 0; pct <= 100; pct++) {
 		const float scale = (float)pct / 100.0f;
 		const uint16_t v = pct <= 0 ? 0 : scale >= 1.0f ? 0xFFFF : (uint16_t)((float)0xFFFF * scale + 0.5f);

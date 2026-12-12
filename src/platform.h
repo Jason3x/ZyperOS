@@ -743,6 +743,13 @@ void plat_osd_show(int kind, int val, int max);   /* shared: platform.c */
 /* What the settings pill shows now, for desk mode's state: its kind
  * (src/osdbar.h's OSDBAR_*, 0 for none) and its level */
 void plat_osd_now(int *kind, int *level);   /* shared: platform.c */
+/* The hold the pill shows is done (MENU's armed, the lock open): its check
+ * or open padlock in accent-ink from now, in quick, and the motor's tap
+ * (arm-tap) at MENU > Sound > Rumble's level; once until the pill shows
+ * another bar or a hold under way */
+void plat_osd_hold_done(void);   /* shared: platform.c */
+/* Whether the pill's hold is done, for desk mode's state */
+bool plat_osd_is_done(void);   /* shared: platform.c */
 /* SELECT's hold as MENU on the settings pill (src/osdbar.h's OSDBAR_MENU),
  * on (the default) or off: off under the lock, where MENU opens nothing and
  * Hold to Unlock has its own pill */

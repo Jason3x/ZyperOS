@@ -110,7 +110,7 @@ static int night_wait(void) { return -1; }
 /* The bar's POWER kind while a hold fills it (pw_bar): how often, the last
  * level, and how often it was let go to fade at once; and its MENU kind
  * over SELECT's hold as the MENU Button (sel_bar) the same */
-static int bar_shows, bar_level, bar_fades, sel_shows, sel_level, sel_fades;
+static int bar_shows, bar_level, bar_fades, sel_shows, sel_level, sel_fades, sel_dones;
 static void bar_show(int kind, int level, int max)
 {
 	(void)max;
@@ -119,6 +119,8 @@ static void bar_show(int kind, int level, int max)
 }
 static void bar_fade(void) { bar_fades++; }
 static void bar_fade_kind(int kind) { if (kind == OSDBAR_MENU) sel_fades++; else bar_fade(); }
+/* ...and its hold done, the check and the motor's tap (bar_hold_done) */
+static void bar_hold_done(void) { sel_dones++; }
 static void release(bool unused) { (void)unused; }
 /* The overlay's layer closed as portkeys ends (overlay_end, outside the
  * extracted code): how often, at each way out of the loop */
@@ -498,7 +500,7 @@ static void reset(void)
 	lowbat_calls = lowbat_pct = 0; lowbat_charging = false; vbl_fd = -1; vbl_reads = 0;
 	powerhold_set_mode(false); PW = (powerhold){ 0 }; pw_shown = pw_lock = false;
 	bar_shows = bar_level = bar_fades = 0;
-	sel_shows = sel_level = sel_fades = 0; sel_shown = false;
+	sel_shows = sel_level = sel_fades = sel_dones = 0; sel_shown = false;
 	memset(later, 0, sizeof later);
 	plugs = boost_clocks = 0;
 	overlay_ends = 0;
@@ -775,10 +777,11 @@ int main(void)
 			   "Hold SELECT: the loop wakes for the pill's next segment");
 			ck(menu_shows == 1 && sel_fades == 1,
 			   "Hold SELECT: let go as MENU, the in-game menu, and the pill gone at once");
+			ck(sel_dones >= 1, "Hold SELECT: full, the hold is done: its check and the motor's tap");
 		} else if (c == 3) {
-			ck(sel_shows == 0 && menu_shows == 0, "another MENU Button: SELECT held shows no pill");
+			ck(sel_shows == 0 && menu_shows == 0 && sel_dones == 0, "another MENU Button: SELECT held shows no pill");
 		} else {
-			ck(sel_shows >= 1 && sel_level < OSDBAR_HOLD_STEPS && sel_fades == 1 && menu_shows == 0,
+			ck(sel_shows >= 1 && sel_level < OSDBAR_HOLD_STEPS && sel_fades == 1 && menu_shows == 0 && sel_dones == 0,
 			   c == 1 ? "Hold SELECT: let go early, the pill gone at once, no menu"
 			          : "Hold SELECT: A under it first (its chord), the pill gone at once, no menu");
 		}

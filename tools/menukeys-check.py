@@ -493,10 +493,11 @@ def main():
         time.sleep(1.0)
         # The hold fills the settings pill at the top (src/osdbar.h's
         # OSDBAR_UNLOCK, desk's `osd`), where the panel had its own bar
-        osd = ask(sock, 'state').get('osd')
+        st = ask(sock, 'state')
+        osd = st.get('osd')
         ask(sock, 'release select+start')
-        check(osd is not None and osd[0] == 5 and 6 <= osd[1] <= 14,
-              f'SELECT+START held 1 s of 2: the unlock\'s pill about half full ({osd})')
+        check(osd is not None and osd[0] == 5 and 6 <= osd[1] <= 14 and st.get('osd_done') is False,
+              f'SELECT+START held 1 s of 2: the unlock\'s pill about half full, its padlock shut ({osd}, {st.get("osd_done")})')
         osd = until(lambda: ask(sock, 'state').get('osd'), lambda o: o == [0, 0], 2.0)
         check(osd == [0, 0], f'let go early, the pill goes at once ({osd})')
         time.sleep(0.5)
@@ -508,10 +509,14 @@ def main():
         ask(sock, 'press select+start')
         unlocked = until(lambda: 'lock: unlocked' in logfile.read_text(), lambda x: x, 5.6)
         ask(sock, 'release select+start')
-        osd = ask(sock, 'state').get('osd')
+        st = ask(sock, 'state')
+        osd = st.get('osd')
         check(unlocked and 'lock: unlocked (Hold to Unlock 2000 ms)' in logfile.read_text(),
               'SELECT+START held unlocks, at Hold to Unlock\'s 2 s')
-        check(osd == [5, 20], f'and the pill full as it opens, over the shelf that comes back ({osd})')
+        check(osd == [5, 20] and st.get('osd_done') is True,
+              f'and the pill full as it opens, its padlock open, over the shelf that comes back ({osd})')
+        check(logfile.read_text().count('osd: the hold done (unlock)') == 1,
+              'the unlock done once, with the motor\'s tap where there is a motor')
         ask(sock, 'tap right 40')
         moved = until(lambda: ask(sock, 'state').get('cursor'), lambda c: c == 1, 4.0)
         check(moved == 1, f'and the shelf takes presses again (cursor {moved})')
@@ -664,15 +669,20 @@ def main():
         ask(sock, 'tap menu 40')
         until(lambda: ask(sock, 'state').get('screen'), lambda x: x in ('systems', 'games'), 4.0)
         time.sleep(0.8)
+        done0 = logfile.read_text().count('osd: the hold done (MENU)')
         ask(sock, 'press select')
-        first = until(lambda: ask(sock, 'state').get('osd'), lambda o: o and o[0] == 4, 1.0)
+        first = until(lambda: ask(sock, 'state'), lambda s: s.get('osd') and s['osd'][0] == 4, 1.0)
         full = until(lambda: ask(sock, 'state').get('osd'), lambda o: o == [4, 20], 3.0)
         time.sleep(0.6)
-        kept = ask(sock, 'state').get('osd')
+        kept = ask(sock, 'state')
         ask(sock, 'release select')
-        check(first is not None and first[0] == 4 and first[1] < 20,
-              f'Hold SELECT: SELECT held alone, the MENU pill up and filling ({first})')
-        check(full == [4, 20] and kept == [4, 20], f'and full at the second, kept full while held ({full}, {kept})')
+        check(first.get('osd') is not None and first['osd'][0] == 4 and first['osd'][1] < 20 and
+              first.get('osd_done') is False,
+              f'Hold SELECT: SELECT held alone, the MENU pill up and filling, no check yet ({first.get("osd")})')
+        check(full == [4, 20] and kept.get('osd') == [4, 20] and kept.get('osd_done') is True,
+              f'and full at the second, its check, kept full while held ({full}, {kept.get("osd")})')
+        check(logfile.read_text().count('osd: the hold done (MENU)') == done0 + 1,
+              'MENU armed once, with the motor\'s tap where there is a motor')
         opened = until(lambda: ask(sock, 'state').get('screen'), lambda x: x not in ('systems', 'games'), 4.0)
         osd = until(lambda: ask(sock, 'state').get('osd'), lambda o: o == [0, 0], 2.0)
         check(opened not in ('systems', 'games') and osd == [0, 0],

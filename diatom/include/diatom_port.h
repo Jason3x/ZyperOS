@@ -597,6 +597,8 @@ void diatom_port_power_hold(bool on, unsigned ms, unsigned at, bool done);
  * chord, or the menu opening. A port with no screen of its own implements
  * this as a no-op and is correct. */
 void diatom_port_menu_hold(bool on, unsigned ms, unsigned at, const char *mark);
+/* (Full, the port draws MENU's check coming in at the pill's right end on
+ * its own clock, in quick: osdbar_look's done.) */
 
 /* Hold the CPU at its top clock (`cpu`), and the GPU at its top with it
  * (`gpu`), or give each clock back to its governor. The host says true while

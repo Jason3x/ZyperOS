@@ -763,6 +763,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **tour-pulse** | 440 | - | the right glyph's two pulses after a press of the wrong button |
 | **hold-unlock** | 2000 | - | MP4's lock: SELECT and START held together this long unlock it |
 | **hold-power** | 1000 | - | POWER held this long turns the handheld off with Power Button on Hold, and starts the charging screen's handheld |
+| **arm-tap** | 40 | - | the motor's one short pulse as a hold on the settings pill is done (SELECT's becoming MENU, Hold to Unlock opening), at MENU > Sound > Rumble's level; none with no motor |
 | **hold-boost** | 1000 | - | a level key held this long on the top opens the boost past it; the charging cell fills over it, linearly, and drains back the same way when let go early |
 | **tap-gap** | 1000 | - | the most time between two presses on the top that count toward the three that open the boost; the charge drains after it |
 | **boost-open** | 240 | out | the bar opening to its boost cells while the charging cell settles to a cell's size |
@@ -1902,9 +1903,18 @@ Brightness has no mute. Host shots: `ZYPEROS_MUTE_SWITCH=on` with
 `--device brick` and `--osd volume N`; `--status muted` for the corner's
 mark (11.12). *(#482, 2026-11-26.)*
 
+**A hold is the same pill in the theme's text** *(2026-12-12, my pick after
+trying the holds on my Pixel 2: no hold in the volume's lime or the
+brightness's yellow; one meaning per color)*. Every hold below fills its
+segments in **text** over **track**, the neutral ink of the theme (dark on
+Beard, light on Salt & Pepper, at the text's own contrast with the pill's
+**surface** and **track**), and its mark is in **text** too. Lime
+(**accent-ink**, lime as a mark) is only for what is done: MENU's check,
+the unlock's open padlock.
+
 **POWER held** (MENU > Power Button on **Hold**, 11.47) is the same pill with
 the power mark - a ring open at the top and the line down into it, as every
-power button has it - and 20 segments in **accent-ink** over **track**, one
+power button has it - and 20 segments in **text** over **track**, one
 lit for each twentieth of **hold-power** while POWER is held. Full, the
 handheld turns off as a press does, and the pill holds and fades as after a
 level step; let go early, it goes in **fade.out** at once and nothing else
@@ -1914,7 +1924,7 @@ port (portkeys reads POWER there). A host shot: `--osd power LEVEL`.
 
 **SELECT held as MENU** (MENU Button on **Hold SELECT**, 11.61) is the same
 pill too *(2026-12-12, my pick: holding SELECT gave no sign until it was let
-go)*: from the moment SELECT goes down alone, 20 segments in **accent-ink**
+go)*: from the moment SELECT goes down alone, 20 segments in **text**
 over **track**, one lit for each twentieth of the hold's second
 (src/menubutton.h's MB_HOLD_MS), and on the left, in place of the speaker,
 MENU as running text writes it on this handheld (11.9): the Pixel 2's key,
@@ -1927,6 +1937,12 @@ clear of the first segment, the pill as much wider as the word needs, both ways
 (src/menubutton.h's mb_menu_mark, `check-menubutton`). Full, SELECT is MENU
 as it always was: held, its chords are MENU's, and it opens MENU as it is
 let go unless one took it; the pill stays full as long as SELECT is held.
+As it becomes MENU the motor taps once, **arm-tap** (40 ms, the boost's
+buzz) at MENU > Sound > Rumble's level, nothing on a handheld with no motor,
+and a check in **accent-ink** comes at the pill's right end, the boost's gap
+past the last segment in a box an **inset** across, the pill growing both
+ways to hold it, in **quick** (out), the pill's own way in; it goes as the
+pill goes *(2026-12-12, my pick: say when MENU is armed)*.
 Let go early, a button pressed under SELECT first (its chord: a hotkey,
 SELECT and START to unlock), a chord of MENU's under the full hold (the
 screenshot, the lock, the backlight), or SELECT let go as MENU: it goes in
@@ -1943,15 +1959,20 @@ SELECT tap shows the pill for as long as it is down, as a POWER press does.
 Host shot: `--osd menu LEVEL`.
 
 **Hold to Unlock** (11.61's one lock, SELECT and START held) is the same
-pill *(2026-12-12, my pick: the lock's pop-up had a bar of its own)*: an open
-padlock on the left, the lock screen's own (a body 0.72 of the mark across
-under a shackle 0.46 across) drawn open in the marks' line, its shackle up
-with its right leg out of the body, and 20 segments lit over Hold to
-Unlock's time, while the pair is held. Let go early, it goes in
-**fade.out** at once; done, it is full as the lock opens and holds and
-fades over the screen that comes back, as after a level step. The pop-up
+pill *(2026-12-12, my pick: the lock's pop-up had a bar of its own)*: the
+lock screen's padlock on the left (a body 0.72 of the mark across under a
+shackle 0.46 across) in the marks' line, shut, both legs in the body, in
+**text**, and 20 segments in **text** lit over Hold to Unlock's time, while
+the pair is held. Let go early, it goes in **fade.out** at once. Done, the
+lock opens: the padlock opens in **quick** (out), its shackle lifting 4 and
+its right leg coming up out of the body, and turns **accent-ink**, the one
+lime on the pill beside the neutral segments, with the motor's **arm-tap**
+as MENU's hold has it *(2026-12-12, my pick: shut while it fills, open as it
+opens)*; the pill is full and holds and fades over the screen that comes
+back, as after a level step. The pop-up
 under it has no bar now. Host shots: `--menu-lock K` and `--locked` put it
-over the lock, K of the hold (`--osd unlock LEVEL` alone).
+over the lock, K of the hold (`--osd unlock LEVEL` alone; at 20 it is done,
+open, as `--osd menu 20` has its check).
 
 ### 11.7 Notice (over a game)
 A slab of **surface** at 85%, **radius.panel**, at the bottom center; heading
@@ -2191,7 +2212,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 | Settings | MENU | a menu panel opens over the shelf; "MENU+L1 takes a screenshot." under the line | MENU, which opens nothing here; or the screenshot's chord, MENU+L1, whose shot is taken as on any screen |
 | Leave a Game | MENU, a comma and X (11.9's "one after the other"), MENU and X lit on the handheld | the stand-in game plays, MENU opens the in-game menu over it (its last row Quit, X's glyph at its right), X closes it as the game goes back into its card; "It picks up there next time." under the line | MENU, then X: MENU opens the menu on the stage (accept), puts the reward's check in small on the MENU glyph's top-left corner, and holds the menu for X, which lands the lesson and puts the same check on the X glyph's top-left corner, both glyphs checked through the reward; MENU or B closes it again (back), and so does 3 s with no X, the lesson starting over at MENU; X first is "That's X. Press MENU first." |
 | Lock the Screen | MENU, a plus and L2 (the lock's button as Hotkeys has it), both lit on the handheld | the shelf goes dark at the chord and the lock's panel shows in small (the padlock and its lines), then the shelf comes back; "On every screen, in a game too." under the line | the chord, which the tutorial takes in place of the lock: the stage goes dark with the lock's panel and stays so for the next lesson; the handheld is never locked. MENU alone is "Hold MENU, then press L2.", L2 alone "That's L2. Hold MENU too." |
-| Unlock the Screen | SELECT, a plus and START, both lit on the handheld | on the stage the lock left, SELECT and START held fill a stand-in of the unlock's pill at the stage's top (11.6, at 0.8, as Volume's stand-in bar) and the shelf comes back; the line is "Hold SELECT and START 2 s to unlock." (Hold to Unlock's seconds, "0.5" or "0,5" as the language writes) | SELECT and START held together for Hold to Unlock's time, the pill filling as they are held and gone when one is let go; START skips nothing in this step, and "START: Skip" is not drawn |
+| Unlock the Screen | SELECT, a plus and START, both lit on the handheld | on the stage the lock left, SELECT and START held fill a stand-in of the unlock's pill at the stage's top (11.6, at 0.8, as Volume's stand-in bar), its padlock opening as it is full, and the shelf comes back; the line is "Hold SELECT and START 2 s to unlock." (Hold to Unlock's seconds, "0.5" or "0,5" as the language writes) | SELECT and START held together for Hold to Unlock's time, the pill filling as they are held and gone when one is let go; START skips nothing in this step, and "START: Skip" is not drawn |
 | Music | SELECT, and L2/R2 lit on the handheld | MP4's Now Playing fades in; "L2/R2 play the previous or next song." under the line | SELECT, which opens nothing here |
 | Volume | the VOL rocker | a stand-in bar slides onto the stage and steps up | VOL+ or VOL-, which change the real volume and show the real bar |
 | Brightness | MENU+VOL: the MENU pill, a plus and the rocker (F1 and F2 on the Brick) | the stand-in bar's sun steps up | the chord, which changes the real brightness |
@@ -9209,8 +9230,8 @@ everywhere. Games never see it." (src/menubutton.h, `make check-menubutton`).
   a SELECT let go sooner is SELECT's press, given as it is let go, on the
   launcher's screens and in a game alike. While it is held alone the
   settings pill fills over the second with MENU's key on its left, full
-  once it is MENU, gone at once when SELECT is let go early or a chord takes
-  it (11.6, SELECT held as MENU) *(2026-12-12: holding SELECT gave no sign
+  once it is MENU, its check and the motor's tap as it is, gone at once
+  when SELECT is let go early or a chord takes it (11.6, SELECT held as MENU) *(2026-12-12: holding SELECT gave no sign
   until it was let go)*. A button pressed under SELECT
   first makes it SELECT's chord and no MENU: the hotkeys (SELECT+R1 saves)
   and Hold to Unlock (SELECT and START together) work as ever, and SELECT

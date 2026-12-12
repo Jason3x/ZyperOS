@@ -331,21 +331,34 @@ static void menu_dots(canvas *cv, float cx, float cy, const float *col, float px
 
 /* The lock screen's padlock (src/nowplaying_screen.c's lock_mark: a body
  * 0.72 of the mark across under a shackle 0.46 across, as heavy as a ninth
- * of it), drawn open in the marks' lines: the shackle lifted, its left leg
- * still in the body and its right one out, clear above it */
-static void unlock_mark(canvas *cv, float cx, float cy, const float *col, float px)
+ * of it), in the marks' lines: shut while the hold fills, both legs in the
+ * body; opening as it is done (`open`, 0..1), the shackle lifted 4 and its
+ * right leg drawn up out of the body, clear above it */
+static void unlock_mark(canvas *cv, float cx, float cy, float open, const float *col, float px)
 {
-	const float s = ICON_S, r = (0.46f * s - STROKE) / 2, top = cy - 11;
+	const float s = ICON_S, r = (0.46f * s - STROKE) / 2, top = cy - 7 - 4 * open;
 	shape body = rbox(cx - 0.36f * s + 0.4f, cy - 1, cx + 0.36f * s - 0.4f, cy + 20, 5);
 	shape arc = { .kind = SH_ARC, .a = cx, .b = top, .c = r, .d = (float)M_PI / 2,
 	              .r = STROKE / 2, .q = { -(float)M_PI / 2 } };
 	shape in = line(cx - r, top, cx - r, cy + 2);
-	shape out = line(cx + r, top, cx + r, cy - 7);
+	shape out = line(cx + r, top, cx + r, cy + 2 - 9 * open);
 
 	paint(cv, &body, col, 1, px, NULL, 0);
 	paint(cv, &arc, col, 1, px, NULL, 0);
 	paint(cv, &in, col, 1, px, NULL, 0);
 	paint(cv, &out, col, 1, px, NULL, 0);
+}
+
+/* A check, in a box `size` units across centered on (cx, cy), in the
+ * marks' line: what is done (11.6, MENU's hold). Drawn at `a` */
+static void check_mark(canvas *cv, float cx, float cy, float size, const float *col, float a, float px)
+{
+	const float k = size / 20;
+	shape s1 = line(cx - 8 * k, cy + 1 * k, cx - 2 * k, cy + 7 * k);
+	shape s2 = line(cx - 2 * k, cy + 7 * k, cx + 9 * k, cy - 7 * k);
+
+	paint(cv, &s1, col, a, px, NULL, 0);
+	paint(cv, &s2, col, a, px, NULL, 0);
 }
 
 /* MENU's key where it is printed with a word (the Brick's MENU, the R36S's
@@ -494,6 +507,11 @@ static void mixc(float out[3], const float a[3], const float b[3], float t)
 	for (k = 0; k < 3; k++) out[k] = a[k] + (b[k] - a[k]) * t;
 }
 
+/* MENU's check when its hold is done: as far past the last segment as the
+ * boost's first cell is, in a box an inset across, before the end's own
+ * padding */
+#define CHECK_SIZE ((float)DS_INSET)
+
 /* How much wider than 452 the pill is for this look, the push included */
 static float look_ext(const osdbar_look *l, float sw)
 {
@@ -503,6 +521,7 @@ static float look_ext(const osdbar_look *l, float sw)
 		g = TOP_GAP + l->ncells * sw + (l->ncells - 1) * SEG_GAP;
 		ext = fmaxf(clampf(l->grow, 0, 1) * g, stretch(l->charge) * (TOP_GAP + CHARGE_W));
 	}
+	if (l->kind == OSDBAR_MENU) ext = clampf(l->done, 0, 1) * (TOP_GAP + CHECK_SIZE);
 	return ext + clampf(l->push, 0, 1) * 6;
 }
 
@@ -562,6 +581,8 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 	}
 	if (L.kind != OSDBAR_MENU) memset(L.word, 0, sizeof L.word);
 	else L.word[sizeof L.word - 1] = '\0';
+	if (L.kind != OSDBAR_MENU && L.kind != OSDBAR_UNLOCK) L.done = 0;
+	L.done = clampf(L.done, 0, 1);
 	/* Muted, the volume's bar shows neither the level nor the boost: what
 	 * they would play, nothing plays */
 	if (L.kind != OSDBAR_VOLUME) L.muted = false;
@@ -580,7 +601,7 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 	    painted.scale != scale || painted.gen != colors_gen || memcmp(&painted.look, &L, sizeof L)) {
 		canvas cv = { f, w, h, scale };
 		const ds_theme *th = colors_on[theme] ? &colors[theme] : &DS_THEME[theme];
-		float col[3], track[3], surface[3], edge[3], ink[3], warn[3], dim[3], btrack[3], soft[3];
+		float col[3], track[3], surface[3], edge[3], ink[3], warn[3], dim[3], btrack[3], soft[3], lime[3];
 		const float pix = 1.0f / scale;            /* a pixel, in units */
 		const float cy = PILL_Y0 + PILL_H / 2;
 		const float sw = (SEG_X1 - SEG_X0 - SEG_GAP * (L.max - 1)) / L.max;
@@ -594,7 +615,10 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 		shape body = rbox(x0, PILL_Y0, x1, PILL_Y0 + PILL_H, PILL_R);
 		int i;
 
-		rgb3(col, L.kind == OSDBAR_BRIGHT ? th->light : th->accent_ink);
+		/* The levels' colors are theirs alone; a hold is the theme's
+		 * text, lime only for what is done */
+		rgb3(col, L.kind == OSDBAR_BRIGHT ? th->light : L.kind == OSDBAR_VOLUME ? th->accent_ink : th->text);
+		rgb3(lime, th->accent_ink);
 		rgb3(track, th->track);
 		rgb3(surface, th->surface);
 		rgb3(edge, th->edge);
@@ -625,8 +649,12 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 				menu_word(&cv, x0 + WORD_IN, cy, L.word, col);
 			else if (L.kind == OSDBAR_MENU)
 				menu_dots(&cv, x0 + 40, cy, col, pix);
-			else if (L.kind == OSDBAR_UNLOCK)
-				unlock_mark(&cv, x0 + 40, cy, col, pix);
+			else if (L.kind == OSDBAR_UNLOCK) {
+				float open[3];
+
+				mixc(open, col, lime, L.done);
+				unlock_mark(&cv, x0 + 40, cy, L.done, open, pix);
+			}
 			else
 				speaker(&cv, x0 + MARK_CX, cy, clampf(L.mark, 0, 1), L.cut, bf,
 				        L.muted ? soft : col, warn, pix);
@@ -639,6 +667,12 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 			shape seg = rbox(sx, cy - SEG_H / 2, sx + sw, cy + SEG_H / 2, SEG_R);
 			paint(&cv, &seg, i < L.level ? col : track, 1, pix, NULL, 0);
 		}
+
+		/* MENU's hold done: the check past the last segment, coming in as
+		 * the pill grows to hold it */
+		if (L.kind == OSDBAR_MENU && L.done > 0.004f)
+			check_mark(&cv, seg0 + L.max * (sw + SEG_GAP) - SEG_GAP + TOP_GAP + CHECK_SIZE / 2, cy,
+			           CHECK_SIZE, lime, L.done, pix);
 
 		/* Past the top: its mark, then each boost cell coming out of the
 		 * end as the pill grows (its share of the growth past its place),

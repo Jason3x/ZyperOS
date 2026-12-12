@@ -239,13 +239,16 @@ static void pill(int theme, float scale)
 	}
 }
 
-/* The holds (src/osdbar.h's OSDBAR_HOLD_STEPS): SELECT's as the MENU
- * Button and Hold to Unlock fill the same pill as POWER's, twenty segments
- * in accent-ink over track, the levels' boost no part of them; their marks
- * where the speaker is, in the same ink: MENU's key as running text draws it
- * (its ring and the three dots down its middle; or its word, the pill as
- * much wider as the word needs and the steps after it), and the lock
- * screen's padlock open, its shackle up with one leg out of the body. */
+/* The holds (src/osdbar.h's OSDBAR_HOLD_STEPS): POWER's, SELECT's as the
+ * MENU Button and Hold to Unlock fill the same pill, twenty segments in the
+ * theme's text over track (never the volume's lime or the brightness's
+ * yellow), the levels' boost no part of them; their marks where the
+ * speaker is, in the same text: MENU's key as running text draws it (its
+ * ring and the three dots down its middle; or its word, the pill as much
+ * wider as the word needs and the steps after it), and the lock screen's
+ * padlock shut. Done, and only then, accent-ink: MENU's check past the last
+ * segment, the pill grown both ways to hold it, and the padlock open, its
+ * shackle up with its right leg out of the body. */
 static void holds(int theme, float scale)
 {
 	static uint32_t px[OSDBAR_W * OSDBAR_H], other[OSDBAR_W * OSDBAR_H];
@@ -263,16 +266,51 @@ static void holds(int theme, float scale)
 	dump(name, px, w, h);
 	for (i = 0; i < OSDBAR_HOLD_STEPS; i++) {
 		snprintf(what, sizeof what, "%s: segment %d %s", name, i + 1, i < 9 ? "lit" : "dark");
-		ck(is_rgb(at(px, w, scale, SEG_X0 + i * (sw + 4) + sw / 2, MID_Y), i < 9 ? th->accent_ink : th->track),
+		ck(is_rgb(at(px, w, scale, SEG_X0 + i * (sw + 4) + sw / 2, MID_Y), i < 9 ? th->text : th->track),
 		   what);
 	}
 	snprintf(what, sizeof what, "%s: the middle dot, the ring round it, the surface between", name);
-	ck(is_rgb(at(px, w, scale, cx, MID_Y), th->accent_ink) &&
-	   is_rgb(at(px, w, scale, cx - 17, MID_Y), th->accent_ink) &&
-	   is_rgb(at(px, w, scale, cx + 17, MID_Y), th->accent_ink) &&
+	ck(is_rgb(at(px, w, scale, cx, MID_Y), th->text) &&
+	   is_rgb(at(px, w, scale, cx - 17, MID_Y), th->text) &&
+	   is_rgb(at(px, w, scale, cx + 17, MID_Y), th->text) &&
 	   near_rgb(at(px, w, scale, cx - 10, MID_Y), th->surface) &&
-	   is_rgb(at(px, w, scale, cx, MID_Y - 8.93f), th->accent_ink) &&
-	   is_rgb(at(px, w, scale, cx, MID_Y + 8.93f), th->accent_ink), what);
+	   is_rgb(at(px, w, scale, cx, MID_Y - 8.93f), th->text) &&
+	   is_rgb(at(px, w, scale, cx, MID_Y + 8.93f), th->text), what);
+	{
+		int lime = 0, k;
+
+		for (k = 0; k < w * h; k++) lime += is_rgb(px[k], th->accent_ink) && memcmp(&th->accent_ink, &th->text, sizeof th->text);
+		snprintf(what, sizeof what, "%s: no lime while it fills", name);
+		ck(!lime, what);
+	}
+	/* Full and done: the check in accent-ink past the last segment, the
+	 * pill grown both ways by the boost's gap and an inset; half done,
+	 * half of it */
+	{
+		const float grow = DS_BOOST_GAP + DS_INSET;
+		const float x0 = OSDBAR_W / 2.0f - (452 + grow) / 2, seg_end = x0 + 84 + 20 * sw + 19 * 4;
+		int k, lime = 0;
+
+		osdbar_look_menu(&l, 20, OSDBAR_HOLD_STEPS, "");
+		l.done = 1;
+		osdbar_render_look(px, w, h, w, scale, theme, &l, 1.0f, false);
+		snprintf(name, sizeof name, "%s-menu-dots-done-at-%.3f", tag(theme), scale);
+		dump(name, px, w, h);
+		snprintf(what, sizeof what, "%s: the pill grown both ways for its check", name);
+		ck(fabsf(body_edge(px, w, scale, 1) - x0) < 2.5f / scale &&
+		   fabsf(body_edge(px, w, scale, -1) - (x0 + 452 + grow)) < 2.5f / scale, what);
+		for (k = (int)((seg_end + DS_BOOST_GAP) * scale); k < (int)((seg_end + grow) * scale); k++)
+			lime += is_rgb(px[(int)((MID_Y + 4) * scale) * w + k], th->accent_ink) ||
+			        is_rgb(px[(int)((MID_Y - 2) * scale) * w + k], th->accent_ink);
+		snprintf(what, sizeof what, "%s: the check in accent-ink past the last segment (%d)", name, lime);
+		ck(lime >= 2, what);
+		snprintf(what, sizeof what, "%s: segment 20 lit in text, where it moved to", name);
+		ck(is_rgb(at(px, w, scale, seg_end - sw / 2, MID_Y), th->text), what);
+		l.done = 0.5f;
+		osdbar_render_look(other, w, h, w, scale, theme, &l, 1.0f, false);
+		snprintf(what, sizeof what, "%s: half done, the pill half grown", name);
+		ck(fabsf(body_edge(other, w, scale, 1) - (OSDBAR_W / 2.0f - (452 + grow / 2) / 2)) < 2.5f / scale, what);
+	}
 	snprintf(what, sizeof what, "%s: as wide as the volume's bar", name);
 	ck(osdbar_pill_w(&l) == 452, what);
 
@@ -294,11 +332,11 @@ static void holds(int theme, float scale)
 		   fabsf(body_edge(px, w, scale, -1) - (x0 + pw)) < 2.5f / scale, what);
 		for (i = 0; i < OSDBAR_HOLD_STEPS; i++) {
 			snprintf(what, sizeof what, "%s: segment %d lit, after the word", name, i + 1);
-			ck(is_rgb(at(px, w, scale, x0 + room + i * (sw + 4) + sw / 2, MID_Y), th->accent_ink), what);
+			ck(is_rgb(at(px, w, scale, x0 + room + i * (sw + 4) + sw / 2, MID_Y), th->text), what);
 		}
 		for (k = (int)((x0 + 24) * scale); k < (int)((x0 + room - 20) * scale); k++)
-			ink += is_rgb(px[(int)(MID_Y * scale) * w + k], th->accent_ink);
-		snprintf(what, sizeof what, "%s: the word drawn in the ink", name);
+			ink += is_rgb(px[(int)(MID_Y * scale) * w + k], th->text);
+		snprintf(what, sizeof what, "%s: the word drawn in the text", name);
 		ck(ink >= 4, what);
 	}
 	/* Every word a handheld's MENU is printed with fits the buffer, its
@@ -326,24 +364,51 @@ static void holds(int theme, float scale)
 	osdbar_look_menu(&l, 3, OSDBAR_HOLD_STEPS, "SELECTED!");
 	ck(!strcmp(l.word, "SELECTE"), "a word is cut to the room the look keeps");
 
-	/* Hold to Unlock: the open padlock */
+	/* Hold to Unlock: the padlock shut while it fills, in the text, both
+	 * legs in the body */
 	osdbar_look_plain(&l, OSDBAR_UNLOCK, 12, OSDBAR_HOLD_STEPS);
 	osdbar_render_look(px, w, h, w, scale, theme, &l, 1.0f, false);
 	snprintf(name, sizeof name, "%s-unlock-12-at-%.3f", tag(theme), scale);
 	dump(name, px, w, h);
 	for (i = 0; i < OSDBAR_HOLD_STEPS; i++) {
 		snprintf(what, sizeof what, "%s: segment %d %s", name, i + 1, i < 12 ? "lit" : "dark");
-		ck(is_rgb(at(px, w, scale, SEG_X0 + i * (sw + 4) + sw / 2, MID_Y), i < 12 ? th->accent_ink : th->track),
+		ck(is_rgb(at(px, w, scale, SEG_X0 + i * (sw + 4) + sw / 2, MID_Y), i < 12 ? th->text : th->track),
 		   what);
 	}
-	snprintf(what, sizeof what, "%s: the body, the shackle's leg in it, the other out above it", name);
+	snprintf(what, sizeof what, "%s: shut, in the text: the body and both legs down into it", name);
+	ck(is_rgb(at(px, w, scale, cx, MID_Y + 10), th->text) &&
+	   is_rgb(at(px, w, scale, cx - 7.2f, MID_Y - 4), th->text) &&
+	   is_rgb(at(px, w, scale, cx + 7.2f, MID_Y - 4), th->text) &&
+	   is_rgb(at(px, w, scale, cx, MID_Y - 14.2f), th->text) &&
+	   near_rgb(at(px, w, scale, cx, MID_Y - 5), th->surface), what);
+	/* Done: open, in accent-ink, the shackle up 4, its right leg out */
+	l.done = 1;
+	osdbar_render_look(px, w, h, w, scale, theme, &l, 1.0f, false);
+	snprintf(name, sizeof name, "%s-unlock-open-at-%.3f", tag(theme), scale);
+	dump(name, px, w, h);
+	snprintf(what, sizeof what, "%s: open, in accent-ink: the body, the left leg in it, the right one out above it", name);
 	ck(is_rgb(at(px, w, scale, cx, MID_Y + 10), th->accent_ink) &&
 	   is_rgb(at(px, w, scale, cx - 7.2f, MID_Y - 6), th->accent_ink) &&
 	   is_rgb(at(px, w, scale, cx, MID_Y - 18.5f), th->accent_ink) &&
 	   near_rgb(at(px, w, scale, cx + 7.2f, MID_Y - 3), th->surface) &&
 	   near_rgb(at(px, w, scale, cx, MID_Y - 11), th->surface), what);
+	snprintf(what, sizeof what, "%s: the segments still the text", name);
+	ck(is_rgb(at(px, w, scale, SEG_X0 + sw / 2, MID_Y), th->text), what);
+	/* POWER's hold the same text: no hold has the levels' colors */
+	osdbar_look_plain(&l, OSDBAR_POWER, 12, OSDBAR_HOLD_STEPS);
+	osdbar_render_look(px, w, h, w, scale, theme, &l, 1.0f, false);
+	snprintf(what, sizeof what, "%s at %.3f: POWER's hold in the text", tag(theme), scale);
+	ck(is_rgb(at(px, w, scale, SEG_X0 + sw / 2, MID_Y), th->text) &&
+	   is_rgb(at(px, w, scale, SEG_X0 + 15 * (sw + 4) + sw / 2, MID_Y), th->track), what);
 
-	/* The boost is the levels' alone: a hold's look with cells draws none */
+	/* The boost is the levels' alone: a hold's look with cells draws none;
+	 * and done is the holds' alone: a level's look with it draws the same */
+	osdbar_look_plain(&l, OSDBAR_VOLUME, 12, 20);
+	osdbar_render_look(other, w, h, w, scale, theme, &l, 1.0f, false);
+	l.done = 1;
+	osdbar_render_look(px, w, h, w, scale, theme, &l, 1.0f, false);
+	snprintf(what, sizeof what, "%s at %.3f: a level has nothing done", tag(theme), scale);
+	ck(!memcmp(px, other, (size_t)w * h * sizeof px[0]), what);
 	osdbar_look_plain(&l, OSDBAR_UNLOCK, 12, OSDBAR_HOLD_STEPS);
 	osdbar_render_look(other, w, h, w, scale, theme, &l, 1.0f, false);
 	l.ncells = 3;

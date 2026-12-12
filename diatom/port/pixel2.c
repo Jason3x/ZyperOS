@@ -197,6 +197,10 @@ static uint64_t g_hold_t0;
 static unsigned g_hold_ms;
 static int      g_hold_kind;
 static char     g_hold_mark[8];
+/* When MENU's hold was full on this clock (0 not yet), and its check's
+ * way in from then, 0..1, in quick (osdbar_look's done) */
+static uint64_t g_hold_full;
+static float    g_osd_done;
 static int      g_osd_theme;                          /* DS_LIGHT or DS_DARK */
 /* The bar's colors in that theme, as the player's look has them (the theme
  * file's second line, themefile_read_bar), and a count that moves when they
@@ -544,7 +548,10 @@ static void osd_look_now(osdbar_look *l)
 	const int kind = g_osd_kind == 3 ? OSDBAR_MENU : g_osd_kind == 2 ? OSDBAR_POWER
 	               : g_osd_kind ? OSDBAR_BRIGHT : OSDBAR_VOLUME;
 
-	if (kind == OSDBAR_MENU) osdbar_look_menu(l, g_osd_level, g_osd_max, g_hold_mark);
+	if (kind == OSDBAR_MENU) {
+		osdbar_look_menu(l, g_osd_level, g_osd_max, g_hold_mark);
+		l->done = g_osd_done;
+	}
 	else if (g_osd_kind != 2 && g_osd_look.kind == kind) *l = g_osd_look;
 	else osdbar_look_plain(l, kind, g_osd_level, g_osd_max);
 }
@@ -565,6 +572,14 @@ static void hold_tick(uint64_t now)
 	g_osd_max = OSDBAR_HOLD_STEPS;
 	g_osd_level = lit;
 	g_osd_changed = now;
+	if (lit >= OSDBAR_HOLD_STEPS && g_hold_kind == 3) {
+		const float k = (float)(now - (g_hold_full ? g_hold_full : (g_hold_full = now))) / 1000.0f / DS_MS_QUICK;
+
+		g_osd_done = k >= 1 ? 1.0f : ds_out(k);
+	} else {
+		g_hold_full = 0;
+		g_osd_done = 0;
+	}
 	if (lit >= OSDBAR_HOLD_STEPS && g_hold_kind == 2) g_hold_on = false;
 }
 
@@ -585,6 +600,8 @@ static void hold_start(int kind, unsigned ms, unsigned at, int theme, const ds_t
 		g_osd_shown = now;
 	g_osd_theme = theme;
 	g_hold_kind = kind;
+	g_hold_full = 0;
+	g_osd_done = 0;
 	g_hold_ms = ms ? ms : 2000;
 	g_hold_t0 = now - (uint64_t)(at < g_hold_ms ? at : g_hold_ms) * 1000;
 	g_hold_on = true;

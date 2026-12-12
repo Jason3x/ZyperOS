@@ -874,11 +874,11 @@ static void now_playing(SDL_Renderer *r, float z, uint32_t now)
 static SDL_Texture *bar_tex;
 static int bar_key = -1;
 
-static void standin_bar(SDL_Renderer *r, int kind, int level, float x, float y, float op)
+static void standin_bar(SDL_Renderer *r, int kind, int level, float done, float x, float y, float op)
 {
 	const int max = kind == OSDBAR_VOLUME ? PLAT_VOL_MAX : kind == OSDBAR_BRIGHT ? PLAT_BRIGHT_MAX
 	                                                    : OSDBAR_HOLD_STEPS;
-	const int key = (theme_index() * 8 + kind) * 64 + level;
+	const int key = ((theme_index() * 8 + kind) * 64 + level) * 33 + (int)(clampf(done, 0.0f, 1.0f) * 32 + 0.5f);
 	int w, h;
 
 	osdbar_size(STANDIN_K, &w, &h);
@@ -892,7 +892,11 @@ static void standin_bar(SDL_Renderer *r, int kind, int level, float x, float y, 
 		uint32_t *px = malloc((size_t)w * h * sizeof *px);
 
 		if (!px) return;
-		osdbar_render(px, w, h, w, STANDIN_K, theme_index(), kind, level, max, 1.0f, false);
+		osdbar_look l;
+
+		osdbar_look_plain(&l, kind, level, max);
+		l.done = (float)(key % 33) / 32;
+		osdbar_render_look(px, w, h, w, STANDIN_K, theme_index(), &l, 1.0f, false);
 		SDL_UpdateTexture(bar_tex, NULL, px, w * 4);
 		free(px);
 		bar_key = key;
@@ -1028,14 +1032,15 @@ static void lock_stage(SDL_Renderer *r, const tour *t, uint32_t now, const tour_
 
 /* Unlock the Screen (SELECT and START held): the stage as the lock left it,
  * dark with the lock's panel, and the unlock's pill at the stage's top
- * filling as the two are held, as the real lock's does at the screen's -
+ * filling as the two are held, its padlock shut, then opening in accent-ink
+ * as it is full, as the real lock's does at the screen's -
  * by the loop, or by the player in Hold to Unlock's time (tour_unlock_fill) -
  * and the shelf back once it is full, the pill holding full and fading as
  * after the real one. */
 static void unlock_stage(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hooks *hk)
 {
 	const ds_theme *th = theme();
-	float dark, fill, pill, pin = 1.0f;
+	float dark, fill, pill, pin = 1.0f, open = 0.0f;
 
 	shelf(r, 0.0f, NULL, hk);
 	if (t->done) {
@@ -1043,6 +1048,7 @@ static void unlock_stage(SDL_Renderer *r, const tour *t, uint32_t now, const tou
 
 		dark = 1.0f - tour_ease(TC_OUT, now, t->done_at, DS_MS_FADE_OUT);
 		fill = 1.0f;
+		open = tour_ease(TC_OUT, now, t->done_at, DS_MS_QUICK);
 		/* Full as it opens, held and faded as after a level step */
 		pill = 1.0f - clampf((float)(since - DS_MS_HOLD_BAR) / DS_MS_FADE_OUT, 0.0f, 1.0f);
 	} else if (t->unlock_from) {
@@ -1060,6 +1066,7 @@ static void unlock_stage(SDL_Renderer *r, const tour *t, uint32_t now, const tou
 		                0.0f, 1.0f)
 		       : 1.0f;
 		dark = clampf(dark, 0.0f, 1.0f);
+		open = ek(TC_OUT, tl, TOUR_UNLOCK_OPEN_AT, DS_MS_QUICK);
 		/* In as the two are held, out as the stage goes dark again */
 		pin = ek(TC_OUT, tl, TOUR_UNLOCK_HOLD_AT, DS_MS_QUICK);
 		pill = tl < TOUR_UNLOCK_HOLD_AT ? 0.0f
@@ -1070,7 +1077,7 @@ static void unlock_stage(SDL_Renderer *r, const tour *t, uint32_t now, const tou
 	/* The pill while the two are held and as it opens: in and out as the
 	 * real one, over the dark and the shelf coming back */
 	if (pill > 0.0f)
-		standin_bar(r, OSDBAR_UNLOCK, (int)(fill * OSDBAR_HOLD_STEPS + 0.0001f),
+		standin_bar(r, OSDBAR_UNLOCK, (int)(fill * OSDBAR_HOLD_STEPS + 0.0001f), open,
 		            (STAGE_W - 452.0f * STANDIN_K) / 2.0f, 22.0f - 14.0f * (1.0f - pin), pill);
 }
 
@@ -1144,7 +1151,7 @@ static void stage_inner(SDL_Renderer *r, const tour *t, uint32_t now, const tour
 		out = clampf((float)(tl - 2500) / DS_MS_FADE_OUT, 0.0f, 1.0f);
 		lv = (vol ? 11 : 6) + (tl >= 600) + (tl >= 1000);
 		if (in * (1.0f - out) > 0.0f)
-			standin_bar(r, vol ? OSDBAR_VOLUME : OSDBAR_BRIGHT, lv,
+			standin_bar(r, vol ? OSDBAR_VOLUME : OSDBAR_BRIGHT, lv, 0.0f,
 			            (STAGE_W - 452.0f * STANDIN_K) / 2.0f, 22.0f - 14.0f * (1.0f - in),
 			            in * (1.0f - out));
 		return;

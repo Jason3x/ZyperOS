@@ -47,9 +47,10 @@
 enum { OSDBAR_BRIGHT = 1, OSDBAR_VOLUME = 2, OSDBAR_POWER = 3,   /* plat_osd_show's kinds */
        OSDBAR_MENU = 4, OSDBAR_UNLOCK = 5 };
 
-/* A hold, filling the pill in accent-ink as the charging screen's hold fill,
- * a segment lit for each twentieth of it; its level is how many are lit, of
- * this many:
+/* A hold, filling the pill in the theme's text, its mark in it too (the
+ * levels' own colors are the volume's and the brightness's alone: one
+ * meaning per color), a segment lit for each twentieth of it; its level is
+ * how many are lit, of this many:
  *
  * - OSDBAR_POWER, POWER held to turn the handheld off (src/powerhold.h, MENU
  *   > Power Button on Hold): the power mark;
@@ -58,9 +59,11 @@ enum { OSDBAR_BRIGHT = 1, OSDBAR_VOLUME = 2, OSDBAR_POWER = 3,   /* plat_osd_sho
  *   (DESIGN.md 11.9), the look's `word`: the Pixel 2's three dots in their
  *   ring for none, else the word its key is printed with (MENU, FN), drawn
  *   from src/hudglyphs.h's capitals, the pill as much wider as the word
- *   needs; full while SELECT is still held as MENU;
+ *   needs; full while SELECT is still held as MENU, a check in accent-ink
+ *   at its right end from the moment it is (`done`);
  * - OSDBAR_UNLOCK, SELECT and START held to open the lock (src/mp4lock.h's
- *   Hold to Unlock): an open padlock, the lock screen's own drawn open. */
+ *   Hold to Unlock): the lock screen's padlock, shut while it fills and
+ *   opening in accent-ink as it is done. */
 #define OSDBAR_HOLD_STEPS  20
 #define OSDBAR_POWER_STEPS OSDBAR_HOLD_STEPS
 
@@ -153,6 +156,12 @@ typedef struct {
 	/* OSDBAR_MENU's mark: "" MENU's three dots in their ring, else the word
 	 * its key is printed with, capitals (osdbar_menu_word) */
 	char word[8];
+	/* A hold done, 0..1, the host's ease of DS_MS_QUICK from that moment
+	 * (the pill's own way in): OSDBAR_MENU's check in accent-ink coming
+	 * at its right end, the pill growing both ways to hold it;
+	 * OSDBAR_UNLOCK's padlock opening, its shackle up and out, and turning
+	 * accent-ink. Lime is what is done, nothing else on a hold */
+	float done;
 } osdbar_look;
 
 /* Where the steps stand, in the buffer's units: from OSDBAR_WORD_X0 to
