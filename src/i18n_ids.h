@@ -1599,6 +1599,7 @@ typedef enum {
 	S_STICKS_DOWN_PCT,
 	S_STICKS_KEY_DONE,
 	S_STICKS_KEY_BEFORE,
+	S_STICKS_KEY_SKIP,
 	/* res/strings/storage.txt */
 	S_STORAGE_TITLE,
 	S_STORAGE_FREE,

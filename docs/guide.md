@@ -589,6 +589,11 @@ once too, after the power step; START skips it there.
    outline holds still for a second, the stick is done by itself.
 3. Do the same with the right stick. It saves by itself.
 
+If a stick is broken and never finishes, press **Y** (**Skip Stick**) during
+its turn. That stick keeps what it had, and the other one is measured and
+saved by itself. Skip both and nothing changes. The tutorial's step has the
+same key.
+
 Then **Try It** opens: Zyper walks under 90% of a push left or right and
 runs past it. Up and down, his head follows the stick under 90%; past it he
 jumps, or lies down. The push shows as a way and a share ("Left 100%") with

@@ -1829,6 +1829,13 @@ check-lstick-tab: native
 check-stickcal-try: native
 	@python3 tools/stickcal-try-check.py
 
+# One stick skipped in the stick calibration (tools/stickcal-skip-check.py):
+# desk mode's dummy window as the R36S, Y in a stick's spin giving that stick
+# up (it keeps what it had) while the other is measured and saved by itself,
+# both skipped keeping nothing, and the same in the tutorial's sticks step
+check-stickcal-skip: native
+	@python3 tools/stickcal-skip-check.py
+
 # A kind of download that needs an account (Videos, Names and Details,
 # Achievements) sends the player to MENU > Connections, the cursor on the
 # account's row (DESIGN.md 11.53): from MENU's Downloads, a console's and the
