@@ -794,7 +794,7 @@ for _k in ("page", "off", "page-starting", "page-failed", "page-card-full", "pag
            "computer-starting", "computer-looking", "computer-wifi-off", "computer-list", "computer-long",
            "computer-on", "computer-connected", "computer-sharing", "computer-linked", "computer-failed", "away-qr", "away-text", "away-asks",
            "away-adding", "conflict", "loading-getting", "loading-getting-zima", "loading-getting-long", "loading-checking", "loading-wifi",
-           "needs-net", "turn-on"):
+           "loading-bios", "what-bios", "needs-net", "turn-on"):
     EXTRA.setdefault("sync-" + _k, ("demo", "PS1", ["--sync", _k]))
 for _v in ("syncing", "cut", "never", "now", "hours", "days", "battery", "hot", "needs-wifi", "starting", "failed",
            "card-full"):
@@ -1832,12 +1832,13 @@ SHOT_SETTINGS["hud-pick-corner-bottom-right"] = {"hud": "1"}
 # The pop-ups the SELECT hotkeys put over a game (src/main.c, on_quick and
 # on_speed), each as it says: the slot saved, loaded, empty or failed, a game
 # whose core keeps no states, and the speed at a half step and a whole one;
-# the ones over a game started fresh: a DS game in a new Game Language, and
-# a game whose resume the shelf's other core left; "Battery almost empty",
+# the ones over a game started fresh: a DS game in a new Game Language, a
+# game whose resume the shelf's other core left, and a DS resume made with
+# other BIOS files (with the device that made it, and without); "Battery almost empty",
 # which portkeys shows over a port (DESIGN.md 11.78); and NES Player 2's, a
 # friend's browser joining and leaving
 for _kind in ("saved", "loaded", "save_failed", "load_failed", "slot_empty", "no_states", "dslang",
-              "corestate", "battsave", "stick_on", "stick_off", "player2_joined", "player2_left",
+              "corestate", "bios", "bios_from", "battsave", "stick_on", "stick_off", "player2_joined", "player2_left",
               "player2_stopped", "player2_same", "player2_off", "player2_same_off",
               "player2_waiting", "player2_cable", "shot", "shader", "display", "cheats", "cheats_one",
               "link_linked", "link_lost", "link_left"):

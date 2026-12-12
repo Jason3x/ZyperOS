@@ -46,7 +46,7 @@ void sync_save_dir(app *a, int sys, int cursor, char *out, size_t n);
  * page, off, devices, what, handheld-looking, -list, -code, -waiting,
  * -paired, -no, incoming, incoming-waiting, computer-looking, -list, -on,
  * -linked, away-qr, away-text, away-asks, conflict, loading-getting,
- * loading-wifi, needs-net, turn-on; value-* only the state, for MENU's row
+ * loading-wifi, loading-bios, what-bios, needs-net, turn-on; value-* only the state, for MENU's row
  * (--menu Sync) */
 void sync_shot_set(const char *kind);
 bool sync_shot(app *a, const char *kind);

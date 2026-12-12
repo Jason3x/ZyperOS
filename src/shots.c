@@ -2684,6 +2684,16 @@ static void shot_compose_once(app *a)
 			 * (core_resume_fresh) */
 			shot_notice_head = T(S_POPUP_CORESTATE_HEAD);
 			snprintf(pbody, sizeof pbody, "%s", T(S_POPUP_CORESTATE_BODY));
+		} else if (!strcmp(shot_popup, "bios") || !strcmp(shot_popup, "bios_from")) {
+			/* A DS game started from its save, its resume made with other
+			 * BIOS files (ds_bios_fresh), the device that made it said
+			 * when Sync knows it */
+			static char head[160];
+
+			if (!strcmp(shot_popup, "bios_from")) snprintf(head, sizeof head, T(S_POPUP_BIOS_HEAD_FROM), "R36S 1A2B");
+			else snprintf(head, sizeof head, "%s", T(S_POPUP_BIOS_HEAD));
+			shot_notice_head = head;
+			snprintf(pbody, sizeof pbody, "%s", T(S_POPUP_BIOS_BODY));
 		} else if (!strcmp(shot_popup, "battsave")) {
 			/* "Battery almost empty" over a port (DESIGN.md 11.78): what
 			 * the launcher renders for portkeys as it hands over

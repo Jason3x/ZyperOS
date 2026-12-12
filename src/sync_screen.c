@@ -1176,7 +1176,7 @@ bool sync_shot(app *a, const char *k)
 		shot_menu(a, devices_build, &pg, 0);
 		return true;
 	}
-	if (!strcmp(k, "what")) {
+	if (!strcmp(k, "what") || !strcmp(k, "what-bios")) {
 		static what_page pg;
 
 		memset(&pg, 0, sizeof pg);
@@ -1187,8 +1187,10 @@ bool sync_shot(app *a, const char *k)
 			const char *heading = "";
 			int n = what_build(&pg, rows, 48, &heading);
 
+			/* and with the cursor on BIOS, the switches scrolled to it */
 			menu_draw_styled(a, &(menu_style){ .accent = MENU_ZYPEROS, .fixed_w = menu_std_width(a), .sound = pg.sound,
-			                                   .pin_foot = true }, heading, rows, n, 0);
+			                                   .pin_foot = true }, heading, rows, n,
+			                 !strcmp(k, "what-bios") ? SG_BIOS : 0);
 		}
 		return true;
 	}
@@ -1224,9 +1226,10 @@ bool sync_shot(app *a, const char *k)
 		return true;
 	}
 	if (!strcmp(k, "loading-getting") || !strcmp(k, "loading-wifi") || !strcmp(k, "loading-getting-zima") ||
-	    !strcmp(k, "loading-getting-long") || !strcmp(k, "loading-checking")) {
+	    !strcmp(k, "loading-getting-long") || !strcmp(k, "loading-checking") || !strcmp(k, "loading-bios")) {
 		/* A handheld's name, a server's, and one of 30 characters */
 		if (!strcmp(k, "loading-wifi")) snprintf(line, sizeof line, "%s", T(S_SYNC_LOADING_WIFI));
+		else if (!strcmp(k, "loading-bios")) snprintf(line, sizeof line, T(S_SYNC_LOADING_BIOS), "Pixel 2 3B90");
 		else if (!strcmp(k, "loading-checking")) snprintf(line, sizeof line, T(S_SYNC_LOADING_CHECKING), "Pixel 2 3B90");
 		else snprintf(line, sizeof line, T(S_SYNC_LOADING_GETTING), !strcmp(k, "loading-getting-zima") ? "zimaboard-sync"
 		              : !strcmp(k, "loading-getting-long") ? "Living Room Media Server Lab 2" : "Brick 0C11");
