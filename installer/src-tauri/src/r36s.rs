@@ -815,9 +815,11 @@ pub(crate) mod tests {
             assert!(CARDS.lines().any(|l| l.trim_end() == format!("#zy_board={p}")), "r36s-boot.txt shows {p}'s line");
         }
         assert_eq!(parts_in(CARDS), None, "the card as built names none");
-        // Its panel names it on the kernel's line (boot-prelude.cmd)
+        // Its panel names it on the kernel's line (boot-prelude.cmd), read
+        // by lines: a Windows checkout has CRLF line ends
         let prelude = include_str!("../../../plastron/buildroot/board/r36s/boot-prelude.cmd");
-        assert!(prelude.contains("if test \"${zy_panel}\" = \"rgb20s\"; then\n\t\tsetenv zy_handheld rgb20s"));
+        let lines: Vec<&str> = prelude.lines().map(str::trim).collect();
+        assert!(lines.windows(2).any(|w| w == ["if test \"${zy_panel}\" = \"rgb20s\"; then", "setenv zy_handheld rgb20s"]));
         let out = into_boot(r36s_boot(&PANELS), "rgb20s").unwrap();
         let text = boot_txt(&out).unwrap();
         assert_eq!((panel_in(&text), handheld_in(&text), parts_in(&text)), (Some("rgb20s"), None, Some("rgb20s")));
