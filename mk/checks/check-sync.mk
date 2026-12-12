@@ -21,7 +21,11 @@ CHECKS += check-sync
 #| and scanned only when Sync asks, a file judged by its firmware line's size, what a held file or one
 #| of a wrong size becomes (rule 1 sent, rule 2 the good one, rule 3 the shared one stays), the
 #| ignore lines held and read back, Syncthing's blocksHash (Python's vectors), the folder's files
-#| without Syncthing's own, a conflict copy's name, and a file set aside into .stversions by its path
+#| without Syncthing's own, a conflict copy's name, and a file set aside into .stversions by its path;
+#| a game spelled in two cases (`src/synccase.c`): the clash found on both cards, one rule from either
+#| side, one renames, both then at 100%, a write keeping the card's spelling, Two Saves across cases,
+#| and the engine stuck at Syncing 99% until it renames; Auto Off held while Sync works, and no
+#| longer once nothing moves (TASK_SYNC)
 
 check-sync: build-native/sync-check build-native/syncd-check
 	@./build-native/sync-check
@@ -41,7 +45,7 @@ build-native/sync-check: tools/sync-check.c $(SYNC_CHECK_SRC) $(SYNC_CHECK_SRC:.
 # scanning the game's folders as it ends, waiting under 20% off the charger,
 # while hot and with no network, no folder for an unconfirmed device, and
 # told to stop when Sync goes off
-SYNCD_CHECK_SRC := src/syncd.c $(SYNC_CHECK_SRC) src/spawn.c src/rajson.c
+SYNCD_CHECK_SRC := src/syncd.c $(SYNC_CHECK_SRC) src/spawn.c src/rajson.c src/taskhold.c
 
 build-native/syncd-check: tools/syncd-check.c tools/sync-fake.py $(SYNCD_CHECK_SRC) src/syncd.h $(I18N_SRC) FORCE
 	@mkdir -p build-native

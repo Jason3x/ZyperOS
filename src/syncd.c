@@ -28,6 +28,7 @@
 #include "syncbios.h"
 #include "synccase.h"
 #include "syncd.h"
+#include "taskhold.h"
 #include "syncfile.h"
 #include "syncfolders.h"
 #include "synclists.h"
@@ -2328,6 +2329,18 @@ void syncd_init(const char *name, bool engine, const char *const *systems, const
 	UNLOCK();
 }
 
+/* Sync at work now, from its own state: files moving between this one and a
+ * device, a folder scanned, a pairing open (either side), a computer being
+ * linked, a game's start waiting on a newer save or a BIOS file. Only while
+ * Syncthing runs: in a game it is stopped and holds nothing. Under `mu`. */
+static bool busy_locked(void)
+{
+	if (g.run != SR_RUN || !alive() || g.stopped) return false;
+	return syncstat_moving(&g.st) || any_scanning() || g.fetch.on || g.by.on ||
+	       g.pair.state == SYNCD_PAIR_ASKED || g.pair.state == SYNCD_PAIR_WAITING || g.in.on ||
+	       (g.hub_id[0] && g.hub_state != SYNCD_HUB_LINKED);
+}
+
 /* The row's words: Starting while Syncthing comes up, Could Not Start when
  * it ended or refused before it answered, else the run's (src/syncrule.h).
  * Under `mu`. */
@@ -2404,6 +2417,9 @@ bool syncd_tick(const syncd_facts *f, unsigned now_ms)
 		settings = g.settings_dirty;
 		g.lists_dirty = g.settings_dirty = false;
 	}
+	/* Auto Off waits while Sync works (src/taskhold.h): said each pass it
+	 * works, so it stops holding the moment the work ends */
+	if (busy_locked()) task_note(TASK_SYNC, now_ms);
 	snprintf(my_short, sizeof my_short, "%s", g.my_short);
 	snprintf(name, sizeof name, "%s", g.name);
 	mask = g.mask;

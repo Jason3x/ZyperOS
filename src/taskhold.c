@@ -13,6 +13,7 @@ static const char *const NAME[TASK_COUNT] = {
 	[TASK_STORAGE]  = "Storage",
 	[TASK_SSH]      = "SSH session",
 	[TASK_CARD2]    = "Second card",
+	[TASK_SYNC]     = "Sync",
 };
 
 void task_note(task_id t, unsigned now_ms)

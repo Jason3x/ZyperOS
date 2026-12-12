@@ -47,6 +47,7 @@
 #include "../src/i18n.h"
 #include "../src/spawn.h"
 #include "../src/syncd.h"
+#include "../src/taskhold.h"
 #include "../src/wifi.h"
 
 #include <arpa/inet.h>
@@ -500,6 +501,7 @@ int main(int argc, char **argv)
 	 * then this card's folder renamed to it, scanned, and nothing needed */
 	{
 		char p[900], w[2400], v[96], seen[96] = "";
+		bool held = false;
 		const char *dirs[] = { "Cheats", "Cheats/Genesis", "Cheats/Genesis/.libretro",
 		                       "Cheats/Genesis/.libretro/Sonic the Hedgehog (USA, Europe)" };
 		FILE *o;
@@ -517,11 +519,18 @@ int main(int argc, char **argv)
 		         " \"local_time\": \"2026-12-12T10:00:00Z\", \"remote_time\": \"2026-12-12T11:00:00Z\"}}", card);
 		world(w);
 		snprintf(p, sizeof p, "%s/Cheats/Genesis/.libretro", card);
+		task_reset();
 		for (i = 0; i < 100 && !dir_has(p, "Sonic The Hedgehog"); i++) {
+			task_id w = TASK_COUNT;
+
 			pass(&f, 50);
 			syncd_value(v, sizeof v);
 			if (strstr(v, "99")) snprintf(seen, sizeof seen, "%s", v);
+			if (task_noted(plat_now_ms(), &w) && w == TASK_SYNC) held = true;
 		}
+		/* Auto Off waited while files were to move (src/taskhold.h) */
+		CHECK(held, "Auto Off held while Sync works: %s", task_holding(NULL, plat_now_ms()) ?
+		      task_holding(NULL, plat_now_ms()) : "nothing");
 		CHECK(dir_has(p, "Sonic The Hedgehog") && !dir_has(p, "Sonic the Hedgehog"),
 		      "the card's folder renamed to the other device's spelling, the newer");
 		snprintf(p, sizeof p, "%s/Cheats/Genesis/.libretro/Sonic The Hedgehog (USA, Europe)/Sonic.cht", card);
@@ -531,6 +540,11 @@ int main(int argc, char **argv)
 		for (i = 0; i < 40; i++) pass(&f, 50);
 		syncd_value(v, sizeof v);
 		CHECK(seen[0] && !strstr(v, "99"), "stuck at \"%s\" before, \"%s\" now: nothing needed", seen, v);
+		/* and no longer once nothing moves: no timer of Sync's own, the
+		 * note simply not said again */
+		pass(&f, TASK_HOLD_MS + 300);
+		CHECK(!task_noted(plat_now_ms(), NULL), "Auto Off no longer held once nothing moves: %s",
+		      task_holding(NULL, plat_now_ms()) ? task_holding(NULL, plat_now_ms()) : "nothing");
 	}
 #endif
 	/* Free space in MB, never Syncthing's 1% (1.2 GB of this card): for its

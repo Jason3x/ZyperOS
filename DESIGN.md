@@ -5912,7 +5912,10 @@ screen is up, or a game), the library read again (11.79, its tidying too),
 the second card read, checked or repaired by cardslot or its games listed,
 Storage's walk of a card and its repair of the second, File Transfer's
 copies, connected browsers and phones, a Developer Mode SSH session, MP4's
-album covers, and music playing (`idle_due`). The rule is one function,
+album covers, Sync while it works (files moving, a folder scanned, a
+pairing open, a game's start waiting on a newer save or a BIOS file: 11.82,
+said by Sync's own pass, so it ends with the work), and music playing
+(`idle_due`). The rule is one function,
 `long_task_busy` in src/zyperdraw.c, asked by `idle_due` for every screen
 and by the game's SETIDLE; a new job is one more thing it asks, or a
 `task_note` from its loop (src/taskhold.h), never a clock reset of its own.
