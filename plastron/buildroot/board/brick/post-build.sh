@@ -76,9 +76,10 @@ mkdir -p "${TARGET_DIR:?}/var/lib/state/bluetooth" "${TARGET_DIR:?}/var/lib/stat
 rm -rf "${TARGET_DIR:?}/var/lib/bluetooth" "${TARGET_DIR:?}/var/lib/bluealsa"
 ln -s state/bluetooth "$TARGET_DIR/var/lib/bluetooth"
 ln -s state/bluealsa "$TARGET_DIR/var/lib/bluealsa"
-# The XR829's own attach file, where Bluetooth is in the image (the Smart Pro
-# S's has none yet)
-if [ -d "$TARGET_DIR/etc/bluetooth" ]; then
+# The XR829's own attach file, where its Bluetooth is in the image (its
+# module, which brick-kmods puts there). The Smart Pro S's AIC8800 keeps its
+# address in the state partition itself (its init.d/bluetooth)
+if [ -d "$TARGET_DIR/etc/bluetooth" ] && [ -f "$TARGET_DIR/usr/lib/brick/xradio_btlpm.ko" ]; then
 	ln -sfn ../../var/lib/state/xr_bt.conf "$TARGET_DIR/etc/bluetooth/xr_bt.conf"
 fi
 

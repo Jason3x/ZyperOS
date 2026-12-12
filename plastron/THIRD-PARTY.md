@@ -262,6 +262,11 @@ Diatom's.
   firmware/linux-firmware.git at c46910a, `aic/aic8800d80`, v6.9.1.1),
   under AIC's own license (`LICENSES/LICENSE.aic` there), which lets the
   image carry it unchanged: `package/aic8800-firmware`.
+- **BlueZ**'s hciattach with an `aic` type for the AIC8800's Bluetooth
+  (GPL-2.0-or-later, as BlueZ): the vendor commands and their values are
+  facts from **Allwinner's** own support for the chip in their Tina SDK's
+  bluez package (`012-add-aw869b-hciattach-support.patch`), written again
+  for BlueZ 5.79 (`buildroot/board/smartpros/patches/bluez5_utils`).
 - **One closed part**, not covered by plastron's license, never in the
   image or a release, and fetched onto the player's card by ZyperOS
   Installer into the boot partition's `closed/`, as the Brick's are:

@@ -9,8 +9,8 @@
  *
  * Facts from TrimUI's firmware 1.0.1 (20251218), its device tree and its
  * programs, unless a line says otherwise; nothing here is seen on a unit
- * yet. A feature is on when ZyperOS runs it on this board; the rest stays
- * off until a Smart Pro S has tried it. */
+ * yet. A feature is on when ZyperOS has what runs it on this board; the
+ * rest stays off until it has. */
 #include "profile.h"
 #include "smartpros_input.h"
 #include "smartpros_buttons.h"
@@ -63,8 +63,10 @@ const device_profile device_profile_smartpros = {
 	.buttons = smartpros_buttons,
 	.n_buttons = (int)(sizeof smartpros_buttons / sizeof smartpros_buttons[0]),
 	.model = &td_model_smartpros,
-	/* Its AIC8800's Bluetooth: off until ZyperOS attaches it on a unit */
-	.bluetooth = false,
+	/* Its AIC8800's Bluetooth, on UART1 beside its Wi-Fi on SDIO: BlueZ
+	 * attaches it (plastron's board/smartpros init.d/bluetooth, hciattach's
+	 * aic type), for headsets and pads as on the Brick */
+	.bluetooth = true,
 	/* The GPU path, Diatom's GLES on the Mali-G57 (ARM's own driver, which
 	 * the installer puts on the card) */
 	.gpu_shaders = true,
@@ -76,7 +78,7 @@ const device_profile device_profile_smartpros = {
 	/* The FN switch, PL11, as the Brick's side switch: mute (gpio-keys,
 	 * SW_TABLET_MODE, plastron's board/smartpros dts) */
 	.mute_switch = true,
-	/* A PWM motor (pwm-vibrator, PWM0 channel 7): off until tried */
+	/* A PWM motor (pwm-vibrator, PWM0 channel 7): off until built */
 	.rumble = false,
 	/* sppad's gain for each stick direction (tools/sppad.h), given by the
 	 * calibration (src/device/sppad_sticks.c), as on the Smart Pro */

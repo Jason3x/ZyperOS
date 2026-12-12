@@ -6,10 +6,11 @@
 # Its own system (plastron's board/smartpros): Allwinner's 5.15 kernel for
 # the A523, its display on DRM, as the GKD Pixel 2's, so the launcher, Diatom
 # and your PICO-8 draw through KMS with ARM's Mali driver, which ZyperOS
-# Installer puts on the card. Its Wi-Fi is its own chip, the AIC8800, whose
-# driver comes in when Wi-Fi is on, after ZyperOS's first frame. What it does
-# not have yet, until each is tried on a Smart Pro S: Bluetooth, ports,
-# portkeys, Flash Drive.
+# Installer puts on the card. Its Wi-Fi and Bluetooth are its own chip, the
+# AIC8800, whose drivers come in when each is on, after ZyperOS's first
+# frame; Bluetooth's parts are the Brick's (sd/brick/device.sh): the loop that
+# keeps a remembered headset connected and tells ZyperOS where the sound can
+# go. What it does not have yet: ports, portkeys, Flash Drive.
 
 export USERDATA_PATH=$SDCARD/.userdata/smartpros
 export SDL_VIDEODRIVER=kmsdrm SDL_RENDER_DRIVER=opengles2
@@ -37,10 +38,33 @@ device_boot_mount() { [ -d /boot ] && BOOT_DIR=/boot; }
 
 WIFI_DOWN="the radio did not come up"
 
-# Wi-Fi once ZyperOS has drawn its first frame, which is when plastron's
-# splash ends, as on the Smart Pro: the chip's driver and firmware stay out
+# Bluetooth at boot, when it was left on: the system's script brings it up
+# (the modules, dbus, the chip attached, bluetoothd, bluealsa), then the
+# reconnect loop, as on the Brick. Off needs nothing: the radio is off from
+# power-on.
+bt_on() {
+	/etc/init.d/bluetooth start > /dev/null 2>&1 || {
+		echo "bt: Bluetooth did not come up" >> "$LOG"
+		return 1
+	}
+	# The headsets' PCMs again, now that their bonds can be read: they live
+	# on plastron's state partition, which Bluetooth's start mounts
+	command -v bt_write_asoundrc > /dev/null && bt_write_asoundrc
+	sleep 3          # let both profiles register with BlueZ before any connect
+	command -v bt_reconnect > /dev/null && bt_reconnect
+}
+
+# The headsets' ALSA config and the reconnect loop, bt-alsa.sh's, which
+# ZyperOS runs too after a pair or a forget and when Bluetooth is turned on
+# from its screen. Tested first: `.` on a missing file ends a
+# non-interactive shell. Without it the boot goes on, with game sound on the
+# speaker.
+[ -f "$ZYPEROS_DIR/bt-alsa.sh" ] && . "$ZYPEROS_DIR/bt-alsa.sh"
+
+# The radios once ZyperOS has drawn its first frame, which is when plastron's
+# splash ends, as on the Smart Pro: the chip's drivers and firmware stay out
 # of ZyperOS's way to its first frame. Bounded: a splash that never ends (no
-# ZyperOS drawing) holds it 20 s at most.
+# ZyperOS drawing) holds them 20 s at most.
 radios_after_splash() {
 	i=0
 	while [ $i -lt 200 ] && pidof splash > /dev/null; do
@@ -48,5 +72,16 @@ radios_after_splash() {
 		i=$((i + 1))
 	done
 	[ "$WIFI" = 1 ] && wifi_on &
+	[ "$BLUETOOTH" = 1 ] && bt_on &
 }
-device_radios() { [ "$WIFI" = 1 ] && radios_after_splash; }
+
+# The headsets' PCMs BEFORE start_resident: alsa-lib caches its config at
+# the first PCM open (sd/brick/device.sh says more). Only when bt-alsa.sh was
+# there to source.
+device_resident() {
+	command -v bt_write_asoundrc > /dev/null && bt_write_asoundrc
+}
+# And the radios at all only when one of them was left on (boot.env)
+device_radios() {
+	{ [ "$WIFI" = 1 ] || [ "$BLUETOOTH" = 1 ]; } && radios_after_splash
+}

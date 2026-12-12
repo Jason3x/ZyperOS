@@ -4,9 +4,11 @@ config BR2_PACKAGE_SMARTPROS_KMODS
 	help
 	  The TrimUI Smart Pro S's kernel modules, into /usr/lib/smartpros,
 	  where /etc/init.d/wpa_supplicant loads them when Wi-Fi is switched
-	  on: cfg80211 and the AIC8800's SDIO driver (aic8800_bsp.ko,
-	  aic8800_fdrv.ko), from Allwinner's 5.15 BSP. Everything the first
-	  frame needs is built into the kernel.
+	  on (cfg80211 and the AIC8800's SDIO driver, aic8800_bsp.ko and
+	  aic8800_fdrv.ko) and /etc/init.d/bluetooth when Bluetooth is
+	  (bluetooth.ko, rfcomm.ko, hci_uart.ko and the AIC8800's Bluetooth
+	  switch, aic8800_btlpm.ko), from Allwinner's 5.15 BSP. Everything
+	  the first frame needs is built into the kernel.
 
 	  Built outside Buildroot with the kernel they belong to, by make
 	  smartpros-kernel (scripts/build-smartpros-kernel.sh), and taken

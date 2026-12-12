@@ -13,9 +13,11 @@ SMARTPROS_KMODS_LICENSE = GPL-2.0
 # legal-info points there rather than packing the built modules
 SMARTPROS_KMODS_REDISTRIBUTE = NO
 
-# Wi-Fi's, in the order init.d/wpa_supplicant loads them; Bluetooth's come
-# with Bluetooth, once it is tried on a Smart Pro S
-SMARTPROS_KMODS_FILES = cfg80211.ko aic8800_bsp.ko aic8800_fdrv.ko
+# Wi-Fi's, in the order init.d/wpa_supplicant loads them, and Bluetooth's,
+# in init.d/bluetooth's: its core, RFCOMM (the headsets' hands-free
+# profile), the UART transport, and the AIC8800's Bluetooth switch
+SMARTPROS_KMODS_FILES = cfg80211.ko aic8800_bsp.ko aic8800_fdrv.ko \
+	bluetooth.ko rfcomm.ko hci_uart.ko aic8800_btlpm.ko
 
 define SMARTPROS_KMODS_INSTALL_TARGET_CMDS
 	$(foreach m,$(SMARTPROS_KMODS_FILES),

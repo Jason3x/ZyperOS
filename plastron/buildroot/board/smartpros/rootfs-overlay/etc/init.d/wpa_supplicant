@@ -116,9 +116,20 @@ stop() {
 	supplicant_stop
 	ifconfig wlan0 down 2> /dev/null
 	# The chip's power goes with its driver: the BSP's aic8800_bsp powers it
-	# down as it is taken out
+	# down as it is taken out. Not while Bluetooth is on: its own module
+	# holds the driver, and the chip stays on for it (init.d/bluetooth)
 	rmmod aic8800_fdrv 2> /dev/null
-	rmmod aic8800_bsp 2> /dev/null
+	rmmod aic8800_bsp 2> /dev/null && bt_core_off
+}
+
+# The chip is off: the Bluetooth core's switch (sunxi-bt, its reset line)
+# too, which Bluetooth leaves on while Wi-Fi holds the chip, so nothing of
+# the chip stays powered (init.d/bluetooth says why it waits for this)
+bt_core_off() {
+	for r in /sys/class/rfkill/rfkill*; do
+		[ "$(cat $r/name 2> /dev/null)" = sunxi-bt ] && echo 0 > $r/state
+	done
+	return 0
 }
 
 # One at a time (see the top): the lock, held until this script ends

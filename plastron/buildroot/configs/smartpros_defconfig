@@ -27,10 +27,12 @@ BR2_TARGET_GENERIC_ISSUE="smartpros"
 BR2_INIT_BUSYBOX=y
 BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_DEVTMPFS=y
 BR2_TARGET_TZ_INFO=y
-BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_PX2_PATH)/board/zyperos/patches $(BR2_EXTERNAL_PX2_PATH)/board/brick/patches"
+# The Brick's patches, then this board's after them: hciattach's aic type
+# follows the Brick's xradio one (board/smartpros/patches/bluez5_utils)
+BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_PX2_PATH)/board/zyperos/patches $(BR2_EXTERNAL_PX2_PATH)/board/brick/patches $(BR2_EXTERNAL_PX2_PATH)/board/smartpros/patches"
 # The Brick's overlay (datapart, usbgadget, the sound's dmix, its defaults),
 # then this board's own over it: its inittab, its start script, its Wi-Fi
-# script, its crash log's and power-off's settings
+# and Bluetooth scripts, its crash log's and power-off's settings
 BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_PX2_PATH)/board/brick/rootfs-overlay $(BR2_EXTERNAL_PX2_PATH)/board/smartpros/rootfs-overlay"
 BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_PX2_PATH)/board/brick/busybox.fragment $(BR2_EXTERNAL_PX2_PATH)/board/zyperos/ports-busybox.fragment"
 # SSH for USB File Transfer and Developer Mode, as on the Brick
@@ -64,7 +66,8 @@ BR2_PACKAGE_ALSA_UTILS=y
 BR2_PACKAGE_ALSA_UTILS_AMIXER=y
 
 # Its kernel's modules, from make smartpros-kernel (package/smartpros-kmods):
-# the AIC8800's Wi-Fi, loaded when Wi-Fi is on, after ZyperOS's first frame
+# the AIC8800's Wi-Fi and Bluetooth, each loaded when it is on, after
+# ZyperOS's first frame
 BR2_PACKAGE_SMARTPROS_KMODS=y
 # Wi-Fi: the AIC8800D80's firmware, linux-firmware's (package/aic8800-firmware),
 # and wpa_supplicant, as on the Brick
@@ -76,6 +79,19 @@ BR2_PACKAGE_WPA_SUPPLICANT_WPA3=y
 # The hotspot for File Transfer over Wi-Fi (ZyperOS's src/hotspot.c)
 BR2_PACKAGE_HOSTAPD=y
 BR2_PACKAGE_HOSTAPD_DRIVER_NL80211=y
+# Bluetooth, as on the Brick: BlueZ with bluetoothctl and the tools ZyperOS
+# runs (hcitool, hciconfig) and hciattach, which attaches the AIC8800's
+# Bluetooth over UART1 (its aic type, board/smartpros/patches/bluez5_utils;
+# init.d/bluetooth); BlueZ's input profiles for pads (classic HID and HID
+# over GATT, through the kernel's uhid); and bluealsa with its ALSA plugin
+# for headsets, which ZyperOS's .asoundrc names (bt-alsa.sh)
+BR2_PACKAGE_BLUEZ5_UTILS=y
+BR2_PACKAGE_BLUEZ5_UTILS_CLIENT=y
+BR2_PACKAGE_BLUEZ5_UTILS_TOOLS=y
+BR2_PACKAGE_BLUEZ5_UTILS_DEPRECATED=y
+BR2_PACKAGE_BLUEZ5_UTILS_PLUGINS_HID=y
+BR2_PACKAGE_BLUEZ5_UTILS_PLUGINS_HOG=y
+BR2_PACKAGE_BLUEZ_ALSA=y
 # System Update's downloads
 BR2_PACKAGE_LIBCURL=y
 BR2_PACKAGE_LIBCURL_CURL=y

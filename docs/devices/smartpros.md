@@ -24,7 +24,8 @@ people's notes, and nothing is seen on a Smart Pro S.
 | Wi-Fi | built, never run |
 | Fan | built, never run |
 | GPU (ARM's Mali driver) | built, never run |
-| Bluetooth, rumble, side lights, ports, Player 2, Link Cable, USB host, video out | off, not built for it yet |
+| Bluetooth (headsets, pads) | built, never run |
+| Rumble, side lights, ports, Player 2, Link Cable, USB host, video out | off, not built for it yet |
 
 ## What is done
 
@@ -42,6 +43,14 @@ people's notes, and nothing is seen on a Smart Pro S.
 - **The controls**: sppad with this board's frames (`tools/sppad_smartpros.c`).
 - **The drawing and the site's model**: the Smart Pro's body with HOME
   beside POWER and the fan's vents.
+- **Bluetooth**: the AIC8800's, on UART1 beside its Wi-Fi on SDIO, with the
+  Brick's BlueZ, bluez-alsa, headsets and pads. The chip's driver loads the
+  Bluetooth firmware with the Wi-Fi's; hciattach's `aic` type
+  (`board/smartpros/patches/bluez5_utils`) sends the vendor commands
+  Allwinner's own hciattach sends (a reset, the address, the always-on
+  block's parameters, the low-power settings: the 104 bytes are TrimUI's
+  hciattach's, byte for byte), and `init.d/bluetooth` keeps the adapter's
+  address on the state partition, so headsets know it from boot to boot.
 - **The boot animation**: the DRM splash, its frames and first start
   pictures turned onto the 720x1280 panel (`make-splash-frames.py --smartpros`).
 - **ZyperOS Installer**: its row, the Brick's card layout, and its closed file.
@@ -126,9 +135,12 @@ partition's `closed/`. Without it nothing draws, and the card's
 4. The closed file's message on the panel: the DRM splash has no picture
    for a card without ARM's library (the Brick's framebuffer splash has);
    the card's `zyperos-no-start.txt` says it until then.
-5. Bluetooth (the AIC8800's attach), the side lights (the gauge on this
-   kernel's LED driver), rumble, ports and portkeys on its DRM display.
-6. The USB-C chip (HUSB311), the USB3 host and DisplayPort out.
+5. Bluetooth on a unit: the attach (`logread` and the kernel log say
+   each vendor command's answer), a headset's sound and its keys, a pad,
+   and Bluetooth with Wi-Fi on and off in either order.
+6. The side lights (the gauge on this kernel's LED driver), rumble, ports
+   and portkeys on its DRM display.
+7. The USB-C chip (HUSB311), the USB3 host and DisplayPort out.
 
 ## What only a unit can answer
 

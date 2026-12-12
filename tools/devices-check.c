@@ -239,7 +239,7 @@ static void smartpro(void)
 
 /* The Smart Pro S: an A523 of its own image in the Smart Pro's body, its
  * facts from TrimUI's firmware 1.0.1 (src/device/smartpros_profile.c), and
- * only what ZyperOS runs on it on until a unit has tried the rest */
+ * what ZyperOS has built for it on */
 static void smartpros(void)
 {
 	const device_profile *p = &device_profile_smartpros;
@@ -260,9 +260,9 @@ static void smartpros(void)
 	   p->wifi == DEV_WIFI_BUILTIN && p->mute_switch && p->stick_gains,
 	   "smartpros: its own drawing, the GPU path, two speakers, its own Wi-Fi, the FN switch as mute, "
 	   "sppad's stick gains");
-	ck(!p->bluetooth && !p->rumble && !p->player2 && !p->link_wifi && !p->link_cable && !p->screen_colors &&
-	   p->side_lights == 0,
-	   "smartpros: Bluetooth, the motor, Player 2, the Link Cable, Screen Colors and the LEDs off until tried");
+	ck(p->bluetooth, "smartpros: the AIC8800's Bluetooth, attached over its UART, as the Brick's for headsets and pads");
+	ck(!p->rumble && !p->player2 && !p->link_wifi && !p->link_cable && !p->screen_colors && p->side_lights == 0,
+	   "smartpros: the motor, Player 2, the Link Cable, Screen Colors and the LEDs off until built");
 	ck(menu && !strcmp(menu->label, "MENU") && menu->icon == DEV_ICON_NONE && home &&
 	   !strcmp(home->label, "HOME") && dev_button_of(p, IN_L3) && dev_button_of(p, IN_R3),
 	   "smartpros: MENU and HOME as words, and the sticks' clicks");
