@@ -252,10 +252,10 @@ static void smartpros(void)
 	   p->screen.aspect_w == 16 && p->screen.aspect_h == 9 &&
 	   near(p->screen.active_w_mm, 109.8f) && near(p->screen.active_h_mm, 61.8f),
 	   "smartpros: the Smart Pro's 720x1280 panel, turned a quarter, 16:9, 109.8 x 61.8 mm");
-	ck(p->chords.bright == DEV_BRIGHT_MENU_VOL && p->chords.menu_on_release && !p->chords.lr2_taps &&
-	   !p->chords.battery_chord && p->chords.home_chord && p->chords.home_key && p->chords.stick_dpad,
-	   "smartpros: brightness on MENU+VOL, MENU on release, Home on MENU+START and on HOME, L2 and R2 "
-	   "plain keys (no lights yet)");
+	ck(p->chords.bright == DEV_BRIGHT_MENU_VOL && p->chords.menu_on_release && p->chords.lr2_taps &&
+	   p->chords.battery_chord && p->chords.home_chord && p->chords.home_key && p->chords.stick_dpad,
+	   "smartpros: brightness on MENU+VOL, MENU on release, Home on MENU+START and on HOME, L2+R2 the "
+	   "battery on its LEDs (plastron's gauge)");
 	ck(p->model == &td_model_smartpros && p->gpu_shaders && p->gpu_frames && !p->speaker_mono &&
 	   p->wifi == DEV_WIFI_BUILTIN && p->mute_switch && p->stick_gains,
 	   "smartpros: its own drawing, the GPU path, two speakers, its own Wi-Fi, the FN switch as mute, "
@@ -277,8 +277,9 @@ static void smartpros(void)
 		ck(p->rumble && rumble == 3 && !other,
 		   "smartpros: its motor (pwm-vibrator), the N64's Rumble Pak and Doom's rumble its only core options");
 	}
-	ck(!p->player2 && !p->link_wifi && !p->link_cable && !p->screen_colors && p->side_lights == 0,
-	   "smartpros: Player 2, the Link Cable, Screen Colors and the LEDs off until built");
+	ck(p->side_lights == LIGHTS_ALL, "smartpros: its LEDs, as four lights, show every part of LED Lights");
+	ck(!p->player2 && !p->link_wifi && !p->link_cable && !p->screen_colors,
+	   "smartpros: Player 2, the Link Cable and Screen Colors off until built");
 	ck(menu && !strcmp(menu->label, "MENU") && menu->icon == DEV_ICON_NONE && home &&
 	   !strcmp(home->label, "HOME") && dev_button_of(p, IN_L3) && dev_button_of(p, IN_R3),
 	   "smartpros: MENU and HOME as words, and the sticks' clicks");

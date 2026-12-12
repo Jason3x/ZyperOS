@@ -39,6 +39,9 @@ BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_PX2_PATH)/board/brick/
 BR2_PACKAGE_DROPBEAR=y
 # The hardware watchdog, petted by hwdog (docs/porting.md, step 4)
 BR2_PACKAGE_HWDOG=y
+# The battery and ZyperOS's Side Lights on the LEDs (package/gauge, this
+# board's /etc/default/gauge, and kernel patch 0003's frame)
+BR2_PACKAGE_GAUGE=y
 
 # This system's handheld: ZyperOS's smartpros build and profile
 BR2_PLASTRON_DEVICE="smartpros"

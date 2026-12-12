@@ -1373,13 +1373,21 @@
 	};
 };
 
-/* The 17 LEDs of the sticks' rings and the middle, on PH19 */
+/*
+ * The 17 LEDs of the sticks' rings and the middle, on PH19: in the chain's
+ * order the middle one (0), the left stick's ring (1-8) and the right's
+ * (9-16), as TrimUI's kernel lays its frames out (trimui_ledc_run_thread:
+ * the middle's effect, the left's, the right's). Each channel at 60 at
+ * most, TrimUI's own limit for them, in plastron's frame (kernel patch
+ * 0003, led_max_level)
+ */
 &ledc {
 	status = "okay";
 	pinctrl-names = "default", "sleep";
 	pinctrl-0 = <&ledc_pins_a>;
 	pinctrl-1 = <&ledc_pins_b>;
 	led_count = <17>;
+	led_max_level = <60>;
 	output_mode = "RGB";
 	reset_ns = <84>;
 	t1h_ns = <800>;

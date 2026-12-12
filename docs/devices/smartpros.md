@@ -26,7 +26,8 @@ people's notes, and nothing is seen on a Smart Pro S.
 | GPU (ARM's Mali driver) | built, never run |
 | Bluetooth (headsets, pads) | built, never run |
 | Rumble | built, never run |
-| Side lights, ports, Player 2, Link Cable, USB host, video out | off, not built for it yet |
+| LED Lights (the sticks' rings and the middle light) | built, never run |
+| Ports, Player 2, Link Cable, USB host, video out | off, not built for it yet |
 
 ## What is done
 
@@ -34,8 +35,9 @@ people's notes, and nothing is seen on a Smart Pro S.
   the Brick's card layout and post scripts, so System Update, rootswitch and
   ZyperOS Installer treat it as they treat the Brick.
 - **The kernel**: Allwinner's 5.15.147 BSP for the A523, as Radxa publishes
-  it, with two patches: Arm's Mali kbase built into the kernel, and the panel
-  driver asking the panel which of TrimUI's nine modules it is.
+  it, with three patches: Arm's Mali kbase built into the kernel, the panel
+  driver asking the panel which of TrimUI's nine modules it is, and the LED
+  controller taking every LED in one write (`/sys/class/led/frame`).
 - **The boot loader**: mainline U-Boot and Jernej Skrabec's A523 BL31, from
   128 KiB into the card, with TrimUI's own DRAM values.
 - **The launcher and Diatom**: the GKD Pixel 2's KMS, GBM and EGL path, with
@@ -59,6 +61,15 @@ people's notes, and nothing is seen on a Smart Pro S.
   report, the pad's own or, where the pad has none (sppad's), the first
   device that rumbles. Its core options turn on the N64's Rumble Pak and
   PrBoom's rumble, and nothing else (`src/device/smartpros_coreopts.c`).
+- **LED Lights**: its 17 LEDs (the middle light, then a ring of eight round
+  the left stick and one round the right, in the chain's order, as TrimUI's
+  kernel lays out its frames), drawn by plastron's gauge as four lights, as
+  on the Smart Pro: the charging bar, the low battery's red flash, the
+  volume and brightness, files and covers, achievements, the level, and
+  L2+R2. The BSP's LED driver gives each LED's channels a file of their own;
+  kernel patch 0003 adds the Brick's frame, every LED in one write and one
+  transfer, packed red first as TrimUI's kernel packs it, each channel held
+  to TrimUI's 60, the transfers one at a time, and dark at a power-off.
 - **The boot animation**: the DRM splash, its frames and first start
   pictures turned onto the 720x1280 panel (`make-splash-frames.py --smartpros`).
 - **ZyperOS Installer**: its row, the Brick's card layout, and its closed file.
@@ -78,7 +89,7 @@ programs, unless a line says otherwise.
 | HOME, VOL+, VOL- | the LRADC: 410, 646 and 900 mV | TrimUI's tree |
 | FN switch | PL11, polled; TrimUI sends it as SW_TABLET_MODE. Here: mute, as the Brick's switch | trimui_inputd, trimui_scened |
 | Rumble | pwm-vibrator, PWM0 channel 7 (PK23), 50000 ns | TrimUI's tree |
-| LEDs | 17 on the LED controller (PH19); TrimUI's driver draws 23-LED frames | TrimUI's tree and kernel |
+| LEDs | 17 on the LED controller (PH19), power PK18: the middle one (0), the left stick's ring (1-8), the right's (9-16); TrimUI's frames are red-first words, each channel at 60 at most | TrimUI's tree and kernel (its LED thread) |
 | Fan | pwm-fan, PWM0 channel 10 (PB6), 40000 ns, inverted. TrimUI's `thermald` sets it every 5 s from the hottest of three zones: off under 42 C, states 11 to 21 at 42, 48, 51, 54, 57, 60, 63, 66, 70 and 75 C. Here the kernel's thermal zones do the same with active trips | thermald |
 | Sound | the A523's own codec: line out to the speakers' amplifier (PH6), HPOUT to the jack, the jack read by the codec. TrimUI sets LINEOUT Gain to 23 at each start | TrimUI's tree, runtrimui.sh |
 | Wi-Fi, Bluetooth | AIC8800D80 on SDIO1 (PG0-PG5), enables PL7, PM5 and PM1; Bluetooth on UART1 at 1500000 | TrimUI's tree and scripts |
@@ -149,9 +160,11 @@ partition's `closed/`. Without it nothing draws, and the card's
 6. Rumble on a unit: the Hardware Check's buzz at each level, a game's
    (an N64 game with the Rumble Pak), and how strong the weakest level is
    on this motor.
-7. The side lights (the gauge on this kernel's LED driver), ports and
-   portkeys on its DRM display.
-8. The USB-C chip (HUSB311), the USB3 host and DisplayPort out.
+7. LED Lights on a unit: red and green the right way round (the bottom
+   light red at a low battery), where in its ring each of the gauge's runs
+   sits (a photo of L2+R2 at a known level), the Hardware Check's walk.
+8. Ports and portkeys on its DRM display.
+9. The USB-C chip (HUSB311), the USB3 host and DisplayPort out.
 
 ## What only a unit can answer
 

@@ -15,6 +15,7 @@
 #include "smartpros_input.h"
 #include "smartpros_buttons.h"
 #include "smartpros_gpio.h"
+#include "../sidelights.h"   /* LIGHTS_ALL */
 
 extern const dev_default dev_coreopts_smartpros[];
 
@@ -46,16 +47,16 @@ const device_profile device_profile_smartpros = {
 		.still = false,
 	},
 	/* The Smart Pro's chords: no brightness keys, so MENU with a volume
-	 * key, MENU seen when let go. L2 and R2 plain keys: together they are
-	 * the battery on the lights, which stay off here until the gauge drives
-	 * them (side_lights). Home on MENU+START held and on HOME, a key of its
-	 * own, as on the Brick Pro (zyhome reads both); the left stick moves as
-	 * the d-pad, which the pages say by L3 */
+	 * key, MENU seen when let go. L2 and R2 keys of their own, so together
+	 * they are the battery on its LEDs (plastron's gauge), as on the Smart
+	 * Pro. Home on MENU+START held and on HOME, a key of its own, as on the
+	 * Brick Pro (zyhome reads both); the left stick moves as the d-pad,
+	 * which the pages say by L3 */
 	.chords = {
 		.bright = DEV_BRIGHT_MENU_VOL,
 		.menu_on_release = true,
-		.lr2_taps = false,
-		.battery_chord = false,
+		.lr2_taps = true,
+		.battery_chord = true,
 		.home_chord = true,
 		.home_key = true,
 		.stick_dpad = true,
@@ -97,9 +98,11 @@ const device_profile device_profile_smartpros = {
 	.usb_shared_port = false,
 	.card_slots = 1,
 	.screen_colors = false,
-	/* Its LEDs (17 on the LED controller, TrimUI's tree): off until the
-	 * gauge drives this kernel's LED driver */
-	.side_lights = 0,
+	/* Its 17 LEDs on the LED controller (TrimUI's tree): the middle one and
+	 * a ring of eight round each stick, which plastron's gauge draws as
+	 * four lights, every part as the Smart Pro's (its board/smartpros
+	 * gauge file, the frame of its kernel patch 0003) */
+	.side_lights = LIGHTS_ALL,
 	.wifi = DEV_WIFI_BUILTIN,
 	/* The GPIO lines its device tree names, for Developer Tools' GPIO page:
 	 * the FN switch, the pads' and LEDs' power, the motor's line, the
