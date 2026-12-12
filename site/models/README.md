@@ -239,3 +239,38 @@ The poster uses the Pixel 2 poster's pose, studio and scale (8.807 px a
 millimetre), 880 x 1280 for the 128 mm tall G350 (`frame_mm = 145.33`), with
 `res/readme/g350/systems.png` on its screen (or `G350_SCREEN`), and
 `res/readme/g350/nowplaying.png` for `g350-music.png`.
+
+## Powkiddy RGB20S
+
+`rgb20s.glb`, `rgb20s-poster.webp`, `rgb20s-thumb.png` and `rgb20s-music.png`
+are the Powkiddy RGB20S, built by `tools/build-rgb20s-model.py` from its
+listings (120 x 83 x 20.8 mm) and the places `src/device/rgb20s_measures.h`
+gives the launcher's own drawing of it, each with the published picture it
+comes from: a review's photo of its front straight down, scaled row by row
+by the body's 83 mm, and the maker's picture of its back and sides. The
+pictures are reference only: nothing is traced from them, and no maker's mark
+is on the model. It is a visual reconstruction, not CAD: every number the
+script marks GUESS was not measured, and a caliper's number replaces it.
+
+It is the orange RGB20S of its reviews: an orange shell, glossy black keys
+and d-pad, A B X Y's letters moulded in their caps, the glass from near the
+top edge, the two sticks under it on black bases (the R36S's sticks: a
+collar, the cap with a raised rim and a dished top), the speaker's two
+columns of three slots between them, SELECT and START round with their
+words over them, FN a pill under them, the d-pad and A B X Y low on the
+face; on the left side POWER, the reset key and the TF2-GAME slot, on the
+right the volume rocker, the TF1-OS slot and the Wi-Fi switch; DC, the jack
+and OTG on the bottom edge; and on the back a ridge across it above the
+middle, the four shoulders side by side on it (L1 and R1 outside), and
+under it the back sloping to the bottom edge.
+
+```sh
+RGB20S_SCREEN=SHOT.png blender -t 4 --background --python-exit-code 1 --python tools/build-rgb20s-model.py -- --render
+```
+
+The poster uses the Pixel 2 poster's pose, studio and scale (8.807 px a
+millimetre), 880 x 1200 for its 120 mm (`frame_mm = 136.25`, the R36S's),
+with `res/readme/rgb20s/systems.png` on its screen (or `RGB20S_SCREEN`), and
+`res/readme/rgb20s/nowplaying.png` for `rgb20s-music.png`. Its captures are
+the R36S's (the same 640x480 screen, keys and words) but `controls-tab.png`,
+which shows its own drawing.

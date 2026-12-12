@@ -276,6 +276,68 @@
           "link": "See the page for the G350"
         }
       ]
+    },
+    {
+      "id": "rgb20s",
+      "name": "Powkiddy RGB20S",
+      "short": "RGB20S",
+      "test": true,
+      "size_mm": [83, 120],
+      "color": { "hex": "#ee9430", "of": "orange", "source": "the orange RGB20S of its reviews and the maker's picture of its back (tools/build-rgb20s-model.py)" },
+      "model": {
+        "glb": "models/rgb20s.glb",
+        "poster": "models/rgb20s-poster.webp",
+        "thumb": "models/rgb20s-thumb.png",
+        "music": "models/rgb20s-music.png",
+        "poster_px": [880, 1200],
+        "frame_mm": 136.25,
+        "label": "Orange Powkiddy RGB20S",
+        "studio": { "env": 0.97, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
+      },
+      "captures": "rgb20s",
+      "alts": {
+        "controls-tab": "The in-game Controls tab with button remapping and a Powkiddy RGB20S drawing that highlights the selected buttons."
+      },
+      "facts": [
+        { "value": "0", "label": "Closed files on its card" },
+        { "value": "45", "label": "Systems on its shelves", "note": true },
+        { "value": "2", "label": "Sticks, plus rumble" }
+      ],
+      "fact_note": "*In testing on the Powkiddy RGB20S (RK3326), on the R36S's card: its screen, keys, sticks, speaker, rumble, Wi-Fi over a USB adapter, File Transfer and battery are tried on a real one.",
+      "hidden_systems": [],
+      "missing": {
+        "side-lights": "one light, for charging, low battery, transfers and achievements",
+        "usb-tethering": "not tried on one yet",
+        "usb-ask": "its port cannot tell a computer is there",
+        "charge-limit": "it charges from its DC port, which no software can limit",
+        "link-cable": "not tried on one yet"
+      },
+      "lines": {
+        "summary-gameplay": "Save slots, hotkeys, rumble and shaders.",
+        "summary-care": "Battery care and sensible power use.",
+        "summary-connections": "File Transfer and system updates, over a USB Wi-Fi adapter or the USB cable.",
+        "p2-adapter": "Phone play needs a USB Wi-Fi adapter that can make a hotspot.",
+        "p2-ways": "A friend joins an NES game from a phone browser, over the hotspot of a USB Wi-Fi adapter in the RGB20S.",
+        "xfer-ways": "Use PIN-protected File Transfer over Wi-Fi with a USB Wi-Fi adapter, or over the USB cable.",
+        "update-usb": "With no Wi-Fi, ZyperOS Installer's Update puts a new version on its card.",
+        "hotspot": "An RGB20S with a USB Wi-Fi adapter makes its own hotspot, if the adapter can make one. Scan its QR code from your phone.",
+        "headphones": "The RGB20S has a headphone jack; headphones are not tried on one yet.",
+        "bluetooth": "The RGB20S has no Bluetooth.",
+        "wifi-faq": "For Wi-Fi, yes: the RGB20S takes a USB Wi-Fi adapter in its OTG port, which gives it Wi-Fi and its own hotspot. File Transfer works over the USB cable too.",
+        "guide": "The guide shows the GKD Pixel 2; the RGB20S installs the same way, as the R36S with its own row on the installer's Board step."
+      },
+      "install": "It runs the R36S's card from ZyperOS 1.1.2: pick the R36S in ZyperOS Installer, then Powkiddy RGB20S on its Board step, for its screen and its motor. It needs no closed files.",
+      "after_install": "The RGB20S has no storage of its own: it starts from this card, in its TF1-OS slot.",
+      "faq": [
+        {
+          "id": "rgb20s-faq",
+          "q": "Does it run on the Powkiddy RGB20S?",
+          "a": [
+            "In testing: the Powkiddy RGB20S (RK3326) is the R36S's board design with its own screen and a rumble motor, so it runs the R36S's card, from its TF1-OS slot. Its screen, every key, both sticks, the speaker, rumble, Wi-Fi over a USB adapter, File Transfer and the battery level are tried on a real one. Not tried yet: headphones and a second card in TF2."
+          ],
+          "link": "See the page for the RGB20S"
+        }
+      ]
     }
   ]
 }
