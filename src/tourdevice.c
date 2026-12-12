@@ -1209,9 +1209,9 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
  * the grip to 20.2, the ledge lower (z -1.5) and the shoulders taller.
  *
  * The Powkiddy RGB20S: the R36S's two blocks with its own measures, the
- * thin part 11.5 deep and the grip to 20.0 below a ridge at the middle (z
- * 0), the four shoulders side by side on it, standing out past the grip as
- * its triggers' tips do; the glass from near the top edge, the sticks under
+ * thin part 14.1 deep and the grip to 22.5 below a step just over the
+ * middle (z 4.4), the four shoulders side by side on it, standing out past
+ * the grip as their caps' crests do; the glass from near the top edge, the sticks under
  * it and the speaker's slots between them, two columns of three; SELECT and
  * START round, FN a crescent under them, flat on top and round below; the
  * d-pad and A B X Y low on the face; POWER a pill and the reset key under
