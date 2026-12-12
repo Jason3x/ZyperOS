@@ -37,6 +37,8 @@
 #include "border.h"
 #include "loading.h"
 #include "mic.h"
+#include "heap.h"
+#include "thname.h"
 
 /* --- the frame the core last handed us ----------------------------------- */
 static void       *g_frame;
@@ -4551,6 +4553,9 @@ static int run_session(const diatom_session *sn)
 	diatom_input_set_same(false);
 	rc = run_session_inner(sn);
 	diatom_now_end();
+	/* The game is unloaded and the launcher has its EXIT: what the game
+	 * freed goes back to the system (heap.h) */
+	diatom_heap_release();
 	g_phase = PHASE_IDLE;
 	return rc;
 }
@@ -4560,6 +4565,7 @@ int main(int argc, char **argv)
 	const char *core_path = NULL, *rom_path = NULL, *shot_path = NULL;
 
 	g_host_thread = pthread_self();
+	diatom_thname_keep();
 	/* Stretch by default, judged on the panel. A handheld's screen
 	 * is its whole interface, and full use of it beat both the letterbox and
 	 * the crop. nearest because sharp earned nothing visible at these factors
