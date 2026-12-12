@@ -2064,6 +2064,7 @@ function demo() {
 		{"id": "v22", "name": "R36S-V22", "group": "common", "panel": "4v22"},
 		{"id": "v30", "name": "R36S-V30", "group": "common", "panel": "4v22"},
 		{"id": "plus-v20", "name": "R36S Plus-V20", "group": "common", "panel": "plus"},
+		{"id": "rgb20s", "name": "Powkiddy RGB20S", "group": "common", "panel": "rgb20s", "parts": "rgb20s"},
 		{"id": "hl-r36h-v20", "name": "HL-R36H-V20", "group": "common", "panel": "4", "handheld": "r36h"},
 		{"id": "hl-r36h-v21", "name": "HL-R36H-V21", "group": "common", "panel": "4v22", "handheld": "r36h"},
 		{"id": "y02", "name": "R36S-Y02", "group": "other", "panel": "0"},

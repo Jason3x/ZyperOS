@@ -49,6 +49,31 @@ public class BootLinesTest {
     }
 
     @Test
+    public void writesTheRgb20sBoardWithItsPartsAndReadsItBack() throws Exception {
+        InstallerData.R36s r = Repo.data().r36s;
+        File img = r36s("panel-rgb20s.dtbo", "board-rgb20s.dtbo", "panel-4v22.dtbo");
+        try (RandomAccessFile f = new RandomAccessFile(img, "rw")) {
+            BootFat fat = BootFat.open(f, BootFatTest.PART_AT);
+            BootLines.board(fat, r, r.board("rgb20s"));
+            fat.flush();
+            BootLines.checkBoard(fat, r, r.board("rgb20s"));
+            assertEquals("rgb20s", R36sBoot.partsIn(read(fat, "r36s-boot.txt")));
+            // Another board over it: the parts' line goes
+            BootLines.board(fat, r, r.board("v21"));
+            fat.flush();
+            BootLines.checkBoard(fat, r, r.board("v21"));
+            assertNull(R36sBoot.partsIn(read(fat, "r36s-boot.txt")));
+        }
+        // An image with its panel and no overlay for its parts
+        File older = r36s("panel-rgb20s.dtbo");
+        try (RandomAccessFile f = new RandomAccessFile(older, "rw")) {
+            BootFat fat = BootFat.open(f, BootFatTest.PART_AT);
+            CoreException e = assertThrows(CoreException.class, () -> BootLines.board(fat, r, r.board("rgb20s")));
+            assertEquals(CoreException.Kind.NO_OVERLAY, e.kind);
+        }
+    }
+
+    @Test
     public void refusesABoardTheImageHasNothingFor() throws Exception {
         InstallerData.R36s r = Repo.data().r36s;
         File img = r36s("panel-4.dtbo");
