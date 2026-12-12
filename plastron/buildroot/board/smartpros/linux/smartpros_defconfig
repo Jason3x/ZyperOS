@@ -1,8 +1,11 @@
 # The TrimUI Smart Pro S's kernel config (scripts/build-smartpros-kernel.sh),
-# as savedefconfig writes it, with CONFIG_WATCHDOG=y and CONFIG_SWAP=y said
-# outright, which make check-hwdog-devices and make check-zram read here. It started as TrimUI's own config,
-# read from their 1.0.1 kernel (the IKCONFIG copy in boot.fex), made again
-# with olddefconfig in this tree, then changed for ZyperOS:
+# as savedefconfig writes it, with CONFIG_WATCHDOG=y, CONFIG_SWAP=y and
+# CONFIG_SQUASHFS_ZLIB=y said outright, which make check-hwdog-devices, make
+# check-zram and make check-portkernel read here (PortMaster's runtimes are
+# squashfs files with gzip, mounted through a loop device). It started as
+# TrimUI's own config, read from their 1.0.1 kernel (the IKCONFIG copy in
+# boot.fex), made again with olddefconfig in this tree, then changed for
+# ZyperOS:
 # - built in, for the first frame and the controls: the display (sunxi-drm,
 #   its DSI, the combo D-PHY, panel-dsi), the microSD, squashfs (LZ4, gzip,
 #   xz, zstd), exFAT and FAT, the PMIC's regulators, power key, battery and
@@ -275,6 +278,7 @@ CONFIG_EXFAT_FS=y
 CONFIG_TMPFS=y
 CONFIG_SQUASHFS=y
 CONFIG_SQUASHFS_DECOMP_MULTI_PERCPU=y
+CONFIG_SQUASHFS_ZLIB=y
 CONFIG_SQUASHFS_LZ4=y
 CONFIG_SQUASHFS_XZ=y
 CONFIG_SQUASHFS_ZSTD=y

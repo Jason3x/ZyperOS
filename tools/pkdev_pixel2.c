@@ -9,7 +9,10 @@
  * is pixel2.c with a few things said first: its levels header
  * (PKDEV_LEVELS_H), no jack read (PKDEV_JACK 0: the speaker's window
  * always, as its RK_JACK 0), and its DC port's charger input
- * (PKDEV_DC_ONLINE), the cable in when either input says so. */
+ * (PKDEV_DC_ONLINE), the cable in when either input says so. And the
+ * TrimUI Smart Pro S's (tools/pkdev_smartpros.c), with its own battery and
+ * charger (PKDEV_BATTERY, PKDEV_CHARGER: the launcher's RK_BATTERY and
+ * RK_CHARGER). */
 #include "pkdev.h"
 
 #include <fcntl.h>
@@ -25,6 +28,12 @@
 #endif
 #ifndef PKDEV_DC_ONLINE
 #define PKDEV_DC_ONLINE  NULL
+#endif
+#ifndef PKDEV_BATTERY
+#define PKDEV_BATTERY    "/sys/class/power_supply/battery"
+#endif
+#ifndef PKDEV_CHARGER
+#define PKDEV_CHARGER    "/sys/class/power_supply/rk817-charger"
 #endif
 
 #include PKDEV_LEVELS_H
@@ -77,15 +86,15 @@ bool pkdev_battery(int *pct, bool *charging)
 		*pct = v;
 		return true;
 	}
-	if ((*pct = pkdev_read_int("/sys/class/power_supply/battery/capacity")) < 0) return false;
-	v = pkdev_read_int("/sys/class/power_supply/rk817-charger/online");
+	if ((*pct = pkdev_read_int(PKDEV_BATTERY "/capacity")) < 0) return false;
+	v = pkdev_read_int(PKDEV_CHARGER "/online");
 	d = dc ? pkdev_read_int(dc) : -1;
 	if (v == 1 || d == 1) {
 		*charging = true;
 		return true;
 	}
 	if (v == 0 || d == 0) return true;
-	if ((fd = open("/sys/class/power_supply/battery/status", O_RDONLY | O_CLOEXEC)) >= 0) {
+	if ((fd = open(PKDEV_BATTERY "/status", O_RDONLY | O_CLOEXEC)) >= 0) {
 		r = read(fd, st, sizeof st - 1);
 		close(fd);
 		if (r > 0) {
@@ -99,7 +108,7 @@ bool pkdev_battery(int *pct, bool *charging)
 /* voltage_avg, in uV (plat_charge_read's) */
 int pkdev_battery_mv(void)
 {
-	int uv = pkdev_read_int("/sys/class/power_supply/battery/voltage_avg");
+	int uv = pkdev_read_int(PKDEV_BATTERY "/voltage_avg");
 
 	return uv > 0 ? uv / 1000 : 0;
 }

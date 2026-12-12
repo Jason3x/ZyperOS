@@ -29,7 +29,8 @@ people's notes, and nothing is seen on a Smart Pro S.
 | LED Lights (the sticks' rings and the middle light) | built, never run |
 | Power levels (CPU and GPU ceilings for a game) | built, never run |
 | NES Player 2 (its hotspot, the USB cable), Link Cable over Wi-Fi | built, never run |
-| Ports, Link Cable on a USB cable, USB host, video out | off, not built for it yet |
+| Ports (PortMaster), portkeys | built, never run |
+| Link Cable on a USB cable, USB host, video out | off, not built for it yet |
 
 ## What is done
 
@@ -85,6 +86,22 @@ people's notes, and nothing is seen on a Smart Pro S.
   point, its Wi-Fi script's `radio`) and on the USB cable to a computer.
   Not the Link Cable on a USB cable: its port's role is its Type-C chip's
   (HUSB311), which nothing here drives yet.
+- **Ports**, as on the Pixel 2, whose DRM display it shares. What they need
+  of this image, and what gives it: the ports' part of the system
+  (`board/zyperos/ports.config`, bash and the libraries and commands
+  PortMaster's ports and runtimes load); EGL, OpenGL ES 1 and 2 and GBM,
+  which ARM's Mali driver answers for in one library, the card's closed
+  file, under the four names Mesa gives them on the Pixel 2
+  (`board/smartpros/ports-libs.txt`, held by `make check-portlibs`); a
+  kernel that mounts PortMaster's runtimes (loop devices, squashfs with
+  gzip, `make check-portkernel`); PortMaster's files in the payload, and its
+  facts for it (`sd/smartpros/portmaster.txt`: 1280x720, two sticks,
+  PortMaster's name for the chip, a527); a port's picture turned onto the
+  portrait panel by plastron's SDL2, as on the Pixel 2 (`launch.sh` now
+  turns on any portrait panel, not on the Pixel 2's size alone); the
+  loading screen held by the DRM splash; and portkeys (the volume keys,
+  POWER and the in-game menu over a port) with this board's levels,
+  battery and charger (`tools/pkdev_smartpros.c`).
 - **The boot animation**: the DRM splash, its frames and first start
   pictures turned onto the 720x1280 panel (`make-splash-frames.py --smartpros`).
 - **ZyperOS Installer**: its row, the Brick's card layout, and its closed file.
@@ -183,7 +200,10 @@ partition's `closed/`. Without it nothing draws, and the card's
    the battery they save against FULL.
 9. Player 2 from a phone on its hotspot and from a computer on the cable;
    the Link Cable between it and another handheld over Wi-Fi.
-10. Ports and portkeys on its DRM display.
+10. Ports on a unit: a port that draws with OpenGL ES (and one with SDL's
+    renderer) turned onto the panel, a Westonpack port, a runtime's mount,
+    and portkeys' bar and menu over a port (the cursor window or an overlay
+    plane: the log says which).
 11. The USB-C chip (HUSB311), the USB3 host and DisplayPort out.
 
 ## What only a unit can answer

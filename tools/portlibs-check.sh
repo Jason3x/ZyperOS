@@ -239,7 +239,9 @@ for name in $(kernel_handhelds); do
 	configs=$P/configs/$(flavor_get "$fl" DEFCONFIG)
 	for f in $(flavor_get "$fl" FRAGMENTS); do configs="$configs $P/board/$f"; done
 	pkgs=$board/third-party-packages.md
-	[ "$(flavor_get "$fl" RELEASE)" = 1 ] || [ -f "$pkgs" ] || pkgs=-
+	# A list with no rows, an image no release has built yet (its list
+	# says it is not made yet), is none either
+	[ "$(flavor_get "$fl" RELEASE)" = 1 ] || grep -q '^| ' "$pkgs" 2> /dev/null || pkgs=-
 	blibs=
 	[ -f "$board/ports-libs.txt" ] && blibs=$board/ports-libs.txt
 	# A flavor on the Pixel 2's system (its zyperos.config fragment) with no

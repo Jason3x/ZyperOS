@@ -10,7 +10,9 @@
 # AIC8800, whose drivers come in when each is on, after ZyperOS's first
 # frame; Bluetooth's parts are the Brick's (sd/brick/device.sh): the loop that
 # keeps a remembered headset connected and tells ZyperOS where the sound can
-# go. What it does not have yet: ports, portkeys, Flash Drive.
+# go. Ports run as on the Pixel 2, on its DRM display: PortMaster's files,
+# portkeys, the loading screen held, and a port's picture turned onto its
+# panel. What it does not have yet: Flash Drive.
 
 export USERDATA_PATH=$SDCARD/.userdata/smartpros
 export SDL_VIDEODRIVER=kmsdrm SDL_RENDER_DRIVER=opengles2
@@ -24,6 +26,12 @@ export ALSA_CONFIG_PATH=/usr/share/alsa/alsa.conf:$USERDATA_PATH/.asoundrc
 # as on the Brick), restarts it for the charging screen
 HAS_OFF_PENDING=1
 HAS_ZYHOME=1       # HOME, or MENU+START held: zyhome reads them from src/device/smartpros_input.h
+HAS_PORTS=1        # bash and the rest in its image (plastron's board/zyperos/ports.config); its
+                   # EGL, OpenGL ES and GBM are ARM's Mali driver's, the card's closed file
+HAS_PORTMASTER=1   # its files in this payload (ZyperOS/portmaster, src/device/smartpros_build.c)
+HAS_PORTKEYS=1     # portkeys in this payload: its keys, POWER and MENU over a port (tools/pkdev_smartpros.c)
+HAS_PORT_STILL=1   # plastron's DRM splash holds the loading screen (--still), as on the Pixel 2
+HAS_PORT_TURN=1    # its 720x1280 panel is mounted turned: plastron's SDL2 turns a port's frames onto it
 # Your PICO-8 (ZyperOS/pico8/PICO-8.sh): its panel off the DRM display, as on
 # the Pixel 2, and sppad's pad as SDL knows it (BUS_VIRTUAL, "Smart Pro S
 # Gamepad", its CRC-16 9969), the d-pad's four from SDL's button 11
