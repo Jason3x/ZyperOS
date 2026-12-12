@@ -281,7 +281,7 @@ static void smartpros(void)
 	ck(p->player2 && p->link_wifi && !p->link_cable,
 	   "smartpros: Player 2 and the Link Cable over Wi-Fi, as the Smart Pro's; not on the USB cable (its Type-C "
 	   "chip has no driver: never a host)");
-	ck(!p->screen_colors, "smartpros: Screen Colors off until built");
+	ck(p->screen_colors, "smartpros: Screen Colors on its display engine's gamma table, as the Pixel 2's");
 	ck(menu && !strcmp(menu->label, "MENU") && menu->icon == DEV_ICON_NONE && home &&
 	   !strcmp(home->label, "HOME") && dev_button_of(p, IN_L3) && dev_button_of(p, IN_R3),
 	   "smartpros: MENU and HOME as words, and the sticks' clicks");

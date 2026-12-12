@@ -105,7 +105,11 @@ const device_profile device_profile_smartpros = {
 	.link_cable = false,
 	.usb_shared_port = false,
 	.card_slots = 1,
-	.screen_colors = false,
+	/* MENU > Display > Screen Colors and Night Mode on the display's own
+	 * gamma table, the Pixel 2's way (src/panelgamma.h): the A523's display
+	 * engine takes a GAMMA_LUT of 1024 entries, which panelgamma fills at its
+	 * own size */
+	.screen_colors = true,
 	/* Its 17 LEDs on the LED controller (TrimUI's tree): the middle one and
 	 * a ring of eight round each stick, which plastron's gauge draws as
 	 * four lights, every part as the Smart Pro's (its board/smartpros

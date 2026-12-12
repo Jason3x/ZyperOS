@@ -28,6 +28,7 @@ people's notes, and nothing is seen on a Smart Pro S.
 | Rumble | built, never run |
 | LED Lights (the sticks' rings and the middle light) | built, never run |
 | Power levels (CPU and GPU ceilings for a game) | built, never run |
+| Screen Colors, Night Mode (the display's gamma table) | built, never run |
 | NES Player 2 (its hotspot, the USB cable), Link Cable over Wi-Fi | built, never run |
 | Ports (PortMaster), portkeys | built, never run |
 | Link Cable on a USB cable, USB host, video out | off, not built for it yet |
@@ -81,6 +82,12 @@ people's notes, and nothing is seen on a Smart Pro S.
   clock (fast forward, a core that draws with the GPU, a DS game) holds both
   clusters at their tops, and the GPU at 888 MHz with it. On-Screen Stats
   reads its own zones and battery.
+- **Screen Colors and Night Mode**, as on the Pixel 2: the display's own
+  gamma table, the CRTC's GAMMA_LUT, which the A523's display engine takes
+  at 1024 entries where the Pixel 2's VOP takes 256. `src/panelgamma.c` now
+  fills a table at the CRTC's own size (the code values' table on the
+  entries that fall on one, a straight line between), and the Pixel 2's
+  256 come out as they did.
 - **NES Player 2 and the Link Cable over Wi-Fi**, as on the Smart Pro: p2d
   in its payload, on its own radio's hotspot (the AIC8800 as an access
   point, its Wi-Fi script's `radio`) and on the USB cable to a computer.
