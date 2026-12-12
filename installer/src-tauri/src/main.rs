@@ -508,7 +508,7 @@ fn device_name(d: cards::Device) -> &'static str {
 /// for it (carried.rs)
 fn older(what: &str, device: cards::Device) -> String {
     format!("{what} is older than {}: it has no {}. Choose a newer image. Nothing was written.", device_name(device),
-            carried::tree(device.id()))
+            carried::files(device).join(" or "))
 }
 
 /// What the PICO-8 row says when the card's games partition can't be

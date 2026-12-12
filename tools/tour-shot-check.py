@@ -477,6 +477,17 @@ def r36splus():
     slab_lessons("r36splus", R36S_LIT_SIDE)
 
 
+def rgb20s():
+    """The Powkiddy RGB20S's own handheld: the R36S's kind of body with its
+    own layout (the sticks under the glass, FN a pill under SELECT and START,
+    the d-pad and A B X Y low), the volume rocker on the right and POWER on
+    the left, the shoulders side by side on its back's ridge: each lesson's
+    key on the R36S's side of the column"""
+    print("on the Powkiddy RGB20S: its own handheld beside each lesson, its key lit where it is, "
+          "the shoulders from the back")
+    slab_lessons("rgb20s", R36S_LIT_SIDE)
+
+
 # The BatleXP G350 (--device g350, src/device/g350_model.c), its own
 # handheld: upright, the d-pad left and A B X Y right under the glass, the
 # round M (its MENU) in the middle level with X, SELECT and START either side
@@ -756,7 +767,7 @@ def smartpros():
 
 
 HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s,
-            "g350": g350, "r36splus": r36splus, "r36h": r36h, "brickpro": brickpro, "smartpros": smartpros}
+            "g350": g350, "r36splus": r36splus, "r36h": r36h, "rgb20s": rgb20s, "brickpro": brickpro, "smartpros": smartpros}
 
 
 def has_model(dev):
