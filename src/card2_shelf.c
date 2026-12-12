@@ -459,12 +459,14 @@ void card2_shelf_step(app *a)
 			job_start(J_REREAD, st);
 	}
 	if (g_ask.due && !g_job.on && a->running) ask(a);
-	/* The card read, checked or repaired, or its games listed: Auto Off
-	 * waits (src/taskhold.h). Said from here, the loop that follows the
-	 * card's state, and not asked from every screen: the state is followed
-	 * only here and on Storage, so asked over a menu it can be one read
-	 * before the menu opened, and would hold that menu on for ever */
-	if (card2_shelf_busy()) task_note(TASK_CARD2, plat_now_ms());
+	/* The card read, checked or repaired by cardslot while cardslot is
+	 * there to finish it (card2_working), or its games listed on our own
+	 * thread: Auto Off waits (src/taskhold.h). Said from here, the loop
+	 * that follows the card's state, and not asked from every screen: the
+	 * state is followed only here and on Storage, so asked over a menu it
+	 * can be one read before the menu opened, and would hold that menu on
+	 * for ever */
+	if (g_job.on || card2_working(card2_now())) task_note(TASK_CARD2, plat_now_ms());
 }
 
 void card2_shelf_reread(void)
