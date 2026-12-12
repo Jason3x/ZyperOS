@@ -160,14 +160,29 @@ static const int HIGH[SP_AXES]   = { 2500, 2900, 2700, 2600 };   /* raw over it:
  * timed with the clock is that and however late a loaded machine wakes the
  * thread after it: three questions of 300 ms each took 1576 ms beside a
  * build, past the 1500 ms the check gave them. What a question asks of
- * poll is its own and no load changes it. */
+ * poll is its own and no load changes it.
+ *
+ * And an answering sppad has answered before a question waits: the
+ * question's line is sent by then, and the stand-in serves it here, on the
+ * question's own thread (its thread serves too, whichever comes first). Left
+ * to its thread alone, an answer came only once the machine ran it, and a
+ * question waits SP_ASK_MS by the launcher's clock, not more: starved, the
+ * check failed questions sppad was there to answer. */
 static int (*real_poll)(struct pollfd *, nfds_t, int);
 static pthread_t asker;
 static long asked;
+static int served = -1;   /* the stand-in's socket, once it is up */
 
 int poll(struct pollfd *fds, nfds_t n, int timeout)
 {
-	if (pthread_equal(pthread_self(), asker)) asked = timeout < 0 || asked < 0 ? -1 : asked + timeout;
+	if (pthread_equal(pthread_self(), asker)) {
+		asked = timeout < 0 || asked < 0 ? -1 : asked + timeout;
+		if (served >= 0) {
+			pthread_mutex_lock(&lock);
+			if (answering) sp_serve(served, axes, allowed);
+			pthread_mutex_unlock(&lock);
+		}
+	}
 	return real_poll(fds, n, timeout);
 }
 
@@ -239,6 +254,7 @@ int main(void)
 		CHECK(lstat(sock, &st) == 0 && S_ISSOCK(st.st_mode) && (st.st_mode & 07777) == 0600,
 		      "the socket not 0600: %o", mode_of(sock));
 	}
+	served = fd;
 	pthread_create(&server, NULL, serve, &fd);
 	CHECK(stickcal_here(), "sppad there, and the sticks not said calibrated here");
 
@@ -358,6 +374,7 @@ int main(void)
 
 	serving = 0;
 	pthread_join(server, NULL);
+	served = -1;
 	close(fd);
 	unlink(sock);   /* as sppad does as it ends, in its own folder */
 	rmdir(folder);
