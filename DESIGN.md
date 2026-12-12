@@ -11972,7 +11972,10 @@ there.
 Favorites and Play Time, Theme and Look, Sounds and Music, Language and
 Clock, Game Options and Cheats, on as Sync starts; Wi-Fi and Accounts off.
 Game Options and Cheats: the cheats (the Cheats folder, and which are on)
-go everywhere; the cores' options and the core a system or a game plays on
+go everywhere, the downloaded ones too, while the downloads' index of
+libretro's daily list stays each handheld's own (`src/cheatsdl.h`): in
+Cheats, two handhelds' indexes of two days' lists overwrote each other and
+each rewrote the other's cheat files, so Sync never settled (2026-12-12); the cores' options and the core a system or a game plays on
 only between handhelds of the same model, since each model's profile tunes
 the cores' defaults and a core picked on one may not be on another (each
 settings file names its model; one that names none gives no core option).
