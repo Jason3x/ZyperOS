@@ -273,8 +273,8 @@ static void smartpros(void)
 	   "smartpros: brightness on MENU+VOL, MENU on release, Home on MENU+START and on HOME, L2+R2 the "
 	   "battery on its LEDs (plastron's gauge)");
 	ck(p->model == &td_model_smartpros && p->gpu_shaders && p->gpu_frames && !p->speaker_mono &&
-	   p->wifi == DEV_WIFI_BUILTIN && p->mute_switch && p->stick_gains,
-	   "smartpros: its own drawing, the GPU path, two speakers, its own Wi-Fi, the FN switch as mute, "
+	   p->wifi == DEV_WIFI_BUILTIN && p->fn_switch && p->fn_switch_job == FNS_MUTE && p->stick_gains,
+	   "smartpros: its own drawing, the GPU path, two speakers, its own Wi-Fi, the FN switch with Mute on a new card, "
 	   "sppad's stick gains");
 	ck(p->bluetooth, "smartpros: the AIC8800's Bluetooth, attached over its UART, as the Brick's for headsets and pads");
 	{
@@ -294,6 +294,9 @@ static void smartpros(void)
 		   "smartpros: its motor (pwm-vibrator), the N64's Rumble Pak and Doom's rumble its only core options");
 	}
 	ck(p->side_lights == LIGHTS_ALL, "smartpros: its LEDs, as four lights, show every part of LED Lights");
+	ck(p->rgb_lights && p->light_zones && p->light_zones[0].word && !strcmp(p->light_zones[0].word, "center") &&
+	   !strcmp(p->light_zones[1].word, "left") && !strcmp(p->light_zones[2].word, "right") && !p->light_zones[3].word,
+	   "smartpros: RGB lights in three zones, the middle light and each stick's ring, as the Smart Pro's");
 	ck(p->player2 && p->link_wifi && !p->link_cable,
 	   "smartpros: Player 2 and the Link Cable over Wi-Fi, as the Smart Pro's; not on the USB cable (its Type-C "
 	   "chip has no driver: never a host)");

@@ -16,6 +16,8 @@
 #include "smartpros_buttons.h"
 #include "smartpros_gpio.h"
 #include "../sidelights.h"   /* LIGHTS_ALL */
+#include "../fnswitch.h"    /* FNS_MUTE */
+#include "../i18n_ids.h"     /* S_LIGHTS_ZONE_CENTER ... */
 
 extern const dev_default dev_coreopts_smartpros[];
 
@@ -24,6 +26,15 @@ extern const dev_default dev_coreopts_smartpros[];
  * GPU */
 static const char *const smartpros_zones[] = {
 	"cpub_thermal_zone", "cpul_thermal_zone", "gpu_thermal_zone", NULL
+};
+
+/* LED Lights' zones (src/device/profile.h, light_zones), as its gauge file's
+ * FRAME_ZONES names them */
+static const dev_light_zone smartpros_zones_lit[] = {
+	{ "center", S_LIGHTS_ZONE_CENTER },
+	{ "left",   S_LIGHTS_ZONE_LEFT },
+	{ "right",  S_LIGHTS_ZONE_RIGHT },
+	{ NULL, 0 },
 };
 
 const device_profile device_profile_smartpros = {
@@ -80,9 +91,13 @@ const device_profile device_profile_smartpros = {
 	/* Two speakers on the codec's line out, one amplifier (TrimUI's tree:
 	 * LINEOUTL and LINEOUTR, PH6) */
 	.speaker_mono = false,
-	/* The FN switch, PL11, as the Brick's side switch: mute (gpio-keys,
-	 * SW_TABLET_MODE, plastron's board/smartpros dts) */
-	.mute_switch = true,
+	/* The FN switch, PL11 (gpio-keys' SW_TABLET_MODE, plastron's
+	 * board/smartpros dts), read by its node (src/device/smartpros.c,
+	 * RK_FN_SW): its job is MENU > System > FN Switch's, Mute on a new card,
+	 * as the Brick's switch has always muted. Which side is on is TrimUI's
+	 * pin level, 1, not yet seen on a unit */
+	.fn_switch = true,
+	.fn_switch_job = FNS_MUTE,
 	/* A PWM motor, PWM0 channel 7 (PK23), which the kernel's pwm-vibrator
 	 * makes a force-feedback device of its own (plastron's board/smartpros
 	 * dts), as TrimUI's tree has it: the launcher and Diatom run it as the
@@ -115,6 +130,12 @@ const device_profile device_profile_smartpros = {
 	 * four lights, every part as the Smart Pro's (its board/smartpros
 	 * gauge file, the frame of its kernel patch 0003) */
 	.side_lights = LIGHTS_ALL,
+	/* RGB, with Color, Effect and Brightness at rest; and its three places
+	 * one by one, as its gauge file's FRAME_ZONES names them: the middle
+	 * light (LED 0) and the rings round the left (1-8) and right (9-16)
+	 * sticks, the order TrimUI's kernel fills its frames in */
+	.rgb_lights = true,
+	.light_zones = smartpros_zones_lit,
 	.wifi = DEV_WIFI_BUILTIN,
 	/* The GPIO lines its device tree names, for Developer Tools' GPIO page:
 	 * the FN switch, the pads' and LEDs' power, the motor's line, the

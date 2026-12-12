@@ -27,6 +27,7 @@
 #include "device.h"
 #include "displayback.h"
 #include "fileio.h"
+#include "fnswitch.h"   /* the FN switch's job: plat_mute_poll mutes while it holds Mute */
 #include "hwput.h"
 #include "inengine.h"   /* ie_code: the power key by the profile's table */
 #include "nightkeep.h"
@@ -86,11 +87,12 @@
 #ifndef RK_BACKLIGHT_DIR
 #define RK_BACKLIGHT_DIR "/sys/class/backlight/backlight"
 #endif
-/* A mute switch, its EV_SW code on the input node that has it, read as the
- * Brick's side switch is (src/device/brick.c): 1 is muted. -1 for none, the
+/* An FN switch, its EV_SW code on the input node that has it, read as the
+ * Brick's side switch is (src/device/brick.c, plat_fn_switch): 1 is on, and
+ * its job is MENU > System > FN Switch's (src/fnswitch.h). -1 for none, the
  * Pixel 2's and the R36S's */
-#ifndef RK_MUTE_SW
-#define RK_MUTE_SW       -1
+#ifndef RK_FN_SW
+#define RK_FN_SW         -1
 #endif
 /* Wi-Fi on a chip of the board's own, whose driver Wi-Fi Off takes out, as
  * the Brick's is (plastron's init.d/wpa_supplicant: radio, stop): 1. 0 for
@@ -846,7 +848,7 @@ static int motor_node = -1;
 static int fd_keys = -1;    /* "gpio-keys": volume */
 static int fd_power = -1;   /* "rk805 pwrkey" */
 static int jack_fd = -1;    /* "rk817_int Headphones": the jack switch, for the settings */
-static int mute_fd = -1;    /* the mute switch's node, where RK_MUTE_SW names one */
+static int mute_fd = -1;    /* the FN switch's node, where RK_FN_SW names one */
 static int dbg_input;
 /* The pad's sticks, where its profile has them (the R36S's): each axis
  * its profile reads, with its range and flat as the kernel gives them, told
@@ -917,7 +919,7 @@ static void input_scan(void)
 		else if (fd_keys < 0  && BIT_IS_SET(keys, KEY_VOLUMEUP))        fd_keys = fd;
 		else if (fd_power < 0 && BIT_IS_SET(keys, KEY_POWER))           fd_power = fd;
 		else if (RK_JACK && jack_fd < 0 && BIT_IS_SET(sw, SW_HEADPHONE_INSERT)) jack_fd = fd;
-		else if (RK_MUTE_SW >= 0 && mute_fd < 0 && BIT_IS_SET(sw, RK_MUTE_SW >= 0 ? RK_MUTE_SW : 0)) mute_fd = fd;
+		else if (RK_FN_SW >= 0 && mute_fd < 0 && BIT_IS_SET(sw, RK_FN_SW >= 0 ? RK_FN_SW : 0)) mute_fd = fd;
 		else kept = false;
 		if (!kept && ff_node < 0 && BIT_IS_SET(ff, FF_RUMBLE)) ff_node = i;
 		if (!kept) close(fd);
@@ -1113,9 +1115,10 @@ void plat_input_poll(in_state *st)
 	plat_in_begin(st);
 	/* Whoever pumps input owns the volume; see the Brick's file. */
 	plat_audio_jack_poll();
-#if RK_MUTE_SW >= 0
-	/* And the mute switch, for the same reason and on the same frame */
-	plat_mute_poll(true);
+#if RK_FN_SW >= 0
+	/* And the FN switch, for the same reason and on the same frame: its job
+	 * (src/fnswitch.h), the mute among them, which is plat_mute_poll's */
+	fns_poll(true);
 #endif
 	while (SDL_PollEvent(&e))
 		if (e.type == SDL_QUIT) st->quit_requested = true;
@@ -1297,14 +1300,14 @@ static void ctl_write(const char *name, long raw)
 		fprintf(stderr, "settings: mixer rejected '%s' = %ld\n", name, raw);
 }
 
-#if RK_MUTE_SW >= 0
-static int muted = -1;      /* the mute switch: 1 muted, 0 not, -1 not read yet */
+#if RK_FN_SW >= 0
+static int muted = -1;      /* the FN switch's Mute: 1 muted, 0 not, -1 not read yet */
 #endif
 
 static void apply_volume(int v)
 {
 	int hp = jack_present();
-#if RK_MUTE_SW >= 0
+#if RK_FN_SW >= 0
 	/* The switch cuts as level 0 does, on every route that applies a
 	 * level, as the Brick's does (src/device/brick.c, apply_volume) */
 	long raw = px2_gain_raw(muted == 1 ? 0 : v, hp);
@@ -2361,33 +2364,35 @@ void plat_cable_reconnect(void)
 	gadget_fresh();
 }
 
-#if RK_MUTE_SW >= 0
-/* The mute switch (RK_MUTE_SW), read as the Brick's side switch is
+#if RK_FN_SW >= 0
+/* The FN switch (RK_FN_SW), read as the Brick's side switch is
  * (src/device/brick.c says why the switch's place, not its events): its
  * state on its node (EVIOCGSW), which says where it points at any time, at
- * the start too. Out of a game this side is the only writer, and applies its
- * level with the cut; during one Diatom owns the level, so this side cuts at
- * once and tells Diatom, whose SETMUTE makes the cut stick (the Brick's
- * reasons, the same two steps). */
-static bool mute_switch_on(void)
+ * the start too. 1 on, 0 off, -1 where its node is not found */
+int plat_fn_switch(void)
 {
 	unsigned long bits[NLONGS(SW_MAX)];
 
-	if (mute_fd < 0) return false;
+	if (!plat_has_fn_switch() || mute_fd < 0) return -1;
 	memset(bits, 0, sizeof bits);
-	if (ioctl(mute_fd, EVIOCGSW(sizeof bits), bits) < 0) return false;
-	return BIT_IS_SET(bits, RK_MUTE_SW);
+	if (ioctl(mute_fd, EVIOCGSW(sizeof bits), bits) < 0) return -1;
+	return BIT_IS_SET(bits, RK_FN_SW) ? 1 : 0;
 }
 
+/* The switch muting is its job holding (src/fnswitch.h): on, with FN Switch
+ * on Mute. Out of a game this side is the only writer, and applies its level
+ * with the cut; during one Diatom owns the level, so this side cuts at once
+ * and tells Diatom, whose SETMUTE makes the cut stick (the Brick's reasons,
+ * the same two steps). */
 bool plat_mute_poll(bool own_volume)
 {
 	int now;
 
-	if (mute_fd < 0) return false;
-	now = mute_switch_on() ? 1 : 0;
+	if (!plat_has_fn_switch()) return false;
+	now = fns_mute_held() ? 1 : 0;
 	if (now == muted) return false;
 	muted = now;
-	fprintf(stderr, "settings: mute switch %s\n", now ? "on" : "off");
+	fprintf(stderr, "settings: the FN switch's mute %s\n", now ? "on" : "off");
 	if (own_volume) {
 		if (cur_vol >= 0) apply_volume(cur_vol);
 		return true;
@@ -2403,7 +2408,7 @@ bool plat_muted(void) { return muted == 1; }
  * did, so it is read again, as the jack is */
 void device_levels_forget(void) { jack_was = -1; muted = -1; }
 #else
-/* No mute switch on this device. */
+/* No FN switch on this device. */
 bool plat_mute_poll(bool own_volume) { (void)own_volume; return false; }
 bool plat_muted(void) { return false; }
 

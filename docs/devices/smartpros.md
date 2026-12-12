@@ -74,6 +74,9 @@ people's notes, and nothing is seen on a Smart Pro S.
   kernel patch 0003 adds the Brick's frame, every LED in one write and one
   transfer, packed red first as TrimUI's kernel packs it, each channel held
   to TrimUI's 60, the transfers one at a time, and dark at a power-off.
+  RGB, as the Smart Pro's: MENU > LED Lights' Color, Effect and Brightness
+  at rest, and its three zones one by one (the middle light, each stick's
+  ring: `FRAME_ZONES` in its gauge file).
 - **Power levels**: a game's FULL, MEDIUM and LIGHT (`config/systems.cfg`)
   on the A523's own clocks (`diatom/port/smartpros.c`): both clusters of
   Cortex-A55 and the Mali-G57's devfreq, from its device tree's OPP tables.
@@ -126,7 +129,7 @@ programs, unless a line says otherwise.
 | Backlight | pwm-backlight, PWM0 channel 0 on PD23, 50000 ns, 0-255 | TrimUI's tree |
 | Controls | two microcontrollers, RX only, 19200 8N1: left on UART5 (PK17), right on UART7 (PK13), powered by PK12 and PK16. 19-byte frames: 0xFF, a byte not read, a 32-bit button word (low byte first), low-byte-first stick words (left X, Y at 6 and 8; right at 10 and 12), 0xFE | trimui_inputd |
 | HOME, VOL+, VOL- | the LRADC: 410, 646 and 900 mV | TrimUI's tree |
-| FN switch | PL11, polled; TrimUI sends it as SW_TABLET_MODE. Here: mute, as the Brick's switch | trimui_inputd, trimui_scened |
+| FN switch | PL11, polled; TrimUI sends it as SW_TABLET_MODE. Here: MENU > System > FN Switch picks its job, Mute on a new card, as the Brick's | trimui_inputd, trimui_scened |
 | Rumble | pwm-vibrator, PWM0 channel 7 (PK23), 50000 ns | TrimUI's tree |
 | LEDs | 17 on the LED controller (PH19), power PK18: the middle one (0), the left stick's ring (1-8), the right's (9-16); TrimUI's frames are red-first words, each channel at 60 at most | TrimUI's tree and kernel (its LED thread) |
 | Fan | pwm-fan, PWM0 channel 10 (PB6), 40000 ns, inverted. TrimUI's `thermald` sets it every 5 s from the hottest of three zones: off under 42 C, states 11 to 21 at 42, 48, 51, 54, 57, 60, 63, 66, 70 and 75 C. Here the kernel's thermal zones do the same with active trips | thermald |
@@ -190,7 +193,7 @@ partition's `closed/`. Without it nothing draws, and the card's
 1. A unit's first boot: DRAM, the 128 KiB lookup, the panel's ID read, the
    BSP kernel under this BL31, power off.
 2. The controls' bit table and the sticks' directions on a unit; the FN
-   switch's side for mute.
+   switch's side for on (its jobs: Mute on a new card).
 3. The volume windows by ear; the backlight's floor; the speaker and the
    jack switching (TrimUI's kernel switches the amplifier itself).
 4. The closed file's message on the panel: the DRM splash has no picture

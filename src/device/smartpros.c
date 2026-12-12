@@ -12,8 +12,9 @@
  *   axp2202-battery and axp2202-usb, firmware 1.0.1);
  * - its jack, the codec's own detect (SW_HEADPHONE_INSERT on the codec's
  *   input node, TrimUI's tree: jack-det-level 0);
- * - its FN switch, gpio-keys' SW_TABLET_MODE on PL11, as the mute switch
- *   (plastron's board/smartpros dts);
+ * - its FN switch, gpio-keys' SW_TABLET_MODE on PL11 (plastron's
+ *   board/smartpros dts), whose job MENU > System > FN Switch picks, Mute
+ *   on a new card;
  * - its Wi-Fi, the AIC8800 on SDIO, a chip of its own whose driver Wi-Fi Off
  *   takes out, as the Brick's (plastron's board/smartpros init.d/wpa_supplicant).
  *
@@ -29,7 +30,7 @@
 #define RK_BATTERY       "/sys/class/power_supply/axp2202-battery"
 #define RK_CHARGER       "/sys/class/power_supply/axp2202-usb"
 #define RK_BACKLIGHT_DIR "/sys/class/backlight/backlight0"
-#define RK_MUTE_SW       SW_TABLET_MODE
+#define RK_FN_SW         SW_TABLET_MODE
 #define RK_WIFI_CHIP     1
 
 #include "pixel2.c"

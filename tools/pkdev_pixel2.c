@@ -19,6 +19,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/ioctl.h>
+#include <linux/input.h>
 
 #ifndef PKDEV_LEVELS_H
 #define PKDEV_LEVELS_H   "device/pixel2_levels.h"
@@ -34,6 +36,11 @@
 #endif
 #ifndef PKDEV_CHARGER
 #define PKDEV_CHARGER    "/sys/class/power_supply/rk817-charger"
+#endif
+/* An FN switch, its EV_SW code on the input node that has it, as the
+ * launcher's RK_FN_SW (the Smart Pro S's SW_TABLET_MODE); -1 for none */
+#ifndef PKDEV_FN_SW
+#define PKDEV_FN_SW      -1
 #endif
 
 #include PKDEV_LEVELS_H
@@ -52,8 +59,49 @@ const char *const pkdev_menu_fb = NULL;
  * file (tools/portkeys.c): no layer of its own */
 const struct pklayer_ops *const pkdev_layer = NULL;
 
+#if PKDEV_FN_SW >= 0
+#include "device/profile.h"
+extern const device_profile ZYPEROS_PROFILE;
+
+/* The FN switch on, as the launcher reads it (src/device/pixel2.c,
+ * plat_fn_switch): its node found once by what it reports, then its state
+ * (EVIOCGSW) at every step, so a level set under it stays cut */
+static bool fn_switch_on(void)
+{
+	static int fd = -2;
+	unsigned long bits[SW_MAX / (8 * sizeof(long)) + 1];
+
+	if (fd == -2) {
+		fd = -1;
+		for (int i = 0; i < 32 && fd < 0; i++) {
+			char path[32];
+			int f;
+
+			snprintf(path, sizeof path, "/dev/input/event%d", i);
+			if ((f = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)) < 0) continue;
+			memset(bits, 0, sizeof bits);
+			if (ioctl(f, EVIOCGBIT(EV_SW, sizeof bits), bits) >= 0 &&
+			    (bits[PKDEV_FN_SW / (8 * sizeof(long))] >> (PKDEV_FN_SW % (8 * sizeof(long)))) & 1)
+				fd = f;
+			else
+				close(f);
+		}
+	}
+	if (fd < 0) return false;
+	memset(bits, 0, sizeof bits);
+	if (ioctl(fd, EVIOCGSW(sizeof bits), bits) < 0) return false;
+	return (bits[PKDEV_FN_SW / (8 * sizeof(long))] >> (PKDEV_FN_SW % (8 * sizeof(long)))) & 1;
+}
+#endif
+
+/* The level, cut where the FN switch is on with its job Mute
+ * (pkdev_switch_mutes, from MENU > System > FN Switch as portkeys starts),
+ * as the launcher cuts it */
 void pkdev_volume(int mixer, int vol, bool jack)
 {
+#if PKDEV_FN_SW >= 0
+	if (ZYPEROS_PROFILE.fn_switch && pkdev_switch_mutes && fn_switch_on()) vol = 0;
+#endif
 	pkdev_ctl_write(mixer, GAIN_CTL, px2_gain_raw(vol, PKDEV_JACK && jack));
 	pkdev_ctl_write(mixer, USB_CTL, px2_usb_raw(vol));
 }
