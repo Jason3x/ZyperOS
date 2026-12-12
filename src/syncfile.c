@@ -9,6 +9,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include "atomic.h"
 #include "syncfile.h"
 
 char *syncfile_read(const char *path, size_t max, size_t *n)
@@ -60,9 +61,15 @@ static bool write_whole(const char *path, const char *tmp, const char *b, size_t
 		unlink(tmp);
 		return false;
 	}
-	if (rename(tmp, path)) {
-		unlink(tmp);
-		return false;
+	/* Under the name the file has on the card (src/atomic.h) */
+	{
+		char real[1024];
+
+		atomic_card_path(path, real, sizeof real);
+		if (rename(tmp, real)) {
+			unlink(tmp);
+			return false;
+		}
 	}
 	return true;
 }

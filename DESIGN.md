@@ -12040,6 +12040,19 @@ older copies; no conflict copy stays in a shared folder. A name gone since
 the question moves nothing.
 The other is kept with the older copies, 30 days.
 
+**A game spelled in two cases** (2026-12-12, my pick: one name for both). A
+save, a state and a game's cheats follow the game's file name, and two
+cards may spell one game two ways ("Sonic the Hedgehog", "Sonic The
+Hedgehog"). exFAT takes the two for one name, so neither card could take
+the other's, and both stayed at Syncing 99% for good. Sync makes them one
+name as Syncthing reports the clash: the newer spelling in Syncthing's
+index (a tie, the first in byte order), the same rule on every handheld;
+the one whose spelling it is not renames its file or folder to it, and the
+other spelling goes to a computer's older copies. A file replaced on the
+card keeps the name the card has (the launcher's writes and Diatom's), so a
+save written under the game's own spelling does not rename it back
+(`src/synccase.h`).
+
 **Free space.** Syncthing keeps 1% of the card free by default, for its
 database and every folder: 1.2 GB of a 118 GB card. A full game card has
 less (2026-12-12: a Pixel 2's had 720 MB), and then Syncthing scanned no

@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <zlib.h>
@@ -125,9 +126,12 @@ bool cheats_mapped(const char *folder)
 	return art_lr_collection(folder, 0) != NULL;
 }
 
+/* A game's cheats folder by its name in any case: the card finds it so, and
+ * Sync may have it in the case another handheld spells the game in
+ * (src/synccase.h) */
 static int str_cmp(const void *a, const void *b)
 {
-	return strcmp(*(char *const *)a, *(char *const *)b);
+	return strcasecmp(*(char *const *)a, *(char *const *)b);
 }
 
 int cheats_game_state(const char *folder, const char *rom_name)

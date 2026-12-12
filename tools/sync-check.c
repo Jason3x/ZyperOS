@@ -44,7 +44,9 @@
  *
  *   build-native/sync-check */
 #include "../src/syncconfl.h"
+#include "../src/atomic.h"
 #include "../src/syncbios.h"
+#include "../src/synccase.h"
 #include "../src/syncfolders.h"
 #include "../src/syncgroups.h"
 #include "../src/synclists.h"
@@ -58,6 +60,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -626,6 +629,143 @@ static void check_bios(void)
 	}
 }
 
+
+/* ---- one name for a game spelled in two cases ------------------------------ */
+
+/* The one name in `dir` that is `name` in any case, into `out`; how many */
+static int names_like(const char *dir, const char *name, char *out, size_t n)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	int k = 0;
+
+	out[0] = '\0';
+	if (!d) return 0;
+	while ((e = readdir(d)))
+		if (!strcasecmp(e->d_name, name)) {
+			snprintf(out, n, "%s", e->d_name);
+			k++;
+		}
+	closedir(d);
+	return k;
+}
+
+#define THE "Sonic The Hedgehog (USA, Europe)"
+#define the "Sonic the Hedgehog (USA, Europe)"
+
+static void check_case(void)
+{
+	char pixel[512], r36s[512], p[1200], local[1200], remote[1200], got[512], real[1200];
+	struct stat st;
+	bool insensitive;
+	FILE *f;
+	int side;
+
+	/* Two cards, as my Pixel 2 and my R36S had them: one game's cheats
+	 * under two spellings of its name */
+	at("pixel", pixel, sizeof pixel);
+	at("r36s", r36s, sizeof r36s);
+	for (side = 0; side < 2; side++) {
+		const char *root = side ? r36s : pixel;
+
+		mkdir(root, 0755);
+		snprintf(p, sizeof p, "%s/Genesis", root);
+		mkdir(p, 0755);
+		snprintf(p, sizeof p, "%s/Genesis/.libretro", root);
+		mkdir(p, 0755);
+		snprintf(p, sizeof p, "%s/Genesis/.libretro/%s", root, side ? THE : the);
+		mkdir(p, 0755);
+		snprintf(p, sizeof p, "%s/Genesis/.libretro/%s/Sonic.cht", root, side ? THE : the);
+		write_file(p, "cheats = 1\n", 1797000000);
+	}
+	/* What Syncthing reports on each: the other's spelling it cannot take */
+	CHECK(synccase_clash(pixel, "Genesis/.libretro/Sonic The Hedgehog (USA, Europe)/Sonic.cht", local, sizeof local,
+	                     remote, sizeof remote) &&
+	      !strcmp(local, "Genesis/.libretro/Sonic the Hedgehog (USA, Europe)") &&
+	      !strcmp(remote, "Genesis/.libretro/Sonic The Hedgehog (USA, Europe)"),
+	      "the Pixel 2's clash: the folder as the card has it and as the other has it: %s / %s", local, remote);
+	CHECK(!synccase_clash(pixel, "Genesis/.libretro/Sonic the Hedgehog (USA, Europe)/Sonic.cht", local, sizeof local,
+	                      remote, sizeof remote), "its own spelling is no clash");
+	CHECK(!synccase_clash(pixel, "Genesis/.libretro/Streets of Rage/x.cht", local, sizeof local, remote, sizeof remote),
+	      "a path not there in any case is no clash");
+	/* One rule on both, from the same index: the newer, a tie the first in
+	 * byte order */
+	CHECK(synccase_keep_remote(100, 200, "a", "b") && !synccase_keep_remote(200, 100, "a", "b"), "the newer kept");
+	CHECK(synccase_keep_remote(100, 100, the, THE) == !synccase_keep_remote(100, 100, THE, the) &&
+	      synccase_keep_remote(100, 100, the, THE), "a tie: the first in byte order, the same from either side");
+	/* The R36S's spelling is the newer: the Pixel 2 renames its folder, the
+	 * R36S renames nothing */
+	for (side = 0; side < 2; side++) {
+		const char *root = side ? r36s : pixel;
+		long long lt = side ? 200 : 100, rt = side ? 100 : 200;
+		char rel[1200];
+
+		snprintf(rel, sizeof rel, "Genesis/.libretro/%s/Sonic.cht", side ? the : THE);
+		if (synccase_clash(root, rel, local, sizeof local, remote, sizeof remote) &&
+		    synccase_keep_remote(lt, rt, local, remote))
+			CHECK(synccase_rename(root, local, remote), "renamed");
+	}
+	snprintf(p, sizeof p, "%s/Genesis/.libretro", pixel);
+	CHECK(names_like(p, the, got, sizeof got) == 1 && !strcmp(got, THE), "the Pixel 2's folder now: %s", got);
+	snprintf(p, sizeof p, "%s/Genesis/.libretro/%s/Sonic.cht", pixel, THE);
+	CHECK(file_has(p, "cheats = 1"), "its cheats in it");
+	snprintf(p, sizeof p, "%s/Genesis/.libretro", r36s);
+	CHECK(names_like(p, the, got, sizeof got) == 1 && !strcmp(got, THE), "the R36S's as it was: %s", got);
+	CHECK(!synccase_clash(pixel, "Genesis/.libretro/Sonic The Hedgehog (USA, Europe)/Sonic.cht", local, sizeof local,
+	                      remote, sizeof remote) &&
+	      !synccase_clash(r36s, "Genesis/.libretro/Sonic The Hedgehog (USA, Europe)/Sonic.cht", local, sizeof local,
+	                      remote, sizeof remote),
+	      "one name on both: nothing left that either cannot take (both at 100%%)");
+	snprintf(p, sizeof p, "%s/Genesis/.libretro", pixel);
+	CHECK(names_like(p, "Sonic The Hedgehog (USA, Europe).zyperos-new", got, sizeof got) == 0, "no temporary name left");
+
+	/* A save renamed to the shared name is found and kept under it: the
+	 * game's own spelling finds it, a write under that spelling keeps the
+	 * card's (on a card that ignores case; a disk that does not has no such
+	 * clash) */
+	snprintf(p, sizeof p, "%s/saves-case", scratch);
+	mkdir(p, 0755);
+	snprintf(p, sizeof p, "%s/saves-case/%s.srm", scratch, THE);
+	write_file(p, "shared", 1797000000);
+	snprintf(p, sizeof p, "%s/saves-case/%s.srm", scratch, the);
+	insensitive = !stat(p, &st);
+	if (insensitive) {
+		CHECK(atomic_card_path(p, real, sizeof real) && strstr(real, THE), "the card's name for the game's: %s", real);
+		if ((f = atomic_open(p, 0644))) {
+			fputs("written by the game", f);
+			CHECK(atomic_commit(f, p), "written");
+		}
+		snprintf(p, sizeof p, "%s/saves-case", scratch);
+		CHECK(names_like(p, the, got, sizeof got) == 0 && names_like(p, THE ".srm", got, sizeof got) == 1 &&
+		      !strcmp(got, "Sonic The Hedgehog (USA, Europe).srm"),
+		      "a write under the game's spelling keeps the card's name: %s", got);
+	} else {
+		CHECK(!atomic_card_path(p, real, sizeof real) && !strcmp(real, p),
+		      "a disk that tells case apart: the name as given");
+	}
+	/* Two saves of a game named in two cases: found, and the pick keeps
+	 * the card's name */
+	snprintf(p, sizeof p, "%s/saves-case/Sonic The Hedgehog (USA, Europe).sync-conflict-20261212-143012-PX27F2A.srm",
+	         scratch);
+	write_file(p, "other", 1797003000);
+	snprintf(p, sizeof p, "%s/saves-case", scratch);
+	{
+		syncconfl_file two[2];
+
+		CHECK(syncconfl_pair(p, "Sonic the Hedgehog (USA, Europe).srm", two) ||
+		      !insensitive, "two saves found under the game's own spelling");
+		CHECK(syncconfl_find(p, "Sonic the Hedgehog (USA, Europe).srm", two, 2) == 1,
+		      "the conflict copy found in another case");
+		CHECK(syncconfl_resolve(p, "Sonic the Hedgehog (USA, Europe).srm",
+		                        "Sonic The Hedgehog (USA, Europe).sync-conflict-20261212-143012-PX27F2A.srm"),
+		      "the pick kept");
+		CHECK(names_like(p, THE ".srm", got, sizeof got) == 1 && !strcmp(got, "Sonic The Hedgehog (USA, Europe).srm"),
+		      "under the shared name, never the game's other spelling: %s", got);
+	}
+}
+#undef THE
+#undef the
+
 /* ---- two saves of one game -------------------------------------------- */
 
 static void check_conflict(void)
@@ -737,6 +877,7 @@ int main(void)
 	check_folders();
 	check_conflict();
 	check_bios();
+	check_case();
 	check_security();
 	{
 		char cmd[300];

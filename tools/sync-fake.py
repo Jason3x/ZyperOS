@@ -23,6 +23,14 @@ The Bios folder's files on the other devices are the world's "bios_global"
 .stignore Sync wrote in it is noted ("STIGNORE <its lines>"), what
 Syncthing would read at its first scan.
 
+The world's "case_clash" is one game's folder spelled in two cases
+({"folder", "root", "local", "remote", "file", "local_time",
+"remote_time"}): while the card has it as "local" (its own spelling), the
+folder needs two files it cannot take (its summary "syncing", 2 files, 99%)
+and a FolderErrors event names the other spelling's file, as Syncthing
+2.2.0 reports it; once the card has it as "remote", nothing is needed.
+/rest/db/file gives each spelling's global time.
+
 The card's free space is the world's "free_mb" of "total_mb" (720 of 118000,
 a full game card, by default): as Syncthing does, every folder is in error
 ("insufficient space on disk for database") while the free space is under
@@ -74,6 +82,37 @@ def saved():
     if SAVE_S:
         time.sleep(SAVE_S)
     health()
+
+
+def case_state():
+    """One game's folder in two cases (the world's "case_clash")"""
+    c = world("case_clash")
+    if not c or c.get("folder") not in folders:
+        return
+    parent = os.path.join(c["root"], os.path.dirname(c["local"]))
+    try:
+        names = os.listdir(parent)
+    except OSError:
+        return
+    clash = os.path.basename(c["local"]) in names
+    if state.get("#case") == clash:
+        return
+    state["#case"] = clash
+    fid = c["folder"]
+    if clash and not state.get("#case_met"):
+        # the other device, met: what moves is between the two
+        state["#case_met"] = True
+        events.append({"id": len(events) + 1, "type": "DeviceConnected", "data": {"id": OTHER}})
+    if clash:
+        events.append({"id": len(events) + 1, "type": "FolderErrors", "data": {"folder": fid, "errors": [
+            {"path": c["remote"] + "/" + c["file"],
+             "error": 'syncing: remote "%s" uses different upper or lowercase characters than local "%s"; '
+                      'change the casing on either side to match the other' % (c["remote"], c["local"])}]}})
+    events.append({"id": len(events) + 1, "type": "StateChanged",
+                   "data": {"folder": fid, "from": "idle" if clash else "syncing", "to": "syncing" if clash else "idle"}})
+    events.append({"id": len(events) + 1, "type": "FolderSummary", "data": {"folder": fid, "summary": {
+        "state": "syncing" if clash else "idle", "needFiles": 2 if clash else 0, "needBytes": 12288 if clash else 0,
+        "globalBytes": 1228800, "globalFiles": 100}}})
 
 
 def health():
@@ -185,6 +224,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/rest/events":
             since = int((q.get("since") or ["0"])[0])
             health()
+            case_state()
             return self.answer(200, [e for e in events if e["id"] > since])
         if p == "/rest/system/discovery":
             return self.answer(200, world("discovery"))
@@ -205,6 +245,14 @@ class Handler(BaseHTTPRequestHandler):
             if not g:
                 return self.answer(404)
             return self.answer(200, {"global": dict(g, deleted=False), "local": {}, "availability": []})
+        c = world("case_clash")
+        if p == "/rest/db/file" and c and q.get("folder") == [c.get("folder")]:
+            f = (q.get("file") or [""])[0]
+            for k in ("local", "remote"):
+                if f == c[k]:
+                    return self.answer(200, {"global": {"name": f, "modified": c[k + "_time"], "deleted": False},
+                                             "local": {}, "availability": []})
+            return self.answer(404)
         if p == "/rest/db/completion":
             return self.answer(200, {"completion": 100, "needItems": 0, "needDeletes": 0,
                                      "needBytes": 0, "globalBytes": 0, "remoteState": "valid"})

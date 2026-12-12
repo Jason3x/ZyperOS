@@ -495,6 +495,43 @@ int main(int argc, char **argv)
 		      "nothing held any more");
 		CHECK(log_has("POST /rest/db/scan?folder=zyperos-bios"), "then scanned");
 	}
+	/* One game's cheats in two cases, the other device's spelling the
+	 * newer (src/synccase.h): Syncthing stuck on it (Syncing 99%, 2 files),
+	 * then this card's folder renamed to it, scanned, and nothing needed */
+	{
+		char p[900], w[2400], v[96], seen[96] = "";
+		const char *dirs[] = { "Cheats", "Cheats/Genesis", "Cheats/Genesis/.libretro",
+		                       "Cheats/Genesis/.libretro/Sonic the Hedgehog (USA, Europe)" };
+		FILE *o;
+		int k;
+
+		for (k = 0; k < 4; k++) {
+			snprintf(p, sizeof p, "%s/%s", card, dirs[k]);
+			mkdir(p, 0755);
+		}
+		snprintf(p, sizeof p, "%s/%s/Sonic.cht", card, dirs[3]);
+		if ((o = fopen(p, "w"))) { fputs("cheats = 1\n", o); fclose(o); }
+		snprintf(w, sizeof w, "{\"free_mb\": 720, \"total_mb\": 118000, \"case_clash\": {\"folder\": \"zyperos-cheats\","
+		         " \"root\": \"%s/Cheats\", \"local\": \"Genesis/.libretro/Sonic the Hedgehog (USA, Europe)\","
+		         " \"remote\": \"Genesis/.libretro/Sonic The Hedgehog (USA, Europe)\", \"file\": \"Sonic.cht\","
+		         " \"local_time\": \"2026-12-12T10:00:00Z\", \"remote_time\": \"2026-12-12T11:00:00Z\"}}", card);
+		world(w);
+		snprintf(p, sizeof p, "%s/Cheats/Genesis/.libretro", card);
+		for (i = 0; i < 100 && !dir_has(p, "Sonic The Hedgehog"); i++) {
+			pass(&f, 50);
+			syncd_value(v, sizeof v);
+			if (strstr(v, "99")) snprintf(seen, sizeof seen, "%s", v);
+		}
+		CHECK(dir_has(p, "Sonic The Hedgehog") && !dir_has(p, "Sonic the Hedgehog"),
+		      "the card's folder renamed to the other device's spelling, the newer");
+		snprintf(p, sizeof p, "%s/Cheats/Genesis/.libretro/Sonic The Hedgehog (USA, Europe)/Sonic.cht", card);
+		CHECK(has_text(p, "cheats = 1"), "its cheats in it");
+		for (i = 0; i < 60 && !log_has("POST /rest/db/scan?folder=zyperos-cheats"); i++) pass(&f, 50);
+		CHECK(log_has("POST /rest/db/scan?folder=zyperos-cheats"), "then the folder scanned");
+		for (i = 0; i < 40; i++) pass(&f, 50);
+		syncd_value(v, sizeof v);
+		CHECK(seen[0] && !strstr(v, "99"), "stuck at \"%s\" before, \"%s\" now: nothing needed", seen, v);
+	}
 #endif
 	/* Free space in MB, never Syncthing's 1% (1.2 GB of this card): for its
 	 * database, and every folder, the one a config made before too */

@@ -5,10 +5,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <unistd.h>
 
+#include "atomic.h"
 #include "syncconfl.h"
 
 /* "Moss Knight.srm" into its base and its extension (".srm", or "") */
@@ -59,8 +61,10 @@ int syncconfl_find(const char *dir, const char *file, syncconfl_file *out, int m
 		size_t hl = strlen(head), el = strlen(ext), l = strlen(e->d_name);
 		const char *tag;
 
-		/* <base>.sync-conflict-<date>-<time>-<device><ext> */
-		if (l <= hl + el || strncmp(e->d_name, head, hl) || strcmp(e->d_name + l - el, ext)) continue;
+		/* <base>.sync-conflict-<date>-<time>-<device><ext>, the base in the
+		 * case Sync shares it in, which may not be this handheld's spelling
+		 * of the game (src/synccase.h) */
+		if (l <= hl + el || strncasecmp(e->d_name, head, hl) || strcasecmp(e->d_name + l - el, ext)) continue;
 		if (!fill(dir, e->d_name, &out[n])) continue;
 		tag = e->d_name + hl;
 		/* 20261211-143012-BRK0C11: the seven after the second dash */
@@ -121,22 +125,57 @@ static bool to_versions(const char *dir, const char *file, const char *name, tim
 	return rename(from, to) == 0;
 }
 
+/* The name `file` has in `dir` on the card (its case may not be the
+ * caller's: src/synccase.h), else `fallback` */
+static void card_name(const char *dir, const char *file, const char *fallback, char *out, size_t n)
+{
+	char p[1200], real[1200];
+	const char *slash;
+
+	snprintf(out, n, "%s", fallback);
+	if (snprintf(p, sizeof p, "%s/%s", dir, file) >= (int)sizeof p || !atomic_card_path(p, real, sizeof real)) {
+		struct stat st;
+
+		if (!stat(p, &st)) snprintf(out, n, "%s", file);
+		return;
+	}
+	slash = strrchr(real, '/');
+	snprintf(out, n, "%s", slash ? slash + 1 : real);
+}
+
+/* A conflict copy's name less its mark: the name as Sync shares it */
+static void shared_name(const char *copy, char *out, size_t n)
+{
+	const char *m = strstr(copy, ".sync-conflict-");
+	size_t l;
+
+	snprintf(out, n, "%s", copy);
+	if (!m || (l = strlen(m)) < 15 + 17 + 7) return;
+	snprintf(out, n, "%.*s%s", (int)(m - copy), copy, m + 15 + 16 + 7);
+}
+
 bool syncconfl_resolve(const char *dir, const char *file, const char *keep)
 {
 	syncconfl_file c[SYNCCONFL_MAX], cur;
 	int n = syncconfl_find(dir, file, c, SYNCCONFL_MAX), i;
 	bool ok = true, have = fill(dir, file, &cur);
-	char from[1200], to[1200];
+	char from[1200], to[1200], name[SYNCCONFL_NAME], shared[SYNCCONFL_NAME];
 
 	if (!keep || !strcmp(keep, file)) {
 		for (i = 0; i < n; i++) ok &= to_versions(dir, file, c[i].name, c[i].mtime);
 		return ok;
 	}
 	/* A conflict copy kept: the save as it was goes first, then the copy
-	 * takes its name, then the rest */
+	 * takes its name, as the card has it (else as Sync shares it: never
+	 * renamed to another case), then the rest */
+	shared_name(keep, shared, sizeof shared);
+	card_name(dir, file, shared, name, sizeof name);
 	if (have) ok &= to_versions(dir, file, file, cur.mtime);
+	/* and a save under that name still there (a disk that tells case
+	 * apart): the older copies too, never written over */
+	if (strcmp(name, file) && fill(dir, name, &cur)) ok &= to_versions(dir, name, name, cur.mtime);
 	if (snprintf(from, sizeof from, "%s/%s", dir, keep) >= (int)sizeof from ||
-	    snprintf(to, sizeof to, "%s/%s", dir, file) >= (int)sizeof to || rename(from, to))
+	    snprintf(to, sizeof to, "%s/%s", dir, name) >= (int)sizeof to || rename(from, to))
 		return false;
 	for (i = 0; i < n; i++)
 		if (strcmp(c[i].name, keep)) ok &= to_versions(dir, file, c[i].name, c[i].mtime);
@@ -158,8 +197,8 @@ int syncconfl_versions(const char *dir, const char *file, syncconfl_file *out, i
 	while ((e = readdir(d)) && n < max) {
 		size_t hl = strlen(head), el = strlen(ext), l = strlen(e->d_name);
 
-		/* <base>~YYYYMMDD-HHMMSS<ext> */
-		if (l != hl + 15 + el || strncmp(e->d_name, head, hl) || strcmp(e->d_name + l - el, ext)) continue;
+		/* <base>~YYYYMMDD-HHMMSS<ext>, the base in any case */
+		if (l != hl + 15 + el || strncasecmp(e->d_name, head, hl) || strcasecmp(e->d_name + l - el, ext)) continue;
 		if (e->d_name[hl + 8] != '-') continue;
 		if (fill(vdir, e->d_name, &out[n])) n++;
 	}
@@ -170,12 +209,14 @@ int syncconfl_versions(const char *dir, const char *file, syncconfl_file *out, i
 
 bool syncconfl_put_back(const char *dir, const char *file, const char *version)
 {
-	char from[1800], to[1200], held[1800];
+	char from[1800], to[1200], held[1800], name[SYNCCONFL_NAME];
 	syncconfl_file cur;
 	struct stat st;
 
 	if (snprintf(from, sizeof from, "%s/.stversions/%s", dir, version) >= (int)sizeof from || stat(from, &st))
 		return false;
+	/* Back under the name the save has on the card */
+	card_name(dir, file, file, name, sizeof name);
 	/* The version out of the way under a name of its own first, so the
 	 * save now can take its place in the older copies even at that second */
 	if (snprintf(held, sizeof held, "%s/.stversions/.%s.zyperos-new", dir, version) >= (int)sizeof held ||
@@ -185,7 +226,7 @@ bool syncconfl_put_back(const char *dir, const char *file, const char *version)
 		rename(held, from);
 		return false;
 	}
-	if (snprintf(to, sizeof to, "%s/%s", dir, file) >= (int)sizeof to || rename(held, to)) return false;
+	if (snprintf(to, sizeof to, "%s/%s", dir, name) >= (int)sizeof to || rename(held, to)) return false;
 	/* Put back now: its time says so, and Syncthing sends it on as this
 	 * handheld's newest change */
 	utimes(to, NULL);

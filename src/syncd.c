@@ -23,8 +23,10 @@
 #include "i18n.h"
 #include "platform.h"
 #include "rajson.h"
+#include "atomic.h"
 #include "stapi.h"
 #include "syncbios.h"
+#include "synccase.h"
 #include "syncd.h"
 #include "syncfile.h"
 #include "syncfolders.h"
@@ -38,6 +40,7 @@
 #define ASK_MS        1000     /* a pairing datagram said again while unanswered */
 #define NEAR_KEEP_MS  6000     /* a handheld not heard for this long is off the list */
 #define FETCH_MS      250      /* a game's newer save asked about again while its start waits */
+#define CASE_Q        16       /* paths Syncthing could not take for their case, looked at a pass */
 #define JOBS          16
 #define RESULTS       64       /* the last jobs' results, by number */
 
@@ -152,6 +155,12 @@ static struct {
 	int nfw;
 	bool bios_dirty, bios_folder, bios_waits;
 	unsigned long long bios_seen;
+	/* Sync's folders where they are on the card (the last plan sent), and
+	 * the paths Syncthing could not take for their case (src/synccase.h) */
+	struct { char id[SYNCFOLDERS_ID], path[SYNCFOLDERS_PATH]; } fp[SYNCFOLDERS_MAX];
+	int nfp;
+	struct { char folder[SYNCFOLDERS_ID], rel[1024]; } cq[CASE_Q];
+	int ncq;
 	/* Sync's thread and its jobs */
 	pthread_t th;
 	bool th_on, th_exit, wake, quit_asked, quitting, copy_asked;
@@ -870,7 +879,7 @@ static void text_add(text *t, const char *s, size_t len)
  * requests and the card's work. False when Syncthing did not take it. */
 static bool folders_apply(void)
 {
-	static sync_folder plan[SYNCFOLDERS_MAX];
+	static sync_folder plan[SYNCFOLDERS_MAX], where[SYNCFOLDERS_MAX];
 	static char peers[SYNCD_DEVICES][SYNCD_ID], json[8192];
 	static bool changed[SYNCFOLDERS_MAX], present[SYNCFOLDERS_MAX];
 	const char *dirs[SYNCD_SYSTEMS], *cores[8], *pp[SYNCD_DEVICES];
@@ -893,6 +902,7 @@ static bool folders_apply(void)
 	UNLOCK();
 	nd = save_dirs(dirs, SYNCD_SYSTEMS, cores, &nc);
 	n = syncfolders_plan(&c, mask, dirs, nd, cores, nc, plan);
+	memcpy(where, plan, sizeof plan[0] * (size_t)n);
 	memset(present, 0, sizeof present);
 	root = js_root(have, strlen(have));
 	text_add(&body, "[", 1);
@@ -962,6 +972,11 @@ static bool folders_apply(void)
 		bool bios = false;
 
 		for (i = 0; i < n; i++) bios |= plan[i].group == SG_BIOS;
+		/* where each of Sync's folders is, for a clash of case */
+		for (g.nfp = 0; g.nfp < n; g.nfp++) {
+			snprintf(g.fp[g.nfp].id, sizeof g.fp[0].id, "%s", where[g.nfp].id);
+			snprintf(g.fp[g.nfp].path, sizeof g.fp[0].path, "%s", where[g.nfp].path);
+		}
 		/* Bios/ looked at once Syncthing has it, then as it changes */
 		if (bios && !g.bios_folder) g.bios_dirty = true;
 		g.bios_folder = bios;
@@ -1137,7 +1152,7 @@ static bool events_read(void)
 
 	snprintf(path, sizeof path, "/rest/events?since=%lld&timeout=0&events=DeviceConnected,DeviceDisconnected,"
 	         "FolderCompletion,FolderSummary,StateChanged,ItemFinished,PendingDevicesChanged,"
-	         "PendingFoldersChanged,ConfigSaved", g.ev_since);
+	         "PendingFoldersChanged,ConfigSaved,FolderErrors", g.ev_since);
 	if (!(b = get(path))) return false;
 	root = js_root(b, strlen(b));
 	while (js_next(root, &it, &e)) {
@@ -1209,6 +1224,25 @@ static bool events_read(void)
 			/* Another device's file arrived: read into this one's */
 			if (!strcmp(folder, "zyperos-lists")) g.lists_dirty = true;
 			if (!strcmp(folder, "zyperos-settings") || !strcmp(folder, "zyperos-private")) g.settings_dirty = true;
+		} else if (!strcmp(type, "FolderErrors") && syncfolders_group_of(folder) != SG_COUNT) {
+			/* A path Syncthing could not take: one this card has in
+			 * another case is made one name (src/synccase.h) */
+			jsv errs, eit = { 0 }, ee;
+
+			if (js_member(d, "errors", &errs))
+				while (js_next(errs, &eit, &ee) && g.ncq < CASE_Q) {
+					char rel[1024];
+					int k;
+
+					/* The card says whether it is a clash of case, not the
+					 * error's words */
+					if (!js_member(ee, "path", &v) || !js_str(v, rel, sizeof rel)) continue;
+					for (k = 0; k < g.ncq && (strcmp(g.cq[k].folder, folder) || strcmp(g.cq[k].rel, rel)); k++) { }
+					if (k < g.ncq) continue;
+					snprintf(g.cq[g.ncq].folder, sizeof g.cq[0].folder, "%s", folder);
+					snprintf(g.cq[g.ncq].rel, sizeof g.cq[0].rel, "%s", rel);
+					g.ncq++;
+				}
 		} else if (!strcmp(type, "PendingDevicesChanged") || !strcmp(type, "PendingFoldersChanged")) {
 			g.pending_dirty = true;
 		} else if (!strcmp(type, "ConfigSaved")) {
@@ -1377,6 +1411,20 @@ static void found_read(void)
 	}
 }
 
+/* `rel`, a game's file in a folder at `root`, as the card spells it: the
+ * name Syncthing's index has it by when another handheld named the game in
+ * another case (src/synccase.h). Card work, without `mu`. */
+static void card_rel(const char *root, char *rel, size_t n)
+{
+	char p[1600], real[1600];
+	size_t l = strlen(root);
+
+	if (snprintf(p, sizeof p, "%s/%s", root, rel) >= (int)sizeof p || !atomic_card_path(p, real, sizeof real) ||
+	    strncmp(real, root, l) || real[l] != '/')
+		return;
+	snprintf(rel, n, "%s", real + l + 1);
+}
+
 /* The file's local and global versions in a folder: needed when the
  * global one is newer, not a delete, and a device this one reaches has it */
 static bool file_needed(const char *folder_id, const char *rel, char *from, size_t fn)
@@ -1516,12 +1564,25 @@ static void fetch_read(void)
 	snprintf(base, sizeof base, "%s", g.fetch.base);
 	devices_read();
 	if ((mask & (1u << SG_SAVES)) && syncfolders_slug(folder, slug, sizeof slug)) {
+		char sdir[900];
+
 		snprintf(id, sizeof id, "zyperos-saves-%s", slug);
 		snprintf(rel, sizeof rel, "%s.srm", stem);
+		/* by the name the card has it (another case: src/synccase.h) */
+		snprintf(sdir, sizeof sdir, "%s/Saves/%s", P_CARD, folder);
+		UNLOCK();
+		card_rel(sdir, rel, sizeof rel);
+		LOCK();
 		need |= file_needed(id, rel, from, sizeof from);
 	}
 	if (!need && (mask & (1u << SG_STATES)) && base[0]) {
+		char tdir[700];
+
 		snprintf(rel, sizeof rel, "%s/%s.auto.state", folder, base);
+		snprintf(tdir, sizeof tdir, "%s/.zyperos", P_SHARED);
+		UNLOCK();
+		card_rel(tdir, rel, sizeof rel);
+		LOCK();
 		need |= file_needed("zyperos-states", rel, from, sizeof from);
 	}
 	/* The system's BIOS files on their way (a DS state made with dumps
@@ -1577,10 +1638,23 @@ static void fetch_read(void)
 
 			if (two[i].f.by[0] || !two[i].f.name[0]) continue;
 			if (two[i].save[0] && !strcmp(two[i].f.name, two[i].save) && syncfolders_slug(folder, slug, sizeof slug)) {
+				char sdir[900];
+
 				snprintf(id, sizeof id, "zyperos-saves-%s", slug);
-				modified_by(id, two[i].save, by, sizeof by);
+				snprintf(rel, sizeof rel, "%s", two[i].save);
+				snprintf(sdir, sizeof sdir, "%s/Saves/%s", P_CARD, folder);
+				UNLOCK();
+				card_rel(sdir, rel, sizeof rel);
+				LOCK();
+				modified_by(id, rel, by, sizeof by);
 			} else if (two[i].state[0]) {
+				char tdir[700];
+
 				snprintf(rel, sizeof rel, "%s/%s", folder, two[i].state);
+				snprintf(tdir, sizeof tdir, "%s/.zyperos", P_SHARED);
+				UNLOCK();
+				card_rel(tdir, rel, sizeof rel);
+				LOCK();
 				modified_by("zyperos-states", rel, by, sizeof by);
 			}
 			snprintf(two[i].f.by, sizeof two[i].f.by, "%s", by);
@@ -1694,6 +1768,61 @@ static void jobs_fail(void)
 	g.nq = k;
 }
 
+
+/* ---- one name for files that differ only in case (src/synccase.h) -------- */
+
+/* A path's global time in a folder, as Syncthing's index has it; false when
+ * it has none, or it is deleted */
+static bool global_time(const char *folder, const char *rel, long long *t)
+{
+	char path[1400], when[48] = "", *b;
+	jsv r, gl, v;
+	bool ok = false;
+
+	if (!rpath(path, sizeof path, "/rest/db/file?folder=", folder, "&file=", rel) || !(b = get(path))) return false;
+	r = js_root(b, strlen(b));
+	if (js_member(r, "global", &gl) && !(js_member(gl, "deleted", &v) && js_is_true(v)) &&
+	    js_member(gl, "modified", &v) && js_str(v, when, sizeof when) && (*t = iso_time(when)) > 0)
+		ok = true;
+	free(b);
+	return ok;
+}
+
+/* The paths Syncthing could not take for their case: each that this card
+ * has in another case made one name, the one every device keeps. Under `mu`,
+ * let go of for the requests and the card's work. */
+static void case_pass(void)
+{
+	struct { char folder[SYNCFOLDERS_ID], rel[1024]; } q[CASE_Q];
+	int nq = g.ncq, i, k;
+
+	memcpy(q, g.cq, sizeof q[0] * (size_t)nq);
+	g.ncq = 0;
+	for (i = 0; i < nq; i++) {
+		char root[SYNCFOLDERS_PATH] = "", local[1200], remote[1200], path[256];
+		long long lt = 0, rt = 0;
+		bool clash, done;
+
+		for (k = 0; k < g.nfp; k++)
+			if (!strcmp(g.fp[k].id, q[i].folder)) snprintf(root, sizeof root, "%s", g.fp[k].path);
+		if (!root[0]) continue;
+		UNLOCK();
+		clash = synccase_clash(root, q[i].rel, local, sizeof local, remote, sizeof remote);
+		LOCK();
+		if (!clash || !global_time(q[i].folder, local, &lt) || !global_time(q[i].folder, remote, &rt)) continue;
+		if (!synccase_keep_remote(lt, rt, local, remote)) {
+			fprintf(stderr, "sync: %s: \"%s\" stays; the other device takes this name for \"%s\"\n", q[i].folder,
+			        local, remote);
+			continue;
+		}
+		UNLOCK();
+		done = synccase_rename(root, local, remote);
+		LOCK();
+		fprintf(stderr, "sync: %s: \"%s\" %s \"%s\", the name the other device has\n", q[i].folder, local,
+		        done ? "renamed" : "could not be renamed", remote);
+		if (done && rpath(path, sizeof path, "/rest/db/scan?folder=", q[i].folder, NULL, NULL)) rdo("POST", path, NULL);
+	}
+}
 
 /* ---- What Syncs' BIOS group (src/syncbios.h) ------------------------------ */
 
@@ -2019,12 +2148,19 @@ static void pass(void)
 	if (g.by.on && !g.by.known) {
 		char rel[1024], by[8] = "";
 
+		char tdir[700];
+
 		snprintf(rel, sizeof rel, "%s", g.by.rel);
+		snprintf(tdir, sizeof tdir, "%s/.zyperos", P_SHARED);
+		UNLOCK();
+		card_rel(tdir, rel, sizeof rel);
+		LOCK();
 		modified_by("zyperos-states", rel, by, sizeof by);
 		snprintf(g.by.by, sizeof g.by.by, "%s", by);
 		g.by.known = true;
 	}
 	if (g.bios_dirty && g.bios_folder) bios_pass();
+	if (g.ncq) case_pass();
 }
 
 /* The saves of the games in one Roms folder, and in its folders (a set
