@@ -402,3 +402,15 @@ de = Vorher
 ja = 調整前
 it = Prima
 vi = Trước đây
+
+[sticks.key_skip]
+note = The calibration's Y hint (the measure's foot, and the tutorial's foot beside START's Skip), from a stick's spin on: give up the stick being measured, for a stick that is broken; it keeps what it had, its calibration or Default, and the other stick's measure goes on. One stick, so the word names the stick (the tutorial's two sticks, as sticks.row). Short, a hint's capitals as the tiles' hints have them (Title Case in English).
+en = Skip Stick
+zh-Hans = 跳过摇杆
+es = Omitir stick
+pt-BR = Pular analógico
+fr = Passer le stick
+de = Stick überspringen
+ja = スティックをスキップ
+it = Salta stick
+vi = Bỏ qua cần

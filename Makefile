@@ -1810,6 +1810,12 @@ check-card2-walk: native
 check-storage-walk: native
 	@python3 tools/storage-walk-check.py
 
+# MENU > System's rows as drawn are the rows its keys act on, with an FN
+# switch and without one (tools/fnswitch-walk-check.py): desk mode's dummy
+# window as the Brick, the Smart Pro, the Pixel 2 and the R36S
+check-fnswitch-walk: native
+	@python3 tools/fnswitch-walk-check.py
+
 # Left Stick as D-pad in the real launcher (tools/lstick-tab-check.py): desk
 # mode's dummy window as the R36S, the Smart Pro, the Pixel 2 and the Brick,
 # started back into a game against a Diatom of the check's own: the row in a
@@ -1828,6 +1834,13 @@ check-lstick-tab: native
 # the gains the reader was given last and the reaches kept the same
 check-stickcal-try: native
 	@python3 tools/stickcal-try-check.py
+
+# One stick skipped in the stick calibration (tools/stickcal-skip-check.py):
+# desk mode's dummy window as the R36S, Y in a stick's spin giving that stick
+# up (it keeps what it had) while the other is measured and saved by itself,
+# both skipped keeping nothing, and the same in the tutorial's sticks step
+check-stickcal-skip: native
+	@python3 tools/stickcal-skip-check.py
 
 # A kind of download that needs an account (Videos, Names and Details,
 # Achievements) sends the player to MENU > Connections, the cursor on the
@@ -2020,7 +2033,7 @@ check-menubutton: build-native/menubutton-check
 
 build-native/menubutton-check: tools/menubutton-check.c src/menubutton.c src/menubutton.h src/inengine.c \
                                src/inengine.h src/inmodel.h src/inbutton.h src/ds/button.c src/ds/button.h \
-                               src/device/devinput.h src/device/profile.h tools/zychord.h diatom/src/chord.h \
+                               src/device/devinput.h src/device/profile.h tools/zychord.h src/homehold.h diatom/src/chord.h \
                                $(wildcard src/device/*_input.h) $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -D_GNU_SOURCE -O1 -g -Isrc -Idiatom/src -Idiatom/include \
@@ -2498,6 +2511,17 @@ check-brickmotor:
 	@$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -g -o build-native/brickmotor-check tools/brickmotor-check.c
 	@./build-native/brickmotor-check
 
+# The FN switch's jobs (src/fnswitch.h): the database's words, the jobs a
+# handheld is offered, their names and notes in every language, and what each
+# step of the switch lets go of and takes
+check-fnswitch: build-native/fnswitch-check
+	@./build-native/fnswitch-check
+
+build-native/fnswitch-check: tools/fnswitch-check.c src/fnswitch.c src/fnswitch.h $(I18N_SRC) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g -o $@ \
+	      tools/fnswitch-check.c src/fnswitch.c $(I18N_SRC)
+
 # Rumble's levels, the share a game is sent, and what is kept for a game, a
 # system and MENU (src/rumble.h)
 check-rumble: build-native/rumble-check
@@ -2580,12 +2604,12 @@ build-native/menu-check: tools/menu-check.c tools/legend.h src/wifi_menu.c src/w
                         src/device/td_model.h src/device/td_model.c src/device/pixel2_model.c \
                         src/device/brick_model.c src/audioout.c src/sidelights.c src/wifi_menu.h src/sys_menu.h \
                         src/game_menu.h src/menu.h src/audioout.h src/sidelights.h \
-                        src/controls.h src/spawn.c src/spawn.h $(I18N_SRC) FORCE
+                        src/controls.h src/spawn.c src/spawn.h src/fnswitch.c src/fnswitch.h $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ \
 	      tools/menu-check.c src/wifi_menu.c src/wifi.c src/sys_menu.c src/homesys.c \
 	      src/menu.c src/game_menu.c src/controls.c src/hotkeys.c src/powerhold.c src/remap.c src/ctltab.c src/audioout.c \
-	      src/sidelights.c src/keyhints.c src/spawn.c src/device/td_model.c src/device/pixel2_model.c \
+	      src/sidelights.c src/keyhints.c src/spawn.c src/fnswitch.c src/device/td_model.c src/device/pixel2_model.c \
 	      src/device/brick_model.c $(I18N_SRC)
 
 # What the launcher tells the side lights' gauge (src/sidelights.h): the lines
@@ -2601,6 +2625,20 @@ build-native/sidelights-check: tools/sidelights-check.c src/sidelights.c src/sid
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/sidelights-check.c src/sidelights.c $(GAUGE_SRC)/lights.c $(I18N_SRC)
+
+# RGB lights (MENU > LED Lights' Color, Effect, Brightness and zones): every
+# handheld whose profile says its lights are RGB against its board's gauge
+# file, its zones the board's in the same order (tools/rgblights-check.c)
+check-rgb-lights: build-native/rgblights-check
+	@./build-native/rgblights-check
+
+build-native/rgblights-check: tools/rgblights-check.c src/sidelights.c src/sidelights.h src/profile.c \
+                              $(GAUGE_SRC)/lights.c $(GAUGE_SRC)/lights.h $(DEVICE_PROFILES) $(I18N_SRC) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -DZYPEROS_PROFILE=device_profile_desktop -DZYPEROS_PROFILES_ALL \
+	      -o $@ tools/rgblights-check.c src/sidelights.c src/profile.c $(GAUGE_SRC)/lights.c \
+	      $(DEVICE_PROFILES) $(I18N_SRC)
 
 build-native/xfer-check: tools/xfer-check.c src/xfer.c src/xfer.h $(I18N_SRC) FORCE
 	@mkdir -p build-native

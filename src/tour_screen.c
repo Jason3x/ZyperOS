@@ -123,27 +123,34 @@ static void sticks_end(void)
 	g_ts.on = false;
 }
 
-/* One frame of the measure: its sounds, and the step's reward once kept */
-static void sticks_frame(tour *t, uint32_t now)
+/* One frame of the measure: its sounds, and the step's reward once kept.
+ * Y, from a stick's spin on, skips the stick being measured: the other
+ * one's turn, the step's end with nothing kept when it was the last. */
+static void sticks_frame(tour *t, const bool pressed[IN_COUNT], uint32_t now)
 {
-	sc_event e;
+	sc_event e = SC_EV_NONE;
 	int i;
 
+	if (pressed[IN_Y] && g_ts.run.stage != SC_REST) {
+		fprintf(stderr, "tour: the %s stick skipped\n", g_ts.run.stick ? "right" : "left");
+		e = stickcal_skip(&g_ts.run, now);
+	}
 	for (i = 0; i < 2; i++)
 		if (!plat_stick_at(i, &g_ts.raw[i][0], &g_ts.raw[i][1])) g_ts.raw[i][0] = g_ts.raw[i][1] = 0;
-	e = stickcal_step(&g_ts.run, g_ts.raw[0], g_ts.raw[1], now);
+	if (e == SC_EV_NONE) e = stickcal_step(&g_ts.run, g_ts.raw[0], g_ts.raw[1], now);
 	tour_sticks_at(t, g_ts.run.stage == SC_REST ? 0 : g_ts.run.stage == SC_GO ? 1 : 2, g_ts.run.stick);
 	if (e == SC_EV_RESTED) uisound_play(DS_SOUND_MOVE);
 	else if (e == SC_EV_WAY) uisound_cue((uis_cue){ DS_SOUND_MOVE, DS_SOUND_HELD_LEVEL });
 	else if (e == SC_EV_NEXT) uisound_play(DS_SOUND_ACCEPT);
 	else if (e == SC_EV_DONE) {
-		int reach[4];
+		const int n = stickcal_finish(&g_ts.run, db_dev(), g_ts.have_before ? g_ts.before : NULL);
 
-		for (i = 0; i < 2; i++) {
-			stickcal_reaches(&g_ts.run, i, reach);
-			stickcal_keep(db_dev(), i, reach);
+		if (!n) {
+			/* Both skipped: nothing kept, the step left as it is passed */
+			fprintf(stderr, "tour: both sticks skipped, nothing kept\n");
+			tour_sound(tour_sticks_skipped(t, now));
+			return;
 		}
-		stickcal_apply(db_dev());
 		g_ts.saved = true;
 		fprintf(stderr, "tour: the sticks calibrated and kept\n");
 		tour_sound(tour_sticks_done(t, now));
@@ -352,7 +359,7 @@ void tour_run(app *a, bool first)
 		 * is left */
 		if (t.step == TOUR_STICKS && !t.over && !g_ts.on) sticks_begin(now);
 		if (g_ts.on && (t.step != TOUR_STICKS || t.over)) sticks_end();
-		if (g_ts.on && !t.done) sticks_frame(&t, now);
+		if (g_ts.on && !t.done) sticks_frame(&t, a->in.pressed, now);
 		/* Each step as it comes on, for the checks that press through it
 		 * (check-menukeys) */
 		if (t.step != said_step) {

@@ -19,6 +19,7 @@
 #include "../src/device/profile.h"
 #include "../src/device/evcode.h"
 #include "../src/sidelights.h"
+#include "../src/fnswitch.h"
 #include "../src/ds/button.h"
 #include "../src/thermal.h"
 #include "device/build.h"
@@ -97,6 +98,11 @@ static void whole(const device_profile *p)
 	ck(p->card_slots == 1 || p->card_slots == 2, what);
 	snprintf(what, sizeof what, "%s: a printed name for a second slot, and only for one", p->id);
 	ck(p->card_slots == 2 ? p->slot2_name && *p->slot2_name : !p->slot2_name, what);
+	/* The FN switch's job on a new card is one MENU > System > FN Switch
+	 * lists (src/fnswitch.h); Mute where the switch is, as every handheld
+	 * with one can mute */
+	snprintf(what, sizeof what, "%s: an FN switch's job on a new card is one of its jobs", p->id);
+	ck(!p->fn_switch || (p->fn_switch_job >= 0 && p->fn_switch_job < FNS_JOBS), what);
 	for (i = 0; i < p->n_buttons; i++) {
 		const dev_button *b = &p->buttons[i];
 
@@ -148,6 +154,7 @@ static void pixel2(void)
 	ck(p->batt_empty_mv == 3450,
 	   "pixel2: its battery empty under 3.45 V under load, 50 mV over its 3.40 V design minimum (src/battempty.h)");
 	ck(p->side_lights == LIGHTS_ALL, "pixel2: its four side lights show every part of LED Lights");
+	ck(!p->rgb_lights && !p->light_zones, "pixel2: its lights are green and red LEDs on GPIO pins, not RGB");
 }
 
 static void brick(void)
@@ -171,8 +178,11 @@ static void brick(void)
 	   "the Link Cable over Wi-Fi (1.1.1) and the USB cable (its USB host), built-in Wi-Fi");
 	ck(!strcmp(p->short_name, "Brick"), "brick: a Brick to the other handheld (\"Brick 0C11\")");
 	ck(p->screen_colors, "brick: Screen Colors, on its display's own gamma table");
-	ck(p->mute_switch, "brick: its side mute switch");
+	ck(p->fn_switch && p->fn_switch_job == FNS_MUTE,
+	   "brick: its side switch, the FN switch, Mute on a new card as it always was");
 	ck(p->side_lights == LIGHTS_ALL, "brick: its LEDs, as four lights, show every part of LED Lights");
+	ck(p->rgb_lights && !p->light_zones,
+	   "brick: its LEDs RGB (Color, Effect, Brightness), no zones until a tester has seen which LED is where");
 	{
 		/* Its core options: some, and the Pixel 2's rumble, as its motor
 		 * runs (src/device/brick_coreopts.c): both N64 cores' Rumble Pak
@@ -221,7 +231,9 @@ static void smartpro(void)
 	   p->wifi == DEV_WIFI_BUILTIN,
 	   "smartpro: its own drawing, the Brick's board's answers, the GPU path, Player 2 and the Link Cable "
 	   "over Wi-Fi as the Brick's, not on the USB cable (its Type-C logic off: never a host)");
-	ck(!p->mute_switch, "smartpro: no mute switch (the Brick's side switch is not on it)");
+	ck(p->fn_switch && p->fn_switch_job == FNS_NOTHING,
+	   "smartpro: its switch on the bottom edge (PH19, TrimUI's \"DIP Switch\"), the FN switch, Nothing on a "
+	   "new card as it did before");
 	ck(dev_button_of(p, IN_SELECT)->icon == DEV_ICON_SQUARE && dev_button_of(p, IN_START)->icon == DEV_ICON_PLAY,
 	   "smartpro: SELECT's square and START's triangle, as printed");
 	ck(p->coreopts == device_profile_brick.coreopts && p->screen_colors && p->rumble,
@@ -234,6 +246,10 @@ static void smartpro(void)
 	   label_is(p, IN_SELECT, "SELECT") && label_is(p, IN_START, "START"),
 	   "smartpro: A, VOL-, R2, SELECT and START as printed");
 	ck(p->side_lights == LIGHTS_ALL, "smartpro: its LEDs, as four lights, show every part of LED Lights");
+	ck(p->rgb_lights && p->light_zones && !strcmp(p->light_zones[0].word, "center") &&
+	   !strcmp(p->light_zones[1].word, "left") && !strcmp(p->light_zones[2].word, "right") &&
+	   !p->light_zones[3].word,
+	   "smartpro: its LEDs RGB, in three zones: the centre light and the two stick rings");
 	ck(p->batt_empty_mv == 3400, "smartpro: the Brick's 3.40 V, the same chip and cell, until measured");
 }
 
@@ -317,7 +333,8 @@ static void r36splus(void)
 	ck(!p->thermal_zones[i] && !r->thermal_zones[i] && p->coreopts == r->coreopts &&
 	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
 	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
-	   p->mute_switch == r->mute_switch && p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job &&
+	   p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights &&
@@ -378,7 +395,8 @@ static void r36h(void)
 	ck(!p->thermal_zones[j] && !r->thermal_zones[j] && p->coreopts == r->coreopts &&
 	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
 	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
-	   p->mute_switch == r->mute_switch && p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job &&
+	   p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->wifi == r->wifi &&
@@ -469,12 +487,13 @@ static void brickpro(void)
 	ck(!p->thermal_zones[i] && !r->thermal_zones[i] && p->coreopts == r->coreopts &&
 	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
 	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
-	   p->mute_switch == r->mute_switch && p->rumble == r->rumble && p->player2 == r->player2 &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job &&
+	   p->rumble == r->rumble && p->player2 == r->player2 &&
 	   p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->wifi == r->wifi &&
-	   p->batt_empty_mv == r->batt_empty_mv,
-	   "brickpro: the Brick's chip, sound, mute switch, motor, power, lights, Wi-Fi and sensors");
+	   p->batt_empty_mv == r->batt_empty_mv && p->rgb_lights == r->rgb_lights && p->light_zones == r->light_zones,
+	   "brickpro: the Brick's chip, sound, FN switch, motor, power, lights (RGB, no zones), Wi-Fi and sensors");
 	/* Its own: sticks that take gains (brick-pad's, kernel patch 0057) */
 	ck(p->stick_gains && !r->stick_gains, "brickpro: its sticks take gains, the Brick has none");
 	ck(p->card_slots == 1 && r->card_slots == 1 && !p->slot2_name,
@@ -562,7 +581,7 @@ static void answers(void)
 		   plat_speaker_mono() == p->speaker_mono && plat_boost_vol_cells() == p->boost_vol_cells &&
 		   plat_player2() == p->player2 &&
 		   plat_link_wifi() == p->link_wifi && plat_link_cable() == p->link_cable &&
-		   plat_has_mute_switch() == p->mute_switch &&
+		   plat_has_fn_switch() == p->fn_switch && plat_fn_switch_job() == p->fn_switch_job &&
 		   plat_brightness_on_volume() == (p->chords.bright == DEV_BRIGHT_MENU_VOL) &&
 		   plat_battery_lights() == p->chords.battery_chord &&
 		   plat_side_light_parts() == p->side_lights &&

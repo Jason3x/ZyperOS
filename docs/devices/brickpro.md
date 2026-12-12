@@ -57,7 +57,7 @@ its device tree, U-Boot, start scripts and input daemon), read as data.
 | Keys | 22 pins: A PD12, B PD13, X PD18, Y PD19, the d-pad PD14 to PD17, L1 PB2, L2 PB4, R1 PH17, R2 PB5, SELECT PH13, START PH14, MENU PH12, F1 PH15, F2 PH16, HOME PH18, L3 PE7, R3 PE8, VOL- PD20, VOL+ PD21 | `trimui_inputd`'s pin table |
 | Sticks | Two converters on I2C bus 3 (twi3, PE3 and PE4): the left at 0x29, the right at 0x28, register 0xb0, four bytes (X, Y, 12 bits each), every 16 ms | `trimui_inputd`'s stick thread |
 | Sticks' power | PD11 (GPIO 107), high from the start | `runtrimui.sh` |
-| Side switch | PH19 (GPIO 243), the Brick's pin: mute, as on the Brick | `runtrimui.sh`, `trimui_inputd` |
+| Side switch | PH19 (GPIO 243), the Brick's pin: the FN switch, its job MENU > System > FN Switch's, Mute as it ships, as on the Brick | `runtrimui.sh`, `trimui_inputd` |
 | Rumble | PH3 (GPIO 227), the Brick's | `runtrimui.sh` |
 | Speakers | Two, amplifier on PH6, as the Brick's | its tree |
 | LEDs | 23 on the Brick's controller | its tree, `init_leds.sh` |
