@@ -58,8 +58,9 @@ const ROOT: usize = 2;
 /// the R36S's board, whose lines (its panel or clone board, and a handheld
 /// it names) go in that partition's r36s-boot.txt (r36s.rs; None for every
 /// other device, and for an R36S left to the card's own default); `handheld`
-/// a handheld the image carries (the Brick Pro on the Brick's), named in that
-/// partition's brick-boot.txt (carried.rs; None for every other); `home_off`
+/// a handheld the image carries (the Brick Pro on the Brick's, the RGB20S on
+/// the R36S's), named in that partition's brick-boot.txt or given its board's
+/// lines in its r36s-boot.txt (carried.rs; None for every other); `home_off`
 /// the systems an erase leaves
 /// off the home, which go in that partition's zyperos-home.txt (home.rs;
 /// none for every system on, and never for an update).
@@ -116,10 +117,11 @@ pub fn write_here(
         if let Some(board) = board {
             boot = crate::r36s::into_boot(boot, board)?;
         }
-        // The handheld the image carries, named in its brick-boot.txt and
-        // read back the same way: refused for an image from before it
-        if let Some(id) = handheld {
-            boot = crate::carried::into_boot(boot, id)?;
+        // The handheld the image carries, named in its brick-boot.txt, or
+        // its board's lines in r36s-boot.txt (carried.rs), read back the same
+        // way: refused for an image from before it
+        if let Some(d) = handheld.and_then(crate::cards::Device::from_id) {
+            boot = crate::carried::into_card(boot, d)?;
         }
         // The home's systems, read back the same way
         if let Some(home) = &home {
