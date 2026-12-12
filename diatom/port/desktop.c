@@ -1071,6 +1071,17 @@ void diatom_port_menu_hold(bool on, unsigned ms, unsigned at, const char *mark)
 	else printf("diatom: menu hold off\n");
 	fflush(stdout);
 }
+/* ...and MENU+START's, the way Home, the same way */
+void diatom_port_home_hold(bool on, unsigned ms, unsigned at)
+{
+	static int log = -1;
+
+	if (log < 0) log = getenv("DIATOM_HOLD_LOG") != NULL;
+	if (!log) return;
+	if (on) printf("diatom: home hold on ms=%u at=%u\n", ms, at);
+	else printf("diatom: home hold off\n");
+	fflush(stdout);
+}
 
 /* Nothing to drain: this port presents synchronously inside
  * diatom_port_present - SDL_RenderPresent has returned by the time it does,

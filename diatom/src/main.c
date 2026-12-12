@@ -38,6 +38,7 @@
 #include "loading.h"
 #include "mic.h"
 #include "heap.h"
+#include "homehold.h"
 #include "thname.h"
 
 /* --- the frame the core last handed us ----------------------------------- */
@@ -2853,6 +2854,36 @@ static void sel_pill(const chord_out *o)
 	g_sel_pill = show;
 }
 
+/* MENU and START held together, the way Home (ZyperOS's tools/zyhome.c,
+ * which ends the game and draws nothing): the settings pill's Home kind
+ * (diatom_port_home_hold), as the launcher shows it on its screens, judged
+ * at the same polls as SELECT's, on this clock, over HOME_HOLD_MS
+ * (homehold.h, zyhome's), MENU the MENU Button as this game has it (its own
+ * key, a stick's press, SELECT past its hold); full, the motor's tap
+ * (diatom_levels_buzz) as the house goes solid; down at once when one is
+ * let go. Both held end MENU's hold as a chord of its does: MENU opens
+ * nothing as it is let go (g_sel_mc, and the frame loop's menu_chorded) */
+static bool     g_home, g_home_full;
+static uint64_t g_home_at;
+
+static void home_pill(bool home)
+{
+	const uint64_t now = diatom_port_now_us() / 1000;
+
+	if (home && !g_home) {
+		g_home_at = now;
+		g_home_full = false;
+		diatom_port_home_hold(true, HOME_HOLD_MS, 0);
+	} else if (!home && g_home) {
+		diatom_port_home_hold(false, 0, 0);
+	}
+	if (home && !g_home_full && now - g_home_at >= HOME_HOLD_MS) {
+		g_home_full = true;
+		diatom_levels_buzz();
+	}
+	g_home = home;
+}
+
 static uint32_t sel_poll(uint32_t pad, uint32_t pressed, uint32_t *give)
 {
 	uint32_t view;
@@ -2887,8 +2918,13 @@ static uint32_t sel_poll(uint32_t pad, uint32_t pressed, uint32_t *give)
 	}
 	if (o.menu_held && g_mc_acts != mc_before) g_sel_mc = true;
 	if (o.menu && diatom_levels_presses() != g_sel_presses) g_sel_mc = true;
+	/* MENU+START: Home's, and the hold's MENU no more */
+	const bool home = (menu_pad & DIATOM_BIT(DIATOM_BTN_MENU)) && (pad & DIATOM_BIT(DIATOM_BTN_START));
+
+	if (home && o.menu_held) g_sel_mc = true;
 	if (o.menu_held != g_sel_held_was) diatom_port_input_menu(diatom_env_menu_as(), o.menu_held);
 	sel_pill(&o);
+	home_pill(home);
 	/* Let go inside the hold: the menu opens unless a chord under it took
 	 * it, read at the next turn's MENU check as a pause the game did not
 	 * ask for (a brightness step under it took it too). Standalone
@@ -2927,7 +2963,9 @@ static void sel_reset(uint32_t pad)
 	chord_menu_hold(&g_sel, g_sel_menu_ms);
 	if (g_sel_held_was) diatom_port_input_menu(diatom_env_menu_as(), false);
 	if (g_sel_pill) diatom_port_menu_hold(false, 0, 0, NULL);
+	if (g_home) diatom_port_home_hold(false, 0, 0);
 	g_sel_mc = g_sel_held_was = g_sel_pill = g_sel_armed = false;
+	g_home = g_home_full = false;
 	sel_live_update();
 	g_sel_was = g_sel_pad = pad;
 	g_sel_acts = 0;
@@ -4088,6 +4126,9 @@ static int run_session_inner(const diatom_session *sn)
 			 * Read every frame so `levels_moved` stays current. */
 			if (levels_moved() && (buttons & DIATOM_BIT(DIATOM_BTN_MENU)))
 				menu_chorded = true;
+			/* MENU+START held, the way Home (home_pill): Home's, and
+			 * MENU opens nothing as it is let go */
+			if (g_home && (buttons & DIATOM_BIT(DIATOM_BTN_MENU))) menu_chorded = true;
 		}
 
 		/* MENU's chords (chord.h, mchord), judged at the core's polls and
