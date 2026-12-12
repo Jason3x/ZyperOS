@@ -1675,6 +1675,11 @@ function fresh() {
 	held = '';
 	queue.length = 0;
 	samples.length = 0;
+	/* and the last batch's time: eta keeps its words for a second, so a
+	 * batch started within a second of the last one's showed that one's time
+	 * before it had a speed of its own */
+	etaWords = '';
+	etaAt = 0;
 }
 
 /* `dest` is the folder these files are going to, defaulting to the one on

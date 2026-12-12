@@ -105,6 +105,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import subprocess
@@ -752,7 +753,14 @@ def time_left_and_stop(page, server, card):
     said, want, left = page.js(f"""(() => {{
         const left = queue.reduce((n, j) => n + (j.state === 'done' ? 0 : j.file.size - (j.loaded || 0)), 0);
         return [{queue_left}, human(left), left]; }})()""")
-    check(shown and left > 0 and said.startswith(want + ' left · about '),
+    # and the time this batch's own: at 64 KiB/s what is left takes
+    # left/65536 s, and the page's speed, a few seconds of it with the
+    # first bytes' burst, is never twice that. The last batch's words,
+    # kept for a second, said "about 5 s" (2026-12-12, Linux: "2.3 MB left
+    # · about 5 s" before a second had gone by)
+    eta = re.search(r'about (\d+) (s|min)$', said or '')
+    secs = int(eta.group(1)) * (60 if eta.group(2) == 'min' else 1) if eta else 0
+    check(shown and left > 0 and said.startswith(want + ' left · about ') and secs * 2 * 65536 >= left,
           f'the queue says what is left and the time: {said} ({want} not sent yet)')
     throttle(page, -1)
     check(page.until(batch_went('Spacegulls.nes', 'Witch n Wiz.nes', 'From Below.nes')),
