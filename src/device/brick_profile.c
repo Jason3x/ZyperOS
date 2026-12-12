@@ -84,6 +84,9 @@ const device_profile device_profile_brick = {
 	.screen_colors = true,
 	/* Its LEDs as the Pixel 2's four lights show every part (DESIGN.md 11.27) */
 	.side_lights = LIGHTS_ALL,
+	/* RGB, with Color, Effect and Brightness at rest; no zones, since
+	 * which LED is where is not seen on a unit yet */
+	.rgb_lights = true,
 	.wifi = DEV_WIFI_BUILTIN,
 	.thermal_zones = brick_zones,
 	/* 3.40 V, a careful guess, nothing measured: no cutoff is set or named

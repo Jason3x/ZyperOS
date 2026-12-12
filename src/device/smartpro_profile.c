@@ -26,6 +26,7 @@
 #include "smartpro_input.h"
 #include "brick_gpio.h"   /* the same SoC and tree lines as the Brick's */
 #include "../sidelights.h"   /* LIGHTS_ALL */
+#include "../i18n_ids.h"     /* S_LIGHTS_ZONE_CENTER ... */
 
 /* The Brick's core options (src/device/brick_coreopts.c), which its build
  * links too: the same A133P and PowerVR GE8300, and none measured on either
@@ -56,6 +57,14 @@ static const dev_button smartpro_buttons[] = {
 /* The A133's zones as the Brick's device tree names them, until the Smart
  * Pro's own is read (the plan's Task 1) */
 static const char *const smartpro_zones[] = { "cpu_thermal_zone", "gpu_thermal_zone", NULL };
+
+/* LED Lights' zones (src/device/profile.h, light_zones) */
+static const dev_light_zone smartpro_zones_lit[] = {
+	{ "center", S_LIGHTS_ZONE_CENTER },
+	{ "left",   S_LIGHTS_ZONE_LEFT },
+	{ "right",  S_LIGHTS_ZONE_RIGHT },
+	{ NULL, 0 },
+};
 
 const device_profile device_profile_smartpro = {
 	.id = "smartpro",
@@ -128,6 +137,12 @@ const device_profile device_profile_smartpro = {
 	 * bottom centre and a ring of 11 round each stick, every part as the
 	 * Brick's (moroboshi69's Hardware Check walk, 2026-11-30) */
 	.side_lights = LIGHTS_ALL,
+	/* RGB, with Color, Effect and Brightness at rest; and its three
+	 * places one by one, as its gauge file's FRAME_ZONES names them: the
+	 * centre light (LED 0) and the rings round the left (1-11) and right
+	 * (12-22) sticks, moroboshi69's walk of them */
+	.rgb_lights = true,
+	.light_zones = smartpro_zones_lit,
 	.wifi = DEV_WIFI_BUILTIN,
 	.thermal_zones = smartpro_zones,
 	/* 3.40 V, the Brick's: the same AXP717 and a 4.2 V cell. The chip's own

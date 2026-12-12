@@ -2609,6 +2609,20 @@ build-native/sidelights-check: tools/sidelights-check.c src/sidelights.c src/sid
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/sidelights-check.c src/sidelights.c $(GAUGE_SRC)/lights.c $(I18N_SRC)
 
+# RGB lights (MENU > LED Lights' Color, Effect, Brightness and zones): every
+# handheld whose profile says its lights are RGB against its board's gauge
+# file, its zones the board's in the same order (tools/rgblights-check.c)
+check-rgb-lights: build-native/rgblights-check
+	@./build-native/rgblights-check
+
+build-native/rgblights-check: tools/rgblights-check.c src/sidelights.c src/sidelights.h src/profile.c \
+                              $(GAUGE_SRC)/lights.c $(GAUGE_SRC)/lights.h $(DEVICE_PROFILES) $(I18N_SRC) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -DZYPEROS_PROFILE=device_profile_desktop -DZYPEROS_PROFILES_ALL \
+	      -o $@ tools/rgblights-check.c src/sidelights.c src/profile.c $(GAUGE_SRC)/lights.c \
+	      $(DEVICE_PROFILES) $(I18N_SRC)
+
 build-native/xfer-check: tools/xfer-check.c src/xfer.c src/xfer.h $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \

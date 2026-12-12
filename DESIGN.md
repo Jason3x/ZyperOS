@@ -1418,6 +1418,10 @@ Video Snaps, Menu Music:
     track that played, from its start).
   - *Felt*: Rumble, each level buzzed as the cursor reaches it, the kept
     one too (the hover's `at`).
+  - *On the lights*: LED Lights' Color, Effect and Brightness, the look at
+    rest on the handheld's RGB lights as the choice would make it, said to
+    the gauge again each second while the list is open (the hover's `at`,
+    11.27).
   - *A picture beside the list* (the column above): a system's Shader,
     Strength and Display, Border and Handheld Color, Timing, Super Game
     Boy, Recents' Card Picture, MP4's Player Look, the Equalizer's presets,
@@ -4530,6 +4534,48 @@ low, off), which an older gauge reads alone, then `level`/`-level`,
 `done`/`-done`, `cheer`/`-cheer`, `battery`/`-battery` (off unless named,
 whatever the first word; an older gauge leaves the word alone); `done`
 covers files moving too, so the line needed no new word for it.
+
+**RGB lights at rest** (2026-12-12, my ask: the Brick's lights, and any
+handheld's RGB lights, in colors the player picks; each zone on its own was
+asked for on the Discord). Where the lights are
+RGB LEDs that the gauge writes as one frame (the profile's `rgb_lights`: the
+TrimUI Brick's, Brick Pro's and Smart Pro's 23), LED Lights' page has, under
+its parts and a rule (the Hotkeys list's kind, 11.3):
+
+- **Color**: Theme Accent, the theme's own accent and followed when Theme's
+  Accent changes, then the ten accents by Theme's names (3.5). No free color
+  picker. A dot in the color before the value, as Theme's Accent row has
+  one. Its list on A.
+- **Effect**: Off (as it ships: dark at rest, as the lights always were),
+  Steady, or Breathe (dim to bright and back in 4 s, a step every 100 ms,
+  never quite dark). Its list on A, a note under each choice.
+- **Brightness**: Low, Medium (as it ships: the level the lights always had)
+  or High (TrimUI's own limit), for every light, the parts' and the color
+  alike: the board's three levels (FRAME_LEVELS, 20, 40 and 60). A scale, so
+  Left and Right stop at its ends. Its list on A, one note.
+- **Each zone**, On or Off, where the profile names zones (`light_zones`,
+  the same words as its board's FRAME_ZONES): the Smart Pro's Center Light
+  (LED 0), Left Stick Ring (1 to 11) and Right Stick Ring (12 to 22). A zone
+  that is off keeps the color at rest dark there; the parts use every LED as
+  they always did. The Brick and the Brick Pro have no zone rows until a
+  tester has seen which of their LEDs is where.
+
+The color shows only when the lights have nothing else to say: no charging
+bar, no Battery Level, no level, no files moving, no pattern, no preview, no
+L2+R2, and no low battery off the cable (dark between its flashes too, so
+the red reads alone). Any of them shows over it in its own colors, the LEDs
+it does not light dark, and the color comes back after it. The row of the
+look under the cursor shows the look on the lights, and a list the choice
+under its cursor (*on the lights*, 11.3), over everything but L2+R2, Color
+and Brightness Steady while Effect is Off so there is something to see;
+nothing is saved until A. The look is kept on the same line, in words an
+older gauge leaves alone and written only away from their defaults, so a
+card that never had them keeps the line it had: `rest=steady` or
+`rest=breathe`, `rgb=RRGGBB` (the color itself, which the launcher works
+out: the gauge cannot know the theme), `color=` (the row's choice, an
+accent's id), `glow=low` or `glow=high`, and `unlit=` (the zones that are
+off, by their words). The line is written again when Theme's Accent changes
+while the color is Theme Accent and shows.
 
 ### 11.28 Controls in a game
 

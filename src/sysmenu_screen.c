@@ -1404,6 +1404,8 @@ void look_load(void)
  * again too; cards and marks drawn in the old colors are drawn again. */
 static void look_change(app *a, const look *l)
 {
+	const int was = look_now()->accent;
+
 	look_set(l);
 	look_bar_colors();
 	db_set_str(db_dev(), "look.accent", DS_ACCENT_ID[l->accent]);
@@ -1415,6 +1417,8 @@ static void look_change(app *a, const look *l)
 	db_set_str(db_dev(), "look.focus", look_focus_word(l->focus));
 	theme_init(theme_appearance());
 	theme_changed(a);
+	/* LED Lights' Theme Accent at rest follows it (src/sidelights.h) */
+	if (l->accent != was) lights_accent_changed();
 }
 
 /* A time of day, `m` minutes in, as MENU > Clock writes one: "7:00 AM",
@@ -3343,6 +3347,7 @@ void sysmenu_rows_report(app *a)
 	menu_rows_print("theme", rows, n, LOOK_SOUND, g_lk_choice);
 	n = night_page_build(&nv, rows, MENU_MAX_ROWS, &h);
 	menu_rows_print("night", rows, n, NIGHT_SOUND, g_np_choice);
+	lights_rows_report();
 }
 
 /* MENU > Power Button as saved: "hold" is Hold, anything else Press, the

@@ -672,6 +672,16 @@ void sys_menu_bytes(unsigned long long n, char *out, size_t outn);
  * by Left, Right or A. `ids` gets each row's part. */
 int sys_menu_lights_rows(side_lights on, side_lights parts, menu_row *out, side_light_part *ids);
 
+/* ...and under them, where the lights are RGB (plat_rgb_lights), a rule and
+ * the look at rest (src/sidelights.h, side_rest): Color, Effect and
+ * Brightness, each its choice's name, A opening its list; then each zone
+ * (`zone_names`, `zones` of them, the profile's light_zones), On or Off,
+ * stepped by Left, Right or A. `ids` gets each row's LR_* (LR_ZONE + k for
+ * zone k), LR_NONE for the rule. Returns how many rows, the rule's too. */
+typedef enum { LR_NONE = -1, LR_COLOR, LR_EFFECT, LR_GLOW, LR_ZONE } lights_rest_row;
+#define LIGHTS_REST_ROWS (1 + 3 + SIDE_ZONES_MAX)
+int sys_menu_lights_rest_rows(side_lights on, const char *const *zone_names, int zones, menu_row *out, int *ids);
+
 /* MENU > Display > Home Systems' page (src/homesys.h): Favorites, Recents, Collections (with one) and Screenshots (with one),
  * a rule, then every system the card has games for (`names` and `tags`, `n`
  * of them, in the home's order), each On or Off as homesys_shown says,
