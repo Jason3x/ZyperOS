@@ -58,6 +58,28 @@ static bool skipped(const char *name, int depth)
 	return !strncmp(name, ".syncthing.", 11) && l > 15 && !strcmp(name + l - 4, ".tmp");
 }
 
+/* A name inside Bios/: relative and with no ".." part. Names come from
+ * the folder's own list and from Syncthing's, and neither is trusted to
+ * stay inside the folder */
+static bool rel_inside(const char *rel)
+{
+	const char *p = rel;
+
+	if (!rel || !*rel || *rel == '/') return false;
+	while (*p) {
+		const char *e = strchr(p, '/');
+		size_t l = e ? (size_t)(e - p) : strlen(p);
+
+		if (l == 2 && p[0] == '.' && p[1] == '.') return false;
+		if (!e) break;
+		p = e + 1;
+	}
+	return true;
+}
+
+/* lstat, never stat: a link is not followed out of the folder, a link to
+ * a folder is not walked, and a link is neither a file nor a folder here
+ * (an exFAT card has none, but the rule does not lean on that) */
 static void walk(const char *root, const char *sub, int depth, syncbios_file *out, int max, int *n)
 {
 	char dir[SYNCBIOS_REL + 600], rel[SYNCBIOS_REL], path[SYNCBIOS_REL + 600];
@@ -72,7 +94,7 @@ static void walk(const char *root, const char *sub, int depth, syncbios_file *ou
 		if (skipped(e->d_name, depth)) continue;
 		if (snprintf(rel, sizeof rel, "%s%s%s", sub, *sub ? "/" : "", e->d_name) >= (int)sizeof rel) continue;
 		snprintf(path, sizeof path, "%s/%s", root, rel);
-		if (stat(path, &st)) continue;
+		if (lstat(path, &st) || S_ISLNK(st.st_mode)) continue;
 		if (S_ISDIR(st.st_mode)) {
 			if (depth < 4) walk(root, rel, depth + 1, out, max, n);
 			continue;
@@ -215,7 +237,7 @@ bool syncbios_blocks_hash(const char *path, char *out, size_t n)
 	FILE *f;
 	bool ok = true;
 
-	if (stat(path, &st) || !(f = fopen(path, "rb"))) return false;
+	if (lstat(path, &st) || !S_ISREG(st.st_mode) || !(f = fopen(path, "rb"))) return false;
 	/* protocol.BlockSize: the smallest of 128 KiB to 16 MiB that keeps a
 	 * file under 2000 blocks */
 	while (bs < 16u * 1024 * 1024 && (long long)st.st_size >= 2000LL * (long long)bs) bs *= 2;
@@ -242,8 +264,11 @@ bool syncbios_aside(const char *root, const char *rel, time_t t)
 	char from[SYNCBIOS_REL + 600], dir[SYNCBIOS_REL + 700], to[SYNCBIOS_REL * 2 + 800], vname[SYNCBIOS_REL + 40];
 	const char *slash = strrchr(rel, '/'), *base = slash ? slash + 1 : rel;
 	int k;
+	struct stat fs;
 
+	if (!rel_inside(rel)) return false;
 	if (snprintf(from, sizeof from, "%s/%s", root, rel) >= (int)sizeof from) return false;
+	if (lstat(from, &fs) || !S_ISREG(fs.st_mode)) return false;
 	snprintf(dir, sizeof dir, "%s/.stversions%s%.*s", root, slash ? "/" : "", slash ? (int)(slash - rel) : 0, rel);
 	if (!syncfile_mkdirs(dir)) return false;
 	/* A name taken already (two of one second): the next second */
