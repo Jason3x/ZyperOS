@@ -2421,7 +2421,7 @@ void plat_wifi_radio_off(void)
 
 side_lights plat_side_lights(void)
 {
-	char text[128] = "";
+	char text[SIDE_LIGHTS_LINE_MAX] = "";
 	int fd = open(SIDE_LIGHTS_FILE, O_RDONLY | O_CLOEXEC);
 	ssize_t n;
 
@@ -2434,7 +2434,7 @@ side_lights plat_side_lights(void)
 
 void plat_side_lights_set(side_lights on)
 {
-	char line[96];
+	char line[SIDE_LIGHTS_LINE_MAX];
 	FILE *f = atomic_open(SIDE_LIGHTS_FILE, 0644);
 
 	if (!f) return;

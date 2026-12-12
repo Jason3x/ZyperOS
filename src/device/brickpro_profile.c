@@ -102,6 +102,9 @@ const device_profile device_profile_brickpro = {
 	 * 0x17), driven by the Brick's gauge; their order on the chain is not
 	 * yet seen on a unit */
 	.side_lights = LIGHTS_ALL,
+	/* RGB, with Color, Effect and Brightness at rest; no zones, since
+	 * which LED is where is not seen on a unit yet */
+	.rgb_lights = true,
 	.wifi = DEV_WIFI_BUILTIN,
 	.thermal_zones = brickpro_zones,
 	/* The Brick's 3.40 V: the same AXP2202 and a 4.2 V cell; nothing

@@ -7206,6 +7206,10 @@ int main(int argc, char *argv[])
 		 * (src/lights_screen.c) */
 		else if (!strcmp(argv[i], "--lights-page") && i + 1 < argc)
 			shot_lights = atoi(argv[++i]);
+		/* --lights-pick ROW: that row's list open over the page (Color,
+		 * Effect, Brightness), --pick-at K its cursor */
+		else if (!strcmp(argv[i], "--lights-pick") && i + 1 < argc)
+			shot_lights_pick = atoi(argv[++i]);
 		/* --coreopts-page ROW: Core Settings drawn for a host shot
 		 * (src/coreopts_page.c), definitions from the userdata fixture */
 		else if (!strcmp(argv[i], "--coreopts-page") && i + 1 < argc)
