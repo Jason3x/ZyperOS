@@ -105,7 +105,9 @@ static void settle(syncstat *s, long long now)
 {
 	bool moving = syncstat_moving(s);
 
-	if (all_done(s)) {
+	/* Nothing told since the engine stopped: what was forgotten then is
+	 * not a finish */
+	if (!s->untold && all_done(s)) {
 		if (s->moving_before || s->cut) s->last_done = now;
 		s->cut = false;
 	}
@@ -128,12 +130,13 @@ void syncstat_peer_set(syncstat *s, const char *id, bool connected, long long no
 }
 
 void syncstat_remote(syncstat *s, const char *folder, const char *id, long long need, long long global,
-                     long long now)
+                     bool listed, long long now)
 {
 	int i = folder_at(s, folder, true), k = peer_at(s, id, true);
 
 	if (i < 0 || k < 0) return;
-	s->f[i].remote_need[k] = need > 0 ? need : 0;
+	s->untold = false;
+	s->f[i].remote_need[k] = listed && need > 0 ? need : 0;
 	s->f[i].remote_global[k] = global > 0 ? global : 0;
 	settle(s, now);
 }
@@ -143,6 +146,7 @@ void syncstat_local(syncstat *s, const char *folder, long long need, long long g
 	int i = folder_at(s, folder, true);
 
 	if (i < 0) return;
+	s->untold = false;
 	s->f[i].need = need > 0 ? need : 0;
 	s->f[i].global = global > 0 ? global : 0;
 	settle(s, now);
@@ -159,11 +163,21 @@ void syncstat_state(syncstat *s, const char *folder, bool syncing, long long now
 
 void syncstat_halt(syncstat *s, long long now)
 {
-	int k;
+	int i, k;
 
+	(void)now;
 	if (syncstat_moving(s)) s->cut = true;
 	for (k = 0; k < s->np; k++) s->peer[k].connected = false;
-	settle(s, now);
+	/* What moved is not known while the engine is stopped: forgotten, so
+	 * nothing of it is said as moving when it goes on before Syncthing
+	 * says it again. Not settled: a cut stays a cut until what moved is
+	 * done. */
+	for (i = 0; i < s->nf; i++) {
+		s->f[i].syncing = false;
+		for (k = 0; k < SYNCSTAT_PEERS; k++) s->f[i].remote_need[k] = s->f[i].remote_global[k] = 0;
+	}
+	s->moving_before = false;
+	s->untold = true;
 }
 
 void syncstat_drop_folder(syncstat *s, const char *folder)

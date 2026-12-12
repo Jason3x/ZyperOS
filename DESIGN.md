@@ -11911,6 +11911,12 @@ refused before it answered, Synced 2 min ago, Syncing 40%, Not finished,
 Not synced yet, Battery low, Cooling down, Needs Wi-Fi. With no radio and no other network (an R36S with
 no adapter) the row stays, dead, saying Needs Wi-Fi, and A says what it
 needs: a Wi-Fi adapter, or a phone's USB tethering (any network will do).
+A percentage is said only while Syncthing runs and files move: a stop (no
+network, the battery, the heat, a game) says its own words and forgets
+what moved, and a device whose list of a folder is not in, or that does
+not share it, is never counted, since Syncthing counts every file of it as
+needed (2026-12-12: Syncing 0% for good, on a Pixel 2 whose Bios folder a
+device had not taken).
 
 **The page.** Sync (On, Off: Left, Right and A turn it over), Status (the
 row's words), Devices (one name, or how many), What Syncs (how many of

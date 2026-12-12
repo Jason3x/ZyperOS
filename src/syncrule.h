@@ -83,6 +83,7 @@ typedef struct {
 	syncstat_peer peer[SYNCSTAT_PEERS];
 	int np;
 	bool cut;                  /* a sync cut short, not finished since */
+	bool untold;               /* stopped since Syncthing last told what moves: not finished by that */
 	long long last_done;       /* unix time everything last finished, 0 never */
 	bool moving_before;
 } syncstat;
@@ -90,16 +91,22 @@ typedef struct {
 void syncstat_init(syncstat *s, long long last_done);
 /* A device met or lost (DeviceConnected, DeviceDisconnected) */
 void syncstat_peer_set(syncstat *s, const char *id, bool connected, long long now);
-/* FolderCompletion: `id`'s need of `folder`, of its global bytes */
+/* FolderCompletion: `id`'s need of `folder`, of its global bytes. `listed`:
+ * its list of the folder is in (Syncthing's remoteState "valid"). A device
+ * that has not given its list, or does not share the folder, needs every
+ * file by Syncthing's count (0%), yet nothing moves to it: no need of its
+ * is counted then, so the row never says Syncing 0% for it. */
 void syncstat_remote(syncstat *s, const char *folder, const char *id, long long need, long long global,
-                     long long now);
+                     bool listed, long long now);
 /* FolderSummary: this handheld's own need of `folder` */
 void syncstat_local(syncstat *s, const char *folder, long long need, long long global, long long now);
 /* StateChanged: the folder pulling or not */
 void syncstat_state(syncstat *s, const char *folder, bool syncing, long long now);
 /* The engine stopped (a game, the network gone, the battery, the heat):
  * whatever was moving is cut short, and every device is gone until the
- * engine meets it again */
+ * engine meets it again; what each device and folder needed is forgotten
+ * (it is told again as the engine goes on), so no percentage of before is
+ * said for a sync that is not running */
 void syncstat_halt(syncstat *s, long long now);
 /* A folder taken out of the config (its group turned off) */
 void syncstat_drop_folder(syncstat *s, const char *folder);

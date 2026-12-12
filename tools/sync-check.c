@@ -189,10 +189,10 @@ static void check_rule(void)
 	CHECK(!strcmp(v, "Not synced yet"), "nothing synced yet, got %s", v);
 	CHECK(syncstat_mark(&st, SR_RUN, &pct) == SYNCMARK_NONE, "no mark at rest");
 	syncstat_peer_set(&st, "BRICK", true, 1000);
-	syncstat_remote(&st, "zyperos-states", "BRICK", 18602689, 18602689 + 115254, 1001);
+	syncstat_remote(&st, "zyperos-states", "BRICK", 18602689, 18602689 + 115254, true, 1001);
 	CHECK(syncstat_moving(&st) && syncstat_mark(&st, SR_RUN, &pct) == SYNCMARK_RING && pct == 0,
 	      "a PSP state starting: the ring at 0, got %d", pct);
-	syncstat_remote(&st, "zyperos-states", "BRICK", 9301344, 18602689 + 115254, 1003);
+	syncstat_remote(&st, "zyperos-states", "BRICK", 9301344, 18602689 + 115254, true, 1003);
 	syncstat_value(&st, SR_RUN, 1003, v, sizeof v);
 	CHECK(syncstat_mark(&st, SR_RUN, &pct) == SYNCMARK_RING && pct == 50 && !strcmp(v, "Syncing 50%"),
 	      "half way: %d, %s", pct, v);
@@ -208,7 +208,7 @@ static void check_rule(void)
 	/* Back: it goes on, then finishes */
 	syncstat_peer_set(&st, "BRICK", true, 1100);
 	CHECK(syncstat_mark(&st, SR_RUN, &pct) == SYNCMARK_RING, "going on: the ring again");
-	syncstat_remote(&st, "zyperos-states", "BRICK", 0, 18602689 + 115254, 1110);
+	syncstat_remote(&st, "zyperos-states", "BRICK", 0, 18602689 + 115254, true, 1110);
 	syncstat_value(&st, SR_RUN, 1110 + 125, v, sizeof v);
 	CHECK(!st.cut && st.last_done == 1110 && syncstat_mark(&st, SR_RUN, NULL) == SYNCMARK_NONE &&
 	      !strcmp(v, "Synced 2 min ago"), "finished: no mark, %s", v);
@@ -222,6 +222,38 @@ static void check_rule(void)
 	CHECK(!strcmp(v, "Battery low"), "the battery's wait, got %s", v);
 	syncstat_value(&st, SR_OFF, 1201, v, sizeof v);
 	CHECK(!strcmp(v, "Off"), "off, got %s", v);
+
+	/* Stopped with no network while a percentage was kept (the Pixel 2 on
+	 * its cable, no Wi-Fi): the row says the wait, never the percentage;
+	 * and as it goes on, nothing of before is said as moving */
+	syncstat_init(&st, 0);
+	syncstat_peer_set(&st, "ZIMA", true, 2000);
+	syncstat_remote(&st, "zyperos-cheats", "ZIMA", 900, 1000, true, 2001);
+	syncstat_value(&st, SR_RUN, 2001, v, sizeof v);
+	CHECK(!strcmp(v, "Syncing 10%"), "moving: %s", v);
+	syncstat_value(&st, SR_NEEDS_WIFI, 2002, v, sizeof v);
+	CHECK(!strcmp(v, "Needs Wi-Fi") && syncstat_mark(&st, SR_NEEDS_WIFI, &pct) != SYNCMARK_RING,
+	      "no Wi-Fi: the wait, never the percentage kept: %s", v);
+	syncstat_halt(&st, 2003);
+	syncstat_peer_set(&st, "ZIMA", true, 2100);
+	syncstat_value(&st, SR_RUN, 2100, v, sizeof v);
+	CHECK(!syncstat_moving(&st) && !strstr(v, "Syncing") && !strcmp(v, "Not finished"),
+	      "going on: no percentage of before, it says it was cut: %s", v);
+	syncstat_remote(&st, "zyperos-cheats", "ZIMA", 0, 1000, true, 2110);
+	CHECK(!st.cut && st.last_done == 2110, "and once Syncthing says it is done, done");
+
+	/* A device whose list of a folder is not in, or that does not share it
+	 * (the Bios folder held, the other handheld away): Syncthing counts
+	 * every file as needed (0%), yet nothing moves: never Syncing 0% */
+	syncstat_init(&st, 1797000000);
+	syncstat_peer_set(&st, "ZIMA", true, 3000);
+	syncstat_remote(&st, "zyperos-bios", "ZIMA", 4096 + 16384, 4096 + 16384, false, 3001);
+	syncstat_value(&st, SR_RUN, 3001, v, sizeof v);
+	CHECK(!syncstat_moving(&st) && !strstr(v, "Syncing") && syncstat_mark(&st, SR_RUN, &pct) == SYNCMARK_NONE,
+	      "a list not in: not moving, got %s", v);
+	syncstat_remote(&st, "zyperos-bios", "ZIMA", 4096, 4096 + 16384, true, 3002);
+	syncstat_value(&st, SR_RUN, 3002, v, sizeof v);
+	CHECK(!strcmp(v, "Syncing 80%"), "once its list is in, what it needs moves: %s", v);
 }
 
 /* ---- Favorites and Play Time ------------------------------------------- */

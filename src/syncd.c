@@ -762,7 +762,12 @@ static void devices_status(void)
 			}
 		if (!items) up++;
 	}
-	if (nd && asked == nd && up == nd && !here && !scanning && !any_error()) g.st.last_done = now_s();
+	/* Syncthing says every device has everything: done, whatever was cut
+	 * or forgotten as the engine stopped */
+	if (nd && asked == nd && up == nd && !here && !scanning && !any_error()) {
+		g.st.last_done = now_s();
+		g.st.cut = g.st.untold = false;
+	}
 }
 
 /* The devices the folders are shared with: the trusted ones
@@ -1180,9 +1185,18 @@ static bool events_read(void)
 		} else if (!strcmp(type, "FolderCompletion")) {
 			jsv nb, gb;
 
+			char rs[16] = "";
+			bool listed;
+
+			/* Its list of the folder in: else Syncthing counts every file
+			 * as needed by it (0%), yet nothing moves; and Bios/ while its
+			 * files wait on another device's list (src/syncbios.h) moves
+			 * nothing either */
+			if (js_member(d, "remoteState", &v)) js_str(v, rs, sizeof rs);
+			listed = (!rs[0] || !strcmp(rs, "valid")) && !(g.bios_waits && !strcmp(folder, SYNCBIOS_FOLDER));
 			if (js_member(d, "device", &v) && js_str(v, dev, sizeof dev) && js_member(d, "needBytes", &nb) &&
 			    js_member(d, "globalBytes", &gb))
-				syncstat_remote(&g.st, folder, dev, js_int(nb), js_int(gb), now_s());
+				syncstat_remote(&g.st, folder, dev, js_int(nb), js_int(gb), listed, now_s());
 		} else if (!strcmp(type, "FolderSummary")) {
 			jsv s, nb, gb;
 
@@ -3383,10 +3397,10 @@ void syncd_shot(const char *kind)
 	syncstat_init(&g.st, now - 125);
 	if (!strcmp(kind, "value-syncing")) {
 		syncstat_peer_set(&g.st, SHOT_BRICK, true, now);
-		syncstat_remote(&g.st, "zyperos-states", SHOT_BRICK, 6 * 1000000, 10 * 1000000, now);
+		syncstat_remote(&g.st, "zyperos-states", SHOT_BRICK, 6 * 1000000, 10 * 1000000, true, now);
 	} else if (!strcmp(kind, "value-cut")) {
 		syncstat_peer_set(&g.st, SHOT_BRICK, true, now);
-		syncstat_remote(&g.st, "zyperos-states", SHOT_BRICK, 6 * 1000000, 10 * 1000000, now);
+		syncstat_remote(&g.st, "zyperos-states", SHOT_BRICK, 6 * 1000000, 10 * 1000000, true, now);
 		syncstat_peer_set(&g.st, SHOT_BRICK, false, now);
 	} else if (!strcmp(kind, "value-never")) {
 		g.st.last_done = 0;
