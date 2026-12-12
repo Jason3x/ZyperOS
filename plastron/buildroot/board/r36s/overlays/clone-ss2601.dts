@@ -3,7 +3,7 @@
 
 /*
  * The Y3506 board Y3506_V05_20251215 2601, on ZyperOS's Y3506 tree
- * (rk3326-gameconsole-r36s-y3506-zyperos.dts), from its stock tree
+ * (rk3326-gameconsole-r36s-y3506-zyperos.dts), from its device tree
  * (R36S Soy Sauce Panel 5/rk3326-r36s-linux.dtb) by plastron/scripts/r36s-panel.py --y3506
  */
 

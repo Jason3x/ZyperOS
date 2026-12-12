@@ -166,6 +166,15 @@ BOARDS = {
                    card='rk817-sound-classd-amp', jack_low=False),
     'ss2601': dict(stock='R36S Soy Sauce Panel 5', name='Y3506_V05_20251215 2601', tree='y3506', mah=3156,
                    init=23, mode='40000 640,46,2,44 480,16,2,14', card='rk817-sound-amplified', jack_low=True),
+    # The Y3506's other panels, each from a device tree made for the boards
+    # with it (in folders R36S Soy Sauce Panel N): the 2601's tree but for
+    # the panel. Panel 3 is the 2551's
+    'ssp1': dict(stock='R36S Soy Sauce Panel 1', name='Y3506 Panel 1', tree='y3506', mah=3156, init=19,
+                 mode='40000 640,120,120,120 480,17,5,13', card='rk817-sound-amplified', jack_low=True),
+    'ssp2': dict(stock='R36S Soy Sauce Panel 2', name='Y3506 Panel 2', tree='y3506', mah=3156, init=2,
+                 mode='40000 640,120,120,120 480,17,5,13', card='rk817-sound-amplified', jack_low=True),
+    'ssp4': dict(stock='R36S Soy Sauce Panel 4', name='Y3506 Panel 4', tree='y3506', mah=3156, init=151,
+                 mode='40000 640,46,2,44 480,16,2,14', card='rk817-sound-amplified', jack_low=True),
 }
 VENDOR_FILE = 'rk3326-evb-lp3-v12-linux.dtb'
 

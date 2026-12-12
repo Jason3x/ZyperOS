@@ -865,7 +865,7 @@ def y3506_main(args):
     dts = ['/dts-v1/;', '/plugin/;', '',
            '/*',
            ' * The Y3506 board %s, on ZyperOS\'s Y3506 tree' % model,
-           ' * (rk3326-gameconsole-r36s-y3506-zyperos.dts), from its stock tree',
+           ' * (rk3326-gameconsole-r36s-y3506-zyperos.dts), from its device tree',
            ' * (%s) by plastron/scripts/r36s-panel.py --y3506' % where(src, 1),
            ' */']
     if no_enable:
