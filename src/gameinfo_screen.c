@@ -197,6 +197,10 @@ static void gi_gather(app *a, int owner, const game_entry *g, game_info *gi)
  * again after an action changes something, rather than every frame - these
  * are numbers that only move when the player moves them, and the alternative
  * is a stat storm at 120 Hz for a panel nobody is interacting with. */
+/* The most cores the Core row lists: a shelf's cores field is one line of a
+ * few names (config.h's `cores`) */
+#define GI_CORES 8
+
 /* The info screen's context. owner, g and v all move when a favorite is
  * toggled, so they live here where the key handler can put them back. */
 typedef struct {
@@ -218,8 +222,8 @@ typedef struct {
 	 * then each core the shelf offers, in the order Left and Right step
 	 * them (core_game_step); A opens their list (DESIGN.md 11.3) */
 	menu_choice choice[GI_MAX];
-	const char *core_lab[CFG_MAX_CORES + 1];
-	char        core_txt[CFG_MAX_CORES + 1][64];
+	const char *core_lab[GI_CORES + 1];
+	char        core_txt[GI_CORES + 1][64];
 } info_ctx;
 
 /* The Core row's table, where it steps: the shelf's said as the row says it
@@ -232,7 +236,7 @@ static void info_core_choices(info_ctx *c, const menu_row *rows, int n)
 	int i, k, on = 0;
 
 	memset(c->choice, 0, sizeof c->choice);
-	if (!c->gi.core_live || k_n < 2 || k_n > CFG_MAX_CORES) return;
+	if (!c->gi.core_live || k_n < 2 || k_n > GI_CORES) return;
 	core_game_get(s, c->g->file, own, sizeof own);
 	snprintf(c->core_txt[0], sizeof c->core_txt[0], T(S_GAMEMENU_CORE_SHELF), core_label(s->core, lb, sizeof lb));
 	c->core_lab[0] = c->core_txt[0];
