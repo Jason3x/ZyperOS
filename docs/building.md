@@ -83,7 +83,8 @@ it writes: it is stopped with everything it started (it runs in a process
 group of its own; TERM to the group and every process under it, KILL five
 seconds later), fails "timed out after N s, ... (usual M s)", keeps its log
 as far as it got, and the run goes on. A check that is only slow and still
-says its steps goes on: one that calls the computer's `sync`, which flushes
+says its steps goes on (each runs with `PYTHONUNBUFFERED=1`, so a Python
+check's lines reach its log as it says them): one that calls the computer's `sync`, which flushes
 every disk the Mac has mounted, network shares too, took 56 s where it
 usually takes 3. The record is this user's, on
 this computer, across worktrees: the last five passing times of each check

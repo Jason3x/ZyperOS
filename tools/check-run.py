@@ -72,7 +72,9 @@ which keeps what it wrote until then, and the run goes on to the rest. A
 hang is a check past its limit, LIMIT_TIMES times the longest of its times on
 record (LIMIT_FLOOR s at least, NEW_LIMIT for a check no run has timed, "#@
 limit" over these), that has written nothing to its log for QUIET s; or one
-past HARD_TIMES its limit (HARD_FLOOR s at least) whatever it writes. A
+past HARD_TIMES its limit (HARD_FLOOR s at least) whatever it writes
+(PYTHONUNBUFFERED is set for each check, so a Python check's lines reach its
+log as it says them, not in one block at its end). A
 check that is only slow goes on: one that calls the computer's sync, which
 flushes every disk the Mac has mounted, the network ones too, took 56 s
 alone where it takes 3 s, its steps still said one after another
@@ -181,6 +183,9 @@ PREFLIGHT_UNDER = 60.0
 # No window on anyone's desktop: every check's environment, unless it says
 # "#@ headless: no"
 HEADLESS = {'SDL_VIDEODRIVER': 'dummy'}
+# A Python check's lines in its log as it says them, not in one block at its
+# end: a check still writing is not a hang (watch)
+SAID = {'PYTHONUNBUFFERED': '1'}
 
 # A line saying a check (or a part of it) skipped: not a test's own "ok ..."
 # line, nor a recipe echoed into the log
@@ -319,8 +324,9 @@ def slots_wanted(decl, count):
 
 
 def check_env(base, decl):
-    """A check's environment: headless, unless it says it is not"""
-    env = dict(base)
+    """A check's environment: headless, unless it says it is not, and its
+    Python's lines unbuffered"""
+    env = dict(base, **SAID)
     if decl.get('headless') == 'no':
         for k in HEADLESS:
             env.pop(k, None)

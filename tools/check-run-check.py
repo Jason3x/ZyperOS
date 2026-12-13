@@ -155,8 +155,9 @@ def shown(rule):
 
 say('start')
 with open(trace + '.env', 'a') as f:
-    f.write('%s %s %s %s\n' % (name, os.environ.get('ZYPEROS_HEADLESS', '-'),
-                                os.environ.get('SDL_VIDEODRIVER', '-'), os.environ.get('SDL_RENDER_DRIVER', '-')))
+    f.write('%s %s %s %s %s\n' % (name, os.environ.get('ZYPEROS_HEADLESS', '-'),
+                                   os.environ.get('SDL_VIDEODRIVER', '-'), os.environ.get('SDL_RENDER_DRIVER', '-'),
+                                   os.environ.get('PYTHONUNBUFFERED', '-')))
 if name.startswith('chat'):
     # Slow but going on: a line every 0.2 s, for 3 s (chatty) or for ever
     # (chatter, a hang that still writes)
@@ -625,12 +626,12 @@ def limits_and_preflight(cr):
                 else:
                     os.environ[k] = v
         got = {l.split()[0]: l.split()[1:] for l in envs.read_text().splitlines()}
-        check(rc == 0 and got.get('light-1') == ['1', 'dummy', 'software'] and got.get('light-2') == got.get('light-1'),
-              f'headless: every check\'s environment has the dummy driver, the rest as the run had them '
+        check(rc == 0 and got.get('light-1') == ['1', 'dummy', 'software', '1'] and got.get('light-2') == got.get('light-1'),
+              f'headless: every check\'s environment has the dummy driver and Python unbuffered, the rest as the run had them '
               f'({got.get("light-1")})')
-        check(unset.get('light-1') == ['-', 'dummy', '-'],
+        check(unset.get('light-1') == ['-', 'dummy', '-', '1'],
               f'headless: ZYPEROS_HEADLESS and SDL_RENDER_DRIVER not set when the run had not ({unset.get("light-1")})')
-        check(got.get('light-window') == ['1', '-', 'software'],
+        check(got.get('light-window') == ['1', '-', 'software', '1'],
               f'headless: but one that says it is not ({got.get("light-window")})')
     finally:
         (cr.DECL_DIR, cr.LOGS, cr.TIMES, cr.RECORD_FILE, cr.MAKE, cr.SLOTS_DIR, cr.GRACE, cr.QUIET,
