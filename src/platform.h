@@ -762,15 +762,17 @@ void plat_cable_reconnect(void);   /* optional: nothing */
 /* USB's charge-only rule: what is on the port, and the link (usbpeer.h) */
 #include "usbpeer.h"
 /* kind: 1 = brightness, 2 = volume, 3 = POWER's hold, 4 = SELECT's as MENU,
- * 5 = Hold to Unlock's (OSDBAR_*) */
+ * 5 = Hold to Unlock's, 6 = MENU+START's (OSDBAR_*). A hold shown full is
+ * done there, with the motor's tap (plat_osd_hold_done, osdbar_hold_tap) */
 void plat_osd_show(int kind, int val, int max);   /* shared: platform.c */
 /* What the settings pill shows now, for desk mode's state: its kind
  * (src/osdbar.h's OSDBAR_*, 0 for none) and its level */
 void plat_osd_now(int *kind, int *level);   /* shared: platform.c */
-/* The hold the pill shows is done (MENU's armed, the lock open): its check
- * or open padlock in accent-ink from now, in quick, and the motor's tap
- * (arm-tap) at MENU > Sound > Rumble's level; once until the pill shows
- * another bar or a hold under way */
+/* The hold the pill shows is done (POWER's, MENU's armed, the lock open,
+ * Home's): its check, open padlock or solid house in accent-ink from now, in
+ * quick, and the motor's tap (arm-tap) at MENU > Sound > Rumble's level;
+ * once until the pill shows another bar or a hold under way. plat_osd_show
+ * calls it as a hold is shown full */
 void plat_osd_hold_done(void);   /* shared: platform.c */
 /* Whether the pill's hold is done, for desk mode's state */
 bool plat_osd_is_done(void);   /* shared: platform.c */
