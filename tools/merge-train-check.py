@@ -229,10 +229,40 @@ def flakes(tmp):
         mt.KEPT, mt.FAILURES = old
 
 
+def slot_wait(tmp):
+    import contextlib
+    import io
+    old = mt.SLOTS, mt.SLOT_WAIT, mt.SAY_EVERY, mt.POLL
+    mt.SLOTS = [tmp / 'slot-1', tmp / 'slot-2']
+    for k, slot in enumerate(mt.SLOTS):
+        slot.mkdir()
+        (slot / 'owner').write_text('a check that hangs %d\n' % k)
+    mt.SLOT_WAIT, mt.SAY_EVERY, mt.POLL = 0.3, 0.1, 0.05
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            mt.take_slot('train-x', 'make check')
+        check(False, 'a slot wait: the train stops at its end')
+    except mt.Stop as e:
+        check('a check that hangs 0' in str(e) and 'a check that hangs 1' in str(e),
+              f'a slot wait: the train stops at its end, saying who holds both ({e})')
+    finally:
+        mt.SLOT_WAIT, mt.SAY_EVERY, mt.POLL = old[1:]
+    check('waiting for a check slot' in out.getvalue() and 'a check that hangs 1' in out.getvalue(),
+          'a slot wait: who holds them said while it waits')
+    subprocess.call(['rm', '-rf', str(mt.SLOTS[1])])
+    with contextlib.redirect_stdout(io.StringIO()):
+        got = mt.take_slot('train-x', 'make check')
+    check(got == mt.SLOTS[1], f'a slot wait: a free one taken at once ({got})')
+    mt.give_slot(got)
+    mt.SLOTS = old[0]
+
+
 def main():
     tmp = Path(tempfile.mkdtemp(prefix='zyperos-mergetrain-'))
     try:
         flakes(tmp)
+        slot_wait(tmp)
         d = repo(tmp)
         a = branch(d, 'alpha', adds('check-alpha', 'alpha\'s row', 'check-one:\n\t@true\n'))
         b = branch(d, 'beta', adds('check-beta', 'beta\'s row', 'check-two:\n\t@echo two\n'))

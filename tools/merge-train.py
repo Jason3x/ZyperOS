@@ -59,8 +59,10 @@ runner's VM allows and the default profile refuses a container, and with
 --init, which reaps the processes Chrome leaves. arm64 on an Apple Mac,
 where CI is x86_64. It takes
 one of the check slots first (/tmp/zyperos-check-1 or -2, an owner file,
-looking every two minutes while both are taken), and lets it go when it
-ends. CHECK_JOBS goes to both as it is (Docker: 4 unless it is set).
+looking every 30 s while both are taken, saying who holds them every 5
+minutes, and stopping the train after 15, --slot-wait MIN), and lets it go
+when it ends; a heavy check's wait inside make check, which check-run says
+in its log with who holds the slot, is said here too, every 5 minutes. CHECK_JOBS goes to both as it is (Docker: 4 unless it is set).
 Under that slot and before make check it builds Gambatte for this Mac if
 this user's cache has none for the pinned commit and patches
 (tools/gblink-core.sh; built once, then found by every worktree), so
@@ -139,6 +141,11 @@ LISTS = ("Makefile", "docs/building.md")
 AFTER = [(("python3", "tools/building-doc.py", "--write"), ("docs/building.md",))]
 
 SLOTS = [Path("/tmp/zyperos-check-1"), Path("/tmp/zyperos-check-2")]
+# While a slot is waited for: who holds them said every SAY_EVERY s; the
+# train stops after SLOT_WAIT s (--slot-wait MIN)
+SAY_EVERY = 300
+SLOT_WAIT = 15 * 60
+POLL = 30
 IMAGE = "zyperos-ubuntu-ci"
 if sys.platform == "darwin":
     KEPT = Path.home() / "Library" / "Caches" / "ZyperOS" / "merge-train"
@@ -407,10 +414,25 @@ def integrate(tree, prs, refs):
 
 # ---- the gate -----------------------------------------------------------------
 
+def holders():
+    """Who holds each check slot, and for how long"""
+    got = []
+    for slot in SLOTS:
+        try:
+            owner = (slot / "owner").read_text().splitlines()[0]
+            got.append("%s: %s, %.0f min" % (slot, owner, (time.time() - slot.stat().st_mtime) / 60))
+        except (OSError, IndexError):
+            got.append("%s: ?" % slot)
+    return "; ".join(got)
+
+
 def take_slot(name, what):
-    """One of the check slots (helpers' rule: mkdir, an owner file, look
-    every two minutes while both are taken, never take one over)"""
-    said = 0
+    """One of the check slots (helpers' rule: mkdir, an owner file, never
+    take one over), looked at every 30 s while both are taken; who holds
+    them said every SAY_EVERY s, and after SLOT_WAIT s the train stops,
+    saying so: a train once waited 4 h 42 min behind a hung check, and
+    said nothing (2026-12-13)"""
+    start = said = time.time()
     while True:
         for slot in SLOTS:
             try:
@@ -421,17 +443,13 @@ def take_slot(name, what):
                 name, os.getpid(), what, time.strftime("%a %b %d %H:%M:%S %Z %Y")))
             print("merge train: took %s" % slot, flush=True)
             return slot
-        if time.time() - said > 600:
-            owners = []
-            for slot in SLOTS:
-                try:
-                    owners.append((slot / "owner").read_text().splitlines()[0])
-                except (OSError, IndexError):
-                    owners.append("?")
-            print("merge train: both check slots taken (%s); looking again every two minutes"
-                  % "; ".join(owners), flush=True)
-            said = time.time()
-        time.sleep(120)
+        now = time.time()
+        if now - start >= SLOT_WAIT:
+            raise Stop("waited %.0f min for a check slot, both held: %s" % ((now - start) / 60, holders()))
+        if now - said >= SAY_EVERY:
+            print("merge train: %.0f min waiting for a check slot: %s" % ((now - start) / 60, holders()), flush=True)
+            said = now
+        time.sleep(POLL)
 
 
 def give_slot(slot):
@@ -581,7 +599,26 @@ def run_group(cmd, cwd, log):
     with open(log, "w") as f:
         p = subprocess.Popen(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
         try:
-            return p.wait()
+            # check-run's line for a heavy check waiting on a slot (with who
+            # holds it) said here too, every SAY_EVERY s at most: in the log
+            # alone, a wait is silence
+            seen, said = 0, 0.0
+            while True:
+                try:
+                    return p.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
+                try:
+                    with open(log, errors="replace") as r:
+                        r.seek(seen)
+                        new = r.read()
+                        seen = r.tell()
+                except OSError:
+                    new = ""
+                waits = [l for l in new.splitlines() if "waiting for a heavy slot" in l]
+                if waits and time.time() - said >= SAY_EVERY:
+                    print("merge train: " + waits[-1], flush=True)
+                    said = time.time()
         except BaseException:
             try:
                 os.killpg(p.pid, signal.SIGTERM)
@@ -874,6 +911,7 @@ def free_name(name):
 
 
 def main():
+    global SLOT_WAIT
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("prs", nargs="+", type=int, help="pull request numbers, in merge order")
     mode = ap.add_mutually_exclusive_group()
@@ -887,7 +925,10 @@ def main():
     ap.add_argument("--keep", action="store_true", help="keep the worktree")
     ap.add_argument("--name", help="the branch (train-<numbers>)")
     ap.add_argument("--base", default="main", help="the branch the train is for (main)")
+    ap.add_argument("--slot-wait", type=float, default=15.0, metavar="MIN",
+                    help="stop after MIN minutes waiting for a check slot (15)")
     args = ap.parse_args()
+    SLOT_WAIT = args.slot_wait * 60
     asked_keep = args.keep
     if args.integrate_only:
         args.no_check = args.keep = True
