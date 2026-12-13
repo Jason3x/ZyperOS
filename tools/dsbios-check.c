@@ -101,7 +101,10 @@ static void make_dump(const char *dir, const char *name, size_t n, unsigned mul,
 
 int main(void)
 {
-	char st[512], bios[512], p[512];
+	/* Each as long as what goes in it: the scratch folder and the longest
+	 * name put under it */
+	char st[sizeof scratch + sizeof "/game.auto.state"], bios[sizeof scratch + sizeof "/Bios"],
+	     p[sizeof scratch + sizeof "/Bios/bios9.bin"];
 	uint64_t id = 0, here = 0;
 	bool dumps = true;
 	int how;

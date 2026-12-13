@@ -44,6 +44,7 @@
 #define FETCH_MS      250      /* a game's newer save asked about again while its start waits */
 #define CASE_Q        16       /* paths Syncthing could not take for their case, looked at a pass */
 #define CASE_KEPT     64       /* names renamed to another device's case, kept as they are */
+#define CASE_NAME     1200     /* a clash's name on the card: synccase_clash's local and remote */
 #define JOBS          16
 #define RESULTS       64       /* the last jobs' results, by number */
 
@@ -168,7 +169,7 @@ static struct {
 	 * as its game's files are written again under its own spelling
 	 * (names_keep); set once at syncd_init and as Sync renames, read on the
 	 * launcher's thread at a game's end, both under `mu` */
-	struct { char root[SYNCFOLDERS_PATH], rel[1024]; } kept[CASE_KEPT];
+	struct { char root[SYNCFOLDERS_PATH], rel[CASE_NAME]; } kept[CASE_KEPT];
 	int nkept;
 	/* Sync's thread and its jobs */
 	pthread_t th;
@@ -1828,7 +1829,7 @@ static void kept_load(void)
  * the card. */
 static void kept_add(const char *root, const char *rel)
 {
-	char p[700], line[1700], *text;
+	char p[700], line[SYNCFOLDERS_PATH + CASE_NAME + 2], *text;
 	size_t len = 0;
 	int i;
 
@@ -1867,7 +1868,7 @@ static void names_keep(void)
 	int n = g.nkept, i;
 
 	for (i = 0; i < n; i++) {
-		char local[1200], remote[1200];
+		char local[CASE_NAME], remote[CASE_NAME];
 
 		if (!synccase_clash(g.kept[i].root, g.kept[i].rel, local, sizeof local, remote, sizeof remote)) continue;
 		if (synccase_rename(g.kept[i].root, local, remote))
@@ -1905,7 +1906,7 @@ static void case_pass(void)
 	memcpy(q, g.cq, sizeof q[0] * (size_t)nq);
 	g.ncq = 0;
 	for (i = 0; i < nq; i++) {
-		char root[SYNCFOLDERS_PATH] = "", local[1200], remote[1200], path[256];
+		char root[SYNCFOLDERS_PATH] = "", local[CASE_NAME], remote[CASE_NAME], path[256];
 		long long lt = 0, rt = 0;
 		bool clash, done;
 
@@ -1933,6 +1934,25 @@ static void case_pass(void)
 }
 
 /* ---- What Syncs' BIOS group (src/syncbios.h) ------------------------------ */
+
+/* A Bios/ name into one of a list's slots (SYNCBIOS_REL): false, and the
+ * slot not taken, for a name that does not fit. None is longer:
+ * syncbios_list keeps each under SYNCBIOS_REL, as a slot is */
+static bool bios_slot(char *slot, const char *rel)
+{
+	int w = snprintf(slot, SYNCBIOS_REL, "%s", rel);
+
+	return w >= 0 && w < SYNCBIOS_REL;
+}
+
+/* Bios/'s `rel` under `root`, its path on the card: false for one too
+ * long for `out`, which is then no path to use */
+static bool bios_path(char *out, size_t n, const char *root, const char *rel)
+{
+	int w = snprintf(out, n, "%s/%s", root, rel);
+
+	return w >= 0 && (size_t)w < n;
+}
 
 static void bios_root(char *out, size_t n) { path_of(out, n, P_CARD, "Bios"); }
 
@@ -1963,9 +1983,9 @@ static int bios_prepare(bool hold_all, char (*was)[SYNCBIOS_REL], int nwas)
 	for (i = 0; i < n; i++) {
 		if (files[i].conflict) continue;
 		for (k = 0; !hold_all && k < nh && strcmp(held[k], files[i].rel); k++) { }
-		if (hold_all || k < nh) snprintf(keep[nk++], SYNCBIOS_REL, "%s", files[i].rel);
-		if (syncbios_judge(g.fw, g.nfw, files[i].rel, files[i].size) == SBJ_BAD)
-			snprintf(bad[nb++], SYNCBIOS_REL, "%s", files[i].rel);
+		if ((hold_all || k < nh) && bios_slot(keep[nk], files[i].rel)) nk++;
+		if (syncbios_judge(g.fw, g.nfw, files[i].rel, files[i].size) == SBJ_BAD && bios_slot(bad[nb], files[i].rel))
+			nb++;
 	}
 	if ((text = malloc(64 + (size_t)(nk + nb) * (SYNCBIOS_REL * 2 + 2) + 256))) {
 		tn = syncbios_ignores(text, 64 + (size_t)(nk + nb) * (SYNCBIOS_REL * 2 + 2) + 256, keep, nk, bad, nb);
@@ -2043,7 +2063,7 @@ static void bios_pass(void)
 	char root[600], ign[700], p[SYNCBIOS_REL + 700], q[SYNCBIOS_REL + 700], name[SYNCBIOS_REL];
 	char *old, *tree_b = NULL;
 	unsigned long long seen = 1469598103934665603ull;
-	bool moved = false, waits = false, in;
+	bool moved = false, waits = false, in, p_ok;
 	size_t on = 0;
 	int n, nh = 0, i, k, left;
 	jsv tree = { 0 };
@@ -2061,8 +2081,7 @@ static void bios_pass(void)
 		syncbios_judged cj, nj = SBJ_ANY;
 
 		if (!files[i].conflict || !syncbios_conflict_of(files[i].rel, name, sizeof name)) continue;
-		snprintf(p, sizeof p, "%s/%s", root, name);
-		snprintf(q, sizeof q, "%s/%s", root, files[i].rel);
+		if (!bios_path(p, sizeof p, root, name) || !bios_path(q, sizeof q, root, files[i].rel)) continue;
 		there = !stat(p, &st) && S_ISREG(st.st_mode);
 		cj = syncbios_judge(g.fw, g.nfw, name, files[i].size);
 		if (there) nj = syncbios_judge(g.fw, g.nfw, name, (long long)st.st_size);
@@ -2115,13 +2134,14 @@ static void bios_pass(void)
 				free(b);
 			}
 			UNLOCK();
-			snprintf(p, sizeof p, "%s/%s", root, files[i].rel);
-			gl.same = want[0] && syncbios_blocks_hash(p, have, sizeof have) && !strcmp(want, have);
+			gl.same = want[0] && bios_path(p, sizeof p, root, files[i].rel) &&
+			          syncbios_blocks_hash(p, have, sizeof have) && !strcmp(want, have);
 			LOCK();
 		}
 		step = syncbios_decide(lj, &gl);
 		UNLOCK();
-		snprintf(p, sizeof p, "%s/%s", root, files[i].rel);
+		/* its path, for the newer time below */
+		p_ok = bios_path(p, sizeof p, root, files[i].rel);
 		switch (step) {
 		case SBS_HOLD:
 			waits = true;
@@ -2144,7 +2164,7 @@ static void bios_pass(void)
 			if (t <= gtime + 2) t = gtime + 3;
 			tv[0].tv_sec = tv[1].tv_sec = (time_t)t;
 			tv[0].tv_usec = tv[1].tv_usec = 0;
-			utimes(p, tv);
+			if (p_ok) utimes(p, tv);
 			fprintf(stderr, "sync: Bios/%s: shared over a wrong size\n", files[i].rel);
 			moved = true;
 			break;
