@@ -253,6 +253,62 @@ static void smartpro(void)
 	ck(p->batt_empty_mv == 3400, "smartpro: the Brick's 3.40 V, the same chip and cell, until measured");
 }
 
+/* The Smart Pro S: an A523 of its own image in the Smart Pro's body, its
+ * facts from TrimUI's firmware 1.0.1 (src/device/smartpros_profile.c), and
+ * what ZyperOS has built for it on */
+static void smartpros(void)
+{
+	const device_profile *p = &device_profile_smartpros;
+	const dev_button *menu = dev_button_of(p, IN_MENU), *home = dev_button_of(p, IN_HOME);
+
+	ck(!strcmp(p->id, "smartpros") && !strcmp(p->userdata, "smartpros") &&
+	   !strcmp(p->boot_label, "SMARTSBOOT") && strlen(p->boot_label) <= 11,
+	   "smartpros: its id, folder and boot label (a FAT label, 11 at most)");
+	ck(p->screen.panel_w == 720 && p->screen.panel_h == 1280 && p->screen.turn % 180 == 90 &&
+	   p->screen.aspect_w == 16 && p->screen.aspect_h == 9 &&
+	   near(p->screen.active_w_mm, 109.8f) && near(p->screen.active_h_mm, 61.8f),
+	   "smartpros: the Smart Pro's 720x1280 panel, turned a quarter, 16:9, 109.8 x 61.8 mm");
+	ck(p->chords.bright == DEV_BRIGHT_MENU_VOL && p->chords.menu_on_release && p->chords.lr2_taps &&
+	   p->chords.battery_chord && p->chords.home_chord && p->chords.home_key && p->chords.stick_dpad,
+	   "smartpros: brightness on MENU+VOL, MENU on release, Home on MENU+START and on HOME, L2+R2 the "
+	   "battery on its LEDs (plastron's gauge)");
+	ck(p->model == &td_model_smartpros && p->gpu_shaders && p->gpu_frames && !p->speaker_mono &&
+	   p->wifi == DEV_WIFI_BUILTIN && p->fn_switch && p->fn_switch_job == FNS_MUTE && p->stick_gains,
+	   "smartpros: its own drawing, the GPU path, two speakers, its own Wi-Fi, the FN switch with Mute on a new card, "
+	   "sppad's stick gains");
+	ck(p->bluetooth, "smartpros: the AIC8800's Bluetooth, attached over its UART, as the Brick's for headsets and pads");
+	{
+		/* Its motor on pwm-vibrator, and only the options it needs: the
+		 * N64's Rumble Pak in both cores and PrBoom's rumble */
+		const dev_default *d;
+		int rumble = 0, other = 0;
+
+		for (d = p->coreopts; d && d->key; d++) {
+			if ((strstr(d->key, "pak1") && !strcmp(d->value, "rumble")) ||
+			    (strstr(d->key, "prboom-rumble") && !strcmp(d->value, "enabled")))
+				rumble++;
+			else
+				other++;
+		}
+		ck(p->rumble && rumble == 3 && !other,
+		   "smartpros: its motor (pwm-vibrator), the N64's Rumble Pak and Doom's rumble its only core options");
+	}
+	ck(p->side_lights == LIGHTS_ALL, "smartpros: its LEDs, as four lights, show every part of LED Lights");
+	ck(p->rgb_lights && p->light_zones && p->light_zones[0].word && !strcmp(p->light_zones[0].word, "center") &&
+	   !strcmp(p->light_zones[1].word, "left") && !strcmp(p->light_zones[2].word, "right") && !p->light_zones[3].word,
+	   "smartpros: RGB lights in three zones, the middle light and each stick's ring, as the Smart Pro's");
+	ck(p->player2 && p->link_wifi && !p->link_cable,
+	   "smartpros: Player 2 and the Link Cable over Wi-Fi, as the Smart Pro's; not on the USB cable (its Type-C "
+	   "chip has no driver: never a host)");
+	ck(p->screen_colors, "smartpros: Screen Colors on its display engine's gamma table, as the Pixel 2's");
+	ck(menu && !strcmp(menu->label, "MENU") && menu->icon == DEV_ICON_NONE && home &&
+	   !strcmp(home->label, "HOME") && dev_button_of(p, IN_L3) && dev_button_of(p, IN_R3),
+	   "smartpros: MENU and HOME as words, and the sticks' clicks");
+	ck(!dev_button_of(p, IN_BRIGHTUP) && !dev_button_of(p, IN_BRIGHTDN),
+	   "smartpros: no brightness keys of its own");
+	ck(p->batt_empty_mv == 3400, "smartpros: the Smart Pro's 3.40 V, the same chip and cell, until measured");
+}
+
 /* The R36S: a start for volunteers (docs/devices/r36s.md), its facts from
  * ROCKNIX's device tree and photos of a real one */
 static void r36s(void)
@@ -447,7 +503,7 @@ static void rgb20s(void)
 	ck(!p->thermal_zones[j] && !r->thermal_zones[j] && p->coreopts == r->coreopts &&
 	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
 	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
-	   p->mute_switch == r->mute_switch && p->stick_gains == r->stick_gains &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && !memcmp(&p->usb_port, &r->usb_port, sizeof p->usb_port) &&
 	   p->no_charge_limit == r->no_charge_limit && p->screen_colors == r->screen_colors &&
@@ -1328,7 +1384,7 @@ static void size_floor(void)
  * passes unlooked at. */
 static const struct { const char *id; void (*facts)(void); } FACTS[] = {
 	{ "pixel2", pixel2 }, { "brick", brick }, { "smartpro", smartpro }, { "r36s", r36s }, { "g350", g350 },
-	{ "r36splus", r36splus }, { "r36h", r36h }, { "rgb20s", rgb20s }, { "brickpro", brickpro },
+	{ "smartpros", smartpros }, { "r36splus", r36splus }, { "r36h", r36h }, { "rgb20s", rgb20s }, { "brickpro", brickpro },
 };
 
 /* HANDHELDS' builds: the image's whose id is the handheld's, else the one
