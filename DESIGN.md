@@ -2032,14 +2032,11 @@ pill too *(2026-12-12, my pick: holding SELECT gave no sign until it was let
 go)*: from the moment SELECT goes down alone, 20 segments in **accent-ink**
 over **track**, one lit for each twentieth of the hold's second
 (src/menubutton.h's MB_HOLD_MS), and on the left, in place of the speaker,
-MENU as running text writes it on this handheld (11.9): the Pixel 2's key,
-its ring and the three dots down it, in the marks' line, in **accent-ink**; where the
-key is printed with a word, the word (MENU on the Brick, the Brick Pro and
-the Smart Pro, FN on the R36S and the R36S Plus, M on the G350, SELECT on
-the R36H, which has no MENU key), in **support** capitals from On-Screen
-Stats' table (src/hudglyphs.h), **inset** (24) in from the end and as much
-clear of the first segment, the pill as much wider as the word needs, both ways
-(src/menubutton.h's mb_menu_mark, `check-menubutton`). Full, SELECT is MENU
+MENU's three lines in **accent-ink**, the same on every handheld: 26 units
+across and 9 apart, in the marks' line with round ends, each drawn in from
+its left over a third of the hold, so the pill says what the hold opens
+and not a key a handheld may not print *(2026-12-13, my pick: the R36S
+showed FN there, which read as a key to press)*. Full, SELECT is MENU
 as it always was: held, its chords are MENU's, and it opens MENU as it is
 let go unless one took it; the pill stays full as long as SELECT is held.
 As it becomes MENU the motor taps once, **arm-tap** (40 ms, the boost's
