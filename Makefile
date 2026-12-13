@@ -97,13 +97,12 @@ check-handhelds: check-prep
 	@python3 tools/check-run.py --declared handhelds $(filter-out $(CHECKS_SKIP),$(CHECKS))
 
 # No check opens a window on the desktop of whoever is using the computer:
-# ZYPEROS_HEADLESS, SDL's dummy video driver and its software renderer for
-# every check run alone too (make check-NAME), as tools/check-run.py gives
-# each one it runs, unless its mk/checks file says "#@ headless: no"
+# SDL's dummy video driver for every check run alone too (make check-NAME),
+# as tools/check-run.py gives each one it runs, unless its mk/checks file
+# says "#@ headless: no". ZYPEROS_HEADLESS (desk mode and the sounds off too)
+# and SDL_RENDER_DRIVER stay each check's own (tools/check-run.py says why).
 HEADLESS_NOT := $(patsubst mk/checks/%.mk,%,$(shell grep -l '^\#@ *headless: *no' mk/checks/*.mk 2>/dev/null))
-$(filter-out $(HEADLESS_NOT),$(CHECKS)) check preflight check-handhelds: export ZYPEROS_HEADLESS := 1
 $(filter-out $(HEADLESS_NOT),$(CHECKS)) check preflight check-handhelds: export SDL_VIDEODRIVER := dummy
-$(filter-out $(HEADLESS_NOT),$(CHECKS)) check preflight check-handhelds: export SDL_RENDER_DRIVER := software
 
 # make check's runner itself: the parts CI deals, and the heavy checks' slots
 check-checkrun:

@@ -16,6 +16,7 @@ CHECKS += check-checkrun
 #| limits (three times the longest on record, the floor, one for a check no run has timed, its own)
 #| and the record (the last five passing times); the preflight (the checks under the line and the
 #| new ones, a planted fast failure found and named with its log, the slow one never started);
-#| `--declared handhelds`; and every check headless (`ZYPEROS_HEADLESS`, SDL's dummy driver and
-#| software renderer) whatever the run's own environment, one that says `#@ headless: no` without
-#| them, and `make check-checkrun`'s own environment headless from the Makefile
+#| `--declared handhelds`; and every check headless (SDL's dummy driver) whatever the run's own
+#| environment, `ZYPEROS_HEADLESS` and `SDL_RENDER_DRIVER` left as the run had them, one that says
+#| `#@ headless: no` without it, and `make check-checkrun`'s own environment headless from the
+#| Makefile

@@ -43,11 +43,11 @@
   none over it; a fast failure planted among them found and named with its
   log, the slow ones never started
 - --declared: the checks that say "#@ handhelds", no other
-- headless: every check's environment has ZYPEROS_HEADLESS=1,
-  SDL_VIDEODRIVER=dummy and SDL_RENDER_DRIVER=software, whatever the run's
-  own said; one that says "#@ headless: no" has none of them; and run by
-  make (make check-checkrun), this check's own environment has them, as the
-  Makefile exports them to every check
+- headless: every check's environment has SDL_VIDEODRIVER=dummy, whatever
+  the run's own said, and ZYPEROS_HEADLESS and SDL_RENDER_DRIVER as the run
+  had them (set or not: each check's own); one that says "#@ headless: no"
+  has not the dummy driver; and run by make (make check-checkrun), this
+  check's own environment has it, as the Makefile exports it to every check
 
 make check-checkrun. No launcher: the stand-in check is this file.
 """
@@ -423,17 +423,21 @@ def declare(cr, name, *lines):
 
 
 def alive(pid):
+    """A process that runs: not gone, and not one that ended and waits to be
+    reaped (a zombie, which its new parent, init, reaps in its own time)"""
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
     except PermissionError:
         return True
-    # a child of this process that ended and was not reaped is no process
     try:
-        return os.waitpid(pid, os.WNOHANG) == (0, 0)
-    except ChildProcessError:
-        return True
+        with open(f'/proc/{pid}/stat') as f:
+            state = f.read().rsplit(')', 1)[1].split()[0]
+    except OSError:
+        r = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True)
+        state = r.stdout.strip()[:1]
+    return state not in ('', 'Z', 'X')
 
 
 def declarations(cr):
@@ -566,14 +570,22 @@ def limits_and_preflight(cr):
         check(rc == 0 and ran == {'light-hh'}, f'--declared handhelds: that check alone ({sorted(ran)})')
 
         # Headless: whatever the run's own environment says, each check has
-        # the three, but one that says it is not headless, which has none
+        # the dummy driver, but one that says it is not headless;
+        # ZYPEROS_HEADLESS and SDL_RENDER_DRIVER as the run had them
         declare(cr, 'light-window', 'headless: no')
         envs = Path(str(trace) + '.env')
+        saved = {k: os.environ.get(k) for k in ('SDL_VIDEODRIVER', 'SDL_RENDER_DRIVER', 'ZYPEROS_HEADLESS')}
+        os.environ.update(SDL_VIDEODRIVER='cocoa')
+        os.environ.pop('SDL_RENDER_DRIVER', None)
+        os.environ.pop('ZYPEROS_HEADLESS', None)
         envs.write_text('')
         trace.write_text('')
-        saved = {k: os.environ.get(k) for k in cr.HEADLESS}
-        os.environ.update(ZYPEROS_HEADLESS='1', SDL_VIDEODRIVER='cocoa')
-        os.environ.pop('SDL_RENDER_DRIVER', None)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cr.main(['light-1'])
+        unset = {l.split()[0]: l.split()[1:] for l in envs.read_text().splitlines()}
+        os.environ.update(ZYPEROS_HEADLESS='1', SDL_RENDER_DRIVER='software')
+        envs.write_text('')
+        trace.write_text('')
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 rc = cr.main(['light-1', 'light-2', 'light-window'])
@@ -585,8 +597,12 @@ def limits_and_preflight(cr):
                     os.environ[k] = v
         got = {l.split()[0]: l.split()[1:] for l in envs.read_text().splitlines()}
         check(rc == 0 and got.get('light-1') == ['1', 'dummy', 'software'] and got.get('light-2') == got.get('light-1'),
-              f'headless: every check\'s environment has the three ({got.get("light-1")})')
-        check(got.get('light-window') == ['-', '-', '-'], f'headless: but one that says it is not ({got.get("light-window")})')
+              f'headless: every check\'s environment has the dummy driver, the rest as the run had them '
+              f'({got.get("light-1")})')
+        check(unset.get('light-1') == ['-', 'dummy', '-'],
+              f'headless: ZYPEROS_HEADLESS and SDL_RENDER_DRIVER not set when the run had not ({unset.get("light-1")})')
+        check(got.get('light-window') == ['1', '-', 'software'],
+              f'headless: but one that says it is not ({got.get("light-window")})')
     finally:
         cr.DECL_DIR, cr.LOGS, cr.TIMES, cr.RECORD_FILE, cr.MAKE, cr.SLOTS_DIR, cr.GRACE = old
         subprocess.call(['rm', '-rf', str(tmp)])
@@ -594,13 +610,12 @@ def limits_and_preflight(cr):
 
 def made_headless():
     """Run by make, this check's own environment is a check's: the
-    Makefile exports the three to every check run alone"""
+    Makefile exports the dummy driver to every check run alone"""
     if not os.environ.get('MAKELEVEL'):
         print('ok   headless from make: not run by make, nothing to see (make check-checkrun runs it)')
         return
-    got = {k: os.environ.get(k) for k in ('ZYPEROS_HEADLESS', 'SDL_VIDEODRIVER', 'SDL_RENDER_DRIVER')}
-    check(got == {'ZYPEROS_HEADLESS': '1', 'SDL_VIDEODRIVER': 'dummy', 'SDL_RENDER_DRIVER': 'software'},
-          f'headless from make: make check-checkrun\'s environment has the three ({got})')
+    got = os.environ.get('SDL_VIDEODRIVER')
+    check(got == 'dummy', f'headless from make: make check-checkrun\'s environment has the dummy driver ({got})')
 
 
 def i18n_parts():

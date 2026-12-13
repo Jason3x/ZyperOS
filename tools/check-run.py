@@ -98,14 +98,19 @@ check: the preflight finds the quick failures early, it replaces nothing.
 is --declared handhelds, for a pull request that adds a handheld or a row of
 one.
 
-Every check is headless: ZYPEROS_HEADLESS=1, SDL_VIDEODRIVER=dummy and
-SDL_RENDER_DRIVER=software are in its environment (HEADLESS), so no check
-opens a window on the desktop of whoever is using the computer, and every
-one draws as on CI's Linux, which has no display. One that says "#@
-headless: no" runs without them. The Makefile exports the same to a check
-run alone (make check-NAME). Desk mode's checks drop ZYPEROS_HEADLESS
-themselves and keep the dummy driver (ZYPEROS_DESK_FORCE): desk mode in a
-window nobody sees.
+Every check is headless: SDL_VIDEODRIVER=dummy is in its environment
+(HEADLESS), so no launcher, Diatom or other SDL program a check starts opens
+a window on the desktop of whoever is using the computer. That is all it
+changes. ZYPEROS_HEADLESS, which also turns the launcher's desk mode and its
+sounds off, stays each check's own to set, as each did before; so does
+SDL_RENDER_DRIVER: named, SDL builds the renderer another way than desk
+mode's own fall back to software in a window with no GPU, and
+check-mp4quit's first shot of the home came out black (2026-12-13). Desk
+mode's checks set ZYPEROS_DESK_FORCE (desk mode in the dummy window,
+src/device/desk.c); a check that started the launcher with no driver at all
+put desk mode's window on the Mac's desktop. One that says "#@ headless: no"
+runs without it. The Makefile exports the same to a check run alone (make
+check-NAME).
 
 A check that passed but said it skipped (a line with "skipped" in its log, as
 "check-gblink: skipped, no Gambatte built for this computer" or "skipped: no
@@ -165,7 +170,7 @@ PREFLIGHT_UNDER = 60.0
 
 # No window on anyone's desktop: every check's environment, unless it says
 # "#@ headless: no"
-HEADLESS = {'ZYPEROS_HEADLESS': '1', 'SDL_VIDEODRIVER': 'dummy', 'SDL_RENDER_DRIVER': 'software'}
+HEADLESS = {'SDL_VIDEODRIVER': 'dummy'}
 
 # A line saying a check (or a part of it) skipped: not a test's own "ok ..."
 # line, nor a recipe echoed into the log

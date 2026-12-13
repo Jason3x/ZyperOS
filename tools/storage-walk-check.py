@@ -121,7 +121,11 @@ class Start:
     def __init__(self, binary, env, tmp, device, name):
         self.sock = Path(tempfile.gettempdir()) / f'zyst-{os.getpid()}-{name}.sock'
         self.sock.unlink(missing_ok=True)
-        e = dict(env, ZYPEROS_DESK_SOCK=str(self.sock))
+        # Desk mode in SDL's dummy window, as every desk mode check runs it:
+        # no window or sound on the computer, desk mode on anyway (src/device/desk.c)
+        e = dict(env, ZYPEROS_DESK_SOCK=str(self.sock), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
+                 ZYPEROS_DESK_FORCE='1')
+        e.pop('ZYPEROS_HEADLESS', None)
         self.log = tmp / f'{name}.log'
         self.proc = subprocess.Popen([str(binary), '--device', device], env=e, stdout=open(self.log, 'w'),
                                      stderr=subprocess.STDOUT)

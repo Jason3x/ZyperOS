@@ -41,7 +41,7 @@ in a game opens the in-game menu over it, Core Settings and all.
 A running window is driven from a shell, as simulator/simctl drives the
 Simulator: one command, its JSON answer. --headless (or ZYPEROS_DESK_HEADLESS=1
 in the environment) opens no window and plays no sound: desk mode on SDL's
-dummy video driver and its software renderer, as the desk mode checks run it,
+dummy drivers, as the desk mode checks run it,
 the same socket, so a script or a remote shell drives it and takes its shots
 without a window on the desktop of whoever is using the computer.
 
@@ -328,8 +328,7 @@ def run(args):
     if args.headless:
         # Desk mode with no window and no sound, Diatom's too: the dummy
         # drivers, desk mode on anyway (src/device/desk.c)
-        env.update(SDL_VIDEODRIVER='dummy', SDL_RENDER_DRIVER='software', SDL_AUDIODRIVER='dummy',
-                   ZYPEROS_DESK_FORCE='1')
+        env.update(SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', ZYPEROS_DESK_FORCE='1')
     diatom = start_diatom(args, card, env)
     sock = sock_path(args.device)
     cdir = ctl_dir(args.device)
