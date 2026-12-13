@@ -13,7 +13,7 @@ fr = Redémarrer et installer
 de = Neustart für Update
 ja = 再起動で更新
 it = Riavvia e installa
-vi = Khởi động lại để cập nhật
+vi = Cần khởi động lại
 ko = 재시작하여 업데이트
 
 [update.value_restart_back]

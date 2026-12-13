@@ -147,7 +147,7 @@ fr = Pas pour ce système
 de = Nicht für dieses System
 ja = このシステムは非対応
 it = Non per questo sistema
-vi = Không hỗ trợ hệ máy này
+vi = Hệ máy không hỗ trợ
 ko = 지원하지 않는 시스템
 
 [cheevos.not_file]

@@ -268,7 +268,7 @@ fr = Connecté
 de = Verbunden
 ja = 接続済み
 it = Connesso
-vi = Đã kết nối
+vi = Đã nối
 ko = 연결됨
 
 [player2.player]

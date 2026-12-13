@@ -221,7 +221,7 @@ fr = Reprise depuis la sauvegarde
 de = Vom Spielstand gestartet
 ja = ゲームのセーブから始めました
 it = Partito dal salvataggio
-vi = Đã bắt đầu từ bản lưu của trò chơi
+vi = Bắt đầu từ bản lưu game
 ko = 게임 저장 데이터로 시작했어요
 
 [popup.stick]

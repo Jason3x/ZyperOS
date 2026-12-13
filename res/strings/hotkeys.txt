@@ -158,7 +158,7 @@ fr = Maintenu : la DS entend un souffle.
 de = Gehalten: Der DS hört ein Pusten.
 ja = 押す間、DS ゲームに息が届く。
 it = Tenuto: il DS sente un soffio.
-vi = Giữ: trò chơi DS nghe thấy tiếng thổi.
+vi = Giữ: DS nghe thấy tiếng thổi.
 ko = 누르고 있으면 DS 마이크에 바람을 불어요.
 
 [hotkeys.reset_all]
@@ -509,7 +509,7 @@ fr = Ouvre MENU. Les jeux l'ignorent.
 de = Öffnet MENU. Spiele sehen sie nie.
 ja = MENU を開く。ゲームには届かない。
 it = Apre MENU. I giochi non la vedono.
-vi = Mở MENU. Trò chơi không nhận nút này.
+vi = Mở MENU. Trò chơi không thấy nút.
 ko = MENU를 열어요. 게임에는 전달되지 않아요.
 
 [hotkeys.menu_capture_hint]

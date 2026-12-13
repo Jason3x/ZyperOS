@@ -42,7 +42,7 @@ fr = Liste
 de = Spieleliste
 ja = ゲーム一覧
 it = Nell'elenco
-vi = Danh sách trò chơi
+vi = Trong danh sách
 ko = 게임 목록
 
 [controls.page.game]

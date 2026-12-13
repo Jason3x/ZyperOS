@@ -1758,7 +1758,7 @@ fr = Non disponible
 de = Nicht enthalten
 ja = 利用不可
 it = Non disponibile
-vi = Không có trong bản này
+vi = Không có sẵn
 ko = 이 빌드에 없음
 
 [sysmenu.sc_linked_as]
