@@ -539,6 +539,11 @@ def limits_and_preflight(cr):
         log = (tmp / 'logs' / 'hang-1.log').read_text()
         check('the hang began' in log and 'hang-1 timed out after' in log and 'its limit is 2 s' in log,
               'a hang: its log keeps what it wrote, and says it was stopped and why')
+        rows = log.split('check-run: what it was doing as it was stopped:')[-1]
+        check(all(str(q) in rows for q in pids) and 'pid ppid stat wchan' in rows,
+              'a hang: what each of its processes was doing written to its log before it was stopped')
+        check('Fatal Python error: Aborted' in log and ('time.sleep' in log or 'in <module>' in log),
+              'a hang: its Python process\'s stack written out (PYTHONFAULTHANDLER) as it was aborted')
         sp = spans(trace)
         check({'light-1', 'light-2'} <= {n for k, n in events(trace) if k == 'end'} and 'hang-1' in sp,
               'a hang: the rest of the run went on and passed')
