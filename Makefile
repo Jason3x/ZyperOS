@@ -777,7 +777,7 @@ check-battempty: build-native/battempty-check
 	@./build-native/battempty-check
 
 build-native/battempty-check: tools/battempty-check.c src/battempty.c src/battempty.h src/status.h \
-                              src/device/pixel2_levels.h src/device/rk817_levels.h FORCE
+                              src/device/pixel2_levels.h src/device/rk817_levels.h src/device/usbdac_levels.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -g \
 	      -o $@ tools/battempty-check.c src/battempty.c
@@ -884,7 +884,7 @@ check-pkkeys: build-native/pkkeys-check
 	@./build-native/pkkeys-check
 
 build-native/pkkeys-check: tools/pkkeys-check.c tools/pkkeys.c tools/pkkeys.h src/keyrepeat.h \
-                           src/device/pixel2_levels.h src/device/rk817_levels.h src/audioout.c src/audioout.h \
+                           src/device/pixel2_levels.h src/device/rk817_levels.h src/device/usbdac_levels.h src/audioout.c src/audioout.h \
                            src/boost.h src/osdbar.h src/design.h src/eqdsp.h \
                            tools/pkhot.c tools/pkhot.h diatom/src/chord.c diatom/src/chord.h \
                            tools/pkkbd.c tools/pkkbd.h tools/pkshot.c tools/pkshot.h src/p8draw.c src/p8draw.h \
@@ -1774,7 +1774,8 @@ check-gauge:
 # compiler only, no device.
 check-sppad:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
-		-o build-native/sppad-check tools/sppad-check.c tools/sppad_frame.c && build-native/sppad-check
+		-o build-native/sppad-check tools/sppad-check.c tools/sppad_frame.c tools/sppad_smartpro.c \
+		tools/sppad_smartpros.c && build-native/sppad-check
 
 # A stick as the d-pad on the launcher's screens (src/stickpad.h): half way
 # holds, under a third lets go, one direction at a time, all the way round.
@@ -2297,7 +2298,7 @@ check-r36s-board:
 check-r36s-levels: build-native/r36s-levels-check
 	@./build-native/r36s-levels-check
 
-build-native/r36s-levels-check: tools/r36s-levels-check.c src/device/r36s_levels.h src/device/rk817_levels.h \
+build-native/r36s-levels-check: tools/r36s-levels-check.c src/device/r36s_levels.h src/device/rk817_levels.h src/device/usbdac_levels.h \
                                 src/device/pixel2_levels.h src/audioout.c src/audioout.h src/device/r36s_profile.c \
                                 src/boost.h src/eqdsp.h diatom/port/r36s.c src/device/r36s.c \
                                 $(I18N_SRC) FORCE
@@ -2791,8 +2792,8 @@ check-device-compile:
 	done; \
 	for d in $(DEVICE_IDS); do \
 		case " $$(sed -n 's/^ZYDEV_HELPERS = //p' config/device/$$d.mk) " in *" sppad "*) ;; *) continue ;; esac; \
-		echo "  sppad: the pads reader $$d carries (tools/sppad.c)"; \
-		$(CC) $$F tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c; \
+		echo "  sppad: the pads reader $$d carries (tools/sppad.c, its board tools/sppad_$$d.c)"; \
+		$(CC) $$F -DSP_BOARD=sp_board_$$d tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c tools/sppad_$$d.c; \
 	done; \
 	echo "  portkeys: tools/portkeys.c, whole, for each handheld that carries it (ZYDEV_HELPERS),"; \
 	echo "    with its platform layer's hardware (tools/pkdev_<backend>.c)"; \

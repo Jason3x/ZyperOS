@@ -42,6 +42,12 @@
  *                     it scans, as the R36S's.
  *   -DUPRIGHT_BRICKPRO the TrimUI Brick Pro's: the Brick's port and target
  *                     (the Brick's image runs it) on its 1024x768 panel.
+ *   -DUPRIGHT_SMARTPROS the TrimUI Smart Pro S's: the Pixel 2's port
+ *                     (port/smartpros.c is port/pixel2.c with its keys,
+ *                     levels and clocks: KMS, GBM and EGL on the A523's
+ *                     Mali) and its window surface, on its portrait 720x1280
+ *                     panel turned, as the Pixel 2's is, to a 1280x720
+ *                     surface: the launcher's scale 720 / 768.
  *
  * With PRESENT_TOP_DOWN where the port defines it. On each target: a frame
  * at Nearest to the pixel, at every other filter its bright corner where it
@@ -76,12 +82,12 @@
 #define UPRIGHT_BRICK
 #endif
 #if defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_R36H) || \
-	defined(UPRIGHT_RGB20S)
+	defined(UPRIGHT_RGB20S) || defined(UPRIGHT_SMARTPROS)
 #define UPRIGHT_PIXEL2
 #endif
 
 #if defined(UPRIGHT_BRICK) == defined(UPRIGHT_PIXEL2)
-#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S, -DUPRIGHT_G350, -DUPRIGHT_R36SPLUS, -DUPRIGHT_R36H, -DUPRIGHT_RGB20S or -DUPRIGHT_BRICKPRO"
+#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S, -DUPRIGHT_G350, -DUPRIGHT_R36SPLUS, -DUPRIGHT_R36H, -DUPRIGHT_RGB20S, -DUPRIGHT_BRICKPRO or -DUPRIGHT_SMARTPROS"
 #endif
 
 /* Each one's panel and surface, and the launcher's scale on it (UNIT_S:
@@ -143,6 +149,13 @@
 #define SURF_W  640
 #define SURF_H  480
 #define UNIT_S  (480.0f / 768.0f)
+#elif defined(UPRIGHT_SMARTPROS)
+#define PORT_NAME "smartpros"
+#define PANEL_W 720
+#define PANEL_H 1280
+#define SURF_W  1280
+#define SURF_H  720
+#define UNIT_S  (720.0f / 768.0f)
 #else
 #define PORT_NAME "pixel2"
 #define PANEL_W 480
@@ -393,15 +406,15 @@ static bool black(const uint8_t *p) { return p[0] < 8 && p[1] < 8 && p[2] < 8; }
  * black, its first row red and its first column green, so a frame turned or
  * mirrored any way is not itself. A whole number of the surface's pixels to
  * each of its own, a DS screen's half of the surface too, so Nearest is the
- * same pixel by pixel whatever rounds: 45 rows on the Smart Pro's 720 (360 a
- * screen), 48 on the others; 60 columns on the R36S Plus's 720, 64 on the
+ * same pixel by pixel whatever rounds: 45 rows on the Smart Pro's and the
+ * Smart Pro S's 720 (360 a screen), 48 on the others; 60 columns on the R36S Plus's 720, 64 on the
  * others. */
 #ifdef UPRIGHT_R36SPLUS
 #define PW 60
 #else
 #define PW 64
 #endif
-#if defined(UPRIGHT_SMARTPRO) || defined(UPRIGHT_R36SPLUS)
+#if defined(UPRIGHT_SMARTPRO) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_SMARTPROS)
 #define PH 45
 #else
 #define PH 48
