@@ -147,7 +147,7 @@ fr = Maintenu : la DS entend un souffle.
 de = Gehalten: Der DS hört ein Pusten.
 ja = 押す間、DS ゲームに息が届く。
 it = Tenuto: il DS sente un soffio.
-vi = Giữ: trò chơi DS nghe thấy tiếng thổi.
+vi = Giữ: DS nghe thấy tiếng thổi.
 
 [hotkeys.reset_all]
 note = The last row of the Hotkeys list: puts back the hotkeys of the scope shown, after a question. As gamemenu.reset_buttons.
@@ -471,7 +471,7 @@ fr = Ouvre MENU. Les jeux l'ignorent.
 de = Öffnet MENU. Spiele sehen sie nie.
 ja = MENU を開く。ゲームには届かない。
 it = Apre MENU. I giochi non la vedono.
-vi = Mở MENU. Trò chơi không nhận nút này.
+vi = Mở MENU. Trò chơi không thấy nút.
 
 [hotkeys.menu_capture_hint]
 note = The capture screen's first line under the keys for Screenshot or Lock Screen, MENU's chords: hold MENU, then press one more button. %s is the MENU key as it is printed: MENU, or FN on the R36S. Keep it as it is, in Latin letters. One line, about 760 units, as hotkeys.capture_hint.

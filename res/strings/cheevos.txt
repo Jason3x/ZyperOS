@@ -137,7 +137,7 @@ fr = Pas pour ce système
 de = Nicht für dieses System
 ja = このシステムは非対応
 it = Non per questo sistema
-vi = Không hỗ trợ hệ máy này
+vi = Hệ máy không hỗ trợ
 
 [cheevos.not_file]
 note = The same row for a game in a kind of file ZyperOS cannot identify, on a system where another kind works (a PlayStation .ccd, which a .cue and .bin would not be). Begun with a capital, as the one above.

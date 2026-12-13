@@ -205,7 +205,7 @@ fr = Reprise depuis la sauvegarde
 de = Vom Spielstand gestartet
 ja = ゲームのセーブから始めました
 it = Partito dal salvataggio
-vi = Đã bắt đầu từ bản lưu của trò chơi
+vi = Bắt đầu từ bản lưu game
 
 [popup.stick]
 note = The pop-up as R2 turns a PSP game's d-pad into its analog stick or back, first line: the PSP's analog stick. Under it popup.stick_on or popup.stick_off.

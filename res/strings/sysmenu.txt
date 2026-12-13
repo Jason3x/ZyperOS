@@ -1625,7 +1625,7 @@ fr = Non disponible
 de = Nicht enthalten
 ja = 利用不可
 it = Non disponibile
-vi = Không có trong bản này
+vi = Không có sẵn
 
 [sysmenu.sc_linked_as]
 note = The value of the ScreenScraper and RetroAchievements rows in MENU > Connections: the account it is linked to; %s is the user name. tight: beside RetroAchievements, with room left for the name

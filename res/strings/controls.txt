@@ -40,7 +40,7 @@ fr = Liste
 de = Spieleliste
 ja = ゲーム一覧
 it = Nell'elenco
-vi = Danh sách trò chơi
+vi = Trong danh sách
 
 [controls.page.game]
 note = A page's name, in "Controls: In a game": the hotkeys while a game runs.

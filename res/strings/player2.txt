@@ -249,7 +249,7 @@ fr = Connecté
 de = Verbunden
 ja = 接続済み
 it = Connesso
-vi = Đã kết nối
+vi = Đã nối
 
 [player2.player]
 note = On the Player 2 page, a row's label for each player a friend can be, %d their number (2, and on a system with more players 3 and 4); its value is starting, waiting or connected. As play.state.player.

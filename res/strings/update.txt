@@ -13,7 +13,7 @@ fr = Redémarrer et installer
 de = Neustart für Update
 ja = 再起動で更新
 it = Riavvia e installa
-vi = Khởi động lại để cập nhật
+vi = Cần khởi động lại
 
 [update.value_restart_back]
 note = MENU's System Update row, its value: going back to the version before waits for a restart. tight: beside sysmenu.update in the panel's 864 units, as update.value_restart_update
