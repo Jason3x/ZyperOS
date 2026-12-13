@@ -48,8 +48,23 @@ SND_RING, SND_NO_A = 1, 2
 # their screens have them, and need no list
 PAIRS = {"Home Screen", "System Order", "Clock", "Audio Output", "USB Accessories", "View",
          "Corners", "Swap Screens", "Stylus", "Pak", "Power Button"}
-# Rows that open a list of their own on A
-OWN = {"Language"}
+# Rows that open a list or a page of their own on A: Language's list, and
+# the pages whose row says one of their choices, which Left and Right step
+# in place (Night Mode's mode, Theme's accent, Screen Colors' look)
+OWN = {"Language", "Night Mode", "Theme", "Screen Colors"}
+# Of those, the one Left and Right leave alone: a language put on restarts
+# the game's resident and every face, a press each
+OWN_NO_STEP = {"Language"}
+# Rows whose value says a state or what their page holds, no choice of
+# several to step: each new row with a value is one of these or an option
+# row, so no row can show a choice that Left and Right do not change
+STATUS = {"Home Systems", "Menu Music", "Wi-Fi", "Wi-Fi File Transfer", "ScreenScraper",
+          "RetroAchievements", "Date & Time", "Sticks", "LED Lights", "Storage", "Games", "Cheats",
+          "Achievements", "Delete All", "SteamGridDB", "On the Card", "Playing", "Shows", "Bluetooth",
+          "Sync", "System Update", "Core Settings", "Play Time", "Downloads"}
+# What every row with a table must have from its sound class: it steps on
+# Left and Right (rings round, stops at its ends, or plays its own)
+SND_STEPS = 1 | 2 | 4
 # The languages besides English whose values are held to a capital
 LANGS = [code for code in S.i18n.CODES if code != "en"]
 
@@ -134,6 +149,11 @@ def main():
         where = "%s: %s" % (page, label)
         if n:
             seen += 1
+            # Every option row steps in place (DESIGN.md 11.3, 2026-12-13:
+            # Screen Colors opened its list and Left and Right did nothing)
+            if not snd & SND_STEPS and label not in OWN_NO_STEP and live == "1":
+                fails.append("%s has choices but Left and Right do not step them (its sound class %d): "
+                             "a row with several choices changes on Left and Right" % (where, snd))
             if own:
                 if label not in OWN:
                     fails.append("%s opens a list of its own; only %s may" % (where, ", ".join(sorted(OWN))))
@@ -147,6 +167,13 @@ def main():
             continue
         if live != "1" or not value or value == "(tick)":
             continue
+        # A key chord (Hotkeys' actions: A takes a new one) is no choice
+        if value.startswith("\x1bK") and not snd:
+            continue
+        switch0 = value.split(" · ")[0] in ("On", "Off")
+        if not snd & SND_STEPS and not switch0 and label not in PAIRS and label not in STATUS:
+            fails.append("%s says %r and Left and Right do not change it: give it its choices and its steps, "
+                         "or name it a status row (STATUS)" % (where, value))
         # On or Off, alone or before a size ("On · 1.2 GB", a system's Video
         # Snaps): a switch, two choices
         switch = value.split(" · ")[0] in ("On", "Off")
