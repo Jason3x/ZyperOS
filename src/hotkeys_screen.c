@@ -18,6 +18,7 @@
 #include "i18n.h"
 #include "inmodel.h"   /* the MENU Button's button by name */
 #include "menu.h"
+#include "menu_pick.h"   /* menu_rows_print: --rows-report */
 #include "platform.h"
 #include "storage_screen.h"
 #include "ui.h"

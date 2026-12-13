@@ -810,6 +810,13 @@ static const ds_hover SM_STRENGTH_HOVER = { .draw = sm_strength_preview };
 static const ds_hover SMM_LOOK_HOVER = { .draw = smm_look_preview };
 static const ds_hover SMM_TAPE_HOVER = { .draw = smm_tape_preview };
 
+/* Theme's accents' names, in the order Left and Right step them: Theme's
+ * page and MENU's Theme row */
+static const int ACCENT_NAME[DS_ACCENTS] = {
+	S_LOOK_ACCENT_LIME, S_LOOK_ACCENT_GREEN, S_LOOK_ACCENT_TEAL, S_LOOK_ACCENT_BLUE,
+	S_LOOK_ACCENT_PURPLE, S_LOOK_ACCENT_PINK, S_LOOK_ACCENT_RED, S_LOOK_ACCENT_ORANGE,
+	S_LOOK_ACCENT_YELLOW, S_LOOK_ACCENT_SILVER };
+
 static void menu_choices(app *a, int sys, bool games)
 {
 	/* A system's menu and MENU each their own words: the shelf under MENU
@@ -2388,10 +2395,6 @@ void look_header(app *a, const SDL_Rect *q)
 static const unsigned char LOOK_SOUND[LK_ROWS] = {
 	MENU_SND_RING, MENU_SND_RING, MENU_SND_RING, MENU_SND_RING, MENU_SND_RING, MENU_SND_RING,
 	MENU_SND_RING, 0 };
-static const int ACCENT_NAME[DS_ACCENTS] = {
-	S_LOOK_ACCENT_LIME, S_LOOK_ACCENT_GREEN, S_LOOK_ACCENT_TEAL, S_LOOK_ACCENT_BLUE,
-	S_LOOK_ACCENT_PURPLE, S_LOOK_ACCENT_PINK, S_LOOK_ACCENT_RED, S_LOOK_ACCENT_ORANGE,
-	S_LOOK_ACCENT_YELLOW, S_LOOK_ACCENT_SILVER };
 static const int TONE_NAME[DS_THEMES][DS_TONES] = {
 	{ S_LOOK_TONE_WARM, S_LOOK_TONE_NEUTRAL, S_LOOK_TONE_COOL },
 	{ S_LOOK_TONE_BLACK, S_LOOK_TONE_DEEPBLUE, S_LOOK_TONE_DARKGREY } };
