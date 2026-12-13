@@ -2,6 +2,7 @@
 /* The Diatom transport: the launcher's side of the socket to the resident
  * emulator. Nothing in it knows which device it runs on. */
 #include "device.h"
+#include "fnswitch.h"   /* the FN switch: read in the game's wait, its Fast Forward at RUN */
 #include "i18n.h"
 #include "levels.h"
 #include "platform.h"
@@ -748,6 +749,10 @@ bool plat_resident_send(const plat_game_run *run)
 		 * which here means a game started with the switch already down comes
 		 * up loud. */
 		dsend("SETMUTE\ton=%d", plat_muted() ? 1 : 0);
+		/* And the FN switch's Fast Forward, the same way: Diatom starts
+		 * every game at 1x, so a game started with the switch on Fast
+		 * Forward is told at once (src/fnswitch.h) */
+		if (fns_ffwd_held()) dsend("SETFFWD\ton=1");
 		return true;
 	}
 
@@ -1276,7 +1281,9 @@ static int diatom_wait(void)
 		 * that matters: a player reaching for it is almost always reaching
 		 * for it because a game is loud. plat_input_poll is not called from
 		 * here, so without this the switch does nothing for as long as
-		 * anything is playing.
+		 * anything is playing. It is the FN switch now, and every job it
+		 * has acts here as on the shelf (src/fnswitch.h): Fast Forward and
+		 * Night Mode reach the game by their lines.
 		 *
 		 * This loop turns every 100ms - dline's timeout - which is the whole
 		 * reason the launcher can own the switch at all. An earlier design
@@ -1285,7 +1292,7 @@ static int diatom_wait(void)
 		 * The cut reaches the game's audio because HpSpeaker Switch sits
 		 * below the mixer: measured 2026-09-16 by muting a tone played from a
 		 * second process while Diatom held the dmix slave. */
-		plat_mute_poll(false);
+		fns_poll(false);
 		/* The launcher's loop, while a game has the screen (wdog.h): fed
 		 * here and for each line, as a Diatom that talks without a pause
 		 * keeps this inner loop turning */

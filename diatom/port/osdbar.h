@@ -15,7 +15,8 @@
  * and one segment per step to its right, filled up to the level. And the
  * holds, the same pill with their own mark, its segments filling as the
  * buttons are held: POWER's (OSDBAR_POWER), SELECT's where SELECT held is
- * MENU (OSDBAR_MENU) and the lock's Hold to Unlock (OSDBAR_UNLOCK). Every color
+ * MENU (OSDBAR_MENU), the lock's Hold to Unlock (OSDBAR_UNLOCK) and MENU+START's
+ * way Home (OSDBAR_HOME). Every color
  * and time is a token of src/design.h (DESIGN.md 11.6), drawn in the theme
  * the caller names, Beard or Salt & Pepper: the surface and edge for the
  * pill, the track for a step not yet reached, and for the steps reached a
@@ -49,7 +50,7 @@
 #include "design.h"
 
 enum { OSDBAR_BRIGHT = 1, OSDBAR_VOLUME = 2, OSDBAR_POWER = 3,   /* plat_osd_show's kinds */
-       OSDBAR_MENU = 4, OSDBAR_UNLOCK = 5 };
+       OSDBAR_MENU = 4, OSDBAR_UNLOCK = 5, OSDBAR_HOME = 6 };
 
 /* A hold, filling the pill in accent-ink (the player's accent as a mark, as
  * the volume's segments), a segment lit for each twentieth of it; its level
@@ -66,7 +67,10 @@ enum { OSDBAR_BRIGHT = 1, OSDBAR_VOLUME = 2, OSDBAR_POWER = 3,   /* plat_osd_sho
  *   at its right end from the moment it is (`done`);
  * - OSDBAR_UNLOCK, SELECT and START held to open the lock (src/mp4lock.h's
  *   Hold to Unlock): the lock screen's padlock in accent-ink, shut while
- *   it fills, opening as it is done. */
+ *   it fills, opening as it is done;
+ * - OSDBAR_HOME, MENU and START held to go Home (tools/zyhome.c, over
+ *   src/homehold.h's HOME_HOLD_MS): a house in accent-ink, its outline
+ *   while it fills, solid as it is done. */
 #define OSDBAR_HOLD_STEPS  20
 #define OSDBAR_POWER_STEPS OSDBAR_HOLD_STEPS
 
@@ -138,7 +142,7 @@ void osdbar_size(float scale, int *w, int *h);
  * pill 452 wide, the level's cells, the mark. */
 #define OSDBAR_BOOST_MAX 6
 typedef struct {
-	int kind;                         /* OSDBAR_BRIGHT ... OSDBAR_UNLOCK */
+	int kind;                         /* OSDBAR_BRIGHT ... OSDBAR_HOME */
 	int level, max;                   /* the cells lit, of max */
 	float mark;                       /* 0..1, the mark's level */
 	float cut;                        /* 0..1, the speaker's cross */
@@ -162,7 +166,8 @@ typedef struct {
 	/* A hold done, 0..1, the host's ease of DS_MS_QUICK from that moment
 	 * (the pill's own way in): OSDBAR_MENU's check in accent-ink coming
 	 * at its right end, the pill growing both ways to hold it;
-	 * OSDBAR_UNLOCK's padlock opening, its shackle up and out */
+	 * OSDBAR_UNLOCK's padlock opening, its shackle up and out;
+	 * OSDBAR_HOME's house going from its outline to solid */
 	float done;
 } osdbar_look;
 

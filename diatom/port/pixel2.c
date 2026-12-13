@@ -186,20 +186,22 @@ static uint64_t g_osd_shown, g_osd_changed;
 static bool     g_osd_on;
 static int      g_osd_level, g_osd_max, g_osd_kind;   /* kind 0 volume, 1 brightness,
                                                        * 2 POWER's hold, 3 SELECT's
-                                                       * as MENU */
+                                                       * as MENU, 4 MENU+START's */
 /* A hold filling the bar on this clock from g_hold_t0 over g_hold_ms, under
  * g_mx; hold_tick turns it into the bar's level each frame. g_hold_kind is
  * whose: 2 POWER held, with the launcher's Power Button on Hold
  * (SETPOWERHOLD), which then holds and fades; 3 SELECT held as the MENU
  * Button (diatom_port_menu_hold), full for as long as it is on, MENU's key
- * g_hold_mark on its left */
+ * g_hold_mark on its left; 4 MENU+START, the way Home
+ * (diatom_port_home_hold), full for as long as it is on */
 static bool     g_hold_on;
 static uint64_t g_hold_t0;
 static unsigned g_hold_ms;
 static int      g_hold_kind;
 static char     g_hold_mark[8];
-/* When MENU's hold was full on this clock (0 not yet), and its check's
- * way in from then, 0..1, in quick (osdbar_look's done) */
+/* When MENU's or Home's hold was full on this clock (0 not yet), and its
+ * check's or solid house's way in from then, 0..1, in quick (osdbar_look's
+ * done) */
 static uint64_t g_hold_full;
 static float    g_osd_done;
 static int      g_osd_theme;                          /* DS_LIGHT or DS_DARK */
@@ -546,11 +548,14 @@ static void osd_show(int kind, int level, int max)
  * given a look for yet) */
 static void osd_look_now(osdbar_look *l)
 {
-	const int kind = g_osd_kind == 3 ? OSDBAR_MENU : g_osd_kind == 2 ? OSDBAR_POWER
-	               : g_osd_kind ? OSDBAR_BRIGHT : OSDBAR_VOLUME;
+	const int kind = g_osd_kind == 4 ? OSDBAR_HOME : g_osd_kind == 3 ? OSDBAR_MENU
+	               : g_osd_kind == 2 ? OSDBAR_POWER : g_osd_kind ? OSDBAR_BRIGHT : OSDBAR_VOLUME;
 
 	if (kind == OSDBAR_MENU) {
 		osdbar_look_menu(l, g_osd_level, g_osd_max, g_hold_mark);
+		l->done = g_osd_done;
+	} else if (kind == OSDBAR_HOME) {
+		osdbar_look_plain(l, kind, g_osd_level, g_osd_max);
 		l->done = g_osd_done;
 	}
 	else if (g_osd_kind != 2 && g_osd_look.kind == kind) *l = g_osd_look;
@@ -573,7 +578,7 @@ static void hold_tick(uint64_t now)
 	g_osd_max = OSDBAR_HOLD_STEPS;
 	g_osd_level = lit;
 	g_osd_changed = now;
-	if (lit >= OSDBAR_HOLD_STEPS && g_hold_kind == 3) {
+	if (lit >= OSDBAR_HOLD_STEPS && (g_hold_kind == 3 || g_hold_kind == 4)) {
 		const float k = (float)(now - (g_hold_full ? g_hold_full : (g_hold_full = now))) / 1000.0f / DS_MS_QUICK;
 
 		g_osd_done = k >= 1 ? 1.0f : ds_out(k);
@@ -584,7 +589,7 @@ static void hold_tick(uint64_t now)
 	if (lit >= OSDBAR_HOLD_STEPS && g_hold_kind == 2) g_hold_on = false;
 }
 
-/* A hold coming up on the bar, under g_mx: `kind` 2 or 3, `ms` long, `at`
+/* A hold coming up on the bar, under g_mx: `kind` 2, 3 or 4, `ms` long, `at`
  * of it gone already */
 static void hold_start(int kind, unsigned ms, unsigned at, int theme, const ds_theme *colors)
 {
@@ -650,6 +655,26 @@ void diatom_port_menu_hold(bool on, unsigned ms, unsigned at, const char *mark)
 		if (g_hold_kind == 3) g_hold_on = false;
 		/* Out at once, as POWER's hold let go early */
 		if (g_osd_on && g_osd_kind == 3 && now - g_osd_changed < (uint64_t)OSDBAR_HOLD_MS * 1000)
+			g_osd_changed = now - (uint64_t)OSDBAR_HOLD_MS * 1000;
+	}
+	pthread_mutex_unlock(&g_mx);
+}
+
+void diatom_port_home_hold(bool on, unsigned ms, unsigned at)
+{
+	/* The theme, read before g_mx as osd_show reads it */
+	ds_theme colors;
+	int theme = on ? themefile_read_bar(THEME_FILE, &colors) : 0;
+	uint64_t now;
+
+	pthread_mutex_lock(&g_mx);
+	now = diatom_port_now_us();
+	if (on) {
+		hold_start(4, ms, at, theme, &colors);
+	} else {
+		if (g_hold_kind == 4) g_hold_on = false;
+		/* Out at once, as MENU's let go early */
+		if (g_osd_on && g_osd_kind == 4 && now - g_osd_changed < (uint64_t)OSDBAR_HOLD_MS * 1000)
 			g_osd_changed = now - (uint64_t)OSDBAR_HOLD_MS * 1000;
 	}
 	pthread_mutex_unlock(&g_mx);
@@ -886,9 +911,17 @@ static int put_on_glass(uint32_t fb, bool *done)
  * Standard. Present thread, before a flip,
  * with no flip pending: loading it is an atomic commit, which waits a
  * refresh or two, at a brightness step or when the display comes back. */
+/* The file changed over the game (diatom_port_screen_again): read again, and
+ * the table loaded, at the next frame */
+static int g_gamma_again;
+
+void diatom_port_screen_again(void) { __atomic_store_n(&g_gamma_again, 1, __ATOMIC_RELAXED); }
+
 static void display_gamma(void)
 {
 	int want = __atomic_load_n(&g_gamma_want, __ATOMIC_RELAXED), n;
+
+	if (__atomic_exchange_n(&g_gamma_again, 0, __ATOMIC_RELAXED)) g_gamma_have = -2;
 
 	if (want < 0) {
 		int unset = -1, now = backlight_read();

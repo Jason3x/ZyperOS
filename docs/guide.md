@@ -605,6 +605,11 @@ once too, after the power step; START skips it there.
    outline holds still for a second, the stick is done by itself.
 3. Do the same with the right stick. It saves by itself.
 
+If a stick is broken and never finishes, press **Y** (**Skip Stick**) during
+its turn. That stick keeps what it had, and the other one is measured and
+saved by itself. Skip both and nothing changes. The tutorial's step has the
+same key.
+
 Then **Try It** opens: Zyper walks under 90% of a push left or right and
 runs past it. Up and down, his head follows the stick under 90%; past it he
 jumps, or lies down. The push shows as a way and a share ("Left 100%") with
@@ -677,7 +682,7 @@ than any one console:
 | **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2 and the R36S with an adapter in, and on the Brick and the Smart Pro) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or the address on the File Transfer page (each handheld's own, the same every time); where Flash Drive can start from there, it asks first: **Web Portal** (the page) or **Flash Drive** |
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
-| **Auto Off** | how long without a button before the device powers itself down. It waits while a long job runs (a scraper run, a System Update download, PortMaster's install, Storage measuring the card, files moving over File Transfer) and counts again from the start when the job ends. On the charger it does not power down; on the shelf the screen goes off instead, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
+| **Auto Off** | how long without a button before the device powers itself down. It waits while a job runs in the background, and counts again from the start when the job ends: a download from **MENU > Downloads** (covers, videos, names and details, achievements, cheats), a System Update download or install, PortMaster's install or update, the library updating, the second card being read, checked or repaired, Storage measuring a card, files moving over File Transfer or a browser on its page, an SSH session, album covers coming in MP4, and music playing. In a game the downloads from **MENU > Downloads** wait, and so Auto Off does not wait for them there. On the charger it does not power down; on the shelf the screen goes off instead, the downloads going on in the dark, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
 | **Screensaver** | `Off`, `30s`, `1m`, `2m`, `5m` or `10m` with nothing pressed on the shelf before the video snaps of random games play over the whole screen, each with its game's name and system. START boots the game on screen; any other button goes back. `1m` on a new device. It never starts in a game, a menu, MP4 or File Transfer, while music plays or a long job runs, or under 20% on battery; on battery it ends by itself after 10 minutes, and Auto Off still powers the device off at its own time. With no video snaps on the card it shows covers instead, and with neither, nothing - see **Screensaver** below |
 | **LED Lights** | the Pixel 2, the Brick and the Smart Pro (the R36S's one light has Charging Bar, Low Battery, Files and Covers and Achievements, [the R36S](#the-r36s)): a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
 | **System Order** | the home's systems `A to Z` by name, on a new device and after an upgrade, or by `Release Date`. Favorites stays first, then Recents, and Ports and MP4 stay last |
@@ -2211,6 +2216,104 @@ when its game ends or it stops the link. If the code was typed wrong, the
 page says to check it; choose Join again. Choose Host or Join again to link
 once more. The game's end stops the link, however it ends, and each
 handheld's Wi-Fi comes back as it was. Nothing is saved to the Wi-Fi list.
+
+## Sync
+
+Sync keeps your saves, your save states and the settings you choose the same
+on your handhelds, your phone and your computer. It runs on
+[Syncthing](https://syncthing.net): your devices talk to each other
+directly, encrypted from end to end, with no server and no account. It is
+off until you turn it on, in **MENU > Connections > Sync**. It needs a
+network: a Pixel 2 or an R36S needs its Wi-Fi adapter in (or a phone's USB
+tethering); a Brick's and a Smart Pro's Wi-Fi is built in.
+
+**Two handhelds.** Put both on the same Wi-Fi and turn Sync on on both.
+
+1. On one: **Sync > Devices > Add a Handheld**. It lists the handhelds near
+   it with Sync on; choose the other one with **A**.
+2. Both show the same six digits. If they match, press **A** on each.
+3. Both say **Paired with ...**. From now on they find each other on any
+   network, at home or away.
+
+**A computer or a phone.** Install Syncthing there (on a phone, Syncthing for
+Android). Then on the handheld: **Sync > Devices > Add a Phone or Computer**.
+
+1. It lists the devices running Syncthing it finds: on the same Wi-Fi, and
+   any that asks to connect already. Each shows its name (or its address)
+   and the first seven letters of its ID; on the computer, **Actions > Show
+   ID** shows its own. Choose it with **A**.
+2. The handheld shows its own name and the first seven letters of its ID.
+   In Syncthing on the computer, choose **Add Device** when it asks about
+   your handheld (or **Edit** if it is there already), open **Sharing**,
+   tick **Auto Accept** and **Save**: every ZyperOS folder comes at once,
+   and any new one later.
+3. Once the computer connects, the handheld shows the first letters of
+   its ID. Check them on the computer (**Actions > Show ID**) and press
+   **A** if they match: only then does the handheld share its folders.
+4. The handheld says **Linked with ...** once the computer takes the
+   folders.
+
+Not on the same Wi-Fi: choose **Pair From Away** under the list. The
+handheld shows its ID as a QR code; in Syncthing there choose **Add Remote
+Device** and scan it (press **X** to see it as text, to type it). Once the
+computer reaches the handheld, over the internet, the handheld asks: press
+**A** (Accept).
+
+A computer that is always on keeps the newest saves for handhelds that are
+off. Every handheld paired with that computer is added to the others by
+itself, and shows on **Devices** as **Through** the computer until they
+meet.
+
+**What syncs.** **Sync > What Syncs** has a switch for each: Saves, States,
+Favorites and Play Time, Theme and Look, Sounds and Music, Language and
+Clock, Game Options and Cheats, and BIOS are on; Wi-Fi and Accounts (your
+saved networks and their passwords, your RetroAchievements and ScreenScraper
+sign-ins) is off. What belongs to one handheld's hardware never syncs: the
+display, the sticks' calibration, the lights, brightness and volume,
+hotkeys and button maps, shaders, the battery, USB.
+
+**BIOS.** The card's **Bios** folder goes to your other handhelds, so a
+game you left on one goes on on the other: a Nintendo DS resume made with
+BIOS files does not load on a handheld without them, and the other way
+round. A BIOS file only one handheld has is copied to the others; a file of
+a wrong size is never sent, and a good one replaces it; when two handhelds
+have different good files of one name (a DS's **firmware.bin**, with its
+owner's name and language), the one already shared stays and the other is
+kept with the older copies. A BIOS file you delete on one handheld stays on
+the others. If a DS game's resume still cannot load, the game starts from
+its own save and says so: **Made on ... with other BIOS files**.
+
+On **Devices**, each connected device says **Up to date**, or how many
+files are still to send or to get.
+
+**When.** A game's save is sent as the game ends, and a newer one is
+fetched before a game starts: the loading picture says **Getting your newer
+save from ...**, or **Getting BIOS files from ...** (press **B** to play
+with what you have). Sync never runs
+while a game runs, and waits off the charger under 20% and while the
+handheld is hot. The top bar shows two arrows while files move, and keeps
+them in orange when a sync was cut short (the Wi-Fi lost), until it
+finishes: wait for it before you pick up the other handheld.
+
+**Two saves of one game.** If you played the same game on two handhelds
+while they could not reach each other, the next start asks which save to
+play: both, newer first, with where and how long each was played. The other
+one is kept for 30 days.
+
+**Older copies.** A save that is replaced or deleted on one device is kept
+on the others for 30 days, in the folder's `.stversions`.
+
+**Where the files are**, as your computer sees them: a folder for each
+system's saves (**Game Boy Advance**, on the card `Saves/Game Boy
+Advance`), the cores' own save folders as they are (a PSP's
+`Saves/PSP/SAVEDATA`), and **ZyperOS States** (the card's
+`.userdata/shared/.zyperos`) with **ZyperOS Cores.txt** beside them: a
+state loads only in the core that made it. When you turn Sync on, it copies
+each game's save from `Saves/` into its system's folder, and the game uses
+that one from then on; the one in `Saves/` stays as it was.
+
+**Delete Game** with Sync on deletes only the game, its cover and its video:
+its saves and states stay, here and on your other devices.
 
 ## Audio
 

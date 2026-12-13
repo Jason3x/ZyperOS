@@ -244,7 +244,7 @@ fi
 # for it. The defaults are for a fresh card's first boot, before ZyperOS has
 # ever run.
 BOOT_ENV=$USERDATA_PATH/boot.env
-# boot.env read line by line, never sourced, and only the two lines ZyperOS
+# boot.env read line by line, never sourced, and only the lines ZyperOS
 # writes (src/db.c, db_write_boot_env), with read and case, builtins, so no
 # fork. A power cut can leave the file half written or full of another file's
 # old bytes, and a syntax error in a sourced file ends the whole script: then
@@ -255,11 +255,14 @@ boot_env() {
 	local line
 	WIFI=0
 	BLUETOOTH=0
+	FNSWITCH=
 	[ -f "$BOOT_ENV" ] || return 0
 	while IFS= read -r line || [ -n "$line" ]; do
 		case $line in
 		"WIFI='1'" | WIFI=1) WIFI=1 ;;
 		"BLUETOOTH='1'" | BLUETOOTH=1) BLUETOOTH=1 ;;
+		# MENU > System > FN Switch's job: Wi-Fi Off is the one read here
+		"FNSWITCH='wifioff'" | FNSWITCH=wifioff) FNSWITCH=wifioff ;;
 		esac
 	done < "$BOOT_ENV"
 }
