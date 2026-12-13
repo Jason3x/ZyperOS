@@ -1168,6 +1168,10 @@ for _job in ("mute", "ffwd", "night", "lightsoff", "wifioff", "nothing"):
     EXTRA.setdefault("menu-fnswitch-list-" + _job, ("demo", "PS1", ["--menu", "FN Switch", "--press", "a"]))
     SHOT_SETTINGS["menu-fnswitch-list-" + _job] = {"fnswitch": _job}
     SOME_HANDHELDS.add("menu-fnswitch-list-" + _job)
+# MENU > About on its last row while Developer Mode is on: Developer Tools
+# (src/devtools.h), the row in the language on, its pages in English
+EXTRA.setdefault("menu-devtools", ("demo", "PS1", ["--menu", "Developer Tools"]))
+SHOT_SETTINGS["menu-devtools"] = {"devmode": "1"}
 CTL_FOCUS = {"gamemenu-pak": "Mario Kart 64 (USA).z64",
              "gamemenu-rumble": "Mario Kart 64 (USA).z64",
              "gamemenu-rumble-list": "Mario Kart 64 (USA).z64",

@@ -11749,10 +11749,12 @@ language.
 ZyperOS on the handheld itself, behind **MENU > About**'s last row,
 **Developer Tools**, which is there only while Developer Mode is on (the
 Developer Mode row says On; `src/sys_menu.h`, PM_DEVTOOLS). A player who
-never unlocks Developer Mode sees no new row. Its words are English only,
-the MENU row's too, as the test kits' pages were: a tool for people
-who use SSH, kept out of `res/strings` so translators never get it, its
-raw names (BTN_SOUTH, gpio3 PB6) raw (`src/devtools.h`).
+never unlocks Developer Mode sees no new row. The row's name is in the
+language on, as About's other rows (`sysmenu.devtools`; *2026-12-12, in
+English in every language before*); the pages' words are English only, as
+the test kits' pages were: a tool for people who use SSH, kept out of
+`res/strings` so translators never get it, its raw names (BTN_SOUTH, gpio3
+PB6) raw (`src/devtools.h`).
 
 **Its first screen** is a menu with tabs, as MENU is: five groups (Input,
 Output, Hardware, System, Design), L1/R1 going round them, each group's
@@ -11770,7 +11772,15 @@ left, the rows beside it (`dt_split`): the same parts, side by side. The rows
 are 37-unit words six grid steps tall (**meta**, `DT_ROW_H`), the label
 **text-soft** at the left, the value **text** at the right, the focus fill
 under the row the cursor is on; the keys at the body's foot as every
-screen's hints are (11.4). Cheap values are read while the page is open,
+screen's hints are (11.4). **Nothing is cut** (1's rule 8): a line wider
+than its room slides back and forth in it, the menus' marquee
+(**slide-hold**, **slide-end**, `ui_text_marquee`, through `dt_text` in
+`src/devtools_screen.c`, which every page's lines are drawn by), and so does
+the label of the row under the cursor, and a value on any row (the
+handheld's own words, a device's name, to be read whole); the other rows'
+labels are shortened as a menu's are. Only what does not fit moves, and the redraw
+clock sleeps through its holds (*2026-12-12: Português's heading on Text
+ran past the panel's edge on a Pixel 2*). Cheap values are read while the page is open,
 twice a second (**dev-read**); a heavy read waits for A; nothing is read in
 the background or once the page closes. Anything that changes the
 handheld's state asks first with A (11.3's question); a page that only reads
@@ -11780,28 +11790,50 @@ its picture, side by side in the card's `Developer` folder
 **raised** pill over the keys for **hold-long**, and the Screenshot's
 shutter.
 
-**Buttons and Input** (Input): the readout is every control the handheld
-has, drawn as it prints them (11.9): the shoulders over the d-pad, SELECT,
-START and MENU, the face buttons; under them the volume rocker, POWER, and
-the F keys or the sticks (each a well in **edge**, its push a dot in
-**accent-ink**, its click the well lit), each lit while the hand holds it
-(the engine's `held`, on every handheld alike). During the test a second
-line under the first says where the sticks are, raw. Beside it the
+**Buttons and Input** (Input): the readout is the handheld itself, its 3D
+model (`src/tourdevice.h`, the 3D Model page's and the tutorial's, its
+picture kept while it holds still), facing as the tutorial's front does,
+sized so every view it turns to stays whole in its box, turned and tilted
+with every key's halo (measured with `td_bounds` once a model and a box;
+*2026-12-12, on a Pixel 2: tilted to show a side, its top and bottom were
+cut*).
+**Nothing is read from the keys until the test starts**: before it the
+model rests and the keys are the page's (*2026-12-12, on a Pixel 2: "only
+start capturing when we click start test"*). During the test a key held
+presses down on the model in **press** and lights in the accent, as the
+tutorial's lit key does (the engine's `held`, on every handheld alike), the
+d-pad by its arms; a stick's cap leans the way the stick is pushed, in its
+well; and the model turns to show a key pressed that the front does not, as
+the tutorial turns to a lesson's key (`td_view_for`): tilted back to the
+Pixel 2's shoulders, round to the Brick's back ledge, to the side of a side
+key, in **turn**, from wherever it is, to the keys held now or, with none,
+the one let go last (POWER then VOL+ turns all the way to the volume keys,
+not to the front between them), staying for **hold-spin** after the
+let-go and turning back (*2026-12-12, on a Pixel 2: "use the 3d model of the device (and
+animate it) to show the button pressed"*). A second line under the first
+says where the sticks are, raw. A handheld with no model has the flat
+picture of its controls instead (11.9's glyphs). Beside it the
 rows: **Start Test**, the key codes the handheld sends, its sticks, what
 MENU does, and how the last test ended. **A starts the test** (capture):
 every key, both sticks, MENU, START, the shoulders, the volume keys and the
 hotkey chords only light their picture, and the rows become what the
 kernel sent, newest first: the button's glyph, its evdev code in decimal
 as evtest writes it, and the value, 1 down, 0 up and 2 a repeat, with the
-time since its down or last repeat; the line under the picture and the rows
-names the last ("BTN_EAST 305 · 1"). Nothing navigates and nothing fires: MENU's chords and the battery's take nothing,
+time since its down or last repeat, the codes in one column past the widest
+glyph; the line under the picture and the rows names the last event the
+log has ("BTN_EAST 305 · 1"), "Press any key" until there is one (the let-go
+of the A that started it is none). Nothing navigates and nothing fires: MENU's chords and the battery's take nothing,
 the volume keys move no level, and the sticks move no cursor. **Leaving:**
-B held for **hold-test-end** (five seconds), a ring filling round B's glyph
-from the top in **accent-ink** (the stick gauge's wait ring,
-`ds_ring_fill`), and the foot's hint "Hold to Stop" beside B; a short B is
-tested as any key. Nothing pressed or pushed for **hold-test-idle** (ten
-seconds) ends it too, and "Stops in N s" counts its last five down at the
-rows' top right. POWER pressed shows and turns nothing off and locks
+B held for **hold-test-end** (five seconds), a ring filling from the top
+in **accent-ink** round B where B is on the model (`td_key_spot`), outside
+the lit key's own ring (the stick gauge's wait ring, `ds_ring_fill`), and
+the foot's hint "Hold to Stop" beside B; a short B is
+tested as any key. Nothing pressed, held or pushed for **hold-test-idle**
+(ten seconds from the last let-go) ends it too, and "Stops in N s" counts
+its last five down at the rows' top right; a key held (a repeat being
+timed) is a hand on the handheld, not idle. The test's end says in the log
+what the model cost: a frame's copy of its kept picture and a frame that
+drew it again, in ms ("devtools: button test model: ..."). POWER pressed shows and turns nothing off and locks
 nothing; held for **hold-power** it turns the handheld off, the pill filling
 as in Hold mode. MENU+START held still goes Home: tools/zyhome.c runs outside
 the launcher as the way out of a screen that stops answering.
@@ -11811,10 +11843,16 @@ the launcher as the way out of a screen that stops answering.
 motor and its lights. The readout is the filters, Left/Right going round
 All, Keys, Power, Lights and Other, the one on underlined in
 **accent-ink**, and **Read Only** at the right; the rows are
-each line's pin, number and name, and its direction and level now as the
+each line's pin, number and name, and its direction and state now as the
 kernel says it (debugfs's gpio list, mounted read-only for the page where
-it is not, as the kits' Hardware Check mounts it). A line no driver holds
-says "Unused". A shows a line's facts: the tree's direction, active level,
+it is not, as the kits' Hardware Check mounts it): **1 for active**, the
+pin's level turned by its active-low (the kernel's ACTIVE LOW where it
+writes one, the tree's where it writes none, as 4.9 does;
+`devtools_gpio_active`), so a key held reads 1 on a line that goes low
+for it (*2026-12-12, on a Pixel 2: "showing 0 when its actually active"*:
+debugfs writes the pin, not the state). A line no driver holds
+says "Unused". A shows a line's facts: active or not with the pin's own
+level beside it, the tree's direction, active level,
 pull and owner, the kernel's label for it now, and **Writes: Read Only**.
 Nothing on the page writes a line.
 
@@ -11846,10 +11884,27 @@ tone for 1.2 s at a quarter of full scale, through an output of its own on
 the system's mixed device, at the volume set; two bars at the right, L and
 R, rise with each side's level as it plays.
 
-**Power and USB** (Hardware): the readout is the battery large (**title**)
-with its volts and its current in or out under it, and its current over
-the last 20 seconds as a line in **accent-ink**. The rows: the battery's
-state, its full charge and heat; every other supply the kernel has (each
+**Power and USB** (Hardware): the readout is one row of three figures in
+**title**, each with its word under it in **text-soft**: the battery's
+level and its state, its current now, In or Out, and its average over the
+last 20 seconds; beside them, where the row has room (a wide screen's),
+that current's last 20 seconds as a line in **accent-ink**. The row stands
+over the rows on a wide screen too: it needs more width than a wide
+screen's readout column has. *(2026-12-12, on a Pixel 2: "the top row should
+have the percentage and mA, 20s in the same row".)* The battery is read as
+the handheld reads it for its charging screen (`plat_charge_read`, each
+device's own file), not by fixed names: its gauge's files where its driver
+has them (the RK817's battery power_supply has `voltage_avg` and
+`current_avg` and no `_now`, which this page read until 2026-12-12, so a
+Pixel 2 and an R36S showed no current and no voltage), the current into the
+battery positive, and the charger in as the board knows it (the R36S's DC
+line, beside the RK817's input). **Charging** while current goes in or a
+charger is in, **Full**, **Held at Limit**, else **Discharging**; where the
+gauge's driver says otherwise, a row says what it says (an R36S on its DC
+charger: the RK817's charger is off, "Not charging"). Where the device has
+no such reading (a computer's shots), the battery power_supply's `_now`
+files, else its `_avg`. The rows: the battery's
+state, its voltage, its full charge and heat; every other supply the kernel has (each
 `/sys/class/power_supply` entry: the USB charger, the R36S's DC line) with
 its kind, its USB type and online or not; the port's role; its 5 V out
 (the profile's `usb_5v` regulator, on or off); what is plugged in; and each
@@ -11870,9 +11925,27 @@ cache on a thread of its own, "Reading N%" as it goes, then "Read N MB/s"
 Up/Down through them.
 
 **Network** (System): two tiles side by side (stacked on a wide screen's
-readout): **Cable · usb0** with its address and the computer's, and
-**Wi-Fi** with its network, signal and address, or off. The rows: the USB
-gadget's state, the cable's address, the computer, the name
+readout), each line in the tile's own room, sliding where it is longer:
+**Cable · usb0** with its address and the computer's while it is a link
+(a computer on the cable as the handheld tells it, `plat_usb_peer`, File
+Transfer's truth, and usb0's carrier with the gadget configured: on a
+Pixel 2 the gadget controller stays "configured" and usb0 keeps its
+carrier and address after the cable comes out, *2026-12-12: "A Computer"
+and both addresses with nothing plugged in*), else "Not connected" with
+"Nothing plugged in", or "Not in use" with "The port is a
+host" (*2026-12-12, on a Pixel 2: usb0's address showed with a Wi-Fi
+adapter in, and after it came out*); and **Wi-Fi** with its network, its
+signal in dBm and link speed ("-56 dBm · 72 Mbps", from the supplicant's
+lines, which drew as a box where they broke) and address, or off. The rows: **USB
+Port**, what the port is doing: **Host** with each device plugged into it
+by its name and the interface it made ("802.11ac WLAN Adapter (Wi-Fi,
+wlan0)"), or **Gadget** with what is at its far end ("Nothing Attached", "A
+Computer", "A Charger"), or **Nothing Plugged In**: a host as usbrole
+says (`/run/usbrole/state`, `plat_usb_power`), what is on the cable as the
+handheld tells it (`plat_usb_peer`), the controllers' state only where it
+cannot tell (`dt_usb_port`; *2026-12-12: a Wi-Fi adapter in a Pixel 2 read "usb gadget
+not attached", true of the gadget and no word of the host*); the gadget
+controller's own state under it while a computer is on the cable; the cable's address, the computer, the name
 zyperos.local answers on, SSH and its sessions, whether there is a way out,
 and **Internet**: A fetches zyperos.com once on a thread of its own and
 says its time in ms or "No Answer".
@@ -11882,11 +11955,16 @@ says its time in ms or "No Answer".
 log now), **Crashes** (the logs folder's crash reports, newest first; A
 opens one, B closes it) and **Restart** (the last restart ZyperOS made,
 `src/lastboot.h`). A log's lines fill the body, the newest at the bottom, a
-line with "error" or "FAIL" in **warning**; Up holds it back a line at a
-time ("Held · N below" at the top right, new lines counted under it), Down
-brings it on, and at the end it follows again. A report that does not grow
-(the restart's summary, its code first, and an open crash report) reads
-from its top instead, Down reading on. **START saves the log
+line with "error" or "FAIL" in **warning**. A line longer than the body
+goes on under itself, as many screen lines as it takes, at the line's own
+indent and in its color: nothing is cut (*2026-12-12, on a Pixel 2: "when
+line is too long, i see '...'"*). Up holds the log back a screen line at a
+time, the lines that come staying under it (the more mark at the foot
+says there is more), Down brings it on, and at the end it follows again;
+no overlay counts them (*the "Held · N below" there until 2026-12-12 ran
+over the source tabs*). A report that does not grow (the restart's
+summary, its code first, and an open crash report) reads from its top
+instead, Down reading on, a screen line at a time. **START saves the log
 pack**, the one File Transfer's Download logs makes, in the card's
 `Developer` folder beside the snapshots, and a line in **accent-ink** over
 the keys says "Saved Developer/<name>".
@@ -11895,12 +11973,29 @@ the keys says "Saved Developer/<name>".
 sections in a tab row: **Colors** (each role of the theme on, a swatch, its
 hex and its contrast on **ground**), **Type** (each size in its own role's
 font), **Motion** (each time; A runs a dot across a track in it, eased out)
-and **Zyper** (at rest, his tongue out, blinking and asleep; A makes him
-hop).
+and **Zyper**: a gallery of every Zyper the launcher has (10), on the
+panel's surface, each drawn live as the place he is from draws him, with
+that place under him in **text-soft**: his head in each pose the screens
+give it (Menus, PIN Typed, Wrong PIN, New Song, Low Battery, Power Off,
+Charging with his z's, Boot's pant, Tutorial's hello), Try It's hero in his
+poses (standing, walking, running, jumping, crawling, dozing, curled up
+asleep, waking, in his cape, flying), and the card's two pictures: the
+loading loop's frames at their 12 a second and About's photo. A cell is no
+narrower than 272 units, as many across as fit (three on a 4:3 screen,
+four on the Smart Pro's), two rows in sight; his head 80 units at most
+(the Pixel 2's finest cells, 10.1) with a hop's room in the gap over it;
+the pictures fitted whole. Up/Down scroll a row at a time, the rows
+gliding there in **move**, **out** (the grid's window of rows, 11.47), the
+more marks over and under them; Y's snapshot lists each with every place
+it is used (*2026-12-12, on a Pixel 2: "it is poorly designed, and i know
+we have more zypers"*; four heads in a row before).
 
 **Glyphs** (Design): every control of a handheld as its glyph draws (11.9),
 large and pressed in the readout, and its word, cap and evdev code in the
 rows; Left/Right go through the handhelds this build links, its own first.
+A handheld's build links its own profile and those its image carries (the
+R36S's the R36S Plus's, `src/profile.c`), so on a Pixel 2 the page shows the
+Pixel 2's alone, by design; the host build links them all.
 
 **3D Model** (Design): the Controls tab's handheld (`src/tourdevice.h`),
 Left/Right turning it up to 60° each way, Up/Down tilting it back up to
@@ -11909,13 +12004,16 @@ each key it has in turn, a second each, its name under it.
 
 **Text** (Design): every string in `res/strings` in the language chosen
 (Left/Right through every language), each cut to the row on purpose with
-its number at the right, and **Wide** in **warning** where it is wider than
-a menu row's room in the menu's type: the words a screen may cut. A shows
-the wide ones alone, or all again; Y's snapshot has each wide one whole.
+its number at the right, the one under the cursor sliding to its end, and
+**Wide** in **warning** where it is wider than a menu row's room in the
+menu's type: the words a screen may cut. Its heading (the language, the
+count, the wide ones) slides where the language's name makes it wider than
+the page. A shows the wide ones alone, or all again; Y's snapshot has each
+wide one whole.
 
 **Checks.** `check-devtools` (the test on a clock moved by hand: every key
 of every handheld, chords and repeats, B's five seconds and a short B, the
-ten seconds' idle; no chord under it; the groups and pages; a write only
+ten seconds' idle and none under a key held; no chord under it; the groups and pages; a write only
 with its question, a test only in Output; every GPIO table against its
 pins; debugfs's list as 7.1 and 4.9 write it; cpufreq's, devfreq's,
 meminfo's and a process's text; WCAG's contrast; and nothing in the code
