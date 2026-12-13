@@ -590,6 +590,14 @@ void diatom_port_hud_style(const diatom_hud_words *w);
  * these as no-ops and is correct. */
 void diatom_port_hud(bool on, double fps, double speed);
 
+/* The screen's colors file (PANELGAMMA_COLOR_FILE, Screen Colors and Night
+ * Mode as the launcher keeps them) changed while the game runs (SETSCREEN:
+ * the launcher's FN switch turned Night Mode): read it again and load the
+ * display's table at the next frame, as at the display's take. Any thread;
+ * the load is the presenting one's. A port with no table implements this as
+ * a no-op and is correct. */
+void diatom_port_screen_again(void);
+
 /* POWER held, with the launcher's Power Button on Hold (SETPOWERHOLD): the
  * level bar's power kind (osdbar.h, OSDBAR_POWER) over the game, its
  * segments filling on the port's own clock over `ms`, `at` of which have

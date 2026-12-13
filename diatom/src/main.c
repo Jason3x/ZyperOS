@@ -114,6 +114,10 @@ typedef struct diatom_session {
 	/* RUN menu=: the player's MENU Button where it is not the handheld's
 	 * own key: "r3", "l3", "select"; "" for the key's own */
 	const char   *menu;
+	/* RUN saves=: the folder of this game's battery save where it is not
+	 * --save's (the launcher's Sync keeps a system's saves in a folder of
+	 * their own); NULL for --save's */
+	const char   *saves;
 } diatom_session;
 
 static bool game_msg(const diatom_msg *m);
@@ -1216,6 +1220,8 @@ static unsigned language_from_code(const char *code)
 	if (!strcmp(code, "de")) return RETRO_LANGUAGE_GERMAN;
 	if (!strcmp(code, "it")) return RETRO_LANGUAGE_ITALIAN;
 	if (!strcmp(code, "ja")) return RETRO_LANGUAGE_JAPANESE;
+	if (!strcmp(code, "vi")) return RETRO_LANGUAGE_VIETNAMESE;
+	if (!strcmp(code, "ko")) return RETRO_LANGUAGE_KOREAN;
 	if (!strcmp(code, "pt-BR") || !strcmp(code, "pt-br") || !strcmp(code, "pt"))
 		return RETRO_LANGUAGE_PORTUGUESE_BRAZIL;
 	if (!strcmp(code, "zh-Hans") || !strcmp(code, "zh-hans") ||
@@ -1453,6 +1459,9 @@ static const int SPEED_HALVES[] = { 2, 3, 4, 6, SPEED_MAX_HALVES };
 #define FAST_PRESENT_GUESS_US 7000.0
 static int  g_speed_ix;     /* into SPEED_HALVES; 0 is 1x */
 static int  g_ff_ix = SPEED_FF_DEFAULT_IX;  /* where Fast Forward goes from 1x */
+/* SETFFWD's, for the game's next turn: 1 Fast Forward's speed, 0 back to
+ * 1x, -1 nothing asked (the launcher's FN switch, ZyperOS's src/fnswitch.h) */
+static int  g_ffwd_set = -1;
 
 /* "1.5", "2", "3" or "max": Fast Forward's speed; anything else is 2x */
 static void ffspeed_set(const char *v)
@@ -2594,6 +2603,8 @@ static bool state_plane_msg(const diatom_msg *m)
 		return true;
 	case DIATOM_MSG_SETLSTICK:  diatom_input_set_lstick(!strcmp(m->lstick, "dpad")); return true;
 	case DIATOM_MSG_SETHOTKEYS: ffspeed_set(m->ffspeed); hotkeys_set(m->hotkeys, true); return true;
+	case DIATOM_MSG_SETFFWD:    g_ffwd_set = m->on != 0; return true;
+	case DIATOM_MSG_SETSCREEN:  diatom_port_screen_again(); return true;
 	case DIATOM_MSG_PLAYER2:    player2_emit();      return true;
 	case DIATOM_MSG_SETPLAYER2: player2_set(m->on, m->buttons, m->players); return true;
 	case DIATOM_MSG_SAME:       same_emit();         return true;
@@ -3198,6 +3209,7 @@ static int run_session_inner(const diatom_session *sn)
 
 	/* Per-game state that must not carry over from the previous session. */
 	g_speed_ix = 0;
+	g_ffwd_set = -1;
 	g_sel_states = true;
 	hotkeys_set(sn->hotkeys, false);
 	menukeys_set(sn->menukeys);
@@ -3334,7 +3346,7 @@ static int run_session_inner(const diatom_session *sn)
 	 * the launcher asked for one, is layered on top - and a state that fails
 	 * to load is not an error, it just means the game starts normally. That
 	 * fallback is what makes resume-by-default safe across a core update. */
-	diatom_save_init(g_core, g_policy.save_dir, sn->rom);
+	diatom_save_init(g_core, sn->saves ? sn->saves : g_policy.save_dir, sn->rom);
 	/* Not yet for a core that draws with the GPU: flycast2021 runs its
 	 * machine on a thread that starts with the first frame, and refuses a
 	 * state before then, so a game never resumed. Its state goes in after the
@@ -3983,6 +3995,7 @@ static int run_session_inner(const diatom_session *sn)
 		{
 			unsigned acts = g_sel_acts;
 			int step = ((acts >> CHORD_FASTER) & 1) - ((acts >> CHORD_SLOWER) & 1);
+			const int ffwd_set = g_ffwd_set;
 
 			g_sel_acts = 0;
 			sel_took = g_sel_took;
@@ -4004,13 +4017,18 @@ static int run_session_inner(const diatom_session *sn)
 				         (acts & (1u << CHORD_QUIT)) ? "quit" : "reset");
 				g_pause_requested = true;
 			}
-			if (acts & ((1u << CHORD_FASTER) | (1u << CHORD_SLOWER) | (1u << CHORD_FFWD))) {
+			g_ffwd_set = -1;
+			if ((acts & ((1u << CHORD_FASTER) | (1u << CHORD_SLOWER) | (1u << CHORD_FFWD))) ||
+			    ffwd_set >= 0) {
 				int to = g_speed_ix + step;
 
 				/* One press each way, as RetroArch's toggle: from 1x to
 				 * the speed it is given, from any fast step (one SELECT+R2
 				 * reached too) back to 1x. Over a step in the same turn. */
 				if (acts & (1u << CHORD_FFWD)) to = g_speed_ix > 0 ? 0 : g_ff_ix;
+				/* The launcher's FN switch, over both: Fast Forward's speed
+				 * while it is on, 1x as it goes off (SETFFWD) */
+				if (ffwd_set >= 0) to = ffwd_set ? g_ff_ix : 0;
 				if (to < 0) to = 0;
 				if (to >= SPEED_STEPS) to = SPEED_STEPS - 1;
 				if (to != g_speed_ix) {
@@ -4881,6 +4899,7 @@ int main(int argc, char **argv)
 			sn.state_exit = m.exit_state[0] ? m.exit_state : NULL;
 			sn.preview    = m.preview[0]    ? m.preview    : NULL;
 			sn.card       = m.card[0]       ? m.card       : NULL;
+			sn.saves      = m.saves[0]      ? m.saves      : NULL;
 			sn.cheevos    = m.cheevos[0]    ? m.cheevos    : NULL;
 			sn.cheats     = m.cheats[0]     ? m.cheats     : NULL;
 			sn.console    = m.console;

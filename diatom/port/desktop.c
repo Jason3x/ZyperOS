@@ -1054,6 +1054,9 @@ void diatom_port_hud(bool on, double fps, double speed)
 		       (unsigned long long)diatom_port_now_us(), fps, speed);
 }
 void diatom_port_hud_style(const diatom_hud_words *w) { (void)w; }
+/* No display table on the host */
+void diatom_port_screen_again(void) { }
+
 void diatom_port_power_hold(bool on, unsigned ms, unsigned at, bool done)
 {
 	(void)on; (void)ms; (void)at; (void)done;
