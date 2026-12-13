@@ -252,6 +252,8 @@ static void parse_line(char *line, diatom_msg *out)
 	else if (!strcmp(field, "SETRUMBLE"))    out->kind = DIATOM_MSG_SETRUMBLE;
 	else if (!strcmp(field, "SETEQ"))        out->kind = DIATOM_MSG_SETEQ;
 	else if (!strcmp(field, "SETCHEATS"))    out->kind = DIATOM_MSG_SETCHEATS;
+	else if (!strcmp(field, "SETFFWD"))      out->kind = DIATOM_MSG_SETFFWD;
+	else if (!strcmp(field, "SETSCREEN"))    out->kind = DIATOM_MSG_SETSCREEN;
 	else {
 		log_(DIATOM_LOG_WARN, "proto: ignoring unknown verb '%s'", field);
 		out->kind = DIATOM_MSG_NONE;
@@ -302,6 +304,10 @@ static void parse_line(char *line, diatom_msg *out)
 			snprintf(out->preview, sizeof out->preview, "%s", v);
 		else if (!strcmp(field, "card"))
 			snprintf(out->card, sizeof out->card, "%s", v);
+		/* Its battery save's folder, where not --save's: an older Diatom
+		 * drops it and keeps the save in --save's, as before */
+		else if (!strcmp(field, "saves"))
+			snprintf(out->saves, sizeof out->saves, "%s", v);
 		else if (!strcmp(field, "path")) snprintf(out->path,  sizeof out->path,  "%s", v);
 		/* `cheevos=` is a path on RUN rather than the set itself: a condition
 		 * string runs to kilobytes and would not survive a line protocol, and
@@ -630,6 +636,15 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * says it at a start. No answer. Additive, so proto stays 14: an
 		 * old Diatom ignores the verb, and the change holds from the
 		 * game's next start. */
+		/* SETFFWD on=1|0: Fast Forward held by the launcher's FN switch
+		 * (ZyperOS's src/fnswitch.h), 1 its speed and 0 back to 1x, at the
+		 * game's next turn, answered SPEED as a step is; sent at each flip
+		 * and after a RUN while the switch holds it, as every game starts
+		 * at 1x. SETSCREEN: the screen's colors file changed (Night Mode
+		 * turned by the switch over a game), read again at the next frame
+		 * (diatom_port_screen_again). Additive, so proto stays 14: an old
+		 * Diatom ignores both verbs, and the change holds from the game's
+		 * next start or the menu's next close. */
 		/* SETEQ bands=5,2,0,0,1: the equalizer for where the game plays
 		 * (ZyperOS's src/eq.h), all 0 flat, from the sound's next push,
 		 * over a game that runs or is paused. Additive, so proto stays 14:

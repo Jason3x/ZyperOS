@@ -37,7 +37,7 @@ static int profiles(void)
 
 static const char *cap_name(dev_cap c)
 {
-	static const char *const N[] = { "Round", "Pill", "Rocker", "D-Pad", "Shoulder", "Stick" };
+	static const char *const N[] = { "Round", "Pill", "Rocker", "D-Pad", "Shoulder", "Stick", "Crescent" };
 
 	return (unsigned)c < sizeof N / sizeof N[0] ? N[c] : "-";
 }

@@ -7,7 +7,9 @@ CHECKS += check-i18n-shots
 #| `res/strings` cut, broken past its lines or off the screen in any language, and no string's ink
 #| within 3 units of a key's glyph or a more mark (`ui_fit_mark`; five older screens listed as
 #| known in the tool until their fixes); and a list of what the pseudo-locale's longer words do
-#| not fit; one set of scratch cards cloned for each language and handheld, and a pass kept by the
+#| not fit; one set of scratch cards cloned for each language and handheld, shot in a pool of
+#| processes, one a core (`--jobs`), every heavy slot of `make check` held meanwhile, what each
+#| said read in the handhelds' and languages' order; and a pass kept by the
 #| launcher's bytes and the verdict's inputs, so the same again passes at once
 #| (`ZYPEROS_SHOTS_CACHE=0` shoots anyway); and the room a taller canvas adds (DESIGN.md 2): each
 #| English shot as a handheld another's image carries (the R36S Plus, 1024 x 1024) against the

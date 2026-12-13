@@ -451,11 +451,11 @@ static void style_of(app *a, sc_page *p, const menu_style *over, void *ctx)
 	p->st.header_h = header_h();
 }
 
-/* The keys at the foot: X Reset while a calibration is kept, B Cancel; Try
- * It's A Done and Y the other gains */
+/* The keys at the foot: X Reset while a calibration is kept, Y Skip Stick
+ * from a stick's spin on, B Cancel; Try It's A Done and Y the other gains */
 static const char *legend(void)
 {
-	key_hint h[2];
+	key_hint h[3];
 	int n = 0;
 
 	if (g_sc.mode == SC_TRY) {
@@ -463,6 +463,8 @@ static const char *legend(void)
 		h[n++] = (key_hint){ "Y", T(g_sc.before ? S_STICKS_CALIBRATED : S_STICKS_KEY_BEFORE) };
 	} else {
 		if (g_sc.kept) h[n++] = (key_hint){ "X", T(S_STICKS_RESET) };
+		/* Y gives up the stick being measured, from its spin on */
+		if (g_sc.run.stage != SC_REST) h[n++] = (key_hint){ "Y", T(S_STICKS_KEY_SKIP) };
 		h[n++] = (key_hint){ "B", T(S_PANEL_CANCEL) };
 	}
 	return keyhints_legend(h, n);
@@ -506,7 +508,8 @@ static bool reset_ask(app *a, sc_page *p)
 	return true;
 }
 
-/* The measure's panel: true when both sticks were measured and kept */
+/* The measure's panel: true when a stick was measured and kept (the other
+ * may have been skipped), false for a cancel or both skipped */
 static bool measure(app *a, sc_page *p)
 {
 	int lv = panel_open();
@@ -543,27 +546,37 @@ static bool measure(app *a, sc_page *p)
 			g_sc.run.hold_t0 = g_sc.now;
 			continue;
 		}
+		/* Y gives up the stick being measured (a broken one never ends its
+		 * spin): the other one's turn, or the end */
+		if (a->in.pressed[IN_Y] && g_sc.run.stage != SC_REST) {
+			fprintf(stderr, "stickcal: the %s stick skipped\n", g_sc.run.stick ? "right" : "left");
+			e = stickcal_skip(&g_sc.run, g_sc.now);
+			a->in.pressed[IN_Y] = false;
+		} else {
+			e = SC_EV_NONE;
+		}
 		for (b = 0; b < IN_COUNT; b++)
 			if (a->in.pressed[b] && b != IN_POWER) {
 				uisound_play(DS_SOUND_DENY);
 				break;
 			}
 		read_sticks();
-		e = stickcal_step(&g_sc.run, g_sc.raw[0], g_sc.raw[1], g_sc.now);
+		if (e == SC_EV_NONE) e = stickcal_step(&g_sc.run, g_sc.raw[0], g_sc.raw[1], g_sc.now);
 		if (e == SC_EV_RESTED) uisound_play(DS_SOUND_MOVE);
 		else if (e == SC_EV_WAY) uisound_cue((uis_cue){ DS_SOUND_MOVE, DS_SOUND_HELD_LEVEL });
 		else if (e == SC_EV_NEXT) uisound_play(DS_SOUND_ACCEPT);
 		else if (e == SC_EV_DONE) {
-			int reach[2][4], i;
+			const int n = stickcal_finish(&g_sc.run, db_dev(), p->have_before ? p->before : NULL);
 
-			for (i = 0; i < 2; i++) {
-				stickcal_reaches(&g_sc.run, i, reach[i]);
-				stickcal_keep(db_dev(), i, reach[i]);
+			if (!n) {
+				/* Both skipped: nothing changes, as with B */
+				fprintf(stderr, "stickcal: both sticks skipped, nothing kept\n");
+				uisound_play(DS_SOUND_BACK);
+				break;
 			}
-			fprintf(stderr, "stickcal: kept left %d %d %d %d, right %d %d %d %d (at gain 100)\n",
-			        reach[0][0], reach[0][1], reach[0][2], reach[0][3],
-			        reach[1][0], reach[1][1], reach[1][2], reach[1][3]);
-			stickcal_apply(db_dev());
+			fprintf(stderr, "stickcal: kept %s%s%s (at gain 100)\n",
+			        stickcal_skipped(&g_sc.run, 0) ? "" : "left", n == 2 ? " and " : "",
+			        stickcal_skipped(&g_sc.run, 1) ? "" : "right");
 			uisound_play(DS_SOUND_REWARD);
 			saved = true;
 			break;

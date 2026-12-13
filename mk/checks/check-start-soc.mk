@@ -24,4 +24,9 @@ CHECKS += check-start-soc
 #| more over, on the third 8 s update in a row the counter is set to the voltage's level; spikes of
 #| one or two updates, a sag under 1 to 1.5 A at 20 to 50% through twice the device tree's
 #| resistance, a counter that is right, the cable and the charge limit set nothing; a battery that
-#| holds 1200 mAh measures 1465 and then 1333 at its empty ends
+#| holds 1200 mAh measures 1465 and then 1333 at its empty ends; and a full charge from another
+#| charger (`9-px2-rk817-wear5-external-charger.patch`'s `rk817_external_full_due`): an R36S on its
+#| DC port, the RK817's charger off, over its design's 4.1 V with under 500 mA going in, on the
+#| third 8 s update in a row (where the R36S's own OCV table reads 100% at rest); never mid-charge
+#| (4.05 V, 740 mA), under 4.1 V, with the battery giving, on the RK817's own charger (a Pixel 2, a
+#| clone), or for a clone's cable pulled near its end

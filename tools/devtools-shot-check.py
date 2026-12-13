@@ -53,7 +53,7 @@ PAIRS = [("list", "list-output"), ("list-output", "list-hardware"), ("list-hardw
          ("model", "model-lit"),
          ("text", "text-wide")]
 # Handhelds whose canvas is wider than 4:3: the readout beside the rows
-WIDE = {"smartpro"}
+WIDE = {"smartpro", "smartpros"}
 fails = 0
 
 

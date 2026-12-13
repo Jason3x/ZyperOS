@@ -91,6 +91,18 @@ static void menu_key(pkkeys *k, bool down)
 	k->menu_held = down;
 }
 
+/* MENU and START both held now or not, after an event at `at_ms`: since
+ * when, for Home's pill (pkkeys_home_hold); together they are Home's chord,
+ * so MENU's let-go then is no tap, as over your PICO-8 (portkeys' key_seen) */
+static void home_edge(pkkeys *k, int64_t at_ms)
+{
+	const bool both = k->menu_held && k->start_held;
+
+	if (both && !k->home) k->home_ms = at_ms;
+	if (both) k->menu_armed = false;
+	k->home = both;
+}
+
 /* SELECT, where SELECT held is the MENU Button (src/menubutton.h, as the
  * launcher's src/inengine.c): it waits; held MB_HOLD_MS alone it is MENU
  * (pkkeys_tick), let go then MENU's tap; a game button pressed under it
@@ -159,6 +171,10 @@ static int handle(pkkeys *k, const pk_key *e, int64_t now_ms, pk_step *out, int 
 		menu_key(k, e->value != 0);
 		return 0;
 	}
+	if (b == IN_START) {
+		k->start_held = e->value != 0;
+		return 0;
+	}
 	if (b == IN_VOLUP) i = 0;
 	else if (b == IN_VOLDN) i = 1;
 	else if (b == IN_BRIGHTUP) i = 2;
@@ -189,7 +205,7 @@ bool pkkeys_relevant(const pkkeys *k, uint16_t code, int32_t value)
 	 * under SELECT makes it its chord */
 	return (value == 0 || value == 1) && b != IN_NONE &&
 	       (b == IN_MENU || b == IN_VOLUP || b == IN_VOLDN || b == IN_BRIGHTUP || b == IN_BRIGHTDN ||
-	        b == k->mk[0] || b == k->mk[1] || k->menu_as == IN_SELECT);
+	        b == IN_START || b == k->mk[0] || b == k->mk[1] || k->menu_as == IN_SELECT);
 }
 
 int pkkeys_pass(pkkeys *k, const pk_key *ev, int n, int64_t cutoff_us, int64_t now_ms,
@@ -221,7 +237,10 @@ int pkkeys_pass(pkkeys *k, const pk_key *ev, int n, int64_t cutoff_us, int64_t n
 	if (na - ready > PK_WAITING) goto overflow;
 	k->nwaiting = na - ready;
 	for (i = ready; i < na; i++) k->waiting[i - ready] = all[i].key;
-	for (i = 0; i < ready; i++) m += handle(k, &all[i].key, now_ms, out + m, max - m);
+	for (i = 0; i < ready; i++) {
+		m += handle(k, &all[i].key, now_ms, out + m, max - m);
+		home_edge(k, all[i].key.t_us / 1000);
+	}
 	return m;
 
 overflow:
@@ -241,6 +260,7 @@ int pkkeys_tick(pkkeys *k, int64_t now_ms, pk_step *out, int max)
 		k->sel_wait = false;
 		k->sel_menu = true;
 		menu_key(k, true);
+		home_edge(k, now_ms);
 	}
 
 	/* As in_repeat (src/platform.c): due REPEAT_DELAY_MS after the press,
@@ -285,6 +305,15 @@ int pkkeys_select_hold(const pkkeys *k, int64_t now_ms)
 	if (!k->sel_wait || k->sel_chorded) return -1;
 	held = now_ms - k->sel_down_ms;
 	return held < 0 ? 0 : held >= MB_HOLD_MS ? MB_HOLD_MS : (int)held;
+}
+
+int pkkeys_home_hold(const pkkeys *k, int64_t now_ms)
+{
+	int64_t held;
+
+	if (!k->home) return -1;
+	held = now_ms - k->home_ms;
+	return held < 0 ? 0 : held >= HOME_HOLD_MS ? HOME_HOLD_MS : (int)held;
 }
 
 unsigned pkkeys_menu_acts(pkkeys *k)
