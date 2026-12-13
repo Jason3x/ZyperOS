@@ -82,7 +82,11 @@ a hang, and so is one past three times its limit (an hour at least) whatever
 it writes: it is stopped with everything it started (it runs in a process
 group of its own; TERM to the group and every process under it, KILL five
 seconds later), fails "timed out after N s, ... (usual M s)", keeps its log
-as far as it got, and the run goes on. A check that is only slow and still
+as far as it got, and the run goes on. Before it is stopped, what it was
+doing goes into its log: each of its processes (its state, what it waits
+in, its command), a Mac's `sample` of the stacks of the ones at the ends of
+its tree, and each Python process's stacks (it is aborted with
+`PYTHONFAULTHANDLER=1`, set for every check). A check that is only slow and still
 says its steps goes on (each runs with `PYTHONUNBUFFERED=1`, so a Python
 check's lines reach its log as it says them): one that calls the computer's `sync`, which flushes
 every disk the Mac has mounted, network shares too, took 56 s where it
