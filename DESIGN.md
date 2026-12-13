@@ -12086,8 +12086,10 @@ computer, on **Syncthing** (peer to peer, TLS from end to end, no server and
 no account), behind ZyperOS's own screens: a player never sees a device ID
 but on Pair From Away, and never a folder's path. Off until the player turns
 it on; a card that never opens it changes nothing and starts nothing. Only
-where the image has Syncthing (plastron's `syncthing` package: the four
-release handhelds and the ones their images carry). The engine is
+where the image has Syncthing (plastron's `syncthing` package: every
+released image whose handheld has a way to a network, and the handhelds
+those images carry; not the G350's, which has none yet; `check-sync` fails
+on an image that should have it and has not). The engine is
 `src/syncd.c`, the screens `src/sync_screen.c`.
 
 **Where.** MENU > Connections > Sync, under Wi-Fi File Transfer: both move
