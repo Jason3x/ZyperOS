@@ -14,6 +14,7 @@ de = Zu Sammlung hinzufügen
 ja = コレクションに追加
 it = Aggiungi a raccolta
 vi = Thêm vào bộ sưu tập
+ko = 모음에 추가
 
 [collect.in]
 note = Add to Collection's value: how many of the player's collections the game is in (1 or more; no value when none)
@@ -26,6 +27,7 @@ de = In %d
 ja = %d 件
 it = In %d
 vi = Trong %d
+ko = %d개 모음에 포함
 
 [collect.new]
 note = The last row of the Add to Collection list: A opens the keyboard for a new collection's name, and the game goes in it. Also the keyboard's title.
@@ -38,6 +40,7 @@ de = Neue Sammlung
 ja = 新しいコレクション
 it = Nuova raccolta
 vi = Bộ sưu tập mới
+ko = 새 모음
 
 [collect.delete]
 note = A row of the Collections shelf's menu, on a collection or in one: delete that collection (its list), never its games. Also the heading of its question.
@@ -50,6 +53,7 @@ de = Sammlung löschen
 ja = コレクションを削除
 it = Elimina raccolta
 vi = Xóa bộ sưu tập
+ko = 모음 삭제
 
 [collect.delete_ask]
 note = The question Delete Collection asks, over its two answers (Delete, Cancel); %s is the collection's name. Says the games stay.
@@ -62,6 +66,7 @@ de = %s löschen? Die Spiele bleiben auf der Karte.
 ja = 「%s」を削除しますか？ゲームはカードに残ります。
 it = Eliminare %s? I suoi giochi restano sulla scheda.
 vi = Xóa %s? Trò chơi vẫn còn trên thẻ nhớ.
+ko = %s 모음을 삭제할까요? 게임은 카드에 남습니다.
 
 [collect.remove]
 note = A row of the Collections shelf's menu inside a collection: take the game under the cursor out of it (the game stays on the card)
@@ -74,6 +79,7 @@ de = Aus Sammlung entfernen
 ja = コレクションから外す
 it = Rimuovi dalla raccolta
 vi = Bỏ khỏi bộ sưu tập
+ko = 모음에서 제거
 
 [collect.name_long]
 note = The message when the name typed for a collection is longer than a file's name on the card can be. Nothing changed.
@@ -86,6 +92,7 @@ de = Dieser Name ist zu lang. Versuche einen kürzeren.
 ja = この名前は長すぎます。もっと短い名前にしてください。
 it = Questo nome è troppo lungo. Provane uno più corto.
 vi = Tên quá dài. Hãy thử tên ngắn hơn.
+ko = 이름이 너무 깁니다. 짧게 입력하세요.
 
 [collect.name_taken]
 note = The message when another collection already has the name typed (in any case). Nothing changed.
@@ -98,6 +105,7 @@ de = Eine andere Sammlung hat schon diesen Namen.
 ja = 同じ名前のコレクションがすでにあります。
 it = Un'altra raccolta ha già questo nome.
 vi = Đã có bộ sưu tập khác dùng tên này.
+ko = 같은 이름의 모음이 있습니다.
 
 [collect.failed]
 note = The message when the card would not take a collection's change (a full card, a card read only, 36 collections already, or 2000 games in one). Nothing changed.
@@ -110,3 +118,4 @@ de = Die Sammlung wurde nicht geändert. Prüfe die Karte und versuche es erneut
 ja = コレクションは変更されませんでした。カードを確認して、もう一度お試しください。
 it = La raccolta non è cambiata. Controlla la scheda e riprova.
 vi = Bộ sưu tập chưa được thay đổi. Hãy kiểm tra thẻ nhớ và thử lại.
+ko = 모음을 변경하지 못했습니다. 카드를 확인하고 다시 시도하세요.

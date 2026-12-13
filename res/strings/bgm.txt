@@ -12,3 +12,4 @@ de = Jetzt läuft
 ja = 再生中
 it = In riproduzione
 vi = Đang phát
+ko = 재생 중

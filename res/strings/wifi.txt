@@ -12,6 +12,7 @@ de = %s entfernen? Du bist damit verbunden und verlierst das Netzwerk.
 ja = %s の設定を削除しますか？今つながっているネットワークが切れます。
 it = Dimenticare %s? Sei connesso a questa rete e la perderai.
 vi = Xóa %s? Bạn đang kết nối với mạng này và sẽ mất kết nối.
+ko = %s 저장 정보를 지울까요? 현재 연결이 끊깁니다.
 
 [wifi.forget_ask]
 note = A yes/no question, X on a saved network; %s is the network's name.
@@ -24,6 +25,7 @@ de = %s entfernen?
 ja = %s の設定を削除しますか？
 it = Dimenticare %s?
 vi = Xóa %s?
+ko = %s 저장 정보를 지울까요?
 
 [wifi.forget]
 note = The yes answer to wifi.forget_ask: the network's password is dropped.
@@ -36,6 +38,7 @@ de = Entfernen
 ja = 削除
 it = Dimentica
 vi = Xóa
+ko = 저장 정보 삭제
 
 [wifi.forget_heading]
 note = The heading of the question X asks on a saved network (wifi.forget_ask). A heading, the action.
@@ -48,6 +51,7 @@ de = Netzwerk entfernen
 ja = ネットワークを削除
 it = Dimentica rete
 vi = Xóa mạng
+ko = 네트워크 삭제
 
 [wifi.forgot]
 note = The message after it; %s is the network's name.
@@ -60,6 +64,7 @@ de = %s entfernt
 ja = %s の設定を削除しました
 it = Rete %s dimenticata
 vi = Đã xóa %s
+ko = %s 삭제됨
 
 [wifi.forget_failed]
 note = The message when it could not; %s is the network's name.
@@ -72,6 +77,7 @@ de = %s konnte nicht entfernt werden
 ja = %s の設定を削除できませんでした
 it = Impossibile dimenticare %s
 vi = Không xóa được %s
+ko = %s 삭제 실패
 
 [wifi.turning_on]
 note = One line on a panel while the radio comes up.
@@ -84,6 +90,7 @@ de = WLAN wird eingeschaltet ...
 ja = Wi-Fi をオンにしています…
 it = Attivazione del Wi-Fi...
 vi = Đang bật Wi-Fi...
+ko = Wi-Fi 켜는 중...
 
 [wifi.did_not_come_up]
 note = The message when the radio did not come up.
@@ -96,6 +103,7 @@ de = WLAN ist nicht gestartet
 ja = Wi-Fi を起動できませんでした
 it = Il Wi-Fi non si è attivato
 vi = Wi-Fi không bật được
+ko = Wi-Fi를 켜지 못했습니다
 
 [wifi.connecting]
 note = One line on a panel while the handheld joins a network.
@@ -108,6 +116,7 @@ de = Verbindet ...
 ja = 接続中…
 it = Connessione...
 vi = Đang kết nối...
+ko = 연결 중...
 
 [wifi.connected_to]
 note = The message after joining; %s is the network's name.
@@ -120,6 +129,7 @@ de = Verbunden mit %s
 ja = %s に接続しました
 it = Connesso a %s
 vi = Đã kết nối với %s
+ko = %s 연결됨
 
 [wifi.connect_failed]
 note = The message when joining did not work; %s is the network's name.
@@ -132,3 +142,4 @@ de = Verbindung mit %s fehlgeschlagen
 ja = %s に接続できませんでした
 it = Impossibile connettersi a %s
 vi = Không kết nối được với %s
+ko = %s 연결 실패

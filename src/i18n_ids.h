@@ -17,6 +17,7 @@ typedef enum {
 	LANG_JA,	/* ja, 日本語 */
 	LANG_IT,	/* it, Italiano */
 	LANG_VI,	/* vi, Tiếng Việt */
+	LANG_KO,	/* ko, 한국어 */
 	LANG_COUNT
 } lang;
 
@@ -2339,6 +2340,6 @@ typedef enum {
 } str_id;
 
 /* Whether a language's one form is 0 as well as 1 (French) */
-#define I18N_PLURAL_RULES { 0, 0, 0, 0, 1, 0, 0, 0, 0 }
+#define I18N_PLURAL_RULES { 0, 0, 0, 0, 1, 0, 0, 0, 0, 0 }
 
 #endif

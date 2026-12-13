@@ -16,6 +16,7 @@ de = Schnell speichern
 ja = クイックセーブ
 it = Salvataggio rapido
 vi = Lưu nhanh
+ko = 빠른 저장
 
 [hotkeys.quick_load]
 note = A row of the Hotkeys list: SELECT and a button load the quick slot. As hotkeys.quick_save.
@@ -28,6 +29,7 @@ de = Schnell laden
 ja = クイックロード
 it = Caricamento rapido
 vi = Tải nhanh
+ko = 빠른 불러오기
 
 [hotkeys.ffwd]
 note = A row of the Hotkeys list: SELECT and a button turn fast forward on (to hotkeys.ff_speed's speed) and, pressed again, back to the normal speed, one press each way. None until the player sets it. A row's name, beside its keys or hotkeys.none; also a row of the Controls pages. Title Case where English writes one.
@@ -40,6 +42,7 @@ de = Vorspulen
 ja = 早送り
 it = Avanti veloce
 vi = Tua nhanh
+ko = 빨리 감기
 
 [hotkeys.ff_speed]
 note = A row of the Hotkeys list, under hotkeys.ffwd: the speed Fast Forward turns on, round on Left and Right, its value 1.5x, 2x, 3x or popup.speed_max. As controls.faster's speeds. Title Case where English writes one.
@@ -52,6 +55,7 @@ de = Vorspultempo
 ja = 早送りの速度
 it = Velocità avanti
 vi = Tốc độ tua nhanh
+ko = 빨리 감기 속도
 
 [hotkeys.shot]
 note = A row of the Hotkeys list, the one Screenshot hotkey: MENU held and a button (MENU+L1 from the start) save a picture of the screen, or of the game in a game, to the card, in Screenshots/. A row's name, beside its keys.
@@ -64,6 +68,7 @@ de = Bildschirmfoto
 ja = スクショ
 it = Screenshot
 vi = Chụp màn hình
+ko = 스크린샷
 
 [hotkeys.shader]
 note = A row of the Hotkeys list: SELECT and a button turn on the system's next shader (the in-game menu's Shader row), and a pop-up names it. None until set.
@@ -76,6 +81,7 @@ de = Nächster Shader
 ja = 次のシェーダー
 it = Shader successivo
 vi = Shader tiếp theo
+ko = 다음 셰이더
 
 [hotkeys.display]
 note = A row of the Hotkeys list: SELECT and a button turn on the system's next display mode (the in-game menu's Display row), and a pop-up names it. None until set.
@@ -88,6 +94,7 @@ de = Nächste Anzeige
 ja = 次の画面
 it = Schermo successivo
 vi = Hiển thị tiếp theo
+ko = 다음 화면 모드
 
 [hotkeys.reset]
 note = A row of the Hotkeys list: SELECT and a button reset the game, after a question (hotkeys.reset_ask). None until set.
@@ -100,6 +107,7 @@ de = Spiel neu starten
 ja = ゲームをリセット
 it = Riavvia gioco
 vi = Chơi lại
+ko = 게임 다시 시작
 
 [hotkeys.mic]
 note = A row of the Hotkeys list, the last of the game's hotkeys: SELECT and a button HELD (not pressed) are a blow into a Nintendo DS game's microphone, for the games that ask the player to blow or shout, on a handheld that has no microphone. SELECT+Y from the start. A row's name, beside its keys or hotkeys.none; also a row of a DS game's Controls pages. The device, as the DS's own manuals name it. Title Case where English writes one.
@@ -112,6 +120,7 @@ de = Mikrofon
 ja = マイク
 it = Microfono
 vi = Micro
+ko = 마이크
 
 [hotkeys.none]
 note = A hotkey row's value when it has no keys: nothing does it. Short, a value, begun with a capital.
@@ -124,6 +133,7 @@ de = Keine
 ja = なし
 it = Nessuno
 vi = Không có
+ko = 없음
 
 [hotkeys.game_note]
 note = The Hotkeys list's footer, under a rule below the rows, while the cursor is on one of the game's hotkeys (Quick Save to Fast Forward; the Screenshot is MENU's): they work in a game, SELECT held with the button. Pairs with hotkeys.menu_note, the footer of MENU's chords. SELECT is the button's printed name, drawn as its key. One line at the menu's size in the widest panel, about 750 units.
@@ -136,6 +146,7 @@ de = Im Spiel, mit gehaltenem SELECT.
 ja = ゲーム中、SELECT を押したまま。
 it = In gioco, con SELECT premuto.
 vi = Trong trò chơi, khi giữ SELECT.
+ko = 게임 중 SELECT와 함께 누르세요.
 
 [hotkeys.mic_note]
 note = The Hotkeys list's footer, as hotkeys.game_note, while the cursor is on hotkeys.mic: while its buttons are held, a DS game hears a blow into its microphone; in other games it does nothing. "Held" is the hotkey's keys held down. One line at the menu's size in the widest panel, about 750 units: about as long as English's.
@@ -148,6 +159,7 @@ de = Gehalten: Der DS hört ein Pusten.
 ja = 押す間、DS ゲームに息が届く。
 it = Tenuto: il DS sente un soffio.
 vi = Giữ: DS nghe thấy tiếng thổi.
+ko = 누르고 있으면 DS 마이크에 바람을 불어요.
 
 [hotkeys.reset_all]
 note = The last row of the Hotkeys list: puts back the hotkeys of the scope shown, after a question. As gamemenu.reset_buttons.
@@ -160,6 +172,7 @@ de = Schnelltasten zurücksetzen
 ja = ホットキーをリセット
 it = Ripristina scorciatoie
 vi = Đặt lại phím tắt
+ko = 단축키 초기화
 
 [hotkeys.reset_yes]
 note = The yes of Reset Hotkeys' three questions: put the hotkeys back. The reset word of gamemenu.reset_buttons_yes, not gamemenu.reset, which starts the game over (a restart in Spanish, Portuguese, German and Italian).
@@ -172,6 +185,7 @@ de = Zurücksetzen
 ja = リセット
 it = Ripristina
 vi = Đặt lại
+ko = 초기화
 
 [hotkeys.reset_every]
 note = The question Reset Hotkeys asks on MENU > System > Hotkeys, or with Applies To on Every Game. Wrapped to the panel.
@@ -184,6 +198,7 @@ de = Die Schnelltasten von ZyperOS für alle Spiele zurückholen?
 ja = すべてのゲームのホットキーを ZyperOS の初期設定に戻しますか？
 it = Ripristinare le scorciatoie di ZyperOS per tutti i giochi?
 vi = Trả phím tắt của ZyperOS cho mọi trò chơi?
+ko = 모든 게임의 단축키를 기본값으로 돌릴까요?
 
 [hotkeys.reset_system]
 note = The question Reset Hotkeys asks with Applies To on a system: %s is the system's name (PlayStation). Its games go back to the hotkeys of every game. Wrapped to the panel.
@@ -196,6 +211,7 @@ de = Für %s die Schnelltasten aller Spiele zurückholen?
 ja = %s をすべてのゲームのホットキーに戻しますか？
 it = Ripristinare per %s le scorciatoie di tutti i giochi?
 vi = Trả phím tắt của mọi trò chơi %s về mặc định?
+ko = %s의 단축키를 공통 설정으로 돌릴까요?
 
 [hotkeys.reset_game]
 note = The question Reset Hotkeys asks with Applies To on This Game: the first %s is the game's system (PlayStation), the second the game's name. Wrapped to the panel.
@@ -208,6 +224,7 @@ de = Die %s-Schnelltasten in %s zurückholen?
 ja = %s のホットキーを %s に戻しますか？
 it = Ripristinare le scorciatoie %s in %s?
 vi = Trả phím tắt %s cho %s?
+ko = %s 단축키를 %s에 다시 적용할까요?
 
 [hotkeys.every_game]
 note = The value of Applies To on a game's Hotkeys list: the hotkeys of every game (MENU > System > Hotkeys), beside the system's name and gamemenu.this_game.
@@ -220,6 +237,7 @@ de = Alle Spiele
 ja = すべてのゲーム
 it = Tutti i giochi
 vi = Mọi trò chơi
+ko = 모든 게임
 
 [hotkeys.all_controls]
 note = The last row of a game's Hotkeys list: A opens the read-only Controls pages (what the system adds, the hotkeys, In a game), which the Controls tab's Hotkeys row opened before the list. A row's name.
@@ -232,6 +250,7 @@ de = Alle Steuerungen
 ja = すべての操作方法
 it = Tutti i comandi
 vi = Mọi điều khiển
+ko = 전체 조작법
 
 [hotkeys.capture_wait]
 note = The capture screen after A on a hotkey row, before any key: big, where the keys will be drawn as the player presses them.
@@ -244,6 +263,7 @@ de = Warte auf die Tasten
 ja = ボタンを待っています
 it = In attesa dei tasti
 vi = Đang chờ phím
+ko = 키 입력 대기
 
 [hotkeys.capture_hint]
 note = The capture screen's first line under the keys: hold SELECT, then press one more button. SELECT is the button's printed name, drawn as its key. One line, about 760 units.
@@ -256,6 +276,7 @@ de = SELECT halten, dann eine Taste.
 ja = SELECT を押したまま、ボタンを押す。
 it = Tieni SELECT e premi un tasto.
 vi = Giữ SELECT, rồi nhấn một nút.
+ko = SELECT를 누른 채 버튼을 누르세요.
 
 [hotkeys.capture_keep]
 note = The capture screen's second line once SELECT and a button are down: letting go keeps them as the hotkey's keys.
@@ -268,6 +289,7 @@ de = Loslassen zum Behalten.
 ja = 離すと決定します。
 it = Rilascia per tenerli.
 vi = Thả ra để giữ tổ hợp này.
+ko = 손을 떼면 저장합니다.
 
 [hotkeys.capture_back]
 note = The capture screen's second line before the keys: B with nothing held leaves with no change.
@@ -280,6 +302,7 @@ de = B ohne gehaltene Taste: zurück.
 ja = 何も押さずに B で戻る。
 it = B senza altri tasti: indietro.
 vi = B khi không giữ gì để quay lại.
+ko = 다른 키 없이 B를 누르면 돌아갑니다.
 
 [hotkeys.swap_q]
 note = The question when the keys pressed are already another hotkey's: give them to this one? Then who has them and where that one goes. The first %s the keys (SELECT+R2), the second this hotkey's name (Quick Save), the third the hotkey that has them (Faster), the fourth where it goes on Swap (the keys this row had, or hotkeys.none). Cancel and Swap under it, the cursor on Cancel. Wrapped to the panel.
@@ -292,6 +315,7 @@ de = %s an %s geben? %s hat sie jetzt und wandert zu %s.
 ja = %s を %s に割り当てますか？今は %s が使っていて、%s に移ります。
 it = Dare %s a %s? Ora è di %s, che passa a %s.
 vi = Gán %s cho %s? %s đang dùng nó và sẽ chuyển sang %s.
+ko = %s → %s로 바꿀까요? 기존 %s 설정은 %s로 옮겨집니다.
 
 [hotkeys.swap]
 note = The yes of the swap question (hotkeys.swap_q): the two hotkeys trade keys. A button's word, short.
@@ -304,6 +328,7 @@ de = Tauschen
 ja = 入れ替え
 it = Scambia
 vi = Đổi
+ko = 교환
 
 [hotkeys.swap_heading]
 note = The heading of the swap question (hotkeys.swap_q). A heading, the action.
@@ -316,6 +341,7 @@ de = Schnelltasten tauschen
 ja = ホットキーを入れ替え
 it = Scambia scorciatoie
 vi = Đổi phím tắt
+ko = 단축키 교환
 
 [hotkeys.reset_ask]
 note = The first sentence of the question Reset Game asks, the Reset Game hotkey over a game and your PICO-8's Reset row, under hotkeys.reset_heading; hotkeys.reset_lost follows it (panel.join). The yes is gamemenu.reset, the cursor on Cancel.
@@ -328,6 +354,7 @@ de = Spiel neu starten?
 ja = ゲームをリセットしますか？
 it = Riavviare il gioco?
 vi = Chơi lại từ đầu?
+ko = 게임을 다시 시작할까요?
 
 [hotkeys.reset_lost]
 note = Under hotkeys.reset_ask: what a reset loses. Wrapped to the panel.
@@ -340,6 +367,7 @@ de = Alles seit dem letzten Speichern geht verloren.
 ja = 最後のセーブ以降の進行は失われます。
 it = Si perde quanto giocato dall'ultimo salvataggio.
 vi = Tiến trình từ lần lưu cuối sẽ mất.
+ko = 마지막 저장 이후 진행은 사라집니다.
 
 [hotkeys.reset_heading]
 note = The heading of the question Reset Game asks (hotkeys.reset_ask is its first sentence). A heading, the action.
@@ -352,6 +380,7 @@ de = Spiel neu starten
 ja = ゲームをリセット
 it = Riavvia gioco
 vi = Chơi lại
+ko = 게임 다시 시작
 
 [hotkeys.shot_saved]
 note = The pop-up over the game as the screenshot hotkey saves a picture, first line, beside the picture itself, small; under it where it went (Screenshots/Nintendo 64, a folder's name, never translated).
@@ -364,6 +393,7 @@ de = Bildschirmfoto gespeichert
 ja = スクショを保存しました
 it = Screenshot salvato
 vi = Đã lưu ảnh chụp
+ko = 스크린샷 저장됨
 
 [hotkeys.popup_shader]
 note = The pop-up over the game as Next Shader's hotkey turns on the next shader, first line; under it the shader's name (CRT Curved). As popup.speed.
@@ -376,6 +406,7 @@ de = Shader
 ja = シェーダー
 it = Shader
 vi = Shader
+ko = 셰이더
 
 [hotkeys.popup_display]
 note = The pop-up over the game as Next Display's hotkey turns on the next display mode, first line; under it the mode's name. As popup.speed.
@@ -388,6 +419,7 @@ de = Anzeige
 ja = 画面
 it = Schermo
 vi = Hiển thị
+ko = 화면
 
 [hotkeys.menu_note]
 note = The footer of MENU > System > Hotkeys, under a rule below the rows, while the cursor is on Screenshot or Lock Screen, MENU's chords: MENU held with a button works on every screen of the launcher and in a game too (the Screenshot is the one there is). One line at the menu's size in the widest panel, about 750 units.
@@ -400,6 +432,7 @@ de = Überall, auch im Spiel.
 ja = どの画面でも。ゲーム中も。
 it = Ovunque, anche in gioco.
 vi = Ở mọi màn hình, cả trong trò chơi.
+ko = 게임 중을 포함한 모든 화면에서 사용합니다.
 
 [hotkeys.hold_note]
 note = The footer of MENU > System > Hotkeys while the cursor is on Hold to Unlock: what the row's seconds are, how long SELECT and START are held together to open the lock (Lock Screen's and MP4's). SELECT and START are the buttons' printed names, drawn as their keys. One line at the menu's size in the widest panel, about 750 units.
@@ -412,6 +445,7 @@ de = Wie lange SELECT+START halten.
 ja = SELECT+START を押す長さ。
 it = Quanto tenere SELECT+START.
 vi = Thời gian giữ SELECT+START.
+ko = SELECT+START를 누를 시간입니다.
 
 [hotkeys.unlock_secs]
 note = Hold to Unlock's value: %s is a number of seconds as the page writes it, with the language's decimal mark ("0.5", "0,5", "2"). tight: 15 bytes at most
@@ -424,6 +458,7 @@ de = %s s
 ja = %s 秒
 it = %s s
 vi = %s giây
+ko = %s초
 
 [hotkeys.unlock_hold]
 note = A row of MENU > System > Hotkeys: how long SELECT and START are held to unlock the lock (Lock Screen, and MP4's); its value is a number of seconds ("2 s"). A row's name, in Title Case where English writes one.
@@ -436,6 +471,7 @@ de = Halten zum Entsperren
 ja = ロック解除の長押し
 it = Tieni per sbloccare
 vi = Giữ để mở khóa
+ko = 잠금 해제 시간
 
 [hotkeys.menu_button]
 note = A row of MENU > System > Hotkeys, first under MENU's chords: which button opens MENU. Its value is the button, as printed (MENU, FN, R3, L3), or hotkeys.menu_button_hold; Left and Right step through the ones this handheld has. A row's name, in Title Case where English writes one; MENU is the button's printed name, never translated.
@@ -448,6 +484,7 @@ de = MENU-Taste
 ja = MENU ボタン
 it = Tasto MENU
 vi = Nút MENU
+ko = MENU 버튼
 
 [hotkeys.menu_button_hold]
 note = A value of the MENU Button row: SELECT held alone for a second opens MENU (a short press is still SELECT's). SELECT is the button's printed name, never translated. Short: a row's value in the widest panel.
@@ -460,6 +497,7 @@ de = SELECT halten
 ja = SELECT 長押し
 it = Tieni SELECT
 vi = Giữ SELECT
+ko = SELECT 길게 누르기
 
 [hotkeys.menu_button_note]
 note = The footer of MENU > System > Hotkeys while the cursor is on MENU Button: the button chosen opens MENU on every screen and in a game, and a game never sees it. One line at the menu's size in the widest panel, about 750 units: about as long as English's.
@@ -472,6 +510,7 @@ de = Öffnet MENU. Spiele sehen sie nie.
 ja = MENU を開く。ゲームには届かない。
 it = Apre MENU. I giochi non la vedono.
 vi = Mở MENU. Trò chơi không thấy nút.
+ko = MENU를 열어요. 게임은 못 받아요.
 
 [hotkeys.menu_capture_hint]
 note = The capture screen's first line under the keys for Screenshot or Lock Screen, MENU's chords: hold MENU, then press one more button. %s is the MENU key as it is printed: MENU, or FN on the R36S. Keep it as it is, in Latin letters. One line, about 760 units, as hotkeys.capture_hint.
@@ -484,4 +523,5 @@ de = %s halten, dann eine Taste.
 ja = %s を押したまま、ボタンを押す。
 it = Tieni %s e premi un tasto.
 vi = Giữ %s, rồi nhấn một nút.
+ko = %s와 함께 버튼을 누르세요.
 

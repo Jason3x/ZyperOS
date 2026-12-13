@@ -13,3 +13,4 @@ de = Stumm
 ja = ミュート中
 it = Muto
 vi = Đã tắt tiếng
+ko = 음소거

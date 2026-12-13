@@ -12,6 +12,7 @@ de = Keine Spiele
 ja = ゲームがありません
 it = Nessun gioco
 vi = Không có trò chơi
+ko = 게임 없음
 
 [games.played]
 note = review: under the game's name: how long it was played; %s is a time (12h 34m). The translations name it with the Play Time term.
@@ -24,6 +25,7 @@ de = Spielzeit: %s
 ja = プレイ時間 %s
 it = Tempo di gioco: %s
 vi = Đã chơi %s
+ko = 플레이 %s
 
 [games.achievements]
 note = Under the game's name: achievements earned of the game's set (Achievements 4 / 54)
@@ -36,6 +38,7 @@ de = Erfolge %d / %d
 ja = 実績 %d / %d
 it = Obiettivi %d / %d
 vi = Thành tích %d / %d
+ko = 도전 과제 %d / %d
 
 [games.resume]
 note = The hint by A: it goes on from where the game was left
@@ -48,6 +51,7 @@ de = Fortsetzen
 ja = 再開
 it = Riprendi
 vi = Chơi tiếp
+ko = 이어하기
 
 [games.play]
 note = The hint by A: it starts the game
@@ -60,6 +64,7 @@ de = Spielen
 ja = プレイ
 it = Gioca
 vi = Chơi
+ko = 실행
 
 [games.systems]
 note = The hint by B: back to the systems
@@ -72,6 +77,7 @@ de = Systeme
 ja = システム
 it = Sistemi
 vi = Hệ máy
+ko = 시스템
 
 [games.fresh]
 note = The hint by Y on a game with a resume point: start it from its beginning instead (the game's own saves stay)
@@ -84,6 +90,7 @@ de = Von vorn
 ja = 最初から
 it = Dall'inizio
 vi = Chơi từ đầu
+ko = 처음부터
 
 [games.details]
 note = The hint by X: the game's info screen
@@ -96,6 +103,7 @@ de = Details
 ja = 詳細
 it = Dettagli
 vi = Chi tiết
+ko = 상세 정보
 
 [games.open]
 note = The hint by A on a folder of games on a shelf: it opens the folder and shows its games
@@ -108,6 +116,7 @@ de = Öffnen
 ja = 開く
 it = Apri
 vi = Mở
+ko = 열기
 
 [games.view]
 note = The hint by A on a screenshot on the Screenshots shelf (Covers, Grid or List): it opens the picture on the whole screen. A verb. tight
@@ -120,6 +129,7 @@ de = Ansehen
 ja = 見る
 it = Vedi
 vi = Xem
+ko = 보기
 
 [games.back]
 note = The hint by B in a folder of games on a shelf: back to the folder it is in, or the shelf's top
@@ -132,6 +142,7 @@ de = Zurück
 ja = 戻る
 it = Indietro
 vi = Quay lại
+ko = 뒤로
 
 [games.to_list]
 note = The hint by START at a shelf's foot when it shows a grid of covers: START shows the shelf as a list of names (MENU > View's List)
@@ -144,6 +155,7 @@ de = Liste
 ja = リスト
 it = Elenco
 vi = Danh sách
+ko = 목록
 
 [games.to_grid]
 note = The hint by START at a shelf's foot when it shows covers in a row: START shows the shelf as a grid of covers (MENU > View's Grid)
@@ -156,6 +168,7 @@ de = Raster
 ja = グリッド
 it = Griglia
 vi = Lưới
+ko = 격자
 
 [games.to_covers]
 note = The hint by START at a shelf's foot when it shows the Video view: START shows its covers again (MENU > View's Covers; the Box Art term)
@@ -168,6 +181,7 @@ de = Cover
 ja = パッケージ画像
 it = Copertine
 vi = Ảnh bìa
+ko = 표지
 
 
 [games.to_video]
@@ -181,3 +195,4 @@ de = Video
 ja = ビデオ
 it = Video
 vi = Video
+ko = 영상

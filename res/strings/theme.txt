@@ -12,6 +12,7 @@ de = Hell
 ja = ライト
 it = Chiaro
 vi = Sáng
+ko = 밝게
 
 [theme.dark]
 note = Appearance's value
@@ -24,6 +25,7 @@ de = Dunkel
 ja = ダーク
 it = Scuro
 vi = Tối
+ko = 어둡게
 
 [theme.auto]
 note = Appearance's value, back in 1.1.0: dark in Night Mode's hours (Night From to Until, 9:00 PM to 7:00 AM as it ships), light the rest of the day
@@ -36,6 +38,7 @@ de = Automatisch
 ja = 自動
 it = Automatico
 vi = Tự động
+ko = 자동
 
 [theme.light_note]
 note = Under Appearance's list, for Light: what it does. One short line
@@ -48,6 +51,7 @@ de = Hell, Tag und Nacht.
 ja = 昼も夜もライトです。
 it = Chiaro di giorno e di notte.
 vi = Sáng, cả ngày lẫn đêm.
+ko = 항상 밝은 테마를 사용합니다.
 
 [theme.dark_note]
 note = Under Appearance's list, for Dark: what it does. One short line
@@ -60,6 +64,7 @@ de = Dunkel, Tag und Nacht.
 ja = 昼も夜もダークです。
 it = Scuro di giorno e di notte.
 vi = Tối, cả ngày lẫn đêm.
+ko = 항상 어두운 테마를 사용합니다.
 
 [theme.auto_note]
 note = Under Appearance's list, for Auto: dark in Night Mode's hours (its page's Night From to Until, sysmenu.night_mode's words), light the rest of the day. Two short lines at most; Chinese and Japanese one line
@@ -72,3 +77,4 @@ de = Dunkel zu den Zeiten des Nachtmodus, sonst hell.
 ja = ナイトモードの時間だけダーク。
 it = Scuro nelle ore della Modalità notte, chiaro di giorno.
 vi = Tối trong giờ của Chế độ ban đêm, sáng vào thời gian còn lại.
+ko = 야간 모드 시간에는 어둡게, 그 외에는 밝게 표시합니다.

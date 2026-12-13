@@ -41,6 +41,7 @@ static const struct { lang l; const char *code, *want; } TABLE[] = {
 	{ LANG_JA,      "ja",      "japanese" },
 	{ LANG_IT,      "it",      "italian"  },
 	{ LANG_VI,      "vi",      "english"  },   /* no Vietnamese on the DS at all */
+	{ LANG_KO,      "ko",      "english"  },   /* no Korean on a DS game here */
 };
 
 static char *slurp(const char *path)
