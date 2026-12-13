@@ -34,9 +34,11 @@
   checks beside it than the slots left
 - the time limits: a check that hangs (a stand-in that sleeps, with a child
   in its group and a grandchild that left it for a session of its own) is
-  stopped at its limit with all three, fails "timed out after N s (usual
-  M s)", its log keeps what it wrote before, and the rest of the run goes on
-  and passes; a limit from the record (three times its longest), the floor,
+  stopped at its limit, silent, with all three, fails "timed out after N s,
+  nothing written ... (usual M s)", its log keeps what it wrote before, and
+  the rest of the run goes on and passes; one past its limit that still
+  writes, slow but going on, passes; one that writes for ever is stopped at
+  its hard limit; a limit from the record (three times its longest), the floor,
   one for a check no run has timed; the record keeps passing runs only, the
   last five, the newest first
 - the preflight: the checks under the line and the ones no run has timed,
@@ -55,6 +57,7 @@ import importlib.util
 import os
 from pathlib import Path
 import random
+import re
 import signal
 import subprocess
 import sys
@@ -154,6 +157,15 @@ say('start')
 with open(trace + '.env', 'a') as f:
     f.write('%s %s %s %s\n' % (name, os.environ.get('ZYPEROS_HEADLESS', '-'),
                                 os.environ.get('SDL_VIDEODRIVER', '-'), os.environ.get('SDL_RENDER_DRIVER', '-')))
+if name.startswith('chat'):
+    # Slow but going on: a line every 0.2 s, for 3 s (chatty) or for ever
+    # (chatter, a hang that still writes)
+    until = time.monotonic() + (3 if name.startswith('chatty') else 600)
+    while time.monotonic() < until:
+        print('a step done', flush=True)
+        time.sleep(0.2)
+    say('end')
+    sys.exit(0)
 if name.startswith('hang'):
     # A child in its group and a grandchild in a session of its own, their
     # pids in the trace, then waiting forever, as the shot that waited for
@@ -492,11 +504,12 @@ def limits_and_preflight(cr):
     stand_in = tmp / 'stand-in.py'
     stand_in.write_text(STAND_IN)
     trace = tmp / 'trace'
-    old = (cr.DECL_DIR, cr.LOGS, cr.TIMES, cr.RECORD_FILE, cr.MAKE, cr.SLOTS_DIR, cr.GRACE)
+    old = (cr.DECL_DIR, cr.LOGS, cr.TIMES, cr.RECORD_FILE, cr.MAKE, cr.SLOTS_DIR, cr.GRACE, cr.QUIET,
+           cr.HARD_FLOOR)
     cr.DECL_DIR, cr.LOGS, cr.TIMES = tmp / 'mk', tmp / 'logs', tmp / 'logs' / 'times.tsv'
     cr.RECORD_FILE, cr.SLOTS_DIR = tmp / 'record.tsv', tmp / 'slots'
     cr.MAKE = [sys.executable, str(stand_in)]
-    cr.GRACE = 1.0
+    cr.GRACE, cr.QUIET, cr.HARD_FLOOR = 1.0, 2.0, 6.0
     os.environ['CHECKRUN_TRACE'] = str(trace)
     os.environ.pop('CHECKRUN_LIGHT_WAIT', None)
     os.environ.pop('CHECKRUN_HEAVY_WAIT', None)
@@ -512,15 +525,16 @@ def limits_and_preflight(cr):
         took = time.monotonic() - t0
         said = out.getvalue()
         line = [l for l in said.splitlines() if l.startswith('FAIL hang-1')]
-        check(rc == 1 and line and 'timed out after 2 s (usual none yet' in line[0],
-              f'a hang: stopped at its limit and failed, said on its line ({line})')
-        check(took < 2 + cr.GRACE + 10, f'a hang: the run ends soon after its limit ({took:.1f} s)')
+        check(rc == 1 and line and re.search(r'timed out after \d+ s, nothing written for \d+ s past its limit', line[0])
+              and '(usual none yet' in line[0],
+              f'a hang: stopped at its limit, silent, and failed, said on its line ({line})')
+        check(took < 2 + cr.QUIET + cr.GRACE + 10, f'a hang: the run ends soon after its limit ({took:.1f} s)')
         pids = [l.split()[1:] for l in trace.read_text().splitlines() if l.startswith('pids ')]
         pids = [int(p) for p in pids[0]] if pids else []
         check(len(pids) == 3 and not any(alive(p) for p in pids),
               f'a hang: it, its child and its grandchild in a session of its own all ended ({pids})')
         log = (tmp / 'logs' / 'hang-1.log').read_text()
-        check('the hang began' in log and 'hang-1 timed out after 2 s' in log and 'its limit is 2 s' in log,
+        check('the hang began' in log and 'hang-1 timed out after' in log and 'its limit is 2 s' in log,
               'a hang: its log keeps what it wrote, and says it was stopped and why')
         sp = spans(trace)
         check({'light-1', 'light-2'} <= {n for k, n in events(trace) if k == 'end'} and 'hang-1' in sp,
@@ -531,6 +545,21 @@ def limits_and_preflight(cr):
         rec = cr.read_record(cr.RECORD_FILE)
         check('hang-1' not in times and 'hang-1' not in rec and {'light-1', 'light-2'} <= set(rec),
               'a hang: no time kept for it; the passing ones in the record')
+
+        # Slow but going on: past its 1 s limit, a line every 0.2 s, done
+        # at 3 s, passes; one that writes for ever is stopped at its hard
+        # limit (6 s here)
+        declare(cr, 'chatty-1', 'limit: 1')
+        declare(cr, 'chatter-1', 'limit: 1')
+        trace.write_text('')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = cr.main(['-j', '2', 'chatty-1', 'chatter-1'])
+        said = out.getvalue()
+        check('ok   chatty-1' in said, 'slow but writing: past its limit and not stopped, it passes')
+        line = [l for l in said.splitlines() if l.startswith('FAIL chatter-1')]
+        check(rc == 1 and line and 'past its hard limit, 6 s' in line[0],
+              f'writing for ever: stopped at its hard limit ({line})')
 
         # The limits
         t = cr.Times({'a': [10.0, 50.0, 30.0]}, {'b': 70.0}, {'c': 400.0, 'a': 999.0}, False)
@@ -604,7 +633,8 @@ def limits_and_preflight(cr):
         check(got.get('light-window') == ['1', '-', 'software'],
               f'headless: but one that says it is not ({got.get("light-window")})')
     finally:
-        cr.DECL_DIR, cr.LOGS, cr.TIMES, cr.RECORD_FILE, cr.MAKE, cr.SLOTS_DIR, cr.GRACE = old
+        (cr.DECL_DIR, cr.LOGS, cr.TIMES, cr.RECORD_FILE, cr.MAKE, cr.SLOTS_DIR, cr.GRACE, cr.QUIET,
+         cr.HARD_FLOOR) = old
         subprocess.call(['rm', '-rf', str(tmp)])
 
 

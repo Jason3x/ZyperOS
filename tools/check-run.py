@@ -65,15 +65,20 @@ and wait for the other. check-i18n-shots, a pool of processes one a core
 says "slots: all", so none runs beside it; the light ones still do.
 
 Every check has a time limit. It runs in a process group of its own (its
-make leads it), and one still running at its limit is stopped with
-everything it started: TERM to its group and every process under it, KILL
-GRACE s later to whatever is left. It fails, "timed out after N s (usual
-M s)" on its line and at the end of its log, which keeps what it wrote until
-then, and the run goes on to the rest. The limit is LIMIT_TIMES times the
-longest of its times on record, LIMIT_FLOOR s at least; NEW_LIMIT for a check
-no run has timed; "#@ limit" over these. A shot that waited forever for keys
-held check-i18n-shots for 95 minutes (2026-12-13); now a hang costs its limit
-and the run still says every other check's verdict.
+make leads it), and one that hangs is stopped with everything it started:
+TERM to its group and every process under it, KILL GRACE s later to whatever
+is left. It fails, "timed out ..." on its line and at the end of its log,
+which keeps what it wrote until then, and the run goes on to the rest. A
+hang is a check past its limit, LIMIT_TIMES times the longest of its times on
+record (LIMIT_FLOOR s at least, NEW_LIMIT for a check no run has timed, "#@
+limit" over these), that has written nothing to its log for QUIET s; or one
+past HARD_TIMES its limit (HARD_FLOOR s at least) whatever it writes. A
+check that is only slow goes on: one that calls the computer's sync, which
+flushes every disk the Mac has mounted, the network ones too, took 56 s
+alone where it takes 3 s, its steps still said one after another
+(2026-12-13). A shot that waited forever for keys held check-i18n-shots for
+95 minutes (2026-12-13); now a hang costs its limit and QUIET, and the run
+still says every other check's verdict.
 
 Its times on record: this worktree's last run (build-native/check-logs/
 times.tsv), and this user's record of the last RECORD passing runs of each
@@ -158,10 +163,15 @@ CACHE = (Path.home() / 'Library/Caches/ZyperOS' if sys.platform == 'darwin' else
 SLOTS_DIR = Path(os.environ.get('CHECK_HEAVY_DIR') or CACHE / 'heavy-slots')
 
 # The time limits: LIMIT_TIMES its longest time on record, LIMIT_FLOOR s at
-# least, NEW_LIMIT with none; GRACE s between TERM and KILL
+# least, NEW_LIMIT with none; past it, QUIET s with nothing written is a
+# hang, and HARD_TIMES the limit (HARD_FLOOR s at least) is one whatever is
+# written; GRACE s between TERM and KILL
 LIMIT_TIMES = 3.0
 LIMIT_FLOOR = 120.0
 NEW_LIMIT = 3600.0
+QUIET = 120.0
+HARD_TIMES = 3.0
+HARD_FLOOR = 3600.0
 GRACE = 5.0
 # This user's record: the last RECORD passing times of each check
 RECORD_FILE = Path(os.environ.get('CHECK_TIMES_FILE') or CACHE / 'check-times.tsv')
@@ -491,6 +501,31 @@ def stop_tree(p):
     p.wait()
 
 
+def watch(p, log, t0, limit):
+    """p's exit status, and None; or, for a hang, p stopped (stop_tree) and
+    what made it one: past its limit with nothing written to its log for
+    QUIET s, or past HARD_TIMES its limit"""
+    hard = max(HARD_FLOOR, HARD_TIMES * limit)
+    size, wrote = -1, time.monotonic()
+    while True:
+        try:
+            return p.wait(timeout=1.0), None
+        except subprocess.TimeoutExpired:
+            pass
+        now = time.monotonic()
+        grown = os.fstat(log.fileno()).st_size
+        if grown != size:
+            size, wrote = grown, now
+        if now - t0 >= hard:
+            why = f'past its hard limit, {hard:.0f} s'
+        elif now - t0 >= limit and now - wrote >= QUIET:
+            why = f'nothing written for {now - wrote:.0f} s past its limit'
+        else:
+            continue
+        stop_tree(p)
+        return p.returncode, why
+
+
 def skipped(checks, failed):
     """Each check that passed and said it skipped, with the first line that
     said so"""
@@ -639,18 +674,13 @@ def main(argv=None):
                                      start_new_session=True)
                 with lock:
                     running[check] = p
-                try:
-                    rc = p.wait(timeout=limits[check])
-                except subprocess.TimeoutExpired:
-                    late = True
-                    stop_tree(p)
-                    rc = p.returncode
+                rc, late = watch(p, log, t0, limits[check])
                 with lock:
                     running.pop(check, None)
             dt = time.monotonic() - t0
             if late:
                 usual = known.usual(check)
-                timed_out[check] = (f'timed out after {dt:.0f} s (usual '
+                timed_out[check] = (f'timed out after {dt:.0f} s, {late} (usual '
                                     + (f'{usual:.0f} s)' if usual is not None else 'none yet: no run has timed it)'))
                 with open(LOGS / f'{check}.log', 'a') as log:
                     log.write(f'\ncheck-run: {check} {timed_out[check]}: its limit is {limits[check]:.0f} s; '

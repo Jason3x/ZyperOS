@@ -11,8 +11,10 @@ CHECKS += check-checkrun
 #| and every slot or none: with one held elsewhere it holds none, a plain heavy check taking the free
 #| one meanwhile; what a check says of itself (`#@` lines) read, `if FLAG` heavy only with its flag,
 #| a word or value it cannot read stopping the run before anything runs, every real check's read; a
-#| check that hangs stopped at its time limit with its child and a grandchild in a session of its
-#| own, failed "timed out after N s (usual M s)", its log kept, the rest of the run going on; the
+#| check that hangs, silent past its time limit, stopped with its child and a grandchild in a session
+#| of its own, failed "timed out after N s, ... (usual M s)", its log kept, the rest of the run going
+#| on; one past its limit that still writes going on and passing, one that writes for ever stopped at
+#| its hard limit; the
 #| limits (three times the longest on record, the floor, one for a check no run has timed, its own)
 #| and the record (the last five passing times); the preflight (the checks under the line and the
 #| new ones, a planted fast failure found and named with its log, the slow one never started);
