@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "syncd.h"
 #include "xfer_screen.h"
 #include "radl.h"
 #include "hwreport.h"
@@ -1552,6 +1553,7 @@ static struct {
 	bool         chained;         /* it follows a read the pop-up is still saying */
 	unsigned     at;
 	SDL_atomic_t checked;
+	SDL_atomic_t threads;         /* reads' threads at work, tidying too (lib_read_busy) */
 	lib_change   sum;             /* what the reads chained so far changed */
 } g_read;
 
@@ -1575,7 +1577,13 @@ static int read_thread(void *unused)
 		 * (src/rapack.h) */
 		radl_badges_migrate(P_ROMS);
 	}
+	SDL_AtomicAdd(&g_read.threads, -1);
 	return 0;
+}
+
+bool lib_read_busy(void)
+{
+	return SDL_AtomicGet(&g_read.threads) > 0;
 }
 
 /* A read made ready: what the shelves show now, to compare the card with.
@@ -1602,6 +1610,9 @@ static void read_go(unsigned now, bool asked)
 	if (!g_read.chained) libpop_begin(&g_libpop, now, asked);
 	else if (asked) libpop_ask(&g_libpop);
 	fprintf(stderr, "library: reading the card again (%s)\n", g_read.start ? "the start" : "asked for");
+	/* Counted before the thread can end, and taken back by it, whichever
+	 * way it runs */
+	SDL_AtomicAdd(&g_read.threads, 1);
 	t = SDL_CreateThread(read_thread, "zyperos-read", NULL);
 	if (t) SDL_DetachThread(t);
 	else read_thread(NULL);
@@ -1726,6 +1737,9 @@ void lib_read_step(app *a, bool drawn)
 
 			snprintf(bios, sizeof bios, "%s/Bios", P_CARD);
 			if (bios_fix_all(&a->sys, bios, said, sizeof said) > 0) result_message(a, "Bios", said);
+			/* and Sync's BIOS group looks at Bios/ before Syncthing scans
+			 * it: a file of a wrong size is never sent (src/syncbios.h) */
+			syncd_bios_look();
 		}
 		g_read.sum.known = ch.known;
 		g_read.sum.added += ch.added;
