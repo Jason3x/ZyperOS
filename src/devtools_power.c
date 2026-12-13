@@ -391,13 +391,18 @@ static void leave(void) { }
 
 static void keys(app *a)
 {
+	/* Each step heard as a list's: held at the end, edge once (DESIGN.md 9) */
 	if (in_repeat(&a->in, IN_UP)) {
-		if (g_pw.top > 0) { g_pw.top--; uisound_play(DS_SOUND_MOVE); }
-		else uisound_play(DS_SOUND_EDGE);
+		int was = g_pw.top;
+
+		if (g_pw.top > 0) g_pw.top--;
+		step_sound(a, IN_UP, was, g_pw.top);
 	}
 	if (in_repeat(&a->in, IN_DOWN)) {
-		if (g_pw.top + 1 < g_pw.nrows) { g_pw.top++; uisound_play(DS_SOUND_MOVE); }
-		else uisound_play(DS_SOUND_EDGE);
+		int was = g_pw.top;
+
+		if (g_pw.top + 1 < g_pw.nrows) g_pw.top++;
+		step_sound(a, IN_DOWN, was, g_pw.top);
 	}
 	if (a->in.pressed[IN_ACCEPT]) uisound_play(DS_SOUND_DENY);
 }
