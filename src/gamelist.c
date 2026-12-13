@@ -525,7 +525,9 @@ uint32_t gl_draw(gl_motion *m, SDL_Renderer *r, const gl_info *in,
 	if (in->count > 0) {
 		int w = 0, h = 0;
 		float cb = 1, down;
-		SDL_Texture *t = texture(ctx, in->cursor, &w, &h, &cb);
+		/* held faster than the first pace: the card in hand, none asked */
+		const bool fast = in->every && in->every < REPEAT_RATE_MS && in->peek;
+		SDL_Texture *t = fast ? in->peek(ctx, in->cursor, &w, &h, &cb) : texture(ctx, in->cursor, &w, &h, &cb);
 		int games = in->folder_of ? in->folder_of(ctx, in->cursor) : 0;
 		float k = in->snap && in->snap_k > 0 && in->snap_w > 0 && in->snap_h > 0
 		        ? fminf(in->snap_k, 1) : 0;

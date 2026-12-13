@@ -1208,7 +1208,7 @@ static void draw_album_views(app *a, sysview *v, const system_cfg *s)
 			.heading = head, .count = v->list.count, .cursor = v->cursor, .accent = s->accent,
 			.title_of = list_title, .folder_of = list_folder, .played = "", .origin = artist,
 			.a_word = a_word, .foot = foot, .nfoot = nf, .badge_of = album_badge,
-			.every = in_held_every(&a->in),
+			.every = in_held_every(&a->in), .peek = grid_peek,
 		}, game_get_tex, a, now, title_phase(a));
 		if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
 		evict_far(v, TEX_KEEP_NEAR);
@@ -1445,7 +1445,7 @@ static void draw_games(app *a)
 			.details = g_shot_band,
 			.grey_of = list_grey,
 			.a_word = grey_a_word(g, saw), .foot = shots ? sfoot : NULL, .nfoot = snf,
-			.every = in_held_every(&a->in),
+			.every = in_held_every(&a->in), .peek = grid_peek,
 		};
 		/* A page or a menu over the list keeps its details up, as a press
 		 * does: the snap holds under it (snapshelf's `covered`) */

@@ -6260,10 +6260,13 @@ turning View moves only the middle:
   and the home's Grid's *(my pick in the List View lab, 2026-11-23; before,
   a held Down ran from the last game to the first and on)*. Held, Up and
   Down go faster the longer they are held, as every list's (11.3), the
-  plate and the window gliding as much quicker *(2026-12-13)*; the focused
-  game's cover on the right is asked at each step, decoded off the frame
-  and put on in the frame's share (src/texload.h), so a fast hold costs
-  no frame and the cover the cursor stops on comes first. L1 and R1 page
+  plate and the window gliding as much quicker *(2026-12-13)*. Held faster
+  than the first pace, the focused game's cover on the right is drawn if
+  it is in hand and none is asked, as its snap waits for the let-go: a
+  cover put on costs about 5 ms of a frame on the Pixel 2, and at two
+  frames a row it cost every other frame, for a cover seen for two. The
+  one the hold slows or stops on is asked at once, the newest first
+  (src/texload.h). L1 and R1 page
   by the same rule: eight rows on, or to the end, then a press round and a
   held one stopping (11.3's list page). The grid's Left
   and Right step the same way (11.47); the cover row and the Video view's
