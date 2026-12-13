@@ -5,20 +5,26 @@
     make check-menu-rows
 
 A row with more than two choices opens its list on A; one with two turns
-over; Left and Right step every row. The menu runner does the A part for any
+over; Left and Right step every row, and a row that opens a page and says
+one of its choices steps that choice in place (2026-12-13). The menu runner does the A part for any
 row whose build gives it a table of choices (menu_choose), so the rule holds
 when every option row has one, and every table says what its row says.
 
 The real launcher, on the demonstration card's shelves (a console's and MP4's)
 in English, prints each option page's rows (--rows-report): MENU, the shelf's
-menu, Theme, Night Mode's page, the in-game menu's Game and Display tabs, Video Snaps,
-Menu Music and On-Screen Stats. This fails on:
+menu, Theme, Night Mode's page, Screen Colors' page, Hotkeys (MENU's and a
+game's), the in-game menu's Game and Display tabs, Video Snaps, Menu Music and
+On-Screen Stats. This fails on:
 
   - a row that steps (its sound class rings or says A does nothing) with no
     table, unless it is one of two choices (On and Off, or a pair named below)
   - a table whose choice that is on is not what its row says, word for word
     (its list shows the row's words as they are, src/menu_pick.c)
   - a table of one choice, or a list of its own on a row not named below
+  - a table whose row Left and Right do not step (its sound class), but
+    Language's
+  - a row that says a value Left and Right do not change, unless it is a
+    switch, a pair, a key chord or a status row named below (STATUS)
 
 so a new option row of more than two choices cannot ship without its list.
 

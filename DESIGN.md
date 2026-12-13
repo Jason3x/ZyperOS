@@ -1500,10 +1500,20 @@ Video Snaps, Menu Music:
   the same way, a picture of each (11.58).
 - **Left and Right step every row**, as before, and show the change at
   once, so a look before choosing is one press away. A scale (minutes,
-  percent, volume) stops at its ends; a set of names goes round.
-- Not option rows: a row that opens a page (Theme, LED Lights, Player 2),
-  Date & Time's year, month, day, hour and minute (digits of one value), and
-  rows with a list of their own (Language, Time Zone, a Controls button).
+  percent, volume) stops at its ends; a set of names goes round. **A never
+  steps a row of more than two choices**: it opens their list.
+- **A row that opens a page and says one of its choices** steps that
+  choice on Left and Right in place, and A opens the page: MENU's Theme
+  (the accent), Night Mode (the mode) and Screen Colors (the look), and the
+  in-game menu's Screen Colors *(2026-12-13: "a row with several options
+  opens its list on A, and Left/Right changes the value"; Screen Colors only
+  opened, and Hotkeys' MENU Button and Hold to Unlock changed on A)*.
+- Not option rows: a row that opens a page and says no choice (LED Lights,
+  Player 2, Wi-Fi, Storage: a state, named in `check-menu-rows`' status
+  rows), Date & Time's year, month, day, hour and minute (digits of one
+  value), and rows with a list of their own (Language, which Left and Right
+  leave alone, as a language put on restarts the game's resident; Time
+  Zone; a Controls button).
 
 It is one runner, not code on each row: a page's build gives each option
 row a table of its choices (`menu_choice`, src/menu.h) beside its rows, as it
@@ -1511,8 +1521,12 @@ gives their sound classes, in the order its Left and Right go; the runner
 opens the list (src/menu_pick.c) and applies the choice by sending the row's
 own Left or Right as many times as it is away (`menu_choose`), so a screen
 needs no code to apply one. `check-menu-rows` fails on a row that steps with
-no table, unless it is a switch or a pair, and on a table that says
-something other than its row.
+no table, unless it is a switch or a pair, on a table that says
+something other than its row, on a table whose row Left and Right do not
+step, and on a row that says a value Left and Right do not change unless it
+is a status row; it reads MENU, a system's menu, Theme, Night Mode, Screen
+Colors, Hotkeys (MENU's and a game's), the in-game menu, Video Snaps, Menu
+Music, On-Screen Stats and LED Lights.
 
 **Lists go round.** Down on the last row that can be selected goes to the
 first, and Up on the first to the last, in every menu list - MENU, a
