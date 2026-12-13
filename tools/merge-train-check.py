@@ -28,6 +28,12 @@ GitHub, no network):
   a check that failed before within 14 days said "SEEN BEFORE: root-fix
   required" with the earlier dates, one from longer ago or another check
   not
+- a check slot waited for: who holds both said while waiting, and the train
+  stopped at the wait's end, saying who held them; a free slot taken at once
+- a failed train, PR by PR: the failed check run again on main alone and on
+  main with each PR alone (a stand-in for the check here: a word in a file);
+  the PR whose tree fails it named and left out; one main fails too, or one
+  no PR fails alone, leaves out nothing
 
 make check-mergetrain.
 """
@@ -258,11 +264,51 @@ def slot_wait(tmp):
     mt.SLOTS = old[0]
 
 
+def bisect(tmp):
+    d = tmp / 'bisect'
+    d.mkdir()
+    d = repo(d)
+    one = branch(d, 'one', [('src/a.c', ('int a = 1;', 'int a = 2;'))])
+    two = branch(d, 'two', [('docs/building.md', ('Prose after the table.', 'Prose after the table. BAD'))])
+    base = sh(d, 'git', 'rev-parse', 'main')
+    prs = [pr(1, one), pr(2, two)]
+    for n, ref in ((1, one), (2, two)):
+        sh(d, 'git', 'update-ref', 'refs/train/t/%d' % n, ref)
+    log = tmp / 'bisect.log'
+    log.write_text('FAIL check-x               1.0 s\n\n=== check-x (x.log) ===\nFAIL: a word\n')
+    parts = [('make check (macOS): 2 checks', False, 1.0, log)]
+    old = mt.ROOT, mt.run_checks
+    mt.ROOT = d
+    try:
+        # The check, stood in: it fails where the word is, and on main too
+        # when main_fails
+        main_fails = [False]
+        mt.run_checks = lambda tree, tmp_, checks, where: (
+            {c: main_fails[0] or 'BAD' in (tree / 'docs/building.md').read_text() for c in checks}, None)
+        said, bad = mt.culprits(base, prs, 't', tmp, parts)
+        check(bad == [2] and any('check-x (macOS) fails with #2 alone' in l for l in said),
+              f'bisect: the PR whose tree fails the check named ({said})')
+        check(not [w for w in sh(d, 'git', 'worktree', 'list').splitlines() if 'alone-' in w],
+              'bisect: its trees gone after')
+        main_fails[0] = True
+        said, bad = mt.culprits(base, prs, 't', tmp, parts)
+        check(bad == [] and any('fails on main alone too' in l for l in said),
+              f'bisect: a check main fails too leaves out nothing ({said})')
+        main_fails[0] = False
+        mt.run_checks = lambda tree, tmp_, checks, where: ({c: False for c in checks}, None)
+        said, bad = mt.culprits(base, prs, 't', tmp, parts)
+        check(bad == [] and any('a flake, or two PRs together' in l for l in said),
+              f'bisect: a check no PR fails alone leaves out nothing ({said})')
+    finally:
+        mt.ROOT, mt.run_checks = old
+
+
 def main():
     tmp = Path(tempfile.mkdtemp(prefix='zyperos-mergetrain-'))
     try:
         flakes(tmp)
         slot_wait(tmp)
+        bisect(tmp)
         d = repo(tmp)
         a = branch(d, 'alpha', adds('check-alpha', 'alpha\'s row', 'check-one:\n\t@true\n'))
         b = branch(d, 'beta', adds('check-beta', 'beta\'s row', 'check-two:\n\t@echo two\n'))
