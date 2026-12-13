@@ -7,7 +7,8 @@
 1 device/brick.c
 1 device/pixel2_levels.h
 2 device/r36s_levels.h
-2 device/rk817_levels.h
+2 device/usbdac_levels.h
+1 devtools_buttons.c
 2 dl_screen.c
 2 ds/gauge.h
 1 ds/glyph.c
@@ -42,9 +43,9 @@
 7 scraper_screen.c
 13 shelf_draw.c
 2 shots.c
-3 status.h
+4 status.h
 2 stickcal_screen.c
-22 storage_page.c
+21 storage_page.c
 1 strength.h
 1 sys_menu.h
 1 theme.h

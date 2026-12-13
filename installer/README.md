@@ -73,7 +73,9 @@ Add, the extras when nothing can go on that card).
    keys go from card to card, and Enter or Space chooses. The chosen card's
    picture becomes its 3D model, with ZyperOS's home on its screen, turning
    slowly: a drag turns it, the pointer over it stops it, and nothing moves
-   when the computer asks for reduced motion.
+   when the computer asks for reduced motion. Its poster shows until its
+   model is ready, and stays when the computer's web view can't draw 3D
+   (WebKitGTK on some Linux systems has no WebGL). No other step shows it.
 2. **Card:** put the card in. It shows up by itself, with what is on it.
    The only card is chosen by itself; with several, click one. A card with
    its lock switch down is shown, but can't be chosen. Past this step, a
@@ -171,22 +173,15 @@ Add, the extras when nothing can go on that card).
    tick, and its button is in warning's color, off until the box is
    ticked. The button starts the write.
 
-**The handheld in the side.** On every step after Handheld, and while the
-card is written, the handheld chosen stays at the right, small, with its
-name, so it is always clear which handheld the card is for. It turns slowly
-there too, at 30 frames a second, as smooth at its size for a quarter of the
-work; the pointer over it, a drag, reduced motion or a hidden window stop
-it. Its picture shows until its model is ready, and stays in its place when
-the computer's web view can't draw 3D (WebKitGTK on some Linux systems has
-no WebGL) or a model can't be read: the window never waits for it.
-
 **The Brick's graphics and Wi-Fi files.** The Brick (and the Smart Pro,
 which runs its system) needs closed files for its graphics and its Wi-Fi
 and Bluetooth: Imagination's PowerVR driver and GPU firmware, and XRadio's
 firmware, which come with its chip and which ZyperOS does not pass on. The
 image says which: its system's own lists, `/usr/share/zyperos/closed/*.list`,
-which the handheld checks the card against at every start. So for such a
-card, Install and Update first read those lists out of the image itself
+which the handheld checks the card against at every start. So for a card of
+a handheld whose images list them (its row's `closed` in
+`src-tauri/src/cards.rs`, which a test holds to its image's build), Install
+and Update first read those lists out of the image itself
 (the system partition is a squashfs; `squashfs.rs` reads just the lists,
 which takes the image's decompression once, a few seconds), then get each
 file they name from where they say it is published, check it against
@@ -331,7 +326,8 @@ and found through the import map in `ui/index.html` (the CSP lets the page
 load nothing from elsewhere; Tauri adds the map's hash to it).
 
 `ZYPEROS_IMAGE` (Pixel 2), `ZYPEROS_BRICK_IMAGE` (Brick),
-`ZYPEROS_SMARTPRO_IMAGE` (Smart Pro) and `ZYPEROS_R36S_IMAGE` (R36S) name a local
+`ZYPEROS_SMARTPRO_IMAGE` (Smart Pro), `ZYPEROS_R36S_IMAGE` (R36S),
+`ZYPEROS_G350_IMAGE` (G350) and `ZYPEROS_SMARTPROS_IMAGE` (Smart Pro S) name a local
 image the release row uses in place of a download, for trying a build before
 it is published; its device is offered even when the release has no image
 for it. The page also opens in a plain browser, on made-up cards and a
@@ -349,7 +345,7 @@ card whose games partition isn't mounted and a locked card; `?image=bad`
 makes the image file one it refuses, `?image=smartpro` the TrimUI Smart
 Pro's, with no `SHA256SUMS` beside it; `?fail=get` stops the write with a
 failed download, `?fail=write` partway through the write; `?no3d` is a web
-view with no WebGL, which shows each handheld's picture in place of its
+view with no WebGL, which shows each handheld's poster in place of its
 model).
 
 ### The installer's own updates

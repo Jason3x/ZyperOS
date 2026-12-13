@@ -289,6 +289,10 @@ kb_result keyboard_prompt(app *a, const char *title, char *buf, int cap);
 /* Its fields one after another on one keyboard: an account's user name,
  * then its password (kb_prompt_fields) */
 kb_result keyboard_prompt_fields(app *a, const kb_field *fields, int n);
+/* The number pad for a field of digits alone, `places` of them (0: any
+ * number), over the same backdrop and with the same motion
+ * (kb_prompt_digits) */
+kb_result keyboard_prompt_digits(app *a, const char *title, char *buf, int cap, int places);
 /* MENU pressed in a screen over the one asking: every screen closing */
 extern bool g_menu_closing;
 /* The menus' measures: a row's height, the air inside a panel, the margin
@@ -298,6 +302,9 @@ int menu_pad(void);
 /* The widest content a panel can have (11.3): the screen less the margin
  * and the padding on both sides */
 int menu_most_w(void);
+/* ...and on a wide screen for a page that asks for it (g_menu_wide,
+ * src/menu_panel.h): the canvas less the margin and the padding */
+int menu_wide_w(void);
 /* The air between the panel and the screen edge, on every side. */
 #define MENU_MARGIN 24
 /* ...but the top, where the status corner stands (DESIGN.md 11.12) on every
@@ -665,6 +672,9 @@ void present_ground(app *a);
 bool ds_resume_fresh(const system_cfg *s, const char *romfile, const char *st,
                      char *lang, size_t n);
 bool core_resume_fresh(const system_cfg *s, const char *romfile, const char *st);
+/* A DS game's resume made with another BIOS than this card gives DSperate
+ * (src/dsbios.h): it starts from its own save instead, said */
+bool ds_bios_fresh(const system_cfg *s, const char *romfile, const char *st);
 void ds_resume_record(const char *st, const char *lang, const struct stat *before,
                       bool had);
 bool two_screens(const system_cfg *s);

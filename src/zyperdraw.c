@@ -9,13 +9,16 @@
 #include "artscrape.h"
 #include "radl.h"
 #include "cheatsdl.h"
+#include "dlq.h"
 #include "battery_poll.h"
+#include "db.h"
 #include "blur.h"
 #include "design.h"
 #include "mp4c.h"
 #include "status.h"
 #include "taskhold.h"
 #include "theme.h"
+#include "xfer_screen.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -492,6 +495,32 @@ int battery_minutes_left_with(int gauge_min)
 	                      batt_eta_weight(&g_eta, now));
 }
 
+/* The device's database key of what battery_eta_keep keeps */
+#define BATT_ETA_KEY "battery_since_charge"
+
+void battery_eta_keep(void)
+{
+	char line[BATT_ETA_SAVED];
+
+	battery_now(NULL, NULL);
+	batt_eta_save(&g_eta, plat_now_ms(), line, sizeof line);
+	if (line[0]) db_set_str(db_dev(), BATT_ETA_KEY, line);
+	else db_del(db_dev(), BATT_ETA_KEY);
+}
+
+void battery_eta_restore(void)
+{
+	char line[BATT_ETA_SAVED];
+
+	if (!db_get_str(db_dev(), BATT_ETA_KEY, line, sizeof line, "") || !line[0]) return;
+	batt_eta_load(&g_eta, line);
+	/* Taken back once: a start that ends without a power-off (a crash, a
+	 * power cut) leaves nothing for the next one to trust */
+	db_del(db_dev(), BATT_ETA_KEY);
+	fprintf(stderr, "battery: the use since the last charge kept from before the power-off (%s)%s\n", line,
+	        g_eta.kept ? "" : ": not read");
+}
+
 /* Too low to go on, cached as battery_level is. Asked by every screen through
  * idle_due, and by the game's wait loop (plat_resident_on_battery_empty), so
  * an empty battery ends things the way the power button does: a game saves
@@ -532,14 +561,20 @@ bool battery_empty(void)
 	return verdict != BATT_FINE;
 }
 
-/* A long task is running, and Auto Off waits for it (src/taskhold.h).
+/* A job is running in the background, and Auto Off waits for it
+ * (src/taskhold.h).
  *
- * THE ONE PLACE. The jobs the device was asked to do - the scraper's art and
- * video downloads, System Update's download, PortMaster's install, Storage's
- * walk, File Transfer's copies, MP4's covers - hold Auto Off the way the
- * charger does, and this is the whole list. A new long job is a line here (or
- * a task_note from its loop), never a clock reset of its own: three of them
- * held the clock each their own way and the rest did not hold it at all.
+ * THE ONE PLACE. Every job that runs with nobody pressing anything - the
+ * Downloads lanes (covers, videos, names and details, achievements, cheats),
+ * System Update's download and install, PortMaster's installer, the library
+ * read again, the second card read, checked, repaired or listed, Storage's
+ * walk, File Transfer's copies, MP4's covers, an SSH session - holds Auto
+ * Off the way the charger does. A job that is a state of its own is asked
+ * here, each from its own state; a job that is a loop says so with
+ * task_note. A new job is one of the two, never a clock reset of its own:
+ * three of them held the clock each their own way and the rest did not hold
+ * it at all. Which of them holds, and the game's exception, is
+ * task_holding's, where a check reaches it.
  *
  * Asked by idle_due for every screen, and by the game's SETIDLE, which hands
  * Diatom the same answer. The reason is said once in the log when it changes,
@@ -547,16 +582,17 @@ bool battery_empty(void)
 bool long_task_busy(void)
 {
 	static const char *said;
-	const char *what = NULL;
-	task_id which = TASK_COUNT;
-	unsigned now = plat_now_ms();
+	const task_asked asked = {
+		.update       = up_working(),
+		.scraper      = art_running(),
+		.achievements = radl_running(),
+		.cheats       = cheats_running(),
+		.portmaster   = pm_installing(),
+		.library      = lib_read_busy(),
+		.in_game      = dlq_in_game(),
+	};
+	const char *what = task_holding(&asked, plat_now_ms());
 
-	if (up_working())            what = "System Update";
-	else if (art_running())      what = "Scraper";
-	else if (radl_running())     what = "Achievements download";
-	else if (cheats_running())   what = "Cheats download";
-	else if (pm_installing())    what = "PortMaster install";
-	else if (task_noted(now, &which)) what = task_name(which);
 	if (what != said && (!what || !said || strcmp(what, said))) {
 		if (what) fprintf(stderr, "idle: Auto Off waits, %s is running\n", what);
 		else      fprintf(stderr, "idle: Auto Off is back, nothing long is running\n");
@@ -578,7 +614,8 @@ bool idle_held(void)
  *
  * The gathering half; the policy is idle_check, in src/idle.c, where a check
  * can reach it. This part is the three things only the launcher knows: the
- * setting, whether any button is down, and whether the charger is in.
+ * setting, whether any button is down or a stick pushed, and whether the
+ * charger is in.
  *
  * Every screen the launcher draws polls input in its own loop, and Auto Off
  * lived in exactly one of them: the shelf. The other seven simply held the
@@ -593,6 +630,7 @@ bool idle_held(void)
  * list of screens that honor it, and it should have no gaps. */
 bool idle_due(app *a)
 {
+	bool input = false;
 	int b;
 
 	/* Every screen's loop comes through here, so the heat is read on all of
@@ -600,12 +638,18 @@ bool idle_due(app *a)
 	heat_tick();
 	if (battery_empty()) return true;
 	a->idle.seconds = a->auto_off;
-	for (b = 0; b < IN_COUNT; b++)
-		if (a->in.pressed[b] || a->in.down[b]) break;
+	for (b = 0; b < IN_COUNT && !input; b++)
+		input = a->in.pressed[b] || a->in.down[b];
+	/* A stick off its dead middle is a hand on the device too, a button or
+	 * not. The sticks' calibration, its Try It and the tutorial's sticks
+	 * step read them as they are (plat_sticks_raw), where no push of theirs
+	 * is a button, and a push short of the d-pad's line is none anywhere:
+	 * counting buttons alone, a player using nothing but the sticks there
+	 * was nobody, and Auto Off turned the handheld off under them. */
+	if (!input) input = plat_sticks_pushed();
 
 	/* Music playing HOLDS the clock the way the charger does, rather than
 	 * counting as input: an album is somebody using the device with nobody
 	 * touching it, and when it stops the countdown starts fresh. */
-	return idle_check(&a->idle, plat_now_ms(), b < IN_COUNT,
-	                  idle_held() || mp4c_playing());
+	return idle_check(&a->idle, plat_now_ms(), input, idle_held() || mp4c_playing());
 }

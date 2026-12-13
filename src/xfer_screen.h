@@ -39,6 +39,10 @@
 /* What main.c uses of it; each is described where it is defined */
 extern const int XS_MARKS[2][3];
 const char *const *xs_words(int which);
+/* Download logs' pack (src/logpack.h), as File Transfer makes it: written
+ * to /tmp, its path and its file's name into `path` and `name`; false where
+ * it could not be made. Developer Tools' Logs page saves the same pack. */
+bool xfer_logs_pack(char *path, size_t pn, char *name, size_t nn);
 void hare_head(char *out, size_t n, int room, const char *name, const char *addr,
                const char *pin);
 void xs_way_set(bool cable, bool phone, const char *name, const char *addr, const char *pin);
@@ -95,6 +99,10 @@ bool xs_moving(void);
  * end said) or not (the files File Transfer brought behind the shelf) */
 void lib_read_step(app *a, bool drawn);
 void lib_read_again(app *a, bool asked);
+/* A read's thread at work, its tidying too: Auto Off waits for it
+ * (long_task_busy). A count the thread takes back as it ends, so it cannot
+ * be left set. */
+bool lib_read_busy(void);
 void xs_tick(app *a);
 bool xs_shelf_due(void);
 void xs_mark(status_marks *m);

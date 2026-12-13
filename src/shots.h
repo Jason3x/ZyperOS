@@ -25,6 +25,8 @@ extern const char *shot_look;
 extern const char *shot_look_page;
 extern int shot_homesys;        /* --homesys-page ROW: MENU > Home Systems' page, or -1 */
 extern int shot_lights;         /* --lights-page ROW: MENU > LED Lights' page, or -1 */
+extern const char *shot_sync;   /* --sync KIND: a page of Sync's (src/sync_screen.h), or NULL */
+extern int shot_lights_pick;    /* --lights-pick ROW: that row's list over it, or -1 */
 extern int shot_coreopts;       /* --coreopts-page ROW: in-game Core Settings host shot, or -1 */
 extern int shot_look_row;
 extern int shot_kb_layer;
@@ -102,6 +104,9 @@ extern int shot_sgdb;
 extern int shot_scraper;
 extern int shot_about;
 extern float shot_about_scroll;
+/* --devtools WHAT: Developer Tools' list or one of its pages
+ * (src/devtools_screen.h, devtools_shot); NULL for none */
+extern const char *shot_devtools;
 extern int shot_language;
 extern int shot_music_page;
 extern int shot_music_steps;
@@ -176,6 +181,10 @@ extern int shot_kb_ss_user;      /* --kb-ss-user: the ScreenScraper sign-in's ti
 extern int shot_kb_link;         /* --kb-link: the Link Cable's code, asked */
 extern int shot_kb_rename_shown; /* --kb-rename-shown: Rename's for a name shown only */
 extern int shot_kb_rename_empty; /* ... `empty`: its field emptied */
+extern int shot_kp;              /* --keypad PLACES: the number pad, or -1 */
+extern const char *shot_kp_text;  /* ... on these digits */
+extern int shot_kp_row, shot_kp_col;           /* --kpsel ROW COL: its focus */
+extern int shot_kp_from_row, shot_kp_from_col; /* --kpfrom ROW COL: its glide's start */
 extern int shot_slot_sel;
 extern int shot_slots;
 extern int shot_jump;

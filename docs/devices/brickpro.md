@@ -37,6 +37,9 @@ unit yet.
 - Its keys and sticks: brick-pad reads the pins its device tree names, and
   the sticks on I2C, on both handhelds (patch 0057, `make check-brick-pad`).
 - HOME goes Home, as MENU+START held does (`tools/zyhome.c`).
+- Its bottom USB-C port a USB host, as the Brick's: its tree leaves the
+  Brick's USB nodes as they are, and TrimUI's own Brick Pro tree has the same
+  (`make check-a133host`); so the Link Cable goes over one USB-C cable too.
 - Its profile (`src/device/brickpro_profile.c`), its 3D drawing
   (`src/device/brickpro_model.c`, `src/device/brickpro_measures.h`) and its
   facts in `make check-devices`, `make check-model` and `make check-inmodel`.
@@ -54,13 +57,13 @@ its device tree, U-Boot, start scripts and input daemon), read as data.
 | Keys | 22 pins: A PD12, B PD13, X PD18, Y PD19, the d-pad PD14 to PD17, L1 PB2, L2 PB4, R1 PH17, R2 PB5, SELECT PH13, START PH14, MENU PH12, F1 PH15, F2 PH16, HOME PH18, L3 PE7, R3 PE8, VOL- PD20, VOL+ PD21 | `trimui_inputd`'s pin table |
 | Sticks | Two converters on I2C bus 3 (twi3, PE3 and PE4): the left at 0x29, the right at 0x28, register 0xb0, four bytes (X, Y, 12 bits each), every 16 ms | `trimui_inputd`'s stick thread |
 | Sticks' power | PD11 (GPIO 107), high from the start | `runtrimui.sh` |
-| Side switch | PH19 (GPIO 243), the Brick's pin: mute, as on the Brick | `runtrimui.sh`, `trimui_inputd` |
+| Side switch | PH19 (GPIO 243), the Brick's pin: the FN switch, its job MENU > System > FN Switch's, Mute as it ships, as on the Brick | `runtrimui.sh`, `trimui_inputd` |
 | Rumble | PH3 (GPIO 227), the Brick's | `runtrimui.sh` |
 | Speakers | Two, amplifier on PH6, as the Brick's | its tree |
 | LEDs | 23 on the Brick's controller | its tree, `init_leds.sh` |
 | Battery | 5000 mAh on its box; its tree keeps the Brick's 3000 | box, tree |
 | Wi-Fi, Bluetooth | XR829, its firmware byte for byte the Brick's | its root file system |
-| USB | The bottom USB-C for charging and the computer; the top one (host) and video out are not used yet | its tree, `usb_host.sh` |
+| USB | The bottom USB-C for charging and the computer, and a USB host as the Brick's (the same OTG port, ehci0 and ohci0 on the AXP2202's drivevbus, its Type-C logic on); the back one, a host only (ehci1 and ohci1, its 5 V switched by PL08), and video out are not used yet | its tree, `usb_host.sh` |
 
 ### The keys and the sticks
 

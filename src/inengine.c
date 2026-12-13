@@ -5,6 +5,7 @@
 
 #include <string.h>
 
+#include "homehold.h"     /* HOME_HOLD_MS */
 #include "inmodel.h"
 #include "menubutton.h"   /* MB_HOLD_MS */
 
@@ -75,7 +76,7 @@ static bool chord_edge(inengine *e, in_button b, bool down)
 		e->taken[b] = false;
 		return true;
 	}
-	if (!e->menu || !e->take || !e->take(b)) return false;
+	if (!e->menu || !e->take || e->capture || !e->take(b)) return false;
 	e->taken[b] = true;
 	e->menu_chorded = true;
 	e->due = b;
@@ -96,7 +97,7 @@ static void tap_edge(inengine *e, const ie_sink *s, in_button b, bool down)
 		return;
 	}
 	if (!both && e->lr2[0] && e->lr2[1]) {
-		if (e->p->chords.battery_chord && e->battery) e->battery();
+		if (e->p->chords.battery_chord && e->battery && !e->capture) e->battery();
 		e->lr2_chorded = true;
 	}
 	if (!down && !e->lr2_chorded) {
@@ -178,7 +179,8 @@ static void edge(inengine *e, const ie_sink *s, in_button b, bool down)
 	 * and no MENU (the level keys and POWER are no game's buttons) */
 	if (down && e->sel_wait && b != IN_SELECT && in->kind != IK_LEVEL && in->kind != IK_POWER)
 		e->sel_chorded = true;
-	if (b == IN_SELECT && e->menu_as == IN_SELECT) {
+	/* Under Developer Tools' test SELECT is SELECT alone (ie_capture) */
+	if (b == IN_SELECT && e->menu_as == IN_SELECT && !e->capture) {
 		select_edge(e, s, down);
 		return;
 	}
@@ -214,6 +216,19 @@ static void edge(inengine *e, const ie_sink *s, in_button b, bool down)
 	s->set(s->ctx, b, down);
 }
 
+/* MENU and START both held now or not, after an edge of either: since when,
+ * for Home's pill (ie_home_hold). Together they are Home's chord, not MENU's
+ * press: MENU's hold ends as under a chord of its own, but in Developer
+ * Tools' button test, where no chord takes anything */
+static void home_edge(inengine *e)
+{
+	const bool both = e->menu && e->src[IN_START];
+
+	if (both && !e->home) e->home_at = e->now;
+	if (both && !e->capture) e->menu_chorded = true;
+	e->home = both;
+}
+
 /* `b` held by source `src` or not: what the hand holds changes when the
  * first source takes it or the last lets it go */
 static void source(inengine *e, const ie_sink *s, in_button b, int src, bool down)
@@ -221,8 +236,9 @@ static void source(inengine *e, const ie_sink *s, in_button b, int src, bool dow
 	bool was, now;
 
 	if (!in_info_of(b) || !e->p) return;
-	/* A stick's press that is MENU's stand-in is MENU, never itself */
-	if (b == e->menu_as && (b == IN_R3 || b == IN_L3)) {
+	/* A stick's press that is MENU's stand-in is MENU, never itself, but
+	 * under Developer Tools' test, where every key is its own */
+	if (b == e->menu_as && (b == IN_R3 || b == IN_L3) && !e->capture) {
 		b = IN_MENU;
 		src = IE_SRC_AS;
 	}
@@ -233,6 +249,7 @@ static void source(inengine *e, const ie_sink *s, in_button b, int src, bool dow
 	if (was == now) return;
 	s->hand(s->ctx, b, now);
 	edge(e, s, b, now);
+	if (b == IN_MENU || b == IN_START) home_edge(e);
 }
 
 bool ie_key(inengine *e, const ie_sink *s, int code, int value)
@@ -296,6 +313,15 @@ void ie_abs(inengine *e, int code, int value)
 	e->moved = true;
 }
 
+/* Axis `k` (0 x, 1 y) of stick `i`: evdev units taken out of its middle,
+ * the table's dead middle or the kernel's flat, whichever is wider */
+static int dead_of(const inengine *e, int i, int k)
+{
+	const int dead = e->p->input.stick[i].dead;
+
+	return e->axis[i][k].flat > dead ? e->axis[i][k].flat : dead;
+}
+
 /* Stick `i` where its axes are: each direction it holds or lets go */
 static void stick_apply(inengine *e, const ie_sink *s, int i)
 {
@@ -313,8 +339,7 @@ static void stick_apply(inengine *e, const ie_sink *s, int i)
 			}
 		return;
 	}
-	for (k = 0; k < 2; k++)
-		dead[k] = e->axis[i][k].flat > d->dead ? e->axis[i][k].flat : d->dead;
+	for (k = 0; k < 2; k++) dead[k] = dead_of(e, i, k);
 	memcpy(was, e->stick[i].held, sizeof was);
 	x = stickpad_centred(e->axis[i][0].value, e->axis[i][0].min, e->axis[i][0].max, dead[0], &rx);
 	y = stickpad_centred(e->axis[i][1].value, e->axis[i][1].min, e->axis[i][1].max, dead[1], &ry);
@@ -367,7 +392,7 @@ void ie_menu_as(inengine *e, const ie_sink *s, in_button as)
 void ie_tick(inengine *e, const ie_sink *s, uint32_t now_ms)
 {
 	e->now = now_ms;
-	if (!e->sel_wait || e->sel_chorded || now_ms - e->sel_down < MB_HOLD_MS) return;
+	if (e->capture || !e->sel_wait || e->sel_chorded || now_ms - e->sel_down < MB_HOLD_MS) return;
 	/* SELECT alone held long enough: MENU, held, SELECT no more */
 	e->sel_wait = false;
 	e->sel_menu = true;
@@ -393,6 +418,15 @@ int ie_select_hold(const inengine *e, uint32_t now_ms)
 	if (!e->sel_wait || e->sel_chorded) return -1;
 	held = now_ms - e->sel_down;
 	return held >= MB_HOLD_MS ? MB_HOLD_MS : (int)held;
+}
+
+int ie_home_hold(const inengine *e, uint32_t now_ms)
+{
+	uint32_t held;
+
+	if (!e->home) return -1;
+	held = now_ms - e->home_at;
+	return held >= HOME_HOLD_MS ? HOME_HOLD_MS : (int)held;
 }
 
 void ie_poll_begin(inengine *e, const ie_sink *s)
@@ -426,6 +460,7 @@ void ie_forget(inengine *e)
 	e->due = IN_NONE;
 	e->lr2[0] = e->lr2[1] = e->lr2_chorded = false;
 	e->sel_wait = e->sel_chorded = e->sel_menu = false;
+	e->home = false;
 	/* The sticks held nothing; where they are, they are, and the next
 	 * report says what they hold */
 	for (i = 0; i < DEV_STICKS; i++) {
@@ -434,11 +469,34 @@ void ie_forget(inengine *e)
 	e->moved = true;
 }
 
+void ie_capture(inengine *e, bool on)
+{
+	/* SELECT waiting as MENU's stand-in waits no more: under the test it
+	 * is SELECT, and after it a new press starts its wait again */
+	e->sel_wait = e->sel_chorded = e->sel_menu = false;
+	e->capture = on;
+}
+
 void ie_sticks_raw(inengine *e, bool on)
 {
 	if (e->raw == on) return;
 	e->raw = on;
 	e->moved = true;
+}
+
+bool ie_sticks_pushed(const inengine *e)
+{
+	int i, k, range;
+
+	if (!e->p) return false;
+	for (i = 0; i < DEV_STICKS; i++) {
+		if (!e->p->input.stick[i].present || !e->axis[i][0].known || !e->axis[i][1].known) continue;
+		for (k = 0; k < 2; k++)
+			if (stickpad_centred(e->axis[i][k].value, e->axis[i][k].min, e->axis[i][k].max, dead_of(e, i, k),
+			                     &range))
+				return true;
+	}
+	return false;
 }
 
 bool ie_stick_at(const inengine *e, int stick, int *x, int *y)

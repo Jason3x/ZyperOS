@@ -349,6 +349,40 @@ static void unlock_mark(canvas *cv, float cx, float cy, float open, const float 
 	paint(cv, &out, col, 1, px, NULL, 0);
 }
 
+/* Home's house (MENU+START held, tools/zyhome.c), in the marks' line: a
+ * roof 36 across over walls 24 across, a door 10 across in the middle; its
+ * outline while the hold fills, going solid as it is done (`solid`, 0..1):
+ * the inside of the outline's lines filled, so its round ends stay the
+ * edge, and the door cut out of it in the pill's `surface` */
+static void home_mark(canvas *cv, float cx, float cy, float solid, const float *col,
+                      const float *surface, float px)
+{
+	const float eave = 18, wall = 12, apex = cy - 17, eave_y = cy - 1, floor = cy + 17;
+	/* Where the roof's line crosses a wall */
+	const float wall_top = eave_y - (eave - wall) * (eave_y - apex) / eave;
+	shape outline[] = {
+		line(cx - eave, eave_y, cx, apex), line(cx, apex, cx + eave, eave_y),
+		line(cx - wall, wall_top, cx - wall, floor), line(cx + wall, wall_top, cx + wall, floor),
+		line(cx - wall, floor, cx + wall, floor),
+		line(cx - 5, floor, cx - 5, cy + 6), line(cx - 5, cy + 6, cx + 5, cy + 6),
+		line(cx + 5, cy + 6, cx + 5, floor),
+	};
+	size_t i;
+
+	for (i = 0; i < sizeof outline / sizeof outline[0]; i++) paint(cv, &outline[i], col, 1, px, NULL, 0);
+	if (solid > 0.004f) {
+		const float a = clampf(solid, 0, 1), t = (eave_y - apex) / eave;   /* the roof's slope */
+		shape roof = { .kind = SH_QUAD, .q = {
+			cx - 1, apex + t, cx + 1, apex + t, cx + eave, eave_y, cx - eave, eave_y } };
+		shape body = rbox(cx - wall, wall_top, cx + wall, floor, 0);
+		shape door = rbox(cx - 3, cy + 8, cx + 3, floor + STROKE / 2, 1);
+
+		paint(cv, &roof, col, a, px, NULL, 0);
+		paint(cv, &body, col, a, px, NULL, 0);
+		paint(cv, &door, surface, a, px, NULL, 0);
+	}
+}
+
 /* A check, in a box `size` units across centered on (cx, cy), in the
  * marks' line: what is done (11.6, MENU's hold). Drawn at `a` */
 static void check_mark(canvas *cv, float cx, float cy, float size, const float *col, float a, float px)
@@ -581,7 +615,7 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 	}
 	if (L.kind != OSDBAR_MENU) memset(L.word, 0, sizeof L.word);
 	else L.word[sizeof L.word - 1] = '\0';
-	if (L.kind != OSDBAR_MENU && L.kind != OSDBAR_UNLOCK) L.done = 0;
+	if (L.kind != OSDBAR_MENU && L.kind != OSDBAR_UNLOCK && L.kind != OSDBAR_HOME) L.done = 0;
 	L.done = clampf(L.done, 0, 1);
 	/* Muted, the volume's bar shows neither the level nor the boost: what
 	 * they would play, nothing plays */
@@ -601,7 +635,7 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 	    painted.scale != scale || painted.gen != colors_gen || memcmp(&painted.look, &L, sizeof L)) {
 		canvas cv = { f, w, h, scale };
 		const ds_theme *th = colors_on[theme] ? &colors[theme] : &DS_THEME[theme];
-		float col[3], track[3], surface[3], edge[3], ink[3], warn[3], dim[3], btrack[3], soft[3], accent[3], held[3];
+		float col[3], track[3], surface[3], edge[3], ink[3], warn[3], dim[3], btrack[3], soft[3], accent[3];
 		const float pix = 1.0f / scale;            /* a pixel, in units */
 		const float cy = PILL_Y0 + PILL_H / 2;
 		const float sw = (SEG_X1 - SEG_X0 - SEG_GAP * (L.max - 1)) / L.max;
@@ -617,13 +651,11 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 
 		/* The segments: the light for brightness, the player's accent as
 		 * a mark (accent-ink) for the rest, the volume and every hold. The
-		 * mark: the segments' color, but SELECT's and the unlock's, in the
-		 * text while held and the accent once done (their check, the
-		 * padlock open) */
+		 * mark: the segments' color too, SELECT's MENU, the unlock's
+		 * padlock and Home's house in the accent from the start */
 		rgb3(col, L.kind == OSDBAR_BRIGHT ? th->light : th->accent_ink);
 		rgb3(accent, th->accent_ink);
-		rgb3(held, L.kind == OSDBAR_MENU || L.kind == OSDBAR_UNLOCK ? th->text : (L.kind == OSDBAR_BRIGHT ? th->light : th->accent_ink));
-		rgb3(track, th->track);
+				rgb3(track, th->track);
 		rgb3(surface, th->surface);
 		rgb3(edge, th->edge);
 		rgb3(ink, th->ink);
@@ -650,15 +682,13 @@ void osdbar_render_look(uint32_t *px, int w, int h, int stride, float scale,
 			else if (L.kind == OSDBAR_POWER)
 				power_mark(&cv, x0 + 40, cy, col, pix);
 			else if (L.kind == OSDBAR_MENU && L.word[0])
-				menu_word(&cv, x0 + WORD_IN, cy, L.word, held);
+				menu_word(&cv, x0 + WORD_IN, cy, L.word, accent);
 			else if (L.kind == OSDBAR_MENU)
-				menu_dots(&cv, x0 + 40, cy, held, pix);
-			else if (L.kind == OSDBAR_UNLOCK) {
-				float open[3];
-
-				mixc(open, held, accent, L.done);
-				unlock_mark(&cv, x0 + 40, cy, L.done, open, pix);
-			}
+				menu_dots(&cv, x0 + 40, cy, accent, pix);
+			else if (L.kind == OSDBAR_UNLOCK)
+				unlock_mark(&cv, x0 + 40, cy, L.done, accent, pix);
+			else if (L.kind == OSDBAR_HOME)
+				home_mark(&cv, x0 + 40, cy, L.done, accent, surface, pix);
 			else
 				speaker(&cv, x0 + MARK_CX, cy, clampf(L.mark, 0, 1), L.cut, bf,
 				        L.muted ? soft : col, warn, pix);

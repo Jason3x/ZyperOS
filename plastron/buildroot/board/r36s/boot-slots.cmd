@@ -52,7 +52,8 @@ fi
 setenv zy_charge_arg
 if test "${zy_charge}" = "1"; then setenv zy_charge_arg zycharge=1; fi
 # r36s-boot.txt's zy_audio=HP or SPK: the sound output jackswitch holds,
-# over its /etc/default/jackswitch (board/r36s/rootfs-overlay)
+# over its /etc/default/jackswitch (board/r36s/rootfs-overlay); JACK, a
+# clone board's (boot-prelude.cmd), follows the headphone jack
 setenv zy_audio_arg
 if test -n "${zy_audio}"; then setenv zy_audio_arg zyaudio=${zy_audio}; fi
 # The chip itself reset the handheld, its watchdog or its thermal cut-off,
@@ -64,7 +65,8 @@ if test -n "${zy_audio}"; then setenv zy_audio_arg zyaudio=${zy_audio}; fi
 setenv zy_reset_arg
 if test -n "${zy_reset}"; then setenv zy_reset_arg zyreset=${zy_reset}; fi
 # zy_handheld (boot-prelude.cmd): zyperos.handheld=ID for a handheld the
-# card names or its panel does (r36splus for zy_panel=plus), so the
+# card names or its panel does (r36splus for zy_panel=plus, rgb20s for
+# zy_panel=rgb20s), so the
 # launcher wears its profile; nothing on an R36S
 setenv zy_handheld_arg
 if test -n "${zy_handheld}"; then setenv zy_handheld_arg zyperos.handheld=${zy_handheld}; fi

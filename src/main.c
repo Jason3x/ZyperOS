@@ -51,6 +51,8 @@
 #include "db.h"
 #include "stats.h"
 #include "sort.h"
+#include "sync_screen.h"
+#include "syncd.h"
 #include "coverflow.h"
 #include "library.h"
 #include "nightkeep.h"
@@ -163,6 +165,7 @@
 #include "dsv.h"
 #include "dslang.h"
 #include "corestate.h"
+#include "dsbios.h"
 #include "dsresume.h"
 #include "ui.h"
 #include "ds/mark.h"    /* badges, switch marks, the progress bar */
@@ -979,6 +982,26 @@ bool core_resume_fresh(const system_cfg *s, const char *romfile, const char *st)
 	if (!cst_other_core(who, s->core, s->cores)) return false;
 	fprintf(stderr, "corestate: %s: its auto state was left by %s, the game runs on %s now: "
 	        "starting it fresh\n", romfile, who, s->core);
+	return true;
+}
+
+/* A DS game's resume, by the BIOS it was made with (src/dsbios.h): true when
+ * DSperate would refuse its auto state `st`, made with another BIOS than the
+ * one this card gives the core (dumps in Bios/ or none), so the game starts
+ * from its own save with the reason said, never handed a state that is
+ * refused without a word */
+bool ds_bios_fresh(const system_cfg *s, const char *romfile, const char *st)
+{
+	char dir[CFG_STR * 2];
+	uint64_t made, here;
+	bool dumps = false;
+
+	if (strcmp(s->core, "dsperate") || !dsb_state_bios(st, &made)) return false;
+	snprintf(dir, sizeof dir, "%s/Bios", P_CARD);
+	if (!dsb_card_bios(dir, &here, &dumps) || made == here) return false;
+	fprintf(stderr, "dsbios: %s: its auto state was made with %s, DSperate has %s here: "
+	        "starting it from its save\n", romfile, made == DSB_FREEBIOS ? "the free BIOS" : "other BIOS dumps",
+	        dumps ? "this card's dumps" : "the free BIOS");
 	return true;
 }
 
@@ -4050,7 +4073,8 @@ typedef struct {
  * estimates blended: the straight line from the gauge's first read, and the
  * charging screen's (src/charging.h: CC then CV, after its 30 s settle) as it
  * settles. Off the cable, the gauge's charge over its current from the first
- * read, blended into the falls' as that earns trust (battery_minutes_left).
+ * read (averaged since the cable came out, batt_cur), blended into the
+ * average since the charge as that earns trust (battery_minutes_left).
  * A gauge with no current file (a simulator's, or a driver's with none)
  * gives the gauge's half nothing, and the falls carry on alone; on the cable
  * it gives no time, since none can ever come. */
@@ -4060,6 +4084,7 @@ static corner_view corner_view_now(const status_marks *m)
 	static bool primed, was, ok;
 	static ch_reading r;
 	static ch_eta eta;
+	static batt_cur cur;
 	unsigned now = plat_now_ms();
 	corner_in in = { .charging = m->charging, .minutes = -1 };
 	corner_view v;
@@ -4090,6 +4115,9 @@ static corner_view corner_view_now(const status_marks *m)
 			r.limit = charge_limit_now();
 			if (m->charging) ch_eta_note(&eta, now, &r);
 		}
+		/* The current off the cable averaged since it came out: the
+		 * gauge's is one sample at a time (battery_eta.h) */
+		batt_cur_note(&cur, now, r.ma, ok && r.ma_known && !r.online, m->charging);
 	}
 	if (m->charging) {
 		if (ok && r.online) {
@@ -4107,7 +4135,7 @@ static corner_view corner_view_now(const status_marks *m)
 		}
 	} else {
 		int quick = ok && !r.online
-		          ? batt_gauge_left(r.now_mah, r.full_mah, r.ma, BATT_EMPTY_PCT) : -1;
+		          ? batt_gauge_left(r.now_mah, r.full_mah, batt_cur_mean(&cur, now), BATT_EMPTY_PCT) : -1;
 
 		in.minutes = battery_minutes_left_with(quick);
 		in.expect = m->batt > BATT_EMPTY_PCT;
@@ -4158,6 +4186,14 @@ static void status_gather(status_marks *m, bool moving)
 	m->charging = chg;
 	m->held = chg && charge_held();
 	xs_mark(m);
+	/* Sync's arrows (src/syncd.h): while files move, and after a cut */
+	{
+		int pct = 0;
+		sync_mark sm = syncd_mark(&pct);
+
+		m->sync = sm == SYNCMARK_RING ? STATUS_SYNC_RING : sm == SYNCMARK_WARN ? STATUS_SYNC_WARN : STATUS_SYNC_NONE;
+		m->sync_pct = pct < 0 ? 0 : pct;
+	}
 	m->usb = g_usb_wait != 0;
 	m->tether = net_via_phone();
 	/* System Update at work behind the screen, and how far its download is:
@@ -5130,6 +5166,34 @@ void up_spawn(const char *cmd)
 	if ((!strcmp(cmd, "check") || !strcmp(cmd, "download")) && up_drive_has_list()) g_up_drive_looked = true;
 	fprintf(stderr, "update: %s%s\n", cmd, g_up_test ? " (test channel)" : "");
 	plat_spawn_detached(argv, NULL, P_ROOT);
+	g_up_read_at = 0;
+}
+
+/* Cancel on System Update's page (SUA_CANCEL, DESIGN.md 11.17): the program
+ * that is at work is told with SIGUSR1, stops, removes what it staged and
+ * says the release is there to download (update/main.c, do_cancel). The pid
+ * is the one it wrote in the status file; it is told only when that is
+ * the update program now (/proc/<pid>/comm), as a status left by one that was
+ * killed names a pid that may be another process's by now. */
+void up_cancel(void)
+{
+	const su_view *v = up_view(true);
+	char p[64], comm[32] = "";
+	FILE *f;
+
+	if (!v->running || v->st.pid <= 1) return;
+	snprintf(p, sizeof p, "/proc/%ld/comm", v->st.pid);
+	if ((f = fopen(p, "r"))) {
+		if (!fgets(comm, sizeof comm, f)) comm[0] = 0;
+		fclose(f);
+	}
+	comm[strcspn(comm, "\r\n")] = 0;
+	if (strcmp(comm, "zyperos-update")) {
+		fprintf(stderr, "update: cancel: pid %ld is not the update program\n", v->st.pid);
+		return;
+	}
+	fprintf(stderr, "update: cancel\n");
+	kill((pid_t)v->st.pid, SIGUSR1);
 	g_up_read_at = 0;
 }
 
@@ -7171,8 +7235,19 @@ int main(int argc, char *argv[])
 			shot_homesys = atoi(argv[++i]);
 		/* --lights-page ROW: MENU > Side Lights' page, the cursor on ROW
 		 * (src/lights_screen.c) */
+		/* --sync KIND: Sync made up as KIND says (src/sync_screen.h), and
+		 * its page of that name over the shelf; value-* only the state,
+		 * for MENU's row */
+		else if (!strcmp(argv[i], "--sync") && i + 1 < argc) {
+			sync_shot_set(argv[++i]);
+			if (strncmp(argv[i], "value-", 6)) shot_sync = argv[i];
+		}
 		else if (!strcmp(argv[i], "--lights-page") && i + 1 < argc)
 			shot_lights = atoi(argv[++i]);
+		/* --lights-pick ROW: that row's list open over the page (Color,
+		 * Effect, Brightness), --pick-at K its cursor */
+		else if (!strcmp(argv[i], "--lights-pick") && i + 1 < argc)
+			shot_lights_pick = atoi(argv[++i]);
 		/* --coreopts-page ROW: Core Settings drawn for a host shot
 		 * (src/coreopts_page.c), definitions from the userdata fixture */
 		else if (!strcmp(argv[i], "--coreopts-page") && i + 1 < argc)
@@ -7315,15 +7390,17 @@ int main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "--delete-now")) shot_delete_now = 1;
 		/* --osd volume|brightness|power|menu|unlock LEVEL [+CELLS]: the
 		 * settings bar at that level, on top of the rest of the shot; power,
-		 * menu and unlock are the holds, LEVEL segments of OSDBAR_HOLD_STEPS
-		 * lit: POWER's (MENU > Power Button on Hold), SELECT's where it is
-		 * the MENU Button, the lock's Hold to Unlock; +CELLS, the boost past
+		 * menu, unlock and home are the holds, LEVEL segments of
+		 * OSDBAR_HOLD_STEPS lit: POWER's (MENU > Power Button on Hold),
+		 * SELECT's where it is the MENU Button, the lock's Hold to Unlock,
+		 * MENU+START's way Home; +CELLS, the boost past
 		 * the top open with that many filled (src/boost.h). */
 		else if (!strcmp(argv[i], "--osd") && i + 2 < argc) {
 			shot_osd_kind = !strcmp(argv[i + 1], "brightness") ? OSDBAR_BRIGHT
 			              : !strcmp(argv[i + 1], "power") ? OSDBAR_POWER
 			              : !strcmp(argv[i + 1], "menu") ? OSDBAR_MENU
-			              : !strcmp(argv[i + 1], "unlock") ? OSDBAR_UNLOCK : OSDBAR_VOLUME;
+			              : !strcmp(argv[i + 1], "unlock") ? OSDBAR_UNLOCK
+			              : !strcmp(argv[i + 1], "home") ? OSDBAR_HOME : OSDBAR_VOLUME;
 			shot_osd_val = atoi(argv[i + 2]);
 			i += 2;
 			if (i + 1 < argc && argv[i + 1][0] == '+') shot_osd_boost = atoi(argv[++i] + 1);
@@ -7714,6 +7791,8 @@ int main(int argc, char *argv[])
 			if (shot_about_scroll < 0) shot_about_scroll = 0;
 			if (shot_about_scroll > 1) shot_about_scroll = 1;
 		}
+		/* Developer Tools' list or a page (src/devtools_screen.h) */
+		else if (!strcmp(argv[i], "--devtools") && i + 1 < argc) shot_devtools = argv[++i];
 		else if (!strcmp(argv[i], "--about")) {
 			shot_about = 0;
 			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] < '0' + ABOUT_PAGES &&
@@ -8117,6 +8196,22 @@ int main(int argc, char *argv[])
 				shot_kb_layer = atoi(argv[++i]);
 			if (i + 1 < argc && argv[i + 1][0] != '-') shot_kb_text = argv[++i];
 			if (i + 1 < argc && argv[i + 1][0] != '-') shot_kb_title = argv[++i];
+		}
+		else if (!strcmp(argv[i], "--keypad")) {
+			shot_kp = 4;
+			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9')
+				shot_kp = atoi(argv[++i]);
+			if (i + 1 < argc && argv[i + 1][0] != '-') shot_kp_text = argv[++i];
+		}
+		else if (!strcmp(argv[i], "--kpsel") && i + 2 < argc) {
+			shot_kp_row = atoi(argv[i + 1]);
+			shot_kp_col = atoi(argv[i + 2]);
+			i += 2;
+		}
+		else if (!strcmp(argv[i], "--kpfrom") && i + 2 < argc) {
+			shot_kp_from_row = atoi(argv[i + 1]);
+			shot_kp_from_col = atoi(argv[i + 2]);
+			i += 2;
 		}
 		else if (!strcmp(argv[i], "--kb-ss-user")) shot_kb_ss_user = 1;
 		else if (!strcmp(argv[i], "--kb-link")) shot_kb_link = 1;
@@ -8931,6 +9026,8 @@ int main(int argc, char *argv[])
 	clock24_load();
 	batt_icon_load();
 	if (!shot_path) usb_auto_load();
+	/* The battery's use since its last charge, from before the power-off */
+	if (!shot_path) battery_eta_restore();
 	up_channel_load(shot_path != NULL);
 	if (shot_path && shot_st.h24 >= 0) g_clock24 = shot_st.h24;
 	if (shot_path && shot_st.icon >= 0) g_batt_mode = shot_st.icon;
@@ -8966,6 +9063,9 @@ int main(int argc, char *argv[])
 		a.screen = SCREEN_SYSTEMS;
 		fprintf(stderr, "zyhome: started on the home\n");
 	}
+	/* Sync's engine told this handheld's name and the card's systems; it
+	 * starts on the home only if Sync is on (src/syncd.h) */
+	sync_start(&a);
 	home_reset(&a.home, a.sys_cursor, a.sys.count, plat_now_ms());
 	a.tint = a.sys.systems[a.sys_cursor].accent;
 	t_mark("restore place");
@@ -9072,7 +9172,7 @@ int main(int argc, char *argv[])
 		if (shot_card2) shot_card2_set(&a);
 		if (a.screen == SCREEN_GAMES) prime_window(&a, a.sys_cursor);
 		if (shot_at >= 0 && !shot_launch && !shot_portload && !shot_loadstate && !shot_poweroff &&
-		    (!shot_kb || shot_press != SHOT_STEP))
+		    (!shot_kb || shot_press != SHOT_STEP) && shot_kp < 0)
 			shot_motion(&a);
 		if (shot_portload) shot_portload_take(&a);
 		else if (shot_loadstate) shot_loadstate_take(&a);
@@ -9259,6 +9359,14 @@ int main(int argc, char *argv[])
 		 * not seen (src/card2_shelf.h); after the first frame, which never
 		 * waits for it */
 		if (last_render) card2_shelf_step(&a);
+		/* Its games joined at the start, and the game a power-off left was
+		 * among them (playing_restore_joined): back into it, as the start
+		 * goes back into one on the system card */
+		if (a.resume_menu && a.running) {
+			a.screen = SCREEN_GAMES;
+			launch(&a);
+			continue;
+		}
 		/* What became of a PICO-8 zip copied by hand, once the home is up */
 		if (g_p8_said[0] && last_render) {
 			char said[sizeof g_p8_said];
@@ -9354,8 +9462,14 @@ int main(int argc, char *argv[])
 				if (!usblink_dev_image() && usblink_developer(db_dev()))
 					usblink_follow(db_dev(), plat_now_ms());
 				dev_ssh_tick();
-				if (g_xs.on) { xs_tick(&a); SDL_Delay(xs_moving() ? 4 : 50); }
-				else SDL_Delay(100);
+				/* ...and the Downloads lanes go on: the dark is the
+				 * screen's, not the jobs'. A pass here draws nothing, so
+				 * tick_theme, which steps them as a screen draws, never
+				 * comes, and a run behind the shelf stood still until a
+				 * button (dlq_wait: a step, and a wait cut short while a
+				 * lane runs) */
+				if (g_xs.on) { xs_tick(&a); SDL_Delay(dlq_wait(xs_moving() ? 4 : 50)); }
+				else SDL_Delay(dlq_wait(100));
 				continue;
 			case CHARGE_WAKE:
 				plat_backlight(true, "charger wake");
@@ -9467,6 +9581,10 @@ int main(int argc, char *argv[])
 			for (b = 0; b < IN_COUNT && !touched; b++)
 				touched = a.in.pressed[b] || a.in.down[b];
 			last_pass = now;
+			/* The home's sprite rests after DS_MS_HOME_REST with no press
+			 * (src/homerest.h); a press, a held button or a pushed stick
+			 * wakes it, and the first pass starts its count */
+			if (touched || plat_sticks_pushed() || !a.home.tracked) home_touch(&a.home, now);
 
 			/* texload_ready because finished art is installed while drawing:
 			 * a loop that never drew would never find it. */
@@ -9542,6 +9660,9 @@ int main(int argc, char *argv[])
 done:
 	wdog_stop();                         /* the way out is long, and nothing draws */
 	ctl_stop();
+	/* Sync's Syncthing stops with the launcher, its database whole: a port
+	 * runs next, or the handheld goes off, and it never runs in a game */
+	syncd_quit();
 	/* The downloads' requests with the launcher: the next run starts from
 	 * what is missing */
 	dlq_stop_all();

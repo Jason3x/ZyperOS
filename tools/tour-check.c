@@ -238,15 +238,16 @@ static void language(void)
 
 	printf("the language step:\n");
 	tour_start(&t, T0, DEV(false));
-	tour_lang_from(&t, 5);
+	/* Third from the last, whatever the number of languages */
+	tour_lang_from(&t, TOUR_LANGS - 3);
 	ck(t.step == TOUR_LANG && tour_segment(&t) == -1, "the tutorial starts on it, with no segment");
 	tour_tick(&t, T0 + 999);
-	ck(tour_lang_focus(&t) == 5, "it starts on the language that was on");
+	ck(tour_lang_focus(&t) == TOUR_LANGS - 3, "it starts on the language that was on");
 	tour_tick(&t, T0 + 60000);
-	ck(tour_lang_focus(&t) == 5, "and a minute with no press leaves it there");
-	ck(tour_press(&t, TK_VOL, T0 + 60100) == TOUR_QUIET && tour_lang_focus(&t) == 5,
+	ck(tour_lang_focus(&t) == TOUR_LANGS - 3, "and a minute with no press leaves it there");
+	ck(tour_press(&t, TK_VOL, T0 + 60100) == TOUR_QUIET && tour_lang_focus(&t) == TOUR_LANGS - 3,
 	   "a volume key moves nothing");
-	ck(tour_press(&t, TK_DOWN, T0 + 60200) == DS_SOUND_MOVE && tour_lang_focus(&t) == 6,
+	ck(tour_press(&t, TK_DOWN, T0 + 60200) == DS_SOUND_MOVE && tour_lang_focus(&t) == TOUR_LANGS - 2,
 	   "DOWN moves to the next");
 	ck(tour_press(&t, TK_DOWN, T0 + 60300) == DS_SOUND_MOVE &&
 	   tour_press(&t, TK_DOWN, T0 + 60400) == DS_SOUND_EDGE && tour_lang_focus(&t) == 0,
@@ -1304,12 +1305,27 @@ static void sticks(void)
 	   !strcmp(t.hint, "That's B. Use the sticks."), "a button while one spins: use the sticks");
 	ck(tour_press(&t, TK_RIGHT, T0 + DS_MS_TOUR_REWARD + 900) == DS_SOUND_DENY && !t.done,
 	   "the d-pad too");
+	/* Y skips the stick being measured: no wrong press, from a stick's spin
+	 * on; at the rest it is one as any button is */
+	ck(tour_press(&t, TK_Y, T0 + DS_MS_TOUR_REWARD + 950) == TOUR_QUIET && !t.done && !t.over,
+	   "Y while a stick spins: no wrong press, the caller skips the stick");
+	tour_sticks_at(&t, 0, 0);
+	ck(tour_press(&t, TK_Y, T0 + DS_MS_TOUR_REWARD + 970) == DS_SOUND_DENY,
+	   "Y while it rests: a wrong press");
 	tour_sticks_at(&t, 2, 1);
 	ck(!strcmp(tour_step_info(TOUR_STICKS)->note, "Saving in a moment."), "the right stick's hold");
 	ck(tour_sticks_done(&t, T0 + DS_MS_TOUR_REWARD + 1000) == DS_SOUND_REWARD && t.done, "kept: rewarded");
 	ck(tour_sticks_done(&t, T0 + DS_MS_TOUR_REWARD + 1100) == TOUR_QUIET, "once");
 	tour_tick(&t, T0 + 2 * DS_MS_TOUR_REWARD + 1000);
 	ck(t.step == TOUR_THEME, "and Theme comes on");
+	/* Both sticks skipped: nothing kept, no reward; the next step comes on */
+	tour_pose(&t, TOUR_POWER, T0, 2000, 0, DEV(false));
+	tour_set_sticks(&t, true);
+	tour_tick(&t, T0 + DS_MS_TOUR_REWARD);
+	tour_sticks_at(&t, 1, 1);
+	ck(tour_sticks_skipped(&t, T0 + DS_MS_TOUR_REWARD + 500) == DS_SOUND_BACK && t.step == TOUR_THEME && !t.done,
+	   "both skipped: Theme comes on at once, with no reward");
+	ck(tour_sticks_skipped(&t, T0 + DS_MS_TOUR_REWARD + 600) == TOUR_QUIET, "and only in its step");
 	tour_pose(&t, TOUR_STICKS, T0, 2000, -1, DEV(false));
 	ck(tour_press(&t, TK_START, T0) == DS_SOUND_BACK && t.over && t.skipped, "START skips it");
 	tour_pose(&t, TOUR_THEME, T0, 2000, -1, DEV(false));

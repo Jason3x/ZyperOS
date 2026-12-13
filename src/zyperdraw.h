@@ -55,23 +55,30 @@ void zyper_textures_free(void);
 bool battery_now(int *pct, bool *charging);
 bool battery_empty(void);
 /* Minutes of use left before the battery reaches BATT_EMPTY_PCT, where the
- * handheld saves and powers off, from how fast it has been falling
- * (src/battery_eta.h); -1 while there is none to give: off the cable, fewer
- * than two falls seen since the start or the cable came out. */
+ * handheld saves and powers off, at its average use since the cable came
+ * out (src/battery_eta.h); -1 while there is none to give: on the cable, no
+ * fall's worth of time yet since then. */
 int battery_minutes_left(void);
 /* The same with the gauge's own estimate (batt_gauge_left, -1 for none)
- * blended in: it carries the time until the falls have earned its place */
+ * blended in: it carries the time until the average has earned its place */
 int battery_minutes_left_with(int gauge_min);
+/* The average since the cable came out, kept over a power-off: written to
+ * the device's database at the power-off (battery_eta_keep), and taken back
+ * once at the start before the first reading (battery_eta_restore), which
+ * drops it if a charge came in between (batt_eta_load) */
+void battery_eta_keep(void);
+void battery_eta_restore(void);
 /* Has the player been away long enough to power the device off? */
 bool idle_due(app *a);
 /* The update program at work on an update (downloading, checking its files,
  * installing): Auto Off waits for it, as it waits for the charger (main.c) */
 bool up_working(void);
-/* The PortMaster installer at work, whichever screen is up (main.c) */
+/* The PortMaster installer at work, whichever screen is up (launch_screen.c) */
 bool pm_installing(void);
-/* Any long task at all - those two, the scraper's run and what the loops say
- * (src/taskhold.h) - and that or the charger: what holds Auto Off's clock.
- * The one rule for every job; see src/zyperdraw.c. */
+/* Any job in the background at all - those, the Downloads lanes, the library
+ * read and what the loops say (src/taskhold.h) - and that or the charger:
+ * what holds Auto Off's clock. The one rule for every job; see
+ * src/zyperdraw.c. */
 bool long_task_busy(void);
 bool idle_held(void);
 

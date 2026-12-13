@@ -60,6 +60,9 @@ int menu_pad(void)   { return DS_MENU_PAD; }   /* 56: on the grid, 35 px on the 
  * 4:3 canvas; on a wider one it keeps that width, in the middle, over the
  * game's 4:3 picture (src/canvas.h, canvas_panel_room) */
 int menu_most_w(void) { return canvas_panel_room() - MENU_MARGIN * 2 - menu_pad() * 2; }
+/* ...and on a wide screen, for a page that asks (g_menu_wide): the whole
+ * canvas less the margin and the padding, menu_most_w() on a 4:3 one */
+int menu_wide_w(void) { return canvas_w - MENU_MARGIN * 2 - menu_pad() * 2; }
 
 /* The menus' panel pass as src/ds/panel.h asks for it */
 static bool menu_pass_begin(void *ctx) { return panel_pass_begin(ctx); }
@@ -204,6 +207,10 @@ int    g_menu_header_h;
 void (*g_menu_side)(app *a, const menu_side *at);
 int    g_menu_side_w;
 bool   g_menu_pin_foot;   /* menu_style's pin_foot, set around its draw */
+/* A page that takes the whole screen's width on a wide one (Developer
+ * Tools' pages, src/devtools_page.h), set around its draw: the panel's
+ * content may be menu_wide_w() wide rather than menu_most_w() */
+bool   g_menu_wide;
 bool   g_snap_drawing;
 
 #define MENU_ZYPER_H 64.0f
@@ -536,11 +543,17 @@ void menu_panel(app *a, const char *heading, const menu_row *rows,
 	}
 	if (fixed_w > 0) content_w = fixed_w;
 	else content_w += side_w;
-	if (content_w > menu_most_w()) content_w = menu_most_w();
+	{
+		/* A wide page may take the screen's whole width (g_menu_wide) */
+		const int most = g_menu_wide ? menu_wide_w() : menu_most_w();
+
+		if (content_w > most) content_w = most;
+	}
 	/* The most a row can have: the fixed width, or the screen's. A row
 	 * that sizes a free panel is as wide as the panel by its own measure,
 	 * so only this cap says a row is near being cut (ui_fit_tight) */
-	int cap_w = fixed_w > 0 && fixed_w < menu_most_w() ? fixed_w : menu_most_w();
+	int cap_w = fixed_w > 0 && fixed_w < (g_menu_wide ? menu_wide_w() : menu_most_w())
+	            ? fixed_w : (g_menu_wide ? menu_wide_w() : menu_most_w());
 
 	{
 		int sum = 0;
@@ -901,6 +914,9 @@ void menu_panel(app *a, const char *heading, const menu_row *rows,
 		static unsigned wep;
 		static tween give;
 		unsigned nw = anim_now();
+		/* quick, shorter while a held Up or Down goes faster, so the
+		 * rows are in place before its next repeat (in_glide_ms) */
+		unsigned glide = in_glide_ms(&a->in, DS_MS_QUICK);
 
 		if (wn != n || wep != g_menu_epoch) tween_snap(&give, 0.0f);
 		else if (wfirst != first) {
@@ -919,7 +935,7 @@ void menu_panel(app *a, const char *heading, const menu_row *rows,
 				tween_snap(&give, 0.0f);
 			} else {
 				for (j2 = a0; j2 < b0 && (loop || j2 < nl); j2++) d += SLOT_H(j2);
-				tween_kick(&give, (first > wfirst) ? d : -d, DS_MS_QUICK, nw);
+				tween_kick(&give, (first > wfirst) ? d : -d, glide, nw);
 			}
 		}
 		wn = n; wfirst = first; wep = g_menu_epoch;
@@ -959,6 +975,10 @@ void menu_panel(app *a, const char *heading, const menu_row *rows,
 		 * slide into it. */
 		int ty_sel = content_y - scroll, jj;
 		unsigned nowp = anim_now();
+		/* and as much shorter as a held Up or Down's repeats are sooner
+		 * than at first (src/keyrepeat.h), so the plate keeps up with a
+		 * list going faster the longer it is held (in_glide_ms) */
+		unsigned glide = in_glide_ms(&a->in, DS_MS_QUICK);
 		float tgt_h = (float)ROW_H(rows[sel]);
 		SDL_Rect plate;
 
@@ -975,8 +995,8 @@ void menu_panel(app *a, const char *heading, const menu_row *rows,
 			tween_snap(&pl_h, tgt_h);
 		}
 		pl_n = n; pl_ep = g_menu_epoch;
-		tween_to(&pl_y, (float)ty_sel, DS_MS_QUICK, nowp);
-		tween_to(&pl_h, tgt_h, DS_MS_QUICK, nowp);
+		tween_to(&pl_y, (float)ty_sel, glide, nowp);
+		tween_to(&pl_h, tgt_h, glide, nowp);
 		/* the plate still on its way: moving */
 		if (tween_moving(&pl_y, nowp) || tween_moving(&pl_h, nowp))
 			redraw_now();

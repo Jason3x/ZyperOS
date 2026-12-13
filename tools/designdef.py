@@ -191,6 +191,7 @@ FONT_FILES = {"Regular": "menu.ttf", "SemiBold": "title.ttf",
               "CJK": "zh-menu.otf", "CJK title": "zh-title.otf",
               # 日本語's: Noto Sans JP, Regular and Bold
               "JA": "ja-menu.otf", "JA title": "ja-title.otf",
+              "KO": "ko-menu.ttf", "KO title": "ko-title.ttf",
               # MP4's tape labels, handwritten (my pick in the Tape Styles
               # labs, 2026-11-23): Caveat SemiBold (tools/handfont.py)
               "Hand": "hand.ttf"}
@@ -205,7 +206,9 @@ TYPE = [
     ("game-title", 37, "SemiBold", "the full game name below its cover row: meta's size, title's weight; its lines 40 apart (38 and 44 until 1.0.6)"),
     ("card",  71, "Regular",  "the title drawn into a generated card (512 px wide)"),
     ("clock", 120, "SemiBold", "MP4's Classic look: the time played, large; digits only, so Lexend in every language"),
-    ("cell",  18, "SemiBold", "the battery's charge inside its mark in the top bar (11.12): digits 13 units tall, the most the mark's 24 holds; digits only, so Lexend in every language"),
+    ("cell",  22, "SemiBold", "the battery's charge inside its mark in the top bar (11.12): digits 16 units tall, the most the mark's 30 holds; digits only, so Lexend in every language (18 and 13 tall until 1.1.2-rc.1)"),
+    ("topbar", 30, "Regular", "the top bar's time left beside the battery (11.12): chrome's 24 and a quarter more (chrome until 1.1.2-rc.1)"),
+    ("topbar-clock", 35, "Regular", "the top bar's clock (11.12): the action's 28 and a quarter more (action until 1.1.2-rc.1)"),
 ]
 
 # ---- space and shape -----------------------------------------------------------
@@ -450,6 +453,7 @@ MOTION = [
     ("zyper-ears",  420,  "-",     "Zyper's ears swinging out and back as he says hello"),
     ("zyper-follow", 60,  "follow", "Zyper's head and his lying down as they follow a stick each frame, in the stick calibration's Try It (DESIGN.md 11.74): follow's tau"),
     ("hold-egg",    5000, "-",     "a stick held past the run line of the stick calibration's Try It, down or up, this long without a break, before Zyper falls asleep or puts on his cape"),
+    ("home-rest",   5000, "-",     "the home's sprite with no press: after this long it plays to its rest pose and holds there, and draws nothing more until a press wakes it"),
     ("zyper-doze",  600,  "out",   "Zyper falling asleep: his head going down onto his paws, his eyes shut at 60% of it; then he curls up"),
     ("zyper-sleep", 4000, "-",     "a sleeping Zyper's breath, one loop (Try It, and the charging screen)"),
     ("zyper-z",     3000, "-",     "each of a sleeping Zyper's three pixel z's on its way up, a third of it apart"),
@@ -462,7 +466,7 @@ MOTION = [
     ("tour-pulse",  440,  "-",     "the right glyph's two pulses after a press of the wrong button"),
     ("hold-unlock", 2000, "-",     "MP4's lock: SELECT and START held together this long unlock it"),
     ("hold-power",  1000, "-",     "POWER held this long turns the handheld off with Power Button on Hold, and starts the charging screen's handheld"),
-    ("arm-tap",     40,   "-",     "the motor's one short pulse as a hold on the settings pill is done (SELECT's becoming MENU, Hold to Unlock opening), at MENU > Sound > Rumble's level; none with no motor"),
+    ("arm-tap",     40,   "-",     "the motor's one short pulse as any hold on the settings pill is full (POWER's, SELECT's becoming MENU, Hold to Unlock opening, MENU+START's), at MENU > Sound > Rumble's level; none with no motor or with Rumble off"),
     ("hold-boost",  1000, "-",     "a level key held this long on the top opens the boost past it; the charging cell fills over it, linearly, and drains back the same way when let go early"),
     ("tap-gap",     1000, "-",     "the most time between two presses on the top that count toward the three that open the boost; the charge drains after it"),
     ("boost-open",  240,  "out",   "the bar opening to its boost cells while the charging cell settles to a cell's size"),
@@ -485,13 +489,16 @@ MOTION = [
     ("sharpen",     200,  "fade",  "a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it"),
     ("hold-load",   500,  "-",     "a game's start or resume still loading this long after it was asked for, before its loading picture comes (DESIGN.md 11.73): a start or a resume that is done by then never shows it"),
     ("load-in",     200,  "fade",  "...and the loading picture coming in over what the panel showed"),
-    ("hold-scan",   1000, "-",     "the card read again after a start still going this long after it began, before Zyper's pop-up says the library is updating (DESIGN.md 11.79): a read that is done by then never shows it; a read the player asked for (Rescan Folder) shows at once"),
+    ("hold-scan",   1000, "-",     "how long a card read again after a start was to go on before Zyper's pop-up said the library is updating; unused since DESIGN.md 11.79 shows nothing while a start's read goes on (a read the player asked for shows at once)"),
     ("rest-read",   600,  "-",     "both sticks let go and still this long before the stick calibration reads their middle (DESIGN.md 11.74), a ring filling round its circle"),
     ("hold-steady", 1000, "-",     "...and a stick's outline steady this long, every way reached, before that stick is done by itself"),
     ("hold-low-battery", 6000, "-", "the low-battery start screen before the handheld powers off"),
     ("hold-heat",   4000, "-",     "\"Getting hot\", on the home and over a game"),
     ("hold-save-now", 6000, "-",   "\"Battery almost empty\" over a port or your PICO-8, which keep no save state: half again a notice's four seconds, so it is read in the middle of play"),
     ("hold-charge-lit", 10000, "-", "the charging screen lit after the last button, before it goes dark"),
+    ("hold-test-end", 5000, "-",   "Developer Tools' button test: B held this long ends it, a ring filling round B's glyph; a shorter press of B is tested as any key"),
+    ("hold-test-idle", 10000, "-", "...and nothing pressed or pushed this long ends it by itself"),
+    ("dev-read",    500,  "-",     "Developer Tools: a page's cheap values read again while it is open, twice a second"),
 ]
 
 # ---- sound -----------------------------------------------------------------------
@@ -774,6 +781,8 @@ def design_h():
     L.append('#define DS_FONT_CJK_TITLE "%s"' % FONT_FILES["CJK title"])
     L.append('#define DS_FONT_JA "%s"' % FONT_FILES["JA"])
     L.append('#define DS_FONT_JA_TITLE "%s"' % FONT_FILES["JA title"])
+    L.append('#define DS_FONT_KO "%s"' % FONT_FILES["KO"])
+    L.append('#define DS_FONT_KO_TITLE "%s"' % FONT_FILES["KO title"])
     L.append('#define DS_FONT_HAND "%s"' % FONT_FILES["Hand"])
     L.append("")
     L.append("/* Space and shape, in units. */")

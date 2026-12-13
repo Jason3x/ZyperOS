@@ -11,7 +11,8 @@
  * and one segment per step to its right, filled up to the level. And the
  * holds, the same pill with their own mark, its segments filling as the
  * buttons are held: POWER's (OSDBAR_POWER), SELECT's where SELECT held is
- * MENU (OSDBAR_MENU) and the lock's Hold to Unlock (OSDBAR_UNLOCK). Every color
+ * MENU (OSDBAR_MENU), the lock's Hold to Unlock (OSDBAR_UNLOCK) and MENU+START's
+ * way Home (OSDBAR_HOME). Every color
  * and time is a token of src/design.h (DESIGN.md 11.6), drawn in the theme
  * the caller names, Beard or Salt & Pepper: the surface and edge for the
  * pill, the track for a step not yet reached, and for the steps reached a
@@ -45,7 +46,7 @@
 #include "design.h"
 
 enum { OSDBAR_BRIGHT = 1, OSDBAR_VOLUME = 2, OSDBAR_POWER = 3,   /* plat_osd_show's kinds */
-       OSDBAR_MENU = 4, OSDBAR_UNLOCK = 5 };
+       OSDBAR_MENU = 4, OSDBAR_UNLOCK = 5, OSDBAR_HOME = 6 };
 
 /* A hold, filling the pill in accent-ink (the player's accent as a mark, as
  * the volume's segments), a segment lit for each twentieth of it; its level
@@ -55,16 +56,45 @@ enum { OSDBAR_BRIGHT = 1, OSDBAR_VOLUME = 2, OSDBAR_POWER = 3,   /* plat_osd_sho
  *   > Power Button on Hold): the power mark, in accent-ink too;
  * - OSDBAR_MENU, SELECT alone held where it is the MENU Button
  *   (src/menubutton.h): MENU's key as the launcher writes it in running text
- *   (DESIGN.md 11.9), in the text while held, the look's `word`: the Pixel 2's three dots in their
+ *   (DESIGN.md 11.9), in accent-ink, the look's `word`: the Pixel 2's three dots in their
  *   ring for none, else the word its key is printed with (MENU, FN), drawn
  *   from src/hudglyphs.h's capitals, the pill as much wider as the word
  *   needs; full while SELECT is still held as MENU, a check in accent-ink
  *   at its right end from the moment it is (`done`);
  * - OSDBAR_UNLOCK, SELECT and START held to open the lock (src/mp4lock.h's
- *   Hold to Unlock): the lock screen's padlock, shut and in the text while
- *   it fills, opening in accent-ink as it is done. */
+ *   Hold to Unlock): the lock screen's padlock in accent-ink, shut while
+ *   it fills, opening as it is done;
+ * - OSDBAR_HOME, MENU and START held to go Home (tools/zyhome.c, over
+ *   src/homehold.h's HOME_HOLD_MS): a house in accent-ink, its outline
+ *   while it fills, solid as it is done. */
 #define OSDBAR_HOLD_STEPS  20
 #define OSDBAR_POWER_STEPS OSDBAR_HOLD_STEPS
+
+/* Whether `kind` is a hold's: POWER's, SELECT's as MENU, the unlock's or
+ * Home's, not a level's */
+static inline bool osdbar_is_hold(int kind)
+{
+	return kind == OSDBAR_POWER || kind == OSDBAR_MENU || kind == OSDBAR_UNLOCK || kind == OSDBAR_HOME;
+}
+
+/* Every hold pill taps the motor as it is full (DESIGN.md 11.6): the
+ * arm-tap, once a hold, at MENU > Sound > Rumble's level, none with no motor
+ * or with Rumble off; never a level at its top, never a hold let go early.
+ * The one rule for the three that draw the pill, each asking it wherever it
+ * shows the bar (the launcher's plat_osd_show, portkeys' bar_show, Diatom's
+ * holds as it shows them): true the moment `kind` is shown at `level` ==
+ * `max`, then false until it is shown short of full or another kind shows.
+ * `tapped` is the host's, 0 to start: the hold kind that last tapped. */
+static inline bool osdbar_hold_tap(int kind, int level, int max, int *tapped)
+{
+	if (!osdbar_is_hold(kind) || level < max) {
+		*tapped = 0;
+		return false;
+	}
+	if (*tapped == kind) return false;
+	*tapped = kind;
+	return true;
+}
 
 /* A hold `total` ms long, `held` ms into it: the segments lit, and the ms
  * until the next one is or the hold is done (-1 once it is), which a host
@@ -134,7 +164,7 @@ void osdbar_size(float scale, int *w, int *h);
  * pill 452 wide, the level's cells, the mark. */
 #define OSDBAR_BOOST_MAX 6
 typedef struct {
-	int kind;                         /* OSDBAR_BRIGHT ... OSDBAR_UNLOCK */
+	int kind;                         /* OSDBAR_BRIGHT ... OSDBAR_HOME */
 	int level, max;                   /* the cells lit, of max */
 	float mark;                       /* 0..1, the mark's level */
 	float cut;                        /* 0..1, the speaker's cross */
@@ -158,8 +188,8 @@ typedef struct {
 	/* A hold done, 0..1, the host's ease of DS_MS_QUICK from that moment
 	 * (the pill's own way in): OSDBAR_MENU's check in accent-ink coming
 	 * at its right end, the pill growing both ways to hold it;
-	 * OSDBAR_UNLOCK's padlock opening, its shackle up and out, and turning
-	 * from the text it is in while held to accent-ink */
+	 * OSDBAR_UNLOCK's padlock opening, its shackle up and out;
+	 * OSDBAR_HOME's house going from its outline to solid */
 	float done;
 } osdbar_look;
 
