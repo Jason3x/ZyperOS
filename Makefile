@@ -2905,15 +2905,18 @@ build-native/idle-check: tools/idle-check.c src/idle.c src/idle.h src/chargedark
 
 # Long tasks and Auto Off (src/taskhold.h): what a loop says holds the clock,
 # lets go by itself, and the real clock does not fire during a task and comes
-# back whole after it. Which jobs hold is long_task_busy (src/zyperdraw.c).
+# back whole after it. Which job holds is task_holding (the Downloads lanes
+# not in a game); gathering what each job says is long_task_busy
+# (src/zyperdraw.c). The second card holds only while cardslot lives
+# (card2_working): a stand-in cardslot on a FIFO, killed mid-check.
 check-taskhold: build-native/taskhold-check
 	@./build-native/taskhold-check
 
 build-native/taskhold-check: tools/taskhold-check.c src/taskhold.c src/taskhold.h src/idle.c \
-                             src/idle.h FORCE
+                             src/idle.h src/card2.c src/card2.h src/db.c src/db.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/taskhold-check.c src/taskhold.c src/idle.c
+	      -o $@ tools/taskhold-check.c src/taskhold.c src/idle.c src/card2.c src/db.c -lsqlite3
 
 # The screensaver's policy (src/saver.h): when it starts and what keeps it from
 # starting, when it ends on its own, a clip's fades, which one is next, and the
