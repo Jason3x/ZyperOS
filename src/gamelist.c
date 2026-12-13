@@ -223,7 +223,10 @@ static void gl_row(SDL_Renderer *r, const gl_info *in, void *ctx, int i, int y,
 		next = ui_pingpong_wait(ui_text_width(f, name) - room, phase);
 		if (next < *wait) *wait = next;
 	} else {
-		char fit[512];
+		/* LB_LINE, the most ui_fit_text remembers: with 512 every row's
+		 * name was measured with the font again every frame, 7 to 13 ms
+		 * of a frame on the Pixel 2 on a run of long names ("The ...") */
+		char fit[LB_LINE];
 
 		ui_fit_text(f, name, fit, sizeof fit, room);
 		ui_text(r, f, fit, nx, ui_cap_y(f, cy), -1, ink);
