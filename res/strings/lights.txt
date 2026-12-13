@@ -12,6 +12,7 @@ fr = Barre de charge
 de = Ladebalken
 ja = 充電ゲージ
 it = Barra di carica
+vi = Thanh sạc
 
 [lights.low]
 note = An LED Lights row: the lights warn of a low battery
@@ -23,6 +24,7 @@ fr = Batterie faible
 de = Akku schwach
 ja = バッテリー低下
 it = Batteria scarica
+vi = Pin yếu
 
 [lights.battery]
 note = An LED Lights row: the lights show the battery level all the time (the words of the L2+R2 hint, controls.battery)
@@ -34,6 +36,7 @@ fr = Niveau de batterie
 de = Akkustand
 ja = バッテリー残量
 it = Livello batteria
+vi = Mức pin
 
 [lights.level]
 note = An LED Lights row: the lights show the level while it changes
@@ -45,6 +48,7 @@ fr = Volume et luminosité
 de = Lautstärke und Helligkeit
 ja = 音量と明るさ
 it = Volume e luminosità
+vi = Âm lượng và độ sáng
 
 [lights.done]
 note = review: an LED Lights row: the lights move while files go to or from the card, and flash when a file transfer or a cover fetch ends. Files and covers, with no word for done or moving: the row is both.
@@ -56,6 +60,7 @@ fr = Fichiers et jaquettes
 de = Dateien und Cover
 ja = ファイルと画像
 it = File e copertine
+vi = Tệp và ảnh bìa
 
 [lights.cheer]
 note = An LED Lights row: the lights flash for an achievement
@@ -67,6 +72,7 @@ fr = Succès
 de = Erfolge
 ja = 実績
 it = Obiettivi
+vi = Thành tích
 
 [lights.all_on]
 note = MENU > LED Lights' value: every part on
@@ -78,6 +84,7 @@ fr = Toutes activées
 de = Alle an
 ja = すべてオン
 it = Tutte attive
+vi = Bật hết
 
 [lights.some_on]
 note = MENU > LED Lights' value: how many parts are on, 1 to 4 (es, pt-BR, fr: las luces, as luzes, les lumières). tight: 15 bytes at most. English has one form for both.
@@ -95,6 +102,7 @@ de.other = %d an
 ja = %d 個オン
 it.one = %d attiva
 it.other = %d attive
+vi = %d đang bật
 
 [lights.color]
 note = A row of MENU > LED Lights, under the parts and a rule, on a handheld whose lights are RGB (the TrimUI Brick, Brick Pro and Smart Pro): the color the lights show at rest, when they show nothing else. Its value is the choice (lights.color_theme, or an accent's name, look.accent_*); A opens the list. Title Case in English
@@ -106,6 +114,7 @@ fr = Couleur
 de = Farbe
 ja = カラー
 it = Colore
+vi = Màu
 
 [lights.color_theme]
 note = LED Lights' Color: the first choice, the theme's own accent (MENU > Display > Theme > Accent), followed when that accent changes; the accents' names come after it. A value, begun with a capital. Say it as the glossary's Accent is said, with the theme
@@ -117,6 +126,7 @@ fr = Accent du thème
 de = Akzent des Designs
 ja = テーマのアクセント
 it = Accento del tema
+vi = Màu nhấn của chủ đề
 
 [lights.effect]
 note = A row of MENU > LED Lights, under Color: how the lights show that color at rest, Off (menu.off_title, as it ships: dark), Steady or Breathe. A opens the list. Title Case in English
@@ -128,6 +138,7 @@ fr = Effet
 de = Effekt
 ja = エフェクト
 it = Effetto
+vi = Hiệu ứng
 
 [lights.steady]
 note = LED Lights' Effect: the color shown still, at one brightness. A value, begun with a capital
@@ -139,6 +150,7 @@ fr = Fixe
 de = Dauerhaft
 ja = 点灯
 it = Fisso
+vi = Cố định
 
 [lights.breathe]
 note = LED Lights' Effect: the color fading slowly in and out, about one breath in four seconds. A value, begun with a capital
@@ -150,6 +162,7 @@ fr = Respiration
 de = Atmen
 ja = 呼吸
 it = Respiro
+vi = Nhịp thở
 
 [lights.off_note]
 note = Under LED Lights' Effect list, for Off: what it does. At most the list's two note lines (760 units each at the menu's size): the panel drops a third
@@ -161,6 +174,7 @@ fr = Éteintes quand rien d'autre ne s'affiche.
 de = Aus, wenn sonst nichts leuchtet.
 ja = ほかに表示がないときは消灯します。
 it = Spente quando non mostrano altro.
+vi = Tắt khi không có gì khác hiển thị.
 
 [lights.steady_note]
 note = Under LED Lights' Effect list, for Steady: what it does
@@ -172,6 +186,7 @@ fr = La couleur, fixe, quand rien d'autre ne s'affiche.
 de = Die Farbe, ruhig, wenn sonst nichts leuchtet.
 ja = ほかに表示がないとき、その色で点灯します。
 it = Il colore, fisso, quando non mostrano altro.
+vi = Màu đứng yên, khi không có gì khác hiển thị.
 
 [lights.breathe_note]
 note = Under LED Lights' Effect list, for Breathe: what it does
@@ -183,6 +198,7 @@ fr = La couleur, qui va et vient, quand rien d'autre ne s'affiche.
 de = Die Farbe, sanft pulsierend, wenn sonst nichts leuchtet.
 ja = ほかに表示がないとき、その色がゆっくり明滅します。
 it = Il colore, che va e viene piano, quando non mostrano altro.
+vi = Màu sáng dần rồi tối dần, khi không có gì khác hiển thị.
 
 [lights.glow]
 note = A row of MENU > LED Lights, under Effect: how bright every light is, the parts' and the color's alike: Low, Medium (as it ships) or High. A opens the list. Title Case in English; the glossary's brightness
@@ -194,6 +210,7 @@ fr = Luminosité
 de = Helligkeit
 ja = 明るさ
 it = Luminosità
+vi = Độ sáng
 
 [lights.glow_low]
 note = LED Lights' Brightness: the dimmest of three. A value, begun with a capital, agreeing with the language's word for brightness (es brillo, pt-BR brilho: masculine; fr luminosité, it luminosità: feminine)
@@ -205,6 +222,7 @@ fr = Faible
 de = Niedrig
 ja = 低
 it = Bassa
+vi = Thấp
 
 [lights.glow_medium]
 note = LED Lights' Brightness: the middle one, the brightness the lights always had. A value, begun with a capital, agreeing as lights.glow_low does
@@ -216,6 +234,7 @@ fr = Moyenne
 de = Mittel
 ja = 中
 it = Media
+vi = Vừa
 
 [lights.glow_high]
 note = LED Lights' Brightness: the brightest the handheld's lights are driven (TrimUI's own limit). A value, begun with a capital, agreeing as lights.glow_low does
@@ -227,6 +246,7 @@ fr = Élevée
 de = Hoch
 ja = 高
 it = Alta
+vi = Cao
 
 [lights.glow_note]
 note = Under LED Lights' Brightness list, the same under each choice: what the row is for
@@ -238,6 +258,7 @@ fr = Pour tout ce que montrent les lumières, la batterie aussi.
 de = Für alles, was die Lichter zeigen, auch den Akku.
 ja = バッテリー表示も含め、ライトが表示するすべてに。
 it = Per tutto ciò che mostrano le luci, anche la batteria.
+vi = Cho mọi thứ đèn hiển thị, cả mức pin.
 
 [lights.zone_center]
 note = A row of MENU > LED Lights, under Brightness, On or Off (menu.on_title, menu.off_title), on the TrimUI Smart Pro: the light at the bottom centre, three dots, shows the color at rest or stays dark. Title Case in English
@@ -249,6 +270,7 @@ fr = Lumière centrale
 de = Licht Mitte
 ja = 中央のライト
 it = Luce centrale
+vi = Đèn giữa
 
 [lights.zone_left]
 note = A row of MENU > LED Lights, On or Off, on the TrimUI Smart Pro: the ring of lights round the left stick shows the color at rest or stays dark. Title Case in English
@@ -260,6 +282,7 @@ fr = Anneau gauche
 de = Ring links
 ja = 左スティックのリング
 it = Anello sinistro
+vi = Vòng cần trái
 
 [lights.zone_right]
 note = A row of MENU > LED Lights, On or Off, on the TrimUI Smart Pro: the ring of lights round the right stick shows the color at rest or stays dark. Title Case in English
@@ -271,3 +294,4 @@ fr = Anneau droit
 de = Ring rechts
 ja = 右スティックのリング
 it = Anello destro
+vi = Vòng cần phải
