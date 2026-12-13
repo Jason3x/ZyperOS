@@ -804,7 +804,7 @@ check-battempty: build-native/battempty-check
 	@./build-native/battempty-check
 
 build-native/battempty-check: tools/battempty-check.c src/battempty.c src/battempty.h src/status.h \
-                              src/device/pixel2_levels.h src/device/rk817_levels.h FORCE
+                              src/device/pixel2_levels.h src/device/rk817_levels.h src/device/usbdac_levels.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -g \
 	      -o $@ tools/battempty-check.c src/battempty.c
@@ -911,7 +911,7 @@ check-pkkeys: build-native/pkkeys-check
 	@./build-native/pkkeys-check
 
 build-native/pkkeys-check: tools/pkkeys-check.c tools/pkkeys.c tools/pkkeys.h src/keyrepeat.h \
-                           src/device/pixel2_levels.h src/device/rk817_levels.h src/audioout.c src/audioout.h \
+                           src/device/pixel2_levels.h src/device/rk817_levels.h src/device/usbdac_levels.h src/audioout.c src/audioout.h \
                            src/boost.h src/osdbar.h src/design.h src/eqdsp.h \
                            tools/pkhot.c tools/pkhot.h diatom/src/chord.c diatom/src/chord.h \
                            tools/pkkbd.c tools/pkkbd.h tools/pkshot.c tools/pkshot.h src/p8draw.c src/p8draw.h \
@@ -1431,7 +1431,7 @@ build-native/gamefile-check: tools/gamefile-check.c src/gamefile.c src/gamefile.
 
 # What the shelf says when a core would not load (src/startfail.h): another
 # machine's build, a library it needs, a library too old, a function nothing
-# has, or nothing more known, in each of the eight languages, with the core's
+# has, or nothing more known, in each of the languages, with the core's
 # file name and the name dlerror gave, cut where it is long. No SDL.
 check-startfail: build-native/startfail-check
 	@./build-native/startfail-check
@@ -1466,6 +1466,23 @@ build-native/tween-check: tools/tween-check.c src/tween.c src/tween.h src/design
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -DREPEAT_RATE_MS=$$(sed -n 's/^#define REPEAT_RATE_MS[^0-9]*\([0-9][0-9]*\).*/\1/p' src/keyrepeat.h) \
 	      -o $@ tools/tween-check.c src/tween.c -lm
+
+# A list held (src/keyrepeat.h): Up or Down repeats sooner the longer it is
+# held, the one pace first and three times it past 2 s, stops at the end
+# with the edge sound once and starts slow again after a let-go; the focus
+# fill and the give keep up at every pace, and the game lists keep the one
+# pace. A hold walked a frame at a time through the launcher's own step,
+# sound and glide. No SDL.
+check-listhold: build-native/listhold-check
+	@./build-native/listhold-check
+
+build-native/listhold-check: tools/listhold-check.c src/keyrepeat.h src/menu.c src/menu.h \
+                             src/tween.c src/tween.h src/uisound.c src/uisound.h \
+                             src/audioout.c src/audioout.h src/design.h $(I18N_SRC) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/listhold-check.c src/menu.c src/tween.c src/uisound.c src/audioout.c \
+	      $(I18N_SRC) -lm
 
 # Result holds and the real input loop, with a fake clock and no SDL.
 # The source guard also keeps all 13 result sites off blocking delays.
@@ -1801,7 +1818,8 @@ check-gauge:
 # compiler only, no device.
 check-sppad:
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
-		-o build-native/sppad-check tools/sppad-check.c tools/sppad_frame.c && build-native/sppad-check
+		-o build-native/sppad-check tools/sppad-check.c tools/sppad_frame.c tools/sppad_smartpro.c \
+		tools/sppad_smartpros.c && build-native/sppad-check
 
 # A stick as the d-pad on the launcher's screens (src/stickpad.h): half way
 # holds, under a third lets go, one direction at a time, all the way round.
@@ -1988,7 +2006,7 @@ build-native/clients-check: tools/clients-check.c src/clients.c src/clients.h FO
 
 # Button hints (src/keyhints.h), the one component that says what each
 # button does: rows in order and in their room, a list packed into a panel's
-# row and read back in all eight languages.
+# row and read back in every language.
 # When a panel screen draws (src/pace.h): its heartbeat while still, every
 # pass while anything moves, the memory idle after 2 s
 check-pace: build-native/pace-check
@@ -2061,12 +2079,13 @@ check-menubutton: build-native/menubutton-check
 build-native/menubutton-check: tools/menubutton-check.c src/menubutton.c src/menubutton.h src/inengine.c \
                                src/inengine.h src/inmodel.h src/inbutton.h src/ds/button.c src/ds/button.h \
                                src/device/devinput.h src/device/profile.h tools/zychord.h src/homehold.h diatom/src/chord.h \
+                               src/osdbar.h src/powerhold.c src/powerhold.h \
                                $(wildcard src/device/*_input.h) $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -D_GNU_SOURCE -O1 -g -Isrc -Idiatom/src -Idiatom/include \
 	      -DZYPEROS_PROFILE=device_profile_desktop -DZYPEROS_PROFILES_ALL \
 	      -o $@ tools/menubutton-check.c src/menubutton.c src/inengine.c src/stickpad.c src/ds/button.c \
-	      src/config.c src/db.c src/atomic.c src/profile.c src/thermal.c src/canvas.c \
+	      src/config.c src/db.c src/atomic.c src/profile.c src/thermal.c src/canvas.c src/powerhold.c \
 	      $(I18N_SRC) $(DEVICE_PROFILES) $(DEVICE_BUILDS) -lsqlite3 -lm
 
 # The tutorial's steps (DESIGN.md 11.10): what each launcher button is to it
@@ -2324,7 +2343,7 @@ check-r36s-board:
 check-r36s-levels: build-native/r36s-levels-check
 	@./build-native/r36s-levels-check
 
-build-native/r36s-levels-check: tools/r36s-levels-check.c src/device/r36s_levels.h src/device/rk817_levels.h \
+build-native/r36s-levels-check: tools/r36s-levels-check.c src/device/r36s_levels.h src/device/rk817_levels.h src/device/usbdac_levels.h \
                                 src/device/pixel2_levels.h src/audioout.c src/audioout.h src/device/r36s_profile.c \
                                 src/boost.h src/eqdsp.h diatom/port/r36s.c src/device/r36s.c \
                                 $(I18N_SRC) FORCE
@@ -2825,8 +2844,8 @@ check-device-compile:
 	done; \
 	for d in $(DEVICE_IDS); do \
 		case " $$(sed -n 's/^ZYDEV_HELPERS = //p' config/device/$$d.mk) " in *" sppad "*) ;; *) continue ;; esac; \
-		echo "  sppad: the pads reader $$d carries (tools/sppad.c)"; \
-		$(CC) $$F tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c; \
+		echo "  sppad: the pads reader $$d carries (tools/sppad.c, its board tools/sppad_$$d.c)"; \
+		$(CC) $$F -DSP_BOARD=sp_board_$$d tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c tools/sppad_$$d.c; \
 	done; \
 	echo "  portkeys: tools/portkeys.c, whole, for each handheld that carries it (ZYDEV_HELPERS),"; \
 	echo "    with its platform layer's hardware (tools/pkdev_<backend>.c)"; \
@@ -2939,15 +2958,18 @@ build-native/idle-check: tools/idle-check.c src/idle.c src/idle.h src/chargedark
 
 # Long tasks and Auto Off (src/taskhold.h): what a loop says holds the clock,
 # lets go by itself, and the real clock does not fire during a task and comes
-# back whole after it. Which jobs hold is long_task_busy (src/zyperdraw.c).
+# back whole after it. Which job holds is task_holding (the Downloads lanes
+# not in a game); gathering what each job says is long_task_busy
+# (src/zyperdraw.c). The second card holds only while cardslot lives
+# (card2_working): a stand-in cardslot on a FIFO, killed mid-check.
 check-taskhold: build-native/taskhold-check
 	@./build-native/taskhold-check
 
 build-native/taskhold-check: tools/taskhold-check.c src/taskhold.c src/taskhold.h src/idle.c \
-                             src/idle.h FORCE
+                             src/idle.h src/card2.c src/card2.h src/db.c src/db.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/taskhold-check.c src/taskhold.c src/idle.c
+	      -o $@ tools/taskhold-check.c src/taskhold.c src/idle.c src/card2.c src/db.c -lsqlite3
 
 # The screensaver's policy (src/saver.h): when it starts and what keeps it from
 # starting, when it ends on its own, a clip's fades, which one is next, and the
@@ -4142,6 +4164,20 @@ check-textarrows:
 		ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
 		  ./build-native/textarrows-check; \
 	else echo "skipped: no SDL2 for the text arrows check"; fi
+
+# Vietnamese capitals with two marks, over Lexend's ascent: their line on
+# its baseline, the marks drawn (ui_text_overhang)
+check-textmarks:
+	@if pkg-config --exists sdl2 SDL2_ttf SDL2_image; then \
+		mkdir -p build-native; \
+		$(CC) -std=gnu11 -D_GNU_SOURCE -O1 -g -Wall -Wextra \
+		  $$(pkg-config --cflags sdl2 SDL2_ttf SDL2_image) -Isrc \
+		  -o build-native/textmarks-check tools/textmarks-check.c src/ui.c src/ds/glyph.c src/ds/button.c src/folderart.c src/roundrect.c src/theme.c src/look.c \
+		  src/themefile.c src/linebreak.c src/blur.c src/cardgen.c src/cardart.c src/cardart_draw.c src/sysmark.c $(I18N_SRC) \
+		  $$(pkg-config --libs sdl2 SDL2_ttf SDL2_image) -lm && \
+		ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
+		  ./build-native/textmarks-check; \
+	else echo "skipped: no SDL2 for the text marks check"; fi
 
 # MP4's tape labels' handwriting: what Caveat has not, in Lexend or Noto,
 # run by run (ui_hand_face), never boxes

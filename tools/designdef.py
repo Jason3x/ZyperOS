@@ -195,6 +195,7 @@ FONT_FILES = {"Regular": "menu.ttf", "SemiBold": "title.ttf",
               "CJK": "zh-menu.otf", "CJK title": "zh-title.otf",
               # 日本語's: Noto Sans JP, Regular and Bold
               "JA": "ja-menu.otf", "JA title": "ja-title.otf",
+              "KO": "ko-menu.ttf", "KO title": "ko-title.ttf",
               # MP4's tape labels, handwritten (my pick in the Tape Styles
               # labs, 2026-11-23): Caveat SemiBold (tools/handfont.py)
               "Hand": "hand.ttf"}
@@ -469,7 +470,7 @@ MOTION = [
     ("tour-pulse",  440,  "-",     "the right glyph's two pulses after a press of the wrong button"),
     ("hold-unlock", 2000, "-",     "MP4's lock: SELECT and START held together this long unlock it"),
     ("hold-power",  1000, "-",     "POWER held this long turns the handheld off with Power Button on Hold, and starts the charging screen's handheld"),
-    ("arm-tap",     40,   "-",     "the motor's one short pulse as a hold on the settings pill is done (SELECT's becoming MENU, Hold to Unlock opening), at MENU > Sound > Rumble's level; none with no motor"),
+    ("arm-tap",     40,   "-",     "the motor's one short pulse as any hold on the settings pill is full (POWER's, SELECT's becoming MENU, Hold to Unlock opening, MENU+START's), at MENU > Sound > Rumble's level; none with no motor or with Rumble off"),
     ("hold-boost",  1000, "-",     "a level key held this long on the top opens the boost past it; the charging cell fills over it, linearly, and drains back the same way when let go early"),
     ("tap-gap",     1000, "-",     "the most time between two presses on the top that count toward the three that open the boost; the charge drains after it"),
     ("boost-open",  240,  "out",   "the bar opening to its boost cells while the charging cell settles to a cell's size"),
@@ -784,6 +785,8 @@ def design_h():
     L.append('#define DS_FONT_CJK_TITLE "%s"' % FONT_FILES["CJK title"])
     L.append('#define DS_FONT_JA "%s"' % FONT_FILES["JA"])
     L.append('#define DS_FONT_JA_TITLE "%s"' % FONT_FILES["JA title"])
+    L.append('#define DS_FONT_KO "%s"' % FONT_FILES["KO"])
+    L.append('#define DS_FONT_KO_TITLE "%s"' % FONT_FILES["KO title"])
     L.append('#define DS_FONT_HAND "%s"' % FONT_FILES["Hand"])
     L.append("")
     L.append("/* Space and shape, in units. */")
