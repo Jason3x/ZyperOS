@@ -61,6 +61,16 @@ public class InstallerDataTest {
         assertEquals("brick", d.imageOf(d.handheld("brickpro")).id);
         assertEquals("a/brickpro.dtb", d.carried.treeOf("brickpro"));
         assertEquals("zy_handheld=brickpro\n", d.carried.text("brickpro"));
+        assertNull(d.handheld("brickpro").board);
+        // The RGB20S rides on the R36S's image as its board there, by its id
+        assertEquals("r36s", d.imageOf(d.handheld("rgb20s")).id);
+        assertEquals("rgb20s", d.handheld("rgb20s").board);
+        assertFalse(d.handheld("rgb20s").boards);
+        for (InstallerData.Handheld h : d.handhelds) {
+            assertEquals(h.id, h.board != null, h.carried() && d.imageOf(h).boards);
+            if (h.board != null) assertEquals(h.id, h.board);
+            if (h.board != null) assertNotNull(d.r36s.board(h.board));
+        }
         assertEquals(2, d.updateThrough);
         assertNull(d.byBootLabel("ZYPEROS"));
         assertEquals("ZyperOS", d.flashDriveVendor);
@@ -87,6 +97,15 @@ public class InstallerDataTest {
         assertNull(r.board("v21").handheld);
         assertEquals("plus", r.board("plus-v20").value());
         for (InstallerData.Board b : r.boards) assertTrue(b.id, b.handheld == null || r.handhelds.contains(b.handheld));
+        // The Powkiddy RGB20S's board: its panel, which names it, and its own parts
+        assertEquals("rgb20s", r.board("rgb20s").value());
+        assertEquals("rgb20s", r.board("rgb20s").parts);
+        assertNull(r.board("rgb20s").handheld);
+        assertNull(r.board("hl-r36h-v21").parts);
+        // The R36XX's board: its panel and the power for its own Wi-Fi chip
+        assertEquals("4v22", r.board("r36xx-v21").value());
+        assertEquals("r36xx", r.board("r36xx-v21").parts);
+        for (InstallerData.Board b : r.boards) assertTrue(b.id, b.parts == null || r.boardParts.contains(b.parts));
         assertTrue(r.panels.contains(r.defaultPanel));
         assertEquals("v2p1", r.board("v2p1").value());
         assertEquals("4v22", r.board("v22").value());

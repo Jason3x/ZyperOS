@@ -507,7 +507,10 @@ A handheld another's image carries with a board of its own (the TrimUI
 Brick Pro on the Brick's) has a row too, its `carried_by` that handheld's id:
 its card is that image, written with `zy_handheld=<id>` in `brick-boot.txt`
 (`installer/src-tauri/src/carried.rs`), and the installer offers it for an
-image with its device tree (`a/<id>.dtb`) and refuses an older one.
+image with its device tree (`a/<id>.dtb`) and refuses an older one. One on
+an image whose boards are picked (the Powkiddy RGB20S on the R36S's) is that
+image's board of the same id in its module (`r36s.rs`): its card gets that
+board's lines, and an image with no overlays for them is refused.
 
 A handheld whose boards differ in a way the card must know (the R36S's
 panels) has a module of its own for the choice, as

@@ -122,7 +122,7 @@ object Preparer {
                     for ((n, b) in files) fat.put(folder, n, b)
                 }
                 if (picked != null) BootLines.board(fat, data.r36s, picked)
-                if (handheld.carried()) BootLines.carried(fat, data.carried, handheld.id)
+                if (handheld.carried()) BootLines.carriedHandheld(fat, data, handheld)
                 fat.flush()
                 f.fd.sync()
             }
@@ -135,7 +135,7 @@ object Preparer {
                     }
                 }
                 if (picked != null) BootLines.checkBoard(fat, data.r36s, picked)
-                if (handheld.carried()) BootLines.checkCarried(fat, data.carried, handheld.id)
+                if (handheld.carried()) BootLines.checkCarriedHandheld(fat, data, handheld)
             }
         } catch (e: Exception) {
             head.delete()
