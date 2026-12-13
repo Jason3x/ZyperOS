@@ -184,8 +184,12 @@ PREFLIGHT_UNDER = 60.0
 # "#@ headless: no"
 HEADLESS = {'SDL_VIDEODRIVER': 'dummy'}
 # A Python check's lines in its log as it says them, not in one block at its
-# end: a check still writing is not a hang (watch)
-SAID = {'PYTHONUNBUFFERED': '1'}
+# end: a check still writing is not a hang (watch); and a Python process's
+# stacks written out when it is aborted, as a hang is before it is stopped
+# (snapshot)
+SAID = {'PYTHONUNBUFFERED': '1', 'PYTHONFAULTHANDLER': '1'}
+# The processes of a hang sampled for their stacks (a Mac's sample), at most
+SAMPLES = 4
 
 # A line saying a check (or a part of it) skipped: not a test's own "ok ..."
 # line, nor a recipe echoed into the log
@@ -480,6 +484,78 @@ def under(pid):
     return got
 
 
+def snapshot(p, log):
+    """What a hung check was doing, written to its log before it is
+    stopped: each process under its make (its parent, state, what it waits
+    in, how long it has run, its command); a Mac's sample of the stacks of
+    the ones at the ends of the tree (SAMPLES at most; one of Apple's or a
+    hardened program says why it cannot); on Linux each one's wchan and
+    syscall. Then each Python process is aborted, and with
+    PYTHONFAULTHANDLER (check_env) it writes every thread's stack to its
+    stderr, this log for the most of them. A hang of check-flacdec, which
+    writes nothing until its end, said nothing of where it waited
+    (2026-12-13)"""
+    pids = under(p.pid)
+    say = ['', 'check-run: what it was doing as it was stopped:']
+    try:
+        r = subprocess.run(['ps', '-o', 'pid=,ppid=,stat=,wchan=,etime=,command=', '-p', ','.join(map(str, pids))],
+                           capture_output=True, text=True, timeout=15)
+        rows = [l for l in r.stdout.splitlines() if l.strip()]
+    except (OSError, subprocess.TimeoutExpired) as e:
+        rows = []
+        say.append(f'  (ps: {e})')
+    say += ['  pid ppid stat wchan elapsed command'] + ['  ' + l.strip() for l in rows]
+    cmd = {int(l.split()[0]): l.split(None, 5)[5] if len(l.split(None, 5)) > 5 else '' for l in rows}
+    parents = {int(l.split()[1]) for l in rows}
+    python = [q for q in pids if 'python' in os.path.basename(cmd.get(q, '').split(' ')[0]).lower()]
+    ends = [q for q in pids if q not in parents and q not in python and q in cmd]
+    if sys.platform == 'darwin':
+        for q in ends[:SAMPLES]:
+            with tempfile.NamedTemporaryFile(prefix='check-run-sample-', suffix='.txt') as f:
+                try:
+                    r = subprocess.run(['sample', str(q), '1', '-mayDie', '-file', f.name],
+                                       capture_output=True, text=True, timeout=30)
+                    text = Path(f.name).read_text(errors='replace')
+                except (OSError, subprocess.TimeoutExpired) as e:
+                    r, text = None, str(e)
+            graph = text.split('Call graph:', 1)
+            say.append(f'  -- {q} ({cmd.get(q, "")[:80]}): its stacks for a second (sample)')
+            if len(graph) == 2:
+                say += ['  ' + l for l in graph[1].split('Binary Images:', 1)[0].splitlines()[:80]]
+            else:
+                say.append('  ' + ((r.stdout + r.stderr).strip().splitlines() or ['no sample'])[0] if r else '  ' + text)
+    elif os.path.isdir('/proc/self'):
+        for q in ends[:SAMPLES * 4]:
+            got = []
+            for f in ('wchan', 'syscall', 'stack'):
+                try:
+                    got.append(f'{f}: ' + Path(f'/proc/{q}/{f}').read_text(errors='replace').strip().replace('\n', ' | '))
+                except OSError:
+                    pass
+            say.append(f'  -- {q} ({cmd.get(q, "")[:80]}): ' + '; '.join(got))
+    if python:
+        say.append(f'  -- the Python ones aborted for their stacks (below, from their own stderr): '
+                   + ' '.join(map(str, python)))
+    log.write(('\n'.join(say) + '\n').encode(errors='replace'))
+    log.flush()
+    for q in python:
+        try:
+            os.kill(q, signal.SIGABRT)
+        except OSError:
+            pass
+    end = time.monotonic() + 3
+    while python and time.monotonic() < end and any(alive(q) for q in python):
+        time.sleep(0.05)
+
+
+def alive(q):
+    try:
+        os.kill(q, 0)
+        return True
+    except OSError:
+        return False
+
+
 def stop_tree(p):
     """A check's make, its process group and every process under it ended:
     TERM, then KILL to what is left GRACE s later. A process that left the
@@ -528,6 +604,7 @@ def watch(p, log, t0, limit):
             why = f'nothing written for {now - wrote:.0f} s past its limit'
         else:
             continue
+        snapshot(p, log)
         stop_tree(p)
         return p.returncode, why
 
