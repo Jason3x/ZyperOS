@@ -831,6 +831,13 @@ check-genbootslow:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genbootslow: needs Pillow; set PYIMG" >&2; exit 1; }; \
 	"$$py" -B tools/genbootslow.py --check
 
+# Written with the Pillow they are drawn with, PYIMG (DRAWN_WITH in the
+# tool): another refuses to write them, and says which it needs
+.PHONY: genbootslow
+genbootslow:
+	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "genbootslow: needs Pillow; set PYIMG" >&2; exit 1; }; \
+	"$$py" -B tools/genbootslow.py
+
 .PHONY: check-genbootslow-drift
 check-genbootslow-drift:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genbootslow-drift: needs Pillow; set PYIMG" >&2; exit 1; }; \
