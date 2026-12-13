@@ -25,14 +25,9 @@
 #define GAIN_RAW_MAX  63
 #define VOL_MAX       20     /* PLAT_VOL_MAX: 21 positions, 0..20 */
 
-/* A USB-C DAC's software volume, as on the Pixel 2 (src/device/rk817_levels.h
- * says how it is made and why its window): alsa-lib's, not the codec's */
-#define USB_CTL        "USB Playback Volume"
-#define USB_RAW_MAX    255
-#define USB_DB_MIN     (-9562)   /* hundredths of a dB, as alsa-lib rounds -95.625 */
-#define USB_DB_STEP    37        /* and 0.375 */
-#define USB_ATT_TOP    11
-#define USB_ATT_BOTTOM 188
+/* A USB-C DAC's software volume, as on the Pixel 2: alsa-lib's, not the
+ * codec's (usbdac_levels.h says how it is made and why its window) */
+#include "usbdac_levels.h"
 
 /* Its pwm-backlight, backlight0 in its device tree (TrimUI's name), 0 to 255
  * with 256 levels one to one */
@@ -45,12 +40,6 @@ static inline long px2_gain_raw(int v, int headphones)
 	     : GAIN_RAW_MAX - aout_level_to_raw(v, VOL_MAX,
 	                                        headphones ? HP_ATT_TOP : SPK_ATT_TOP,
 	                                        headphones ? HP_ATT_BOTTOM : SPK_ATT_BOTTOM);
-}
-
-static inline long px2_usb_raw(int v)
-{
-	return v == 0 ? 0
-	     : USB_RAW_MAX - aout_level_to_raw(v, VOL_MAX, USB_ATT_TOP, USB_ATT_BOTTOM);
 }
 
 /* The backlight's rungs: equal ratios from 17 to 255, as brightness is seen

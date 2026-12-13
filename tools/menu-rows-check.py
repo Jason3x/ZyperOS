@@ -72,6 +72,29 @@ def report(binary, card, tag, focus, tmp, lang="en", device=None):
     return rows
 
 
+def no_row(binary, card, tmp, fails):
+    """A shot of a MENU row this handheld has not, with A pressed on it
+    (check-i18n-shots' "not on" shots: Rumble on the R36S, FN Switch on the
+    Pixel 2): it fails, says so, and ends. A went to the row the cursor fell
+    back to, Search Games, whose keyboard waited for keys, so the shot and a
+    whole check-i18n-shots never ended"""
+    (card / "ZyperOS/.last").write_text("PS1\n" + R.FOCUS + ".chd\n")
+    for device in ("pixel2", "r36s"):
+        cmd = [str(binary), "--shot", str(Path(tmp) / ("no-row-%s.png" % device)), "--screen", "systems",
+               "--status", "10:08 24h wifi=off batt=82", "--device", device,
+               "--menu", "No Such Row", "--press", "a"]
+        try:
+            r = subprocess.run(cmd, cwd=ROOT, env=R.env_for(card), text=True, errors="replace",
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        except subprocess.TimeoutExpired:
+            fails.append("%s: --menu with a row it has not and --press a: the shot did not end in 60 s "
+                         "(A went to the row the cursor fell back to)" % device)
+            continue
+        if r.returncode == 0 or "--menu: no row called No Such Row" not in r.stdout:
+            fails.append("%s: --menu with a row it has not: exit %d, not said as failed: %s"
+                         % (device, r.returncode, r.stdout[-300:]))
+
+
 def capitals(lang, reports, fails):
     """A value or a choice of the table's own words that begins with a small
     letter, once each"""
@@ -105,6 +128,7 @@ def main():
                      + report(binary, media, "MP4", "", tmp, lang)
                      + [r for r in report(binary, demo, "PS1", R.FOCUS + ".chd", tmp, lang, "smartpro")
                         if r[0] == "lights"], fails)
+        no_row(binary, demo, tmp, fails)
     for page, label, value, live, snd, n, cur, none, own, word, _choices in reports:
         snd, n, cur, none, own = int(snd), int(n), int(cur), int(none), int(own)
         where = "%s: %s" % (page, label)
@@ -134,7 +158,8 @@ def main():
     if fails:
         sys.exit(1)
     print("ok: %d option rows open their list on A or turn over; every table says what its row says; "
-          "every value and choice in %d languages begins with a capital" % (seen, len(LANGS) + 1))
+          "every value and choice in %d languages begins with a capital; a shot of a row a handheld has "
+          "not fails and ends" % (seen, len(LANGS) + 1))
 
 
 main()
