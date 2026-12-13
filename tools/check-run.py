@@ -40,6 +40,12 @@ own and written by nobody else, and a slot is never a link: anything else is
 refused. While the heavy ones wait, the rest go on. Not on CI (CI is set): a
 runner is one run. CHECK_HEAVY_SLOTS=0 takes none.
 
+A check in ALL_SLOTS takes every slot at once: check-i18n-shots, a pool of
+processes one a core (tools/i18n-shots.py), is as much load as every heavy
+check at once, so none runs beside it; the light ones still do. It takes
+them all in one go or none and waits, never one and then the rest, so two
+runs that each want them all cannot hold one each and wait for the other.
+
 A check that passed but said it skipped (a line with "skipped" in its log, as
 "check-gblink: skipped, no Gambatte built for this computer" or "skipped: no
 SDL2"; an "ok" line's own words aside) is named at the end, a "skip" line
@@ -80,6 +86,8 @@ HEAVY = {'check-i18n-shots', 'check-diatom',
          'check-desk', 'check-homekeys', 'check-videoview', 'check-menukeys', 'check-tour-chords', 'check-saver-art', 'check-saver-place', 'check-mp4views', 'check-mp4resume', 'check-mp4quit',
          'check-ingame-colors', 'check-loadstate', 'check-coreopts-x', 'check-link-code', 'check-pico8-display', 'check-pico8-keys', 'check-pico8-mp4',
          'check-p8fx', 'check-xferopen', 'check-lstick-tab'}
+# The heavy ones that take every slot: a process a core of their own
+ALL_SLOTS = {'check-i18n-shots'}
 DOCKER = {'check-gpu-upright': 'UPRIGHT_DOCKER', 'check-p8fx-gl': 'P8FX_DOCKER'}
 SLOTS_DIR = Path(os.environ.get('CHECK_HEAVY_DIR') or
                  (Path.home() / 'Library/Caches/ZyperOS/heavy-slots' if sys.platform == 'darwin' else
@@ -169,33 +177,55 @@ class Slots:
             raise Refused(f'{path} is not a plain file of this user\'s')
         return os.fdopen(fd, 'r+')
 
-    def take(self, check):
-        """A held slot (an open file) or None when all are taken"""
+    def take(self, check, every=False):
+        """A held slot (an open file) or None when all are taken; with
+        every, every slot (a list of them) or None when one is taken, and
+        then none held"""
         if self.count <= 0:
             return True
-        for k in range(1, self.count + 1):
-            f = self.open_slot(k)
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except OSError:
-                f.close()
-                continue
+        held = []
+        try:
+            for k in range(1, self.count + 1):
+                f = self.open_slot(k)
+                try:
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError:
+                    f.close()
+                    if every:
+                        break
+                    continue
+                held.append(f)
+                if not every:
+                    break
+        except BaseException:
+            self.let_go(held)
+            raise
+        if not held or every and len(held) < self.count:
+            self.let_go(held)
+            return None
+        for f in held:
             f.seek(0)
             f.truncate()
             f.write(f'{check} pid {os.getpid()} in {ROOT} since {time.strftime("%H:%M:%S")}\n')
             f.flush()
-            return f
-        return None
+        return held if every else held[0]
+
+    def let_go(self, held):
+        """Slots locked a moment ago and never written: as they were"""
+        for f in held:
+            fcntl.flock(f, fcntl.LOCK_UN)
+            f.close()
 
     def give(self, f):
         if f is True or f is None:
             return
-        f.seek(0)
-        f.truncate()
-        f.write('free\n')
-        f.flush()
-        fcntl.flock(f, fcntl.LOCK_UN)
-        f.close()
+        for one in f if isinstance(f, list) else [f]:
+            one.seek(0)
+            one.truncate()
+            one.write('free\n')
+            one.flush()
+            fcntl.flock(one, fcntl.LOCK_UN)
+            one.close()
 
     def holders(self):
         said = []
@@ -294,7 +324,7 @@ def main(argv=None):
                         pending.remove(c)
                         return c, None
                     try:
-                        held = slots.take(c)
+                        held = slots.take(c, every=c in ALL_SLOTS)
                     except (OSError, Refused) as e:
                         # Never run past a planted slot: the check fails, said why
                         pending.remove(c)

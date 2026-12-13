@@ -1844,6 +1844,10 @@ static void shot_compose_once(app *a)
 			        db_dev() ? "open" : "NOT OPEN", all, key, own,
 			        a->sys.count > 0 ? a->view[a->sys_cursor].shader : -1, a->sys.count);
 			shot_failed = 1;
+			/* and its --press goes nowhere: on the row the cursor falls back
+			 * to (the first, Search Games) A opened the keyboard, which
+			 * waits for keys, and the shot never ended */
+			shot_key = -1;
 		}
 		shot_menu_sel = k < n ? k : 0;
 		shot_menu_label = NULL;   /* found once, for --flip's second draw too */

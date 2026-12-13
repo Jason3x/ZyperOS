@@ -37,10 +37,12 @@ what a longer translation would meet, which fails only with --strict.
 
 Shots, not pictures held to a reference: what is drawn is the launcher's own,
 and English's frames are held by the other shot checks. Each language has its
-own scratch cards, cloned from one set made once a run, so they run at once,
-one launcher a language and handheld (--jobs says otherwise). Stopped
-(Ctrl-C, SIGTERM, a closed terminal), each language ends after its shot and
-every scratch card goes. A pass is kept by the launcher's bytes and the
+own scratch cards, cloned from one set made once a run, so they run at once:
+a pool of processes, one a core (--jobs says otherwise), each shooting one
+language on one handheld at a time, the dearest handhelds first (COST); what
+each says is read in the handhelds' and languages' order, whichever ended
+first. Stopped (Ctrl-C, SIGTERM, a closed terminal), each language ends after
+its shot and every scratch card goes. A pass is kept by the launcher's bytes and the
 inputs its verdict is made of, and the same again prints it and passes at
 once (ZYPEROS_SHOTS_CACHE=0 shoots anyway). Needs the launcher built (SDL2);
 skips cleanly without SDL2.
@@ -49,10 +51,12 @@ import argparse
 import concurrent.futures
 import fcntl
 import importlib.util
+import multiprocessing
 import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -2495,10 +2499,25 @@ def reset_state(template, card):
 
 
 # Set when the run is stopped (Ctrl-C, SIGTERM, a closed terminal): each
-# language's run ends after the shot it is taking, and its scratch cards go
+# language's run ends after the shot it is taking, and its scratch cards go.
+# check() makes it a Stop, which every process of its pool shares
 STOP = threading.Event()
 # Every scratch folder this run made, deleted at its end whatever happens
 SCRATCH = []
+
+
+class Stop:
+    """STOP for a run's pool: one byte of memory its processes share, so a
+    stop said to any of them stops them all; set and read with no lock, so
+    a signal's handler may set it"""
+    def __init__(self, ctx):
+        self.flag = ctx.RawValue("b", 0)
+
+    def set(self):
+        self.flag.value = 1
+
+    def is_set(self):
+        return self.flag.value != 0
 
 
 # THE ROOM ON A TALLER CANVAS (DESIGN.md 2). A handheld whose image is
@@ -2516,8 +2535,7 @@ ROOM_ROW = 8         # units a row of the measure
 ROOM_SLACK = 16      # units an edge may move past half the added height
 ROOM_NEAR = 192      # a band this tall on the 4:3 canvas: nothing near that edge
 ROOM_STEP = 6        # levels of gray a plain band's next row may differ by
-ROOM_SEEN = {}       # (handheld, shot): (top band, bottom band, the canvas's height)
-ROOM_LOCK = threading.Lock()
+ROOM_SEEN = {}       # (handheld, shot): (top band, bottom band, the canvas's height), every run's
 
 
 def room_pairs():
@@ -2578,7 +2596,11 @@ def room_check(runs):
 
 
 def run_language(code, shots, binary, keep, theme="light", device="pixel2", first=True, template=None):
-    notes, failures, data, drawn = [], [], {}, set()
+    """One language's shots as one handheld: (device, code, notes, failures,
+    data, drawn, said, room), said the lines to print (a flaky shot, a row
+    this handheld has not) and room its English shots' ROOM_SEEN, for
+    check() to print and join, as it runs in a process of its own"""
+    notes, failures, data, drawn, said, room = [], [], {}, set(), [], {}
     small_said = set()      # a value said once a language, on the first screen it is on
     with tempfile.TemporaryDirectory(prefix="zyperos-i18n-%s-" % code) as tmp:
         SCRATCH.append(tmp)
@@ -2710,7 +2732,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 once = r
                 r = shoot()
                 if not failed(r):
-                    print("flaky %s:%s/%s: failed once (exit %d), passed again: %s" % (
+                    said.append("flaky %s:%s/%s: failed once (exit %d), passed again: %s" % (
                         device, code, name, once.returncode, last_words(once)))
             for line in r.stdout.splitlines():
                 if line.startswith(("i18n: cut data: ", "i18n: slides data: ", "i18n: tight data: ")):
@@ -2738,7 +2760,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                     notes.append("%s/%s: %s" % (code, name, line[6:]))
             row = re.search(r"--menu: no row called (.*)", r.stdout)
             if (not first or name in SOME_HANDHELDS) and r.returncode and row:
-                print("not on %s: %s/%s: no row %s" % (device, code, name, row.group(1).strip()))
+                said.append("not on %s: %s/%s: no row %s" % (device, code, name, row.group(1).strip()))
                 continue
             if failed(r):
                 failures.append("%s/%s: the shot failed twice (exit %d): %s" % (
@@ -2746,9 +2768,8 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             elif code == "en" and any(device in pair for pair in room_pairs()):
                 edges = room_edges(target)
                 if edges:
-                    with ROOM_LOCK:
-                        ROOM_SEEN[(device, name)] = edges
-    return device, code, notes, failures, data, drawn
+                    room[(device, name)] = edges
+    return device, code, notes, failures, data, drawn, said, room
 
 
 def shot_list(only=()):
@@ -2864,6 +2885,33 @@ def part_of(runs, devices, i, n):
     return [r for r in runs if r in parts[i - 1]]
 
 
+# What every run of a process of check()'s pool is shot with: (shots, the
+# launcher, the theme, the cards' template), set once a process
+JOB = None
+
+
+def pool_start(stop, shots, binary, theme, template):
+    """A process of check()'s pool: the run's STOP, and a stop said to it
+    (Ctrl-C at a terminal, which every process of the group gets; SIGTERM;
+    SIGHUP) sets STOP, so its language ends after the shot it is taking and
+    its scratch cards go, and every other process's with it. A SIGINT the
+    run was started ignoring (a background job's) stays ignored, as Python
+    leaves it and check() with it"""
+    global STOP, JOB
+    STOP, JOB = stop, (shots, binary, theme, template)
+    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        if s != signal.SIGINT or signal.getsignal(s) is not signal.SIG_IGN:
+            signal.signal(s, lambda signum, frame: STOP.set())
+
+
+def pool_run(run):
+    """One language as one handheld, in a process of check()'s pool:
+    run_language's own words"""
+    device, code, keep, first = run
+    shots, binary, theme, template = JOB
+    return run_language(code, shots, binary, keep, theme, device, first, template)
+
+
 def main():
     """check() with the run's stops and its kept passes around it: a pass is
     kept by verdict_key (ZYPEROS_SHOTS_CACHE_DIR; ~/Library/Caches/ZyperOS/
@@ -2872,8 +2920,6 @@ def main():
     a check or the device's system). ZYPEROS_SHOTS_CACHE=0 shoots anyway.
     Kept only for a run that writes nothing (no --keep, --coverage or
     --write-unshot)."""
-    import signal
-
     def stop(signum, frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, stop)
@@ -2932,7 +2978,8 @@ def check():
     ap.add_argument("--theme", choices=["light", "dark"], default="light",
                     help="the theme the shots are drawn in (light; tools/pixel-gate.py takes both)")
     ap.add_argument("--binary", type=Path, help="this launcher, not build-native/zyperos (tools/pixel-gate.py's base)")
-    ap.add_argument("--jobs", type=int, help="launchers at once (one a language a handheld)")
+    ap.add_argument("--jobs", type=int, help="launchers at once: processes, each shooting one language as one "
+                    "handheld at a time (default: one a core)")
     ap.add_argument("--device", action="append",
                     help="as this handheld only (more than once for more; all of DEVICES by default)")
     ap.add_argument("--part", type=part_arg, help="I/N: the I-th of N parts of the languages and handhelds "
@@ -2957,10 +3004,16 @@ def check():
     if args.part:
         runs = part_of(runs, devices, *args.part)
 
-    # One launcher a language and handheld, as before 2026-11-18: fewer when
-    # the computer was loaded (its free cores) left a make check's run at two
-    # launchers under other sessions' load, 712.9 s where 18 at once took 166
-    jobs = max(1, min(args.jobs or len(runs), len(runs)))
+    # A process a core, each shooting one language as one handheld at a time,
+    # the dearest handhelds first (COST), so no Brick run is left to the end
+    # alone. Until 2026-12-12 each run was a thread of this process, 72 at
+    # once: a shot is about 0.10 s of the launcher's CPU and 0.012 s of this
+    # side's Python (its card made again, the launcher started, its lines
+    # read against the language's strings), and threads run Python one at a
+    # time, so the 96,000 shots of a whole run waited on one core's worth of
+    # it (2270 s of a 2428 s make check in a merge train). Each process has
+    # its own.
+    jobs = max(1, min(args.jobs or os.cpu_count() or 1, len(runs)))
     results = {}
     if args.cards:
         template = args.cards.resolve()
@@ -2969,18 +3022,34 @@ def check():
         SCRATCH.append(str(template))
         make_cards(template)
 
-    def run(dc):
-        d, c = dc
-        out = None if not keep else keep / c if len(devices) == 1 else keep / d / c
-        return run_language(c, shots, binary, out, args.theme, d, d == devices[0], template)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(jobs, len(runs)))) as pool:
+    def out(d, c):
+        return None if not keep else keep / c if len(devices) == 1 else keep / d / c
+    global STOP
+    ctx = multiprocessing.get_context()
+    STOP = Stop(ctx)
+    dearest = sorted(runs, key=lambda r: -COST.get(r[0], 1.0))
+    told = {}
+    with concurrent.futures.ProcessPoolExecutor(max_workers=jobs, mp_context=ctx, initializer=pool_start,
+                                                initargs=(STOP, shots, binary, args.theme, template)) as pool:
         try:
-            for device, code, notes, failures, data, drawn in pool.map(run, runs):
-                results[(device, code)] = (notes, failures, data, drawn)
-        except KeyboardInterrupt:
-            # Each run ends after its shot, and its cards go with it
+            got = {(d, c): pool.submit(pool_run, (d, c, out(d, c), d == devices[0])) for d, c in dearest}
+            for r in runs:
+                device, code, notes, failures, data, drawn, told[r], room = got[r].result()
+                results[r] = (notes, failures, data, drawn)
+                ROOM_SEEN.update(room)
+        except BaseException:
+            # Stopped, or a process that failed: each run ends after its
+            # shot, its cards going with it, and the rest are not started
             STOP.set()
+            pool.shutdown(wait=True, cancel_futures=True)
             raise
+    if STOP.is_set():
+        # A process of the pool was stopped: its runs ended early
+        raise KeyboardInterrupt
+    # What the runs said as they went, in the runs' order
+    for r in runs:
+        for line in told[r]:
+            print(line)
 
     def texts(said):
         # the data each line names, whether it was cut or slides: a name
