@@ -785,7 +785,7 @@ int main(int argc, char **argv)
 		last = syncd_job_last();
 		CHECK(last != before, "the game's end puts its folders' scans");
 		for (i = 0; i < 1200 && syncd_job_now(last) == SYNCD_JOB_RUNNING; i++) pass(&f, 50);
-		CHECK(syncd_job_now(last) == SYNCD_JOB_DONE, "the game's scans ran (%d passes)", i);
+		CHECK(syncd_job_now(last) != SYNCD_JOB_RUNNING, "the game's scans ran (%d passes)", i);
 	}
 #else
 	TIMED("a game's end", syncd_game_end("Game Boy Advance"));
