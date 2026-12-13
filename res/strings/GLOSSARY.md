@@ -180,6 +180,7 @@ then everywhere it is used.
 | volume / brightness | 音量 / 亮度 | volumen / brillo | volume / brilho | volume / luminosité | Lautstärke / Helligkeit | 音量 / 明るさ | volume / luminosità | âm lượng / độ sáng | 음량 / 밝기 |
 | Show Tutorial / tutorial | 查看教程 / 教程 | Ver tutorial / tutorial | Ver tutorial / tutorial | Voir le tutoriel / tutoriel | Tutorial ansehen / Tutorial | チュートリアルを見る / チュートリアル | Mostra tutorial / tutorial | Xem hướng dẫn / hướng dẫn | 사용 안내 |
 | Developer Mode | 开发者模式 | Modo desarrollador | Modo desenvolvedor | Mode développeur | Entwicklermodus | 開発者モード | Modalità sviluppatore | Chế độ nhà phát triển | 개발자 모드 |
+| Developer Tools | 开发者工具 | Herramientas de desarrollador | Ferramentas do desenvolvedor | Outils développeur | Entwicklertools | 開発者ツール | Strumenti sviluppatore | Công cụ nhà phát triển | 개발자 도구 |
 | System Update (the page; MENU's row and where a line names it use the short form) | 系统更新 | Actualización del sistema; short: Actualización | Atualização do sistema; short: Atualização | Mise à jour du système; short: Mise à jour | Systemupdate; short: Update | システムアップデート; short: アップデート | Aggiornamento di sistema; short: Aggiornamento | Cập nhật hệ thống; short: Cập nhật | 시스템 업데이트; short: 시스템 업데이트 |
 | About ZyperOS | 关于 ZyperOS | Acerca de ZyperOS | Sobre o ZyperOS | À propos de ZyperOS | Über ZyperOS | ZyperOS について | Informazioni su ZyperOS | Giới thiệu ZyperOS | ZyperOS 정보 |
 | battery | 电池 | batería | bateria | batterie | Akku | バッテリー | batteria | pin | 배터리 |

@@ -327,6 +327,7 @@ typedef struct {
 	unsigned lit, lit_line, dot, ink, on_accent;
 	float on[TD_KEYS], press[TD_KEYS];
 	float arm[4];                 /* the d-pad's arms pressed: up, down, left, right */
+	float stick[2][2];            /* the sticks pushed (td_pose's) */
 	float facing, tab_ring;
 	bool dark, tabs;
 	const td_model *m;
@@ -1099,6 +1100,7 @@ static void view_of(view *v, const td_pose *p)
 	memcpy(v->on, p->on, sizeof v->on);
 	memcpy(v->press, p->press, sizeof v->press);
 	memcpy(v->arm, p->arm, sizeof v->arm);
+	memcpy(v->stick, p->stick, sizeof v->stick);
 	v->facing = v->m ? facing_of(v->m, phi) : 0.0f;
 	v->tab_ring = p->tab_ring;
 	v->tabs = p->tabs;
@@ -1631,6 +1633,13 @@ static int bk_round_pts(const view *v, int k, float press, SDL_FPoint *p)
 		for (i = 0; i < n; i++) p[i] = at(v, pa->x + ab[i * 2], BK_FRONT, pa->z + ab[i * 2 + 1]);
 		return n;
 	}
+	/* a stick's cap the way the stick is pushed, in its well */
+	if (k == TD_L3 || k == TD_R3) {
+		const td_part *pa = &v->part[k];
+		const float *push = v->stick[k == TD_R3], travel = fmaxf(g_slab->stick_well - pa->r, 0.0f);
+
+		return disc(v, 0, pa->x + push[0] * travel, BK_FRONT, pa->z - push[1] * travel, pa->r * (1.0f - 0.08f * press), p);
+	}
 	return round_pts(v, k, press, BK_FRONT, p);
 }
 
@@ -1758,7 +1767,13 @@ static void bk_front_face(const view *v)
 		}
 		face_shape(v, pt, n, col(v, v->pocket, 1.0f), col(v, v->line, 1.0f), DS_FRAME);
 		if (v->part[i ? TD_R3 : TD_L3].r > 0.0f) continue;
-		n = disc(v, 0, x, BK_FRONT, z, g_slab->stick_cap, pt);
+		/* the cap the way the stick is pushed, in its well */
+		{
+			const float travel = fmaxf(g_slab->stick_well - g_slab->stick_cap, 0.0f);
+
+			n = disc(v, 0, x + v->stick[i][0] * travel, BK_FRONT, z - v->stick[i][1] * travel,
+			         g_slab->stick_cap, pt);
+		}
 		face_shape(v, pt, n, col(v, v->key, 1.0f), col(v, v->key_line, 1.0f), DS_FRAME);
 	}
 }
@@ -2431,6 +2446,13 @@ static void sp_stick(const view *v, int i, bool cap_only)
 		n = disc(v, 0, x, SP_FRONT, z, SP_RING_IN, pt);
 		face_shape(v, pt, n, col(v, v->pocket, 1.0f), col(v, v->line, 1.0f), DS_FRAME);
 		return;
+	}
+	/* the cap the way the stick is pushed, in its well */
+	{
+		const float travel = fmaxf(SP_RING_IN - cap, 0.0f);
+
+		x += v->stick[i][0] * travel;
+		z -= v->stick[i][1] * travel;
 	}
 	if (k == TD_KEYS) {
 		n = disc(v, 0, x, SP_FRONT - 1.0f, z, cap, pt);
@@ -3203,6 +3225,38 @@ static td_keep g_tour_keep;
 /* The tutorial's kept texture, in `m`'s box for it, moved with the column
  * as the figure is (tourdev_pose: right by canvas_col_x on a wider canvas,
  * down by canvas_row_y on a taller one) */
+td_view td_view_for(const td_model *m, unsigned keys)
+{
+	const td_view none = { 0.0f, 0.0f, 0.0f };
+
+	return m ? view_for(m, faces_of(m, keys)) : none;
+}
+
+bool td_key_spot(const td_pose *p, td_key k, SDL_FRect *out)
+{
+	const td_part *pa = p->model ? td_part_of(p->model, k) : NULL;
+	const td_art art = p->model ? p->model->art : TD_ART_PIXEL2;
+	view v;
+	SDL_FPoint c;
+	float y, rx, ry;
+
+	if (!pa || pa->face != TD_FACE_FRONT || pa->r <= 0.0f) return false;
+	view_of(&v, p);
+	if (v.cp <= 0.05f) return false;
+	/* the front's plane, as the key's art draws it */
+	if (art == TD_ART_PIXEL2) y = BODY_FRONT;
+	else if (art == TD_ART_SMARTPRO || art == TD_ART_R36H)
+		y = (art == TD_ART_R36H ? &LAND_R36H : &LAND_SMARTPRO)->front;
+	else
+		y = (art == TD_ART_G350 ? &SLAB_G350 : art == TD_ART_R36S ? &SLAB_R36S : art == TD_ART_R36SPLUS ? &SLAB_R36SPLUS
+		     : art == TD_ART_BRICKPRO ? &SLAB_BRICKPRO : &SLAB_BRICK)->front;
+	c = at(&v, pa->x, y, pa->z);
+	rx = pa->r * v.s * v.cp;
+	ry = pa->r * v.s * v.cq;
+	*out = (SDL_FRect){ c.x - rx, c.y - ry, 2.0f * rx, 2.0f * ry };
+	return true;
+}
+
 static td_keep *tour_keep(const td_model *m)
 {
 	g_tour_keep.box = (SDL_Rect){ m->keep_tour.l + canvas_col_x(), m->keep_tour.t + canvas_row_y(),
