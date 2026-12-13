@@ -278,6 +278,38 @@ with `res/readme/rgb20s/systems.png` on its screen (or `RGB20S_SCREEN`), and
 the R36S's (the same 640x480 screen, keys and words) but `controls-tab.png`,
 which shows its own drawing.
 
+## TrimUI Brick Pro
+
+`brickpro.glb`, `brickpro-poster.webp`, `brickpro-thumb.png` and
+`brickpro-music.png` are the TrimUI Brick Pro (TG4040), built by
+`tools/build-brickpro-model.py` from TrimUI's dimension picture (86 x 130 x
+22 mm) and the places `src/device/brickpro_measures.h` measures on TrimUI's
+six straight views at one scale, the numbers the launcher's own drawing of
+it takes (`src/device/brickpro_model.c`). The views are reference only:
+nothing is traced from them, and none of TrimUI's marks is on the model. It
+is a visual reconstruction, not CAD: every number the script marks GUESS was
+not measured, and a caliper's number replaces it.
+
+It is the light grey Brick Pro of TrimUI's views: the Brick's two blocks,
+larger, the thin part 12.0 deep and the grip to 22.0 under a ledge at z 5.3;
+the glass nearly the whole top of the face, the d-pad and A B X Y under it
+with F1 and F2 lit between them, the two sticks in light rings under those,
+MENU, SELECT and START along the bottom between the two dot grilles; VOL+,
+VOL- and HOME on the left side, the slide switch and POWER on the right; on
+the ledge L1 and R1 outside, L2 and R2 beside the USB-C housing; the light
+bar on the top edge, and ribs across the grip's back.
+
+```sh
+BRICKPRO_SCREEN=SHOT.png blender -t 4 --background --python-exit-code 1 --python tools/build-brickpro-model.py -- --render
+```
+
+The poster uses the Pixel 2 poster's pose, studio and scale (8.807 px a
+millimetre), 880 x 1280 for its 130 mm (`frame_mm = 145.33`), with
+`res/readme/brickpro/systems.png` on its screen (or `BRICKPRO_SCREEN`), and
+`res/readme/brickpro/nowplaying.png` for `brickpro-music.png`. Its captures
+are the Brick's (the same 1024x768 screen, its words and MENU) but
+`controls-tab.png`, which shows its own drawing.
+
 ## The R36S family's shoulders
 
 The R36S, the BatleXP G350 and the Powkiddy RGB20S share one shoulder key

@@ -1875,27 +1875,56 @@ async function readSite() {
 }
 
 // The cards' scale, one for all of them, so they stand to scale with each
-// other: as large as lets every body offered fit its card's picture, a
-// handheld wider than tall (the Smart Pro) on a card two columns wide. Again
-// when the window's size changes
+// other, and as large as the window lets them be: each card as wide as its
+// body at that scale (and its name), wrapping into rows as the line fills
+// (style.css's .picks), every picture as tall as the tallest body with a
+// little room over it, so the bodies stand on one line in each row. The
+// largest scale whose rows all fit between the step's title and the bar
+// under it, down to a floor where the step scrolls instead. Again when the
+// window's size changes
+const PICK_SIDE = 28;    // a card's room either side of its body, px
+const PICK_ROOM = 12;    // over the tallest body, px
+const PICK_GAP = 12;     // between cards and rows (.picks's gap), px
+const PICK_MIN = 120;    // a card's least width, for its name, px
 function renderScale() {
 	if (!site.info) return;
 	const box = document.querySelector("[data-group=device]");
 	const shown = [...box.querySelectorAll(".pictured")].filter((b) => !b.hidden);
-	for (const b of shown) {
-		const [w, h] = site.info[b.dataset.value].size_mm;
-		b.classList.toggle("wide", w > h);
+	const width = box.clientWidth;
+	if (!shown.length || !width) return;
+	const sizes = shown.map((b) => site.info[b.dataset.value].size_mm);
+	const tall = Math.max(...sizes.map((s) => s[1]));
+	// What a card has besides its picture: its name, its padding and frame
+	const chrome = Math.max(...shown.map((b) => b.offsetHeight - b.querySelector(".pic").offsetHeight));
+	// The room: from the cards' top to the bottom of the screen they scroll in
+	const screen = $("main");
+	const room = screen.getBoundingClientRect().bottom - box.getBoundingClientRect().top - screen.scrollTop
+		- parseFloat(getComputedStyle(screen).paddingBottom);
+	const cardW = (s, k) => Math.max(PICK_MIN, Math.ceil(s[0] * k) + PICK_SIDE);
+	const heightAt = (k) => {
+		let rows = 1, line = 0;
+		for (const s of sizes) {
+			const w = cardW(s, k);
+			if (line && line + PICK_GAP + w > width) { rows++; line = w; } else line += (line ? PICK_GAP : 0) + w;
+		}
+		return rows * (Math.ceil(tall * k) + PICK_ROOM + chrome) + (rows - 1) * PICK_GAP;
+	};
+	// The largest scale that fits, by halving: from a floor where the step
+	// scrolls to a ceiling near the posters' own pixels
+	let lo = 0.6, hi = 6;
+	if (heightAt(lo) <= room) {
+		for (let i = 0; i < 24; i++) {
+			const mid = (lo + hi) / 2;
+			if (heightAt(mid) <= room) lo = mid; else hi = mid;
+		}
 	}
-	const tall = Math.max(...shown.map((b) => site.info[b.dataset.value].size_mm[1]));
-	let k = Infinity;
-	for (const b of shown) {
-		const pic = b.querySelector(".pic");
-		if (!pic.clientWidth) return;
-		k = Math.min(k, (pic.clientWidth - 28) / site.info[b.dataset.value].size_mm[0], (pic.clientHeight - 10) / tall);
-	}
-	if (k < Infinity) box.style.setProperty("--px-mm", Math.max(0.2, k).toFixed(3) + "px");
+	const k = lo;
+	box.style.setProperty("--px-mm", k.toFixed(3) + "px");
+	box.style.setProperty("--pic-h", Math.ceil(tall * k) + PICK_ROOM + "px");
+	shown.forEach((b, i) => b.style.setProperty("--card-w", cardW(sizes[i], k) + "px"));
 }
 new ResizeObserver(() => renderScale()).observe(document.querySelector("[data-group=device]"));
+new ResizeObserver(() => renderScale()).observe($("main"));
 
 // The model is in the chosen card's picture on the Handheld step; nowhere
 // else. It shows once that handheld's model has drawn, over its poster
