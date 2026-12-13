@@ -510,7 +510,7 @@ de = Öffnet MENU. Spiele sehen sie nie.
 ja = MENU を開く。ゲームには届かない。
 it = Apre MENU. I giochi non la vedono.
 vi = Mở MENU. Trò chơi không thấy nút.
-ko = MENU를 열어요. 게임에는 전달되지 않아요.
+ko = MENU를 열어요. 게임은 못 받아요.
 
 [hotkeys.menu_capture_hint]
 note = The capture screen's first line under the keys for Screenshot or Lock Screen, MENU's chords: hold MENU, then press one more button. %s is the MENU key as it is printed: MENU, or FN on the R36S. Keep it as it is, in Latin letters. One line, about 760 units, as hotkeys.capture_hint.
