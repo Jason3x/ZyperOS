@@ -84,10 +84,28 @@ check: check-prep
 # first and stops at its failures (tools/merge-train.py); a pull request is
 # ready for a train once it passes on main with the pull request merged.
 # make check still runs every check.
+# Beside the quick ones, every check the change since PREFLIGHT_BASE touches
+# (tools/checkdeps.py), however long it takes: what a train will run for
+# what the pull request changed. Then the same in Ubuntu 24.04 (Docker,
+# tools/linux-run.py), as CI's Linux job: GCC's -Werror fails what clang
+# passes. PREFLIGHT_BASE= for the quick ones alone (a train's own preflight),
+# PREFLIGHT_LINUX=0 to leave the Linux half out knowingly. Both halves run
+# and say their failures, whichever fails.
 PREFLIGHT_UNDER ?= 60
+PREFLIGHT_BASE ?= origin/main
+PREFLIGHT_LINUX ?= $(if $(filter Linux,$(shell uname -s)),0,1)
 preflight: check-prep
 	@$(if $(strip $(CHECKS_SKIP)),echo "preflight: left out (CHECKS_SKIP): $(strip $(CHECKS_SKIP))")
-	@python3 tools/check-run.py --preflight $(PREFLIGHT_UNDER) $(filter-out $(CHECKS_SKIP),$(CHECKS))
+	@rc=0; \
+	python3 tools/check-run.py --preflight $(PREFLIGHT_UNDER) $(if $(PREFLIGHT_BASE),--touched $(PREFLIGHT_BASE)) \
+		--say-touched build-native/preflight-touched.txt $(filter-out $(CHECKS_SKIP),$(CHECKS)) || rc=1; \
+	if [ "$(PREFLIGHT_LINUX)" = 1 ]; then \
+		echo "preflight: the Linux half (Ubuntu 24.04 in Docker, tools/linux-run.py)"; \
+		python3 tools/linux-run.py --env "PREFLIGHT_CHECKS=$$(cat build-native/preflight-touched.txt 2>/dev/null)" \
+			make preflight PREFLIGHT_BASE= PREFLIGHT_LINUX=0 PREFLIGHT_UNDER=$(PREFLIGHT_UNDER) \
+			$(if $(strip $(CHECKS_SKIP)),"CHECKS_SKIP=$(strip $(CHECKS_SKIP))") || rc=1; \
+	fi; \
+	exit $$rc
 
 # Every check that reads config/handhelds or goes over the handhelds (each
 # says "#@ handhelds" in its mk/checks file; check-handheld-list fails on one
