@@ -129,10 +129,11 @@ static void wait_idle(unsigned ms)
  * byte to when it wants something of it: to pause (it closes the FIFO and
  * says so), to go on, to read all there is now (a drain: every writer done,
  * the bytes in the FIFO), or to end. It used to block in open() and read(),
- * let out by a writer the check opened (reader_poke): when the reader ended
- * between the check's word and that open, the open waited for a reader that
- * never came, and the check with it; a teardown hung 4 h 42 min that way in
- * a run beside others (2026-12-13) */
+ * let out by a writer the check opened and closed (reader_poke): with
+ * another writer still holding the FIFO, read() went on waiting after that
+ * close, and the teardown waited for the thread in pthread_join for ever
+ * (3 of 64 runs beside busy processes; a run beside others held its slot
+ * 4 h 42 min, 2026-12-13) */
 static char            g_sc[160];
 static char            g_got[256];
 static bool            g_paused, g_reader_on = true, g_open;
