@@ -21,13 +21,9 @@
  * Pro art. No SDL. */
 #include "td_model.h"
 #include "smartpro_measures.h"
+#include "smartpros_measures.h"   /* POWER and HOME, the S's own */
 
 #include <stddef.h>
-
-#define SMARTPROS_POWER_X  -35.7f
-#define SMARTPROS_POWER_R    4.5f
-#define SMARTPROS_HOME_X   -20.8f
-#define SMARTPROS_HOME_R     2.05f
 
 static const td_part smartpros_parts[] = {
 	{ TD_DPAD,   TD_FACE_FRONT, SMARTPRO_DPAD_X,   SMARTPRO_DPAD_Z,     SMARTPRO_DPAD_R },
