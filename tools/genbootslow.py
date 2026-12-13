@@ -73,6 +73,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import i18n             # noqa: E402
 import genclosed        # noqa: E402
+import drawnwith        # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -83,34 +84,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # came from another one and were drawn again (2026-12-13; 13,414 of
 # 1,000,282 pixels of its six languages changed, every one at a letter's
 # edge, by up to 175 of 255). So this one writes them, and another refuses
-# to, saying which it needs. A move to another Pillow is this line changed
-# and every file drawn again with it, in one commit.
+# to, saying which it needs (tools/drawnwith.py). A move to another Pillow is
+# this line changed and every file drawn again with it, in one commit.
 DRAWN_WITH = "Pillow 9.0.1, Raqm 0.7.2, HarfBuzz 3.2.0, FreeType 2.11.1"
 
-
-def this_pillow():
-    """This Python's Pillow as DRAWN_WITH says one"""
-    import PIL
-    from PIL import features
-
-    def v(name):
-        try:
-            return features.version(name) or "none"
-        except (AttributeError, ValueError):
-            return "none"
-    return "Pillow %s, Raqm %s, HarfBuzz %s, FreeType %s" % (
-        PIL.__version__, v("raqm"), v("harfbuzz"), v("freetype2"))
-
-
-def other_pillow(what):
-    """None with DRAWN_WITH's Pillow, else why not, for what"""
-    have = this_pillow()
-    if have == DRAWN_WITH:
-        return None
-    return ("genbootslow: %s: these files are drawn with %s, and this Python's is %s (%s): "
-            "make genbootslow and make check-genbootslow-drift use the Makefile's PYIMG, the Python "
-            "whose Pillow has Raqm; a move to another Pillow changes DRAWN_WITH and draws every file "
-            "again" % (what, DRAWN_WITH, have, sys.executable))
 OUT = os.path.join(ROOT, "plastron", "buildroot", "package", "splash", "slow")
 LABEL, META = 55, 37             # DESIGN.md 4's label and meta, in units
 LINE_MAX = 1024 - 2 * 64         # 64 in from each edge, as the first start's line
@@ -132,6 +109,11 @@ WIDEST = {7: (2, 0), 8: (2, 2), 9: (2, 2), 10: (2, 0), 11: (3, 0)}
 NUMBER = re.compile(r"%(?:([12])\$)?d")
 # The tester's view's letters, in units: the Pixel 2's 22 px (glyphs.bin's)
 TESTER = 35.2
+
+
+def other_pillow(what):
+    """None with DRAWN_WITH's Pillow, else why not (tools/drawnwith.py)"""
+    return drawnwith.other("genbootslow", DRAWN_WITH, what)
 
 
 def strings(code):
