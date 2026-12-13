@@ -435,7 +435,7 @@ figure off, on the handheld and on the host alike.
 
 Checks: `make check-model` (every key once, the views, the kept boxes; add
 the handheld's row in `tools/model-check.c`'s `FACTS`: one whose profile
-has a model of its own and no row fails), `make check-handhelds`,
+has a model of its own and no row fails), `make check-simhandhelds`,
 `make check-tour-shots` (its row in `tools/tour-shot-check.py`'s
 `HANDHELD`, the sides its lessons' keys are lit on), and `make
 check-keymap` for a button no handheld had before.
@@ -595,7 +595,7 @@ in [docs/building.md](building.md)). For a new handheld:
 | `check-plastron-flavors` | the flavor files agree with the configs |
 | `check-device-compile` | every device file compiles (Linux, CI's `devices` job) |
 | `check-inmodel` | every key, stick, chord and tutorial lesson |
-| `check-model`, `check-handhelds` | the drawing and the Simulator's copy |
+| `check-model`, `check-simhandhelds` | the drawing and the Simulator's copy |
 | `check-hwdog-devices` | its image pets the chip's watchdog with `hwdog`, and the kernel and device tree have the watchdog on |
 | `check-pklayer` | the overlay over a port on a display engine's own layer (the A133 handhelds) |
 | `check-tour-shots`, `check-tour-chords` | the tutorial on it, its handheld inside its kept box (`--handheld-box tour`) |
@@ -665,6 +665,13 @@ yet. Each is said here so a port does not take it for a rule.
   race, no retry loop, no restart watch, no value lowered by guess.
 - **Modular device code.** Its own files behind the shared hooks; no
   device name in a shared condition. `make check-devices` passes.
+- **Every check that goes over the handhelds passes.** `make
+  check-handhelds` runs each check that reads `config/handhelds` or goes
+  over every handheld (each says `#@ handhelds` in its `mk/checks` file),
+  for a new handheld and for a new row of one in a shared file (a device
+  line in another handheld's board or init script, a carried handheld's
+  line); then `make preflight` on main with the port merged, as for every
+  pull request (docs/building.md).
 - **Developer Tools knows it.** Its GPIO table in
   `src/device/<id>_gpio.h`, read from its device tree line by line, and its
   profile's `usb_5v`; `make check-devtools` fails on a handheld with no

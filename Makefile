@@ -7,7 +7,7 @@
 
 .PHONY: all clean native desk desk-brick desk-r36s desk-g350 handhelds px2-payload vendor boot system-art check yuvtarget \
         landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc \
-        installer-data
+        installer-data preflight check-handhelds diatom-copies
 
 all: check
 
@@ -65,8 +65,9 @@ include $(sort $(wildcard mk/checks/*.mk))
 # one after another), each into build-native/check-logs/: tools/check-run.py
 # prints a line as each ends and the whole log of any that failed. One after
 # another the suite took 167 s on an M3 (2026-11-06), with fifteen cores idle.
-# The heaviest (its HEAVY) wait for one of two slots this computer's runs
-# share (CHECK_HEAVY_SLOTS).
+# The heaviest ("#@ slots" in their mk/checks file) wait for the slots this
+# computer's runs share (CHECK_HEAVY_SLOTS), and every check has a time limit
+# (tools/check-run.py says how each is set).
 .PHONY: $(CHECKS)
 # CHECKS_SKIP="check-a check-b" leaves those out. CHECK_SHARD=I/N runs the
 # I-th of N parts of the rest, as CI's Linux job does, one part a runner
@@ -76,6 +77,33 @@ CHECK_SHARD ?=
 check: check-prep
 	@$(if $(strip $(CHECKS_SKIP)),echo "check: left out (CHECKS_SKIP): $(strip $(CHECKS_SKIP))")
 	@python3 tools/check-run.py $(if $(CHECK_SHARD),--shard $(CHECK_SHARD)) $(filter-out $(CHECKS_SKIP),$(CHECKS))
+
+# Every check whose usual time is under PREFLIGHT_UNDER seconds, and every one
+# no run has timed yet, on every core: most of the suite in a few minutes,
+# the checks that fail in seconds found in seconds. A merge train runs it
+# first and stops at its failures (tools/merge-train.py); a pull request is
+# ready for a train once it passes on main with the pull request merged.
+# make check still runs every check.
+PREFLIGHT_UNDER ?= 60
+preflight: check-prep
+	@$(if $(strip $(CHECKS_SKIP)),echo "preflight: left out (CHECKS_SKIP): $(strip $(CHECKS_SKIP))")
+	@python3 tools/check-run.py --preflight $(PREFLIGHT_UNDER) $(filter-out $(CHECKS_SKIP),$(CHECKS))
+
+# Every check that reads config/handhelds or goes over the handhelds (each
+# says "#@ handhelds" in its mk/checks file; check-handheld-list fails on one
+# that does and does not say so): a pull request that adds a handheld, or a
+# row of one in a shared file, runs it before it is ready.
+check-handhelds: check-prep
+	@python3 tools/check-run.py --declared handhelds $(filter-out $(CHECKS_SKIP),$(CHECKS))
+
+# No check opens a window on the desktop of whoever is using the computer:
+# ZYPEROS_HEADLESS, SDL's dummy video driver and its software renderer for
+# every check run alone too (make check-NAME), as tools/check-run.py gives
+# each one it runs, unless its mk/checks file says "#@ headless: no"
+HEADLESS_NOT := $(patsubst mk/checks/%.mk,%,$(shell grep -l '^\#@ *headless: *no' mk/checks/*.mk 2>/dev/null))
+$(filter-out $(HEADLESS_NOT),$(CHECKS)) check preflight check-handhelds: export ZYPEROS_HEADLESS := 1
+$(filter-out $(HEADLESS_NOT),$(CHECKS)) check preflight check-handhelds: export SDL_VIDEODRIVER := dummy
+$(filter-out $(HEADLESS_NOT),$(CHECKS)) check preflight check-handhelds: export SDL_RENDER_DRIVER := software
 
 # make check's runner itself: the parts CI deals, and the heavy checks' slots
 check-checkrun:
@@ -244,7 +272,7 @@ check-keymap:
 # from the device files themselves (each src/device/<id>_model.c's flat
 # drawing, src/device/td_model.h) by tools/handhelds-swift.c, so the Simulator
 # draws every handheld as desk mode does, from the same numbers. `make
-# handhelds` writes it; check-handhelds fails while it is behind them.
+# handhelds` writes it; check-simhandhelds fails while it is behind them.
 HANDHELDS_SRC := src/profile.c $(wildcard src/device/*_profile.c) src/device/td_model.c \
                  $(filter-out src/device/td_model.c,$(wildcard src/device/*_model.c)) \
                  $(wildcard src/device/*_coreopts.c)
@@ -260,13 +288,13 @@ handhelds: build-native/handhelds-swift
 	@mv build-native/Handhelds.swift simulator/Sources/SimCore/Handhelds.swift
 	@echo "handhelds: wrote simulator/Sources/SimCore/Handhelds.swift"
 
-check-handhelds: build-native/handhelds-swift
+check-simhandhelds: build-native/handhelds-swift
 	@./build-native/handhelds-swift > build-native/Handhelds.swift
 	@if cmp -s build-native/Handhelds.swift simulator/Sources/SimCore/Handhelds.swift; then \
 		echo "handhelds: simulator/Sources/SimCore/Handhelds.swift is the device files' own"; \
 	else \
 		diff -u simulator/Sources/SimCore/Handhelds.swift build-native/Handhelds.swift | head -30; \
-		echo "check-handhelds: simulator/Sources/SimCore/Handhelds.swift is behind src/device/*_model.c: run make handhelds"; \
+		echo "check-simhandhelds: simulator/Sources/SimCore/Handhelds.swift is behind src/device/*_model.c: run make handhelds"; \
 		exit 1; \
 	fi
 
@@ -2358,6 +2386,13 @@ cjk-font:
 
 design:
 	python3 tools/designdef.py
+
+# Diatom's copies of the launcher's files (diatom/tools/check-copies.py's
+# COPIES: plastron builds Diatom from diatom/ alone) written from their
+# sources, each its own SPDX line and note kept: run after changing one of
+# those sources. make design writes design.h's with src/design.h.
+diatom-copies:
+	@python3 diatom/tools/check-copies.py --write
 
 # The interface sounds' rule (src/uisound.c): which press plays what, where
 # they may be heard - a Bluetooth headset only while the launcher holds it -

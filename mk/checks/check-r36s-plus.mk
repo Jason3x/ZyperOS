@@ -1,4 +1,5 @@
 CHECKS += check-r36s-plus
+#@ handhelds
 #| the R36S Plus on the R36S's card: overlays/panel-plus.dtbo is dtc's build of its .dts and holds
 #| the 720x720 ST7703's lines as its stock trees have them (mode, lanes, the 19 init commands with
 #| their waits in hex), written out by hand in the check, with its size 72 x 72 mm, not the trees'
