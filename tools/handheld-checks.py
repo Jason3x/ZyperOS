@@ -51,8 +51,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DECL_DIR = ROOT / 'mk' / 'checks'
 
 MARKS = [
-    ('config/handhelds', re.compile(r'config[\'"]?\s*[/,]\s*[\'"]?handhelds\b')),
-    ('config/devices', re.compile(r'config[\'"]?\s*[/,]\s*[\'"]?devices\b')),
+    # (not a web API's path, as Syncthing's /rest/config/devices)
+    ('config/handhelds', re.compile(r'(?<!/rest/)config[\'"]?\s*[/,]\s*[\'"]?handhelds\b')),
+    ('config/devices', re.compile(r'(?<!/rest/)config[\'"]?\s*[/,]\s*[\'"]?devices\b')),
     ('ZY_HANDHELDS', re.compile(r'\bZY_HANDHELDS\b')),
     ('tools/handhelds.py', re.compile(r'^\s*(?:from\s+handhelds\s+import|import\s+handhelds\b)|\bhandhelds\.py\b',
                                       re.M)),
