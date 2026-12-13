@@ -25,11 +25,15 @@ CHECKS += check-sync
 #| a game spelled in two cases (`src/synccase.c`): the clash found on both cards, one rule from either
 #| side, one renames, both then at 100%, a write keeping the card's spelling, Two Saves across cases,
 #| and the engine stuck at Syncing 99% until it renames; Auto Off held while Sync works, and no
-#| longer once nothing moves (TASK_SYNC)
+#| longer once nothing moves (TASK_SYNC); and Syncthing in every image a release builds
+#| (`tools/sync-image-check.py`: each RELEASE=1 flavor's defconfig and fragments) whose handheld has
+#| a way to a network, as its profile says (Wi-Fi, an adapter, a host port), so a new handheld's
+#| image cannot come without it
 
 check-sync: build-native/sync-check build-native/syncd-check
 	@./build-native/sync-check
 	@./build-native/syncd-check tools/sync-fake.py
+	@python3 tools/sync-image-check.py
 
 SYNC_CHECK_SRC := src/syncpair.c src/syncrule.c src/synclists.c src/syncgroups.c src/syncfolders.c \
                   src/syncconfl.c src/syncbios.c src/synccase.c src/syncfile.c src/syncpeers.c src/stapi.c src/cableid.c src/db.c \

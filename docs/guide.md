@@ -2232,7 +2232,8 @@ on your handhelds, your phone and your computer. It runs on
 directly, encrypted from end to end, with no server and no account. It is
 off until you turn it on, in **MENU > Connections > Sync**. It needs a
 network: a Pixel 2 or an R36S needs its Wi-Fi adapter in (or a phone's USB
-tethering); a Brick's and a Smart Pro's Wi-Fi is built in.
+tethering); a Brick's, a Smart Pro's and a Smart Pro S's Wi-Fi is built in.
+A G350 has no network yet, so it has no Sync.
 
 **Two handhelds.** Put both on the same Wi-Fi and turn Sync on on both.
 
