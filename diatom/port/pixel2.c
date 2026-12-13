@@ -71,6 +71,23 @@
 #ifndef RK_BOOST_VOL_CELLS
 #define RK_BOOST_VOL_CELLS 0   /* every handheld's own */
 #endif
+/* The codec's level control, its top and the backlight's file, where the
+ * handheld's are not the RK817's and the Pixel 2's (RK_GAIN_CTL,
+ * RK_GAIN_RAW_MAX, RK_BACKLIGHT: the Smart Pro S's in port/smartpros.c, the
+ * launcher's src/device/smartpros_levels.h), and its backlight's rungs
+ * (RK_BRIGHT_LADDER, an initializer) */
+#ifndef RK_GAIN_CTL
+#define RK_GAIN_CTL "Master Playback Volume"
+#endif
+#ifndef RK_GAIN_RAW_MAX
+#define RK_GAIN_RAW_MAX 255
+#endif
+#ifndef RK_BACKLIGHT
+#define RK_BACKLIGHT "/sys/class/backlight/backlight/brightness"
+#endif
+#ifndef RK_BRIGHT_LADDER
+#define RK_BRIGHT_LADDER { 9, 13, 17, 23, 31, 42, 57, 77, 103, 140, 189, 255 }
+#endif
 
 #include <SDL.h>
 
@@ -186,20 +203,22 @@ static uint64_t g_osd_shown, g_osd_changed;
 static bool     g_osd_on;
 static int      g_osd_level, g_osd_max, g_osd_kind;   /* kind 0 volume, 1 brightness,
                                                        * 2 POWER's hold, 3 SELECT's
-                                                       * as MENU */
+                                                       * as MENU, 4 MENU+START's */
 /* A hold filling the bar on this clock from g_hold_t0 over g_hold_ms, under
  * g_mx; hold_tick turns it into the bar's level each frame. g_hold_kind is
  * whose: 2 POWER held, with the launcher's Power Button on Hold
  * (SETPOWERHOLD), which then holds and fades; 3 SELECT held as the MENU
  * Button (diatom_port_menu_hold), full for as long as it is on, MENU's key
- * g_hold_mark on its left */
+ * g_hold_mark on its left; 4 MENU+START, the way Home
+ * (diatom_port_home_hold), full for as long as it is on */
 static bool     g_hold_on;
 static uint64_t g_hold_t0;
 static unsigned g_hold_ms;
 static int      g_hold_kind;
 static char     g_hold_mark[8];
-/* When MENU's hold was full on this clock (0 not yet), and its check's
- * way in from then, 0..1, in quick (osdbar_look's done) */
+/* When MENU's or Home's hold was full on this clock (0 not yet), and its
+ * check's or solid house's way in from then, 0..1, in quick (osdbar_look's
+ * done) */
 static uint64_t g_hold_full;
 static float    g_osd_done;
 static int      g_osd_theme;                          /* DS_LIGHT or DS_DARK */
@@ -251,7 +270,7 @@ struct dm_ctl_elem_value {
 #define DM_CTL_ELEM_READ   _IOWR('U', 0x12, struct dm_ctl_elem_value)
 #define DM_CTL_ELEM_WRITE  _IOWR('U', 0x13, struct dm_ctl_elem_value)
 
-#define GAIN_CTL     "Master Playback Volume"
+#define GAIN_CTL     RK_GAIN_CTL
 #define GAIN_LEVELS  20         /* what the USER moves in: 20 steps of 5% */
 
 /* The windows the twenty levels spread over, as ATTENUATION from the
@@ -273,7 +292,7 @@ struct dm_ctl_elem_value {
  * same numbers and the same rounding on both sides, for the reason brick.c
  * gives: a level that crosses the socket has to mean the same thing on both.
  * Change one, change the other. */
-#define GAIN_RAW_MAX    255
+#define GAIN_RAW_MAX    RK_GAIN_RAW_MAX
 #if !RK_LEVELS
 #define SPK_ATT_TOP     0
 #define SPK_ATT_BOTTOM  97   /* 87 until 1.0.6: two old steps under the old floor */
@@ -306,10 +325,8 @@ static int  g_level = -1;           /* the position last read or written; -1 non
  * display's gamma table takes the light to 9/17 and 13/17 of it
  * (port/panelgamma.h; display_gamma sets it). The rungs are equal ratios from
  * 9 to 255, since brightness is perceived in ratios (spike 2026-08-26). */
-#define BACKLIGHT "/sys/class/backlight/backlight/brightness"
-static const unsigned char bright_ladder[] = {
-	9, 13, 17, 23, 31, 42, 57, 77, 103, 140, 189, 255
-};
+#define BACKLIGHT RK_BACKLIGHT
+static const unsigned char bright_ladder[] = RK_BRIGHT_LADDER;
 #define BRIGHT_LEVELS ((int)(sizeof bright_ladder / sizeof bright_ladder[0]) - 1)
 
 /* ---------- input ----------------------------------------------------------- */
@@ -320,6 +337,9 @@ static const unsigned char bright_ladder[] = {
 
 static int      g_pad_fd = -1;      /* the gamepad: "gkd_pixel2_joypad" */
 static char     g_pad_path[32];     /* its node, opened again to rumble */
+/* A force-feedback device beside the pad, the motor where the pad has
+ * none (the Smart Pro S's pwm-vibrator: its pad is sppad's); "" for none */
+static char     g_motor_path[32];
 static int      g_keys_fd = -1;     /* the volume keys: "gpio-keys" */
 static int      g_jack_fd = -1;     /* the codec's jack switch */
 static uint32_t g_buttons;
@@ -393,7 +413,7 @@ static void port_logf(diatom_log_level lvl, const char *fmt, ...)
  * scan was the same shape - one per device, closing everything passed over. */
 static void input_scan(void)
 {
-	unsigned long keys[NLONGS(KEY_MAX)], sw[NLONGS(SW_MAX)];
+	unsigned long keys[NLONGS(KEY_MAX)], sw[NLONGS(SW_MAX)], ff[NLONGS(FF_MAX)];
 	char path[32];
 	int i, fd;
 
@@ -404,8 +424,10 @@ static void input_scan(void)
 		if ((fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)) < 0) continue;
 		memset(keys, 0, sizeof keys);
 		memset(sw, 0, sizeof sw);
+		memset(ff, 0, sizeof ff);
 		ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys);
 		ioctl(fd, EVIOCGBIT(EV_SW, sizeof sw), sw);
+		ioctl(fd, EVIOCGBIT(EV_FF, sizeof ff), ff);
 		if      (g_pad_fd < 0  && BIT_IS_SET(keys, BTN_SOUTH)) {
 			g_pad_fd = fd;
 			snprintf(g_pad_path, sizeof g_pad_path, "%s", path);
@@ -413,8 +435,25 @@ static void input_scan(void)
 		else if (g_keys_fd < 0 && BIT_IS_SET(keys, KEY_VOLUMEUP))       g_keys_fd = fd;
 		else if (RK_JACK && g_jack_fd < 0 && BIT_IS_SET(sw, SW_HEADPHONE_INSERT)) g_jack_fd = fd;
 		else kept = false;
+		if (!kept && !g_motor_path[0] && BIT_IS_SET(ff, FF_RUMBLE))
+			snprintf(g_motor_path, sizeof g_motor_path, "%s", path);
 		if (!kept) close(fd);
 	}
+}
+
+/* The motor: the pad's force feedback where it has it, else the device of
+ * its own input_scan found (opened read-only to be asked, as the pad's
+ * descriptor is, then again to write by rumble_evdev.c). True with one */
+static bool motor_open(void)
+{
+	int fd;
+	bool ok;
+
+	if (evdev_rumble_open(g_pad_fd, g_pad_path)) return true;
+	if (!g_motor_path[0] || (fd = open(g_motor_path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)) < 0) return false;
+	ok = evdev_rumble_open(fd, g_motor_path);
+	close(fd);
+	return ok;
 }
 
 /* Is there a plug in the headphone jack? SW_HEADPHONE_INSERT on the codec's
@@ -546,11 +585,14 @@ static void osd_show(int kind, int level, int max)
  * given a look for yet) */
 static void osd_look_now(osdbar_look *l)
 {
-	const int kind = g_osd_kind == 3 ? OSDBAR_MENU : g_osd_kind == 2 ? OSDBAR_POWER
-	               : g_osd_kind ? OSDBAR_BRIGHT : OSDBAR_VOLUME;
+	const int kind = g_osd_kind == 4 ? OSDBAR_HOME : g_osd_kind == 3 ? OSDBAR_MENU
+	               : g_osd_kind == 2 ? OSDBAR_POWER : g_osd_kind ? OSDBAR_BRIGHT : OSDBAR_VOLUME;
 
 	if (kind == OSDBAR_MENU) {
 		osdbar_look_menu(l, g_osd_level, g_osd_max, g_hold_mark);
+		l->done = g_osd_done;
+	} else if (kind == OSDBAR_HOME) {
+		osdbar_look_plain(l, kind, g_osd_level, g_osd_max);
 		l->done = g_osd_done;
 	}
 	else if (g_osd_kind != 2 && g_osd_look.kind == kind) *l = g_osd_look;
@@ -573,7 +615,7 @@ static void hold_tick(uint64_t now)
 	g_osd_max = OSDBAR_HOLD_STEPS;
 	g_osd_level = lit;
 	g_osd_changed = now;
-	if (lit >= OSDBAR_HOLD_STEPS && g_hold_kind == 3) {
+	if (lit >= OSDBAR_HOLD_STEPS && (g_hold_kind == 3 || g_hold_kind == 4)) {
 		const float k = (float)(now - (g_hold_full ? g_hold_full : (g_hold_full = now))) / 1000.0f / DS_MS_QUICK;
 
 		g_osd_done = k >= 1 ? 1.0f : ds_out(k);
@@ -584,7 +626,7 @@ static void hold_tick(uint64_t now)
 	if (lit >= OSDBAR_HOLD_STEPS && g_hold_kind == 2) g_hold_on = false;
 }
 
-/* A hold coming up on the bar, under g_mx: `kind` 2 or 3, `ms` long, `at`
+/* A hold coming up on the bar, under g_mx: `kind` 2, 3 or 4, `ms` long, `at`
  * of it gone already */
 static void hold_start(int kind, unsigned ms, unsigned at, int theme, const ds_theme *colors)
 {
@@ -650,6 +692,26 @@ void diatom_port_menu_hold(bool on, unsigned ms, unsigned at, const char *mark)
 		if (g_hold_kind == 3) g_hold_on = false;
 		/* Out at once, as POWER's hold let go early */
 		if (g_osd_on && g_osd_kind == 3 && now - g_osd_changed < (uint64_t)OSDBAR_HOLD_MS * 1000)
+			g_osd_changed = now - (uint64_t)OSDBAR_HOLD_MS * 1000;
+	}
+	pthread_mutex_unlock(&g_mx);
+}
+
+void diatom_port_home_hold(bool on, unsigned ms, unsigned at)
+{
+	/* The theme, read before g_mx as osd_show reads it */
+	ds_theme colors;
+	int theme = on ? themefile_read_bar(THEME_FILE, &colors) : 0;
+	uint64_t now;
+
+	pthread_mutex_lock(&g_mx);
+	now = diatom_port_now_us();
+	if (on) {
+		hold_start(4, ms, at, theme, &colors);
+	} else {
+		if (g_hold_kind == 4) g_hold_on = false;
+		/* Out at once, as MENU's let go early */
+		if (g_osd_on && g_osd_kind == 4 && now - g_osd_changed < (uint64_t)OSDBAR_HOLD_MS * 1000)
 			g_osd_changed = now - (uint64_t)OSDBAR_HOLD_MS * 1000;
 	}
 	pthread_mutex_unlock(&g_mx);
@@ -886,9 +948,17 @@ static int put_on_glass(uint32_t fb, bool *done)
  * Standard. Present thread, before a flip,
  * with no flip pending: loading it is an atomic commit, which waits a
  * refresh or two, at a brightness step or when the display comes back. */
+/* The file changed over the game (diatom_port_screen_again): read again, and
+ * the table loaded, at the next frame */
+static int g_gamma_again;
+
+void diatom_port_screen_again(void) { __atomic_store_n(&g_gamma_again, 1, __ATOMIC_RELAXED); }
+
 static void display_gamma(void)
 {
 	int want = __atomic_load_n(&g_gamma_want, __ATOMIC_RELAXED), n;
+
+	if (__atomic_exchange_n(&g_gamma_again, 0, __ATOMIC_RELAXED)) g_gamma_have = -2;
 
 	if (want < 0) {
 		int unset = -1, now = backlight_read();
@@ -1725,10 +1795,19 @@ bool diatom_port_level_plugged(void)
 
 int diatom_port_level_boost_cells(void) { return RK_BOOST_VOL_CELLS; }
 
-/* On-Screen Stats' host side (port/hud_host.h), on the Pixel 2's sensors */
+/* On-Screen Stats' host side (port/hud_host.h), on the Pixel 2's sensors,
+ * or the ones a port names first (RK_HUD_ZONE_A, RK_HUD_ZONE_B, its two
+ * thermal zones' types, the hotter shown, and RK_HUD_BATTERY, its battery's
+ * capacity) */
+#ifdef RK_HUD_ZONE_A
+#define HUD_ZONE_A       RK_HUD_ZONE_A
+#define HUD_ZONE_B       RK_HUD_ZONE_B
+#define HUD_BATTERY_FILE RK_HUD_BATTERY
+#else
 #define HUD_ZONE_A       "soc-thermal"
 #define HUD_ZONE_B       "gpu-thermal"
 #define HUD_BATTERY_FILE "/sys/class/power_supply/battery/capacity"
+#endif
 #include "hud_host.h"
 
 void diatom_port_low_battery(bool on, bool blink)
@@ -1756,7 +1835,19 @@ bool diatom_port_mute_get(void) { return g_muted; }
  * maximum, and 0 to a devfreq max_freq, which the kernel reads as no
  * ceiling. The DDR runs under the performance governor (plastron's
  * S01governor), so its ceiling is its rate. And the GPU's floor at its top
- * step, 520 MHz, while a core draws with it (see diatom_port.h). */
+ * step, 520 MHz, while a core draws with it (see diatom_port.h).
+ *
+ * A port on another chip says its own table first, RK_POWER (a
+ * diatom_power_profile's initializer, used for the steady-memory card too
+ * where it has no DDR to steady), and the cpufreq folder of its second
+ * cluster of cores, RK_CPUFREQ2, which the fast clock holds at its top with
+ * policy 0's. */
+#define PX2_STEADY_MEMORY "/mnt/SDCARD/.userdata/" RK_PORT "/steady-memory"
+#define PX2_STEADY_MEMORY_BOOT "/run/zyperos-steady-memory"
+#ifdef RK_POWER
+static const diatom_power_profile PX2_POWER = RK_POWER;
+static const diatom_power_profile PX2_POWER_STEADY = RK_POWER;
+#else
 static const diatom_power_profile PX2_POWER = {
 	.clock = {
 		{ DIATOM_CPUFREQ "scaling_max_freq", { NULL, "1008000", "816000" },
@@ -1777,9 +1868,8 @@ static const diatom_power_profile PX2_POWER = {
  * 328 MHz and the
  * lifts from it (the in-game menu, Fast Forward, a late frame) each switched
  * the DDR while the display read it, at any moment of its scan. ZyperOS's
- * src/device/pixel2.c (plat_ram_idle) says why it is there, and off. */
-#define PX2_STEADY_MEMORY "/mnt/SDCARD/.userdata/" RK_PORT "/steady-memory"
-#define PX2_STEADY_MEMORY_BOOT "/run/zyperos-steady-memory"
+ * src/device/pixel2.c (plat_ram_idle) says why it is there, and off. The two
+ * files' names are above */
 static const diatom_power_profile PX2_POWER_STEADY = {
 	.clock = {
 		{ DIATOM_CPUFREQ "scaling_max_freq", { NULL, "1008000", "816000" },
@@ -1793,13 +1883,22 @@ static const diatom_power_profile PX2_POWER_STEADY = {
 	.gpu_floor = "/sys/class/devfreq/ff400000.gpu/min_freq",
 	.gpu_floor_top = "520000000",
 };
+#endif
 
 void diatom_port_fast_clock(bool cpu, bool gpu)
 {
 	static bool said;
 	static int gpu_held = -1;
+	bool ok = diatom_cpufreq_hold_top(cpu);
 
-	if (!diatom_cpufreq_hold_top(cpu) && !said) {
+#ifdef RK_CPUFREQ2
+	{
+		static int held2 = -1;
+
+		ok &= diatom_cpufreq_hold_dir(RK_CPUFREQ2, cpu, &held2);
+	}
+#endif
+	if (!ok && !said) {
 		said = true;
 		diatom_port_log(DIATOM_LOG_WARN, RK_PORT ": could not set the CPU's lowest clock");
 	}
@@ -1926,9 +2025,11 @@ bool diatom_port_init(diatom_port_caps *out)
 	jack_open();
 	input_open();
 	/* The motor is the joypad's: plastron's device tree hands PWM0 to the
-	 * joypad driver, which makes the pad an FF_RUMBLE device. An image
-	 * without that has no motor to run, and says so here. */
-	out->rumble = evdev_rumble_open(g_pad_fd, g_pad_path);
+	 * joypad driver, which makes the pad an FF_RUMBLE device. Or a device
+	 * of its own, the kernel's pwm-vibrator, where the pad is a program's
+	 * (the Smart Pro S's sppad). An image with neither has no motor to
+	 * run, and says so here. */
+	out->rumble = motor_open();
 
 	/* No audio here: it opens once the launcher has drawn, or at the first
 	 * game; see diatom_port_audio_start. */

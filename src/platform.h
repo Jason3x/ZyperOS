@@ -717,9 +717,15 @@ bool plat_night_here(void);   /* shared: profile.c */
  * A no-op on the host. */
 void plat_audio_jack_poll(void);   /* optional: nothing */
 
-/* The hardware mute switch. plat_mute_poll reads it and returns true on the
- * frame it CHANGED, so a caller can tell a running game; plat_muted answers
- * the current position. Muting the launcher's own audio is handled inside. */
+/* The FN switch's position (src/fnswitch.h): 1 on, 0 off, -1 where the
+ * handheld has none (plat_has_fn_switch) or it cannot be read. What it does
+ * is the shared fns_poll's to decide; the handheld's file only reads it. */
+int plat_fn_switch(void);   /* optional: -1 */
+
+/* The hardware mute: the FN switch on, with Mute its job (fns_mute_held).
+ * plat_mute_poll applies it and returns true on the frame it CHANGED, so a
+ * caller can tell a running game; plat_muted answers whether it mutes now.
+ * Muting the launcher's own audio is handled inside. fns_poll calls it. */
 /* `own_volume` is false while a game is running: Diatom owns the level then,
  * so only the speaker switch may be touched and never the gain. */
 bool plat_mute_poll(bool own_volume);   /* optional: false */

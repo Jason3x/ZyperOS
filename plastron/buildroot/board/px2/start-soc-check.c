@@ -11,9 +11,14 @@
  * RK817_LEARN_MAX_SOC, patches/linux/9-px2-rk817-wear.patch), the empty end
  * (rk817_empty_due and the RK817_EMPTY_ limits,
  * patches/linux/9-px2-rk817-wear2-empty.patch) and ZyperOS's BATT_EMPTY_PCT
- * (src/status.h), and the Pixel 2's OCV table, internal resistance, design
- * minimum and charge's end current, taken out of
- * its device tree (dts/rk3326s-gkd-pixel2.dts) into battery.h. plastron's
+ * (src/status.h), a full charge from another charger (rk817_external_full_due
+ * and the RK817_EXT_FULL_ limits,
+ * patches/linux/9-px2-rk817-wear5-external-charger.patch), and the Pixel 2's
+ * OCV table, internal resistance, design minimum and maximum and charge's end
+ * current, taken out of its device tree (dts/rk3326s-gkd-pixel2.dts), with
+ * the R36S's design maximum, resistance and the voltage its OCV table calls
+ * 100% (../r36s/dts/rk3326-gameconsole-r3xs.dtsi) and the clones' design
+ * maximum (../r36s/dts/rk3326-gameconsole-eeclone.dts) into battery.h. plastron's
  * `make start-soc-check` makes both and runs this; no Docker, no kernel, no
  * device. Every check states the rule it holds, so a failure says which one
  * broke.
@@ -42,6 +47,12 @@ static s64 div_s64(s64 dividend, int divisor)
 #endif
 #ifndef ZYPEROS_BATT_EMPTY_PCT
 #error "no BATT_EMPTY_PCT found in ZyperOS's src/status.h"
+#endif
+#if !defined(PX2_VMAX_UV) || !defined(R36S_VMAX_UV) || !defined(CLONE_VMAX_UV)
+#error "no voltage-max-design-microvolt found in the Pixel 2's, the R36S's or the clones' device tree"
+#endif
+#if !defined(R36S_R_UOHM) || !defined(R36S_OCV_FULL_UV)
+#error "no internal resistance or OCV table's 100% found in the R36S's device tree"
 #endif
 
 static int fails, checks;
@@ -565,6 +576,73 @@ int main(void)
 		CHECK(from == RK817_START_COUNTER && (soc + 500) / 1000 == 99 && kept == 1730 - 3 - 10,
 		      "ten times off for 15 minutes: %d%%, %d mAh, only what the seconds on used; the counter alone walks down to %d%%",
 		      (soc + 500) / 1000, kept, counter_only / 1730 / 10);
+	}
+
+	printf("start-soc-check: a full charge from another charger (9-px2-rk817-wear5-external-charger.patch)\n");
+	CHECK(RK817_EXT_FULL_UA == 500000 && RK817_EXT_FULL_UPDATES == 3,
+	      "over the design's maximum with under 500 mA going in, on 3 updates in a row (%d, %d)",
+	      RK817_EXT_FULL_UA, RK817_EXT_FULL_UPDATES);
+	CHECK(R36S_VMAX_UV == 4100000 && CLONE_VMAX_UV == 4100000 && PX2_VMAX_UV == 4333000,
+	      "the design's maximum is 4.1 V on the R36S and its clones, 4.333 V on the Pixel 2 (%d, %d, %d)",
+	      R36S_VMAX_UV, CLONE_VMAX_UV, PX2_VMAX_UV);
+	CHECK(rk817_rest_uv(R36S_VMAX_UV + 1000, RK817_EXT_FULL_UA - 1000, R36S_R_UOHM) >= R36S_OCV_FULL_UV,
+	      "at the rule's edge (4.101 V with 499 mA going in, through the R36S's %d mOhm) the battery at rest is at or over the %d mV the R36S's own table calls 100%%",
+	      R36S_R_UOHM / 1000, R36S_OCV_FULL_UV / 1000);
+	{
+		int run = 0, n, due;
+
+		/* An R36S on its DC port, its own charger near the end of its
+		 * constant voltage: the RK817's charger off with no input */
+		CHECK(!rk817_external_full_due(&run, false, 4170000, 300000, R36S_VMAX_UV) &&
+		      !rk817_external_full_due(&run, false, 4172000, 280000, R36S_VMAX_UV),
+		      "the R36S near its charge's end: not on the first two updates");
+		CHECK(rk817_external_full_due(&run, false, 4174000, 260000, R36S_VMAX_UV),
+		      "the R36S near its charge's end: the third in a row is a full charge");
+		CHECK(run == 0, "after it, the run starts again from nothing (%d)", run);
+
+		/* Its charge's middle: +0.74 A at 4.05 V, measured on an R36S at
+		 * 86% (docs/devices/r36s.md, Charging) */
+		for (due = 0, n = 0; n < 10; n++)
+			due += rk817_external_full_due(&run, false, 4050000, 740000, R36S_VMAX_UV);
+		CHECK(due == 0, "the R36S mid-charge (4.05 V, 740 mA in): never (%d of 10)", due);
+		for (due = 0, n = 0; n < 10; n++)
+			due += rk817_external_full_due(&run, false, 4150000, 600000, R36S_VMAX_UV);
+		CHECK(due == 0, "over 4.1 V with 500 mA or more going in: never (%d of 10)", due);
+		for (due = 0, n = 0; n < 10; n++)
+			due += rk817_external_full_due(&run, false, 4090000, 200000, R36S_VMAX_UV);
+		CHECK(due == 0, "under the design's maximum: never (%d of 10)", due);
+		for (due = 0, n = 0; n < 10; n++)
+			due += rk817_external_full_due(&run, false, 4150000, -200000, R36S_VMAX_UV);
+		CHECK(due == 0, "the battery giving to a game, the charge over: never (%d of 10)", due);
+
+		/* Two near the end, then a game's draw over the charger, then
+		 * two more: never 3 in a row */
+		due = rk817_external_full_due(&run, false, 4170000, 300000, R36S_VMAX_UV);
+		due += rk817_external_full_due(&run, false, 4170000, 300000, R36S_VMAX_UV);
+		due += rk817_external_full_due(&run, false, 4120000, -150000, R36S_VMAX_UV);
+		due += rk817_external_full_due(&run, false, 4170000, 300000, R36S_VMAX_UV);
+		due += rk817_external_full_due(&run, false, 4170000, 300000, R36S_VMAX_UV);
+		CHECK(due == 0, "a run broken by one update with the battery giving starts again (%d)", due);
+		run = 0;
+
+		/* The RK817's own charger at work or its input there: a Pixel 2
+		 * near its end (4.35 V), an R36S clone in its constant voltage
+		 * (4.19 V at +343 to +397 mA, a clone's logs) */
+		for (due = 0, n = 0; n < 10; n++) {
+			due += rk817_external_full_due(&run, true, 4340000, 200000, PX2_VMAX_UV);
+			due += rk817_external_full_due(&run, true, 4190000, 350000, CLONE_VMAX_UV);
+		}
+		CHECK(due == 0, "on the RK817's own charger (a Pixel 2, a clone): never, CHARGE_FINISH says it there (%d of 20)", due);
+
+		/* A clone's cable pulled in its constant voltage: the RK817's
+		 * input gone, its average current still going in for one
+		 * update, then the game's draw */
+		due = rk817_external_full_due(&run, false, 4190000, 50000, CLONE_VMAX_UV);
+		for (n = 0; n < 5; n++)
+			due += rk817_external_full_due(&run, false, 4100000 - n * 20000, -300000, CLONE_VMAX_UV);
+		CHECK(due == 0, "a clone's cable pulled near its end: not a full charge (%d)", due);
+		CHECK(!rk817_external_full_due(&run, false, 4300000, 0, R36S_VMAX_UV),
+		      "nothing going in (0 mA): never");
 	}
 
 	printf("start-soc-check: %d checks, %d failed\n", checks, fails);

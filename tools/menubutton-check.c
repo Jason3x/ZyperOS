@@ -20,6 +20,10 @@
  *   never under another MENU Button; with MENU's key as running text writes
  *   it on the pill's left (mb_menu_mark), each handheld's as printed;
  * - MENU is drawn as the button that opens it (src/ds/button.h);
+ * - Home's hold (ie_home_hold, src/homehold.h's HOME_HOLD_MS): MENU and START
+ *   held together, in either order, MENU the MENU Button, fill the pill from
+ *   the moment both are; MENU's own pill gives way, and MENU opens nothing
+ *   after, Home or not; never for SELECT+START together, the unlock's;
  * - one hold everywhere: the launcher's, Diatom's (RUN menu=select) and Home's
  *   (tools/zychord.h).
  *
@@ -32,6 +36,7 @@
 #include <string.h>
 
 #include "../src/ds/button.h"
+#include "../src/homehold.h"
 #include "../src/inengine.h"
 #include "../src/inmodel.h"
 #include "../src/menubutton.h"
@@ -357,6 +362,68 @@ static void select_as_menu(const device_profile *p)
 	key(&r, sel, 0);
 }
 
+/* ---- MENU+START, the way Home ---------------------------------------------- */
+
+/* Home's hold as the engine judges it for the pill: MENU's own key with
+ * START, both ways round, and SELECT held as MENU with START */
+static void home_hold(const device_profile *p)
+{
+	const int menu = code_of(p, IN_MENU), sel = code_of(p, IN_SELECT), start = code_of(p, IN_START);
+	rig r;
+
+	if (sel < 0 || start < 0) {
+		ck(false, "%s: SELECT and START to try Home's hold with", p->id);
+		return;
+	}
+	if (menu >= 0) {
+		rig_init(&r, p, IN_NONE);
+		key(&r, menu, 1);
+		ck(ie_home_hold(&r.e, r.now) < 0, "%s: MENU alone: no Home pill", p->id);
+		key(&r, start, 1);
+		ck(ie_home_hold(&r.e, r.now) == 40, "%s: MENU, then START: Home's pill fills from START (%d ms 40 after it)",
+		   p->id, ie_home_hold(&r.e, r.now));
+		idle(&r, HOME_HOLD_MS);
+		ck(ie_home_hold(&r.e, r.now) == HOME_HOLD_MS && ie_home_hold(&r.e, r.now + 5000) == HOME_HOLD_MS,
+		   "%s: held %d ms: Home's pill full", p->id, HOME_HOLD_MS);
+		key(&r, start, 0);
+		ck(ie_home_hold(&r.e, r.now) < 0, "%s: START let go: Home's pill gone", p->id);
+		key(&r, menu, 0);
+		ck(!r.presses[IN_MENU], "%s: MENU+START, then MENU let go: MENU opens nothing", p->id);
+		/* START first, let go early */
+		key(&r, start, 1);
+		ck(ie_home_hold(&r.e, r.now) < 0, "%s: START alone: no Home pill", p->id);
+		key(&r, menu, 1);
+		idle(&r, 200);
+		ck(ie_home_hold(&r.e, r.now) == 240, "%s: START, then MENU: the pill fills from MENU (%d)", p->id,
+		   ie_home_hold(&r.e, r.now));
+		key(&r, menu, 0);
+		key(&r, start, 0);
+		ck(ie_home_hold(&r.e, r.now) < 0 && !r.presses[IN_MENU],
+		   "%s: let go early: the pill gone, nothing opens", p->id);
+	}
+	/* SELECT held as MENU, then START: MENU's pill gives way to Home's */
+	rig_init(&r, p, IN_SELECT);
+	key(&r, sel, 1);
+	idle(&r, MB_HOLD_MS + 40);
+	ck(ie_select_hold(&r.e, r.now) == MB_HOLD_MS && ie_home_hold(&r.e, r.now) < 0,
+	   "%s: SELECT held as MENU: MENU's pill, no Home's", p->id);
+	key(&r, start, 1);
+	ck(ie_select_hold(&r.e, r.now) < 0, "%s: START under it: MENU's pill gives way", p->id);
+	ck(ie_home_hold(&r.e, r.now) == 40, "%s: and Home's fills from START (%d)", p->id, ie_home_hold(&r.e, r.now));
+	key(&r, start, 0);
+	ck(ie_home_hold(&r.e, r.now) < 0 && ie_select_hold(&r.e, r.now) < 0,
+	   "%s: START let go early: Home's pill gone, MENU's not back", p->id);
+	key(&r, sel, 0);
+	ck(!r.presses[IN_MENU] && !r.presses[IN_SELECT], "%s: and SELECT let go opens nothing", p->id);
+	/* SELECT and START together: the unlock's, never Home's */
+	key(&r, sel, 1);
+	key(&r, start, 1);
+	idle(&r, HOME_HOLD_MS * 2);
+	ck(ie_home_hold(&r.e, r.now) < 0, "%s: SELECT+START together, held: the unlock's, no Home pill", p->id);
+	key(&r, start, 0);
+	key(&r, sel, 0);
+}
+
 /* ---- the glyph ------------------------------------------------------------- */
 
 static void glyph(const device_profile *p)
@@ -423,6 +490,7 @@ int main(void)
 		stick_as_menu(p, IN_R3);
 		stick_as_menu(p, IN_L3);
 		select_as_menu(p);
+		home_hold(p);
 		glyph(p);
 		if (!strcmp(p->id, "r36s")) r36s = p;
 	}
@@ -434,9 +502,13 @@ int main(void)
 			{ "r36s", "menu r3 l3 select" }, { "r36splus", "menu r3 l3 select" },
 			/* The R36H: the R36S's board with no key on FN's pin */
 			{ "r36h", "r3 l3 select" },
+			/* The Powkiddy RGB20S: the R36S's keys, FN a pill */
+			{ "rgb20s", "menu r3 l3 select" },
 			{ "g350", "menu r3 l3 select" },
 			/* The Brick Pro: the Brick's MENU, and its two sticks' presses */
 			{ "brickpro", "menu r3 l3 select" },
+			/* The Smart Pro S: its MENU, and its two sticks' presses */
+			{ "smartpros", "menu r3 l3 select" },
 		};
 		mb_choice o[MB_COUNT];
 		char got[48] = "";
@@ -458,7 +530,8 @@ int main(void)
 	for (i = 0; (p = plat_profile_at(i)); i++) {
 		static const struct { const char *id, *mark; } MARKS[] = {
 			{ "pixel2", "" }, { "brick", "MENU" }, { "smartpro", "MENU" }, { "brickpro", "MENU" },
-			{ "r36s", "FN" }, { "r36splus", "FN" }, { "r36h", "SELECT" }, { "g350", "M" },
+			{ "smartpros", "MENU" },
+			{ "r36s", "FN" }, { "r36splus", "FN" }, { "r36h", "SELECT" }, { "rgb20s", "FN" }, { "g350", "M" },
 			{ "desktop", "" },
 		};
 		char got[16], own[16];
@@ -488,6 +561,8 @@ int main(void)
 		stick_as_menu(h, IN_L3);
 		select_as_menu(h);
 		select_as_menu(bare);
+		home_hold(h);
+		home_hold(bare);
 	}
 	/* One hold: the launcher's, Diatom's and Home's */
 	ck(MB_HOLD_MS == DIATOM_MENU_HOLD_MS && MB_HOLD_MS == ZYCHORD_HOLD_MS,

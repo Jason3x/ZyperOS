@@ -514,6 +514,11 @@ static void chords(const device_profile *p)
 			ck(!r.presses[b] && !r.presses[IN_MENU], "%s: MENU+%s is the chord alone", p->id, hk_key_name(k));
 			ck(act == MK_SHOT ? g_shots == 1 && !g_locks : g_locks == 1 && !g_shots,
 			   "%s: MENU+%s does its job once", p->id, hk_key_name(k));
+		} else if (b == IN_START) {
+			/* Home's chord (tools/zyhome.c): START goes through, and MENU's
+			 * hold ends there, so MENU opens nothing (Home's pill, 11.6) */
+			ck(r.presses[b] == 1 && !r.presses[IN_MENU] && !g_shots && !g_locks,
+			   "%s: MENU+START let go early is START, and MENU opens nothing", p->id);
 		} else {
 			ck(r.presses[b] == 1 && r.presses[IN_MENU] == 1 && !g_shots && !g_locks,
 			   "%s: MENU+%s, no chord, is %s, then MENU", p->id, hk_key_name(k), hk_key_name(k));
