@@ -772,9 +772,26 @@ int main(int argc, char **argv)
 	pass(&f, 1500);
 	CHECK(state_of(pid) == 'T', "and stopped at every pass of the game");
 	if (t >= 0) CHECK(ticks_of(pid) == t, "no CPU at all while stopped: %ld ticks, then %ld", t, ticks_of(pid));
+#ifndef SYNCD_CHECK_OLD
+	{
+		syncd_job before = syncd_job_last(), last;
+
+		TIMED("a game's end", syncd_game_end("Game Boy Advance"));
+		CHECK(state_of(pid) != 'T', "the game ends: it goes on");
+		/* Its scans are jobs for Sync's thread, put as the game ends,
+		 * before anything else; waited for by the engine's own word that
+		 * they ran, not by a count of passes, which a loaded computer
+		 * outran (3 s, 2026-12-13) */
+		last = syncd_job_last();
+		CHECK(last != before, "the game's end puts its folders' scans");
+		for (i = 0; i < 1200 && syncd_job_now(last) == SYNCD_JOB_RUNNING; i++) pass(&f, 50);
+		CHECK(syncd_job_now(last) == SYNCD_JOB_DONE, "the game's scans ran (%d passes)", i);
+	}
+#else
 	TIMED("a game's end", syncd_game_end("Game Boy Advance"));
 	CHECK(state_of(pid) != 'T', "the game ends: it goes on");
 	for (i = 0; i < 60 && !log_has("POST /rest/db/scan?folder=zyperos-states"); i++) pass(&f, 50);
+#endif
 	CHECK(log_has("POST /rest/db/scan?folder=zyperos-saves-game-boy-advance") &&
 	      log_has("POST /rest/db/scan?folder=zyperos-states"), "the game's folders scanned at once");
 

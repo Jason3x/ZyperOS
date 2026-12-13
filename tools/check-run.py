@@ -43,6 +43,8 @@ that start "#@", beside its CHECKS line and its row of docs/building.md:
                          (tools/handheld-checks.py finds one that does and
                          says nothing)
     #@ headless: no      it needs a video driver of its own (below)
+    #@ quiet             it measures real time: it runs in the quiet lane
+                         (below), alone
 
 A word it does not know, or a value it cannot read, stops the run before
 anything runs (exit 2): a slot asked as "#@ slot: 1" would otherwise be a
@@ -63,6 +65,16 @@ rest, so two runs that each want more than is free cannot hold a part each
 and wait for the other. check-i18n-shots, a pool of processes one a core
 (tools/i18n-shots.py), is as much load as every heavy check at once: it
 says "slots: all", so none runs beside it; the light ones still do.
+
+The quiet lane: a check that measures real time (a hold of half a second,
+a frame counted after a cut, a caller that waited under 100 ms, the passes
+of a game) says "#@ quiet". It runs after every other check of the run has
+ended, one at a time, holding every heavy slot (so no heavy check of another
+run starts beside it either), with nothing else of the run going on. On a
+loaded Mac those checks failed one night in four ways that each passed alone
+(check-sync, check-gblink, check-libpop, check-usbhang, 2026-12-13); their
+causes are fixed in each check, and the lane keeps the rest of the suite's
+load from being one more.
 
 Every check has a time limit. It runs in a process group of its own (its
 make leads it), and one that hangs is stopped with everything it started:
@@ -305,9 +317,12 @@ def declaration_problems(check, decl):
         elif word == 'headless':
             if value != 'no':
                 bad.append(f'{where}: "#@ headless" is only ever "#@ headless: no"')
+        elif word == 'quiet':
+            if value is not True:
+                bad.append(f'{where}: "#@ quiet" takes no value')
         else:
             bad.append(f'{where}: "#@ {word}" is not something a check says of itself '
-                       f'(slots, limit, handhelds, headless)')
+                       f'(slots, limit, handhelds, headless, quiet)')
     return bad
 
 
@@ -626,10 +641,17 @@ def main(argv=None):
         except (OSError, Refused) as e:
             print(f'check-run: the heavy checks\' slots: {e}', file=sys.stderr)
             return 2
+    quiet = {c for c in checks if decl[c].get('quiet') is True}
+    if quiet:
+        if slots.count > 0:
+            for c in quiet:
+                want[c] = slots.count
+        print(f'check-run: the quiet lane, one at a time once the rest have ended: {" ".join(sorted(quiet))}',
+              flush=True)
     limits = {c: known.limit(c, decl[c]) for c in checks}
     lock = threading.Condition()
     took, failed, waited, said, timed_out = {}, [], {}, [-60.0], {}
-    running, stopping = {}, [False]
+    running, stopping, active = {}, [False], [0]
     width = max(len(c) for c in checks)
     start = time.monotonic()
 
@@ -638,10 +660,15 @@ def main(argv=None):
         needs its slots; None when none are left"""
         with lock:
             while pending and not stopping[0]:
-                refused = False
+                refused = blocked = False
+                # The quiet lane's turn: nothing else of the run left or going
+                lane = active[0] == 0 and all(p in quiet for p in pending)
                 for c in pending:
+                    if c in quiet and not lane:
+                        continue
                     if not want[c]:
                         pending.remove(c)
+                        active[0] += 1
                         return c, None
                     try:
                         held = slots.take(c, want[c])
@@ -656,17 +683,21 @@ def main(argv=None):
                         break
                     if held:
                         pending.remove(c)
+                        active[0] += 1
                         return c, held
+                    blocked = True
                 if refused:
                     continue
-                # Only heavy ones left, their slots taken
+                # Only heavy ones (or the quiet lane's) left, their slots
+                # taken, or the lane waiting for the rest to end
                 t = time.monotonic()
-                if t - said[0] >= 60:
+                if blocked and t - said[0] >= 60:
                     said[0] = t
                     print(f'check-run: {", ".join(pending)} waiting for a heavy slot ({slots.where}: '
                           + ('; '.join(slots.holders()) or 'taken') + ')', flush=True)
                 for c in pending:
-                    waited.setdefault(c, t)
+                    if blocked and (c not in quiet or lane):
+                        waited.setdefault(c, t)
                 lock.wait(2)
             return None, None
 
@@ -694,6 +725,7 @@ def main(argv=None):
         finally:
             slots.give(held)
         with lock:
+            active[0] -= 1
             if not late:
                 took[check] = dt
             if rc or late:

@@ -1,4 +1,5 @@
 CHECKS += check-menukeys
+#@ quiet
 #@ slots: 1
 #| MENU's chords on every screen (src/menukeys.h) in desk mode over its control socket: MENU+L1
 #| saves the screen to Screenshots/ZyperOS at the drawing's size and MENU let go after it opens no

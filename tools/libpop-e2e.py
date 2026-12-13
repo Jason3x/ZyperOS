@@ -43,6 +43,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -173,9 +174,16 @@ def slow_start(binary, card, tmp, slow):
                 was = st.get('cursor')
                 s.w.press('right')
                 moved = dw.until(lambda: s.w.state().get('cursor') not in (None, was))
-            done = s.checked() and any(b != 'Updating the library' for _, b, _ in s.said())
-            return done and not lp.get('up')
-        dw.until(watch, ceiling=dw.CEILING * 2)
+            return s.checked() and any(b != 'Updating the library' for _, b, _ in s.said())
+        # The read's end first, then the pop-up's own life from there, its
+        # hold and its fade: one ceiling for both let a slow read use up the
+        # pop-up's time, and a busy computer saw it still up at the end
+        # (2026-12-13)
+        t0 = time.monotonic()
+        read = dw.until(watch, ceiling=dw.CEILING * 2)
+        t1 = time.monotonic()
+        went = read and dw.until(lambda: (s.w.state().get('libpop') or {}).get('up') is False)
+        t2 = time.monotonic()
         said = s.said()
         check(not early, f'"Updating the library" never came up while the start\'s read went on ({early[:3]})')
         check(not any(b == 'Updating the library' for _, _, b in said), f'nor in the log ({said[:2]})')
@@ -186,7 +194,8 @@ def slow_start(binary, card, tmp, slow):
         st = s.w.state()
         check(st.get('arrivals', 0) >= 1 and 'SFC' in (st.get('came') or '').split(','),
               f'the row made room and SNES came into it (arrivals {st.get("arrivals")}, came "{st.get("came")}")')
-        check(st.get('libpop', {}).get('up') is False, 'and then it went')
+        check(went and st.get('libpop', {}).get('up') is False,
+              f'and then it went (the read over at {t1 - t0:.1f} s, the pop-up gone {t2 - t1:.1f} s after)')
     finally:
         s.end()
 
