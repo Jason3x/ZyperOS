@@ -8,6 +8,7 @@
 #include "db.h"
 #include "device.h"
 #include "dslang.h"
+#include "homehold.h" /* MENU+START's hold, the way Home: its pill */
 #include "i18n.h"
 #include "inengine.h" /* the one engine from a handheld's codes to its buttons */
 #include "keyrepeat.h" /* hold-to-repeat's 300 ms and 90 ms, which portkeys repeats on too */
@@ -307,15 +308,18 @@ void plat_on_input_wait(unsigned (*hook)(unsigned ms)) { g_wait_hook = hook; }
 static inengine *engine(void);
 
 static int menu_pill_next(void);
+static int home_pill_next(void);
 
 unsigned plat_input_wait_hook(unsigned ms)
 {
 	/* SELECT held as MENU's stand-in: woken when the hold is MENU, which
-	 * no event marks (src/menubutton.h), and for its pill's next segment */
-	const int hold = ie_wait(engine(), SDL_GetTicks()), seg = menu_pill_next();
+	 * no event marks (src/menubutton.h), and for its pill's next segment;
+	 * and for Home's pill's (MENU+START) */
+	const int hold = ie_wait(engine(), SDL_GetTicks()), seg = menu_pill_next(), home = home_pill_next();
 
 	if (hold >= 0 && (unsigned)hold < ms) ms = (unsigned)hold;
 	if (seg >= 0 && (unsigned)seg < ms) ms = (unsigned)seg;
+	if (home >= 0 && (unsigned)home < ms) ms = (unsigned)home;
 	return g_wait_hook ? g_wait_hook(ms) : ms;
 }
 
@@ -463,13 +467,16 @@ static bool g_menu_again;
 void plat_menu_again(void) { g_menu_again = true; }
 
 static void menu_pill(void);
+static void home_pill(void);
 
 void plat_menu_after(in_state *st)
 {
 	in_button b;
 
-	/* SELECT's hold as MENU, on the pill, as this poll left it */
+	/* SELECT's hold as MENU, and then MENU+START's way Home, on the pill,
+	 * as this poll left them */
 	menu_pill();
+	home_pill();
 	/* POWER clicked with music playing: the lock, on any screen */
 	if (plat_power_clicked() && g_power_click) g_power_click(st);
 	b = ie_due(engine());
@@ -850,7 +857,8 @@ void plat_osd_hold_done(void)
 	 * MENU > Sound > Rumble's level; nothing with no motor */
 	felt = plat_rumble_buzz((float)rumble_level_pct(rumble_menu()) / 100.0f, DS_MS_ARM_TAP);
 	fprintf(stderr, "osd: the hold done (%s), its mark in accent-ink, %s\n",
-	        osd_kind == OSDBAR_MENU ? "MENU" : osd_kind == OSDBAR_UNLOCK ? "unlock" : "?",
+	        osd_kind == OSDBAR_MENU ? "MENU" : osd_kind == OSDBAR_UNLOCK ? "unlock"
+	        : osd_kind == OSDBAR_HOME ? "Home" : "?",
 	        felt ? "the motor's tap" : "no motor");
 }
 
@@ -930,6 +938,51 @@ void plat_menu_pill(bool on)
 {
 	g_menu_pill_off = !on;
 	menu_pill();
+	home_pill();
+}
+
+/* ---- MENU+START, the way Home: the settings pill over its hold --------------
+ *
+ * tools/zyhome.c goes Home when MENU and START are held HOME_HOLD_MS
+ * (src/homehold.h), and has no screen; so the one that owns it draws the
+ * hold, as for SELECT's: the pill's Home kind (src/osdbar.h), the house's
+ * outline on the left, filling over the hold from the moment both are held,
+ * in either order, MENU the MENU Button as the engine reads it. Full, the
+ * house goes solid with the motor's tap (plat_osd_hold_done) as zyhome ends
+ * what runs; let go early, it goes in fade.out at once and nothing happens
+ * (MENU opens nothing either: the engine's home_edge). Not under the lock
+ * (plat_menu_pill), where SELECT and START are the unlock's, with its own
+ * pill. Over a game Diatom draws it, over a port portkeys. */
+static bool g_home_pill;           /* the pill shows MENU+START's hold */
+
+static int home_pill_held(void)
+{
+	return g_menu_pill_off ? -1 : ie_home_hold(engine(), SDL_GetTicks());
+}
+
+static void home_pill(void)
+{
+	const int held = home_pill_held();
+
+	if (held >= 0) {
+		if (!g_home_pill) fprintf(stderr, "home: MENU+START held, its pill up\n");
+		plat_osd_show(OSDBAR_HOME, osdbar_hold_lit((uint32_t)held, HOME_HOLD_MS), OSDBAR_HOLD_STEPS);
+		/* Full: Home, the solid house and the tap */
+		if (held >= HOME_HOLD_MS) plat_osd_hold_done();
+		g_home_pill = true;
+	} else if (g_home_pill) {
+		g_home_pill = false;
+		fprintf(stderr, "home: MENU+START's pill down\n");
+		if (osd_kind == OSDBAR_HOME) plat_osd_fade();
+	}
+}
+
+/* The ms to the pill's next segment while MENU+START's hold fills it */
+static int home_pill_next(void)
+{
+	const int held = home_pill_held();
+
+	return held < 0 ? -1 : osdbar_hold_next_ms((uint32_t)held, HOME_HOLD_MS);
 }
 
 /* The next tick the bar looks different: the coming frame while it slides or
@@ -953,9 +1006,9 @@ Uint32 plat_osd_until(void)
 
 		return step < next ? step : next;
 	}
-	if (g_menu_pill && osd_kind == OSDBAR_MENU) {
+	if ((g_menu_pill && osd_kind == OSDBAR_MENU) || (g_home_pill && osd_kind == OSDBAR_HOME)) {
 		Uint32 next = now + osdbar_next_change(now - osd_shown_at, now - osd_changed_at);
-		const int seg = menu_pill_next();
+		const int seg = osd_kind == OSDBAR_HOME ? home_pill_next() : menu_pill_next();
 
 		return seg >= 0 && now + (Uint32)seg < next ? now + (Uint32)seg : next;
 	}

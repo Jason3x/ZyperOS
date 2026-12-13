@@ -113,6 +113,12 @@
  * Calibrate Sticks (src/stickcal_screen.h, DESIGN.md 11.74), the same as a
  * game's Controls tab's row; only where the sticks can be calibrated
  * (no_sticks). My picks in the stick calibration lab, 2026-12-01. */
+/* PM_FNSWITCH is FN Switch, under Sticks and over Power Button, with the
+ * rows about the handheld's own controls: what the switch does while it is
+ * on (src/fnswitch.h, DESIGN.md 11.82), Mute, Fast Forward, Night Mode,
+ * Lights Off, Wi-Fi Off or Nothing, the ones the handheld can do. Its value
+ * is the job; A opens the list, a note under each. Only where the handheld
+ * has the switch (no_fnswitch). 2026-12-12, asked for on the Discord. */
 /* MENU IS IN TABS (DESIGN.md 11.3, my picks 2026-11-12): Games, Display,
  * Sound, Connections, System and About, L1 and R1 going round them. The rows
  * are in the enum by tab, and in a tab in the enum's order; which tab a row
@@ -164,7 +170,7 @@ typedef enum {
 	/* Connections: USB Device first, while a plug waits for its answer */
 	PM_USB_WAIT, PM_WIFI, PM_BT, PM_XFER, PM_USB, PM_DEVELOPER, PM_SS, PM_RA,
 	/* System */
-	PM_CLOCK, PM_HOURS, PM_LANGUAGE, PM_HOTKEYS, PM_STICKS, PM_POWER, PM_SLEEP, PM_CHARGE,
+	PM_CLOCK, PM_HOURS, PM_LANGUAGE, PM_HOTKEYS, PM_STICKS, PM_FNSWITCH, PM_POWER, PM_SLEEP, PM_CHARGE,
 	PM_LIGHTS,
 	PM_STORAGE, PM_UPDATE, PM_CHANNEL,
 	/* About */
@@ -539,6 +545,10 @@ typedef struct {
 	 * driver can scale here (plat_stick_tuning_here): no row */
 	const char *sticks;
 	bool        no_sticks;
+	/* FN Switch: the job's name, fns_job_name's; NULL reads Nothing. And
+	 * no switch on the handheld (plat_has_fn_switch): no row */
+	const char *fnswitch;
+	bool        no_fnswitch;
 	/* Equalizer, in MENU and MP4's menu: the preset's name for the output
 	 * in use, eq_preset_name's. NULL reads Off. */
 	const char *eq;
@@ -671,6 +681,16 @@ void sys_menu_bytes(unsigned long long n, char *out, size_t outn);
  * device's lights show (`parts`, plat_side_light_parts), On or Off, stepped
  * by Left, Right or A. `ids` gets each row's part. */
 int sys_menu_lights_rows(side_lights on, side_lights parts, menu_row *out, side_light_part *ids);
+
+/* ...and under them, where the lights are RGB (plat_rgb_lights), a rule and
+ * the look at rest (src/sidelights.h, side_rest): Color, Effect and
+ * Brightness, each its choice's name, A opening its list; then each zone
+ * (`zone_names`, `zones` of them, the profile's light_zones), On or Off,
+ * stepped by Left, Right or A. `ids` gets each row's LR_* (LR_ZONE + k for
+ * zone k), LR_NONE for the rule. Returns how many rows, the rule's too. */
+typedef enum { LR_NONE = -1, LR_COLOR, LR_EFFECT, LR_GLOW, LR_ZONE } lights_rest_row;
+#define LIGHTS_REST_ROWS (1 + 3 + SIDE_ZONES_MAX)
+int sys_menu_lights_rest_rows(side_lights on, const char *const *zone_names, int zones, menu_row *out, int *ids);
 
 /* MENU > Display > Home Systems' page (src/homesys.h): Favorites, Recents, Collections (with one) and Screenshots (with one),
  * a rule, then every system the card has games for (`names` and `tags`, `n`

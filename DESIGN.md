@@ -1418,6 +1418,10 @@ Video Snaps, Menu Music:
     track that played, from its start).
   - *Felt*: Rumble, each level buzzed as the cursor reaches it, the kept
     one too (the hover's `at`).
+  - *On the lights*: LED Lights' Color, Effect and Brightness, the look at
+    rest on the handheld's RGB lights as the choice would make it, said to
+    the gauge again each second while the list is open (the hover's `at`,
+    11.27).
   - *A picture beside the list* (the column above): a system's Shader,
     Strength and Display, Border and Handheld Color, Timing, Super Game
     Boy, Recents' Card Picture, MP4's Player Look, the Equalizer's presets,
@@ -1429,7 +1433,8 @@ Video Snaps, Menu Music:
     Distance, Opacity and Text Color keep the strip of the paused game,
     the stats where and as the choice puts them.
 
-  No preview, and why: Screensaver and Auto Off (a wait), Charge Limit (how
+  No preview, and why: FN Switch (what a flip of the switch does, which the
+  switch shows when flipped), Screensaver and Auto Off (a wait), Charge Limit (how
   far the battery charges), Night From and Until (a time of day; Night
   Mode's own rows show the warmth), Core and a DS game's Game Language
   (only in a game), Disc (it swaps the disc: an action, never on a hover),
@@ -1643,7 +1648,7 @@ where it was.)*
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
 | **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode, ScreenScraper, RetroAchievements (the accounts, 11.53) |
-| **System** | Date & Time, Clock, Language, Hotkeys, Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
+| **System** | Date & Time, Clock, Language, Hotkeys, Sticks (11.74), FN Switch (a handheld with the switch, 11.82), Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
 | **About** | About ZyperOS, Controls, Show Tutorial |
 
 **Wi-Fi and Bluetooth forget after asking.** X on a saved network (Wi-Fi)
@@ -1963,9 +1968,11 @@ the muted pill was too wide.)* The switch flipped while the bar is up
 replaces it whole on the next frame, the word measured before the pill is
 painted: its width is what it holds, not a level, so it does not slide as
 the level's mark does. The level still moves under it, as it did.
-Brightness has no mute. Host shots: `ZYPEROS_MUTE_SWITCH=on` with
-`--device brick` and `--osd volume N`; `--status muted` for the corner's
-mark (11.12). *(#482, 2026-11-26.)*
+Brightness has no mute. It is the FN switch's job Mute (11.82), the Brick's
+on a new card: on another job the switch mutes nothing and the bar never
+says Muted. Host shots: `ZYPEROS_FN_SWITCH=on` with `--device brick` and
+`--osd volume N`; `--status muted` for the corner's mark (11.12). *(#482,
+2026-11-26.)*
 
 **A hold fills the pill in the player's accent** *(2026-12-12, my pick after
 trying the holds on my Pixel 2)*: every hold below fills its segments in
@@ -2021,6 +2028,24 @@ has a screen, so whichever of the three owns it draws the pill. Not under
 the lock, where MENU opens nothing and the unlock has its own (below). A
 SELECT tap shows the pill for as long as it is down, as a POWER press does.
 Host shot: `--osd menu LEVEL`.
+
+**MENU+START held, the way Home** (tools/zyhome.c, 11.61's Home) is the same
+pill *(2026-12-12, my pick: the hold showed nothing, and a tester took it for
+broken)*: from the moment MENU and START are both held, in either order, MENU
+the MENU Button (its own key, a stick's press, SELECT past its hold), 20
+segments in **accent-ink** over **track**, one lit for each twentieth of
+Home's second (src/homehold.h's HOME_HOLD_MS, which zyhome and the three that
+draw the pill all read), and on the left a house in the marks' line in
+**accent-ink**: its outline while it fills; full, it goes solid in **quick**
+(out), its door cut out, with the motor's **arm-tap**, as zyhome ends what
+runs and the home comes back. Let go early, it goes in **fade.out** at once
+and nothing happens: both held end MENU's hold as a chord of its does, so
+MENU's own pill gives way as START goes down and MENU opens nothing after.
+zyhome has no screen, so the one that owns it draws the pill and judges the
+hold on its own clock: the launcher on its screens, Diatom over a game,
+portkeys over a port. Not under the lock, where SELECT and START are the
+unlock's and its pill stays; and none for the Brick Pro's HOME key, which
+goes as it is pressed. Host shot: `--osd home LEVEL`.
 
 **Hold to Unlock** (11.61's one lock, SELECT and START held) is the same
 pill *(2026-12-12, my pick: the lock's pop-up had a bar of its own)*: the
@@ -2185,6 +2210,11 @@ is, plain off the fill and UI_BUTTON_ON_ACCENT on it. The in-game menu's Quit
 (11.28) and the Quit of MP4's MENU (11.14) are the two. "MENU, X" names the
 press on a Controls page: MENU's glyph, a comma and X's, for one press after
 the other, as a plus is for held together.
+Home's row, where the way home is MENU+START held a second
+(tools/zyhome.c), reads "Hold: go home", since a quick press does nothing,
+as POWER's reads "Hold: save and turn off" in Hold mode *(asked for on the
+Discord, 2026-12-12)*; the Brick Pro's HOME key acts at its press and reads
+"Home Screen".
 
 A pressed glyph is 92% size, its ring **accent**, with a soft **accent** halo
 (16 units of blur at three quarters), in **press**. A pressed arm of the
@@ -2280,7 +2310,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 | Volume | the VOL rocker | a stand-in bar slides onto the stage and steps up | VOL+ or VOL-, which change the real volume and show the real bar |
 | Brightness | MENU+VOL: the MENU pill, a plus and the rocker (F1 and F2 on the Brick) | the stand-in bar's sun steps up | the chord, which changes the real brightness |
 | Power | POWER | the shelf fades to the ground and the power-off's own frames play small, "Saved. See you soon." | POWER, which in this step only does not turn the handheld off; the line under it says so, and after the press it says to hold POWER for 10 s only if the screen stops answering |
-| Calibrate the Sticks (11.74), only where the sticks can be calibrated | the stick measured as the handheld prints its click, L3 then R3, lit on the handheld | the calibration's own measure on the stage: "Let go of both sticks." while a ring fills, then "Spin the left stick all the way round." with the circle and the outline growing, then the right stick; "Saved. Every push now reaches the end." | the measure ends by itself, both sticks done and kept; every button press is a wrong one, and START skips it, leaving the sticks as they were |
+| Calibrate the Sticks (11.74), only where the sticks can be calibrated | the stick measured as the handheld prints its click, L3 then R3, lit on the handheld | the calibration's own measure on the stage: "Let go of both sticks." while a ring fills, then "Spin the left stick all the way round." with the circle and the outline growing, then the right stick; "Saved. Every push now reaches the end." | the measure ends by itself, both sticks done and kept; every button press is a wrong one but Y from a stick's spin on, which skips that stick (the other is measured, or with both skipped the step ends with nothing kept); START skips it, leaving the sticks as they were |
 | Theme | none: the choices side by side | the home screen in Light and in Dark | A, on the one focused |
 | Home Screen | none | the home screen in Spotlight, in Gallery and in Grid | A |
 | Sounds | none | four tiles, Wood, Glass, Bubble and Off, heard as they are focused | A |
@@ -2775,13 +2805,14 @@ it has priority for direct volume or brightness feedback.
   the jack (the codec's SW_HEADPHONE_INSERT): a headband of radius 11.25, a
   4-unit stroke as the rune's, its ends inside two cups 7.5 by 12.5, in
   **text-soft** (2026-11-09). Audio Channels' Auto plays stereo there.
-- **Muted**, 33 wide, between the fan and the battery, while the Brick's
-  side switch is down (gpio243 reads 1) and every output is silent,
-  headphones too: the volume bar's speaker, a body and a cone, and a cross
-  where its waves would be, a 4-unit stroke as the headphones', in
-  **text-soft**. Only on a handheld with the switch (the profile's
-  `mute_switch`: the Brick; the Smart Pro has none). The launcher's log
-  says "brick: mute switch on" or "off" at the start and at each flip.
+- **Muted**, 33 wide, between the fan and the battery, while the FN switch
+  is on (the Brick's side switch down, gpio243 reads 1) with Mute its job
+  (11.82) and every output is silent, headphones too: the volume bar's
+  speaker, a body and a cone, and a cross where its waves would be, a
+  4-unit stroke as the headphones', in **text-soft**. Only on a handheld
+  with the switch (the profile's `fn_switch`) and only on Mute. The
+  launcher's log says "brick: mute switch on" or "off" at the start and at
+  each flip.
   *(#482, 2026-11-26: "no sound" on a Brick whose bar still moved; my
   answer there: "I'll make the mute show on screen so this doesn't confuse
   anyone".)*
@@ -4503,6 +4534,12 @@ pattern included (it is the bottom light's red, which no pattern uses but
 silence), and is hidden only when Low Battery is off. L2+R2 flashes the
 battery level over all of it, four times in 2 s, in every setting.
 
+**Dark** (the FN switch on Lights Off, 11.82): while the switch is on, no
+light shows, the low battery's red included; MENU's previews on this page
+and L2+R2, which are asked for, still do. The launcher tells the gauge
+`dark on` and `dark off` on its FIFO, at its start and at each flip, and the
+gauge keeps it until told otherwise; an older gauge leaves both lines alone.
+
 **LED Lights** in MENU, under Charge Limit, says how many parts are on ("All
 on", "3 on", "Off"); A opens its page ("A page of switches"): Charging Bar,
 Low Battery, Battery Level, Volume and Brightness, Files and Covers,
@@ -4525,6 +4562,48 @@ low, off), which an older gauge reads alone, then `level`/`-level`,
 `done`/`-done`, `cheer`/`-cheer`, `battery`/`-battery` (off unless named,
 whatever the first word; an older gauge leaves the word alone); `done`
 covers files moving too, so the line needed no new word for it.
+
+**RGB lights at rest** (2026-12-12, my ask: the Brick's lights, and any
+handheld's RGB lights, in colors the player picks; each zone on its own was
+asked for on the Discord). Where the lights are
+RGB LEDs that the gauge writes as one frame (the profile's `rgb_lights`: the
+TrimUI Brick's, Brick Pro's and Smart Pro's 23), LED Lights' page has, under
+its parts and a rule (the Hotkeys list's kind, 11.3):
+
+- **Color**: Theme Accent, the theme's own accent and followed when Theme's
+  Accent changes, then the ten accents by Theme's names (3.5). No free color
+  picker. A dot in the color before the value, as Theme's Accent row has
+  one. Its list on A.
+- **Effect**: Off (as it ships: dark at rest, as the lights always were),
+  Steady, or Breathe (dim to bright and back in 4 s, a step every 100 ms,
+  never quite dark). Its list on A, a note under each choice.
+- **Brightness**: Low, Medium (as it ships: the level the lights always had)
+  or High (TrimUI's own limit), for every light, the parts' and the color
+  alike: the board's three levels (FRAME_LEVELS, 20, 40 and 60). A scale, so
+  Left and Right stop at its ends. Its list on A, one note.
+- **Each zone**, On or Off, where the profile names zones (`light_zones`,
+  the same words as its board's FRAME_ZONES): the Smart Pro's Center Light
+  (LED 0), Left Stick Ring (1 to 11) and Right Stick Ring (12 to 22). A zone
+  that is off keeps the color at rest dark there; the parts use every LED as
+  they always did. The Brick and the Brick Pro have no zone rows until a
+  tester has seen which of their LEDs is where.
+
+The color shows only when the lights have nothing else to say: no charging
+bar, no Battery Level, no level, no files moving, no pattern, no preview, no
+L2+R2, and no low battery off the cable (dark between its flashes too, so
+the red reads alone). Any of them shows over it in its own colors, the LEDs
+it does not light dark, and the color comes back after it. The row of the
+look under the cursor shows the look on the lights, and a list the choice
+under its cursor (*on the lights*, 11.3), over everything but L2+R2, Color
+and Brightness Steady while Effect is Off so there is something to see;
+nothing is saved until A. The look is kept on the same line, in words an
+older gauge leaves alone and written only away from their defaults, so a
+card that never had them keeps the line it had: `rest=steady` or
+`rest=breathe`, `rgb=RRGGBB` (the color itself, which the launcher works
+out: the gauge cannot know the theme), `color=` (the row's choice, an
+accent's id), `glow=low` or `glow=high`, and `unlit=` (the zones that are
+off, by their words). The line is written again when Theme's Accent changes
+while the color is Theme Accent and shows.
 
 ### 11.28 Controls in a game
 
@@ -6421,7 +6500,10 @@ blink. Night Mode never changes the theme (Appearance's Auto does, by the
 same hours), and the Look list has no Night
 look. *(My move from Screen Colors' Night look and Appearance's Auto,
 approved on the sheet 2026-11-16; one row and its page for 1.0.6 rc.2, all
-of Night Mode's settings in Night Mode's row.)*
+of Night Mode's settings in Night Mode's row.)* The FN switch on Night Mode
+(11.82) turns it On while the switch is on, at Night Warmth, over a game too;
+the row and the page keep saying what was set, and a change there shows at
+once, still On while the switch is.
 
 ### 11.43 Player 2
 Who plays the game's second player, in one place: nobody (**Off**), the
@@ -9223,7 +9305,9 @@ the Pixel 2's FUNCTION always has (it is the brightness chord's too) and as
 MENU does in a game, so a button pressed under it is MENU's chord and MENU
 then opens nothing; only the two chords' buttons are taken, every other
 press under MENU goes through as it did. Never START (MENU+START held is
-Home), SELECT, the d-pad or a volume key. *(2026-11-27, moroboshi69 on
+Home), SELECT, the d-pad or a volume key. START under MENU goes through too,
+but it ends MENU's hold as Home's chord: MENU then opens nothing, let go
+early or not (11.6, MENU+START held). *(2026-11-27, moroboshi69 on
 1.1.1-rc.1: on the Brick MENU+L1 took a screenshot in a game but not on the
 home or its menus. The Brick's MENU went straight down as it was pressed,
 past the chord's rule, and opened its menu at once; it goes through the rule
@@ -10957,6 +11041,26 @@ the R36S's left stick moves no cursor. B cancels and gives back the eight
 gains read before the measure, exactly (a learning way learning again). Any
 other button plays **deny**.
 
+**Skip Stick.** *(2026-12-12, after an R36S whose left stick broke: its spin
+never ends, so the right stick could never be reached.)* **Y**, from a
+stick's spin on (not in the rest, which has no stick yet), gives up the stick
+being measured, and the keys at the foot say **Skip Stick**. Y is the one
+face button free in the measure: B cancels, X is Reset where a calibration is
+kept, A is OK and a press of it by mistake would give a stick up, and START
+skips the whole of the tutorial; Y is where a screen's second action is
+(11.4's keyboard, Try It's other gains), and it is named as the handheld
+prints it, on every handheld that has the row. A skipped stick **keeps what
+it had**: its calibration, or Default where it had none. Skipping the left
+goes on to the right as usual; skipping the right (or the right's spin done
+after the left's skip) ends the measure. What was measured is kept by itself
+(the right's four reaches alone, or the left's), and the skipped stick's
+reaches in the database and its gains in the reader are what they were (the
+gains read before the measure are put back first, so the skipped stick does
+not keep the measure's 100). Both skipped: nothing changes, as with B, and
+no Try It. Try It after one skip shows the skipped stick as it is,
+uncalibrated if it was. The shared rule is `stickcal_skip` and
+`stickcal_finish` (`src/stickcal.h`); no handheld is named.
+
 **Reset.** With a calibration kept, X is **Reset** in the keys. It asks first
 (11.3's question, the cursor on Cancel): **Reset Sticks**, "Put back the
 sticks as they came? Your calibration goes.", Reset in the warning color.
@@ -11041,8 +11145,11 @@ the real screen save the same gains with his secret as without it.
 **The tutorial.** The sticks step (11.10) after Power, before the choices:
 the same measure on the stage, the step's glyph the stick measured. Every
 button press is a wrong one, and Zyper says to use the sticks, or, while it
-waits for the rest, to let go of them. START skips, and a skip leaves the
-sticks as they were.
+waits for the rest, to let go of them; Y is no wrong press from a stick's
+spin on but the same **Skip Stick** (above), its hint to the left of START's
+**Skip** at the foot: the right stick is next, or with both skipped the step
+ends at once with nothing kept, no reward and no "Saved" (`tour_sticks_skipped`).
+START skips the whole tutorial, and a skip leaves the sticks as they were.
 
 **Performance.** Nothing runs in a game: the gains are given once at the
 launcher's start, and the reader applies them where it already scales each
@@ -11053,6 +11160,10 @@ only where a reach is kept, 100 for the measure, the device tree's gains with
 its inverts from a stand-in folder, the measure's rules from scripted spins,
 all through the R36S's reader as before the readers had a file each; and
 the shared files naming no handheld, no reader and no device path),
+`check-stickcal-skip` (Y in a stick's spin on the real screen and in the
+tutorial's step: the left skipped and the right saved alone, a calibrated
+left left as it was, both skipped keeping nothing; its unit side in
+`check-stickcal` and `check-tour`),
 `check-stickcal-sppad` (the Smart Pro's reader against sppad's own side on a
 socket: each way kept, given and read back on the way it names, the measure,
 a cancel, Try It, Reset, sppad not answering), `check-sppad` (the centre at
@@ -11871,3 +11982,71 @@ with the RAM its pages take (`src/hwreport.c`, `hw_memory_from`).
 **Checks.** `check-zram` (each handheld's kernel config, each image's start,
 and the script on stand-in files), `check-hwreport` (the Memory line),
 `check-kernel-config` (the Pixel 2's config made from its fragment).
+
+### 11.82 The FN switch
+
+The TrimUI handhelds have a switch with two positions: the Brick's and the
+Brick Pro's on the side, the Smart Pro's on the bottom edge, all PH19
+(gpio243). Until 1.1.2 it muted the Brick and did nothing on the Smart Pro.
+Now **FN Switch**, a row of MENU's System tab under Sticks and over Power
+Button, with the handheld's own controls, gives it one job (my call,
+2026-12-12, from players' ideas on the Discord: the switch for fast
+forward, Night Mode, the lights, Wi-Fi). Only on a handheld whose profile
+has the switch (`fn_switch`); none elsewhere, and no word of one.
+
+| Job | While the switch is on | Offered |
+|---|---|---|
+| **Mute** | every output silent, headphones too; the corner's crossed speaker and the volume bar's Muted (11.6, 11.12) | every handheld with the switch |
+| **Fast Forward** | a game at Fast Forward's speed (the Hotkeys list's, 11.61); 1x again as it goes off; the hotkeys still step it between | every one |
+| **Night Mode** | Night Mode on (11.42), whatever its own row says, at its own warmth; off, as that row says | a display with a table |
+| **Lights Off** | the LED lights dark, but MENU's previews and L2+R2 (11.27) | handhelds with lights |
+| **Wi-Fi Off** | the radio off; back on as it goes off, if Wi-Fi was on | handhelds with Wi-Fi |
+| **Nothing** | nothing | every one |
+
+**Its value is the job; A opens the list**, a note under each job saying
+what it does, as every option row with more than two choices (11.3); Left
+and Right step the jobs round. A job chosen with the switch on lets go of
+the old job and takes the new one at once, never two at once (Lights Off to
+Night Mode: the lights come back, then the screen warms). No preview: what
+the job does shows when the switch is flipped.
+
+**On a new card** the job is the one the switch had: Mute on the Brick and
+the Brick Pro (the profile's `fn_switch_job`), Nothing on the Smart Pro,
+whose switch ZyperOS read for nothing before. Which way is on: the Brick's
+switch down (it reads 1), the way that muted; the Smart Pro's, the way that
+reads 1, taken as the Brick's and not yet seen on a unit.
+
+**When it acts.** At the start and at each flip: the switch is read where
+the mute switch always was, once a frame on every screen and every 100 ms
+while a game runs. The first reading acts as a flip to where the switch is,
+so what was left before the start is put right (the lights dark after a
+port the switch was flipped off over). Fast Forward and Night Mode reach a
+running game by Diatom's `SETFFWD` and `SETSCREEN` (the screen's colors read
+again); a game starts at 1x and is told at once if the switch holds Fast
+Forward. Wi-Fi Off at the start: `launch.sh` brings no Wi-Fi up while the
+switch holds it off (its `boot.env` says the job), so the radio never comes
+up just to go down. Over a port the launcher is not running: Mute still cuts
+the port's sound (portkeys reads the job as it starts), and the other jobs
+keep what they were as the port started until the launcher is back, which
+reads the switch again. TrimUI's own system does the same: a program reads
+the pin and runs the action the player picked for it at each change.
+
+**One place decides.** `src/fnswitch.h`: the handheld's file reads the
+position (`plat_fn_switch`) and keeps its codec's mute (`plat_mute_poll`, on
+`fns_mute_held`); what the switch means is shared code, so a new handheld
+with a switch gives its reading and the profile's two fields. The setting is
+`fnswitch` in the device's database (`mute`, `ffwd`, `night`, `lightsoff`,
+`wifioff`, `nothing`). The log says `fnswitch: the switch on, night held` at
+the start and at each flip or change.
+
+**Checks.** `check-fnswitch` (the words, the jobs a handheld is offered,
+their names and notes in every language, each step of the switch),
+`check-menus` (the row's place and value), `check-fnswitch-walk` (in the real
+launcher, with a switch and without one: the keys act on the rows drawn, A on
+Storage opens Storage), `check-mute` (the switch on Mute
+mutes, on another job and on the Smart Pro's own it does not), `check-gauge`
+(dark), `check-nightmode` (Night Mode shown On while held, kept as chosen),
+`check-db` (`boot.env`'s FNSWITCH and `launch.sh` reading it),
+`check-devices` (each handheld's switch and job), and the i18n shots'
+`menu-fnswitch` and its lists.
+

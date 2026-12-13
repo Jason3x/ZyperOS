@@ -75,6 +75,7 @@
 #include "usblink.h"
 #include "shaderdemo.h"
 #include "rumble.h"
+#include "fnswitch.h"
 
 #include <math.h>
 #include <sys/stat.h>
@@ -812,7 +813,7 @@ static void menu_choices(app *a, int sys, bool games)
 {
 	/* A system's menu and MENU each their own words: the shelf under MENU
 	 * builds a system's rows too, and must not write over MENU's */
-	static ch_pool PS[PS_SLOTS], PM[14];
+	static ch_pool PS[PS_SLOTS], PM[15];
 	ch_pool *P = games ? PS : PM;
 	int i, n, cur;
 
@@ -1141,43 +1142,53 @@ static void menu_choices(app *a, int sys, bool games)
 		g_pm_choice[PM_RUMBLE].notes = rnotes;
 		g_pm_choice[PM_RUMBLE].hover = &PM_RUMBLE_HOVER;
 	}
+	{
+		/* FN Switch's jobs, the ones this handheld can do, in the order
+		 * Left and Right step them (pm_fnswitch_step), each with what it
+		 * does while the switch is on (src/fnswitch.h) */
+		static const char *fnotes[FNS_JOBS];
+		fns_job jobs[FNS_JOBS];
+		const fns_job on = fns_job_get();
+
+		n = fns_jobs_offered(fns_caps_here(), jobs);
+		for (i = 0, cur = 0; i < n; i++) {
+			if (jobs[i] == on) cur = i;
+			P[14].lab[i] = fns_job_name(jobs[i]);
+			fnotes[i] = fns_job_note(jobs[i]);
+		}
+		g_pm_choice[PM_FNSWITCH] = ch_make(&P[14], n, cur, false);
+		g_pm_choice[PM_FNSWITCH].notes = fnotes;
+	}
 	g_pm_choice[PM_LANGUAGE] = (menu_choice){ .n = LANG_COUNT, .cur = (unsigned char)i18n_lang(), .own = true };
 }
+
+static sys_ui menu_dev(void);
 
 int menu_build(app *a, screen_id screen, int sys,
                menu_row *out, menu_bufs *b, const char **heading)
 {
 	char ss[WIFI_SSID_MAX];
-	sys_ui u = { 0 };
+	/* Which rows the device has: menu_dev's, the one answer the key
+	 * handler, the menu's opening and a jump to a row read too, so a row
+	 * drawn is the row a key acts on. A row's own flag goes there, never
+	 * here alone: FN Switch's, set here only, left the R36S's System tab
+	 * one row off, A on Storage opening LED Lights */
+	sys_ui u = menu_dev();
 
 	/* Asked once. The cache is why - see menu_wifi - and three rows used to
 	 * ask separately, which is how it got expensive in the first place. */
 	u.wifi  = menu_wifi(ss, sizeof ss);
 	u.ssid  = ss;
 	u.games = screen == SCREEN_GAMES;
-	u.no_wifi = !plat_has_wifi();
-	u.no_bt   = !plat_has_bluetooth();
-	/* USB File Transfer over the cable, or over a phone's tethering */
-	u.cable_xfer = xfer_link_up();
-	/* A way out to the internet with no radio: a phone's tethering */
-	u.online = net_internet(NULL);
-	u.no_developer = !dev_offered();
 	u.developer  = dev_row_on();
-	u.no_devtools = !devtools_offered();
 	u.hotspot = hotspot_available();     /* two stats, no fork */
 	/* File Transfer behind the shelf: its row says so, under its name */
 	u.xfer = xs_row_value();
 	u.xfer_cable = xs_row_cable();
-	u.no_lights = !plat_side_light_parts();
-	u.no_rumble = !plat_has_rumble();
-	u.no_sticks = !plat_stick_tuning_here();
 	u.sticks = stickcal_row_value();
-	u.no_screen_colors = !plat_screen_colors_here();
-	u.no_charge_limit = !charge_limit_offered();
+	u.fnswitch = fns_job_name(fns_job_get());
 	u.charge_limit = g_charge_limit;
-	u.no_usb_power = !usb_power_offered();
 	u.usb_auto = g_usb_auto;
-	u.no_usb_wait = !usb_wait_row();
 	u.tab = g_tabs.at;
 
 	if (u.games) {
@@ -1404,6 +1415,8 @@ void look_load(void)
  * again too; cards and marks drawn in the old colors are drawn again. */
 static void look_change(app *a, const look *l)
 {
+	const int was = look_now()->accent;
+
 	look_set(l);
 	look_bar_colors();
 	db_set_str(db_dev(), "look.accent", DS_ACCENT_ID[l->accent]);
@@ -1415,6 +1428,8 @@ static void look_change(app *a, const look *l)
 	db_set_str(db_dev(), "look.focus", look_focus_word(l->focus));
 	theme_init(theme_appearance());
 	theme_changed(a);
+	/* LED Lights' Theme Accent at rest follows it (src/sidelights.h) */
+	if (l->accent != was) lights_accent_changed();
 }
 
 /* A time of day, `m` minutes in, as MENU > Clock writes one: "7:00 AM",
@@ -2444,7 +2459,8 @@ static sys_ui menu_dev(void)
 	                 .no_shader = !plat_gpu_shaders(),
 	                 .no_night = !plat_night_here(),
 	                 .no_rumble = !plat_has_rumble(),
-	                 .no_sticks = !plat_stick_tuning_here() };
+	                 .no_sticks = !plat_stick_tuning_here(),
+	                 .no_fnswitch = !plat_has_fn_switch() };
 }
 
 /* The account a kind that needs one sent the player to (DESIGN.md 11.53):
@@ -2913,6 +2929,22 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	/* Power Button, Press or Hold (src/powerhold.h): two choices, so A
 	 * switches it as Left and Right do. Saved as its word, which portkeys
 	 * reads from the same database as a port starts. */
+	/* FN Switch: its jobs round both ways, a set of names, in the list's
+	 * order; A opens the list (its choices). The switch, if on, lets go of
+	 * the old job and takes the new one at once (fns_job_set) */
+	if (sel == PM_FNSWITCH && d) {
+		fns_job jobs[FNS_JOBS];
+		const int n = fns_jobs_offered(fns_caps_here(), jobs);
+		const fns_job was = fns_job_get();
+		int k, at = 0;
+
+		for (k = 0; k < n; k++)
+			if (jobs[k] == was) at = k;
+		if (n < 2) return MENU_STAY;
+		fns_job_set(jobs[((at + d) % n + n) % n]);
+		redraw_now();
+		return MENU_CHANGED;
+	}
 	if (sel == PM_POWER && (d || key == IN_ACCEPT)) {
 		powerhold_set_mode(!powerhold_mode());
 		db_set_str(db_dev(), POWERHOLD_KEY, powerhold_mode() ? "hold" : "press");
@@ -3343,6 +3375,7 @@ void sysmenu_rows_report(app *a)
 	menu_rows_print("theme", rows, n, LOOK_SOUND, g_lk_choice);
 	n = night_page_build(&nv, rows, MENU_MAX_ROWS, &h);
 	menu_rows_print("night", rows, n, NIGHT_SOUND, g_np_choice);
+	lights_rows_report();
 }
 
 /* MENU > Power Button as saved: "hold" is Hold, anything else Press, the

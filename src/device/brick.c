@@ -16,6 +16,7 @@
 #include "fileio.h"
 #include "linkowner.h"
 #include "linksteps.h"
+#include "fnswitch.h"   /* the FN switch's job: plat_mute_poll mutes while it holds Mute */
 #include "nightkeep.h"
 #include "levels.h"
 #include "panelgamma.h"
@@ -1073,8 +1074,9 @@ void plat_input_poll(in_state *st)
 	plat_in_battery(ask_gauge);
 	plat_in_begin(st);
 	plat_audio_jack_poll();
-	/* And the mute switch, for the same reason and on the same frame. */
-	plat_mute_poll(true);
+	/* And the FN switch, for the same reason and on the same frame: its job
+	 * (src/fnswitch.h), the mute among them, which is plat_mute_poll's. */
+	fns_poll(true);
 	SDL_Event e;
 #ifdef ZYPEROS_DESK
 	if (desk_on()) desk_poll_begin(st);
@@ -1109,13 +1111,22 @@ void plat_input_poll(in_state *st)
 #ifdef BRICK_HW
 static void display_gamma(const char *when);
 static void screen_colors_init(void);
+/* A game has the display (device_display_release to device_display_take):
+ * its table is Diatom's then, which the launcher tells to read the file
+ * again (SETSCREEN, src/fnswitch.h's Night Mode over a game), and the
+ * launcher's newest goes on at the take, as the Pixel 2's display_held */
+static bool display_lent;
 #endif
 /* In the host's desk mode the window shows Diatom's frames while a game
- * runs (src/device/desk.h); on the Brick, nothing. */
+ * runs (src/device/desk.h); on the Brick, the display's table left to the
+ * game. */
 void device_display_release(void)
 {
 #ifdef ZYPEROS_DESK
 	if (desk_on()) desk_game_begin();
+#endif
+#ifdef BRICK_HW
+	display_lent = true;
 #endif
 }
 unsigned device_game_wait(unsigned ms)
@@ -1131,6 +1142,7 @@ void device_display_take(void)
 	if (desk_on()) desk_game_end();
 #endif
 #ifdef BRICK_HW
+	display_lent = false;
 	display_gamma("taking the display back");
 	motor_safe();
 #endif
@@ -1373,7 +1385,11 @@ static int jack_was = -1;         /* last state acted on; -1 = never asked */
  * disagree. A file that always holds the truth cannot drift.
  *
  * DOWN, which reads 1, is muted. Eric's call: "off" is what the position says,
- * and on a mute switch that labels the sound.
+ * and on a mute switch that labels the sound. Since MENU > System > FN Switch
+ * it is the FN switch, down (1) is on, and its job is chosen there
+ * (src/fnswitch.h): mute is one of them, the one it ships with. The Smart
+ * Pro's switch on its bottom edge is the same pin (TrimUI's own start script
+ * exports it as its "DIP Switch PH19").
  *
  * Opened once and pread, not opened per poll: this runs from plat_input_poll,
  * which every screen calls once a frame. */
@@ -1389,14 +1405,17 @@ static int mute_fd = -1;
  * prevent, and found by reading its comment. */
 static int muted = -1;
 
-static bool mute_switch_down(void)
+/* The FN switch's position (plat_fn_switch): 1 down, 0 up, -1 where the pin
+ * cannot be read or the handheld has no switch */
+int plat_fn_switch(void)
 {
 	char c = 0;
 
+	if (!plat_has_fn_switch()) return -1;
 	if (mute_fd < 0) mute_fd = open(MUTE_GPIO, O_RDONLY | O_CLOEXEC);
-	if (mute_fd < 0) return false;
-	if (pread(mute_fd, &c, 1, 0) != 1) return false;
-	return c == '1';
+	if (mute_fd < 0) return -1;
+	if (pread(mute_fd, &c, 1, 0) != 1) return -1;
+	return c == '1' ? 1 : 0;
 }
 
 static void apply_volume(int v)
@@ -1695,11 +1714,11 @@ bool plat_mute_poll(bool own_volume)
 {
 	int now;
 
-	/* The Smart Pro runs this file and its system exports the same pin, but
-	 * has no switch on it: whatever PH19 reads there is not a mute, and
-	 * there is nothing to say */
-	if (!plat_has_mute_switch()) return false;
-	now = mute_switch_down() ? 1 : 0;
+	/* The switch muting is its job holding (src/fnswitch.h): the switch on
+	 * with FN Switch on Mute. With another job, or none, the switch never
+	 * mutes; a handheld with no switch has nothing to say */
+	if (!plat_has_fn_switch()) return false;
+	now = fns_mute_held() ? 1 : 0;
 	if (now == muted) return false;
 	muted = now;
 	mute_say(now);
@@ -1880,7 +1899,7 @@ static panelgamma_color screen_color;
 
 static void display_gamma(const char *when)
 {
-	if (disp_fd < 0) return;
+	if (disp_fd < 0 || display_lent) return;
 	if (panelgamma_sunxi_apply(disp_fd, &screen_color) == 0)
 		fprintf(stderr, "video: the display's gamma table %s, %s\n",
 		        panelgamma_color_standard(&screen_color) ? "off" : "set", when);
@@ -2093,16 +2112,24 @@ static void apply_volume(int v) { cur_vol = v; }
 static void apply_brightness(int b) { cur_bright = b; }
 /* No jack on the host, so nothing can be plugged into it. */
 void plat_audio_jack_poll(void) { }
-/* And no switch to flip: ZYPEROS_MUTE_SWITCH=on stands for one down, under
- * a profile that has one (--device brick), for the shots and the checks */
+/* And no switch to flip: ZYPEROS_FN_SWITCH=on stands for one down (on),
+ * anything else for one up, under a profile that has one (--device brick,
+ * brickpro, smartpro), for the shots and the checks; its job is the card's
+ * (src/fnswitch.h) */
 static int muted = -1;
+int plat_fn_switch(void)
+{
+	const char *e = getenv("ZYPEROS_FN_SWITCH");
+
+	if (!plat_has_fn_switch()) return -1;
+	return e && !strcmp(e, "on") ? 1 : 0;
+}
 bool plat_mute_poll(bool own_volume)
 {
-	const char *e = getenv("ZYPEROS_MUTE_SWITCH");
-	int now = e && !strcmp(e, "on");
+	int now = fns_mute_held() ? 1 : 0;
 
 	(void)own_volume;
-	if (!plat_has_mute_switch()) return false;
+	if (!plat_has_fn_switch()) return false;
 	if (now == muted) return false;
 	muted = now;
 	mute_say(now);
@@ -2110,7 +2137,7 @@ bool plat_mute_poll(bool own_volume)
 }
 bool plat_muted(void)
 {
-	plat_mute_poll(true);
+	fns_poll(true);
 	return muted == 1;
 }
 bool plat_headphones_present(void) { return false; }
@@ -2421,7 +2448,7 @@ void plat_wifi_radio_off(void)
 
 side_lights plat_side_lights(void)
 {
-	char text[128] = "";
+	char text[SIDE_LIGHTS_LINE_MAX] = "";
 	int fd = open(SIDE_LIGHTS_FILE, O_RDONLY | O_CLOEXEC);
 	ssize_t n;
 
@@ -2434,7 +2461,7 @@ side_lights plat_side_lights(void)
 
 void plat_side_lights_set(side_lights on)
 {
-	char line[96];
+	char line[SIDE_LIGHTS_LINE_MAX];
 	FILE *f = atomic_open(SIDE_LIGHTS_FILE, 0644);
 
 	if (!f) return;

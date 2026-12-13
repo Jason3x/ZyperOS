@@ -1304,12 +1304,27 @@ static void sticks(void)
 	   !strcmp(t.hint, "That's B. Use the sticks."), "a button while one spins: use the sticks");
 	ck(tour_press(&t, TK_RIGHT, T0 + DS_MS_TOUR_REWARD + 900) == DS_SOUND_DENY && !t.done,
 	   "the d-pad too");
+	/* Y skips the stick being measured: no wrong press, from a stick's spin
+	 * on; at the rest it is one as any button is */
+	ck(tour_press(&t, TK_Y, T0 + DS_MS_TOUR_REWARD + 950) == TOUR_QUIET && !t.done && !t.over,
+	   "Y while a stick spins: no wrong press, the caller skips the stick");
+	tour_sticks_at(&t, 0, 0);
+	ck(tour_press(&t, TK_Y, T0 + DS_MS_TOUR_REWARD + 970) == DS_SOUND_DENY,
+	   "Y while it rests: a wrong press");
 	tour_sticks_at(&t, 2, 1);
 	ck(!strcmp(tour_step_info(TOUR_STICKS)->note, "Saving in a moment."), "the right stick's hold");
 	ck(tour_sticks_done(&t, T0 + DS_MS_TOUR_REWARD + 1000) == DS_SOUND_REWARD && t.done, "kept: rewarded");
 	ck(tour_sticks_done(&t, T0 + DS_MS_TOUR_REWARD + 1100) == TOUR_QUIET, "once");
 	tour_tick(&t, T0 + 2 * DS_MS_TOUR_REWARD + 1000);
 	ck(t.step == TOUR_THEME, "and Theme comes on");
+	/* Both sticks skipped: nothing kept, no reward; the next step comes on */
+	tour_pose(&t, TOUR_POWER, T0, 2000, 0, DEV(false));
+	tour_set_sticks(&t, true);
+	tour_tick(&t, T0 + DS_MS_TOUR_REWARD);
+	tour_sticks_at(&t, 1, 1);
+	ck(tour_sticks_skipped(&t, T0 + DS_MS_TOUR_REWARD + 500) == DS_SOUND_BACK && t.step == TOUR_THEME && !t.done,
+	   "both skipped: Theme comes on at once, with no reward");
+	ck(tour_sticks_skipped(&t, T0 + DS_MS_TOUR_REWARD + 600) == TOUR_QUIET, "and only in its step");
 	tour_pose(&t, TOUR_STICKS, T0, 2000, -1, DEV(false));
 	ck(tour_press(&t, TK_START, T0) == DS_SOUND_BACK && t.over && t.skipped, "START skips it");
 	tour_pose(&t, TOUR_THEME, T0, 2000, -1, DEV(false));
