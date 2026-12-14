@@ -336,6 +336,41 @@ static void syncthing(void)
 		CHECK(!strstr(l2, "Name"), "the last of %d names masked too: %s", LOGPACK_SECRETS_MAX, l2);
 	}
 
+	/* A line that grows as it is masked, a short name over and over, is
+	 * masked to its end, never cut: 3 bytes each become 5 */
+	{
+		static const char *const SHORT[] = { "abc" };
+		char d2[] = "/tmp/logpack-grow.XXXXXX", q[600], o2[600], c2[1400], l2[256];
+		bool left = false, end = false;
+		FILE *g;
+		int k;
+
+		if (mkdtemp(d2)) {
+			snprintf(q, sizeof q, "%s/logs", d2);
+			mkdir(q, 0755);
+			snprintf(q, sizeof q, "%s/logs/zyperos.log", d2);
+			if ((g = fopen(q, "w"))) {
+				for (k = 0; k < 3000; k++) fputs("abc", g);
+				fputs(" END\n", g);
+				fclose(g);
+			}
+			snprintf(q, sizeof q, "%s/logs", d2);
+			snprintf(o2, sizeof o2, "%s/pack.tar.gz", d2);
+			CHECK(logpack_build(q, NULL, NULL, "", NULL, SHORT, 1, "g", o2, err, sizeof err), "built: %s", err);
+			snprintf(c2, sizeof c2, "cd '%s' && tar -xzf pack.tar.gz && fold -w 200 g/zyperos.log", d2);
+			if ((g = popen(c2, "r"))) {
+				while (fgets(l2, sizeof l2, g)) {
+					if (strstr(l2, "abc")) left = true;
+					if (strstr(l2, "END")) end = true;
+				}
+				pclose(g);
+			}
+			CHECK(!left && end, "a growing line masked to its end: a name left %d, its end there %d", left, end);
+			snprintf(c2, sizeof c2, "rm -rf '%s'", d2);
+			if (system(c2) != 0) { }
+		}
+	}
+
 	/* In the pack, its end, masked; the file on the card as it was */
 	if (!mkdtemp(dir)) { perror("mkdtemp"); failures++; return; }
 	snprintf(p, sizeof p, "%s/logs", dir);

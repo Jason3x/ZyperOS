@@ -382,16 +382,21 @@ static bool copy_masked_from(FILE *in, const char *to,
 		rewind(in);
 	}
 	/* Each line whole, however long: one read in pieces could cut a name,
-	 * an ID or an address in two, and neither half would be masked. No
-	 * mask is longer than what it replaces, so the line's own length and
-	 * a little more is room enough */
+	 * an ID or an address in two, and neither half would be masked. And
+	 * room for every mask, so line_splice never cuts it either: a name is
+	 * 3 bytes or more and its mask 5 ("a...c"), a short SSID's "***" 3 in
+	 * the place of 1 inside its quotes, an ID's and an address's never
+	 * longer than what they replace, so a line grows to 5/3 of its length
+	 * at most: twice it is room enough */
 	while ((len = getline(&raw, &rawcap, in)) >= 0) {
-		if ((size_t)len + 64 > cap) {
-			char *more_room = realloc(line, (size_t)len + 64);
+		size_t room = 2 * (size_t)len + 64;
+
+		if (room > cap) {
+			char *more_room = realloc(line, room);
 
 			if (!more_room) break;
 			line = more_room;
-			cap = (size_t)len + 64;
+			cap = room;
 		}
 		memcpy(line, raw, (size_t)len + 1);
 		logpack_mask_line(line, cap, secrets, n);
