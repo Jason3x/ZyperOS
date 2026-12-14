@@ -17,6 +17,13 @@
 # The start before's report, as soon as the card is there (the Pixel 2's
 # crashlog, its settings in /etc/default/crashlog)
 ::sysinit:/usr/sbin/crashlog
+# The loopback, 127.0.0.1, where Sync's Syncthing serves its API to ZyperOS
+# alone (src/syncd.c): the image's own S40network (ifup -a, its
+# /etc/network/interfaces has lo alone), as rcS runs it on the Pixel 2 and
+# the R36S, before ZyperOS starts Sync. Without it lo stayed down, and
+# Syncthing quit at every start ("listen tcp 127.0.0.1:8384: bind: cannot
+# assign requested address", a Brick Hammer on 1.1.2-rc.2).
+::sysinit:/etc/init.d/S40network start
 ::sysinit:/etc/init.d/zyperos start
 # The swap: zram, compressed in memory (see the script; the Brick's
 # /etc/default/zram, which this board's overlay goes down over), beside

@@ -2664,6 +2664,16 @@ sync_mark syncd_mark(int *pct)
 	return m;
 }
 
+syncd_job syncd_job_last(void)
+{
+	syncd_job j;
+
+	LOCK();
+	j = g.next_job;
+	UNLOCK();
+	return j;
+}
+
 syncd_job_state syncd_job_now(syncd_job j)
 {
 	syncd_job_state s;
