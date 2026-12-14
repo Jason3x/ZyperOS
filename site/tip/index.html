@@ -49,7 +49,7 @@
         <div>
           <label><input type="radio" name="currency" value="usd" checked><span>USD</span></label>
           <label><input type="radio" name="currency" value="eur"><span>EUR</span></label>
-          <label><input type="radio" name="currency" value="brl"><span>BRL <small>Pix</small></span></label>
+          <label><input type="radio" name="currency" value="brl"><span>BRL <picture><source media="(prefers-color-scheme: dark)" srcset="/tip/pix-dark.svg"><img class="tip-pix-mark" src="/tip/pix-light.svg" width="501" height="179" alt="Pix"></picture></span></label>
         </div>
       </fieldset>
       <div class="tip-pay" data-currency="usd">
@@ -61,10 +61,7 @@
         <p class="tip-checkout-help" id="tip-help-eur">Choose your amount on Stripe.<br>One-time payment in EUR.</p>
       </div>
       <div class="tip-pay tip-pix" data-currency="brl">
-        <div class="tip-pix-scan">
-          <img class="tip-pix-qr" src="/tip/pix-qr.svg" width="57" height="57" alt="Pix QR code for a tip to me, any amount.">
-          <p>Scan it with your bank's app, or copy the code for Pix copia e cola.<br>You choose the amount there.</p>
-        </div>
+        <img class="tip-pix-qr" src="/tip/pix-qr.svg" width="57" height="57" alt="Pix QR code for a tip to me, any amount.">
         <button class="tip-checkout tip-pix-copy" type="button" data-copy="PIX-CODE-TODO" data-copied="Copied. Paste it in Pix copia e cola, in your bank's app." hidden>Copy Pix code <span aria-hidden="true">⧉</span></button>
         <div class="tip-pix-key"><span>Pix key</span><button class="tip-pix-copy" type="button" data-copy="b9de14ca-3b20-4e58-b725-3eb8eeae9a45" data-copied="Copied. Paste the key in Pix, in your bank's app." hidden>Copy key</button><code>b9de14ca-3b20-4e58-b725-3eb8eeae9a45</code></div>
         <p class="tip-pix-status" role="status" hidden></p>
