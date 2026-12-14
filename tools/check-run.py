@@ -103,8 +103,10 @@ tools/merge-train.py gives its Docker half a record of its own, as a check
 in Ubuntu on this Mac's Docker takes longer than here.
 
 --preflight [S] (make preflight) runs only the checks whose usual time is
-under S seconds (PREFLIGHT_UNDER, 60), and every check no run has timed
-yet: 395 of the 412 of 2026-12-13, 33 minutes of one core's work, which is
+under S seconds (PREFLIGHT_UNDER, 60), every check no run has timed yet,
+and with --touched BASE every check the changes since BASE touch however
+long it takes (tools/checkdeps.py: what each reads, from make's database),
+which make preflight then runs in Ubuntu too (tools/linux-run.py): 395 of the 412 of 2026-12-13, 33 minutes of one core's work, which is
 a few minutes on every core, where the whole suite takes over half an hour.
 Five of seven failures in one night's trains were checks that fail in under
 three seconds, each found at the end of a 75-minute train; the train runs
@@ -663,6 +665,9 @@ def main(argv=None):
     ap.add_argument('--shard', type=parse_shard, help='I/N: the I-th of N parts (CI)')
     ap.add_argument('--preflight', type=float, nargs='?', const=PREFLIGHT_UNDER, metavar='S',
                     help='only the checks whose usual time is under S seconds (60), and the new ones')
+    ap.add_argument('--say-touched', metavar='FILE', help=argparse.SUPPRESS)
+    ap.add_argument('--touched', metavar='BASE',
+                    help='with --preflight: and every check the changes since BASE touch, however long')
     ap.add_argument('--declared', metavar='WHAT', help='only the checks that say "#@ WHAT"')
     ap.add_argument('--times-from', nargs='+', metavar='LOG', help="write tools/check-times.tsv from CI's logs")
     ap.add_argument('checks', nargs='*')
@@ -689,7 +694,25 @@ def main(argv=None):
         if not checks:
             return 0
     if a.preflight is not None:
-        left = [c for c in checks if (known.usual(c) or 0.0) >= a.preflight]
+        # And the checks the change touches, whatever they take (the
+        # Linux half gets the Mac half's list: PREFLIGHT_CHECKS)
+        extra = set(os.environ.get('PREFLIGHT_CHECKS', '').split()) & set(checks)
+        if a.touched:
+            sys.path.insert(0, str(ROOT / 'tools'))
+            import checkdeps
+            files = checkdeps.changed(a.touched)
+            if files is None:
+                print(f'check-run: preflight: no common commit with {a.touched}: the quick checks alone',
+                      flush=True)
+            else:
+                extra |= set(checkdeps.touched(checks, files, targets_changed=checkdeps.makefile_targets(a.touched)))
+        if a.say_touched:
+            Path(a.say_touched).parent.mkdir(parents=True, exist_ok=True)
+            Path(a.say_touched).write_text(' '.join(sorted(extra)) + '\n')
+        left = [c for c in checks if (known.usual(c) or 0.0) >= a.preflight and c not in extra]
+        if extra:
+            print(f'check-run: preflight: {len(extra)} checks the change touches, however long: '
+                  + ' '.join(sorted(extra)), flush=True)
         checks = [c for c in checks if c not in left]
         new = [c for c in checks if known.usual(c) is None]
         print(f'check-run: preflight: the {len(checks)} checks under {a.preflight:g} s'

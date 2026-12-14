@@ -44,6 +44,8 @@
 - the preflight: the checks under the line and the ones no run has timed,
   none over it; a fast failure planted among them found and named with its
   log, the slow ones never started
+- the preflight's touched checks: a slow one the change touches in, the
+  others left; what touches what, from make's database (tools/checkdeps.py)
 - --declared: the checks that say "#@ handhelds", no other
 - the quiet lane: the checks that say "#@ quiet" start once every other
   check of the run has ended, one at a time
@@ -614,6 +616,38 @@ def limits_and_preflight(cr):
               and '1 preflight failures, each with its log:' in said,
               f'preflight: a planted fast failure found and named with its log, in {time.monotonic() - t0:.1f} s')
         check('left to make check: slow-1' in said, 'preflight: says what it leaves to make check')
+
+        # The checks the change touches, however long: the slow one in when
+        # the list (PREFLIGHT_CHECKS, as the Linux half gets the Mac half's)
+        # names it, and written where --say-touched asks
+        cr.RECORD_FILE.write_text('slow-1\t300\nslow-2\t300\nlight-1\t1\n')
+        trace.write_text('')
+        os.environ['PREFLIGHT_CHECKS'] = 'slow-2 not-in-the-list'
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = cr.main(['--preflight', '60', '--say-touched', str(tmp / 'touched.txt'),
+                              'slow-1', 'slow-2', 'light-1'])
+        finally:
+            os.environ.pop('PREFLIGHT_CHECKS', None)
+        ran = {n for k, n in events(trace) if k == 'start'}
+        check(rc == 0 and ran == {'light-1', 'slow-2'},
+              f'preflight: a slow check the change touches is in, the others left ({sorted(ran)})')
+        check((tmp / 'touched.txt').read_text().split() == ['slow-2'], 'preflight: the touched ones written out')
+
+        # What the change touches, from make's own database: a check's tool,
+        # a source its tool builds from its parts, a rule of the Makefile
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import checkdeps
+        db = checkdeps.rules()
+        every = checkdeps.all_checks()
+        got = checkdeps.touched(every, ['tools/' + 'usbhang-check.c'], db)   # in parts: not a file this check names
+        check(got == ['check-usbhang'],
+              f'touched: a check\'s own C file, that check alone ({got})')
+        t = checkdeps.touched(every, ['src/' + 'flacdec.c'], db)
+        check('check-flacdec' in t and 'check-i18n-shots' in t and 'check-checkrun' not in t,
+              'touched: a source of the launcher, the checks that build it or run the launcher, not the others')
+        check(checkdeps.touched(every, [], db, {'build-native/usbhang-check'}) == ['check-usbhang'],
+              'touched: a changed rule, the check that goes through it')
 
         # --declared: only the checks that say it
         declare(cr, 'light-hh', 'handhelds')

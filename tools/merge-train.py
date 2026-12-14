@@ -719,7 +719,10 @@ def gate(tree, tmp, name, docker):
         log = tmp / "preflight.log"
         print("merge train: make preflight, log %s" % log, flush=True)
         t0 = time.time()
-        rc = run_group(["make", "preflight"], tree, log)
+        # The quick checks alone (the whole suite comes next), on this Mac
+        # and in Ubuntu (make preflight's Linux half)
+        rc = run_group(["make", "preflight", "PREFLIGHT_BASE="] + ([] if docker else ["PREFLIGHT_LINUX=0"]),
+                       tree, log)
         last = [l for l in tail(log, 400).splitlines() if " checks in " in l]
         parts.append(("make preflight (macOS)" + (": " + last[-1] if last else ""), rc == 0, time.time() - t0, log))
         print("merge train: make preflight %s in %.0f s" % ("passed" if rc == 0 else "FAILED", time.time() - t0),

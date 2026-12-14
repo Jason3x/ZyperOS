@@ -109,18 +109,31 @@ as every desk mode check does. `tools/desk run --headless` (or
 `ZYPEROS_DESK_HEADLESS=1`) is the same for a desk run driven from a shell.
 
     make preflight         every check usually under a minute (PREFLIGHT_UNDER=60),
-                           and any no run has timed, on every core: a few minutes
+                           any no run has timed, and every check the change since
+                           PREFLIGHT_BASE (origin/main) touches, on this Mac and then
+                           in Ubuntu 24.04 in Docker (PREFLIGHT_LINUX=0 leaves it out)
     make check-handhelds   every check that reads config/handhelds or goes over
                            the handhelds (each says #@ handhelds)
 
-`make preflight` is most of the suite in a few minutes: 395 of the 412 checks
-of 2026-12-13 are under a minute, 33 minutes of one core's work in all, where
-`make check` takes over half an hour for `check-i18n-shots` alone. A pull
-request is ready for a merge train once `make preflight` passes on main with
-the pull request merged (`git merge origin/main` on its branch, or the train's
-own `--integrate-only` tree); the train runs it first and stops at its
-failures, before the slow checks (below). It replaces nothing: `make check`
-still runs every check. A pull request that adds a handheld, or a row of one
+`make preflight` is the quick part of the suite, and the part a pull request
+touches: 395 of the 412 checks of 2026-12-13 are under a minute, 33 minutes
+of one core's work in all, where `make check` takes over half an hour for
+`check-i18n-shots` alone; beside them, every check that reads what the
+change since `PREFLIGHT_BASE` changed, however long it takes
+(`tools/checkdeps.py`: what each check reads, from make's own database: its
+prerequisites, what it builds, its tools and the files they name, the host
+launcher's sources for one that runs it, a rule of the Makefile that
+changed). Then the same list in Ubuntu 24.04 in Docker, as CI's Linux job
+(`tools/linux-run.py`, the merge train's image, on this tree as it is):
+GCC's `-Werror` fails what clang passes, as a format-truncation a train's
+Linux half found only at its end (2026-12-13). Both halves run and say
+their failures whichever fails. A pull request is ready for a merge train
+once `make preflight` passes on main with the pull request merged (`git
+merge origin/main` on its branch, or the train's own `--integrate-only`
+tree). The train runs the quick checks first, on the Mac and in Ubuntu
+(`make preflight PREFLIGHT_BASE=`), and stops at their failures before the
+slow checks (below). It replaces nothing: `make check` still runs every
+check. A pull request that adds a handheld, or a row of one
 in a shared file (a device line, a profile, a board's file another handheld
 shares), runs `make check-handhelds` too. Four of seven failed trains of one
 night were a new handheld that a check going over the handhelds had never
@@ -345,7 +358,7 @@ something once broke in a way nothing noticed:
 | `check-hwdog` | plastron's hwdog against stand-in files: armed at once from init's first line, stopped at a shutdown's TERM (the magic close), nothing with no device, and its two tests (zytest=hang holds init, zytest=stall never pets); and the launcher's heartbeat (`src/wdog.h`), with short times: one that changes, none, or one that goes away is petted on, one that stands still gets sysrq w and no more petting, which a shutdown's TERM no longer undoes; and its note across a reset (`-n`, a 32-byte file for the A133's RTC registers): the session before's said first at a `-b` start (`hwdS` a shutdown, `hwdA` no shutdown while petted, `hwdL` a stuck launcher, else none), then `hwdA` once armed, `hwdL` when the heartbeat stands still, `hwdS` at a shutdown's TERM, the other words untouched, and the respawn line's copy says nothing of the session before; Linux only |
 | `check-hwdog-devices` | every handheld's image pets its chip's watchdog with plastron's hwdog, from its plastron flavor: `BR2_PACKAGE_HWDOG=y` in its Buildroot config; the inittab its image carries starts `hwdog -b` on a sysinit line and `hwdog` on a respawn line with the same note, a note in `/sys` after `mount -a`, and nothing else in its overlays' `etc/` writes `/dev/watchdog`; its kernel config has `CONFIG_WATCHDOG` and the SoC's driver built in (the A133's `SUNXI_WATCHDOG`, the RK3326's `DW_WATCHDOG`), no `CONFIG_WATCHDOG_NOWAYOUT=y`, and for a note in an nvmem file `CONFIG_NVMEM` and a kernel patch that registers it; the device tree it boots has the watchdog on (the A133's node not disabled, the RK3326's `&wdt` turned on) |
 | `check-hwreport` | the log pack's hardware report (`src/hwreport.c`): its lines from a device's facts, `-` for what isn't known, cut at its buffer, and the readers of the kernel's log and the input devices' list it is made from |
-| `check-i18n-shots` | the main screens in every language and the pseudo-locale, from the host build, as every handheld in `config/handhelds` (`--device`; the Smart Pro's canvas is 1368 units wide, `src/canvas.h`; the Brick's MENU is the word on its key, wider than the Pixel 2's three dots, and a row it has not, such as Strength, is said, not failed; a shot that fails is taken once more, and one that then passes is said as flaky with its first reason): no string from `res/strings` cut, broken past its lines or off the screen in any language, and no string's ink within 3 units of a key's glyph or a more mark (`ui_fit_mark`; five older screens listed as known in the tool until their fixes); and a list of what the pseudo-locale's longer words do not fit; one set of scratch cards cloned for each language and handheld, shot in a pool of processes, one a core (`--jobs`), every heavy slot of `make check` held meanwhile, what each said read in the handhelds' and languages' order; and a pass kept by the launcher's bytes and the verdict's inputs, so the same again passes at once (`ZYPEROS_SHOTS_CACHE=0` shoots anyway); and the room a taller canvas adds (DESIGN.md 2): each English shot as a handheld another's image carries (the R36S Plus, 1024 x 1024) against the same shot as that one (the R36S), the plain band at the top and at the foot growing by at most half the added height and 16 units, where the 4:3 shot has something near that edge |
+| `check-i18n-shots` | the main screens in every language and the pseudo-locale, from the host build, as every handheld in `config/handhelds` (`--device`; the Smart Pro's canvas is 1368 units wide, `src/canvas.h`; the Brick's MENU is the word on its key, wider than the Pixel 2's three dots, and a row it has not, such as Strength, is said, not failed; a shot that fails is taken once more, and one that then passes is said as flaky with its first reason): no string from `res/strings` cut, broken past its lines or off the screen in any language, and no string's ink within 3 units of a key's glyph or a more mark (`ui_fit_mark`; five older screens listed as known in the tool until their fixes); and a list of what the pseudo-locale's longer words do not fit; English shot on each handheld whatever `--lang` asks, the others read against it; one set of scratch cards cloned for each language and handheld, shot in a pool of processes, one a core (`--jobs`), every heavy slot of `make check` held meanwhile, what each said read in the handhelds' and languages' order; and a pass kept by the launcher's bytes and the verdict's inputs, so the same again passes at once (`ZYPEROS_SHOTS_CACHE=0` shoots anyway); and the room a taller canvas adds (DESIGN.md 2): each English shot as a handheld another's image carries (the R36S Plus, 1024 x 1024) against the same shot as that one (the R36S), the plain band at the top and at the foot growing by at most half the added height and 16 units, where the 4:3 shot has something near that edge |
 | `check-idle` | the Auto Off clock, including the charger case and the counter wrapping |
 | `check-importers` | the computer-side importers (--meta, --titles) on a scratch card: a title written over a game's details keeps them (builds the host launcher) |
 | `check-ingame-colors` | Screen Colors in a game (DESIGN.md 11.42): the real launcher in desk mode's dummy window, as every handheld in config/handhelds, started back into a game against a Diatom of the check's own, the menu up: R1's Display tab has a Screen Colors row, A on it (right over On-Screen Stats) opens MENU's own page over the paused game, Right on its Look keeps Vivid in the database and puts it on the panel (desk mode's stand-in for the table, `tools/desk state`'s `colors`) with the game still paused and told nothing, B is back on the menu and B again resumes the game; as the host's own profile, which has no table, no row; and over your PICO-8, as portkeys starts the menu (`--port-menu PICO8 CART --device pixel2|brick`): its Display tab's Screen Colors right over On-Screen Stats, A the same page over the cart, Right on its Look Vivid kept and on the panel, B back on the row and B again Continue (10); as the host's own profile no row; and over OpenBOR, whose picture is its own, Screen Colors its Display tab's one row, A the page, a step kept, B back on the row and B again Continue |
