@@ -58,18 +58,32 @@ def check(ok, what):
         fails.append(what)
 
 
-def held(sock, button='up'):
+def held(sock, button='up', to=None):
     """`button` held past REPEAT_FASTEST_MS, and a few frames drawn after,
     so repeats came on the pace of that time; desk's `state` then, and
-    every cursor drawn while it was held"""
+    every cursor drawn while it was held. With `to`, held on until the
+    cursor is there and a few frames more: a repeat comes at most once a
+    frame, and on a busy runner the frames come slower than a list's top
+    pace, so a hold of that time alone ended short of the first (19 to 2
+    of 20 games, a preflight's Mac half, where the pace's own steps are
+    over 40). Every `state` empties the trail, so each one's is kept"""
     ask(sock, 'state')                        # empties the trail
     ask(sock, f'press {button}')
     time.sleep((TOP_AT + 400) / 1000)
     ask(sock, 'wait-frames 3', timeout=60)
     st = ask(sock, 'state')
+    walked = st.get('trail', [])
+    if to is not None and st.get('cursor') != to:
+        def step():
+            s = ask(sock, 'state')
+            walked.extend(s.get('trail', []))
+            return s.get('cursor')
+        until(step, lambda c: c == to, 30.0)
+        ask(sock, 'wait-frames 3', timeout=60)
+        walked.extend(ask(sock, 'state').get('trail', []))
     ask(sock, f'release {button}')
     time.sleep(0.15)
-    st['walked'] = st.get('trail', [])
+    st['walked'] = walked
     return st
 
 
@@ -99,7 +113,7 @@ def shelf(tmp, view):
         tap(sock, 'up' if view == 'list' else 'left')
         c = until(lambda: SK.cursor(sock), lambda c: c == n - 1, 5.0)
         settle(sock)
-        st = held(sock)
+        st = held(sock, to=0 if view == 'list' else None)
         check(st['every'][0] == TOP_PACE,
               f'{view}: Up held past {TOP_AT} ms repeats every {TOP_PACE} ms, a list\'s top pace '
               f'({st["every"][0]} ms)')
@@ -199,7 +213,7 @@ def storage(sock, proc, logpath):
     tap(sock, 'up')
     settle(sock)
     c = ask(sock, 'state')['cursor']
-    st = held(sock)
+    st = held(sock, to=0)
     check(st['every'][0] == TOP_PACE,
           f'Storage: Up held past {TOP_AT} ms repeats every {TOP_PACE} ms, a row at a time '
           f'({st["every"][0]} ms)')
