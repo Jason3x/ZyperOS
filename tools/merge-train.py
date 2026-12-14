@@ -93,6 +93,17 @@ and the merge after the card is tested. --merge refuses if main moved
 since, or a PR's head did, and stops at the first PR whose merge does not
 land the tree the gate checked.
 
+Small trains: --merge takes SMALL (4) PRs a train at most (--small N), the
+rest in trains of their own after it, one after the other. A failed gate
+is looked into PR by PR (--no-bisect leaves it): each failed check runs
+again where it failed (here, or in Ubuntu) on main alone and on main with
+each PR alone; a PR whose tree fails it, where main's does not, is its
+cause, said in the report and left out, and with --merge a train of the
+rest runs from the start, the whole gate again. A check main fails too, or
+one no PR fails alone (a flake, or two PRs together), leaves out nothing:
+its cause is a root fix, never a run again until it passes. Each tree runs
+each check once.
+
 Nothing is pushed without --push or --merge, and main is never pushed to:
 --merge merges each PR on GitHub, and pushes only a merge of main into a
 PR's own branch. Merged with a merge commit (gh pr merge N --merge; not a
@@ -143,6 +154,9 @@ AFTER = [(("python3", "tools/building-doc.py", "--write"), ("docs/building.md",)
 SLOTS = [Path("/tmp/zyperos-check-1"), Path("/tmp/zyperos-check-2")]
 # While a slot is waited for: who holds them said every SAY_EVERY s; the
 # train stops after SLOT_WAIT s (--slot-wait MIN)
+# A train's PRs at most with --merge (--small N): the rest go in trains of
+# their own after it
+SMALL = 4
 SAY_EVERY = 300
 SLOT_WAIT = 15 * 60
 POLL = 30
@@ -764,6 +778,100 @@ def gate(tree, tmp, name, docker):
     return parts
 
 
+# ---- a failed train: which PR -----------------------------------------------------
+
+def alone_tree(tmp, base, pr, name):
+    """A worktree of main with this PR alone merged (or main alone, pr None)"""
+    tree = tmp / ("alone-%s" % (pr["number"] if pr else "main"))
+    git("worktree", "add", "-q", "--detach", str(tree), base, cwd=ROOT)
+    if pr:
+        merge_one(tree, "refs/train/%s/%d" % (name, pr["number"]), "alone")
+        regenerate(tree, list(GENERATED))
+    return tree
+
+
+def run_checks(tree, tmp, checks, where):
+    """The checks alone in tree, here (macOS) or in Ubuntu (Linux): whether
+    each failed, {check: bool}, and the log"""
+    tag = tree.name
+    log = tmp / ("%s-%s.log" % (tag, "linux" if where == "Linux" else "mac"))
+    line = "make --no-print-directory check-prep && python3 tools/check-run.py " + " ".join(checks)
+    if where == "Linux":
+        image = ubuntu_image(tree)
+        seccomp = seccomp_profile(tree, tmp)
+        box = tmp / ("in-" + tag)
+        box.mkdir(exist_ok=True)
+        with open(box / "tree.tar", "wb") as f:
+            subprocess.run(["git", "archive", "--format=tar", "HEAD"], cwd=tree, stdout=f, check=True)
+        script = ("set -e; mkdir -p /home/ci/work && cd /home/ci/work && tar -xf /in/tree.tar && "
+                  "git init -q && git add -A && git -c user.name=train -c user.email=train@localhost "
+                  "commit -qm train && " + line)
+        LINUX_TIMES.mkdir(parents=True, exist_ok=True)
+        with open(log, "w") as f:
+            subprocess.run(["docker", "run", "--rm", "--init", "-u", "ci",
+                            "-e", "CHECK_JOBS=" + (os.environ.get("CHECK_JOBS") or "4"),
+                            "-e", "CHECK_TIMES_FILE=/times/check-times.tsv",
+                            "--security-opt", "seccomp=%s" % seccomp,
+                            "-v", "%s:/in:ro" % box, "-v", "%s:/times" % LINUX_TIMES,
+                            image, "bash", "-c", script], stdout=f, stderr=subprocess.STDOUT)
+    else:
+        run_group(["sh", "-c", line], tree, log)
+    failed = failures(log)
+    text = Path(log).read_text(errors="replace")
+    # A check that never ran (its build failed) counts as failed
+    return {c: c in failed or ("ok   " + c) not in text for c in checks}, log
+
+
+def culprits(base, prs, name, tmp, parts):
+    """The PRs that fail a train's failed checks alone. Each failed check
+    is run again, where it failed (here or in Ubuntu), on main alone and on
+    main with each PR alone; a PR whose tree fails it, where main's does
+    not, is that check's cause. Lines for the report, and the culprits'
+    numbers. Nothing is run twice to see it pass: each tree runs each
+    check once, and a check main fails too, or no PR fails alone (a flake,
+    or two PRs together), drops nothing"""
+    asked = {}
+    for what, ok, _, log in parts:
+        if ok or not log:
+            continue
+        where = "Linux" if what.startswith("check-linux") else "macOS" if what.startswith("make ") else None
+        if where:
+            for c in failures(log):
+                asked.setdefault(where, []).append(c)
+    if not asked:
+        return ["no check of its own failed (a build, Docker): nothing to look for"], []
+    said, bad = [], set()
+    trees = {}
+    try:
+        for p in [None] + list(prs):
+            trees[p["number"] if p else 0] = alone_tree(tmp, base, p, name)
+        for where, checks in asked.items():
+            checks = list(dict.fromkeys(checks))
+            on_main, _ = run_checks(trees[0], tmp, checks, where)
+            for c in [c for c in checks if on_main[c]]:
+                said.append("%s fails on main alone too (%s): no PR is its cause" % (c, where))
+            checks = [c for c in checks if not on_main[c]]
+            if not checks:
+                continue
+            found = {c: [] for c in checks}
+            for p in prs:
+                got, log = run_checks(trees[p["number"]], tmp, checks, where)
+                for c in checks:
+                    if got[c]:
+                        found[c].append(p["number"])
+            for c, ns in found.items():
+                if ns:
+                    said.append("%s (%s) fails with %s alone" % (c, where, ", ".join("#%d" % n for n in ns)))
+                    bad.update(ns)
+                else:
+                    said.append("%s (%s) passes on main with each PR alone: a flake, or two PRs together; "
+                                "nothing dropped for it" % (c, where))
+    finally:
+        for tree in trees.values():
+            git("worktree", "remove", "--force", str(tree), cwd=ROOT, check=False)
+    return said, sorted(bad)
+
+
 # ---- what was found, kept --------------------------------------------------------
 
 def record_path(base, prs):
@@ -928,6 +1036,10 @@ def main():
     ap.add_argument("--keep", action="store_true", help="keep the worktree")
     ap.add_argument("--name", help="the branch (train-<numbers>)")
     ap.add_argument("--base", default="main", help="the branch the train is for (main)")
+    ap.add_argument("--small", type=int, default=SMALL, metavar="N",
+                    help="with --merge, N PRs a train at most, the rest in trains after it (4)")
+    ap.add_argument("--no-bisect", action="store_true",
+                    help="a failed gate is not looked into PR by PR")
     ap.add_argument("--slot-wait", type=float, default=15.0, metavar="MIN",
                     help="stop after MIN minutes waiting for a check slot (15)")
     args = ap.parse_args()
@@ -939,13 +1051,26 @@ def main():
         ap.error("--merge merges only what the gate passed: no --no-check")
     if args.merge and args.base != "main":
         ap.error("--merge is for main")
+    # Small trains: the first N now, the rest each in a train of its own
+    # turn after (train_of_the_rest), so one PR's failure costs the PRs of
+    # its own train, and they are found by the bisect in minutes
+    OPTS[:] = (["--merge"] if args.merge else []) + (["--no-docker"] if args.no_docker else []) + \
+        (["--no-bisect"] if args.no_bisect else []) + ["--small", str(args.small), "--slot-wait",
+                                                       "%g" % args.slot_wait, "--base", args.base]
+    later = []
+    if args.merge and args.small > 0 and len(args.prs) > args.small:
+        later = args.prs[args.small:]
+        args.prs = args.prs[:args.small]
+        print("merge train: %d PRs: this train %s, then %s" % (
+            len(args.prs) + len(later), " ".join("#%d" % n for n in args.prs),
+            " ".join("#%d" % n for n in later)), flush=True)
 
     def stop(signum, frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGHUP, stop)
 
-    prs, tmp, tree, name, pushed, done = [], None, None, None, False, False
+    prs, tmp, tree, name, pushed, done, again = [], None, None, None, False, False, []
     try:
         name = free_name(args.name or "train-" + "-".join(str(n) for n in args.prs))
         repo = gh_json("repo", "view", "--json", "nameWithOwner")["nameWithOwner"]
@@ -1003,6 +1128,20 @@ def main():
                     print("\n=== %s (%s) ===\n%s" % (w, log, tail(log)), file=sys.stderr)
             for line in seen:
                 print("merge train: " + line, file=sys.stderr)
+            # Which PR: each failed check on main with each PR alone. With
+            # --merge, a train of the rest then runs from the start: the
+            # whole gate again, nothing of this one's kept for it
+            if len(prs) > 1 and not args.no_bisect:
+                print("merge train: the failed checks on main with each PR alone", flush=True)
+                said, bad = culprits(base, prs, name, tmp, parts)
+                for line in said:
+                    print("merge train:   " + line, flush=True)
+                keep(base, prs, name, tree_sha, notes + seen + said, parts, verdict)
+                rest = [p["number"] for p in prs if p["number"] not in bad]
+                if args.merge and bad and rest:
+                    print("merge train: left out %s; a train of the rest: %s" % (
+                        " ".join("#%d" % n for n in bad), " ".join("#%d" % n for n in rest)), flush=True)
+                    again.extend(rest)
             print("merge train: the gate FAILED; the train is in %s; report %s" % (tree, report), file=sys.stderr)
             return 1
         if parts:
@@ -1047,6 +1186,7 @@ def main():
         # An integration that stopped at a PR is nothing to build from
         if args.integrate_only and not done and not asked_keep:
             args.keep = False
+        RERUN[:] = again + later
         if tree is not None:
             if args.keep:
                 if not args.integrate_only:
@@ -1059,5 +1199,19 @@ def main():
                     git("branch", "-q", "-D", name, check=False)
 
 
+def train_of_the_rest():
+    """main(), and after a failed train with culprits found, a train of the
+    rest (main() leaves their numbers in RERUN), as a new process: the gate
+    from the start"""
+    rc = main()
+    if RERUN:
+        return subprocess.call([sys.executable, "-u", __file__] + OPTS + [str(n) for n in RERUN])
+    return rc
+
+
+# The PRs a train of the rest takes (main() leaves them), and the options it
+# runs with, this one's (but its name and --keep)
+RERUN, OPTS = [], []
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(train_of_the_rest())
