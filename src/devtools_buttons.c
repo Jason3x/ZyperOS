@@ -192,10 +192,44 @@ static unsigned keys_shown(unsigned now)
 	return bits ? bits : last;
 }
 
-/* The views the model turns to (td_view_for gives one of these) */
-static void views_of(const td_model *m, td_view v[6])
+/* A side's key held with a shoulder on the top (the Pixel 2's VOL, POWER or
+ * MENU with L1): turned three quarters toward that side and tilted back as
+ * the top's view is, so the side key and the shoulder both face the eye and
+ * both light. The tutorial's view for them faces front, the side key a tab
+ * out of its edge, which here read as the shoulder alone pressed. */
+#define BT_LEAN 0.75f
+
+static bool leans(const td_model *m) { return m->top.pitch != 0.0f; }
+
+static td_view lean_to(const td_model *m, const td_view *side)
+{
+	return (td_view){ side->deg * BT_LEAN, side->s < m->top.s ? side->s : m->top.s, m->top.pitch };
+}
+
+/* The view for the keys shown: leaning for one side's keys with the top's
+ * (no back ledge's), else the tutorial's (td_view_for) */
+static td_view view_shown(const td_model *m, unsigned keys)
+{
+	unsigned faces = 0;
+	bool right, left;
+	int i;
+
+	for (i = 0; i < m->n_parts; i++)
+		if (keys >> m->parts[i].key & 1u) faces |= 1u << m->parts[i].face;
+	right = faces >> TD_FACE_RIGHT & 1u;
+	left = faces >> TD_FACE_LEFT & 1u;
+	if (leans(m) && (faces >> TD_FACE_TOP & 1u) && !(faces >> TD_FACE_LEDGE & 1u) && right != left)
+		return lean_to(m, right ? &m->right : &m->left);
+	return td_view_for(m, keys);
+}
+
+/* The views the model turns to (view_shown gives one of these) */
+#define BT_VIEWS 8
+static void views_of(const td_model *m, td_view v[BT_VIEWS])
 {
 	v[0] = m->front; v[1] = m->right; v[2] = m->left; v[3] = m->both; v[4] = m->top; v[5] = m->back;
+	v[6] = leans(m) ? lean_to(m, &m->right) : m->front;
+	v[7] = leans(m) ? lean_to(m, &m->left) : m->front;
 }
 
 /* What every view reaches at `s` units a millimetre (the front's size; the
@@ -203,13 +237,13 @@ static void views_of(const td_model *m, td_view v[6])
  * halo with it, about a middle at (0, 0): the box round all of them */
 static void reach_at(const td_model *m, float s, float *x0, float *y0, float *x1, float *y1)
 {
-	td_view v[6];
+	td_view v[BT_VIEWS];
 	int i, k;
 
 	views_of(m, v);
 	*x0 = *y0 = 1e9f;
 	*x1 = *y1 = -1e9f;
-	for (i = 0; i < 6; i++) {
+	for (i = 0; i < BT_VIEWS; i++) {
 		td_pose p;
 		SDL_FRect b;
 
@@ -257,7 +291,8 @@ static void model_fit(const td_model *m, const SDL_Rect *box)
 
 /* The pose now: the keys pressed and lit, the d-pad's arms, the sticks
  * where they are (in eighths), and the turn toward the keys' side (the
- * tutorial's view for them, td_view_for) on its way in **turn** */
+ * tutorial's view for them, or leaning for a side's key with a shoulder,
+ * view_shown) on its way in **turn** */
 static void model_pose(app *a, const td_model *m, const SDL_Rect *box, unsigned now, td_pose *p)
 {
 	static const in_button ARM[4] = { IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT };
@@ -273,7 +308,7 @@ static void model_pose(app *a, const td_model *m, const SDL_Rect *box, unsigned 
 		if (!held && g_bt.was[b]) g_bt.up_at[b] = now;
 		g_bt.was[b] = held;
 	}
-	want = td_view_for(m, keys_shown(now));
+	want = view_shown(m, keys_shown(now));
 	if (want.deg != g_bt.to.deg || want.pitch != g_bt.to.pitch || want.s != g_bt.to.s) {
 		k = g_bt.turn_at ? (float)(now - g_bt.turn_at) / (float)DS_MS_TURN : 1.0f;
 		g_bt.from = td_view_mix(g_bt.from, g_bt.to, ds_turn(k < 0.0f ? 0.0f : k > 1.0f ? 1.0f : k));
