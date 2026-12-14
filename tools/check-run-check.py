@@ -45,6 +45,8 @@
   none over it; a fast failure planted among them found and named with its
   log, the slow ones never started
 - --declared: the checks that say "#@ handhelds", no other
+- the quiet lane: the checks that say "#@ quiet" start once every other
+  check of the run has ended, one at a time
 - headless: every check's environment has SDL_VIDEODRIVER=dummy, whatever
   the run's own said, and ZYPEROS_HEADLESS and SDL_RENDER_DRIVER as the run
   had them (set or not: each check's own); one that says "#@ headless: no"
@@ -566,6 +568,23 @@ def limits_and_preflight(cr):
         line = [l for l in said.splitlines() if l.startswith('FAIL chatter-1')]
         check(rc == 1 and line and 'past its hard limit, 6 s' in line[0],
               f'writing for ever: stopped at its hard limit ({line})')
+
+        # The quiet lane: after every other check has ended, one at a time
+        declare(cr, 'quiet-1', 'quiet')
+        declare(cr, 'quiet-2', 'quiet')
+        declare(cr, 'heavy-q', 'slots: 1')
+        trace.write_text('')
+        cr.SLOTS_DIR.mkdir(exist_ok=True)
+        os.environ['CHECK_HEAVY_SLOTS'] = '2'
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cr.main(['-j', '6', 'quiet-1', 'light-1', 'quiet-2', 'light-2', 'heavy-q', 'light-3'])
+        sp = spans(trace)
+        rest = ['light-1', 'light-2', 'light-3', 'heavy-q']
+        check(rc == 0 and set(sp) == set(rest) | {'quiet-1', 'quiet-2'},
+              f'the quiet lane: every check ran and passed ({sorted(sp)})')
+        check(all(sp[q][0] > max(sp[r][1] for r in rest) for q in ('quiet-1', 'quiet-2')),
+              'the quiet lane: its checks start once every other check has ended')
+        check(most_at_once(sp, ['quiet-1', 'quiet-2']) == 1, 'the quiet lane: one at a time')
 
         # The limits
         t = cr.Times({'a': [10.0, 50.0, 30.0]}, {'b': 70.0}, {'c': 400.0, 'a': 999.0}, False)

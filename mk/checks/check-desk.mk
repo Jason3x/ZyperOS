@@ -1,4 +1,5 @@
 CHECKS += check-desk
+#@ quiet
 #@ slots: 1
 #@ handhelds
 #| desk mode (tools/desk, src/device/desk.h) in SDL's dummy window, as every handheld in

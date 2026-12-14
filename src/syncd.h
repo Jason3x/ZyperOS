@@ -142,6 +142,10 @@ typedef unsigned syncd_job;
 typedef enum { SYNCD_JOB_RUNNING, SYNCD_JOB_DONE, SYNCD_JOB_FAILED } syncd_job_state;
 syncd_job_state syncd_job_now(syncd_job j);
 
+/* The newest job put, a scan too (a game's end puts its folders' scans),
+ * 0 for none: done once Sync's thread has run it, and every one before it */
+syncd_job syncd_job_last(void);
+
 /* Stop syncing with one: out of Syncthing's devices; the files stay */
 syncd_job syncd_device_remove(const char *id);
 

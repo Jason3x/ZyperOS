@@ -1,4 +1,5 @@
 CHECKS += check-tour-chords
+#@ quiet
 #@ slots: 1
 #@ handhelds
 #| MENU's two chords in the tutorial on every handheld, in desk mode over its control socket:
