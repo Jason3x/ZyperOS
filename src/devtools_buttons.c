@@ -474,14 +474,15 @@ static int facts(dt_row *rows, char (*v)[64])
 static int event_glyph(app *a, in_button b, int x, int mid)
 {
 	const char *name = in_info_of(b)->name;
-	float arm[UI_DPAD_ARMS] = { 0 };
 	int w;
 
 	switch (b) {
 	case IN_UP: case IN_DOWN: case IN_LEFT: case IN_RIGHT:
-		arm[b == IN_UP ? UI_DPAD_UP : b == IN_DOWN ? UI_DPAD_DOWN : b == IN_LEFT ? UI_DPAD_LEFT : UI_DPAD_RIGHT] = 1.0f;
+		/* plain, as the other keys' glyphs are: the direction's arrow
+		 * alone, no arm lit (the model shows what is held) */
 		w = BT_LOG + 4;
-		ui_dpad(a->r, x + w / 2, mid, w, arm, 1.0f, 1.0f);
+		ui_dpad_dir(a->r, x + w / 2, mid, w,
+		            b == IN_UP ? UI_DPAD_UP : b == IN_DOWN ? UI_DPAD_DOWN : b == IN_LEFT ? UI_DPAD_LEFT : UI_DPAD_RIGHT);
 		return w;
 	case IN_POWER:
 		ui_power(a->r, x + BT_LOG / 2, mid, BT_LOG, 0.0f, 1.0f, 1.0f);
