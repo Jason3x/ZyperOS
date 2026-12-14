@@ -182,12 +182,11 @@ static size_t mask_span(char *line, size_t cap, size_t at, size_t len)
 	return strlen(masked);
 }
 
-static void mask_syslog_line(char *line, size_t cap)
+/* IPv4 addresses: four runs of digits joined by dots, each "x.x.x.x" */
+static void mask_ipv4(char *line, size_t cap)
 {
 	char *p;
-	size_t i;
 
-	/* IPv4 addresses: four runs of digits joined by dots */
 	for (p = line; *p; p++) {
 		char *q = p;
 		int parts = 0;
@@ -208,6 +207,14 @@ static void mask_syslog_line(char *line, size_t cap)
 			p += 6;
 		}
 	}
+}
+
+static void mask_syslog_line(char *line, size_t cap)
+{
+	char *p;
+	size_t i;
+
+	mask_ipv4(line, cap);
 	/* Quoted words, '...' and "..." */
 	for (i = 0; line[i]; i++) {
 		char qc = line[i];
@@ -264,6 +271,87 @@ int logpack_syslog(const char *raw, char *out, size_t cap,
 	return kept;
 }
 
+/* ---- Syncthing's log ------------------------------------------------------ */
+
+/* A base32 character, as a Syncthing device ID is written */
+static bool b32(char c)
+{
+	return (c >= 'A' && c <= 'Z') || (c >= '2' && c <= '7');
+}
+
+/* A whole device ID at `p`, eight groups of seven base32 characters joined
+ * by dashes: its length, else 0 */
+static size_t st_id_at(const char *p)
+{
+	size_t i = 0;
+	int g, k;
+
+	for (g = 0; g < 8; g++) {
+		if (g && p[i++] != '-') return 0;
+		for (k = 0; k < 7; k++, i++)
+			if (!b32(p[i])) return 0;
+	}
+	return isalnum((unsigned char)p[i]) || p[i] == '-' ? 0 : i;
+}
+
+/* One line of Syncthing's log, masked in place (logpack.h) */
+void logpack_mask_syncthing(char *line, size_t cap)
+{
+	size_t i, n;
+
+	/* Whole device IDs, wherever they are */
+	for (i = 0; line[i]; i++) {
+		if (i > 0 && (isalnum((unsigned char)line[i - 1]) || line[i - 1] == '-')) continue;
+		if ((n = st_id_at(line + i))) i += mask_span(line, cap, i, n) - 1;
+	}
+	/* A short one as a key's value: device=ABCDEFG (deviceID=, device.id=),
+	 * seven base32 characters after a key that names a device */
+	for (i = 0; line[i]; i++) {
+		size_t k = i, v = i + 1;
+
+		if (line[i] != '=') continue;
+		while (k > 0 && !isspace((unsigned char)line[k - 1]) && line[k - 1] != '(' && line[k - 1] != ',') k--;
+		if (strncasecmp(line + k, "device", 6) != 0) continue;
+		for (n = 0; n < 7 && b32(line[v + n]); n++) {}
+		if (n == 7 && !isalnum((unsigned char)line[v + n]) && line[v + n] != '-')
+			i = v + mask_span(line, cap, v, n) - 1;
+	}
+	/* And one after the word, as older lines put it: Device ABCDEFG */
+	for (i = 0; line[i]; i++) {
+		size_t v = i + 7;
+
+		if ((i > 0 && isalnum((unsigned char)line[i - 1])) || strncasecmp(line + i, "device ", 7) != 0) continue;
+		for (n = 0; n < 7 && b32(line[v + n]); n++) {}
+		if (n == 7 && !isalnum((unsigned char)line[v + n]) && line[v + n] != '-')
+			i = v + mask_span(line, cap, v, n) - 1;
+	}
+	mask_ipv4(line, cap);
+	/* IPv6 addresses: a run of hex digits, colons and dots with two colons
+	 * or more and a pair of them or a hex letter in it (a time, 12:00:00,
+	 * has neither), and its zone after a %, each "x:x" */
+	for (i = 0; line[i]; i++) {
+		size_t e = i, colons = 0;
+		bool v6 = false;
+
+		if (i > 0 && (isalnum((unsigned char)line[i - 1]) || line[i - 1] == ':' || line[i - 1] == '.')) continue;
+		if (!isxdigit((unsigned char)line[i]) && line[i] != ':') continue;
+		for (; isxdigit((unsigned char)line[e]) || line[e] == ':' || line[e] == '.'; e++) {
+			if (line[e] == ':') {
+				colons++;
+				if (line[e + 1] == ':') v6 = true;
+			} else if (isalpha((unsigned char)line[e])) {
+				v6 = true;
+			}
+		}
+		if (line[e] == '%')
+			for (e++; isalnum((unsigned char)line[e]); e++) {}
+		if (colons >= 2 && v6 && !isalnum((unsigned char)line[e])) {
+			line_splice(line, cap, line + i, e - i, "x:x");
+			i += 2;
+		}
+	}
+}
+
 /* ---- the pack ------------------------------------------------------------- */
 
 /* `in` copied to `to`, every line masked, and closed. With `tail` above 0,
@@ -271,7 +359,8 @@ int logpack_syslog(const char *raw, char *out, size_t cap,
  * wifi.log grows for as long as the radio stays on (it is cut when the radio
  * starts), and the pack must stay small whatever its size. */
 static bool copy_masked_from(FILE *in, const char *to,
-                             const char *const *secrets, int n, long tail)
+                             const char *const *secrets, int n, long tail,
+                             void (*more)(char *, size_t))
 {
 	FILE *out;
 	char line[4096];
@@ -287,6 +376,7 @@ static bool copy_masked_from(FILE *in, const char *to,
 	}
 	while (fgets(line, sizeof line, in)) {
 		logpack_mask_line(line, sizeof line, secrets, n);
+		if (more) more(line, sizeof line);
 		fputs(line, out);
 	}
 	fclose(in);
@@ -295,11 +385,12 @@ static bool copy_masked_from(FILE *in, const char *to,
 
 /* The same from the file at `from` */
 static bool copy_masked(const char *from, const char *to,
-                        const char *const *secrets, int n, long tail)
+                        const char *const *secrets, int n, long tail,
+                        void (*more)(char *, size_t))
 {
 	FILE *in = fopen(from, "r");
 
-	return in && copy_masked_from(in, to, secrets, n, tail);
+	return in && copy_masked_from(in, to, secrets, n, tail, more);
 }
 
 /* ---- the ports' own logs -------------------------------------------------- */
@@ -354,7 +445,7 @@ static bool pack_port_log(int pfd, const char *folder, const char *dir,
 	snprintf(path, sizeof path, "%s/ports/%s", dir, folder);
 	if (mkdir(path, 0755) != 0 && errno != EEXIST) { fclose(in); return false; }
 	snprintf(path, sizeof path, "%s/ports/%s/%s", dir, folder, PM_LOG);
-	if (!copy_masked_from(in, path, secrets, n, LOGPACK_WIFI_TAIL)) return false;
+	if (!copy_masked_from(in, path, secrets, n, LOGPACK_WIFI_TAIL, NULL)) return false;
 	when.actime = when.modtime = st.st_mtime;
 	utime(path, &when);
 	return true;
@@ -432,7 +523,8 @@ static bool run(char *const argv[])
 
 /* Which files of the logs folder go in: every boot's zyperos.log, the USB
  * port's plugs (usblog.h), the Wi-Fi supplicant's joins and drops (wifi.log
- * and wifi.log.1, /etc/init.d/wpa_supplicant on the Pixel 2), and the card
+ * and wifi.log.1, /etc/init.d/wpa_supplicant on the Pixel 2), Sync's engine's
+ * own (syncthing.log, src/syncd.c: why it stopped is only there), and the card
  * checks after a power-off that left the card dirty (card-check.txt,
  * plastron's /etc/init.d/datapart: what fsck.exfat found and did). The
  * system log is not one of them: logpack_build takes it as text, never from
@@ -442,6 +534,7 @@ static bool packed(const char *name)
 	return !strncmp(name, "zyperos.log", 10) || !strcmp(name, "usb.log") ||
 	       !strcmp(name, "kernel.log") ||
 	       !strcmp(name, "wifi.log") || !strcmp(name, "wifi.log.1") ||
+	       !strcmp(name, "syncthing.log") ||
 	       !strcmp(name, "card-check.txt") ||
 	       /* and the reports of a panic or a reset before a start
 	        * (crash-*.txt, plastron's /usr/sbin/crashlog) */
@@ -472,8 +565,12 @@ bool logpack_build(const char *logs_dir, const char *update_dir, const char *por
 			if (!packed(e->d_name)) continue;
 			snprintf(from, sizeof from, "%s/%s", logs_dir, e->d_name);
 			snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
+			/* wifi.log and Syncthing's own grow for as long as they
+			 * run: their ends */
 			if (copy_masked(from, path, secrets, n,
-			                strncmp(e->d_name, "wifi.log", 8) ? 0 : LOGPACK_WIFI_TAIL)) logs++;
+			                strncmp(e->d_name, "wifi.log", 8) && strcmp(e->d_name, "syncthing.log")
+			                ? 0 : LOGPACK_WIFI_TAIL,
+			                strcmp(e->d_name, "syncthing.log") ? NULL : logpack_mask_syncthing)) logs++;
 		}
 		closedir(d);
 	}
@@ -489,7 +586,7 @@ bool logpack_build(const char *logs_dir, const char *update_dir, const char *por
 		for (i = 0; i < sizeof NAMES / sizeof NAMES[0]; i++) {
 			snprintf(from, sizeof from, "%s/%s", update_dir, NAMES[i][0]);
 			snprintf(path, sizeof path, "%s/%s", dir, NAMES[i][1]);
-			if (copy_masked(from, path, secrets, n, LOGPACK_WIFI_TAIL)) logs++;
+			if (copy_masked(from, path, secrets, n, LOGPACK_WIFI_TAIL, NULL)) logs++;
 		}
 	}
 	/* The system log, its Bluetooth lines alone and masked, into the pack
@@ -512,7 +609,7 @@ bool logpack_build(const char *logs_dir, const char *update_dir, const char *por
 			const char *name = strrchr(logpack_system_logs[i], '/');
 
 			snprintf(path, sizeof path, "%s/%s", dir, name ? name + 1 : logpack_system_logs[i]);
-			if (copy_masked(logpack_system_logs[i], path, secrets, n, LOGPACK_WIFI_TAIL)) logs++;
+			if (copy_masked(logpack_system_logs[i], path, secrets, n, LOGPACK_WIFI_TAIL, NULL)) logs++;
 		}
 	}
 	logs += pack_ports(ports_dir, dir, secrets, n);
