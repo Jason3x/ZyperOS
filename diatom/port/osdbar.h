@@ -66,9 +66,10 @@ enum { OSDBAR_BRIGHT = 1, OSDBAR_VOLUME = 2, OSDBAR_POWER = 3,   /* plat_osd_sho
  * - OSDBAR_UNLOCK, SELECT and START held to open the lock (src/mp4lock.h's
  *   Hold to Unlock): the lock screen's padlock in accent-ink, shut while
  *   it fills, opening as it is done;
- * - OSDBAR_HOME, MENU and START held to go Home (tools/zyhome.c, over
- *   src/homehold.h's HOME_HOLD_MS): a house in accent-ink, its outline
- *   while it fills, solid as it is done. */
+ * - OSDBAR_HOME, MENU and START held to force quit (tools/zyhome.c, over
+ *   src/homehold.h's HOME_HOLD_MS): a door in accent-ink, its leaf with
+ *   its knob swinging open as the hold fills, fully open and the doorway
+ *   solid as it is done. */
 #define OSDBAR_HOLD_STEPS  20
 #define OSDBAR_POWER_STEPS OSDBAR_HOLD_STEPS
 
@@ -188,7 +189,7 @@ typedef struct {
 	 * (the pill's own way in): OSDBAR_MENU's check in accent-ink coming
 	 * at its right end, the pill growing both ways to hold it;
 	 * OSDBAR_UNLOCK's padlock opening, its shackle up and out;
-	 * OSDBAR_HOME's house going from its outline to solid */
+	 * OSDBAR_HOME's doorway going solid behind its open leaf */
 	float done;
 } osdbar_look;
 
