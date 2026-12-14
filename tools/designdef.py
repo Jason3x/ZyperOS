@@ -11,6 +11,10 @@ Writes, from the tables in this file alone:
   DESIGN.md                    the tables between <!-- generated:NAME --> marks
   src/design.h                 the tokens for C: the launcher, src/osdbar.c,
                                tools/portkeys.c, and Diatom's copy of osdbar
+  diatom/port/design.h         Diatom's copy of it (plastron builds Diatom from
+                               diatom/ alone): its own SPDX line and note, then
+                               src/design.h past its SPDX line, as
+                               diatom/tools/check-copies.py holds it
   docs/design/mock/tokens.js   the same for the mock kit's HTML screens
   res/web/app.css              Wi-Fi File Transfer's colors and panel lift, between
                                its generated:tokens marks, Beard and Salt &
@@ -1094,17 +1098,33 @@ def fill_md(text):
     return text
 
 
+def diatom_copy(header):
+    """diatom/port/design.h: the copy's own first lines (its SPDX line, which
+    offers Diatom's MPL-2.0, and the note under it, to the line that ends
+    it), then src/design.h past its SPDX line. Written here, with the
+    header, so a change to the tokens never leaves the copy behind: one did,
+    and was found only at the end of a full run of the checks (2026-12-12)"""
+    with open(os.path.join(ROOT, "diatom", "port", "design.h")) as f:
+        cp = f.read().splitlines(keepends=True)
+    end = 1
+    while end < len(cp) and not cp[end].rstrip().endswith("*/"):
+        end += 1
+    return "".join(cp[:end + 1]) + "".join(header.splitlines(keepends=True)[1:])
+
+
 def outputs():
     md_path = os.path.join(ROOT, "DESIGN.md")
     with open(md_path) as f:
         md = f.read()
+    header = design_h()
     css = {}
     for name in PAGE_CSS:
         with open(os.path.join(ROOT, name)) as f:
             css[name] = f.read()
     out = {
         md_path: fill_md(md),
-        os.path.join(ROOT, "src", "design.h"): design_h(),
+        os.path.join(ROOT, "src", "design.h"): header,
+        os.path.join(ROOT, "diatom", "port", "design.h"): diatom_copy(header),
         os.path.join(ROOT, "src", "ds", "layout.h"): layout_h(),
         os.path.join(ROOT, "docs", "design", "mock", "tokens.js"): tokens_js(),
     }
@@ -1149,7 +1169,7 @@ def main():
         print("  FAIL %s is not what tools/designdef.py writes: run `make design`" % s)
     if bad or unlisted or same or stale:
         sys.exit(1)
-    print("design: tokens, DESIGN.md, src/design.h, src/ds/layout.h, the mock kit, Wi-Fi File Transfer's page, the play page and the Android app agree;"
+    print("design: tokens, DESIGN.md, src/design.h and Diatom's copy, src/ds/layout.h, the mock kit, Wi-Fi File Transfer's page, the play page and the Android app agree;"
           " every color meets its contrast, the page's text pairs too; the accent is one value in both themes")
 
 

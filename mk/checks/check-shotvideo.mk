@@ -1,4 +1,5 @@
 CHECKS += check-shotvideo
+#@ handhelds
 #| a screenshot over MP4's video (MENU+L1, and any frame read back through `plat_grab_next`): the
 #| present code of `src/device/pixel2.c` (the GKD Pixel 2's, the R36S's and the BatleXP G350's) and
 #| `src/device/brick.c`
