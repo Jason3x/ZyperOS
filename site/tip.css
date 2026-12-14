@@ -37,8 +37,8 @@
 .tip-currency label { position: relative; cursor: pointer; }
 .tip-currency input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .tip-currency label > span { display: block; padding: 0 8px; line-height: 40px; text-align: center; white-space: nowrap; border-radius: 100px; font-size: 13px; font-weight: 600; color: var(--text-soft); transition: background 160ms, color 160ms; }
-/* Pix's own mark, as Banco Central publishes it: the light version on the light theme, the dark one on the dark */
-.tip-pix-mark { display: inline-block; width: auto; height: 18px; margin-left: 3px; vertical-align: -4px; }
+/* Pix's own symbol, as Banco Central publishes it */
+.tip-pix-mark { display: inline-block; width: 16px; height: 16px; margin-left: 4px; vertical-align: -3px; }
 .tip-currency label:hover > span { color: var(--text); }
 .tip-currency input:checked + span { background: var(--raised); color: var(--text); }
 .tip-currency input:focus-visible + span { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
@@ -127,7 +127,6 @@ button.tip-checkout { width: 100%; border: 0; font-family: var(--font); cursor: 
   .tip-card-heart { width: 55px; height: 55px; margin-bottom: 20px; }
   .tip-card h2 { font-size: 27px; }
   .tip-currency label > span { padding: 0 4px; }
-  .tip-pix-mark { height: 15px; vertical-align: -2px; }
   .tip-scene { height: 260px; width: min(100%, 440px); justify-self: center; }
   .tip-device { width: 212px; height: 255px; left: 24%; top: -5px; }
   .tip-art-strip { left: 0; bottom: 18px; gap: 0; }
