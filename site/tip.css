@@ -36,7 +36,7 @@
 .tip-currency > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 4px; border: 1px solid var(--edge); border-radius: 100px; }
 .tip-currency label { position: relative; cursor: pointer; }
 .tip-currency input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.tip-currency label > span { display: grid; place-content: center; min-height: 40px; padding: 0 8px; border-radius: 100px; font-size: 13px; font-weight: 600; color: var(--text-soft); transition: background 160ms, color 160ms; }
+.tip-currency label > span { display: block; padding: 0 8px; line-height: 40px; text-align: center; white-space: nowrap; border-radius: 100px; font-size: 13px; font-weight: 600; color: var(--text-soft); transition: background 160ms, color 160ms; }
 .tip-currency small { font-size: 11px; font-weight: 400; color: var(--text-dim); }
 .tip-currency label:hover > span { color: var(--text); }
 .tip-currency input:checked + span { background: var(--raised); color: var(--text); }
