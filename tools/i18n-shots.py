@@ -3026,6 +3026,13 @@ def check():
         return 1
     shots = shot_list(args.only)
     langs = args.lang or (i18n.CODES + [i18n.PSEUDO])
+    # English is shot too whatever --lang asks: a language's cuts are read
+    # against English's on the same handheld, and with no English run to
+    # read them against they went unsaid (--lang vi --lang ko passed where
+    # the whole run failed, 2026-12-13)
+    if "en" not in langs:
+        langs = ["en"] + langs
+        print("i18n-shots: English shot too, to read the others against")
     keep = args.keep.resolve() if args.keep else None
     runs = [(d, c) for d in devices for c in langs]
     if args.part:
