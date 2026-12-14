@@ -12,6 +12,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -105,13 +106,13 @@ static void mask_ssids(char *line, size_t cap)
 void logpack_mask_line(char *line, size_t cap, const char *const *secrets, int n)
 {
 	char masked[128], *p;
-	int order[64], m = 0, a, b;
+	int order[LOGPACK_SECRETS_MAX], m = 0, a, b;
 
 	mask_ssids(line, cap);
 
 	/* Longest first, so a network named "Home" cannot eat into one named
 	 * "Home 5G" before that one is found. */
-	for (a = 0; a < n && m < 64; a++)
+	for (a = 0; a < n && m < LOGPACK_SECRETS_MAX; a++)
 		if (secrets[a] && strlen(secrets[a]) >= 3) order[m++] = a;
 	for (a = 1; a < m; a++)
 		for (b = a; b > 0 && strlen(secrets[order[b]]) > strlen(secrets[order[b - 1]]); b--) {
@@ -303,6 +304,7 @@ void logpack_mask_syncthing(char *line, size_t cap)
 	for (i = 0; line[i]; i++) {
 		if (i > 0 && (isalnum((unsigned char)line[i - 1]) || line[i - 1] == '-')) continue;
 		if ((n = st_id_at(line + i))) i += mask_span(line, cap, i, n) - 1;
+		if (i >= strlen(line)) break;
 	}
 	/* A short one as a key's value: device=ABCDEFG (deviceID=, device.id=),
 	 * seven base32 characters after a key that names a device */
@@ -315,6 +317,7 @@ void logpack_mask_syncthing(char *line, size_t cap)
 		for (n = 0; n < 7 && b32(line[v + n]); n++) {}
 		if (n == 7 && !isalnum((unsigned char)line[v + n]) && line[v + n] != '-')
 			i = v + mask_span(line, cap, v, n) - 1;
+		if (i >= strlen(line)) break;
 	}
 	/* And one after the word, as older lines put it: Device ABCDEFG */
 	for (i = 0; line[i]; i++) {
@@ -324,6 +327,7 @@ void logpack_mask_syncthing(char *line, size_t cap)
 		for (n = 0; n < 7 && b32(line[v + n]); n++) {}
 		if (n == 7 && !isalnum((unsigned char)line[v + n]) && line[v + n] != '-')
 			i = v + mask_span(line, cap, v, n) - 1;
+		if (i >= strlen(line)) break;
 	}
 	mask_ipv4(line, cap);
 	/* IPv6 addresses: a run of hex digits, colons and dots with two colons
@@ -348,6 +352,7 @@ void logpack_mask_syncthing(char *line, size_t cap)
 		if (colons >= 2 && v6 && !isalnum((unsigned char)line[e])) {
 			line_splice(line, cap, line + i, e - i, "x:x");
 			i += 2;
+			if (i >= strlen(line)) break;
 		}
 	}
 }
@@ -363,7 +368,9 @@ static bool copy_masked_from(FILE *in, const char *to,
                              void (*more)(char *, size_t))
 {
 	FILE *out;
-	char line[4096];
+	char *raw = NULL, *line = NULL;
+	size_t rawcap = 0, cap = 0;
+	ssize_t len;
 
 	if (!(out = fopen(to, "w"))) { fclose(in); return false; }
 	if (tail > 0 && fseek(in, 0, SEEK_END) == 0 && ftell(in) > tail) {
@@ -374,11 +381,25 @@ static bool copy_masked_from(FILE *in, const char *to,
 	} else {
 		rewind(in);
 	}
-	while (fgets(line, sizeof line, in)) {
-		logpack_mask_line(line, sizeof line, secrets, n);
-		if (more) more(line, sizeof line);
+	/* Each line whole, however long: one read in pieces could cut a name,
+	 * an ID or an address in two, and neither half would be masked. No
+	 * mask is longer than what it replaces, so the line's own length and
+	 * a little more is room enough */
+	while ((len = getline(&raw, &rawcap, in)) >= 0) {
+		if ((size_t)len + 64 > cap) {
+			char *more_room = realloc(line, (size_t)len + 64);
+
+			if (!more_room) break;
+			line = more_room;
+			cap = (size_t)len + 64;
+		}
+		memcpy(line, raw, (size_t)len + 1);
+		logpack_mask_line(line, cap, secrets, n);
+		if (more) more(line, cap);
 		fputs(line, out);
 	}
+	free(raw);
+	free(line);
 	fclose(in);
 	return fclose(out) == 0;
 }

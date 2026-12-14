@@ -318,12 +318,35 @@ static void syncthing(void)
 	st_masked("ERR database is locked (WARNING=ABCDEFG at 12:00:00)",
 	          "ERR database is locked (WARNING=ABCDEFG at 12:00:00)");
 
+	/* Every name the caller hands over is used, as many as a caller can
+	 * give (src/xfer_screen.c: networks, headsets, accounts, Sync's
+	 * devices): the last of LOGPACK_SECRETS_MAX */
+	{
+		static char names[LOGPACK_SECRETS_MAX][16];
+		static const char *many[LOGPACK_SECRETS_MAX];
+		char l2[128];
+		int k;
+
+		for (k = 0; k < LOGPACK_SECRETS_MAX; k++) {
+			snprintf(names[k], sizeof names[k], "Name%03d", k);
+			many[k] = names[k];
+		}
+		snprintf(l2, sizeof l2, "Device named Name%03d", LOGPACK_SECRETS_MAX - 1);
+		logpack_mask_line(l2, sizeof l2, many, LOGPACK_SECRETS_MAX);
+		CHECK(!strstr(l2, "Name"), "the last of %d names masked too: %s", LOGPACK_SECRETS_MAX, l2);
+	}
+
 	/* In the pack, its end, masked; the file on the card as it was */
 	if (!mkdtemp(dir)) { perror("mkdtemp"); failures++; return; }
 	snprintf(p, sizeof p, "%s/logs", dir);
 	mkdir(p, 0755);
 	snprintf(p, sizeof p, "%s/logs/syncthing.log", dir);
 	if ((f = fopen(p, "w"))) {
+		/* A line longer than any buffer, the ID across where one would
+		 * have cut it (4096) */
+		fputs("2026-12-14 04:00:00 WRN ", f);
+		for (int k = 0; k < 4060; k++) fputc('.', f);
+		fputs(" device=MFZWI3D-BONSGYC-YLTMRWG-C43ENR5-QXGG65Z-J3OXN2Y-PH7GBQG-NRTUHUZ at 192.168.1.9\n", f);
 		fputs("2026-12-14 04:00:00 INF Calculated our device ID (device=MFZWI3D-BONSGYC-YLTMRWG-C43ENR5-QXGG65Z-J3OXN2Y-PH7GBQG-NRTUHUZ)\n"
 		      "2026-12-14 04:00:01 INF Device ABCDE27 named Tarik-PC at 192.168.1.9:22000\n"
 		      "2026-12-14 04:00:02 ERR Failed to open database: database is locked\n", f);
@@ -333,7 +356,7 @@ static void syncthing(void)
 	snprintf(p, sizeof p, "%s/logs", dir);
 	snprintf(out, sizeof out, "%s/pack.tar.gz", dir);
 	CHECK(logpack_build(p, NULL, NULL, "", NULL, NAMES, 2, "st", out, err, sizeof err), "built: %s", err);
-	snprintf(cmd, sizeof cmd, "cd '%s' && tar -xzf pack.tar.gz && cat st/syncthing.log", dir);
+	snprintf(cmd, sizeof cmd, "cd '%s' && tar -xzf pack.tar.gz && fold -w 900 st/syncthing.log", dir);
 	if ((f = popen(cmd, "r"))) {
 		while (fgets(line, sizeof line, f)) {
 			in_pack = true;
@@ -349,7 +372,11 @@ static void syncthing(void)
 	CHECK(why, "why it stopped is still in it");
 	snprintf(p, sizeof p, "%s/logs/syncthing.log", dir);
 	if ((f = fopen(p, "r"))) {
-		CHECK(fgets(line, sizeof line, f) && strstr(line, "MFZWI3D-BONSGYC"), "the log on the card is left as it was");
+		bool kept = false;
+
+		while (fgets(line, sizeof line, f))
+			if (strstr(line, "MFZWI3D-BONSGYC")) kept = true;
+		CHECK(kept, "the log on the card is left as it was");
 		fclose(f);
 	}
 	snprintf(cmd, sizeof cmd, "rm -rf '%s'", dir);
