@@ -876,6 +876,14 @@ check-genbootslow:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genbootslow: needs Pillow; set PYIMG" >&2; exit 1; }; \
 	"$$py" -B tools/genbootslow.py --check
 
+# The generators whose files are drawn text, each run with the Pillow its
+# files are drawn with, PYIMG (DRAWN_WITH in each, tools/drawnwith.py):
+# another refuses to write them, and says which it needs
+.PHONY: genbootslow genfirststart genloading genclosed genhudglyphs
+genbootslow genfirststart genloading genclosed genhudglyphs:
+	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "$@: needs Pillow; set PYIMG" >&2; exit 1; }; \
+	"$$py" -B tools/$@.py
+
 .PHONY: check-genbootslow-drift
 check-genbootslow-drift:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genbootslow-drift: needs Pillow; set PYIMG" >&2; exit 1; }; \
