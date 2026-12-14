@@ -17,30 +17,34 @@ LIB32_WORLD = $(BASE_DIR)-lib32/target
 
 # Buildroot's checks of the image's programs are for the image's own
 # architecture: these are the other one, built and stripped by their own
-# build
-LIB32_BIN_ARCH_EXCLUDE = /usr/lib32 /lib/ld-linux-armhf.so.3
+# build. Its check takes folders only, so the loader's file is in
+# /usr/lib32 too, and /lib has a link to it
+LIB32_BIN_ARCH_EXCLUDE = /usr/lib32
 
-# The loader where every armhf program asks for it, and the libraries in
-# /usr/lib32, where it looks for them (glibc's slibdir there,
-# external.mk): the C library's own (that build's /usr/lib32), the
-# compiler's (its /lib) and the rest (its /usr/lib), with the folders of
-# libraries they load from beside them (gbm/, Mesa's GBM backend;
-# ladspa/, ZyperOS's equalizer; pulseaudio/, PulseAudio's common
-# library). No headers, static libraries, pkg-config or CMake files: that
-# build's target has none to begin with, as Buildroot keeps them in
-# staging. A link that pointed into another of that build's folders
-# points to its file's new place, here.
+# The libraries in /usr/lib32, where the 32-bit loader looks for them
+# (glibc's slibdir there, external.mk), and the loader beside them, with
+# /lib/ld-linux-armhf.so.3, where every armhf program asks for it, a link
+# to it: the C library's own and the rest from that build's /usr/lib (its
+# /usr/lib32 is a link to it, Buildroot's for a 32-bit system), the
+# compiler's from its /lib, with the folders of libraries they load from
+# beside them (gbm/, Mesa's GBM backend; ladspa/, ZyperOS's equalizer;
+# pulseaudio/, PulseAudio's common library). No headers, static
+# libraries, pkg-config or CMake files: that build's target has none to
+# begin with, as Buildroot keeps them in staging; and not libstdc++'s
+# Python file for gdb. A link that pointed into another of that build's
+# folders points to its file's new place, here.
 define LIB32_INSTALL_TARGET_CMDS
 	@test -x $(LIB32_WORLD)/lib/ld-linux-armhf.so.3 || { \
 		echo "lib32: no 32-bit libraries in $(LIB32_WORLD): scripts/build.sh builds them first (FLAVOR=lib32)" >&2; \
 		exit 1; }
-	$(INSTALL) -D -m 0755 $(LIB32_WORLD)/lib/ld-linux-armhf.so.3 \
-		$(TARGET_DIR)/lib/ld-linux-armhf.so.3
 	rm -rf $(TARGET_DIR)/usr/lib32
 	mkdir -p $(TARGET_DIR)/usr/lib32
-	for d in lib usr/lib32 usr/lib; do \
+	$(INSTALL) -m 0755 $(LIB32_WORLD)/lib/ld-linux-armhf.so.3 $(TARGET_DIR)/usr/lib32/
+	ln -sf ../usr/lib32/ld-linux-armhf.so.3 $(TARGET_DIR)/lib/ld-linux-armhf.so.3
+	for d in lib usr/lib; do \
 		find $(LIB32_WORLD)/$$d -maxdepth 1 \( -name '*.so' -o -name '*.so.*' \) \
-			! -name ld-linux-armhf.so.3 -exec cp -a {} $(TARGET_DIR)/usr/lib32/ \; || exit 1; \
+			! -name ld-linux-armhf.so.3 ! -name '*-gdb.py' \
+			-exec cp -a {} $(TARGET_DIR)/usr/lib32/ \; || exit 1; \
 	done
 	for sub in gbm ladspa pulseaudio; do \
 		if [ -d $(LIB32_WORLD)/usr/lib/$$sub ]; then \

@@ -142,7 +142,7 @@ endif
 # beside its own 64-bit ones in /lib and /usr/lib, and the 32-bit loader
 # has to find them there by itself, as PortMaster's 32-bit ports and the
 # box86 they run x86 games with expect of a system that has armhf
-# libraries (ROCKNIX's are in /usr/lib32 too). glibc's loader looks in its
+# libraries in /usr/lib32. glibc's loader looks in its
 # slibdir and its libdir when nothing else names a folder, so its slibdir
 # is /usr/lib32: its own libraries go there, and its loader looks there
 # first, then in /usr/lib, where it passes over the system's 64-bit
