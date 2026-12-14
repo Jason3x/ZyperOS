@@ -1,4 +1,5 @@
 CHECKS += check-sync
+#@ handhelds
 #| Sync's parts that need no handheld (`src/syncpair.c`, `src/syncrule.c`, `src/synclists.c`,
 #| `src/syncgroups.c`, `src/syncfolders.c`, `src/syncconfl.c`): the six digits both handhelds show
 #| when they pair (vectors from Python's hashlib, the same whichever asked, none for one device

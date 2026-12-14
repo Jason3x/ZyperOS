@@ -1,4 +1,6 @@
 CHECKS += check-i18n-shots
+#@ slots: all
+#@ handhelds
 #| the main screens in every language and the pseudo-locale, from the host build, as every
 #| handheld in `config/handhelds` (`--device`; the Smart Pro's canvas is 1368 units wide,
 #| `src/canvas.h`; the Brick's MENU is the word on its key, wider than the Pixel 2's three dots,

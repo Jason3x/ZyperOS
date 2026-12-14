@@ -6,10 +6,11 @@
                     a scratch worktree of its own; joins the check lists they
                     all add to (the Makefile's CHECKS and .PHONY, the table in
                     docs/building.md) and writes again what is generated
-                    (tools/i18n.py, tools/designdef.py); runs the gate: one
-                    make check, then CI's Linux job and its device compile
-                    in Ubuntu 24.04 in Docker, under a check slot; keeps the
-                    branch train-281-283-284 here
+                    (tools/i18n.py, tools/designdef.py, Diatom's copies);
+                    runs the gate: make preflight, which stops it at a quick
+                    failure, then one make check, then CI's Linux job and its
+                    device compile in Ubuntu 24.04 in Docker, under a check
+                    slot; keeps the branch train-281-283-284 here
     python3 tools/merge-train.py --integrate-only 281 283 284
                     the merges alone, the worktree kept and its path printed:
                     what a test card is built from, before anything is checked
@@ -43,8 +44,10 @@ writes it; a conflict anywhere else, or in a list's prose or rules, stops
 the train at that PR, which then needs main merged in by hand.
 
 The gate is the CI the PRs would have had, here and once for all: a fresh
-worktree, so a fresh build-native/ (no object of another tree's), make check
-on this Mac, and the Linux job's own commands (read from
+worktree, so a fresh build-native/ (no object of another tree's), make
+preflight on this Mac first (every check whose usual time is under a minute,
+on every core: a few minutes), then make check on this Mac, and the Linux
+job's own commands (read from
 .github/workflows/check.yml: check-linux's make check with its CHECKS_SKIP,
 and the devices job's make check-device-compile) in ubuntu:24.04 set up by
 tools/ubuntu-setup.sh, the image built once and kept (zyperos-ubuntu-ci,
@@ -56,13 +59,31 @@ runner's VM allows and the default profile refuses a container, and with
 --init, which reaps the processes Chrome leaves. arm64 on an Apple Mac,
 where CI is x86_64. It takes
 one of the check slots first (/tmp/zyperos-check-1 or -2, an owner file,
-looking every two minutes while both are taken), and lets it go when it
-ends. CHECK_JOBS goes to both as it is (Docker: 4 unless it is set).
+looking every 30 s while both are taken, saying who holds them every 5
+minutes, and stopping the train after 15, --slot-wait MIN), and lets it go
+when it ends; a heavy check's wait inside make check, which check-run says
+in its log with who holds the slot, is said here too, every 5 minutes. CHECK_JOBS goes to both as it is (Docker: 4 unless it is set).
 Under that slot and before make check it builds Gambatte for this Mac if
 this user's cache has none for the pinned commit and patches
 (tools/gblink-core.sh; built once, then found by every worktree), so
 check-gblink and check-link-core run in the gate and do not skip; the
 report names each check that said it skipped (check-run's "skip" lines).
+
+A failed preflight stops the train there, every failure of it said at
+once with its check's log: five of seven failed trains of one night were
+checks that fail in under three seconds, each found only at the end of a
+75-minute train. The checks it ran run again in make check; it replaces
+none. Each check has a time limit (tools/check-run.py), so a check that
+hangs fails at its limit and the rest still say their verdicts; the Docker
+half keeps its checks' times between trains in a record of its own
+(linux-times/ in the folder below), as a check there takes longer than here.
+
+Every check that fails a train goes in the flake register (failures.tsv in
+the folder below: the check, the date, the train, where, the first FAIL line
+of its log). One that failed a train before within SEEN_DAYS (14) days is
+said in the report and at the end, "SEEN BEFORE: root-fix required", with
+the earlier dates: a second failure is a cause to find and fix, never a
+train to run again until it passes. Nothing here runs a check twice.
 
 What it found is kept (~/Library/Caches/ZyperOS/merge-train, a report and
 its record): the base, each PR's head, the train's tree, each part's verdict
@@ -99,7 +120,14 @@ ROOT = Path(__file__).resolve().parents[1]
 # there may be in the prose around, and is a hand's.
 GENERATED = {
     ("python3", "tools/i18n.py"): ("src/i18n_ids.h", "src/i18n_tables.c", "res/web/i18n/"),
-    ("python3", "tools/designdef.py"): ("src/design.h", "src/ds/layout.h", "docs/design/mock/tokens.js"),
+    ("python3", "tools/designdef.py"): ("src/design.h", "src/ds/layout.h", "docs/design/mock/tokens.js",
+                                        "diatom/port/design.h"),
+    # Diatom's copies of the launcher's files, from their merged sources
+    ("python3", "diatom/tools/check-copies.py", "--write"): (
+        "diatom/port/osdbar.c", "diatom/port/osdbar.h", "diatom/port/themefile.c", "diatom/port/themefile.h",
+        "diatom/port/panelgamma.c", "diatom/port/panelgamma.h", "diatom/port/panelgamma_sunxi.h",
+        "diatom/src/p2share.h", "diatom/src/eqdsp.h", "diatom/port/boost.h", "diatom/port/xrunburst.h",
+        "diatom/port/canvasfit.h", "diatom/src/homehold.h"),
 }
 
 # The lists every PR that adds a check adds a line to, side by side: joined
@@ -113,11 +141,23 @@ LISTS = ("Makefile", "docs/building.md")
 AFTER = [(("python3", "tools/building-doc.py", "--write"), ("docs/building.md",))]
 
 SLOTS = [Path("/tmp/zyperos-check-1"), Path("/tmp/zyperos-check-2")]
+# While a slot is waited for: who holds them said every SAY_EVERY s; the
+# train stops after SLOT_WAIT s (--slot-wait MIN)
+SAY_EVERY = 300
+SLOT_WAIT = 15 * 60
+POLL = 30
 IMAGE = "zyperos-ubuntu-ci"
 if sys.platform == "darwin":
     KEPT = Path.home() / "Library" / "Caches" / "ZyperOS" / "merge-train"
 else:
     KEPT = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "zyperos" / "merge-train"
+# Every check that failed a train, a line each (the flake register), and
+# how far back a second failure of the same check counts
+FAILURES = KEPT / "failures.tsv"
+SEEN_DAYS = 14
+# The Docker half's own record of its checks' times (tools/check-run.py's
+# limits): a check in Ubuntu on this Mac's Docker takes longer than here
+LINUX_TIMES = KEPT / "linux-times"
 
 
 class Stop(Exception):
@@ -374,10 +414,25 @@ def integrate(tree, prs, refs):
 
 # ---- the gate -----------------------------------------------------------------
 
+def holders():
+    """Who holds each check slot, and for how long"""
+    got = []
+    for slot in SLOTS:
+        try:
+            owner = (slot / "owner").read_text().splitlines()[0]
+            got.append("%s: %s, %.0f min" % (slot, owner, (time.time() - slot.stat().st_mtime) / 60))
+        except (OSError, IndexError):
+            got.append("%s: ?" % slot)
+    return "; ".join(got)
+
+
 def take_slot(name, what):
-    """One of the check slots (helpers' rule: mkdir, an owner file, look
-    every two minutes while both are taken, never take one over)"""
-    said = 0
+    """One of the check slots (helpers' rule: mkdir, an owner file, never
+    take one over), looked at every 30 s while both are taken; who holds
+    them said every SAY_EVERY s, and after SLOT_WAIT s the train stops,
+    saying so: a train once waited 4 h 42 min behind a hung check, and
+    said nothing (2026-12-13)"""
+    start = said = time.time()
     while True:
         for slot in SLOTS:
             try:
@@ -388,17 +443,13 @@ def take_slot(name, what):
                 name, os.getpid(), what, time.strftime("%a %b %d %H:%M:%S %Z %Y")))
             print("merge train: took %s" % slot, flush=True)
             return slot
-        if time.time() - said > 600:
-            owners = []
-            for slot in SLOTS:
-                try:
-                    owners.append((slot / "owner").read_text().splitlines()[0])
-                except (OSError, IndexError):
-                    owners.append("?")
-            print("merge train: both check slots taken (%s); looking again every two minutes"
-                  % "; ".join(owners), flush=True)
-            said = time.time()
-        time.sleep(120)
+        now = time.time()
+        if now - start >= SLOT_WAIT:
+            raise Stop("waited %.0f min for a check slot, both held: %s" % ((now - start) / 60, holders()))
+        if now - said >= SAY_EVERY:
+            print("merge train: %.0f min waiting for a check slot: %s" % ((now - start) / 60, holders()), flush=True)
+            said = now
+        time.sleep(POLL)
 
 
 def give_slot(slot):
@@ -507,9 +558,14 @@ def linux_half(tree, tmp, log):
         # memory in memfds, and check-portal and check-play at once wrote
         # nothing to /dev/shm (2026-12-06, Chrome for Testing 159, sampled
         # every 5 ms), so Docker's 64 MB is more than it takes
+        # The checks' time limits there from that half's own record, kept
+        # here between trains (tools/check-run.py's CHECK_TIMES_FILE)
+        LINUX_TIMES.mkdir(parents=True, exist_ok=True)
         r = subprocess.run(["docker", "run", "--rm", "--init", "-u", "ci", "-e", "CHECK_JOBS=" + jobs,
+                            "-e", "CHECK_TIMES_FILE=/times/check-times.tsv",
                             "--security-opt", "seccomp=%s" % seccomp,
-                            "-v", "%s:/in:ro" % tar.parent, tag, "bash", "-c", script],
+                            "-v", "%s:/in:ro" % tar.parent, "-v", "%s:/times" % LINUX_TIMES,
+                            tag, "bash", "-c", script],
                            stdout=log, stderr=subprocess.STDOUT)
         results.append((job, line, r.returncode, time.time() - t0))
     tar.unlink()
@@ -536,6 +592,115 @@ def gblink_core(tree, tmp):
     return ("Gambatte for check-gblink (tools/gblink-core.sh)", r.returncode == 0, time.time() - t0, log)
 
 
+def run_group(cmd, cwd, log):
+    """cmd's exit status, its output in log, run in a process group of its
+    own: a train stopped (TERM, ^C) stops it with TERM to the group, so
+    make check's runner stops every check it started (tools/check-run.py)"""
+    with open(log, "w") as f:
+        p = subprocess.Popen(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            # check-run's line for a heavy check waiting on a slot (with who
+            # holds it) said here too, every SAY_EVERY s at most: in the log
+            # alone, a wait is silence
+            seen, said = 0, 0.0
+            while True:
+                try:
+                    return p.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
+                try:
+                    with open(log, errors="replace") as r:
+                        r.seek(seen)
+                        new = r.read()
+                        seen = r.tell()
+                except OSError:
+                    new = ""
+                waits = [l for l in new.splitlines() if "waiting for a heavy slot" in l]
+                if waits and time.time() - said >= SAY_EVERY:
+                    print("merge train: " + waits[-1], flush=True)
+                    said = time.time()
+        except BaseException:
+            try:
+                os.killpg(p.pid, signal.SIGTERM)
+                p.wait(timeout=30)
+            except (OSError, subprocess.TimeoutExpired):
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except OSError:
+                    pass
+            raise
+
+
+def failures(log):
+    """The checks tools/check-run.py says failed in a log, each with its
+    log's first FAIL line (for one stopped at its time limit, what its line
+    said), in the order they failed"""
+    text = Path(log).read_text(errors="replace") if log and Path(log).is_file() else ""
+    got = {}
+    for m in re.finditer(r"^FAIL (\S+)\s+[\d.]+ s(?:  \(waited [^)]*\))?(?:  \((.*)\))?\s*$", text, re.M):
+        got.setdefault(m.group(1), m.group(2) or "")
+    sections = {m.group(1): m.end() for m in re.finditer(r"^=== (\S+) \(.*\) ===$", text, re.M)}
+    for name, said in got.items():
+        if said.startswith("timed out"):
+            continue
+        body = text[sections[name]:] if name in sections else ""
+        body = re.split(r"^=== \S+ \(.*\) ===$|^\d+ checks in [\d.]+ s", body, maxsplit=1, flags=re.M)[0]
+        line = next((l.strip() for l in body.splitlines() if "FAIL" in l), None)
+        got[name] = line or said or next((l.strip() for l in reversed(body.splitlines()) if l.strip()),
+                                         "(its log says nothing)")
+    return got
+
+
+def register(name, parts, when=None):
+    """Every check that failed this train, put in the flake register
+    (FAILURES: check, date, train, where, its first FAIL line), and a line
+    for each that had failed before within SEEN_DAYS: a second failure is a
+    root fix to make now, never a run again until it passes"""
+    when = when or time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
+    rows = []
+    for what, ok, _, log in parts:
+        if ok or not log:
+            continue
+        where = ("macOS preflight" if what.startswith("make preflight") else
+                 "macOS" if what.startswith("make check") else
+                 "Linux" if what.startswith("check-linux") else
+                 "Linux devices" if what.startswith("devices") else None)
+        if where == "Linux devices":
+            text = Path(log).read_text(errors="replace") if Path(log).is_file() else ""
+            line = next((l.strip() for l in text.splitlines() if re.search(r"\berror:|^make: \*\*\*", l)), what)
+            rows.append(("check-device-compile", where, line))
+        elif where:
+            rows += [(c, where, line) for c, line in failures(log).items()]
+    try:
+        before = [l.split("\t") for l in FAILURES.read_text().splitlines() if l and not l.startswith("#")]
+    except OSError:
+        before = []
+    said = []
+    for check, where, line in dict.fromkeys(rows):
+        seen = []
+        for row in before:
+            if len(row) >= 3 and row[0] == check:
+                try:
+                    days = (time.mktime(time.strptime(when, "%Y-%m-%dT%H:%MZ")) -
+                            time.mktime(time.strptime(row[1], "%Y-%m-%dT%H:%MZ"))) / 86400
+                except ValueError:
+                    continue
+                if 0 <= days <= SEEN_DAYS:
+                    seen.append("%s (%s)" % (row[1], row[2]))
+        if seen:
+            said.append("SEEN BEFORE: root-fix required: %s failed (%s: %s) and failed before on %s"
+                        % (check, where, line, ", ".join(dict.fromkeys(seen))))
+    if rows:
+        KEPT.mkdir(parents=True, exist_ok=True)
+        new = not FAILURES.exists()
+        with open(FAILURES, "a") as f:
+            if new:
+                f.write("# check\tdate (UTC)\ttrain\twhere\tits first FAIL line\n")
+            for check, where, line in dict.fromkeys(rows):
+                f.write("\t".join([check, when, name, where, re.sub(r"\s+", " ", line)[:300]]) + "\n")
+    return said
+
+
 def skips(log):
     """check-run's "skip" lines: the checks that passed but said they skipped"""
     return [" ".join(l.split()[1:]) for l in tail(log, 400).splitlines() if l.startswith("skip ")]
@@ -548,18 +713,34 @@ def gate(tree, tmp, name, docker):
     slot = take_slot(name, "make check" + (", the Linux job and check-device-compile in Docker" if docker else ""))
     try:
         parts.append(gblink_core(tree, tmp))
+        # The preflight first: every quick check, on every core, in a few
+        # minutes; its failures stop the train before the slow checks, all
+        # of them said at once
+        log = tmp / "preflight.log"
+        print("merge train: make preflight, log %s" % log, flush=True)
+        t0 = time.time()
+        rc = run_group(["make", "preflight"], tree, log)
+        last = [l for l in tail(log, 400).splitlines() if " checks in " in l]
+        parts.append(("make preflight (macOS)" + (": " + last[-1] if last else ""), rc == 0, time.time() - t0, log))
+        print("merge train: make preflight %s in %.0f s" % ("passed" if rc == 0 else "FAILED", time.time() - t0),
+              flush=True)
+        if rc:
+            for check, line in failures(log).items():
+                print("merge train:   FAIL %s: %s (log %s)" % (check, line, tree / "build-native/check-logs" /
+                                                                ("%s.log" % check)), flush=True)
+            print("merge train: the preflight failed: make check and the Linux half not run", flush=True)
+            return parts
         log = tmp / "make-check.log"
         print("merge train: make check (CHECK_JOBS=%s), log %s" % (os.environ.get("CHECK_JOBS") or "all", log),
               flush=True)
         t0 = time.time()
-        with open(log, "w") as f:
-            r = subprocess.run(["make", "check"], cwd=tree, stdout=f, stderr=subprocess.STDOUT)
+        rc = run_group(["make", "check"], tree, log)
         last = [l for l in tail(log, 400).splitlines() if " checks in " in l]
         skipped = skips(log)
         parts.append(("make check (macOS)" + (": " + last[-1] if last else "")
                       + ("; %d said they skipped: %s" % (len(skipped), "; ".join(skipped)) if skipped else ""),
-                      r.returncode == 0, time.time() - t0, log))
-        print("merge train: make check %s in %.0f s" % ("passed" if r.returncode == 0 else "FAILED",
+                      rc == 0, time.time() - t0, log))
+        print("merge train: make check %s in %.0f s" % ("passed" if rc == 0 else "FAILED",
                                                        time.time() - t0), flush=True)
         for l in skipped:
             print("merge train:   skipped  %s" % l, flush=True)
@@ -730,6 +911,7 @@ def free_name(name):
 
 
 def main():
+    global SLOT_WAIT
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("prs", nargs="+", type=int, help="pull request numbers, in merge order")
     mode = ap.add_mutually_exclusive_group()
@@ -743,7 +925,10 @@ def main():
     ap.add_argument("--keep", action="store_true", help="keep the worktree")
     ap.add_argument("--name", help="the branch (train-<numbers>)")
     ap.add_argument("--base", default="main", help="the branch the train is for (main)")
+    ap.add_argument("--slot-wait", type=float, default=15.0, metavar="MIN",
+                    help="stop after MIN minutes waiting for a check slot (15)")
     args = ap.parse_args()
+    SLOT_WAIT = args.slot_wait * 60
     asked_keep = args.keep
     if args.integrate_only:
         args.no_check = args.keep = True
@@ -806,12 +991,15 @@ def main():
             else:
                 parts = gate(tree, tmp, name, not args.no_docker)
                 verdict = "pass" if all(ok for _, ok, _, _ in parts) else "FAIL"
-        report = keep(base, prs, name, tree_sha, notes, parts, verdict)
+        seen = register(name, parts) if verdict == "FAIL" else []
+        report = keep(base, prs, name, tree_sha, notes + seen, parts, verdict)
         if verdict == "FAIL":
             args.keep = True
             for w, ok, _, log in parts:
                 if not ok and log:
                     print("\n=== %s (%s) ===\n%s" % (w, log, tail(log)), file=sys.stderr)
+            for line in seen:
+                print("merge train: " + line, file=sys.stderr)
             print("merge train: the gate FAILED; the train is in %s; report %s" % (tree, report), file=sys.stderr)
             return 1
         if parts:
