@@ -132,8 +132,10 @@
     ],
     "board_parts": [
       "rgb20s",
-      "r36xx"
+      "r36xx",
+      "motor"
     ],
+    "motor": "motor",
     "boards": [
       {
         "id": "not-sure",
