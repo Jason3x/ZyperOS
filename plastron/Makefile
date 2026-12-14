@@ -95,9 +95,9 @@ qemu: builder volume cores
 
 # The TrimUI Brick's system (configs/brick_defconfig), in output-brick.
 # Imagination's GPU libraries for it are closed and never committed: they
-# come from BRICK_GPU, the userspace half of DDK 1.11@5516664 from the Sonic
-# Pad SDK (lib64/ and include/), mounted at /brick-gpu.
-BRICK_GPU ?= $(HOME)/brick-runtime/gpu-ddk-1.11
+# come from BRICK_GPU, the userspace half of DDK 1.19@6345021 as TrimUI ships
+# it (lib64/ and include/), mounted at /brick-gpu.
+BRICK_GPU ?= $(HOME)/brick-runtime/gpu-ddk-1.19
 # And XRadio's firmware for its XR829 Wi-Fi and Bluetooth chip, closed the same
 # way: from BRICK_XR829, mounted at /brick-xr829 (package/xr829-firmware)
 BRICK_XR829 ?= $(HOME)/brick-runtime/xr829
@@ -109,7 +109,7 @@ brick-fetch:
 # The closed parts the Brick's build needs, there before it starts
 brick-inputs:
 	@[ -d "$(BRICK_GPU)/lib64" ] || { echo "no GPU libraries in $(BRICK_GPU): the Brick needs" \
-		"Imagination's PowerVR DDK 1.11@5516664 userspace libraries for the GE8300," \
+		"Imagination's PowerVR DDK 1.19@6345021 userspace libraries for the GE8300," \
 		"which plastron doesn't include (buildroot/package/pvr-ge8300/Config.in" \
 		"says which files and where they go; make brick-fetch fetches them)" >&2; exit 1; }
 	@[ -f "$(BRICK_XR829)/fw_xr829.bin" ] || { echo "no XR829 firmware in $(BRICK_XR829): the" \
