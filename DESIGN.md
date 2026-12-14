@@ -1511,9 +1511,15 @@ Video Snaps, Menu Music:
 - Not option rows: a row that opens a page and says no choice (LED Lights,
   Player 2, Wi-Fi, Storage: a state, named in `check-menu-rows`' status
   rows), Date & Time's year, month, day, hour and minute (digits of one
-  value), and rows with a list of their own (Language, which Left and Right
+  value), a row with a scale (Screen Colors' Temperature, Tint, Contrast,
+  Saturation and Gamma: one value on a graded bar, Left and Right moving
+  its knob to its ends, A doing nothing), a Hotkeys action (its key chord,
+  or None until one is set: A takes a new chord, Left and Right leave it),
+  and rows with a list of their own (Language, which Left and Right
   leave alone, as a language put on restarts the game's resident; Time
-  Zone; a Controls button).
+  Zone; a Controls button; Screen Colors' Look, whose list the page opens
+  with the whole screen in the look under the cursor, Left and Right
+  stepping it as on MENU's row).
 
 It is one runner, not code on each row: a page's build gives each option
 row a table of its choices (`menu_choice`, src/menu.h) beside its rows, as it
@@ -6454,7 +6460,8 @@ back and tab at 74% of the color, its front the color with its top edge
 lit, in an edge at 42%, 38 wide): one in the color every folder takes, or
 for System Colors three of the card's systems' folders stacked, the shelf's
 in front. Display's own **Theme** row shows both chips and the accent's
-name. Accent's, Light Background's, Dark Background's and Folder Color's
+name, Left and Right there stepping the accent round in place (11.3).
+Accent's, Light Background's, Dark Background's and Folder Color's
 lists show the choice under the cursor on the whole screen as it moves
 (11.3's what the cursor shows): the look in memory, no setting and no theme
 file, the list's own focus bar in the accent too; a ground of the theme
@@ -6495,7 +6502,8 @@ gamma table, `plat_screen_colors_here`: the Pixel 2's VOP, the Brick's TCON) is 
 **Contrast**, **Saturation** and **Gamma**, each -10 to +10 with 0 the frame
 as drawn and the number signed. The Look is a ready-made set of all five:
 Standard, Vivid, Intense, Warm, Cool and Muted, and Custom while a
-row was moved by hand; the row in Display says it. The colors are the whole
+row was moved by hand; the row in Display says it, Left and Right there
+stepping it round in place, kept at once (11.3). The colors are the whole
 screen's, the shelf's and every game's and port's, made by the display's
 gamma table (src/panelgamma.h) over the dimming of the two bottom brightness
 rungs (11.6): Temperature and Tint are gains in light, every one 1 or under
@@ -6525,7 +6533,8 @@ approved the same day.)*
 has a **Screen Colors** row where the display has a table, after the game's
 own picture rows and right over On-Screen Stats: those are this game's, it
 is the whole panel's, and like On-Screen Stats it opens a page. Its value
-is the look, as MENU's row says it; Left and Right do nothing, and A opens
+is the look, as MENU's row says it; Left and Right step it round in
+place, kept at once, as on MENU's row (11.3); and A opens
 MENU > Display's own page (the same code, `screen_colors_page`) over the
 paused game, as the in-game menu's other pages are: the paused frame
 behind it, the game's accent, POWER stopping the game. A step is on the
@@ -6546,7 +6555,8 @@ on 1.1.0-rc.8, where the row was missing.)*
 a table) makes the whole screen warmer for the night, over the player's own
 colors. Display has one row for it, its value the mode (**Off**, **On** or
 **By Hours**); A opens its page, as Screen Colors' row does, and Left and
-Right do nothing there. The page, headed Night Mode, has every setting of
+Right step the mode round in place (11.3). The page, headed Night Mode,
+has every setting of
 it, each an option row (DESIGN.md 9): **Night Mode**, the three; **Night
 Warmth**, 1 to 10, 8 as it ships: the gains of Temperature +n, multiplied
 into the player's, so it adds warmth to their colors, never clips against

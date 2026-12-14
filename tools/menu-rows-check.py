@@ -28,6 +28,12 @@ On-Screen Stats. This fails on:
 
 so a new option row of more than two choices cannot ship without its list.
 
+A graded bar (src/ds/scale.h: Screen Colors' Temperature, Tint, Contrast,
+Saturation and Gamma) is one value from -10 to +10, no choice of several:
+Left and Right move its knob, stopping at its ends, and A does nothing, so
+it has no list. A Hotkeys action (Fast Forward, Quit...) says its key chord,
+or None until one is set: A takes a new chord, and Left and Right leave it.
+
 And in every language, a row's value or a choice of its table that is one of
 res/strings' and begins with a small letter: every value beside a row's name
 begins with a capital (GLOSSARY.md), "Never" and "Not connected" as "Off"
@@ -56,8 +62,12 @@ PAIRS = {"Home Screen", "System Order", "Clock", "Audio Output", "USB Accessorie
          "Corners", "Swap Screens", "Stylus", "Pak", "Power Button"}
 # Rows that open a list or a page of their own on A: Language's list, and
 # the pages whose row says one of their choices, which Left and Right step
-# in place (Night Mode's mode, Theme's accent, Screen Colors' look)
-OWN = {"Language", "Night Mode", "Theme", "Screen Colors"}
+# in place (Night Mode's mode, Theme's accent, Screen Colors' look); and
+# Screen Colors' own Look row, whose list the page opens with the whole
+# screen in the look under the cursor, keeping the one picked at once (a
+# choice sent as steps would put every look between on the panel).
+# A row's name, or its page's and its name ("screen: Look")
+OWN = {"Language", "Night Mode", "Theme", "Screen Colors", "screen: Look"}
 # Of those, the one Left and Right leave alone: a language put on restarts
 # the game's resident and every face, a press each
 OWN_NO_STEP = {"Language"}
@@ -71,8 +81,20 @@ STATUS = {"Home Systems", "Menu Music", "Wi-Fi", "Wi-Fi File Transfer", "ScreenS
 # What every row with a table must have from its sound class: it steps on
 # Left and Right (rings round, stops at its ends, or plays its own)
 SND_STEPS = 1 | 2 | 4
+# A graded bar's value (src/ds/scale.c's mark): a scale, not choices
+SCALE = "\x1bscale "
+# The pages whose rows say a key chord, or the words for none (hotkeys.none)
+CHORD_PAGES = {"hotkeys", "hotkeys-game"}
 # The languages besides English whose values are held to a capital
 LANGS = [code for code in S.i18n.CODES if code != "en"]
+
+
+def words(sid, lang="en"):
+    """A string of res/strings in a language, by its id ("hotkeys.none")"""
+    for _name, s, form in S.i18n.flat(S.i18n.parse([])):
+        if s.id == sid:
+            return S.i18n.get(s, lang, form)
+    raise SystemExit("menu-rows-check: no string %s" % sid)
 
 
 def report(binary, card, tag, focus, tmp, lang="en", device=None):
@@ -150,6 +172,7 @@ def main():
                      + [r for r in report(binary, demo, "PS1", R.FOCUS + ".chd", tmp, lang, "smartpro")
                         if r[0] == "lights"], fails)
         no_row(binary, demo, tmp, fails)
+    none_word = words("hotkeys.none")
     for page, label, value, live, snd, n, cur, none, own, word, _choices in reports:
         snd, n, cur, none, own = int(snd), int(n), int(cur), int(none), int(own)
         where = "%s: %s" % (page, label)
@@ -161,7 +184,7 @@ def main():
                 fails.append("%s has choices but Left and Right do not step them (its sound class %d): "
                              "a row with several choices changes on Left and Right" % (where, snd))
             if own:
-                if label not in OWN:
+                if label not in OWN and where not in OWN:
                     fails.append("%s opens a list of its own; only %s may" % (where, ", ".join(sorted(OWN))))
                 continue
             if n < 2:
@@ -173,8 +196,13 @@ def main():
             continue
         if live != "1" or not value or value == "(tick)":
             continue
-        # A key chord (Hotkeys' actions: A takes a new one) is no choice
-        if value.startswith("\x1bK") and not snd:
+        # A key chord (Hotkeys' actions: A takes a new one) is no choice, nor
+        # is such a row before one is set: it says None (hotkeys.none)
+        if not snd and (value.startswith("\x1bK") or (page in CHORD_PAGES and value == none_word)):
+            continue
+        # A graded bar: Left and Right move its knob and stop at its ends,
+        # heard after (SND_NO_A), and A does nothing; no list
+        if value.startswith(SCALE) and snd == SND_NO_A:
             continue
         switch0 = value.split(" · ")[0] in ("On", "Off")
         if not snd & SND_STEPS and not switch0 and label not in PAIRS and label not in STATUS:
