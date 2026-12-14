@@ -3747,7 +3747,10 @@ two` as the R36S (`--device r36s`), with a stand-in state file
 **On a port that is a host from the start** (src/usbport.h: the R36S's,
 2026-12-04) no plug asks Computer Connected, and MENU's row cannot ask
 first (below): nothing sees a computer on the port before File Transfer
-holds it. File Transfer over the cable does: once the computer has
+holds it. So a free port is the cable's only while Wi-Fi has no network:
+with Wi-Fi of the board's own beside the port (the R36 Ultra's RK915) and a
+network, MENU's row is **Wi-Fi File Transfer** (`usbport_cable_first`); a
+port File Transfer holds stays the cable's. File Transfer over the cable does: once the computer has
 configured the link, the moment ZyperOS knows a computer is there, it asks
 **the same question as MENU's row** (below: the panel, its rows, its
 marks, the cursor on Web Portal) in its way in's place (11.35), until

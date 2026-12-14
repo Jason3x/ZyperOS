@@ -94,6 +94,7 @@
 #include "linksteps.h"
 #include "keyhints_draw.h"
 #include "usblink.h"
+#include "usbport.h"   /* usbport_cable_first: File Transfer's way */
 #include "usblog.h"
 #include "phonelink.h"
 #include "chargedark.h"
@@ -4871,16 +4872,25 @@ bool net_via_phone(void)
 	return via;
 }
 
+/* The cable as File Transfer's way, MENU's row and the screen it opens
+ * alike (usbport_cable_first): a way now (plat_cable_way), and not on a
+ * free port that is a host by default while Wi-Fi of the board's own has a
+ * network. Wi-Fi's state is menu_wifi's, read at most every two seconds. */
+bool xfer_cable_first(void)
+{
+	return usbport_cable_first(plat_cable_way(NULL, 0), menu_wifi(NULL, 0) == WIFI_CONNECTED);
+}
+
 /* USB File Transfer has a way without Wi-Fi: the cable to a computer, its
- * link up or on its way (plat_cable_way), or a phone's tethering that has its
- * address (only looked at: phone_link_follow set it up). MENU's build and the
- * lists that name its rows ask the same, and the screen opens as they say
+ * link up or on its way (xfer_cable_first), or a phone's tethering that has
+ * its address (only looked at: phone_link_follow set it up). MENU's build and
+ * the lists that name its rows ask the same, and the screen opens as they say
  * (xs_open). */
 bool xfer_link_up(void)
 {
 	char pip[64];
 
-	return plat_cable_way(NULL, 0) || (plat_phone_link(false, NULL, 0, pip, sizeof pip) && pip[0]);
+	return xfer_cable_first() || (plat_phone_link(false, NULL, 0, pip, sizeof pip) && pip[0]);
 }
 
 /* Gather what the device currently is, and hand it to sys_menu_build.

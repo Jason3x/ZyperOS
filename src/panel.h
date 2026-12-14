@@ -780,6 +780,7 @@ void up_channel_save(bool test);
 bool shot_time(time_t *t);
 wifi_state menu_wifi(char *ssid, int cap);
 bool xfer_link_up(void);
+bool xfer_cable_first(void);
 bool up_have(void);
 bool random_pick(app *a, bool all, int *shelf, int *game);
 void wifi_screen(app *a);
