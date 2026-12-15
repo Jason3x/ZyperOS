@@ -19,6 +19,13 @@ USB-C cable's joiner there (ZYPEROS_DESK_LINK_CABLE=1), and the Brick's
 row is quiet with no Wi-Fi adapter, so it never opens. Each step reads the
 screen and focus (desk state) and the launcher's and Diatom's logs. Skips
 without SDL2 or a built launcher.
+
+Then Reset Core Settings (11.65), on the same game: the page's last row is
+quiet while no option has a pick of the player's, so the cursor never lands
+on it; Right on the stub's Probe keeps a row in the library and makes it
+live; A on it asks first (Cancel keeps the pick), and Reset forgets the
+NES's row, sends the Probe back to its default to the running core at once,
+and leaves the row quiet again.
 """
 import importlib.machinery
 import importlib.util
@@ -26,6 +33,7 @@ import json
 import os
 import shutil
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -160,6 +168,88 @@ def page_x(sock, ctl, llog_path, dlog_path, device, game, core, row, quit_line):
           f'{device}: after X on {row} the game ends and the shelf is back (screen "{st.get("screen")}")')
 
 
+def nes_rows(card):
+    """The library's rows of the player's for the NES's core options"""
+    lib = card / 'shared/.zyperos/library.db'
+    if not lib.exists():
+        return {}
+    con = sqlite3.connect(f'file:{lib}?mode=ro', uri=True)
+    try:
+        return dict(con.execute("SELECT key, value FROM settings WHERE key LIKE 'coreopt.NES.%'"))
+    finally:
+        con.close()
+
+
+def focus_after(sock, key, want=None, timeout=3):
+    ask(sock, f'tap {key}')
+    if want is None:
+        time.sleep(0.4)
+        return ask(sock, 'state')
+    return wait_state(sock, lambda s: s.get('focus') == want, timeout)
+
+
+def reset_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
+    """Reset Core Settings on the stub's NES game (DESIGN.md 11.65)"""
+    page, row = 'Core Settings', 'Reset Core Settings'
+    loads = dlog_path.read_text(errors='replace').count('retro_load_game')
+    open_game(ctl, game, core)
+    end = time.time() + 15
+    while time.time() < end and dlog_path.read_text(errors='replace').count('retro_load_game') <= loads:
+        time.sleep(0.05)
+    time.sleep(1.5)
+    ask(sock, 'tap menu')
+    time.sleep(1.2)
+    for _ in range(16):
+        if ask(sock, 'state').get('focus', '') == page:
+            break
+        ask(sock, 'tap down')
+        time.sleep(0.25)
+    ask(sock, 'tap a')
+    st = wait_state(sock, lambda s: s.get('screen') == page)
+    probe = st.get('focus', '')
+    check(st.get('screen') == page and probe not in ('', row, 'No options.'),
+          f'{device}: {page} opens on the stub\'s option (on "{probe}")')
+    check(not nes_rows(card), f'{device}: no pick of the player\'s yet')
+    st = focus_after(sock, 'up')
+    check(st.get('focus') != row, f'{device}: {row} is quiet with nothing picked: Up does not land on it '
+          f'(on "{st.get("focus")}")')
+    focus_after(sock, 'down', probe)
+
+    # A pick: kept for the NES, and the row is live
+    focus_after(sock, 'right')
+    rows = nes_rows(card)
+    check(rows.get('coreopt.NES.stubcore_probe') == 'probe-other',
+          f'{device}: Right on the Probe keeps the pick for the NES ({rows})')
+    st = focus_after(sock, 'up', row)
+    check(st.get('focus') == row, f'{device}: with a pick, Up goes round to {row} (on "{st.get("focus")}")')
+
+    # A asks first, the cursor on Cancel; B keeps the pick
+    st = focus_after(sock, 'a', 'Cancel')
+    check(st.get('screen') == row and st.get('focus') == 'Cancel',
+          f'{device}: A on {row} asks first, on Cancel (screen "{st.get("screen")}", on "{st.get("focus")}")')
+    st = focus_after(sock, 'b', row)
+    check(st.get('screen') == page and nes_rows(card).get('coreopt.NES.stubcore_probe') == 'probe-other',
+          f'{device}: B is Cancel: back on the page, the pick kept')
+
+    # Reset: the row forgotten, the Probe sent back at once, the row quiet
+    focus_after(sock, 'a', 'Cancel')
+    st = focus_after(sock, 'right', 'Reset')
+    check(st.get('focus') == 'Reset', f'{device}: Right goes to Reset (on "{st.get("focus")}")')
+    ask(sock, 'tap a')
+    said = wait_log(llog_path, 'coreopts: Reset Core Settings, 1 rows of NES forgotten', 5)
+    check(said, f'{device}: Reset forgets the NES\'s one row')
+    check(not nes_rows(card), f'{device}: the library has no pick of the NES\'s options left')
+    check(wait_log(llog_path, 'coreopts: stubcore_probe back to probe-default', 2),
+          f'{device}: the running core is sent the Probe\'s default at once')
+    st = wait_state(sock, lambda s: s.get('screen') == page and s.get('focus') == probe)
+    check(st.get('screen') == page and st.get('focus') == probe,
+          f'{device}: back on the page, {row} quiet again, the cursor on the option '
+          f'(screen "{st.get("screen")}", on "{st.get("focus")}")')
+    ask(sock, 'tap x')
+    wait_log(llog_path, 'coreopts: X on the page, Quit', 5)
+    wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
+
+
 def run(desk, tmp, device):
     card = tmp / device / 'card'
     desk.make_card(card, device, False)
@@ -212,6 +302,7 @@ def run(desk, tmp, device):
                'coreopts: X on the page, Quit')
         page_x(sock, ctl, llog_path, dlog_path, device, nes, 'fceumm', 'Player 2',
                'player 2: X on the page, Quit')
+        reset_walk(sock, ctl, card, llog_path, dlog_path, device, nes, 'fceumm')
         if device == 'pixel2':
             page_x(sock, ctl, llog_path, dlog_path, device, gb, 'gambatte', 'Link Cable',
                    'link: X on the page, Quit')
