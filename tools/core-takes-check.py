@@ -6,14 +6,15 @@
 
 A shelf with more than one core can have a core that opens fewer kinds of
 file than the shelf lists: the standalone Flycast, the Dreamcast's second
-core, opens no .m3u, which flycast2021 does (its takes line in
-config/systems.cfg). A game whose kind the core chosen for it does not take,
+core, opens no .m3u, which flycast2021 does, and Beetle PCE Fast, the PC
+Engine's first, has no SuperGrafx, which Beetle SuperGrafx has (their takes
+lines in config/systems.cfg). A game whose kind the core chosen for it does not take,
 the shelf's choice or its own, starts on the first of the shelf's cores that
 takes it (src/main.c, core_game_get); a zipped game's kind is its game's, the
 zip's largest file, as Diatom stages it.
 
-The real host launcher, a card with the Dreamcast's rows from
-config/systems.cfg and one test shelf of two stand-in cores, and a stand-in
+The real host launcher, a card with the Dreamcast's and the PC Engine's
+rows from config/systems.cfg and one test shelf of two stand-in cores, and a stand-in
 Diatom that writes what it was given (as check-lateskip-launch's does): each
 game started by ZYPEROS_AUTOLAUNCH, and the core read from the launcher's own
 "launch: <folder>/<file> on <core>" line.
@@ -23,6 +24,9 @@ game started by ZYPEROS_AUTOLAUNCH, and the core read from the launcher's own
   flycast2021, whose discs the .m3u names stay off the shelf.
 - The .m3u set to the standalone Flycast for itself: still flycast2021; the
   .cdi set so for itself, with the shelf on flycast2021: the standalone.
+- PC Engine, the shelf on Beetle PCE Fast: a .pce and a zip of one on it,
+  a SuperGrafx .sgx and a zip of one on Beetle SuperGrafx; the shelf on
+  Beetle SuperGrafx: the .pce on it too.
 - The test shelf: a .one on the core that takes it, a zip of a .two on the
   other, as the plain .two, and a zip of a .one on the shelf's.
 """
@@ -66,15 +70,15 @@ def card():
     rows = []
     for line in (ROOT / 'config/systems.cfg').read_text().splitlines():
         f = line.split('|')
-        if (line.startswith('sys|') and f[4] == 'DC') or \
-           (not line.startswith('sys|') and len(f) >= 3 and f[1] in ('DC', 'dc/dc_boot.bin')):
+        if (line.startswith('sys|') and f[4] in ('DC', 'PCE')) or \
+           (not line.startswith('sys|') and len(f) >= 3 and f[1] in ('DC', 'dc/dc_boot.bin', 'PCE')):
             rows.append(line)
     rows += TEST
     (OUT / 'root/systems.cfg').write_text('\n'.join(rows) + '\n')
     (OUT / 'root/system-icons').symlink_to(ROOT / 'res/system-icons', target_is_directory=True)
     (OUT / 'root/diatom').write_text(DIATOM)
     (OUT / 'root/diatom').chmod(0o755)
-    for core in ('flycast2021', 'takes_one', 'takes_two'):
+    for core in ('flycast2021', 'mednafen_pce_fast', 'mednafen_supergrafx', 'takes_one', 'takes_two'):
         (OUT / f'root/cores/{core}_libretro.so').write_bytes(b'\0' * 64)
     (OUT / 'Emulators/Flycast/Flycast.sh').write_text('#!/bin/sh\nexit 0\n')
     (OUT / 'Emulators/Flycast/Flycast.sh').chmod(0o755)
@@ -86,6 +90,12 @@ def card():
         (dc / f'Skies of Arcadia (USA) (Disc {n}).cdi').write_bytes(b'\0' * 65536)
     (dc / 'Skies of Arcadia (USA).m3u').write_text(
         'Skies of Arcadia (USA) (Disc 1).cdi\nSkies of Arcadia (USA) (Disc 2).cdi\n')
+    pce = OUT / 'Roms/TurboGrafx-16'
+    pce.mkdir()
+    (pce / "Bonk's Adventure (USA).pce").write_bytes(b'\0' * 4096)
+    (pce / 'Daimakaimura (Japan) (En).sgx').write_bytes(b'\0' * 4096)
+    zipped(pce / '1941 - Counter Attack (Japan).zip', '1941 - Counter Attack (Japan).sgx', 4096)
+    zipped(pce / 'Bonk zipped.zip', "Bonk's Revenge (USA).pce", 4096)
     tk = OUT / 'Roms/Takes Test'
     tk.mkdir()
     (tk / 'Plain One.one').write_bytes(b'\0' * 4096)
@@ -151,6 +161,15 @@ on(env, 'DC', 'Dreamcast', m3u, 'flycast2021', 'the .m3u set to the standalone F
 on(env, 'DC', 'Dreamcast', cdi, FLYCAST, 'the .cdi set to the standalone Flycast for itself')
 setting(f'core.DC.{m3u}', None)
 setting(f'core.DC.{cdi}', None)
+
+PCE, SGX = 'mednafen_pce_fast', 'mednafen_supergrafx'
+on(env, 'PCE', 'TurboGrafx-16', "Bonk's Adventure (USA).pce", PCE, 'the shelf on Beetle PCE Fast')
+on(env, 'PCE', 'TurboGrafx-16', 'Bonk zipped.zip', PCE, 'the shelf on Beetle PCE Fast, a zipped .pce')
+on(env, 'PCE', 'TurboGrafx-16', 'Daimakaimura (Japan) (En).sgx', SGX, 'a SuperGrafx game, which it does not play')
+on(env, 'PCE', 'TurboGrafx-16', '1941 - Counter Attack (Japan).zip', SGX, 'a zipped SuperGrafx game, by its game')
+setting('core.PCE', SGX)
+on(env, 'PCE', 'TurboGrafx-16', "Bonk's Adventure (USA).pce", SGX, 'the shelf on Beetle SuperGrafx')
+setting('core.PCE', None)
 
 on(env, 'TKS', 'Takes Test', 'Plain One.one', 'takes_one', 'the test shelf on takes_one')
 on(env, 'TKS', 'Takes Test', 'Plain Two.two', 'takes_two', 'a kind takes_one does not open')
