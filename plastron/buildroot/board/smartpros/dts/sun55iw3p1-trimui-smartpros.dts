@@ -1373,6 +1373,47 @@
 	};
 
 	/*
+	 * The pads' and the LEDs' power: PK12 (the left pad's controller), PK16
+	 * (the right's) and PK18 (the LED chain), high for as long as the
+	 * system runs. TrimUI's system raises them from user space as it starts
+	 * (trimui_inputd: "enable left pad gpio", "enable right pad gpio",
+	 * "enable led gpio") and never lowers them; here each is a fixed
+	 * regulator that is always on, as the mainline port for this handheld
+	 * powers them, so they are up before any program runs. Never gpio-hogs:
+	 * the BSP's pinctrl adds its GPIO ranges after gpiochip_add_data(),
+	 * which sets hogs up, so a hog defers the whole pin controller for good,
+	 * and with it every device on its pins (both SD hosts). PK15, which
+	 * runtrimui.sh's commented "5V enable" lines name, stays as it is:
+	 * TrimUI never drives it
+	 */
+	reg_pad_left: regulator-pad-left {
+		compatible = "regulator-fixed";
+		regulator-name = "pad-left";
+		gpio = <&pio PK 12 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
+	};
+
+	reg_pad_right: regulator-pad-right {
+		compatible = "regulator-fixed";
+		regulator-name = "pad-right";
+		gpio = <&pio PK 16 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
+	};
+
+	reg_leds: regulator-leds {
+		compatible = "regulator-fixed";
+		regulator-name = "leds";
+		gpio = <&pio PK 18 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
+	};
+
+	/*
 	 * The motor's power: PH12, high to run it. TrimUI's own system buzzes
 	 * the motor by PH12 alone (trimui_scened writes gpio236 1, waits 50 ms,
 	 * writes 0), and runtrimui.sh holds it low from the start. TrimUI's
@@ -1502,28 +1543,6 @@
 		function = "gpio_in";
 	};
 
-	/*
-	 * Driven at boot as TrimUI's system drives them from user space:
-	 * trimui_inputd sets PK12 ("enable left pad gpio"), PK16 ("enable
-	 * right pad gpio") and PK18 ("enable led gpio") high. PH12 ("rumble
-	 * motor", which runtrimui.sh sets low) is the motor's power, the
-	 * vibrator's regulator (reg_vibrator), never a hog. PK15, which
-	 * runtrimui.sh's commented "5V enable" lines name, stays as it is:
-	 * TrimUI never drives it.
-	 */
-	pads-power {
-		gpio-hog;
-		gpios = <PK 12 GPIO_ACTIVE_HIGH>, <PK 16 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "pads";
-	};
-
-	leds-power {
-		gpio-hog;
-		gpios = <PK 18 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "leds";
-	};
 };
 
 &r_pio {
