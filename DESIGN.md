@@ -9628,6 +9628,21 @@ memory map, its save RAM and its states. The rest as the Game Boys':
   its memory map leaves out the cartridge's save RAM, so the guide says to
   play on mGBA for them.
 
+**A game only some of a shelf's cores open** (2026-12-15). A core that opens
+fewer kinds of file than its shelf lists has a `takes` line in
+config/systems.cfg, the core's own list (a libretro core's
+valid_extensions, a program's loaders), as RetroArch's core info lists a
+core's supported extensions to pick a core for a file: the standalone
+Flycast opens no `.m3u`, which flycast2021 does. A game whose kind the core
+chosen for it does not open, the shelf's choice or its own (11.72), starts
+on the first of the shelf's cores that does, with nothing asked: an `.m3u`
+on a Dreamcast shelf set to Flycast starts on flycast2021. Its details
+page's Core row offers only the cores that open it, the shelf's ("...
+(Shelf's)") only where the shelf's core does; with one such core the row is
+a fact, that core's name. A zipped game's kind is the game inside, the
+zip's largest file, which Diatom stages for the core under its own name
+(11.63). `make check-core-takes`.
+
 ### 11.63 Zipped games
 *(NextUI's top ten.)*
 

@@ -254,7 +254,7 @@ Every system has a folder under `Roms/`, and a system with nothing in its folder
 | Game Boy Color | `Roms/Game Boy Color` | `.gbc` `.cgb` `.zip` | mGBA, or Gambatte |
 | WonderSwan | `Roms/WonderSwan` | `.ws` `.wsc` `.zip` | Beetle WonderSwan |
 | Neo Geo Pocket Color | `Roms/Neo Geo Pocket Color` | `.ngp` `.ngc` `.ngpc` `.npc` `.zip` | Beetle NeoPop |
-| Dreamcast | `Roms/Dreamcast` | `.chd` `.cdi` `.gdi` `.cue` | flycast2021, or Flycast if you add it |
+| Dreamcast | `Roms/Dreamcast` | `.chd` `.cdi` `.gdi` `.cue` `.m3u` | flycast2021, or Flycast if you add it |
 | WonderSwan Color | `Roms/WonderSwan Color` | `.ws` `.wsc` `.zip` | Beetle WonderSwan |
 | J2ME | `Roms/J2ME` | `.jar` `.kjx` | FreeJ2ME-Plus |
 | Game Boy Advance | `Roms/Game Boy Advance` | `.gba` `.agb` `.zip` | mGBA, or gpSP |
@@ -367,6 +367,8 @@ TIC-80 carts are `.tic` files, or `.png` cart images, and run on TIC-80's own co
 ### Dreamcast
 
 Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.com/flyinghead/flycast), drawn on the GPU inside the emulator, with saves, states and resume like any other system. Standalone Flycast is the second choice if you add it.
+
+A game on more than one disc, such as Shenmue or Skies of Arcadia, goes in as an `.m3u` that lists its discs, in a folder of its own or beside them, as a PlayStation game does (the shelf then shows the `.m3u` alone), and **MENU > Disc** changes the disc ([Changing discs](#changing-discs)). Standalone Flycast does not open an `.m3u`, so such a game always starts on flycast2021, even with the shelf's **Core** set to Flycast, and its own **Core** row says flycast2021.
 
 
 ## Controls and menus
@@ -1986,7 +1988,7 @@ Then **Install** on PortMaster's page works with no network, and says it install
 
 ## Changing discs
 
-A game on more than one disc, a PlayStation game with an `.m3u` in a folder of
+A game on more than one disc, a PlayStation or Dreamcast game with an `.m3u` in a folder of
 its own or beside its discs (the shelf then shows the `.m3u` alone, not each
 disc), has a **Disc** row in the in-game menu: MENU, the Game tab, just under
 Quick Slot. Its value is the disc in the tray, by the name the emulator gives
