@@ -44,6 +44,10 @@
  * first access to it (dsperate-lr): STUBCORE_LATE_SRAM=N reports 512 bytes of
  * SAVE_RAM from frame N, none before, and writes a pattern into them then.
  *
+ * And a Pokemon Gold cartridge's battery and clock as each Game Boy core
+ * hands them over, STUBCORE_MBC3=mgba or gambatte (see mbc3 below;
+ * test/gbclock.py).
+ *
  * And one core option, stubcore_probe (default "probe-default"), and what it
  * was handed for a game, printed on stderr as it loads - the option's value,
  * the content's path, size and first bytes, and GET_GAME_INFO_EXT's answer -
@@ -164,6 +168,7 @@ static int      cur_w = BASE_W, cur_h = BASE_H;
 static unsigned frame;
 static uint8_t  late_sram[512];
 static long     late_at = -1;          /* STUBCORE_LATE_SRAM, or -1 */
+static void     mbc3_load(void);          /* STUBCORE_MBC3, below */
 static int      box_x = 96, box_y = 80;
 static double   phase;
 static double   audio_accum;
@@ -632,6 +637,7 @@ bool retro_load_game(const struct retro_game_info *game)
 		const char *e = getenv("STUBCORE_LATE_SRAM");
 		late_at = e && *e ? strtol(e, NULL, 10) : -1;
 	}
+	mbc3_load();
 	rumble_configure();
 	mic_configure();
 	{
@@ -964,6 +970,32 @@ static void late_tick(void)
 	for (i = 0; i < sizeof late_sram; i++) late_sram[i] = (uint8_t)(0x5a ^ i);
 }
 
+/* STUBCORE_MBC3: an MBC3 cartridge with a timer, its 32 KB of battery RAM
+ * and its clock apart from them, as the two Game Boy cores hand them over.
+ * "mgba": one buffer, the battery RAM and then the clock's 48-byte footer,
+ * all 0xFF until a save is read into it (libretro/mgba e31759b, libretro.c
+ * retro_load_game and retro_get_memory_data). "gambatte": the clock is an
+ * 8-byte base time, 0 until one is read (gambatte-libretro 77f2567,
+ * cartridge_libretro.cpp rtcdata_ptr, rtc.cpp Rtc::Rtc). Neither changes
+ * while the stub runs, so what a frontend writes on the way out is what it
+ * read in, in its own layout (test/gbclock.py). */
+static uint8_t  mbc3_save[0x8000 + 48];
+static uint64_t mbc3_base;
+
+static int mbc3_mode(void)
+{
+	const char *e = getenv("STUBCORE_MBC3");
+
+	if (!e) return 0;
+	return !strcmp(e, "mgba") ? 1 : !strcmp(e, "gambatte") ? 2 : 0;
+}
+
+static void mbc3_load(void)
+{
+	memset(mbc3_save, 0xff, sizeof mbc3_save);
+	mbc3_base = 0;
+}
+
 /* STUBCORE_RTC: a cartridge's clock kept apart from the battery RAM, as
  * Gambatte keeps an MBC3's (RETRO_MEMORY_RTC): a count of the frames run,
  * little-endian, so a frontend that reads it back in at the start and writes
@@ -977,6 +1009,9 @@ static bool rtc_here(void)
 
 void *retro_get_memory_data(unsigned id)
 {
+	if (mbc3_mode() && id == RETRO_MEMORY_SAVE_RAM) return mbc3_save;
+	if (mbc3_mode() && id == RETRO_MEMORY_RTC)
+		return mbc3_mode() == 1 ? (void *)(mbc3_save + 0x8000) : (void *)&mbc3_base;
 	if (id == RETRO_MEMORY_RTC) return rtc_here() ? rtc_mem : NULL;
 	if (id == RETRO_MEMORY_SAVE_RAM) return late_here() ? late_sram : NULL;
 	return id == RETRO_MEMORY_SYSTEM_RAM ? sysram : NULL;
@@ -984,6 +1019,8 @@ void *retro_get_memory_data(unsigned id)
 
 size_t retro_get_memory_size(unsigned id)
 {
+	if (mbc3_mode() && id == RETRO_MEMORY_SAVE_RAM) return 0x8000;
+	if (mbc3_mode() && id == RETRO_MEMORY_RTC) return mbc3_mode() == 1 ? 48 : sizeof mbc3_base;
 	if (id == RETRO_MEMORY_RTC) return rtc_here() ? sizeof rtc_mem : 0;
 	if (id == RETRO_MEMORY_SAVE_RAM) return late_here() ? sizeof late_sram : 0;
 	return id == RETRO_MEMORY_SYSTEM_RAM ? sizeof sysram : 0;

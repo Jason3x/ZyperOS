@@ -9541,12 +9541,16 @@ Display, Shader and the buttons stay the system's, whatever the core.
   starts fresh, and says so, as the N64's do (src/corestate.h: the state's
   header names the core that wrote it, "mGBA" or "Gambatte"). Save slots of
   the other core stay on the card.
-- **The battery save is one file**, `<rom>.srm`, for both. Gambatte keeps a
-  cartridge's clock apart (MBC3: Pokémon Gold, Silver and Crystal), and
-  Diatom keeps it as RetroArch does, `<rom>.rtc` beside the save, read at
-  the start and written on every way out (diatom/src/save.c), for every
-  core that keeps one apart (Snes9x's S-RTC too). mGBA keeps its clock in
-  the save itself, so after a change of core a clock may need setting again.
+- **The battery save is one file**, `<rom>.srm`, for both, and so is the
+  cartridge's clock. Both cores keep an MBC3's clock (Pokémon Gold, Silver
+  and Crystal) apart from the battery RAM, and Diatom keeps it as RetroArch
+  does, `<rom>.rtc` beside the save, read at the start and written on every
+  way out (diatom/src/save.c), for every core that keeps one apart (Snes9x's
+  S-RTC too). The two clocks are not the same bytes: mGBA's is the 48-byte
+  footer VBA-M, BGB and SameBoy append to a .sav, Gambatte's an 8-byte base
+  time. So the card keeps the footer, and Diatom turns it into Gambatte's
+  and back (diatom/src/gbclock.h): the clock goes on across a change of
+  core, and a .sav from those emulators brings its clock with it.
 - **A game's details say the core** while its shelf has two: a **Core** fact
   after Genre, in the facts' quiet style, so a person asking for help can
   say which one ran.
