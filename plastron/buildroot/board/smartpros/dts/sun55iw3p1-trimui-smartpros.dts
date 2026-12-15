@@ -1382,10 +1382,25 @@
 	 * powers them, so they are up before any program runs. Never gpio-hogs:
 	 * the BSP's pinctrl adds its GPIO ranges after gpiochip_add_data(),
 	 * which sets hogs up, so a hog defers the whole pin controller for good,
-	 * and with it every device on its pins (both SD hosts). PK15, which
-	 * runtrimui.sh's commented "5V enable" lines name, stays as it is:
-	 * TrimUI never drives it
+	 * and with it every device on its pins (both SD hosts). PK15 is the
+	 * side board's 5 V (the pads' controllers, the LEDs, the fan), below
 	 */
+	/*
+	 * The side board's 5 V enable, PK15: the pads' controllers, the LEDs and
+	 * the fan are on it. With PK12 and PK16 high and PK15 not driven, neither
+	 * pad half sent a byte; with PK15 high both did at once. TrimUI's
+	 * runtrimui.sh has the lines that drive it ("5V enable", commented out),
+	 * and the mainline port for this handheld holds it high; always on here
+	 */
+	reg_side_5v: regulator-side-5v {
+		compatible = "regulator-fixed";
+		regulator-name = "side-5v";
+		gpio = <&pio PK 15 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
+	};
+
 	reg_pad_left: regulator-pad-left {
 		compatible = "regulator-fixed";
 		regulator-name = "pad-left";
@@ -1851,12 +1866,21 @@
 				regulator-always-on;
 			};
 
+			/*
+			 * Kept on, at the voltage the start leaves it (1.0 V on the
+			 * tested unit): with no consumer Linux turned it off 30 s
+			 * in, and the mainline port for this handheld found it to be
+			 * bank K's I/O supply, where the pads' and the LEDs' power,
+			 * the side board's 5 V and the pads' serial lines are. The
+			 * pads ran with it on
+			 */
 			reg_dcdc4: dcdc4 {
 				regulator-name = "axp2202-dcdc4";
 				regulator-min-microvolt = <1000000>;
 				regulator-max-microvolt = <3700000>;
 				regulator-ramp-delay = <250>;
 				regulator-enable-ramp-delay = <1000>;
+				regulator-always-on;
 			};
 
 			reg_rtcldo: rtcldo {
