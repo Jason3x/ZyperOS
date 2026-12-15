@@ -9883,6 +9883,20 @@ not in `neogeo.zip` (AES Europe/Asia's `neo-epo.bin`, AES Japan's
 `neo-po.bin`, UNIBIOS's `uni-bios_*.rom`) plays on BIOS 0, MVS Asia/Europe
 ver. 6, and only the log says so ("No bios found for requested mode").
 
+**Options in libretro's oldest format** *(1.1.2: on the Nintendo DS, Core
+Settings listed DSperate's options and Left, Right and A changed none of
+them)*. A core may say each option as one string, `Title; first|second`
+(libretro's `SET_VARIABLES`): DSperate (the Nintendo DS), ParallelN64 (the
+Nintendo 64) and YabaSanshiro (the Saturn) do. Diatom splits it into the
+title and the values, the first one the default, and its `OPTION` line is
+the one the other formats get: the row reads **JIT recompiler (restart)**,
+and Left and Right go through **enabled** and **disabled**. Before, the row's
+words were the whole string, the line had no values to step to, and `SETOPT`
+took any value at all. The words are the core's: most of DSperate's say
+**(restart)**, as it reads them when a game starts, so a pick counts from the
+next start (the Game language from a Reset too). `make -C diatom
+check-options`.
+
 ### 11.66 Cheats
 *(Asked for on the Discord after 1.0.6, and NextUI's top ten's second: "ok".
 The design and its mocks liked on 2026-11-18; my picks in the Library lab,
