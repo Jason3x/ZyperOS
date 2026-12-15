@@ -41,15 +41,18 @@ static void load_current(coreopts_ui *ui)
 		const char *pick = o->deflt[0] ? o->deflt : (o->nvals ? o->vals[0] : "");
 
 		if (o->value[0]) pick = o->value;
+		/* The last of the option's lines in what the game is sent, as
+		 * Diatom keeps the last SETOPT of a key: every system's go before
+		 * the system's own (coreopt_nth), so the system's pick shows, not
+		 * an every-system default under it. The first one showed mGBA's
+		 * Super Game Boy borders off on a shelf whose pick was on, which
+		 * the core ran with. */
 		n = plat_coreopt_count(ui->tag);
 		for (k = 0; k < n; k++) {
 			const char *kv = plat_coreopt(ui->tag, k);
 			size_t len = strlen(o->key);
 
-			if (kv && !strncmp(kv, o->key, len) && kv[len] == '=') {
-				pick = kv + len + 1;
-				break;
-			}
+			if (kv && !strncmp(kv, o->key, len) && kv[len] == '=') pick = kv + len + 1;
 		}
 		snprintf(ui->cur[i], sizeof ui->cur[i], "%s", pick);
 		if (codef_value_index(o, ui->cur[i]) < 0 && o->nvals > 0)

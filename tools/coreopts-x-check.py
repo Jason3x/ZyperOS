@@ -20,7 +20,12 @@ row is quiet with no Wi-Fi adapter, so it never opens. Each step reads the
 screen and focus (desk state) and the launcher's and Diatom's logs. Skips
 without SDL2 or a built launcher.
 
-Then Reset Core Settings (11.65), on the same game: the page's last row is
+Then a system's own pick over an every-system default, and Reset Core
+Settings (11.65), on the same game. The pick: with the stub declaring mGBA's
+Super Game Boy options too (STUBCORE_MGBA), the NES's row of
+mgba_sgb_borders (ON) goes to the core after every system's default (OFF),
+so the core runs ON, and the page shows ON's words ("enabled"), not the
+default's ("disabled"); Left back to OFF forgets the row. Reset: the page's last row is
 quiet while no option has a pick of the player's, so the cursor never lands
 on it; Right on the stub's Probe keeps a row in the library and makes it
 live; A on it asks first (Cancel keeps the pick), and Reset forgets the
@@ -211,8 +216,9 @@ def reset_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
           f'{device}: {page} opens on the stub\'s option (on "{probe}")')
     check(not nes_rows(card), f'{device}: no pick of the player\'s yet')
     st = focus_after(sock, 'up')
-    check(st.get('focus') != row, f'{device}: {row} is quiet with nothing picked: Up does not land on it '
-          f'(on "{st.get("focus")}")')
+    last = st.get('focus', '')
+    check(last not in ('', row), f'{device}: {row} is quiet with nothing picked: Up goes round to the last '
+          f'option, not to it (on "{last}")')
     focus_after(sock, 'down', probe)
 
     # A pick: kept for the NES, and the row is live
@@ -241,12 +247,66 @@ def reset_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
     check(not nes_rows(card), f'{device}: the library has no pick of the NES\'s options left')
     check(wait_log(llog_path, 'coreopts: stubcore_probe back to probe-default', 2),
           f'{device}: the running core is sent the Probe\'s default at once')
-    st = wait_state(sock, lambda s: s.get('screen') == page and s.get('focus') == probe)
-    check(st.get('screen') == page and st.get('focus') == probe,
-          f'{device}: back on the page, {row} quiet again, the cursor on the option '
+    st = wait_state(sock, lambda s: s.get('screen') == page and s.get('focus') == last)
+    check(st.get('screen') == page and st.get('focus') == last,
+          f'{device}: back on the page, {row} quiet again, the cursor on the last option '
           f'(screen "{st.get("screen")}", on "{st.get("focus")}")')
     ask(sock, 'tap x')
     wait_log(llog_path, 'coreopts: X on the page, Quit', 5)
+    wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
+
+
+BORDERS = 'Use Super Game Boy Borders (Restart)'
+
+
+def seed_pick(card):
+    """The NES's own pick of the borders, ON, in the card's library before
+    the launcher starts, as a pick made in an earlier session is"""
+    lib = card / 'shared/.zyperos/library.db'
+    lib.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(lib)
+    with con:
+        con.execute('CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)')
+        con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES('coreopt.NES.mgba_sgb_borders', 'ON')")
+    con.close()
+
+
+def pick_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
+    """A system's own pick shows on the page over an every-system default
+    (seed_pick's row): the page's words for it are said once in the log,
+    whichever opening of the page drew them first"""
+    page = 'Core Settings'
+    ran = dlog_path.read_text(errors='replace').count('borders=ON')
+    loads = dlog_path.read_text(errors='replace').count('retro_load_game')
+    open_game(ctl, game, core)
+    end = time.time() + 15
+    while time.time() < end and dlog_path.read_text(errors='replace').count('retro_load_game') <= loads:
+        time.sleep(0.05)
+    time.sleep(1.5)
+    check(dlog_path.read_text(errors='replace').count('borders=ON') > ran,
+          f'{device}: the core runs the NES\'s own pick, the borders ON, over every system\'s OFF')
+    ask(sock, 'tap menu')
+    time.sleep(1.2)
+    for _ in range(16):
+        if ask(sock, 'state').get('focus', '') == page:
+            break
+        ask(sock, 'tap down')
+        time.sleep(0.25)
+    ask(sock, 'tap a')
+    st = wait_state(sock, lambda s: s.get('screen') == page)
+    check(st.get('screen') == page, f'{device}: {page} opens')
+    check(wait_log(llog_path, 'fit: value: enabled', 3),
+          f'{device}: the page shows the borders as the core runs them (enabled), not every system\'s '
+          f'default (disabled)')
+    # Back to every system's OFF on the page: the NES's row is forgotten
+    for _ in range(8):
+        if ask(sock, 'state').get('focus', '') == BORDERS:
+            break
+        ask(sock, 'tap down')
+        time.sleep(0.25)
+    focus_after(sock, 'left')
+    check(not nes_rows(card), f'{device}: Left to every system\'s OFF forgets the NES\'s pick ({nes_rows(card)})')
+    ask(sock, 'tap x')
     wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
 
 
@@ -285,12 +345,14 @@ def run(desk, tmp, device):
     dlog = open(dlog_path, 'w')
     dp = subprocess.Popen([str(DIATOM), '--socket', str(dsock), '--cores', str(cores),
                            '--save', str(card / 'Saves'), '--system', str(card / 'Bios')],
-                          env=dict(env, SDL_VIDEODRIVER='dummy'), stdout=dlog, stderr=subprocess.STDOUT)
+                          env=dict(env, SDL_VIDEODRIVER='dummy', STUBCORE_MGBA='1'), stdout=dlog,
+                          stderr=subprocess.STDOUT)
     flags = tmp / device / 'flags'
     flags.mkdir()
     env.update(SDL_VIDEODRIVER='dummy', ZYPEROS_DESK_FORCE='1', ZYPEROS_DESK_SOCK=str(sock),
                ZYPEROS_FLAG_DIR=str(flags), ZYPEROS_CTL_DIR=str(ctl))
     env.pop('ZYPEROS_HEADLESS', None)
+    seed_pick(card)
     llog = open(llog_path, 'w')
     p = subprocess.Popen([str(BINARY), '--device', device], env=env, stdout=llog, stderr=subprocess.STDOUT)
     try:
@@ -302,6 +364,7 @@ def run(desk, tmp, device):
                'coreopts: X on the page, Quit')
         page_x(sock, ctl, llog_path, dlog_path, device, nes, 'fceumm', 'Player 2',
                'player 2: X on the page, Quit')
+        pick_walk(sock, ctl, card, llog_path, dlog_path, device, nes, 'fceumm')
         reset_walk(sock, ctl, card, llog_path, dlog_path, device, nes, 'fceumm')
         if device == 'pixel2':
             page_x(sock, ctl, llog_path, dlog_path, device, gb, 'gambatte', 'Link Cable',

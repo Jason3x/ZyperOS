@@ -9828,8 +9828,13 @@ there is nothing to ask.
 the paused game. With none, the page says **No options.** Values the
 player picks are kept as `coreopt.<TAG>.<key>` in the library, sent to the
 resident with `SETOPT`, and dropped again when they match the value the game
-gets with no row: ZyperOS's default for that tag and option where it gives
-one (the device's, else every device's, `src/coreopts.c`), else the core's
+gets with no row. A row shows the value the game is sent, the last of the
+option's in that order, as Diatom keeps the last: the system's pick over an
+every-system default under it *(until 1.1.2 the page showed the first, so a
+system's pick of an option with an every-system default, mGBA's Super Game
+Boy borders or a frameskip, read as that default while the core ran the
+pick; check-coreopts-x)*. The value with no row is ZyperOS's default for
+that tag and option where it gives one (the device's, else every device's, `src/coreopts.c`), else the core's
 own; so a later device default can still apply. A pick that is the core's
 default but not ZyperOS's is kept: mGBA's **Grayscale** on the Game Boy
 shelf, whose ZyperOS default is DMG Green. *(1.1.1: the page dropped it, as
