@@ -47,9 +47,6 @@
  * trailer - is statefile.c's: here are the core and the card. */
 
 static char        g_sram_path[1024];
-/* g_sram_path is this game's: set as its save is read in, kept past its
- * shutdown for the state written after it (the save mark, state_build) */
-static bool        g_sram_named;
 /* A cartridge's clock, apart from its battery RAM where the core keeps it
  * apart (RETRO_MEMORY_RTC: Gambatte's MBC3, Snes9x's S-RTC), as RetroArch
  * keeps it: <rom>.rtc beside the .srm, read at the start and written on the
@@ -62,6 +59,9 @@ static uint8_t    *g_shadow;      /* what we last handed to the writer */
 static uint8_t    *g_staging;     /* the writer's private copy */
 static size_t      g_sram_size;
 static uint64_t    g_last_write;
+/* g_sram_path is this game's: set as its save is read in, kept past its
+ * shutdown for the state written after it (the save mark, state_build) */
+static bool        g_sram_named;
 
 /* Battery RAM a core sizes only after the game has started: dsperate-lr
  * gives a DS game its save chip at load when DSperate's save list names the

@@ -44,11 +44,6 @@
  * first access to it (dsperate-lr): STUBCORE_LATE_SRAM=N reports 512 bytes of
  * SAVE_RAM from frame N, none before, and writes a pattern into them then.
  *
- * And battery RAM carried in its save states, as Gambatte's are (its state
- * holds the cartridge's RAM): STUBCORE_SAVE=N reports N bytes of SAVE_RAM
- * from load (at most 256), and STUBCORE_SAVE_WRITE=F:V writes V into all of
- * them on frame F, a game saving (see save_ram below; test/savemark.py).
- *
  * And one core option, stubcore_probe (default "probe-default"), and what it
  * was handed for a game, printed on stderr as it loads - the option's value,
  * the content's path, size and first bytes, and GET_GAME_INFO_EXT's answer -
@@ -57,6 +52,11 @@
  * block_extract, so Diatom unzips for this core as for a console core, and
  * STUBCORE_FULLPATH=1 sets need_fullpath, so it is handed a file, not bytes,
  * and reads the file's first bytes from its path while it loads.
+ *
+ * And battery RAM carried in its save states, as Gambatte's are (its state
+ * holds the cartridge's RAM): STUBCORE_SAVE=N reports N bytes of SAVE_RAM
+ * from load (at most 256), and STUBCORE_SAVE_WRITE=F:V writes V into all of
+ * them on frame F, a game saving (see save_ram below; test/savemark.py).
  *
  * And a rumble, STUBCORE_RUMBLE=30:on,60:off: the motor on and off on those
  * frames, as an N64 Rumble Pak game under ParallelN64 asks for it (see
@@ -167,14 +167,14 @@ static retro_input_state_t   input_cb;
 static uint16_t fb[MAX_W * MAX_H];
 static int      cur_w = BASE_W, cur_h = BASE_H;
 static unsigned frame;
-static uint8_t  late_sram[512];
-static long     late_at = -1;          /* STUBCORE_LATE_SRAM, or -1 */
 /* STUBCORE_SAVE: battery RAM there from load, in every state; and
  * STUBCORE_SAVE_WRITE, the frame and the byte a game saves */
 static uint8_t  save_ram[256];
 static size_t   save_n;
 static long     save_at = -1;
 static uint8_t  save_val;
+static uint8_t  late_sram[512];
+static long     late_at = -1;          /* STUBCORE_LATE_SRAM, or -1 */
 static int      box_x = 96, box_y = 80;
 static double   phase;
 static double   audio_accum;
@@ -631,6 +631,15 @@ bool retro_load_game(const struct retro_game_info *game)
 			fclose(f);
 		}
 	}
+	{
+		const char *e = getenv("STUBCORE_SAVE"), *w = getenv("STUBCORE_SAVE_WRITE");
+		long k = e && *e ? strtol(e, NULL, 10) : 0;
+
+		save_n = k > 0 ? (size_t)(k < (long)sizeof save_ram ? k : (long)sizeof save_ram) : 0;
+		memset(save_ram, 0, sizeof save_ram);
+		save_at = w && strchr(w, ':') ? strtol(w, NULL, 10) : -1;
+		save_val = w && strchr(w, ':') ? (uint8_t)strtol(strchr(w, ':') + 1, NULL, 10) : 0;
+	}
 	/* Every game starts on its first disc with the lid shut. */
 	tray_disc = 0;
 	tray_open = false;
@@ -642,15 +651,6 @@ bool retro_load_game(const struct retro_game_info *game)
 	{
 		const char *e = getenv("STUBCORE_LATE_SRAM");
 		late_at = e && *e ? strtol(e, NULL, 10) : -1;
-	}
-	{
-		const char *e = getenv("STUBCORE_SAVE"), *w = getenv("STUBCORE_SAVE_WRITE");
-		long k = e && *e ? strtol(e, NULL, 10) : 0;
-
-		save_n = k > 0 ? (size_t)(k < (long)sizeof save_ram ? k : (long)sizeof save_ram) : 0;
-		memset(save_ram, 0, sizeof save_ram);
-		save_at = w && strchr(w, ':') ? strtol(w, NULL, 10) : -1;
-		save_val = w && strchr(w, ':') ? (uint8_t)strtol(strchr(w, ':') + 1, NULL, 10) : 0;
 	}
 	rumble_configure();
 	mic_configure();
@@ -1000,16 +1000,16 @@ static bool rtc_here(void)
 
 void *retro_get_memory_data(unsigned id)
 {
-	if (save_n && id == RETRO_MEMORY_SAVE_RAM) return save_ram;
 	if (id == RETRO_MEMORY_RTC) return rtc_here() ? rtc_mem : NULL;
+	if (save_n && id == RETRO_MEMORY_SAVE_RAM) return save_ram;
 	if (id == RETRO_MEMORY_SAVE_RAM) return late_here() ? late_sram : NULL;
 	return id == RETRO_MEMORY_SYSTEM_RAM ? sysram : NULL;
 }
 
 size_t retro_get_memory_size(unsigned id)
 {
-	if (save_n && id == RETRO_MEMORY_SAVE_RAM) return save_n;
 	if (id == RETRO_MEMORY_RTC) return rtc_here() ? sizeof rtc_mem : 0;
+	if (save_n && id == RETRO_MEMORY_SAVE_RAM) return save_n;
 	if (id == RETRO_MEMORY_SAVE_RAM) return late_here() ? sizeof late_sram : 0;
 	return id == RETRO_MEMORY_SYSTEM_RAM ? sizeof sysram : 0;
 }
