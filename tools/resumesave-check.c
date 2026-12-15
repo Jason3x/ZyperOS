@@ -5,11 +5,13 @@
  * the save mark last, built here from Diatom's own constants), each beside a
  * save, and the decision:
  *
- *   - the save the state was made with, or a copy of it that kept its time
- *     to the second (Sync's, src/syncfile.c), resumes;
- *   - a save of another size, of another time, gone, or there where the
- *     mark says none was (a save put in after the game ran once with none)
- *     starts the game from that save;
+ *   - the file is the one Diatom reads, named by Diatom's own function;
+ *   - the save the state was made with resumes, and so does one whose time
+ *     a card or Sync cut down (exFAT keeps 10 ms, FAT an even second,
+ *     Syncthing's folders call 2 s the same file);
+ *   - a save of another size, a time more than 2 s off, gone, or there where
+ *     the mark says none was (a save put in after the game ran once with
+ *     none) starts the game from that save;
  *   - a game Diatom kept no save name for, a state from before the mark, a
  *     file too short to hold one, and no state at all resume as before.
  *
@@ -22,6 +24,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include "../diatom/include/diatom_save.h"
 #include "../diatom/src/statefile.h"
 #include "../src/resumesave.h"
 
@@ -87,12 +90,35 @@ int main(void)
 	snprintf(SRM, sizeof SRM, "%s/Pokemon Gold.srm", D);
 	unlink(SRM);
 
+	/* The file the launcher checks is the one Diatom reads: both name it
+	 * with Diatom's own function, in the folder the game is handed */
+	printf("a game's save, named as Diatom names it:\n");
+	{
+		char p[512];
+
+		CHECK(diatom_save_file(p, sizeof p, "/c/Saves/Game Boy Color",
+		                       "/c/Roms/Game Boy Color/Pokemon Gold.gbc", ".srm") &&
+		      !strcmp(p, "/c/Saves/Game Boy Color/Pokemon Gold.srm"), "a cartridge: its name, .srm");
+		CHECK(diatom_save_file(p, sizeof p, "/c/Saves", "/c/Roms/SNES/Mega Man X2 (v1.1).sfc.zip", ".srm") &&
+		      !strcmp(p, "/c/Saves/Mega Man X2 (v1.1).sfc.srm"), "a zip: its last extension off");
+		CHECK(diatom_save_file(p, sizeof p, "/c/Saves", "/c/Roms/GBA/Hacks/Moss Knight DX.gba", ".rtc") &&
+		      !strcmp(p, "/c/Saves/Moss Knight DX.rtc"), "a game in a folder of its Roms folder: the name alone");
+		CHECK(!diatom_save_file(p, 16, "/c/Saves", "/c/Roms/GB/Long Name.gb", ".srm"),
+		      "a name that does not fit: refused, never cut");
+	}
+
 	printf("a game's resume, by the battery save it was made with:\n");
 	state(true, THERE, 32768, T, 64);
 	put(SRM, 32768, 0x11, T, 0);
 	CHECK(!rsv_save_changed(ST, SRM), "the save the state was made with: resumes");
 	put(SRM, 32768, 0x11, T, 730000);
 	CHECK(!rsv_save_changed(ST, SRM), "a copy that kept its time to the second (Sync's): resumes");
+	put(SRM, 32768, 0x11, T - 1, 0);
+	CHECK(!rsv_save_changed(ST, SRM), "through a FAT folder, its time cut to an even second: resumes");
+	put(SRM, 32768, 0x11, T + 2, 0);
+	CHECK(!rsv_save_changed(ST, SRM), "2 s off, Syncthing's own window for the same file: resumes");
+	put(SRM, 32768, 0x22, T + 3, 0);
+	CHECK(rsv_save_changed(ST, SRM), "3 s off, the same size: another save, from it");
 	put(SRM, 32816, 0x22, T, 0);
 	CHECK(rsv_save_changed(ST, SRM), "a save of another size put in: starts from that save");
 	put(SRM, 32768, 0x22, T + 3600, 0);

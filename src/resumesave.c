@@ -18,6 +18,16 @@
 /* Diatom's version 2 header, 120 bytes: a file no longer than it and the
  * mark is no state with one */
 #define STATE_HEADER 120
+/* Two mtimes this close are the same file's. A save moves with its time:
+ * Syncthing carries the writer's to the nanosecond and sets it on the file
+ * it writes, File Transfer and a computer give a file put in a time of its
+ * own. What a card keeps of it is the writer's time cut down: exFAT keeps
+ * 10 ms (so the second never changes), a FAT folder 2 s, an even second
+ * (Linux's fat_truncate_mtime), so a save that went through one can be a
+ * second off. Two seconds is that step, and the window ZyperOS's Syncthing
+ * folders compare in (src/syncfolders.c, modTimeWindowS 2): a save Sync
+ * calls the same file is the same save here. */
+#define MTIME_WINDOW 2
 
 static uint64_t le(const unsigned char *p, int bytes)
 {
@@ -33,6 +43,7 @@ bool rsv_save_changed(const char *state_path, const char *srm_path)
 	struct stat st, sv;
 	uint32_t flags;
 	bool there, now;
+	int64_t gap;
 	ssize_t got;
 	int fd;
 
@@ -49,5 +60,7 @@ bool rsv_save_changed(const char *state_path, const char *srm_path)
 	there = flags & MARK_THERE;
 	now = !stat(srm_path, &sv);
 	if (there != now) return true;
-	return there && ((uint64_t)sv.st_size != le(m + 8, 8) || (int64_t)sv.st_mtime != (int64_t)le(m + 16, 8));
+	if (!there) return false;
+	gap = (int64_t)sv.st_mtime - (int64_t)le(m + 16, 8);
+	return (uint64_t)sv.st_size != le(m + 8, 8) || gap > MTIME_WINDOW || gap < -MTIME_WINDOW;
 }

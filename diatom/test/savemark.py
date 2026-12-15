@@ -9,6 +9,8 @@ count as a change: the save is written first and the state after it.
   - resumed and saved again: the mark follows the new .srm;
   - resumed with nothing saved: the .srm as it was, and the mark with it;
   - a game with no battery: the mark says there was no save;
+  - started with --saves (the launcher without its resident Diatom), the
+    save and its mark in that folder, as with RUN saves=;
   - a state with the mark still loads (the resume goes on from its frame);
   - and why the launcher needs it: a save put in after the state, resumed
     anyway, is lost under the state's old RAM (what main did).
@@ -47,7 +49,7 @@ GAME = rom("Pocket Monsters")
 PLAIN = rom("Tetris")
 
 
-def run(game, frames, battery=True, write=None, resume=False):
+def run(game, frames, battery=True, write=None, resume=False, saves=None):
     st = os.path.splitext(game)[0] + ".auto.state"
     env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_AUDIODRIVER="dummy")
     for k in ("STUBCORE_SAVE", "STUBCORE_SAVE_WRITE", "STUBCORE_RTC"):
@@ -60,6 +62,8 @@ def run(game, frames, battery=True, write=None, resume=False):
             "--frames", str(frames), "--state-on-exit", st]
     if resume:
         args += ["--load-state", st]
+    if saves:
+        args += ["--saves", saves]
     p = subprocess.run(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                        text=True, errors="replace", timeout=60)
     return st, p.stdout + p.stderr
@@ -102,6 +106,17 @@ try:
     st, _ = run(PLAIN, 10, battery=False)
     check("a game with no battery: the mark says there was no save",
           mark(st) == (1, 0, 0), mark(st))
+
+    # The launcher started without its resident Diatom: the game's save in
+    # the folder it is handed (--saves, as RUN saves=), where the launcher
+    # checks it, never --save's
+    SYS = f"{TMP}/Game Boy Color"
+    os.makedirs(SYS, exist_ok=True)
+    gold = rom("Pokemon Gold")
+    st, _ = run(gold, 30, write="5:3", saves=SYS)
+    check("--saves: the save written in the folder handed over, the mark that file's",
+          os.path.exists(f"{SYS}/Pokemon Gold.srm") and not os.path.exists(f"{TMP}/Pokemon Gold.srm")
+          and mark(st) == card(f"{SYS}/Pokemon Gold.srm"), (mark(st), card(f"{SYS}/Pokemon Gold.srm")))
 
     # Why the launcher reads the mark: a save put in after the state, and the
     # state resumed anyway, is lost under the state's old RAM

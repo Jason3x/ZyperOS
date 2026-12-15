@@ -18,10 +18,11 @@
  * first and the state after it, so Diatom's own writes never count as a
  * change. At the start the launcher compares the mark with the save as it is:
  * one read at the end of the state, the block Diatom reads next anyway, and
- * one stat. A save that is not the one in the mark - another size, another
- * time, gone, or there where the mark says none was - starts the game from
- * that save, and the launcher says so over the game, as for a state left by
- * the other core (src/corestate.h). Sync moves a save and its state together
+ * one stat. A save that is not the one in the mark - another size, a time
+ * more than 2 s from the mark's (a card's step: FAT keeps even seconds, and
+ * the window ZyperOS's Syncthing folders use), gone, or there where the mark
+ * says none was - starts the game from that save, and the launcher says so
+ * over the game, as for a state left by the other core (src/corestate.h). Sync moves a save and its state together
  * and keeps their times, so a resume made on another handheld still resumes.
  *
  * RetroArch's Block SRAM Overwrite is not the same: it keeps the save in

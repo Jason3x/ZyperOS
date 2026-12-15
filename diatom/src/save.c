@@ -32,6 +32,7 @@
 #endif
 #include <time.h>
 #include <unistd.h>
+#include "diatom_save.h"
 
 #include "cheevos.h"
 #include "diatom.h"
@@ -208,16 +209,13 @@ static void *writer(void *arg)
 	return arg;
 }
 
-/* Basename with the extension stripped. Used only for the standalone
- * defaults; a launcher passes explicit paths and never reaches this. */
-static void stem(const char *path, char *out, size_t n)
+/* This game's files in `dir`: its battery save and its clock, named as
+ * ZyperOS's launcher finds them (include/diatom_save.h) */
+static void name_files(const char *dir, const char *rom_path)
 {
-	const char *base = strrchr(path, '/');
-	const char *dot;
-
-	base = base ? base + 1 : path;
-	dot  = strrchr(base, '.');
-	snprintf(out, n, "%.*s", dot ? (int)(dot - base) : (int)strlen(base), base);
+	diatom_save_file(g_sram_path, sizeof g_sram_path, dir, rom_path, ".srm");
+	diatom_save_file(g_rtc_path, sizeof g_rtc_path, dir, rom_path, ".rtc");
+	g_sram_named = true;
 }
 
 /* The cartridge's clock read in, when the core keeps one apart and the
@@ -257,7 +255,6 @@ static void rtc_flush(void)
 
 bool diatom_save_init(diatom_core *c, const char *save_dir, const char *rom_path)
 {
-	char  name[512];
 	FILE *f;
 
 	/* A new game: its files' names looked at again (card_path) */
@@ -273,12 +270,7 @@ bool diatom_save_init(diatom_core *c, const char *save_dir, const char *rom_path
 	/* Measured: SRAM size is per GAME, not per system. Probotector reports 0,
 	 * Final Fantasy on the same core reports 8 KB. A game with no battery must
 	 * produce no file at all rather than an empty one. */
-	stem(rom_path, name, sizeof name);
-	snprintf(g_sram_path, sizeof g_sram_path, "%s/%s.srm",
-	         save_dir ? save_dir : ".", name);
-	g_sram_named = true;
-	snprintf(g_rtc_path, sizeof g_rtc_path, "%s/%s.rtc",
-	         save_dir ? save_dir : ".", name);
+	name_files(save_dir, rom_path);
 	rtc_load(c);
 
 	g_late_core = NULL;

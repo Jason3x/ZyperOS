@@ -50,6 +50,7 @@
 #include "rumble.h"
 #include "remapstore.h"
 #include "resumesave.h"
+#include "../diatom/include/diatom_save.h"
 #include "shelfbuild.h"
 #include "shots_screen.h"
 #include "shotname.h"
@@ -1328,14 +1329,12 @@ static void launch_on(app *a)
 	/* Nor one made with another battery save than the card has now
 	 * (src/resumesave.h): one put in after it, the game from that save */
 	if (!ds_fresh && !core_fresh && !bios_fresh) {
-		const char *base = strrchr(romfile, '/'), *dot;
 		char srm[sizeof saves_dir + 512];
 
-		base = base ? base + 1 : romfile;
-		dot = strrchr(base, '.');
-		snprintf(srm, sizeof srm, "%s/%.*s.srm", saves_dir[0] ? saves_dir : save,
-		         dot && dot != base ? (int)(dot - base) : (int)strlen(base), base);
-		save_fresh = rsv_save_changed(st, srm);
+		/* The file Diatom reads, named by Diatom's own function, in the
+		 * folder it is handed both ways (RUN saves= and --saves) */
+		save_fresh = diatom_save_file(srm, sizeof srm, saves_dir[0] ? saves_dir : save, rom, ".srm") &&
+		             rsv_save_changed(st, srm);
 		if (save_fresh)
 			fprintf(stderr, "resumesave: %s: its battery save is not the one its auto state "
 			        "was made with: starting it from the save\n", romfile);
@@ -1761,6 +1760,11 @@ static void launch_on(app *a)
 		argv[n++] = (char *)"--core";            argv[n++] = core;
 		argv[n++] = (char *)"--rom";             argv[n++] = rom;
 		argv[n++] = (char *)"--save";            argv[n++] = save;
+		/* Its battery save's folder, as RUN's saves= gives it: the same
+		 * file the resume was checked against (src/resumesave.h) */
+		if (saves_dir[0] && strcmp(saves_dir, save)) {
+			argv[n++] = (char *)"--saves";       argv[n++] = saves_dir;
+		}
 		argv[n++] = (char *)"--system";          argv[n++] = bios;
 		argv[n++] = (char *)"--language";        argv[n++] = (char *)lang_code(i18n_lang());
 		argv[n++] = (char *)"--display";
