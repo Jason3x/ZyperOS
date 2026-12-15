@@ -10502,10 +10502,14 @@ never read for a link).
 - **Joining**: "Looking for a handheld that hosts" with the dots and "On the
   other one: Link Cable, then Host.", scanned again every 3 s; once some are
   found, "Choose the handheld to join" over them as rows, the one under the
-  cursor the **accent** fill. A opens the number pad (11.5), "Code shown on
+  cursor the **accent** fill. A host heard again keeps its row and a new one
+  comes after them, so a scan never moves the row under the cursor to
+  another handheld. A opens the number pad (11.5), "Code shown on
   Pixel 2 0C11", its four places empty and the focus on 1; START with the
-  four digits joins, "Joining Pixel 2 0C11" while it does, START with fewer
-  is refused, and MENU goes back to the list. *(2026-12-11: it was the
+  four digits joins that handheld (the one under the cursor at A, held
+  while the code is typed, though the list is scanned again under the
+  pad), "Joining Pixel 2 0C11" while it does, START with fewer is refused,
+  and MENU goes back to the list. *(2026-12-11: it was the
   whole keyboard, whose top row is the digits; a code is typed on a
   phone's keys.)* What is typed is read as four digits all the same
   (`link_code_typed`, spaces and dashes dropped, anything else said under
@@ -10589,9 +10593,15 @@ whose address ends in the same two bytes, and is listed: Join stops this
 handheld's own host before it scans, so its own network is never in the
 list (until 1.1.2 the joiner skipped its own name, and as every TrimUI had
 one address, a Brick never saw another Brick). Two hosts under one name at
-once (a third handheld that sees both) are one row, as the Wi-Fi scan
-keeps one row a network name, and the join goes by the name, so the
-supplicant picks one of them. The host has a code of four digits, new from the kernel's
+once (a third handheld that sees both) are two rows of that name, one for
+each radio the scan heard (the network's BSSID), and each is joined on its
+own radio, so both are in reach; the code typed decides, and on the other
+one it fails as any wrong code does. *(2026-12-15: they were one row, as
+the Wi-Fi scan keeps one row a network name, and the join went by the name,
+so the supplicant picked one of them and the other was out of reach. Two
+handhelds of one model share a name once in 65,536 pairs.)* The Wi-Fi
+screen's own list keeps one row a network name (a router's two radios are
+one network). The host has a code of four digits, new from the kernel's
 random each time it hosts, 0000 to 9999 each as likely: the host's page
 shows it and the joiner types it. The WPA2 password is `zyperlink` and the
 code, as WPA2 wants eight characters at least. *(The first build made the
