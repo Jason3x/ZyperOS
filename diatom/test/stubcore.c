@@ -57,6 +57,11 @@
  * STUBCORE_FULLPATH=1 sets need_fullpath, so it is handed a file, not bytes,
  * and reads the file's first bytes from its path while it loads.
  *
+ * And battery RAM carried in its save states, as Gambatte's are (its state
+ * holds the cartridge's RAM): STUBCORE_SAVE=N reports N bytes of SAVE_RAM
+ * from load (at most 256), and STUBCORE_SAVE_WRITE=F:V writes V into all of
+ * them on frame F, a game saving (see save_ram below; test/savemark.py).
+ *
  * And a rumble, STUBCORE_RUMBLE=30:on,60:off: the motor on and off on those
  * frames, as an N64 Rumble Pak game under ParallelN64 asks for it (see
  * rumble_configure below; test/rumble.py).
@@ -166,6 +171,12 @@ static retro_input_state_t   input_cb;
 static uint16_t fb[MAX_W * MAX_H];
 static int      cur_w = BASE_W, cur_h = BASE_H;
 static unsigned frame;
+/* STUBCORE_SAVE: battery RAM there from load, in every state; and
+ * STUBCORE_SAVE_WRITE, the frame and the byte a game saves */
+static uint8_t  save_ram[256];
+static size_t   save_n;
+static long     save_at = -1;
+static uint8_t  save_val;
 static uint8_t  late_sram[512];
 static long     late_at = -1;          /* STUBCORE_LATE_SRAM, or -1 */
 static void     mbc3_load(void);          /* STUBCORE_MBC3, below */
@@ -625,6 +636,15 @@ bool retro_load_game(const struct retro_game_info *game)
 			fclose(f);
 		}
 	}
+	{
+		const char *e = getenv("STUBCORE_SAVE"), *w = getenv("STUBCORE_SAVE_WRITE");
+		long k = e && *e ? strtol(e, NULL, 10) : 0;
+
+		save_n = k > 0 ? (size_t)(k < (long)sizeof save_ram ? k : (long)sizeof save_ram) : 0;
+		memset(save_ram, 0, sizeof save_ram);
+		save_at = w && strchr(w, ':') ? strtol(w, NULL, 10) : -1;
+		save_val = w && strchr(w, ':') ? (uint8_t)strtol(strchr(w, ':') + 1, NULL, 10) : 0;
+	}
 	/* Every game starts on its first disc with the lid shut. */
 	tray_disc = 0;
 	tray_open = false;
@@ -763,15 +783,16 @@ static size_t state_pad(void)
 }
 static uint8_t pad_byte(size_t i) { return (i % 4096) < 512 ? (uint8_t)(i * 31 >> 3) : 0; }
 
-size_t retro_serialize_size(void) { return sizeof frame + state_pad(); }
+size_t retro_serialize_size(void) { return sizeof frame + state_pad() + save_n; }
 bool retro_serialize(void *d, size_t n)
 {
 	size_t pad = state_pad(), i;
 	uint8_t *p = d;
 
-	if (n < sizeof frame + pad) return false;
+	if (n < sizeof frame + pad + save_n) return false;
 	memcpy(d, &frame, sizeof frame);
 	for (i = 0; i < pad; i++) p[sizeof frame + i] = pad_byte(i);
+	memcpy(p + sizeof frame + pad, save_ram, save_n);
 	return true;
 }
 bool retro_unserialize(const void *d, size_t n)
@@ -779,10 +800,12 @@ bool retro_unserialize(const void *d, size_t n)
 	size_t pad = state_pad(), i;
 	const uint8_t *p = d;
 
-	if (n < sizeof frame + pad) return false;
+	if (n < sizeof frame + pad + save_n) return false;
 	for (i = 0; i < pad; i++)
 		if (p[sizeof frame + i] != pad_byte(i)) return false;
 	memcpy(&frame, d, sizeof frame);
+	/* The battery RAM as the state had it, over what was read in */
+	memcpy(save_ram, p + sizeof frame + pad, save_n);
 	return true;
 }
 
@@ -1013,6 +1036,7 @@ void *retro_get_memory_data(unsigned id)
 	if (mbc3_mode() && id == RETRO_MEMORY_RTC)
 		return mbc3_mode() == 1 ? (void *)(mbc3_save + 0x8000) : (void *)&mbc3_base;
 	if (id == RETRO_MEMORY_RTC) return rtc_here() ? rtc_mem : NULL;
+	if (save_n && id == RETRO_MEMORY_SAVE_RAM) return save_ram;
 	if (id == RETRO_MEMORY_SAVE_RAM) return late_here() ? late_sram : NULL;
 	return id == RETRO_MEMORY_SYSTEM_RAM ? sysram : NULL;
 }
@@ -1022,6 +1046,7 @@ size_t retro_get_memory_size(unsigned id)
 	if (mbc3_mode() && id == RETRO_MEMORY_SAVE_RAM) return 0x8000;
 	if (mbc3_mode() && id == RETRO_MEMORY_RTC) return mbc3_mode() == 1 ? 48 : sizeof mbc3_base;
 	if (id == RETRO_MEMORY_RTC) return rtc_here() ? sizeof rtc_mem : 0;
+	if (save_n && id == RETRO_MEMORY_SAVE_RAM) return save_n;
 	if (id == RETRO_MEMORY_SAVE_RAM) return late_here() ? sizeof late_sram : 0;
 	return id == RETRO_MEMORY_SYSTEM_RAM ? sizeof sysram : 0;
 }
@@ -1086,6 +1111,7 @@ void retro_run(void)
 
 		env(RETRO_ENVIRONMENT_SET_MESSAGE, &m);
 	}
+	if (save_n && save_at >= 0 && (long)frame == save_at) memset(save_ram, save_val, save_n);
 	if (rtc_here()) {
 		uint32_t t = (uint32_t)rtc_mem[0] | (uint32_t)rtc_mem[1] << 8 |
 		             (uint32_t)rtc_mem[2] << 16 | (uint32_t)rtc_mem[3] << 24;
