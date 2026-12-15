@@ -12386,7 +12386,22 @@ files" when not, over "Started from the game's save" in **label** **text**
 **When** (my pick: Game End and Start). Never in a game: as a game starts
 Syncthing is stopped (SIGSTOP), so it costs no frame; as it ends it goes
 on and that game's folders are scanned at once. Before a start, a newer
-save or state of the game on a device this one reaches comes first: the
+save or state of the game on a device this one reaches comes first, and
+nothing else waits (2026-12-15: every start waited for its own questions
+to Syncthing, nine requests one after another, and behind the scans a
+game's end had put, 1.6 s modeled right after a game; a player found the
+pause at every start a bother). What the start needs is known before the
+press: Sync follows Syncthing's events as Syncthing's own page does (a
+request out with a long wait, answered as an event comes), and keeps for
+each folder whether it needs a file (its summary, believed only when
+begun after the last index another device sent of it), and each connected
+device's word on it since it connected. When the game's folders need
+nothing and every connected device they are shared with gave its word,
+the game starts at once, with no request; else the start asks Syncthing
+of the game's own files and waits only for a file of it on its way. A
+device the folders are not shared with (a computer picked, not confirmed
+yet) holds no start: Syncthing says "unknown" of every folder for it, for
+good, and it has no copy. The loading picture: the
 loading picture (11.73) says "Getting your newer save from Brick 0C11", its
 bar filling, or "Waiting for Wi-Fi" while the Wi-Fi joins after a wake, and
 B Play Without It under the line; "Checking Pixel 2 3B90 for a newer
@@ -12473,6 +12488,11 @@ Add a Phone or Computer's list as it changes, a pick, Stop Syncing and Sync
 Now. `check-gamedel`: a save in its system's
 folder goes with the game, and with Sync on only the game goes.
 `check-confirm`: Stop Syncing and Delete Game's Sync question.
+`check-sync` also starts a game against a stand-in answering each request
+20 ms late (`tools/synclaunch-check.c`): nothing on its way, at the first
+ask with no request, right after a game too, and a device not shared with
+holding nothing; a newer save, an index not counted yet, a summary begun
+before the index came and a device just connected still holding it.
 `check-dsbios`: a DS state's BIOS read back from Diatom's file against the
 card's, and mk/dsperate-bios-check.sh the same against a built core. The i18n
 shots `sync-*`, `sync-row-*` and the two questions in every language.
