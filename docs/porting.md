@@ -152,6 +152,16 @@ the Brick (`make check-brick-carried`). ZyperOS Installer writes the line.
 `sd/zyperos/launch.sh`: the card folder and the `HAS_*` switches for what
 is on. Copy the closest one and turn off what is not tried.
 
+**PortMaster's facts.** An image that runs ports has
+`sd/<id>/portmaster.txt`, which PortMaster's `control.txt`
+(`res/portmaster/control.txt`) sources: the handheld's name, screen and
+sticks as its profile has them, and `PM_BOARD`, PortMaster's own name for
+it where PortMaster's device list has one (`trimui-brick`, `r36s`), which
+its GUI reads from `$HOME/.config/.DEVICE`. A handheld another's image
+carries gets its own facts there, by the id the boot names
+(`PM_HANDHELD`). `make check-pmdevice` holds each handheld's to its
+profile.
+
 **The keys.** `src/device/<id>_input.h` (`src/device/devinput.h`) is the
 one table of the key codes and sticks the handheld sends, each mapped to a
 logical button (`src/inmodel.h`). The launcher, Diatom
