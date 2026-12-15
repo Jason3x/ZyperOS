@@ -100,6 +100,13 @@
 #ifndef RK_WIFI_CHIP
 #define RK_WIFI_CHIP     0
 #endif
+/* The USB cable's gadget, by the configfs folder its board's start script
+ * makes, whose UDC file binds it: the Pixel 2's S40usbgadget makes "px2"
+ * (board/px2), and the R36S's and the G350's run that script. A board on
+ * another root names the one its script makes (src/device/smartpros.c). */
+#ifndef RK_GADGET
+#define RK_GADGET        "/sys/kernel/config/usb_gadget/px2"
+#endif
 
 #include <dirent.h>
 #include <errno.h>
@@ -1859,10 +1866,10 @@ usb_peer plat_usb_peer(void)
 	return dcp ? USB_PEER_CHARGER : USB_PEER_NONE;
 }
 
-/* The gadget plastron's S40usbgadget makes, bound to the controller by
- * writing its name into UDC, and let go by writing nothing. S40usbgadget
- * binds it at boot only in Developer Mode (usblink.h). */
-#define GADGET_UDC "/sys/kernel/config/usb_gadget/px2/UDC"
+/* The gadget plastron's S40usbgadget makes (RK_GADGET), bound to the
+ * controller by writing its name into UDC, and let go by writing nothing.
+ * S40usbgadget binds it at boot only in Developer Mode (usblink.h). */
+#define GADGET_UDC RK_GADGET "/UDC"
 /* The computer's address on the link, the one udhcpd gives (cableid.h) */
 #define CABLE_PEER (plat_cable_id()->peer)
 /* The cable's udhcpd is the one started on this file (S40usbgadget's, or
