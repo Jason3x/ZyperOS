@@ -17,6 +17,43 @@ ifeq ($(BR2_PACKAGE_LINUX_FIRMWARE_RTL_81XX),y)
 LINUX_FIRMWARE_FILES += rtlwifi/rtl8710bufw_SMIC.bin rtlwifi/rtl8710bufw_UMC.bin
 endif
 
+# The other USB Wi-Fi firmware files that no Buildroot option installs alone,
+# for the drivers board/px2/linux-px2.config builds (each named there,
+# beside its driver), in an image whose kernel is that config and that
+# installs linux-firmware: the Pixel 2's and the R36S's (the G350's has the
+# kernel but no linux-firmware, and no USB port that takes an adapter). Each
+# is linux-firmware 20251011's, redistributable under the licence WHENCE
+# gives it, listed here for legal-info as Buildroot's own options do.
+ifeq ($(BR2_PACKAGE_LINUX_FIRMWARE),y)
+ifneq ($(findstring board/px2/linux.config,$(BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE)),)
+# rtw89's USB chips: the one file each loads (the newest format of the
+# chip that linux-firmware has; rtw89 asks for it first, fw.c)
+LINUX_FIRMWARE_FILES += rtw89/rtw8851b_fw.bin rtw89/rtw8852a_fw.bin \
+	rtw89/rtw8852b_fw-1.bin rtw89/rtw8852c_fw-2.bin
+# rtl8192du
+LINUX_FIRMWARE_FILES += rtlwifi/rtl8192dufw.bin
+LINUX_FIRMWARE_ALL_LICENSE_FILES += LICENCE.rtlwifi_firmware.txt
+# mt7663u: the offload pair it loads by default (mt7615/mcu.c)
+LINUX_FIRMWARE_FILES += mediatek/mt7663pr2h.bin mediatek/mt7663_n9_v3.bin
+LINUX_FIRMWARE_ALL_LICENSE_FILES += LICENCE.mediatek
+# ar5523
+LINUX_FIRMWARE_FILES += ar5523.bin
+LINUX_FIRMWARE_ALL_LICENSE_FILES += LICENCE.atheros_firmware
+# mwifiex_usb's 88W8766 and 88W8997
+LINUX_FIRMWARE_FILES += mrvl/usb8766_uapsta.bin mrvl/usbusb8997_combo_v4.bin
+LINUX_FIRMWARE_ALL_LICENSE_FILES += LICENCE.NXP
+# brcmfmac's USB chips: the five files its usb.c names (4373.bin under
+# Cypress's licence, the other four under Broadcom's)
+LINUX_FIRMWARE_FILES += brcm/brcmfmac43143.bin brcm/brcmfmac43236b.bin \
+	brcm/brcmfmac43242a.bin brcm/brcmfmac43569.bin brcm/brcmfmac4373.bin
+LINUX_FIRMWARE_ALL_LICENSE_FILES += LICENCE.broadcom_bcm43xx LICENCE.cypress
+# And the licences WHENCE gives files of the defconfigs' options that those
+# options do not list: ath9k_htc's open firmware's, carl9170-1.fw's GPL
+# (its source is linux-firmware's carl9170fw/) and rsi's
+LINUX_FIRMWARE_ALL_LICENSE_FILES += LICENCE.open-ath9k-htc-firmware GPL-2 LICENSE.rsi
+endif
+endif
+
 # The Pixel 2 device tree comes from ROCKNIX (board/px2/dts), including its
 # own rk3326.dtsi, which replaces mainline's the same way ROCKNIX's build does.
 # Copied in before every kernel build, not once after the source is patched:

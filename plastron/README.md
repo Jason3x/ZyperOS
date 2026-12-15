@@ -25,8 +25,12 @@ frame's colors as they are, as the stock firmware does), sound with
 headphone switching and USB-C headphone adapters, every button, the
 rumble motor (force feedback on the joypad's own input device), power,
 brightness and battery. It has no radio of its own; a USB Wi-Fi adapter on
-one of Linux's USB Wi-Fi drivers (rtl8xxxu, rtw88, mt7601u, mt76 and
-rt2800usb) gives it Wi-Fi while it's plugged in. In the ZyperOS
+one of Linux's USB Wi-Fi drivers gives it Wi-Fi while it's plugged in:
+rtl8xxxu, rtw88, rtw89, rtl8187, rtl8192du, mt7601u, mt76, rt2x00,
+ath9k_htc, carl9170, ar5523, ath6kl, mwifiex, libertas, rsi and brcmfmac
+(`buildroot/board/px2/linux-px2.config`; ZyperOS's
+`tools/kernelconfig-check.sh` lists the few of Linux 7.1.2's USB Wi-Fi
+drivers left out, each with its reason). In the ZyperOS
 image the RTL8188EU adapters (the TL-WN725N v2/v3 among them) go to Realtek's
 own driver, rtl8188eu, instead (`buildroot/board/zyperos/rootfs-overlay/etc/modprobe.d/rtl8188eu.conf`):
 rtl8xxxu drives that chip as a client only, and ZyperOS's Wi-Fi File Transfer

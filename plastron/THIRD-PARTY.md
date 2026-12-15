@@ -111,6 +111,40 @@ Diatom's.
   `LICENCE.mediatek` (Buildroot's legal-info names the first for it; the
   second is in the linux-firmware source a release's sources carry), and
   the Ralink files under `LICENCE.ralink-firmware.txt`.
+- **The other USB Wi-Fi drivers' firmware**, from the same linux-firmware,
+  each file redistributable under the licence `WHENCE` gives it, and closed
+  unless said here. Through the defconfigs' options
+  (`BR2_PACKAGE_LINUX_FIRMWARE_*`) or, for a file no option installs alone,
+  `buildroot/external.mk`, which also names for legal-info each licence
+  file an option leaves out:
+  `rt73.bin` for rt73usb (`RALINK_RT73`, `LICENCE.ralink-firmware.txt`);
+  `ath9k_htc/htc_9271-1.4.0.fw` and `htc_7010-1.4.0.fw` for ath9k_htc
+  (`ATHEROS_9271` and `ATHEROS_7010`, which also install the older
+  `ar9271.fw`, `ar7010.fw`, `ar7010_1_1.fw`, `htc_9271.fw` and
+  `htc_7010.fw`), Qualcomm's open firmware, free software under
+  `LICENCE.open-ath9k-htc-firmware` (and `LICENCE.atheros_firmware`);
+  `carl9170-1.fw` for carl9170 (`ATHEROS_9170`, with `ar9170-1.fw` and
+  `ar9170-2.fw`), GPL-2.0-or-later, its source linux-firmware's
+  `carl9170fw/`; `ar5523.bin` for ar5523 (external.mk) and `ath6k/AR6004/`
+  for ath6kl_usb (`ATHEROS_6004`) under `LICENCE.atheros_firmware`;
+  `mediatek/mt7663pr2h.bin` and `mt7663_n9_v3.bin` for mt7663u (external.mk),
+  `mediatek/WIFI_RAM_CODE_MT7961_1.bin` and `WIFI_MT7961_patch_mcu_1_2_hdr.bin`
+  for mt7921u (`MEDIATEK_MT7921`) and `mediatek/mt7925/WIFI_RAM_CODE_MT7925_1_1.bin`
+  and `WIFI_MT7925_PATCH_MCU_1_1_hdr.bin` for mt7925u (`MEDIATEK_MT7925`),
+  under `LICENCE.mediatek`; `rtw89/rtw8851b_fw.bin`, `rtw8852a_fw.bin`,
+  `rtw8852b_fw-1.bin` and `rtw8852c_fw-2.bin` for rtw89's USB chips and
+  `rtlwifi/rtl8192dufw.bin` for rtl8192du (external.mk), under
+  `LICENCE.rtlwifi_firmware.txt`; `mrvl/usb8766_uapsta.bin`,
+  `usb8797_uapsta.bin`, `usb8801_uapsta.bin` and `usbusb8997_combo_v4.bin`
+  for mwifiex_usb (`MWIFIEX_USB8797`, `MWIFIEX_USB8801` and external.mk),
+  under `LICENCE.NXP`; `libertas/usb8388_v9.bin` for
+  libertas's usb8xxx (`LIBERTAS_USB8388_V9`), under
+  `LICENCE.Marvell`; the `rsi/rs9113_*.rps` and `rs9116_*.rps` files for
+  rsi_usb (`REDPINE_RS9113` and `REDPINE_RS9116`), under `LICENSE.rsi`; and
+  `brcm/brcmfmac43143.bin`, `brcmfmac43236b.bin`, `brcmfmac43242a.bin` and
+  `brcmfmac43569.bin` under `LICENCE.broadcom_bcm43xx`, and
+  `brcmfmac4373.bin` under `LICENCE.cypress`, for brcmfmac's USB chips
+  (external.mk). 42 files, 15,819,100 bytes in all.
 - **Realtek's rtlwifi firmware**, from the same linux-firmware: the
   `rtlwifi/*.bin` that Buildroot's `BR2_PACKAGE_LINUX_FIRMWARE_RTL_81XX` (15
   files, 357,344 bytes) and `BR2_PACKAGE_LINUX_FIRMWARE_RTL_87XX` (11 files,
