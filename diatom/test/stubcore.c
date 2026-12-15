@@ -44,6 +44,11 @@
  * first access to it (dsperate-lr): STUBCORE_LATE_SRAM=N reports 512 bytes of
  * SAVE_RAM from frame N, none before, and writes a pattern into them then.
  *
+ * And battery RAM carried in its save states, as Gambatte's are (its state
+ * holds the cartridge's RAM): STUBCORE_SAVE=N reports N bytes of SAVE_RAM
+ * from load (at most 256), and STUBCORE_SAVE_WRITE=F:V writes V into all of
+ * them on frame F, a game saving (see save_ram below; test/savemark.py).
+ *
  * And one core option, stubcore_probe (default "probe-default"), and what it
  * was handed for a game, printed on stderr as it loads - the option's value,
  * the content's path, size and first bytes, and GET_GAME_INFO_EXT's answer -
@@ -164,6 +169,12 @@ static int      cur_w = BASE_W, cur_h = BASE_H;
 static unsigned frame;
 static uint8_t  late_sram[512];
 static long     late_at = -1;          /* STUBCORE_LATE_SRAM, or -1 */
+/* STUBCORE_SAVE: battery RAM there from load, in every state; and
+ * STUBCORE_SAVE_WRITE, the frame and the byte a game saves */
+static uint8_t  save_ram[256];
+static size_t   save_n;
+static long     save_at = -1;
+static uint8_t  save_val;
 static int      box_x = 96, box_y = 80;
 static double   phase;
 static double   audio_accum;
@@ -632,6 +643,15 @@ bool retro_load_game(const struct retro_game_info *game)
 		const char *e = getenv("STUBCORE_LATE_SRAM");
 		late_at = e && *e ? strtol(e, NULL, 10) : -1;
 	}
+	{
+		const char *e = getenv("STUBCORE_SAVE"), *w = getenv("STUBCORE_SAVE_WRITE");
+		long k = e && *e ? strtol(e, NULL, 10) : 0;
+
+		save_n = k > 0 ? (size_t)(k < (long)sizeof save_ram ? k : (long)sizeof save_ram) : 0;
+		memset(save_ram, 0, sizeof save_ram);
+		save_at = w && strchr(w, ':') ? strtol(w, NULL, 10) : -1;
+		save_val = w && strchr(w, ':') ? (uint8_t)strtol(strchr(w, ':') + 1, NULL, 10) : 0;
+	}
 	rumble_configure();
 	mic_configure();
 	{
@@ -757,15 +777,16 @@ static size_t state_pad(void)
 }
 static uint8_t pad_byte(size_t i) { return (i % 4096) < 512 ? (uint8_t)(i * 31 >> 3) : 0; }
 
-size_t retro_serialize_size(void) { return sizeof frame + state_pad(); }
+size_t retro_serialize_size(void) { return sizeof frame + state_pad() + save_n; }
 bool retro_serialize(void *d, size_t n)
 {
 	size_t pad = state_pad(), i;
 	uint8_t *p = d;
 
-	if (n < sizeof frame + pad) return false;
+	if (n < sizeof frame + pad + save_n) return false;
 	memcpy(d, &frame, sizeof frame);
 	for (i = 0; i < pad; i++) p[sizeof frame + i] = pad_byte(i);
+	memcpy(p + sizeof frame + pad, save_ram, save_n);
 	return true;
 }
 bool retro_unserialize(const void *d, size_t n)
@@ -773,10 +794,12 @@ bool retro_unserialize(const void *d, size_t n)
 	size_t pad = state_pad(), i;
 	const uint8_t *p = d;
 
-	if (n < sizeof frame + pad) return false;
+	if (n < sizeof frame + pad + save_n) return false;
 	for (i = 0; i < pad; i++)
 		if (p[sizeof frame + i] != pad_byte(i)) return false;
 	memcpy(&frame, d, sizeof frame);
+	/* The battery RAM as the state had it, over what was read in */
+	memcpy(save_ram, p + sizeof frame + pad, save_n);
 	return true;
 }
 
@@ -977,6 +1000,7 @@ static bool rtc_here(void)
 
 void *retro_get_memory_data(unsigned id)
 {
+	if (save_n && id == RETRO_MEMORY_SAVE_RAM) return save_ram;
 	if (id == RETRO_MEMORY_RTC) return rtc_here() ? rtc_mem : NULL;
 	if (id == RETRO_MEMORY_SAVE_RAM) return late_here() ? late_sram : NULL;
 	return id == RETRO_MEMORY_SYSTEM_RAM ? sysram : NULL;
@@ -984,6 +1008,7 @@ void *retro_get_memory_data(unsigned id)
 
 size_t retro_get_memory_size(unsigned id)
 {
+	if (save_n && id == RETRO_MEMORY_SAVE_RAM) return save_n;
 	if (id == RETRO_MEMORY_RTC) return rtc_here() ? sizeof rtc_mem : 0;
 	if (id == RETRO_MEMORY_SAVE_RAM) return late_here() ? sizeof late_sram : 0;
 	return id == RETRO_MEMORY_SYSTEM_RAM ? sizeof sysram : 0;
@@ -1049,6 +1074,7 @@ void retro_run(void)
 
 		env(RETRO_ENVIRONMENT_SET_MESSAGE, &m);
 	}
+	if (save_n && save_at >= 0 && (long)frame == save_at) memset(save_ram, save_val, save_n);
 	if (rtc_here()) {
 		uint32_t t = (uint32_t)rtc_mem[0] | (uint32_t)rtc_mem[1] << 8 |
 		             (uint32_t)rtc_mem[2] << 16 | (uint32_t)rtc_mem[3] << 24;

@@ -2980,7 +2980,7 @@ Check the folder name against the [table of systems](#supported-systems), spelle
 
 ### Where are my saves
 
-Battery saves are `.srm` files in `Saves/`, named after the game. Save states, the autosave included, are in `.userdata/shared/.zyperos/`, one folder per console. Neo Geo Pocket Color games write no `.srm`, so their progress lives in the autosave.
+Battery saves are `.srm` files in `Saves/`, named after the game. A game whose battery save you put in or changed after you left it starts from that save, not from where you left it, and says so: going on from there would bring the old save back. Save states, the autosave included, are in `.userdata/shared/.zyperos/`, one folder per console. Neo Geo Pocket Color games write no `.srm`, so their progress lives in the autosave.
 
 ### Sending the logs
 
