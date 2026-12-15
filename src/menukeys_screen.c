@@ -92,15 +92,8 @@ static void menu_button_apply(void)
 	tourdev_menu_key(in ? (td_key)in->key : TD_MENU);
 	tour_menu_word(mk_menu_word());
 	tour_menu_held(mk_menu_held());
-	{
-		/* and MENU's key as written here, for portkeys' pill over SELECT's
-		 * hold, on the handheld the boot named */
-		char mark[8];
-
-		mb_menu_mark(plat_profile(), g_mb, mark, sizeof mark);
-		if (!ctl_menu_write(ctl_dir(), mb_word(g_mb), mark))
-			fprintf(stderr, "menubutton: cannot leave %s/%s for Home's chord\n", ctl_dir(), CTL_MENU_NAME);
-	}
+	if (!ctl_menu_write(ctl_dir(), mb_word(g_mb)))
+		fprintf(stderr, "menubutton: cannot leave %s/%s for Home's chord\n", ctl_dir(), CTL_MENU_NAME);
 	fprintf(stderr, "menubutton: %s\n", mb_word(g_mb));
 }
 
