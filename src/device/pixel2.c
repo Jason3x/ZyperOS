@@ -143,8 +143,11 @@ const char *P_FONT = "/mnt/SDCARD/ZyperOS/menu.ttf";
 /* theme.txt on the card's boot partition, PX2BOOT, the FAT one U-Boot reads
  * boot.scr and bootstate.txt from (src/boottheme.h). Mounted for the write
  * and let go: nothing else keeps it mounted, and System Update mounts it the
- * same way (update/slots.c). Written whole under another name and renamed
- * over, so a cut write leaves the old file, which boot.scr reads as it was.
+ * same way (update/slots.c); on a board that keeps it mounted read-only
+ * (the Smart Pro S's /boot), made writable there for the write and
+ * read-only again, as the Brick's. Written whole under another name and
+ * renamed over, so a cut write leaves the old file, which boot.scr reads as
+ * it was.
  *
  * A step that fails says which and why (its errno) before the caller's own
  * line. On the R36S the first write of a start worked and every later one
@@ -177,6 +180,26 @@ static void boot_theme_let_go(void)
 	else fprintf(stderr, "boot theme: %s detached, let go of when its user is done\n", BOOT_MOUNT);
 }
 
+/* Where dev is mounted read-only by another (the Smart Pro S's /boot, which
+ * plastron's init.d/smartpros mounts for good, read-only, for the closed
+ * files), into dir: false when it is not, or not read-only. A writer
+ * reuses another's mount only then (src/bootmount.h): a second mount of
+ * the partition beside it is "Device or resource busy" (EBUSY), and every
+ * boot theme write of a Smart Pro S failed so (try.8, 2026-12-15). */
+static bool boot_theme_ro_elsewhere(const char *dev, char *dir, size_t n)
+{
+	static char text[16384];
+	FILE *f = fopen("/proc/mounts", "r");
+	size_t got;
+	int ro = 0;
+
+	if (!f) return false;
+	got = fread(text, 1, sizeof text - 1, f);
+	fclose(f);
+	text[got] = '\0';
+	return bootmount_find(text, dev, NULL, dir, n, &ro) && ro && strcmp(dir, BOOT_MOUNT) != 0;
+}
+
 /* Whether BOOT_MOUNT is still a mount point (a let-go that failed before) */
 static bool boot_theme_still_mounted(void)
 {
@@ -193,10 +216,12 @@ static bool boot_theme_still_mounted(void)
 
 int plat_boot_theme(const char *text)
 {
-	char card[64] = "/dev/mmcblk0", dev[80], path[128], tmp[128], line[160];
+	const unsigned long flags = MS_NOATIME | MS_NOSUID | MS_NODEV;
+	char card[64] = "/dev/mmcblk0", dev[80], at[256], path[320], tmp[320], line[160];
 	FILE *f = fopen("/etc/default/datapart", "r");
 	size_t len = strlen(text);
 	int fd, ok, lock;
+	bool reuse;
 
 	while (f && fgets(line, sizeof line, f)) {
 		if (strncmp(line, "CARD=", 5)) continue;
@@ -212,18 +237,31 @@ int plat_boot_theme(const char *text)
 		boot_theme_failed("lock", BOOTLOCK_PATH);
 		return -1;
 	}
-	mkdir(BOOT_MOUNT, 0700);
-	if (boot_theme_still_mounted()) {
-		fprintf(stderr, "boot theme: %s still mounted from before: let go of first\n", BOOT_MOUNT);
-		boot_theme_let_go();
+	/* Mounted read-only for good by the board: writable there for the
+	 * write and read-only again after it, as the Brick's /boot
+	 * (src/device/brick.c). Otherwise a mount of its own, let go of after */
+	reuse = boot_theme_ro_elsewhere(dev, at, sizeof at);
+	if (reuse) {
+		if (mount(dev, at, "vfat", MS_REMOUNT | flags, "")) {
+			boot_theme_failed("remount read-write", at);
+			bootlock_drop(lock);
+			return -1;
+		}
+	} else {
+		mkdir(BOOT_MOUNT, 0700);
+		if (boot_theme_still_mounted()) {
+			fprintf(stderr, "boot theme: %s still mounted from before: let go of first\n", BOOT_MOUNT);
+			boot_theme_let_go();
+		}
+		if (mount(dev, BOOT_MOUNT, "vfat", flags | MS_NOEXEC, "")) {
+			boot_theme_failed("mount", dev);
+			bootlock_drop(lock);
+			return -1;
+		}
+		snprintf(at, sizeof at, "%s", BOOT_MOUNT);
 	}
-	if (mount(dev, BOOT_MOUNT, "vfat", MS_NOATIME | MS_NOSUID | MS_NODEV | MS_NOEXEC, "")) {
-		boot_theme_failed("mount", dev);
-		bootlock_drop(lock);
-		return -1;
-	}
-	snprintf(path, sizeof path, "%s/theme.txt", BOOT_MOUNT);
-	snprintf(tmp, sizeof tmp, "%s/theme.new", BOOT_MOUNT);
+	snprintf(path, sizeof path, "%s/theme.txt", at);
+	snprintf(tmp, sizeof tmp, "%s/theme.new", at);
 	len = strlen(text);
 	/* O_CLOEXEC: a program another thread starts meanwhile never keeps it,
 	 * and the mount busy with it */
@@ -238,7 +276,9 @@ int plat_boot_theme(const char *text)
 	wdog_hold("the card's sync");
 	sync();
 	wdog_release();
-	boot_theme_let_go();
+	if (!reuse) boot_theme_let_go();
+	else if (mount(dev, at, "vfat", MS_REMOUNT | MS_RDONLY | flags, ""))
+		boot_theme_failed("remount read-only", at);
 	bootlock_drop(lock);
 	return ok ? 1 : -1;
 }
