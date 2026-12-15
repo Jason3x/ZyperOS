@@ -97,6 +97,7 @@ static const struct { const char *who, *handheld; } ABOUT_HANDHELD_THANKS[] = {
 	        /* the Smart Pro S from a dark screen to the menu, one test card
 	         * after another, each with its logs; Brick and Brick Pro tests */
 	{ "Joshua", "TrimUI Brick" },             /* the rc.1 and rc.2 Brick Hammer reports, Stardew's cut, the new GPU driver's first test */
+	{ "MiSTer Fox", "Powkiddy RGB20S" },      /* the RGB20S port (#800) */
 	{ NULL, NULL }
 };
 
