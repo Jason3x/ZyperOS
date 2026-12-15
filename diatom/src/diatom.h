@@ -383,6 +383,11 @@ typedef enum {
 	 * reads it again at the next frame, as it does when it takes the
 	 * display (diatom_port_screen_again). No answer. */
 	DIATOM_MSG_SETSCREEN,
+	/* The volume's pop (diatom_audio_pop_file): `path`, the WAV each volume
+	 * step pops with, the launcher's UI Sounds' move; empty for none (UI
+	 * Sounds Off). No answer; ERROR code=bad_pop for a file it cannot read,
+	 * and then none. */
+	DIATOM_MSG_SETPOP,
 	/* The launcher went away - or was displaced by a newer one, which means
 	 * the same thing. The game keeps running. */
 	DIATOM_MSG_HANGUP
@@ -803,5 +808,19 @@ bool diatom_audio_eq(const char *bands);
  * moved to over 20 ms, so a step never clicks; held across sessions like the
  * bands, a session starting at it with no move. */
 void diatom_audio_boost(int db);
+
+/* The volume's pop (ZyperOS's DESIGN.md 11.6, levels.c): the WAV it is, as
+ * the launcher's sounds are (mono, 16-bit, 48 kHz; at most eqdsp.h's
+ * EQ_POP_MAX frames are kept), read now, or none for NULL or "". False when
+ * a file was named and could not be read: no pop then. Held across sessions;
+ * diatom_audio_pop_frames says how many frames it holds. */
+bool diatom_audio_pop_file(const char *path);
+int  diatom_audio_pop_frames(void);
+
+/* One pop, with `db` of the boost's gain on its own level (boost.h's
+ * boost_pop_scale), from the next push's first sample, mixed after the
+ * equalizer, the channels and quiet, on the sides the channels give.
+ * Asked without a lock, so a frame never waits on a core's push. */
+void diatom_audio_pop(int db);
 
 #endif /* DIATOM_H */

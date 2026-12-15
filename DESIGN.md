@@ -868,12 +868,13 @@ goes on to the end of its beat, so a held key that changes a setting every
 ## 9. Sound
 
 **Soft UI.** Short synthesized sounds, quiet, from the launcher only: never
-over a game or a port. Two exceptions. The sound of the press that starts or
+over a game or a port. Three exceptions. The sound of the press that starts or
 resumes a game, A's accept or Continue's back, is let finish, at most about
 100 ms over the game's first frames; cut, every launch's tick would be
-clipped. And the Screenshot hotkey's **shutter** (11.61), heard over the game
-or your PICO-8 as the shot is taken. They play through the system volume, so
-the volume keys and the mute switch set them too.
+clipped. The Screenshot hotkey's **shutter** (11.61), heard over the game
+or your PICO-8 as the shot is taken. And a volume step's **pop** (11.6), in
+a game and over a port, mixed into the game's own sound. They play through
+the system volume, so the volume keys and the mute switch set them too.
 
 They play on the speaker, the headphone jack and a USB-C DAC, through the
 same shared output MP4 and Diatom use, in every screen the launcher draws,
@@ -961,7 +962,18 @@ audio rows.)*
   **back**; the grid wraps at every edge, and its wrap plays **move**.
 - The Screenshot hotkey plays **shutter** as the shot is taken, in a game and
   over your PICO-8 (11.61), and nothing under UI Sounds Off. It is the one
-  sound that plays while a game runs.
+  sound that plays beside a running game.
+- A step of the volume plays **move**, its **pop** (11.6), at the level it
+  reached, at full level on every step, a held key's repeats too (the pop
+  says how loud it is, so it is never softer), with the boost's gain where
+  what plays takes it; nothing at 0, nothing for the brightness, and nothing
+  under UI Sounds Off. On the launcher's screens it plays as every sound
+  here does; in a game Diatom mixes it into the game's own sound, and over a
+  port the port's equalizer plugin into the port's, so nothing opens another
+  output and no game waits on it. *(2026-12-15, my ask after trying the
+  volume on my Pixel 2: "a sound feedback on the volume like macos does".
+  The move in the player's voice, as a volume step is a step, and UI Sounds
+  Off silences it as it silences the shutter.)*
 - **snore** and **whoosh** are Zyper's in Try It (11.74), the same in every
   voice, as the shutter is, and nothing under UI Sounds Off: a snore once a
   breath as he sleeps, under **move**'s level, and a whoosh as he flies off
@@ -1908,9 +1920,8 @@ filled. Full, it settles to a cell's size in **boost-open** (240 ms, out)
 while the pill grows both ways, staying centered, and the other cells come
 out of its end; a thin mark in **text-dim** at 70% stands at the top between
 the steps and the cells; the rim flashes in **warning** and fades back to
-**edge** over **boost-flash** (360 ms, fade); and a 40 ms rumble at the
-player's Rumble level is felt, with no sound - a volume press never makes a
-UI sound, the media's own is the feedback. Over a port the rumble is
+**edge** over **boost-flash** (360 ms, fade); and the motor taps
+(**arm-tap**, 40 ms) at the player's Rumble level. Over a port the tap is
 portkeys's, on the joypad's motor at MENU > Sound > Rumble's level, as the
 launcher's own (tools/pkkeys.h's pk_buzz_pct; `check-pkkeys`). The opening fills the first cell
 and a key still held stops there: each further cell is a press. Each cell is
@@ -1928,6 +1939,34 @@ An empty boost closes with the bar; a filled one stays, kept on the card
 beside the level (`volume_boost`, `brightness_boost`), so it is there at the
 next start. A plug going in or out closes the volume boost: the new output
 starts at the top without it.
+
+**Felt at the top, heard at each step** (src/boost.h's boost_tap and
+boost_pops, one rule for the launcher, Diatom and portkeys; `check-boost`,
+`check-levels`, `check-pkkeys`, `check-eqplugin`, Diatom's
+`check-levelfeel`). The motor taps (**arm-tap**, at MENU > Sound > Rumble's
+level, none with no motor or with Rumble off, as the hold pills) the moment
+a step of either level lands on its top, and again as the boost opens:
+never for a press while the level is already at the top, nor while the
+boost charges, nor for a cell; in the menus and on MP4's lock screen too.
+Each step of the volume that moves the level or a cell pops once, after the
+level is set, so it is heard at the new one: UI Sounds' **move** (9), with
+the boost's gain on its own level, 3 dB a cell, where what plays takes it
+(none in the menus with nothing heard behind them), held under the
+limiter's ceiling, -1 dB of full scale; none at 0, none for a press that
+moved nothing, none for the brightness, none under UI Sounds Off. The pop
+goes into what already plays, never through an output of its own: on the
+launcher's screens the interface sounds' player beside MP4 and a paused game
+(src/uisound.h's uisound_pop); in a game Diatom mixes it into the game's
+sound after the equalizer, the channels and quiet, on the sides Audio
+Channels gives, from the next push (the file is the launcher's, SETPOP);
+over a port portkeys writes it into the shared file the gain is in and the
+port's zyperos-eq plugin mixes it in after the bands, the gain and the cut
+from its next period (src/eqdsp.h's eq_pop). So it costs no frame, adds
+no delay to the sound, and is heard with the game's own. *(2026-12-15, my
+ask after using it on my Pixel 2: "tap at the top before the boost and at
+the boost opening, also, a sound feedback on the volume like macos does".
+Until then a volume press made no sound, the media's own was the feedback,
+and the motor tapped only as the boost opened.)*
 
 - **Volume:** six cells of 3 dB, up to +18 dB (2 dB and +12 dB until 2026-11-20, when each step got a little more boost; four cells, +12 dB, on the R36S, its profile's `boost_vol_cells`), a bit more than a step under
   the top (1.8 dB on the Pixel 2's and the R36S's speaker, 2.3 on the Brick). The gain is software,
@@ -2026,7 +2065,8 @@ the same accent *(2026-12-12, my pick: the icon in the accent as the fill)*.
 the brightness do at the boost, so POWER held taps too)*: the moment any
 hold below is full the motor taps once, **arm-tap** (40 ms) at MENU > Sound >
 Rumble's level, none with no motor or with Rumble off, none for a hold let go
-early, and none for a level at its top. One rule (src/osdbar.h's
+early. A level is no hold: its taps, at its top and as its boost opens, are
+the boost's rule above. One rule (src/osdbar.h's
 osdbar_hold_tap) asked wherever the bar is shown: the launcher's
 plat_osd_show, portkeys' bar_show, and Diatom for the holds it judges
 (SELECT's, Home's), so a new hold taps with no code of its own. POWER's tap

@@ -12,6 +12,7 @@
 #include "ds/mark.h"
 #include "ds/page.h"
 #include "home.h"
+#include "levels.h"
 #include "media_screen.h"
 #include "mediatex.h"
 #include "menu_pick.h"
@@ -3278,10 +3279,9 @@ static void dl_page(app *a, const char *only)
 			power_off(a);              /* the run with everything else */
 			break;
 		}
-		if (in_repeat(&a->in, IN_VOLUP))    plat_volume_nudge(+1);
-		if (in_repeat(&a->in, IN_VOLDN))    plat_volume_nudge(-1);
-		if (in_repeat(&a->in, IN_BRIGHTUP)) plat_brightness_nudge(+1);
-		if (in_repeat(&a->in, IN_BRIGHTDN)) plat_brightness_nudge(-1);
+		/* The level keys as on every other page (src/levels.h): the boost
+		 * of what plays behind, the motor's tap at the top, the pop */
+		levels_keys(&a->in, BOOST_HIDE);
 		for (int b = 0; b < IN_COUNT; b++) if (a->in.pressed[b] || a->in.down[b]) dirty = true;
 		if (a->in.pressed[IN_MENU]) {
 			menu_leaving(a);           /* a run goes on behind the screens */

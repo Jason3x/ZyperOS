@@ -2629,6 +2629,10 @@ static bool state_plane_msg(const diatom_msg *m)
 		if (!diatom_audio_eq(m->bands))
 			diatom_proto_send("ERROR\tcode=bad_eq\tmsg=%s", m->bands);
 		return true;
+	case DIATOM_MSG_SETPOP:
+		if (!diatom_audio_pop_file(m->path))
+			diatom_proto_send("ERROR\tcode=bad_pop\tmsg=%s", m->path);
+		return true;
 	case DIATOM_MSG_OVERLAY:
 		/* Not on the state plane's query/write shape, because there is no
 		 * state to query: it is a thing that happens and then stops. The

@@ -177,6 +177,8 @@ struct dma_buf_sync { __u64 flags; };
 #include "pkover.h"
 #include "pkset.h"
 #include "pkfeel.h"
+#include "fileio.h"
+#include "uisound.h"   /* the volume's pop: UI Sounds' move (level_pop) */
 #include "pkshot.h"
 #include "pkshutter.h"
 #include "pkssh.h"
@@ -1960,9 +1962,51 @@ static void buzz(int pct, const char *what)
 	buzz_failed = buzz_failed || why;
 }
 
+/* The motor's tap at a level's top and as a boost opens (src/boost.h's
+ * boost_tap, pkkeys.h's pk_buzz_pct) */
 static void boost_buzz(int did)
 {
-	buzz(pk_buzz_pct(db, did), "boost");
+	buzz(pk_buzz_pct(db, did), (did & BOOST_OPENED) ? "boost" : "top");
+}
+
+/* The volume's pop, UI Sounds' move of every voice, read as portkeys starts
+ * (pops_load) so a step reads no card; and each step's, in the port's own
+ * sound (pkkeys.h's pk_pop): the voice read at the step, as the in-game menu
+ * can change it, at the level it reached with the boost's gain */
+static int16_t *pop_pcm[DS_VOICES];
+static int pop_frames[DS_VOICES], pop_peak[DS_VOICES];
+
+static void pops_load(void)
+{
+	char dir[600], path[700];
+	ssize_t len = readlink("/proc/self/exe", dir, sizeof dir - 16);
+	char *slash = len > 0 ? (dir[len] = '\0', strrchr(dir, '/')) : NULL;
+	int v, i, n = 0;
+
+	if (!slash) return;
+	*slash = '\0';
+	for (v = 0; v < DS_VOICES; v++) {
+		size_t sz;
+		char *buf;
+
+		snprintf(path, sizeof path, "%s/res/sounds/%s/%s.wav", dir, DS_VOICE_ID[v], DS_SOUND_ID[DS_SOUND_MOVE]);
+		if (!(buf = file_read(path, 1L << 20, &sz))) continue;
+		pop_pcm[v] = uisound_wav((const uint8_t *)buf, sz, &pop_frames[v]);
+		free(buf);
+		for (i = 0; pop_pcm[v] && i < pop_frames[v]; i++)
+			if (abs(pop_pcm[v][i]) > pop_peak[v]) pop_peak[v] = abs(pop_pcm[v][i]);
+		n += pop_pcm[v] != NULL;
+	}
+	if (n < DS_VOICES) fprintf(stderr, "portkeys: %d of %d volume pops read from %s/res/sounds\n", n, DS_VOICES, dir);
+}
+
+static void level_pop(int did)
+{
+	const boost_bar *bar = &BO.bar[PK_VOLUME];
+	int v;
+
+	if (!boost_pops(OSDBAR_VOLUME, bar, did) || (v = pk_pop_voice(db)) < 0 || !pop_pcm[v]) return;
+	pk_pop(&BO, pop_pcm[v], pop_frames[v], boost_pop_scale(boost_pop_db(bar, BOOST_OPEN), pop_peak[v]));
 }
 
 /* The hold the bar shows is done (bar_show, as `kind` is shown full:
@@ -1985,8 +2029,9 @@ static void bar_hold_done(int kind)
  * has, which puts the level back if the port moved the mixer itself; a repeat
  * that moved nothing writes nothing, and keeps the bar up. The boost's cells
  * moving are kept, and the volume's gain written, by pk_press; their lift is
- * loaded here, on the display the bar has just borrowed; and a press that
- * opens it buzzes (boost_buzz). */
+ * loaded here, on the display the bar has just borrowed; a press that lands
+ * on the top or opens it taps the motor (boost_buzz); and a volume step pops,
+ * after the hardware has its new level (level_pop). */
 static void press(const pk_step *s)
 {
 	char line[96];
@@ -2009,14 +2054,15 @@ static void press(const pk_step *s)
 		side_lights_say_to(SIDE_LIGHTS_FIFO, line);
 	}
 	boost_buzz(did);
+	if (vol) level_pop(did);
 }
 
 /* The boost's clock, on every pass of the loop after its steps
  * (pk_boost_tick): VOL+ let go, a hold on the top charging and, held
  * BOOST_HOLD_MS, opening; presses that stopped draining. A hold that opens it
  * is shown and loaded as a press that does: the bar, and for the backlight
- * the lift; the gain is in the file already. And the buzz, as the
- * launcher's as it opens (boost_buzz). */
+ * the lift; the gain is in the file already. And the tap, as the
+ * launcher's as it opens (boost_buzz), and the volume's first cell's pop. */
 static void boost_clock(const pkkeys *k)
 {
 	const uint32_t now = (uint32_t)now_ms();
@@ -2034,6 +2080,7 @@ static void boost_clock(const pkkeys *k)
 		} else {
 			fprintf(stderr, "portkeys: volume boost +0 -> +%d dB (VOL+ held)\n", pk_boost_gain(&BO));
 			bar_show(OSDBAR_VOLUME, L.vol, PK_VOL_MAX);
+			level_pop(did);
 		}
 		boost_buzz(did);
 	}
@@ -4187,6 +4234,7 @@ int main(int argc, char **argv)
 	if (pk_boost_cells(&BO, PK_VOLUME) || pk_boost_cells(&BO, PK_BRIGHT))
 		fprintf(stderr, "portkeys: kept from before, volume boost +%d dB, brightness boost %d\n",
 		        pk_boost_gain(&BO), pk_boost_lift(&BO));
+	pops_load();
 	/* Developer SSH for the port's length (pkssh.h), and TERM to end it */
 	pkssh_init(db, argc > 1 ? argv[1] : NULL);
 	{
