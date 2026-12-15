@@ -8161,6 +8161,19 @@ good. A card with no system was never counted, and the page took its turn
 after a count that had already ended; `make check-dl-empty` holds it, with
 one game and with PICO-8 carts alone.)*
 
+**What the count says is what Download gets.** Each kind is counted on
+the games its run lists, the system card's files (a second card's games
+stay theirs, 11.77; Splore's entry and PortMaster's offer are no game), and
+by its run's rules: the covers of a shelf a run has a source for (a
+collection of libretro's, or a SteamGridDB key; Ports has neither), the
+videos of a system ScreenScraper knows and not of a game it said lately it
+does not know (its video comes only with that lookup), the cheats of the
+system card's games. A system with no game a run takes is no system of the
+count. *(My R36S on 1.1.2-rc.2, most of its games on a second card: the
+page said 61 MB, and Download got nothing. Cheats counted the second
+card's 12,317 games, and Covers and Videos the Ports shelf's and Splore's;
+`make check-dl-count` holds it on a card like that one.)*
+
 **A kind's page** (A on Covers, Videos, Names and Details): the kind's name
 as the heading, the time under it; each system's icon over a tick (lit when
 it lacks nothing, the icon dim when the system's switch is off; nine at
