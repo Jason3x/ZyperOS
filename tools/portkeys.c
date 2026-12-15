@@ -1198,17 +1198,15 @@ static void batt_save_up(void)
 	notice_show(BN.px[t], BN.w[t], BN.h[t], DS_MS_HOLD_SAVE_NOW);
 }
 
-static char sel_mark[8];             /* MENU's key on SELECT's pill (mk_keys_load) */
-
 /* What the bar shows now: the level's as its boost has it (pkkeys.h), which
  * moves while it charges, opens, fills or folds, POWER's hold as it was,
- * SELECT's as MENU with MENU's key, and MENU+START's with its house */
+ * SELECT's as MENU with MENU's three lines, and MENU+START's with its house */
 static void bar_look(osdbar_look *l, long now)
 {
 	if (B.kind == OSDBAR_VOLUME || B.kind == OSDBAR_BRIGHT)
 		pk_boost_look(&BO, B.kind == OSDBAR_BRIGHT ? PK_BRIGHT : PK_VOLUME, (uint32_t)now, l);
 	else if (B.kind == OSDBAR_MENU || B.kind == OSDBAR_HOME) {
-		if (B.kind == OSDBAR_MENU) osdbar_look_menu(l, B.level, B.max, sel_mark);
+		if (B.kind == OSDBAR_MENU) osdbar_look_menu(l, B.level, B.max);
 		else osdbar_look_plain(l, B.kind, B.level, B.max);
 		/* Done: its check in, or its house solid, in quick */
 		if (bar_done_at)
@@ -3278,10 +3276,6 @@ static void mk_keys_load(void)
 		if (!left) c = pk_menu_button_load(db, &DEV);
 		pkkeys_menu_as(&K, mb_stand_in(c));
 		fprintf(stderr, "portkeys: MENU Button %s (%s)\n", mb_word(c), left ? "the launcher's" : "the database's");
-		/* MENU's key on the pill over SELECT's hold, as the launcher wrote
-		 * it for the handheld the boot named; this build's own with none */
-		if (!left || !ctl_menu_mark_read(ctl_dir(), sel_mark, sizeof sel_mark))
-			mb_menu_mark(&DEV, c, sel_mark, sizeof sel_mark);
 	}
 }
 
@@ -3825,7 +3819,7 @@ static void power_read(void)
  * launcher's screens and Diatom show it (src/platform.c's menu_pill): the
  * MENU kind filling over MB_HOLD_MS while SELECT waits alone, full while it
  * is MENU with nothing made under it, its check and the motor's tap as it
- * is (bar_show), MENU's key on its left (sel_mark);
+ * is (bar_show), MENU's three lines on its left;
  * gone at once when let go early, made a chord, taken by MENU's chord or a
  * step, or let go as MENU (the in-game menu, menu_show). The port still sees
  * SELECT: portkeys holds no pad. */

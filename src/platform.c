@@ -1118,11 +1118,8 @@ void plat_draw_osd(SDL_Renderer *r)
 	/* The level's bar as the boost has it now (src/levels.c), moving while
 	 * it charges or opens; POWER's as it was */
 	if (osd_kind == OSDBAR_MENU) {
-		/* MENU's key as running text writes it on this handheld */
-		char mark[8];
-
-		mb_menu_mark(plat_profile(), MB_SELECT, mark, sizeof mark);
-		osdbar_look_menu(&look, osd_val, osd_max, mark);
+		/* MENU's three lines, the same on every handheld */
+		osdbar_look_menu(&look, osd_val, osd_max);
 	} else if (!levels_look(osd_kind, &look)) osdbar_look_plain(&look, osd_kind, osd_val, osd_max);
 	look.done = osd_done(now);
 	/* The side switch down: the volume's bar says Muted, not steps moving
