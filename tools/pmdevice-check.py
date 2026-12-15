@@ -25,13 +25,19 @@ own does on a system it does not know. Then:
   handheld left is put right either way;
 - a kernel line with no zyperos.handheld=, an empty one, one inside another
   word, or another image's handheld gives the image's own handheld, as the
-  launcher wears its profile (src/profile.c).
+  launcher wears its profile (src/profile.c);
+- plastron's ports post-build (board/zyperos/ports-post-build.sh), run on
+  Buildroot's os-release, leaves one OS_NAME line that os-release(5),
+  PortMaster's stable GUI and its stable device_info.txt all read as
+  ZyperOS.
 
 Nothing runs on a device and nothing is downloaded.
 """
 import argparse
 import os
 import pathlib
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -208,6 +214,72 @@ def board_ok(hid, got, how, stale):
     return True
 
 
+# Buildroot's os-release as its target-finalize writes it (NAME with no
+# quotes), with an OS_NAME line from an older build, for the post-build
+# script to replace
+BUILDROOT_OS_RELEASE = """\
+NAME=Buildroot
+VERSION=2026.02.3
+ID=buildroot
+VERSION_ID=2026.02.3
+PRETTY_NAME="Buildroot 2026.02.3"
+OS_NAME=ZyperOS
+"""
+
+
+def os_release_ok(root, sh):
+    """plastron's ports post-build gives the system's name as os-release(5)
+    and PortMaster's stable release both read it"""
+    with tempfile.TemporaryDirectory(prefix='pmdevice-osr-') as t:
+        target = pathlib.Path(t)
+        (target / 'bin').mkdir()
+        (target / 'bin/bash').write_text('')
+        (target / 'usr/lib').mkdir(parents=True)
+        (target / 'usr/lib/os-release').write_text(BUILDROOT_OS_RELEASE)
+        r = subprocess.run([sh, str(root / 'plastron/buildroot/board/zyperos/ports-post-build.sh'), t],
+                           capture_output=True, text=True, timeout=30)
+        if r.returncode != 0:
+            bad(f'ports-post-build.sh stopped, {r.returncode}: {r.stderr.strip()[:300]}')
+            return
+        text = (target / 'usr/lib/os-release').read_text()
+    lines = [l for l in text.splitlines() if l.startswith('OS_NAME=')]
+    errs = []
+    if len(lines) != 1:
+        errs.append(f'{len(lines)} OS_NAME lines, not one')
+    # os-release(5): a shell-like assignment, quotes taken off
+    spec = {}
+    for l in text.splitlines():
+        if '=' in l and not l.startswith('#'):
+            k, v = l.split('=', 1)
+            spec[k] = ''.join(shlex.split(v)) if v else ''
+    if spec.get('OS_NAME') != 'ZyperOS':
+        errs.append(f'os-release(5) reads OS_NAME as "{spec.get("OS_NAME")}"')
+    # PortMaster 2026.06.23-0015's GUI (harbourmaster/hardware.py,
+    # new_device_info): ^KEY="VALUE"$ lines only, NAME/OS_NAME as its name,
+    # the first one found; 'Unknown' with none
+    gui = {}
+    for k, v in re.findall(r'^([a-z0-9_]+)="([^"]+)"$', text, re.I | re.M):
+        if k in ('NAME', 'VERSION', 'OS_NAME', 'OS_VERSION', 'HW_DEVICE', 'COREELEC_DEVICE'):
+            gui.setdefault(k.rsplit('_', 1)[-1].lower(), v.strip())
+    if gui.get('name', 'Unknown') != 'ZyperOS':
+        errs.append(f'PortMaster\'s stable GUI names the system "{gui.get("name", "Unknown")}"')
+    # Its device_info.txt: grep '^NAME=".*"', then grep '^OS_NAME=".*"',
+    # each | cut -d'"' -f 2
+    def grep_cut(key):
+        for l in text.splitlines():
+            if re.match(rf'^{key}=".*"', l):
+                return l.split('"')[1]
+        return ''
+    cfw = grep_cut('NAME') or grep_cut('OS_NAME')
+    if cfw != 'ZyperOS':
+        errs.append(f'PortMaster\'s stable device_info.txt gives CFW_NAME "{cfw}"')
+    if errs:
+        bad('os-release after plastron\'s ports post-build: ' + '; '.join(errs))
+    else:
+        ok('os-release after plastron\'s ports post-build: OS_NAME="ZyperOS", one line, which os-release(5), '
+           'PortMaster\'s stable GUI and its device_info.txt all read as ZyperOS')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('facts')
@@ -280,6 +352,12 @@ def main():
                board_ok(worn, got, f'on the {image}\'s card, {what}', None):
                 ok(f'the {image}\'s card, {what}: {hh[worn]["name"]}' +
                    (' (its own)' if worn == image else ''))
+
+    sh = shutil.which('sh')
+    if sh:
+        os_release_ok(root, sh)
+    else:
+        bad('no sh on this computer for plastron\'s ports post-build')
 
     print(f'check-pmdevice: {oks} ok, {fails} failed')
     return 1 if fails else 0
