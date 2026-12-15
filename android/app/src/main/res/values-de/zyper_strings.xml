@@ -143,6 +143,8 @@
     <string name="zy_review_erase_what">Alles darauf wird gelöscht. Danach kommt %1$s für %2$s darauf.</string>
     <string name="zy_review_update_what">%1$s ersetzt das System darauf. Spiele, Musik und Spielstände bleiben.</string>
     <string name="zy_review_board">Platine: %1$s.</string>
+    <string name="zy_review_motor_added">Vibrationsmotor eingebaut</string>
+    <string name="zy_review_motor">Dein eingebauter Vibrationsmotor läuft in Spielen, nicht die ganze Zeit.</string>
     <string name="zy_review_erase_tick">%1$s, %2$s löschen</string>
     <string name="zy_review_hint">Halte das Handy und den Kartenleser ruhig, solange die Karte geschrieben wird: Ein Leser, der sich bewegt, kann die Verbindung verlieren.</string>
     <string name="zy_need_tick">Setze das Häkchen, um diese Karte zu löschen.</string>

@@ -143,6 +143,8 @@
     <string name="zy_review_erase_what">Tout ce qu\'elle contient est effacé. Puis %1$s pour %2$s est mis dessus.</string>
     <string name="zy_review_update_what">%1$s remplace le système qu\'elle contient. Les jeux, la musique et les sauvegardes restent.</string>
     <string name="zy_review_board">Carte mère : %1$s.</string>
+    <string name="zy_review_motor_added">moteur de vibration ajouté</string>
+    <string name="zy_review_motor">Le moteur de vibration que vous avez ajouté tourne dans les jeux, pas tout le temps.</string>
     <string name="zy_review_erase_tick">Effacer %1$s, %2$s</string>
     <string name="zy_review_hint">Ne bougez pas le téléphone ni le lecteur de carte pendant l\'écriture de la carte : un lecteur qui bouge peut perdre la connexion.</string>
     <string name="zy_need_tick">Cochez la case pour effacer cette carte.</string>

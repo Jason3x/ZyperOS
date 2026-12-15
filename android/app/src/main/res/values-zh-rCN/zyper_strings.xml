@@ -143,6 +143,8 @@
     <string name="zy_review_erase_what">上面的所有内容都会被擦除。然后装入适用于 %2$s 的 %1$s。</string>
     <string name="zy_review_update_what">%1$s 会替换存储卡上的系统。游戏、音乐和存档会保留。</string>
     <string name="zy_review_board">主板：%1$s。</string>
+    <string name="zy_review_motor_added">已加装振动马达</string>
+    <string name="zy_review_motor">你加装的振动马达只在游戏中转动，不会一直转。</string>
     <string name="zy_review_erase_tick">擦除 %1$s，%2$s</string>
     <string name="zy_review_hint">写入存储卡期间，请保持手机和读卡器不动：读卡器一动就可能断开连接。</string>
     <string name="zy_need_tick">请勾选复选框以擦除这张存储卡。</string>

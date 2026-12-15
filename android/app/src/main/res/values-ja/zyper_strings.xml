@@ -143,6 +143,8 @@
     <string name="zy_review_erase_what">中身はすべて消去されます。そのあと、%2$s 用の %1$s が入ります。</string>
     <string name="zy_review_update_what">%1$s がカードのシステムを置き換えます。ゲーム、音楽、セーブデータは残ります。</string>
     <string name="zy_review_board">基板：%1$s。</string>
+    <string name="zy_review_motor_added">振動モーター追加</string>
+    <string name="zy_review_motor">追加した振動モーターは、常にではなくゲーム中に回ります。</string>
     <string name="zy_review_erase_tick">%1$s、%2$s を消去</string>
     <string name="zy_review_hint">カードの書き込み中は、スマホとカードリーダーを動かさないでください。リーダーが動くと接続が切れることがあります。</string>
     <string name="zy_need_tick">このカードを消去するには、チェックボックスをオンにしてください。</string>

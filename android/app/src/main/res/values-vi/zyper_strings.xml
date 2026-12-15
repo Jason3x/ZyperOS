@@ -143,6 +143,8 @@
     <string name="zy_review_erase_what">Mọi thứ trên thẻ sẽ bị xóa. Sau đó %1$s cho %2$s được cài lên.</string>
     <string name="zy_review_update_what">%1$s thay hệ thống trên thẻ. Trò chơi, nhạc và bản lưu vẫn còn.</string>
     <string name="zy_review_board">Bo mạch: %1$s.</string>
+    <string name="zy_review_motor_added">đã lắp thêm động cơ rung</string>
+    <string name="zy_review_motor">Động cơ rung bạn lắp thêm chạy trong trò chơi, không chạy liên tục.</string>
     <string name="zy_review_erase_tick">Xóa %1$s, %2$s</string>
     <string name="zy_review_hint">Hãy giữ yên điện thoại và đầu đọc thẻ trong lúc ghi thẻ: đầu đọc bị xê dịch có thể mất kết nối.</string>
     <string name="zy_need_tick">Hãy đánh dấu ô để xóa thẻ này.</string>

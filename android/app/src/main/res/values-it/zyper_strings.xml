@@ -143,6 +143,8 @@
     <string name="zy_review_erase_what">Tutto ciò che contiene viene cancellato. Poi ci va %1$s per %2$s.</string>
     <string name="zy_review_update_what">%1$s sostituisce il sistema sulla scheda. Giochi, musica e salvataggi restano.</string>
     <string name="zy_review_board">Scheda madre: %1$s.</string>
+    <string name="zy_review_motor_added">motore di vibrazione aggiunto</string>
+    <string name="zy_review_motor">Il motore di vibrazione che hai aggiunto gira nei giochi, non sempre.</string>
     <string name="zy_review_erase_tick">Cancella %1$s, %2$s</string>
     <string name="zy_review_hint">Tieni fermi il telefono e il lettore di schede mentre la scheda viene scritta: un lettore che si muove può perdere la connessione.</string>
     <string name="zy_need_tick">Spunta la casella per cancellare questa scheda.</string>

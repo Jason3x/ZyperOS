@@ -116,6 +116,7 @@ class ZyperHomeActivity : ComponentActivity() {
         override fun card(key: String) = vm.chooseCard(key)
         override fun action(a: Action) = vm.chooseAction(a)
         override fun board(id: String) = vm.chooseBoard(id)
+        override fun motor() = vm.toggleMotor()
         override fun release() = vm.chooseRelease()
         override fun file() {
             val s = vm.state.value

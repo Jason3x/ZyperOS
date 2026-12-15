@@ -143,6 +143,8 @@
     <string name="zy_review_erase_what">Everything on it is erased. Then %1$s for the %2$s goes on.</string>
     <string name="zy_review_update_what">%1$s replaces the system on it. The games, music and saves stay.</string>
     <string name="zy_review_board">Board: %1$s.</string>
+    <string name="zy_review_motor_added">rumble motor added</string>
+    <string name="zy_review_motor">Your added rumble motor runs in games, not all the time.</string>
     <string name="zy_review_erase_tick">Erase %1$s, %2$s</string>
     <string name="zy_review_hint">Keep the phone and the card reader still while the card is written: a reader that moves can lose its connection.</string>
     <string name="zy_need_tick">Tick the box to erase this card.</string>

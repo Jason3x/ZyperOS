@@ -143,6 +143,8 @@
     <string name="zy_review_erase_what">카드의 모든 것이 지워져요. 그다음 %2$s용 %1$s이(가) 들어가요.</string>
     <string name="zy_review_update_what">%1$s이(가) 카드의 시스템을 바꿔요. 게임, 음악, 저장 데이터는 그대로 남아요.</string>
     <string name="zy_review_board">보드: %1$s.</string>
+    <string name="zy_review_motor_added">진동 모터 추가</string>
+    <string name="zy_review_motor">추가한 진동 모터는 계속 작동하지 않고 게임에서만 작동해요.</string>
     <string name="zy_review_erase_tick">%1$s, %2$s 지우기</string>
     <string name="zy_review_hint">카드에 쓰는 동안 휴대폰과 카드 리더를 움직이지 마세요. 카드 리더가 움직이면 연결이 끊길 수 있어요.</string>
     <string name="zy_need_tick">이 카드를 지우려면 상자에 체크하세요.</string>

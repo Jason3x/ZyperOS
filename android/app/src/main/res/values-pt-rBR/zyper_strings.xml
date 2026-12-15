@@ -143,6 +143,8 @@
     <string name="zy_review_erase_what">Tudo nele é apagado. Depois o %1$s para %2$s é colocado.</string>
     <string name="zy_review_update_what">%1$s substitui o sistema do cartão. Os jogos, a música e os saves ficam.</string>
     <string name="zy_review_board">Placa: %1$s.</string>
+    <string name="zy_review_motor_added">motor de vibração adicionado</string>
+    <string name="zy_review_motor">O motor de vibração que você adicionou funciona nos jogos, não o tempo todo.</string>
     <string name="zy_review_erase_tick">Apagar %1$s, %2$s</string>
     <string name="zy_review_hint">Mantenha o celular e o leitor de cartão parados enquanto o cartão é gravado: um leitor que se mexe pode perder a conexão.</string>
     <string name="zy_need_tick">Marque a caixa para apagar este cartão.</string>

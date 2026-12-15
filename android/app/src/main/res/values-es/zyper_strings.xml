@@ -143,6 +143,8 @@
     <string name="zy_review_erase_what">Se borra todo lo que hay en ella. Luego se pone %1$s para %2$s.</string>
     <string name="zy_review_update_what">%1$s reemplaza el sistema de la tarjeta. Los juegos, la música y las partidas guardadas se quedan.</string>
     <string name="zy_review_board">Placa: %1$s.</string>
+    <string name="zy_review_motor_added">motor de vibración añadido</string>
+    <string name="zy_review_motor">El motor de vibración que añadiste funciona en los juegos, no todo el tiempo.</string>
     <string name="zy_review_erase_tick">Borrar %1$s, %2$s</string>
     <string name="zy_review_hint">Mantén quietos el celular y el lector de tarjetas mientras se escribe la tarjeta: un lector que se mueve puede perder la conexión.</string>
     <string name="zy_need_tick">Marca la casilla para borrar esta tarjeta.</string>
