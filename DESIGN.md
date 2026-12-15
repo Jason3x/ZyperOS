@@ -2089,10 +2089,14 @@ broken)*: from the moment MENU and START are both held, in either order, MENU
 the MENU Button (its own key, a stick's press, SELECT past its hold), 20
 segments in **accent-ink** over **track**, one lit for each twentieth of
 Home's second (src/homehold.h's HOME_HOLD_MS, which zyhome and the three that
-draw the pill all read), and on the left a house in the marks' line in
-**accent-ink**: its outline while it fills; full, it goes solid in **quick**
-(out), its door cut out, with the motor's **arm-tap**, as zyhome ends what
-runs and the home comes back. Let go early, it goes in **fade.out** at once
+draw the pill all read), and on the left a door in the marks' line in
+**accent-ink**: a frame 24 units across and 36 tall, its leaf hinged on the
+left with a round knob, swinging open in perspective as the hold fills (its
+free edge comes in and grows, to 63 degrees); full, it is open and the
+doorway goes solid in **quick** (out), the leaf in the pill's **surface**
+against it, with the motor's **arm-tap**, as zyhome ends what runs and the
+home comes back *(2026-12-13, with the name Force Quit, my pick of the door
+options: a house said Home, where the hold makes whatever runs quit)*. Let go early, it goes in **fade.out** at once
 and nothing happens: both held end MENU's hold as a chord of its does, so
 MENU's own pill gives way as START goes down and MENU opens nothing after.
 zyhome has no screen, so the one that owns it draws the pill and judges the
@@ -2265,10 +2269,11 @@ is, plain off the fill and UI_BUTTON_ON_ACCENT on it. The in-game menu's Quit
 press on a Controls page: MENU's glyph, a comma and X's, for one press after
 the other, as a plus is for held together.
 Home's row, where the way home is MENU+START held a second
-(tools/zyhome.c), reads "Hold: go home", since a quick press does nothing,
+(tools/zyhome.c), reads "Hold: force quit", since a quick press does nothing,
 as POWER's reads "Hold: save and turn off" in Hold mode *(asked for on the
 Discord, 2026-12-12)*; the Brick Pro's HOME key acts at its press and reads
-"Home Screen".
+"Force Quit". Its name in MENU > System > Hotkeys is Force Quit too
+*(2026-12-13: it was Home Screen)*.
 
 A pressed glyph is 92% size, its ring **accent**, with a soft **accent** halo
 (16 units of blur at three quarters), in **press**. A pressed arm of the
