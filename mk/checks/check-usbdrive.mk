@@ -13,7 +13,9 @@ CHECKS += check-usbdrive
 #| `level brightness RUNG TOP`, volume alone does nothing, B ejects at once unless the computer may
 #| still be copying (then it asks: A ejects, B keeps): a write in the last 5 s, more than 1 MB
 #| dirty, or the gadget's counters unreadable, which always asks; /proc/<pid>/io and
-#| /proc/meminfo's Dirty read as the kernel writes them; across the clock's wrap; the side lights'
+#| /proc/meminfo's Dirty read as the kernel writes them, and where the computer running it has
+#| one, its kernel's own /proc/self/io read and a 4 KB write seen in its wchar; across the
+#| clock's wrap; the side lights'
 #| line (src/drivestat.c dst_lights_line): each way's bytes a second over the last look alone, a
 #| way under 64 KB/s still, `move 0 0` once when both go still, a short look counted at its length,
 #| a counter that goes back; and the drive the gadget's one configuration while the card is the
