@@ -1799,14 +1799,14 @@ static bool xs_open(app *a, int way)
 	unsigned    t0 = plat_now_ms(), t_link, t_art, t_sys;
 	/* A phone's tethering (way 2, or whichever: the port a host with a
 	 * phone's network on it, which the cable cannot be then). Whichever is
-	 * the cable while it is the way (plat_cable_way: on the Brick, a
+	 * the cable while it is the way (xfer_cable_first: on the Brick, a
 	 * computer on it), its link up or not yet: the screen waits for the
 	 * link and says how far it is, where the link alone (plat_cable_link,
 	 * usb0's carrier on the Brick) opened it as Wi-Fi File Transfer with a
 	 * computer on the cable, and the page named and offered as Wi-Fi's. */
 	const bool  phone = way == 2 || (way < 0 && !plat_cable_way(NULL, 0) &&
 	                                 plat_phone_link(false, NULL, 0, ip, sizeof ip) && ip[0]);
-	const bool  cable = !phone && (way < 0 ? plat_cable_way(NULL, 0) : way == 1);
+	const bool  cable = !phone && (way < 0 ? xfer_cable_first() : way == 1);
 	const char *name  = cable || phone ? XFER_NAME_CABLE : XFER_NAME_WIFI;
 	const bool  hot   = !cable && !phone && xfer_wants_hotspot();
 	bool        due   = g_xs.rescan_due;
