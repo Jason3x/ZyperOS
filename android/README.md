@@ -85,19 +85,37 @@ releases from GitHub and the closed files from their publishers.
 
 Not here, the desktop installer has them: Update over Flash Drive, and Add
 PICO-8 or PortMaster to a card that has ZyperOS (they write the card's games
-partition, which the app can't), the player's PICO-8 on a new card, a notice
-when a newer installer is out, and the table written last on a fresh install
+partition, which the app can't), the player's PICO-8 on a new card, and the
+table written last on a fresh install
 with the Brick's GPT fitted to the card. A card's version and what is on it
 (its games, songs and audiobooks) are on its games partition too, so the
 Card page doesn't say them.
+
+## Updates
+
+The app updates itself, as the desktop installer does on macOS and Windows.
+On open it looks at the latest release once; when that release carries a newer
+app, a chip under the header says **Update to** its version. A tap downloads
+it, checks it against the release's `SHA256SUMS`, then checks that it is this
+app, at that version, signed with the same key as the copy on the phone:
+Android puts an update in place only over an app signed with the same key, so
+one that isn't is never handed to it. Then **Install** hands it to Android,
+which asks whether to update the app (and, the first time, whether ZyperOS
+Installer may install apps: **Install unknown apps** in the phone's
+settings), puts it in place and closes the app; open it again for the new
+one. Never while a card is being written.
+
+A test build (`assembleDebug`, or a pull request's APK) is signed with a debug
+key, so it can't take a release in its place: its chip opens the releases
+page, and the release goes on once the test build is uninstalled.
 
 ## How it is made
 
 | Where | What |
 |---|---|
-| `app/src/main/java/com/zyperos/installer/` | The installer: its pages and their rules (`Pages.kt`, the desktop's `app.js`), the card readers, the release download, the image made ready for the card, the image handed to the writer, the Flash Drive check, the reader kept after a write |
+| `app/src/main/java/com/zyperos/installer/` | The installer: its pages and their rules (`Pages.kt`, the desktop's `app.js`), the card readers, the release download, the image made ready for the card, the image handed to the writer, the Flash Drive check, the reader kept after a write, the app's own update (`SelfUpdate.kt`) |
 | `app/src/main/java/com/zyperos/installer/ui/` | The pages, the working and finished screens, in ZyperOS's design |
-| `app/src/main/java/com/zyperos/installer/core/` | Plain Java, no Android, held by the unit tests: the update's plan, a card's table and labels, the boot partition's FAT edits, the image's closed-file lists (its squashfs), the R36S's board line, the home's systems, the shared data |
+| `app/src/main/java/com/zyperos/installer/core/` | Plain Java, no Android, held by the unit tests: the update's plan, which release's app is newer (`AppUpdate`), a card's table and labels, the boot partition's FAT edits, the image's closed-file lists (its squashfs), the R36S's board line, the home's systems, the shared data |
 | `app/src/main/java/eu/depau/etchdroid/` | EtchDroid's USB writer: the write and the read-back, and its screen, which wears the installer's working and finished screens |
 | `app/src/main/assets/3d/`, `assets/zyper/` | The handhelds' posters and Zyper, the desktop page's own (`installer/tools/site-3d.py`, `installer/tools/check-design.sh`) |
 | `app/src/main/assets/installer-data.json` | What both installers know of the handhelds, written by `tools/installer-data.py` |

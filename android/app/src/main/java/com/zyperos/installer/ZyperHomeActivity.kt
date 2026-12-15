@@ -1,11 +1,13 @@
 package com.zyperos.installer
 
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color as AColor
 import android.hardware.usb.UsbManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -103,9 +105,13 @@ class ZyperHomeActivity : ComponentActivity() {
                     }
                 }
                 LaunchedEffect(s.launch) { s.launch?.let { write(it, s) } }
+                // The app's own update: Android's question, shown while the home is on screen
+                val update by SelfUpdate.view.collectAsState()
+                val ask by SelfUpdate.confirm.collectAsState()
+                LaunchedEffect(ask) { ask?.let { askAndroid(it) } }
                 BackHandler(enabled = s.screen == Screen.MAIN && vm.pages.flow(s).indexOf(s.step) > 0) { vm.back() }
                 Box(Modifier.fillMaxSize().background(z.ground).safeDrawingPadding()) {
-                    InstallerScreen(s, vm.pages, z, actions, BuildConfig.VERSION_NAME, posters)
+                    InstallerScreen(s, vm.pages, z, actions, BuildConfig.VERSION_NAME, posters, update)
                 }
             }
         }
@@ -131,6 +137,37 @@ class ZyperHomeActivity : ComponentActivity() {
         override fun stop() = vm.stop()
         override fun finished(ok: Boolean) = vm.finishedBack(ok)
         override fun about() = startActivity(Intent(this@ZyperHomeActivity, AboutActivity::class.java))
+        override fun update() {
+            when (SelfUpdate.view.value?.kind) {
+                UpdateKind.AVAILABLE -> vm.downloadUpdate()
+                UpdateKind.READY -> vm.installUpdate()
+                UpdateKind.FAILED, UpdateKind.PAGE -> open(SelfUpdate.releasesPage(vm.data))
+                else -> {}
+            }
+        }
+    }
+
+    /** Android's question before it puts the new app in place (SelfUpdate.answer) */
+    private fun askAndroid(ask: Intent) {
+        if (Writes.busy.get()) return SelfUpdate.hold(this)
+        SelfUpdate.asked()
+        try {
+            startActivity(ask)
+        } catch (e: ActivityNotFoundException) {
+            open(SelfUpdate.releasesPage(vm.data))
+        }
+    }
+
+    private fun open(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        SelfUpdate.resumed(this)
     }
 
     override fun onStart() {

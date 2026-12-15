@@ -36,6 +36,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,7 +63,10 @@ import com.zyperos.installer.Source
 import com.zyperos.installer.Stage
 import com.zyperos.installer.Step
 import com.zyperos.installer.UiState
+import com.zyperos.installer.UpdateKind
+import com.zyperos.installer.UpdateView
 import com.zyperos.installer.Words
+import com.zyperos.installer.chipOf
 import com.zyperos.installer.megabytes
 import com.zyperos.installer.size
 import eu.depau.etchdroid.R
@@ -82,6 +88,7 @@ interface Actions {
     fun stop() {}
     fun finished(ok: Boolean) {}
     fun about() {}
+    fun update() {}
 }
 
 private val PAD = 16.dp
@@ -92,13 +99,18 @@ private val PAD = 16.dp
  * [s]: the screenshot test draws it from made-up states, as the page's demo() does.
  */
 @Composable
-fun InstallerScreen(s: UiState, pages: Pages, z: ZyColors, act: Actions, version: String, posters: Posters?) {
+fun InstallerScreen(
+    s: UiState, pages: Pages, z: ZyColors, act: Actions, version: String, posters: Posters?,
+    update: UpdateView? = null,
+) {
     Column(
         Modifier
             .fillMaxSize()
             .background(z.ground)
     ) {
         Header(z, version, act)
+        // Never during a write, as the page's chip is hidden on the working screen
+        if (update != null && s.screen != Screen.WORKING) UpdateRow(z, update, act)
         when (s.screen) {
             Screen.MAIN -> {
                 Track(s, pages, z, act)
@@ -147,6 +159,55 @@ fun Header(z: ZyColors, version: String, act: Actions) {
         Text(version, color = z.textDim, fontFamily = Lexend, fontSize = Design.TYPE_META.sp, modifier = Modifier.padding(top = 6.dp))
         IconButton(onClick = { act.about() }) {
             Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.about), tint = z.textSoft)
+        }
+    }
+}
+
+/**
+ * A newer app: the page's chip (style.css, .chip), under the header where a phone's width has no
+ * room beside it. Surface with accent-ink words; the accent as a fill once it is ready to install,
+ * as the primary action is; a line under the words while it downloads; warning's color when it
+ * didn't work. A line under it says why, when that helps
+ */
+@Composable
+fun UpdateRow(z: ZyColors, v: UpdateView, act: Actions) {
+    val busy = v.kind == UpdateKind.DOWNLOADING || v.kind == UpdateKind.INSTALLING
+    val ready = v.kind == UpdateKind.READY
+    val ink = when {
+        busy -> z.textSoft
+        ready -> z.onAccent
+        v.kind == UpdateKind.FAILED -> z.warning
+        else -> z.accentInk
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(start = PAD, end = PAD, bottom = 4.dp),
+        horizontalAlignment = Alignment.End,
+    ) {
+        val line = if (v.kind == UpdateKind.DOWNLOADING) v.part ?: 0f else null
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(Design.RADIUS_CHIP.dp))
+                .background(if (ready) z.accent else z.surface)
+                .drawWithContent {
+                    drawContent()
+                    if (line != null) {
+                        val h = 2.dp.toPx()
+                        drawRect(z.accentInk, topLeft = Offset(0f, size.height - h), size = Size(size.width * line, h))
+                    }
+                }
+                .clickable(enabled = !busy) { act.update() }
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        ) {
+            Text(
+                words(chipOf(v)), color = ink, fontFamily = Lexend, fontSize = Design.TYPE_META.sp,
+                fontWeight = if (ready) FontWeight.SemiBold else FontWeight.Normal,
+            )
+        }
+        v.note?.let {
+            Text(
+                words(it), color = z.textDim, fontFamily = Lexend, fontSize = Design.TYPE_META.sp,
+                textAlign = TextAlign.End, modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }

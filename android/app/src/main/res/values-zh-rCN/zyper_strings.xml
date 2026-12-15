@@ -228,4 +228,16 @@
     <string name="zy_about_license_button">许可证</string>
     <string name="zy_about_notices_button">第三方声明</string>
     <string name="zy_about_source_button">源代码</string>
+
+    <string name="zy_update_available">更新到 %1$s</string>
+    <string name="zy_update_downloading">正在下载 %1$s</string>
+    <string name="zy_update_ready">安装 %1$s</string>
+    <string name="zy_update_installing">正在安装 %1$s</string>
+    <string name="zy_update_failed">无法更新 · 在 GitHub 获取 %1$s</string>
+    <string name="zy_update_page">安装器 %1$s 已发布</string>
+    <string name="zy_update_test_build">此应用是测试版本，无法自行更新。请先卸载它，再从 GitHub 安装 %1$s。</string>
+    <string name="zy_update_other_key">下载的文件不是用此应用的密钥签名的，因此 Android 不会替换它。请先卸载此应用，再从 GitHub 安装 %1$s。</string>
+    <string name="zy_update_not_it">下载的文件不是 ZyperOS Installer %1$s。</string>
+    <string name="zy_update_err_sum">无法校验下载内容：%1$s。</string>
+    <string name="zy_update_busy">正在写入存储卡。请在完成后再安装。</string>
 </resources>

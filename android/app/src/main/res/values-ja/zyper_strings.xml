@@ -228,4 +228,16 @@
     <string name="zy_about_license_button">ライセンス</string>
     <string name="zy_about_notices_button">サードパーティの通知</string>
     <string name="zy_about_source_button">ソースコード</string>
+
+    <string name="zy_update_available">%1$s にアップデート</string>
+    <string name="zy_update_downloading">%1$s をダウンロード中</string>
+    <string name="zy_update_ready">%1$s をインストール</string>
+    <string name="zy_update_installing">%1$s をインストール中</string>
+    <string name="zy_update_failed">アップデートできませんでした · GitHub で %1$s を入手</string>
+    <string name="zy_update_page">インストーラー %1$s が出ました</string>
+    <string name="zy_update_test_build">このアプリはテストビルドのため、自分でアップデートできません。アンインストールしてから、GitHub で %1$s をインストールしてください。</string>
+    <string name="zy_update_other_key">ダウンロードしたものはこのアプリと同じ鍵で署名されていないため、Android は置き換えません。このアプリをアンインストールしてから、GitHub で %1$s をインストールしてください。</string>
+    <string name="zy_update_not_it">ダウンロードしたものは ZyperOS Installer %1$s ではありません。</string>
+    <string name="zy_update_err_sum">ダウンロードを確認できません：%1$s。</string>
+    <string name="zy_update_busy">カードを書き込み中です。終わってからインストールしてください。</string>
 </resources>

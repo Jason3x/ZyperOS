@@ -228,4 +228,16 @@
     <string name="zy_about_license_button">Licença</string>
     <string name="zy_about_notices_button">Avisos de terceiros</string>
     <string name="zy_about_source_button">Código-fonte</string>
+
+    <string name="zy_update_available">Atualizar para %1$s</string>
+    <string name="zy_update_downloading">Baixando %1$s</string>
+    <string name="zy_update_ready">Instalar %1$s</string>
+    <string name="zy_update_installing">Instalando %1$s</string>
+    <string name="zy_update_failed">Não deu para atualizar · Baixe %1$s no GitHub</string>
+    <string name="zy_update_page">Saiu o Instalador %1$s</string>
+    <string name="zy_update_test_build">Esta cópia do app é uma versão de teste, que não se atualiza sozinha. Desinstale-a e depois instale %1$s pelo GitHub.</string>
+    <string name="zy_update_other_key">O download não está assinado com a chave desta cópia, então o Android não o coloca no lugar dela. Desinstale esta cópia e depois instale %1$s pelo GitHub.</string>
+    <string name="zy_update_not_it">O download não é o ZyperOS Installer %1$s.</string>
+    <string name="zy_update_err_sum">Não foi possível conferir o download: %1$s.</string>
+    <string name="zy_update_busy">Um cartão está sendo gravado. Instale quando terminar.</string>
 </resources>

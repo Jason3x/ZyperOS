@@ -228,4 +228,17 @@
     <string name="zy_about_license_button">License</string>
     <string name="zy_about_notices_button">Third-party notices</string>
     <string name="zy_about_source_button">Source code</string>
+
+    <!-- The app's own update: the header's chip (the desktop's), and the line under it -->
+    <string name="zy_update_available">Update to %1$s</string>
+    <string name="zy_update_downloading">Downloading %1$s</string>
+    <string name="zy_update_ready">Install %1$s</string>
+    <string name="zy_update_installing">Installing %1$s</string>
+    <string name="zy_update_failed">Couldn\'t update · Get %1$s on GitHub</string>
+    <string name="zy_update_page">Installer %1$s is out</string>
+    <string name="zy_update_test_build">This copy of the app is a test build, which can\'t update itself. Uninstall it, then install %1$s from GitHub.</string>
+    <string name="zy_update_other_key">The download isn\'t signed with this copy\'s key, so Android won\'t put it in its place. Uninstall this copy, then install %1$s from GitHub.</string>
+    <string name="zy_update_not_it">The download isn\'t ZyperOS Installer %1$s.</string>
+    <string name="zy_update_err_sum">The download can\'t be checked: %1$s.</string>
+    <string name="zy_update_busy">A card is being written. Install when it is done.</string>
 </resources>
