@@ -810,6 +810,13 @@ static const ds_hover SM_STRENGTH_HOVER = { .draw = sm_strength_preview };
 static const ds_hover SMM_LOOK_HOVER = { .draw = smm_look_preview };
 static const ds_hover SMM_TAPE_HOVER = { .draw = smm_tape_preview };
 
+/* Theme's accents' names, in the order Left and Right step them: Theme's
+ * page and MENU's Theme row */
+static const int ACCENT_NAME[DS_ACCENTS] = {
+	S_LOOK_ACCENT_LIME, S_LOOK_ACCENT_GREEN, S_LOOK_ACCENT_TEAL, S_LOOK_ACCENT_BLUE,
+	S_LOOK_ACCENT_PURPLE, S_LOOK_ACCENT_PINK, S_LOOK_ACCENT_RED, S_LOOK_ACCENT_ORANGE,
+	S_LOOK_ACCENT_YELLOW, S_LOOK_ACCENT_SILVER };
+
 static void menu_choices(app *a, int sys, bool games)
 {
 	/* A system's menu and MENU each their own words: the shelf under MENU
@@ -1123,6 +1130,25 @@ static void menu_choices(app *a, int sys, bool games)
 		g_pm_choice[PM_NAMES] = ch_make(&P[10], 2, lib_names_file() ? 1 : 0, false);
 		g_pm_choice[PM_NAMES].notes = nnotes;
 		g_pm_choice[PM_NAMES].list = true;
+	}
+	/* Night Mode, Theme and Screen Colors open a page on A (own), and
+	 * Left and Right step the choice each says: their choices, so the row
+	 * says one of them (check-menu-rows) */
+	{
+		static const char *nm[NM_MODES], *acc[DS_ACCENTS];
+		menu_choice sc;
+
+		for (i = 0; i < NM_MODES; i++) nm[i] = nm_mode_name(i);
+		g_pm_choice[PM_NIGHT] = (menu_choice){ .n = NM_MODES, .cur = (unsigned char)nm_mode(), .labels = nm,
+		                                       .own = true };
+		for (i = 0; i < DS_ACCENTS; i++) acc[i] = T(ACCENT_NAME[i]);
+		g_pm_choice[PM_THEME] = (menu_choice){ .n = DS_ACCENTS, .cur = (unsigned char)look_now()->accent,
+		                                       .labels = acc, .own = true };
+		sc_look_choice(&sc);
+		sc.own = true;
+		sc.hover = NULL;
+		sc.notes = NULL;
+		g_pm_choice[PM_SCREEN] = sc;
 	}
 	/* Home Screen: in the order Right steps it */
 	for (i = 0; i < HOME_LAYOUTS; i++) P[9].lab[i] = home_name((home_layout)i);
@@ -1882,6 +1908,18 @@ static menu_result sc_look_list(app *a)
 	return k == MENU_PICK_POWER ? MENU_DONE : MENU_CHANGED;
 }
 
+/* The look `d` on, round; from Custom, Right to the first and Left to the
+ * last. Kept at once: the Screen Colors page's Look row, and MENU's and the
+ * in-game menu's Screen Colors row, whose value it is (DESIGN.md 11.3) */
+void screen_colors_look_step(int d)
+{
+	screen_colors c = sc_load();
+	int k = sc_look_of(&c);
+
+	k = k == SC_CUSTOM ? (d > 0 ? 0 : SC_LOOKS_N - 1) : (k + d + SC_LOOKS_N) % SC_LOOKS_N;
+	sc_keep(&SC_LOOKS[k].c);
+}
+
 static menu_result sc_key(app *a, void *ctx, in_button key, int sel)
 {
 	const int r = SCREEN_COLORS_RANGE;
@@ -1893,15 +1931,9 @@ static menu_result sc_key(app *a, void *ctx, in_button key, int sel)
 	if (id == SC_LOOK && key == IN_ACCEPT) return sc_look_list(a);
 	if (!d || id < 0) return MENU_STAY;
 	switch (id) {
-	case SC_LOOK: {
-		int k = sc_look_of(&c);
-
-		/* Round the looks; from Custom, Right to the first and Left to the
-		 * last */
-		k = k == SC_CUSTOM ? (d > 0 ? 0 : SC_LOOKS_N - 1) : (k + d + SC_LOOKS_N) % SC_LOOKS_N;
-		c = SC_LOOKS[k].c;
-		break;
-	}
+	case SC_LOOK:
+		screen_colors_look_step(d);
+		return MENU_CHANGED;
 	/* The rows stop at their ends */
 	case SC_TEMP:     c.temp = clampi(c.temp + d, -r, r); break;
 	case SC_TINT:     c.tint = clampi(c.tint + d, -r, r); break;
@@ -2363,10 +2395,6 @@ void look_header(app *a, const SDL_Rect *q)
 static const unsigned char LOOK_SOUND[LK_ROWS] = {
 	MENU_SND_RING, MENU_SND_RING, MENU_SND_RING, MENU_SND_RING, MENU_SND_RING, MENU_SND_RING,
 	MENU_SND_RING, 0 };
-static const int ACCENT_NAME[DS_ACCENTS] = {
-	S_LOOK_ACCENT_LIME, S_LOOK_ACCENT_GREEN, S_LOOK_ACCENT_TEAL, S_LOOK_ACCENT_BLUE,
-	S_LOOK_ACCENT_PURPLE, S_LOOK_ACCENT_PINK, S_LOOK_ACCENT_RED, S_LOOK_ACCENT_ORANGE,
-	S_LOOK_ACCENT_YELLOW, S_LOOK_ACCENT_SILVER };
 static const int TONE_NAME[DS_THEMES][DS_TONES] = {
 	{ S_LOOK_TONE_WARM, S_LOOK_TONE_NEUTRAL, S_LOOK_TONE_COOL },
 	{ S_LOOK_TONE_BLACK, S_LOOK_TONE_DEEPBLUE, S_LOOK_TONE_DARKGREY } };
@@ -3168,6 +3196,27 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		return MENU_CHANGED;
 	}
 
+	/* Rows that open a page and say one of its choices: Left and Right
+	 * step that choice in place, A opens the page (DESIGN.md 11.3, 2026-12-13):
+	 * Night Mode's mode, Theme's accent, Screen Colors' look */
+	if (d && sel == PM_NIGHT) {
+		night_cfg *c = nm_cfg();
+
+		c->mode = (night_mode)((nm_mode() + d + NM_MODES) % NM_MODES);
+		nm_keep();
+		return MENU_CHANGED;
+	}
+	if (d && sel == PM_THEME) {
+		look l = *look_now();
+
+		l.accent = (l.accent + d + DS_ACCENTS) % DS_ACCENTS;
+		look_change(a, &l);
+		return MENU_CHANGED;
+	}
+	if (d && sel == PM_SCREEN) {
+		screen_colors_look_step(d);
+		return MENU_CHANGED;
+	}
 	if (key != IN_ACCEPT) return MENU_STAY;
 	switch (sel) {
 	case PM_WIFI:         wifi_screen(a); break;
@@ -3380,6 +3429,8 @@ void sysmenu_rows_report(app *a)
 	menu_rows_print("theme", rows, n, LOOK_SOUND, g_lk_choice);
 	n = night_page_build(&nv, rows, MENU_MAX_ROWS, &h);
 	menu_rows_print("night", rows, n, NIGHT_SOUND, g_np_choice);
+	n = sc_build(NULL, rows, MENU_MAX_ROWS, &h);
+	menu_rows_print("screen", rows, n, SC_SOUND, g_sc_choice);
 	lights_rows_report();
 }
 

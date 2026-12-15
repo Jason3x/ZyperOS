@@ -2098,6 +2098,7 @@ static void shot_compose_once(app *a)
 		downloads_rows_report(a);
 		bgm_rows_report(a);
 		hud_rows_report(a);
+		hotkeys_rows_report(a);
 		shot_rows_report = 0;   /* once: --flip composes the shot twice */
 	}
 	if (shot_hover_sweep) {

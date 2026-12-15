@@ -352,6 +352,9 @@ static const unsigned char PM_SOUND[PM_ROWS] = {
 	/* Its presets round, as Audio Channels' choices are; A opens the page */
 	[PM_EQ]         = MENU_SND_RING,
 	[PM_SOUNDS]     = MENU_SND_OWN,
+	/* Off, Low, Medium, Full, stopping at Off and Full: heard after, by
+	 * whether it moved, as Auto Off; A opens its list */
+	[PM_RUMBLE]     = MENU_SND_NO_A,
 	[PM_SLEEP]      = MENU_SND_NO_A,
 	[PM_POWER]      = MENU_SND_RING,
 	/* Its jobs round; A opens the list */
@@ -363,6 +366,10 @@ static const unsigned char PM_SOUND[PM_ROWS] = {
 	/* Stops at 10% and 100%, heard after by whether it moved, as Auto Off */
 	[PM_STRENGTH]   = MENU_SND_NO_A,
 	[PM_HOME]       = MENU_SND_RING,
+	/* Their page on A; Left and Right step the choice they say, round */
+	[PM_NIGHT]      = MENU_SND_RING,
+	[PM_THEME]      = MENU_SND_RING,
+	[PM_SCREEN]     = MENU_SND_RING,
 	[PM_ORDER]      = MENU_SND_RING,
 	[PM_NAMES]      = MENU_SND_RING,
 	[PM_BATTERY]    = MENU_SND_RING,
