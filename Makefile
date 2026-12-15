@@ -1783,8 +1783,10 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 	      -o $@ tools/linksteps-check.c src/linksteps.c
 
 # plastron's usbdrive (the card as a USB drive): never exported while
-# mounted or held, and how an export ends; and the drive the gadget's one
-# configuration (src/cfgaside.c, on a gadget made in a folder with configfs's
+# mounted or held, and how an export ends; and its page on a framebuffer
+# (src/panel_fb.c, on stand-in fb0s: the Brick's, which the display scans,
+# and the Smart Pro's, turned by the G2D at each pan); and the drive the
+# gadget's one configuration (src/cfgaside.c, on a gadget made in a folder with configfs's
 # mkdir and rmdir); and a port that is a host by default (src/hostport.c, on
 # files in a folder): usbrole's request held and let go, the gadget's bus
 # suspended read, and the cable's end from it; and what the drive tells a
@@ -1800,6 +1802,10 @@ check-usbdrive:
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
 		plastron/buildroot/package/usbdrive/src/drive.c plastron/buildroot/package/usbdrive/src/drivestat.c \
 		plastron/buildroot/package/usbdrive/src/atlas.c && build-native/usbdrive-check
+	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
+		-Iplastron/buildroot/package/usbdrive/tests/fb0 -Iplastron/buildroot/package/splash/src \
+		-o build-native/panelfb-check plastron/buildroot/package/usbdrive/tests/panelfb-check.c \
+		plastron/buildroot/package/usbdrive/src/atlas.c && build-native/panelfb-check
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 \
 		-o build-native/inquiry-check plastron/buildroot/package/usbdrive/tests/inquiry-check.c && \
 		build-native/inquiry-check
