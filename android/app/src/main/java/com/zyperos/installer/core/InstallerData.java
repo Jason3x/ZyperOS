@@ -23,9 +23,9 @@ public final class InstallerData {
         public final String bootLabel;
         /** A release carries its image (config/devices) */
         public final boolean released;
-        /** On the Brick's system: its image names closed files its card needs */
-        public final boolean brickSystem;
-        /** Where an update of its card starts, in bytes: its bootloader */
+        /** Its images list closed files its card needs (ClosedLists), which the app fetches */
+        public final boolean closed;
+        /** Where an update of its card starts, in bytes: its boot loader */
         public final long updateSkip;
         /** It has boards to pick (the R36S) */
         public final boolean boards;
@@ -34,16 +34,23 @@ public final class InstallerData {
          * Pro, on the Brick's image), or "" for one with an image of its own
          */
         public final String carriedBy;
+        /**
+         * Its board on the image that carries it, where that image's boards are picked (the
+         * RGB20S's row on the R36S's): its card gets that board's lines, not a line naming it.
+         * Null for the rest
+         */
+        public final String board;
 
         Handheld(Map<String, Object> o) {
             id = Json.str(o, "id");
             name = Json.str(o, "name");
             bootLabel = Json.str(o, "boot_label");
             released = Json.bool(o, "released");
-            brickSystem = Json.bool(o, "brick_system");
+            closed = Json.bool(o, "closed");
             updateSkip = Json.num(o, "update_skip");
             boards = Json.bool(o, "boards");
             carriedBy = Json.str(o, "carried_by");
+            board = Json.strOrNull(o, "board");
         }
 
         public boolean carried() {
@@ -66,7 +73,7 @@ public final class InstallerData {
         public final boolean tested;
         /** The handheld its zy_handheld= line names (the R36H's and the R46H's boards), or null */
         public final String handheld;
-        /** The board's own parts its zy_board= line names (the R46H's boards), or null */
+        /** The board's own parts its zy_board= line names (the RGB20S's, the R36XX's, the R46H's), or null */
         public final String parts;
 
         Board(Map<String, Object> o) {

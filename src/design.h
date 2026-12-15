@@ -118,13 +118,17 @@ static const char *const DS_TONE_ID[DS_THEMES][DS_TONES] = {
 #define DS_TYPE_GAME_TITLE 37
 #define DS_TYPE_CARD 71
 #define DS_TYPE_CLOCK 120
-#define DS_TYPE_CELL 18
+#define DS_TYPE_CELL 22
+#define DS_TYPE_TOPBAR 30
+#define DS_TYPE_TOPBAR_CLOCK 35
 #define DS_FONT_REGULAR "menu.ttf"
 #define DS_FONT_SEMIBOLD "title.ttf"
 #define DS_FONT_CJK "zh-menu.otf"
 #define DS_FONT_CJK_TITLE "zh-title.otf"
 #define DS_FONT_JA "ja-menu.otf"
 #define DS_FONT_JA_TITLE "ja-title.otf"
+#define DS_FONT_KO "ko-menu.ttf"
+#define DS_FONT_KO_TITLE "ko-title.ttf"
 #define DS_FONT_HAND "hand.ttf"
 
 /* Space and shape, in units. */
@@ -200,6 +204,7 @@ static const char *const DS_TONE_ID[DS_THEMES][DS_TONES] = {
 #define DS_MS_ZYPER_EARS 420
 #define DS_MS_ZYPER_FOLLOW 60
 #define DS_MS_HOLD_EGG 5000
+#define DS_MS_HOME_REST 5000
 #define DS_MS_ZYPER_DOZE 600
 #define DS_MS_ZYPER_SLEEP 4000
 #define DS_MS_ZYPER_Z 3000

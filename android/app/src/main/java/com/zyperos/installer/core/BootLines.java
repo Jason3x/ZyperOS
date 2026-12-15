@@ -65,4 +65,29 @@ public final class BootLines {
     public static void checkCarried(BootFat fat, InstallerData.Carried c, String id) throws IOException {
         if (!c.text(id).equals(text(fat.read(c.bootTxt)))) throw new CoreException(CoreException.Kind.READ_BACK, c.bootTxt);
     }
+
+    /**
+     * The lines that make the card {@code h}'s, a handheld another's image carries, as carried.rs's
+     * into_card writes them: its board's in r36s-boot.txt where it is a board of that image (the
+     * RGB20S's: its panel and its parts), refused as older when the image has no overlays for them;
+     * else the file naming it (the Brick Pro's)
+     */
+    public static void carriedHandheld(BootFat fat, InstallerData data, InstallerData.Handheld h) throws IOException {
+        if (h.board == null) {
+            carried(fat, data.carried, h.id);
+            return;
+        }
+        InstallerData.Board b = data.r36s.board(h.board);
+        if (b == null) throw new CoreException(CoreException.Kind.NO_OVERLAY, h.board);
+        for (String f : R36sBoot.overlaysOf(data.r36s, b)) {
+            if (fat.read(f) == null) throw new CoreException(CoreException.Kind.OLDER, f);
+        }
+        board(fat, data.r36s, b);
+    }
+
+    /** Whether the card's lines read back as {@link #carriedHandheld} wrote them */
+    public static void checkCarriedHandheld(BootFat fat, InstallerData data, InstallerData.Handheld h) throws IOException {
+        if (h.board == null) checkCarried(fat, data.carried, h.id);
+        else checkBoard(fat, data.r36s, data.r36s.board(h.board));
+    }
 }

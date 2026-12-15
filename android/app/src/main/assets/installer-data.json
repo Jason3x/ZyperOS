@@ -10,60 +10,88 @@
       "name": "GKD Pixel 2",
       "boot_label": "PX2BOOT",
       "released": true,
-      "brick_system": false,
+      "closed": false,
       "update_skip": 32768,
       "boards": false,
-      "carried_by": ""
+      "carried_by": "",
+      "board": null
     },
     {
       "id": "brick",
       "name": "TrimUI Brick",
       "boot_label": "BRICKBOOT",
       "released": true,
-      "brick_system": true,
+      "closed": true,
       "update_skip": 131072,
       "boards": false,
-      "carried_by": ""
+      "carried_by": "",
+      "board": null
     },
     {
       "id": "smartpro",
       "name": "TrimUI Smart Pro",
       "boot_label": "SMARTBOOT",
       "released": true,
-      "brick_system": true,
+      "closed": true,
       "update_skip": 131072,
       "boards": false,
-      "carried_by": ""
+      "carried_by": "",
+      "board": null
     },
     {
       "id": "r36s",
       "name": "R36S",
       "boot_label": "R36SBOOT",
       "released": true,
-      "brick_system": false,
+      "closed": false,
       "update_skip": 32768,
       "boards": true,
-      "carried_by": ""
+      "carried_by": "",
+      "board": null
     },
     {
       "id": "brickpro",
       "name": "TrimUI Brick Pro",
       "boot_label": "BRICKBOOT",
       "released": true,
-      "brick_system": true,
+      "closed": true,
       "update_skip": 131072,
       "boards": false,
-      "carried_by": "brick"
+      "carried_by": "brick",
+      "board": null
     },
     {
       "id": "g350",
       "name": "BatleXP G350",
       "boot_label": "G350BOOT",
       "released": true,
-      "brick_system": false,
+      "closed": false,
       "update_skip": 32768,
       "boards": false,
-      "carried_by": ""
+      "carried_by": "",
+      "board": null
+    },
+    {
+      "id": "smartpros",
+      "name": "TrimUI Smart Pro S",
+      "boot_label": "SMARTSBOOT",
+      "released": true,
+      "closed": true,
+      "update_skip": 131072,
+      "boards": false,
+      "carried_by": "",
+      "board": null
+    },
+    {
+      "id": "rgb20s",
+      "name": "Powkiddy RGB20S",
+      "boot_label": "R36SBOOT",
+      "released": true,
+      "closed": false,
+      "update_skip": 32768,
+      "boards": false,
+      "carried_by": "r36s",
+      "board": "rgb20s"
     }
   ],
   "update_through": 2,
@@ -83,6 +111,7 @@
       "4",
       "4v22",
       "plus",
+      "rgb20s",
       "r46h",
       "r46hv22"
     ],
@@ -105,6 +134,8 @@
       "r46h"
     ],
     "board_parts": [
+      "rgb20s",
+      "r36xx",
       "r46h",
       "r46hv22"
     ],
@@ -190,6 +221,16 @@
         "parts": null
       },
       {
+        "id": "rgb20s",
+        "name": "Powkiddy RGB20S",
+        "group": "common",
+        "panel": "rgb20s",
+        "clone": null,
+        "tested": false,
+        "handheld": null,
+        "parts": "rgb20s"
+      },
+      {
         "id": "hl-r36h-v20",
         "name": "HL-R36H-V20",
         "group": "common",
@@ -247,7 +288,7 @@
         "clone": null,
         "tested": false,
         "handheld": null,
-        "parts": null
+        "parts": "r36xx"
       },
       {
         "id": "rk3326-d3",
@@ -481,7 +522,7 @@
     "suffix": ".list",
     "folder": "closed",
     "root_partition": 2,
-    "max_bytes": 16777216,
+    "max_bytes": 67108864,
     "sdk": "https://raw.githubusercontent.com/CrealityTech/sonic_pad_os/7f37a7fbf4ad59907034715e3d967b9177de1cd4/",
     "before_sums": [
       {

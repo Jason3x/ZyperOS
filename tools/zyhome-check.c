@@ -40,9 +40,14 @@ static const struct { const char *id; int menu, start; in_button as; int home; }
 	{ "r36h", EVC_BTN_THUMBR, EVC_BTN_START, IN_R3, -1 },
 	/* The R46H: the R36H's keys, its MENU R3 too */
 	{ "r46h", EVC_BTN_THUMBR, EVC_BTN_START, IN_R3, -1 },
+	/* The Powkiddy RGB20S: the R36S's FN, on a pill of its own */
+	{ "rgb20s", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, -1 },
 	/* The Brick Pro: the Brick's MENU and START, and HOME, KEY_HOMEPAGE,
-	 * as TrimUI's pad sends it; no other handheld has a HOME */
+	 * as TrimUI's pad sends it */
 	{ "brickpro", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, EVC_KEY_HOMEPAGE },
+	/* The Smart Pro S: sppad's MENU and START, as the Smart Pro's, and HOME,
+	 * KEY_HOMEPAGE, as its LRADC sends it (TrimUI's tree) */
+	{ "smartpros", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, EVC_KEY_HOMEPAGE },
 };
 
 /* Every handheld in config/handhelds, and every image's build */
@@ -170,7 +175,7 @@ int main(void)
 	CHECK(!zychord_due(&c, 5000), "MENU alone never fires");
 	CHECK(zychord_wait(&c, 5000) == -1, "MENU alone: no deadline");
 	zychord_key(&c, false, true, 5000);
-	CHECK(zychord_wait(&c, 5000) == ZYCHORD_HOLD_MS, "the deadline is a full hold away");
+	CHECK(zychord_wait(&c, 5000) == HOME_HOLD_MS, "the deadline is a full hold away");
 	CHECK(!zychord_due(&c, 5999), "not before a second");
 	CHECK(zychord_due(&c, 6000), "fires at a second");
 	CHECK(!zychord_due(&c, 9000), "once per hold");

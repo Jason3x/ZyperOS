@@ -17,6 +17,7 @@
 #include "../src/ctltab.h"
 #include "../src/padglyph.h"
 #include "../src/sidelights.h"
+#include "../src/fnswitch.h"
 #include "legend.h"   /* legend_form: DESIGN.md 11.4's one form */
 
 #include <stdio.h>
@@ -291,6 +292,48 @@ static void zyperos_menu_offline(void)
 
 /* The row names the choice, not what a speaker makes of it: mono left stays
  * mono left with the cable out, where the speaker plays it as mono. */
+/* Sync (DESIGN.md 11.83): in Connections under Wi-Fi File Transfer, its
+ * value the state (Off on a card that never turned it on); with no radio
+ * and no other network it stays and says Needs Wi-Fi, dead (A says what it
+ * needs); and no row where the image has no Syncthing */
+static void sync_row(void)
+{
+	sys_ui u = { 0 };
+	menu_row rows[MENU_MAX_ROWS];
+	menu_bufs b;
+	const char *heading;
+	pm_row ids[PM_ROWS];
+	int n, i, xfer = -1, sync = -1;
+
+	printf("the Sync row:\n");
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(rows[PM_SYNC].label, "Sync") && !strcmp(val(&rows[PM_SYNC]), "Off") && rows[PM_SYNC].live,
+	   "Sync reads Off, live, on a card that never turned it on");
+	u.sync = "Needs Wi-Fi";
+	u.sync_dead = true;
+	u.no_wifi = true;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	for (i = 0, sync = -1; i < n; i++) sync = rows[i].label && !strcmp(rows[i].label, "Sync") ? i : sync;
+	ck(sync >= 0 && !strcmp(val(&rows[sync]), "Needs Wi-Fi") && !rows[sync].live,
+	   "with no radio and no network it stays, dead, and says Needs Wi-Fi");
+	n = sys_menu_zyperos_rows(&u, ids);
+	for (i = 0, sync = -1; i < n; i++) sync = ids[i] == PM_SYNC ? i : sync;
+	ck(sync >= 0, "the row stays with no radio");
+	u = (sys_ui){ 0 };
+	u.sync = "Synced 2 min ago";
+	n = sys_menu_zyperos_rows(&u, ids);
+	for (i = 0; i < n; i++) {
+		if (ids[i] == PM_XFER) xfer = i;
+		if (ids[i] == PM_SYNC) sync = i;
+	}
+	ck(xfer >= 0 && sync == xfer + 1 && sys_menu_tab_of(PM_SYNC) == PT_CONNECTIONS,
+	   "under Wi-Fi File Transfer, in Connections");
+	u.no_sync = true;
+	n = sys_menu_zyperos_rows(&u, ids);
+	for (i = 0, sync = -1; i < n; i++) sync = ids[i] == PM_SYNC ? i : sync;
+	ck(sync < 0, "no row where the image has no Syncthing");
+}
+
 static void channels_row(void)
 {
 	sys_ui u;
@@ -431,7 +474,8 @@ static void gm_screen_colors_row(void)
 	ck(at == 2 && !strcmp(rows[at].label, "Screen Colors") && rows[at].value &&
 	   !strcmp(rows[at].value, "Vivid") && rows[at].live,
 	   "named as in MENU > Display, its value the look, a stop");
-	ck(b.sound[at] == 0 && !b.choice[at].n, "a plain row: A opens the page, Left and Right do nothing");
+	ck(b.sound[at] == MENU_SND_RING,
+	   "A opens the page, Left and Right step the look it says, round, as MENU's row (DESIGN.md 11.3)");
 	u.shader = "LCD Grid"; u.strength = "50%"; u.border = "Off"; u.screens = true;
 	n = gm_tab_rows(&u, GT_DISPLAY, ids);
 	ck(n == 9 && ids[6] == GM_STYLUS && ids[7] == GM_SCREEN_COLORS && ids[8] == GM_HUD,
@@ -1994,8 +2038,11 @@ static void menu_tabs(void)
 	u.night = "By Hours";
 	n = (sys_menu_build)(&u, rows, &b, &heading);
 	ck(n == 12 && !strcmp(val(&rows[11]), "By Hours"), "and says what it is given");
-	ck(b.sound[10] == 0 && b.sound[11] == 0,
-	   "Screen Colors and Night Mode open their pages, as Theme does: no row of steps");
+	/* DESIGN.md 11.3 (2026-12-13): a row that opens a page and says one of
+	 * its choices steps that choice in place */
+	ck(b.sound[1] == MENU_SND_RING && b.sound[10] == MENU_SND_RING && b.sound[11] == MENU_SND_RING,
+	   "Theme, Screen Colors and Night Mode open their pages on A, and Left and Right step the "
+	   "accent, the look and the mode they say, round");
 	/* Game Names (DESIGN.md 11.71), under Home Systems: Short when nothing
 	 * is said, as it ships, and stepped round like System Order */
 	ck(!strcmp(rows[5].label, "Game Names") && !strcmp(val(&rows[5]), "Short") && rows[5].live &&
@@ -2700,8 +2747,8 @@ static void ingame_rows(void)
 	   "On-Screen Stats, a game's order");
 	ck(!strcmp(rows[1].value, "Blur") && !strcmp(rows[2].value, "CRT") && !strcmp(rows[3].value, "70%") &&
 	   !strcmp(rows[4].value, "Vivid"), "each its value");
-	ck(b.sound[4] == 0 && !b.choice[4].n && rows[4].live,
-	   "Screen Colors a plain stop, A its page, as over a game");
+	ck(b.sound[4] == MENU_SND_RING && rows[4].live,
+	   "Screen Colors a stop, A its page, Left and Right its look, as over a game");
 	{
 		gm_ui g = u;
 		gm_row gi[GM_MAX_ROWS];
@@ -3624,6 +3671,9 @@ static void rumble_row(void)
 			found++;
 			ck(rows[i].live && !strcmp(val(&rows[i]), "Full"), "is live, and reads Full until it is set");
 			ck(i > 0 && !strcmp(rows[i - 1].label, "Menu Music"), "directly under Menu Music there too");
+			/* Left and Right step it (check-menu-rows): its class says how */
+			ck(b.sound[i] == MENU_SND_NO_A,
+			   "stops at Off and Full, heard after by whether it moved, as Auto Off");
 		}
 	ck(found == 1, "is there once");
 	u.rumble = "Low";
@@ -3768,15 +3818,65 @@ static void power_row(void)
 	u.tab = PT_SYSTEM;
 	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
 	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;
-	ck(k < n && k + 1 < n && tab[k + 1] == PM_SLEEP && k > 2 && tab[k - 1] == PM_STICKS &&
-	   tab[k - 2] == PM_HOTKEYS && tab[k - 3] == PM_LANGUAGE,
-	   "on System's page between Sticks (after Hotkeys and Language) and Auto Off");
+	ck(k < n && k + 1 < n && tab[k + 1] == PM_SLEEP && k > 3 && tab[k - 1] == PM_FNSWITCH &&
+	   tab[k - 2] == PM_STICKS && tab[k - 3] == PM_HOTKEYS && tab[k - 4] == PM_LANGUAGE,
+	   "on System's page between FN Switch (after Sticks, Hotkeys and Language) and Auto Off");
 	ck(!strcmp(rows[PM_HOTKEYS].label, "Hotkeys") && rows[PM_HOTKEYS].live && !rows[PM_HOTKEYS].value,
 	   "Hotkeys: a row that opens its list");
+	u.no_fnswitch = true;
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;
+	ck(k < n && k > 0 && tab[k - 1] == PM_STICKS, "right under Sticks where there is no FN switch");
 	u.no_sticks = true;
 	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
 	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;
-	ck(k < n && k > 0 && tab[k - 1] == PM_HOTKEYS, "and right under Hotkeys where there is no stick at all");
+	ck(k < n && k > 0 && tab[k - 1] == PM_HOTKEYS, "and right under Hotkeys with no stick and no switch at all");
+}
+
+/* MENU > System > FN Switch (src/fnswitch.h, DESIGN.md 11.82): under Sticks
+ * and over Power Button, with the handheld's own controls; its value the
+ * job, Nothing when none is said; heard as a ring, as its jobs go round;
+ * and no row where the handheld has no switch */
+static void fnswitch_row(void)
+{
+	sys_ui u;
+	menu_bufs b;
+	menu_row rows[MENU_MAX_ROWS];
+	const char *heading;
+	pm_row tab[PM_ROWS];
+	int n, k;
+
+	printf("the FN Switch row:\n");
+	ck(sys_menu_tab_of(PM_FNSWITCH) == PT_SYSTEM && PM_FNSWITCH == PM_STICKS + 1 && PM_POWER == PM_FNSWITCH + 1,
+	   "FN Switch is on System, under Sticks and over Power Button");
+	memset(&u, 0, sizeof u);
+	u.tab = PT_TABS;
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(rows[PM_FNSWITCH].label, "FN Switch") && rows[PM_FNSWITCH].live,
+	   "it is there and live where the handheld has a switch");
+	ck(!strcmp(val(&rows[PM_FNSWITCH]), "Nothing"), "Nothing when no job is said");
+	ck(b.sound[PM_FNSWITCH] == MENU_SND_RING, "its jobs heard as a ring");
+	u.fnswitch = fns_job_name(FNS_MUTE);
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(val(&rows[PM_FNSWITCH]), "Mute"), "the job's name, Mute");
+	u.fnswitch = fns_job_name(FNS_WIFI);
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(val(&rows[PM_FNSWITCH]), "Wi-Fi Off"), "and Wi-Fi Off");
+	u.tab = PT_SYSTEM;
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0; k < n && tab[k] != PM_FNSWITCH; k++) ;
+	ck(k < n && k > 0 && tab[k - 1] == PM_STICKS && k + 1 < n && tab[k + 1] == PM_POWER,
+	   "on System's page between Sticks and Power Button");
+	u.no_fnswitch = true;
+	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
+	for (k = 0; k < n && tab[k] != PM_FNSWITCH; k++) ;
+	ck(k == n, "and no row where there is no switch");
+	for (k = 0; k < PT_TABS; k++) {
+		pm_row in[PM_ROWS];
+		int i, m = sys_menu_tab_rows(&u, (pm_tab)k, in);
+
+		for (i = 0; i < m; i++) ck(in[i] != PM_FNSWITCH, "nor on any other tab");
+	}
 }
 
 /* Left Stick as D-pad (src/lstick.h, DESIGN.md 11.76) is a game's choice,
@@ -4022,6 +4122,38 @@ static void lights_row(void)
 		ck(n == 0 && !strcmp(side_lights_value(LIGHTS_ALL, 0, buf, sizeof buf), "Off"),
 		   "no lights: no rows");
 	}
+
+	/* RGB lights (DESIGN.md 11.27): under the parts, a rule and the look at
+	 * rest, Color, Effect and Brightness, then each zone On or Off; the
+	 * look's settings change no part and the parts' count says nothing of
+	 * them */
+	{
+		static const char *const zones[] = { "Center Light", "Left Stick Ring", "Right Stick Ring" };
+		menu_row rest[LIGHTS_REST_ROWS];
+		int rids[LIGHTS_REST_ROWS];
+		side_lights on;
+
+		n = sys_menu_lights_rest_rows(LIGHTS_DEFAULT, zones, 3, rest, rids);
+		ck(n == 7 && rids[0] == LR_NONE && !rest[0].label && !rest[0].live && rids[1] == LR_COLOR &&
+		   rids[2] == LR_EFFECT && rids[3] == LR_GLOW && rids[4] == LR_ZONE && rids[6] == LR_ZONE + 2,
+		   "a rule, Color, Effect, Brightness, then the three zones");
+		ck(!strcmp(lbl(&rest[1]), "Color") && !strcmp(val(&rest[1]), "Theme Accent") &&
+		   !strcmp(lbl(&rest[2]), "Effect") && !strcmp(val(&rest[2]), "Off") &&
+		   !strcmp(lbl(&rest[3]), "Brightness") && !strcmp(val(&rest[3]), "Medium") &&
+		   !strcmp(lbl(&rest[5]), "Left Stick Ring") && !strcmp(val(&rest[5]), "On"),
+		   "a new card: Theme Accent, Off (dark at rest, as before), Medium, every zone on");
+		on = side_rest_put(LIGHTS_DEFAULT, (side_rest){ SL_REST_BREATHE, 4, SL_GLOW_HIGH, 2 });
+		n = sys_menu_lights_rest_rows(on, zones, 3, rest, rids);
+		ck(!strcmp(val(&rest[1]), "Blue") && !strcmp(val(&rest[2]), "Breathe") && !strcmp(val(&rest[3]), "High") &&
+		   !strcmp(val(&rest[4]), "On") && !strcmp(val(&rest[5]), "Off") && !strcmp(val(&rest[6]), "On"),
+		   "Blue, Breathe, High, the left ring off");
+		ck(!strcmp(side_lights_value(on, LIGHTS_ALL, buf, sizeof buf), "5 on"),
+		   "LED Lights' value counts the parts alone");
+		n = sys_menu_lights_rest_rows(on, NULL, 0, rest, rids);
+		ck(n == 4 && rids[3] == LR_GLOW, "no zones: Color, Effect and Brightness alone");
+		n = sys_menu_lights_rows(on, LIGHTS_ALL, page, ids);
+		ck(n == 6 && !strcmp(val(&page[0]), "On"), "the parts' rows as they were");
+	}
 }
 
 /* How each row sounds (DESIGN.md 9): the class each build sets beside its
@@ -4230,6 +4362,7 @@ int main(void)
 	strength_words();
 	respects_max();
 	zyperos_menu_offline();
+	sync_row();
 	look_rows();
 	clock_row();
 	zyperos_menu_online();
@@ -4269,6 +4402,7 @@ int main(void)
 	rumble_row();
 	charge_row();
 	power_row();
+	fnswitch_row();
 	sticks_row();
 	lstick_not_in_menu();
 	homesys_rows();

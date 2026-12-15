@@ -21,7 +21,9 @@
 /* A shelf's disc bios names (the Saturn's and the ColecoVision's are three)
  * and the sizes a good copy of one may be */
 #define CFG_BIOS_NAMES 4
-#define CFG_BIOS_SIZES 2
+#define CFG_BIOS_SIZES 3
+#define CFG_BIOS_MD5 4   /* known-good MD5s a name may have */
+#define CFG_MD5_HEX 33   /* one, in hex, and its NUL */
 
 /* A system's color when its line names none, or names something that is not
  * one: no color at all, rather than one picked for it. It was cyan, which
@@ -70,6 +72,10 @@ typedef struct {
 	 * `firmware|name|bytes` line names it. src/biosfile.h says a file of
 	 * another size is not one the core can start. */
 	unsigned bios_bytes[CFG_BIOS_NAMES][CFG_BIOS_SIZES];
+	/* The MD5s of the dumps known good for each disc_bios name, from
+	 * `firmware-md5|name|hex[,hex]` lines: the proof src/biosfile.h asks
+	 * before it fixes an overdumped file. Empty strings when none. */
+	char bios_md5[CFG_BIOS_NAMES][CFG_BIOS_MD5][CFG_MD5_HEX];
 	/* Firmware the files of some types need on a shelf whose other games
 	 * need none: the Famicom Disk System's BIOS, disksys.rom, for an .fds
 	 * image on the NES shelf, where a cartridge runs without it. From a
@@ -79,6 +85,7 @@ typedef struct {
 	char type_bios[CFG_STR];
 	char type_exts[CFG_STR];
 	unsigned type_bios_bytes[CFG_BIOS_NAMES][CFG_BIOS_SIZES];
+	char type_bios_md5[CFG_BIOS_NAMES][CFG_BIOS_MD5][CFG_MD5_HEX];
 	/* How much clock its games get: "light" or "medium" caps the CPU, the
 	 * memory and the GPU for a system measured to keep its speed under that
 	 * ceiling, empty is full. From a `power|tag|level` line; sent to Diatom
@@ -153,9 +160,22 @@ typedef struct {
 	char brings[160];
 } system_cfg;
 
+/* A `firmware|name|bytes[,bytes]` line as it is, by its name alone: the
+ * shelves' names, and the ones no shelf refuses a game without (the Nintendo
+ * DS's dumps, which DSperate takes when they are there and does without),
+ * for what judges a file in Bios/ by its name and its size and by nothing
+ * else (src/syncbios.h) */
+#define CFG_FIRMWARE 48
+typedef struct {
+	char name[96];
+	unsigned bytes[CFG_BIOS_SIZES];
+} cfg_firmware;
+
 typedef struct {
 	system_cfg systems[CFG_MAX_SYSTEMS];
 	int count;
+	cfg_firmware firmware[CFG_FIRMWARE];
+	int nfirmware;
 } systems_cfg;
 
 

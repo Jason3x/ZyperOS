@@ -7,7 +7,7 @@
 #
 # The top bar (DESIGN.md 11.12, src/topbar.h) is the one header of every
 # screen that has one - the shelf, every MP4 screen, over a paused game: the
-# clock from x 64, the marks back from x 960, on y 52 to 76. What stands near
+# clock from x 64, the marks back from x 960, on y 49 to 79. What stands near
 # it is laid out elsewhere: the systems card by the horizontal layout
 # (src/coverflow.c), MP4's shelf as a games shelf's (src/games.c), a panel
 # by menu_draw_ex's MENU_TOP. A shot checks its own frame for all of them
@@ -125,7 +125,7 @@ done
 # panels. The launcher says CORNER: when the text is wider than its room.
 echo "the widest Time Left clear of the card, the title and every panel, in every language"
 WIDEST_TIME="00:00 24h wifi=3 bt phones=on tether=on batt=100 chg xfer=on eta=595 icon=both"
-for lang in en zh-Hans es pt-BR fr de ja it; do
+for lang in en zh-Hans es pt-BR fr de ja it vi ko; do
 	for screen in systems games menu-last; do
 		case $screen in
 		systems)   extra="" ;;
@@ -153,7 +153,7 @@ done
 # bolt; and while there is no time yet, nothing. Each in every language, with
 # every mark on, must fit.
 echo "On hold, Charged and no time yet fit the corner, in every language"
-for lang in en zh-Hans es pt-BR fr de ja it; do
+for lang in en zh-Hans es pt-BR fr de ja it vi ko; do
 	for state in "held" "full" "calc"; do
 		# shellcheck disable=SC2086
 		run --shot "$D/state-$lang-$state.png" --theme light --lang $lang \
