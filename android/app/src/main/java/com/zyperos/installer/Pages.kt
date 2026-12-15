@@ -132,7 +132,8 @@ data class Plan(
     /** The R36S's board written, or null */
     val board: InstallerData.Board?,
     val systemsOff: List<String>,
-    val brickSystem: Boolean,
+    /** Its images list closed files, which the app fetches first */
+    val closed: Boolean,
 )
 
 /** How a write ended, as the finished screen says it */
@@ -372,7 +373,7 @@ class Pages(val data: InstallerData) {
             local = s.source == Source.FILE,
             board = boardFor(s)?.takeIf { it.value() != null },
             systemsOff = if (applies(s, Step.SYSTEMS)) systemsOff(s) else emptyList(),
-            brickSystem = h.brickSystem,
+            closed = h.closed,
         )
     }
 

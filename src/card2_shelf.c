@@ -14,6 +14,7 @@
 #include "place.h"
 #include "shelfbuild.h"
 #include "storage.h"
+#include "taskhold.h"
 #include "ui.h"
 #include "uisound.h"
 
@@ -242,8 +243,13 @@ static void job_take(app *a)
 		break;
 	case J_READY:
 		hold(a, &g_job.got, g_job.serial);
-		/* The start's place, when its shelf is the second card's own */
-		if (place_restore_pending(a)) {
+		/* The game a power-off left, when it was on this card: back into
+		 * it now, as the start would have (main.c launches it). Before the
+		 * place: the game's shelf is where a resume leaves the home */
+		if (playing_restore_joined(a)) {
+			a->resume_menu = true;
+		} else if (place_restore_pending(a)) {
+			/* The start's place, when its shelf is the second card's own */
 			home_reset(&a->home, a->sys_cursor, a->sys.count, plat_now_ms());
 			a->tint = a->sys.systems[a->sys_cursor].accent;
 		}
@@ -453,6 +459,14 @@ void card2_shelf_step(app *a)
 			job_start(J_REREAD, st);
 	}
 	if (g_ask.due && !g_job.on && a->running) ask(a);
+	/* The card read, checked or repaired by cardslot while cardslot is
+	 * there to finish it (card2_working), or its games listed on our own
+	 * thread: Auto Off waits (src/taskhold.h). Said from here, the loop
+	 * that follows the card's state, and not asked from every screen: the
+	 * state is followed only here and on Storage, so asked over a menu it
+	 * can be one read before the menu opened, and would hold that menu on
+	 * for ever */
+	if (g_job.on || card2_working(card2_now())) task_note(TASK_CARD2, plat_now_ms());
 }
 
 void card2_shelf_reread(void)

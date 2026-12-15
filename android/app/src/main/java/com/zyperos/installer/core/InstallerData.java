@@ -23,9 +23,9 @@ public final class InstallerData {
         public final String bootLabel;
         /** A release carries its image (config/devices) */
         public final boolean released;
-        /** On the Brick's system: its image names closed files its card needs */
-        public final boolean brickSystem;
-        /** Where an update of its card starts, in bytes: its bootloader */
+        /** Its images list closed files its card needs (ClosedLists), which the app fetches */
+        public final boolean closed;
+        /** Where an update of its card starts, in bytes: its boot loader */
         public final long updateSkip;
         /** It has boards to pick (the R36S) */
         public final boolean boards;
@@ -38,18 +38,25 @@ public final class InstallerData {
          * Pro, on the Brick's image), or "" for one with an image of its own
          */
         public final String carriedBy;
+        /**
+         * Its board on the image that carries it, where that image's boards are picked (the
+         * RGB20S's row on the R36S's): its card gets that board's lines, not a line naming it.
+         * Null for the rest
+         */
+        public final String board;
 
         Handheld(Map<String, Object> o) {
             id = Json.str(o, "id");
             name = Json.str(o, "name");
             bootLabel = Json.str(o, "boot_label");
             released = Json.bool(o, "released");
-            brickSystem = Json.bool(o, "brick_system");
+            closed = Json.bool(o, "closed");
             updateSkip = Json.num(o, "update_skip");
             boards = Json.bool(o, "boards");
             ports = Json.bool(o, "ports");
             note = Json.str(o, "note");
             carriedBy = Json.str(o, "carried_by");
+            board = Json.strOrNull(o, "board");
         }
 
         public boolean carried() {
@@ -72,6 +79,8 @@ public final class InstallerData {
         public final boolean tested;
         /** The handheld its zy_handheld= line names (the R36H's boards), or null */
         public final String handheld;
+        /** The board's own parts its zy_board= line names (the RGB20S's, the R36XX's), or null */
+        public final String parts;
 
         Board(Map<String, Object> o) {
             id = Json.str(o, "id");
@@ -81,6 +90,7 @@ public final class InstallerData {
             clone = Json.strOrNull(o, "clone");
             tested = Json.bool(o, "tested");
             handheld = Json.strOrNull(o, "handheld");
+            parts = Json.strOrNull(o, "parts");
         }
 
         /** The value written in r36s-boot.txt: its panel or its clone board; null for nothing */
@@ -138,6 +148,8 @@ public final class InstallerData {
         public final List<String> clones;
         /** The handhelds a board's zy_handheld= line may name */
         public final List<String> handhelds;
+        /** The board's own parts a board's zy_board= line may name (overlays/board-ID.dtbo) */
+        public final List<String> boardParts;
         public final List<Board> boards;
 
         R36s(Map<String, Object> o) {
@@ -146,6 +158,7 @@ public final class InstallerData {
             panels = Collections.unmodifiableList(Json.strings(o, "panels"));
             clones = Collections.unmodifiableList(Json.strings(o, "clones"));
             handhelds = Collections.unmodifiableList(Json.strings(o, "handhelds"));
+            boardParts = Collections.unmodifiableList(Json.strings(o, "board_parts"));
             List<Board> b = new ArrayList<>();
             for (Object v : Json.list(o.get("boards"), "boards")) b.add(new Board(Json.obj(v, "a board")));
             boards = Collections.unmodifiableList(b);

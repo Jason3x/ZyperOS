@@ -132,6 +132,15 @@ keys and the device, and compares:
    whether the download stopped or the handheld went off in the middle of
    it, and again after 2, 4, 8 ... up to 32 minutes while it keeps stopping
    on the same network. The page says so while there is no network.
+   **Cancel** is different from a cut. The page's Y sends `SIGUSR1` to the
+   running program (its pid is in the status file); it stops as a cut does,
+   then removes `ZyperOS.next/` (or the system's `.zyperos-system/`, closed
+   files and all) and writes `available` again for the same release, with
+   what it takes from the network counted from nothing. Nothing is staged and
+   the next Download starts whole. It is offered while the program downloads
+   or checks its files, not once the update is `ready`, nor while a system is
+   being written into its slot (`installing`); a Cancel that arrives then
+   leaves the status as it is (`update/main.c`, `do_cancel`).
 6. Every file again, read back off the card (the page cache dropped), against
    the signed list. A file that does not match is fetched again once, then
    the update is refused (`error`).
@@ -554,7 +563,8 @@ System Update brings them.
   list gets a `closed` line for each file (format 2), signed with the rest.
   The files themselves are never in a release or on ZyperOS's servers: the
   URL is where they are published (Creality's Sonic Pad SDK and Knulli's
-  copy of TrimUI's firmware, on GitHub, at pinned commits).
+  copy of TrimUI's firmware, on GitHub, at pinned commits). Each is at
+  most 64 MiB: the largest, the Smart Pro S's ARM GPU library, is 47 MiB.
 - **Before the switch.** `zyperos-update`, about to install a system, looks
   at each closed file in `closed/`: one that is not there with its size and
   sum is taken from the source folder's own `closed/` when the source is a

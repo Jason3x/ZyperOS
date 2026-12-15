@@ -96,8 +96,16 @@ window.ZYPER_TOKENS = {
       "weight": "SemiBold"
     },
     "cell": {
-      "px": 18,
+      "px": 22,
       "weight": "SemiBold"
+    },
+    "topbar": {
+      "px": 30,
+      "weight": "Regular"
+    },
+    "topbar-clock": {
+      "px": 35,
+      "weight": "Regular"
     }
   },
   "space": {
@@ -361,6 +369,10 @@ window.ZYPER_TOKENS = {
       "ms": 5000,
       "curve": "-"
     },
+    "home-rest": {
+      "ms": 5000,
+      "curve": "-"
+    },
     "zyper-doze": {
       "ms": 600,
       "curve": "out"
@@ -527,6 +539,18 @@ window.ZYPER_TOKENS = {
     },
     "hold-charge-lit": {
       "ms": 10000,
+      "curve": "-"
+    },
+    "hold-test-end": {
+      "ms": 5000,
+      "curve": "-"
+    },
+    "hold-test-idle": {
+      "ms": 10000,
+      "curve": "-"
+    },
+    "dev-read": {
+      "ms": 500,
       "curve": "-"
     }
   },

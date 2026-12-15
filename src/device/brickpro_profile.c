@@ -18,7 +18,9 @@
 #include "profile.h"
 #include "brick_input.h"
 #include "brickpro_buttons.h"
+#include "brickpro_gpio.h"
 #include "../sidelights.h"   /* LIGHTS_ALL */
+#include "../fnswitch.h"    /* FNS_MUTE */
 
 /* The Brick's core options (src/device/brick_coreopts.c), in its image */
 extern const dev_default dev_coreopts_brick[];
@@ -73,8 +75,9 @@ const device_profile device_profile_brickpro = {
 	.coreopts = dev_coreopts_brick,
 	.speaker_mono = false,
 	/* The side switch, gpio243 (PH19) as on the Brick (TrimUI's start
-	 * script reads the same pin, its FN switch): mute */
-	.mute_switch = true,
+	 * script reads the same pin, its FN switch): Mute, as on the Brick */
+	.fn_switch = true,
+	.fn_switch_job = FNS_MUTE,
 	/* PH3 (GPIO 227), as on the Brick (TrimUI's start script sets it low) */
 	.rumble = true,
 	/* brick-pad's gain for each stick direction, in sysfs as the R36S's
@@ -101,9 +104,19 @@ const device_profile device_profile_brickpro = {
 	 * 0x17), driven by the Brick's gauge; their order on the chain is not
 	 * yet seen on a unit */
 	.side_lights = LIGHTS_ALL,
+	/* RGB, with Color, Effect and Brightness at rest; no zones, since
+	 * which LED is where is not seen on a unit yet */
+	.rgb_lights = true,
 	.wifi = DEV_WIFI_BUILTIN,
 	.thermal_zones = brickpro_zones,
 	/* The Brick's 3.40 V: the same AXP2202 and a 4.2 V cell; nothing
 	 * measured on a Brick Pro */
 	.batt_empty_mv = 3400,
+	/* Its GPIO lines: its own tree's keys, the sticks' 5 V and backlight
+	 * pin, and the Brick's on the same pins (brickpro_gpio.h) */
+	.gpio = BRICKPRO_GPIO,
+	.n_gpio = (int)(sizeof BRICKPRO_GPIO / sizeof BRICKPRO_GPIO[0]),
+	/* The port's 5 V: the Brick's AXP2202 DRIVEVBUS, from the Brick's tree
+	 * its own includes */
+	.usb_5v = "axp2202-drivevbus",
 };

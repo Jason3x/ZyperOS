@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "sysmenu_screen.h"
+#include "sync_screen.h"
 #include "signin_screen.h"
 #include "ss.h"
 #include "usb_mode_screen.h"
@@ -32,6 +33,7 @@
 #include "clock_screen.h"
 #include "collect_screen.h"
 #include "devmode.h"
+#include "devtools_screen.h"
 #include "esmedia.h"
 #include "folderart.h"
 #include "homesys_screen.h"
@@ -74,6 +76,7 @@
 #include "usblink.h"
 #include "shaderdemo.h"
 #include "rumble.h"
+#include "fnswitch.h"
 
 #include <math.h>
 #include <sys/stat.h>
@@ -95,6 +98,13 @@ static bool dev_offered(void)
 static bool dev_row_on(void)
 {
 	return usblink_dev_image() ? usblink_developer(db_dev()) : devmode_unlocked(db_dev());
+}
+
+/* Developer Tools' row (src/devtools.h): while the Developer Mode row is
+ * there and says On */
+static bool devtools_offered(void)
+{
+	return dev_offered() && dev_row_on();
 }
 
 /* MENU's USB rows: on a device where usbrole decides (or a shot that
@@ -800,11 +810,18 @@ static const ds_hover SM_STRENGTH_HOVER = { .draw = sm_strength_preview };
 static const ds_hover SMM_LOOK_HOVER = { .draw = smm_look_preview };
 static const ds_hover SMM_TAPE_HOVER = { .draw = smm_tape_preview };
 
+/* Theme's accents' names, in the order Left and Right step them: Theme's
+ * page and MENU's Theme row */
+static const int ACCENT_NAME[DS_ACCENTS] = {
+	S_LOOK_ACCENT_LIME, S_LOOK_ACCENT_GREEN, S_LOOK_ACCENT_TEAL, S_LOOK_ACCENT_BLUE,
+	S_LOOK_ACCENT_PURPLE, S_LOOK_ACCENT_PINK, S_LOOK_ACCENT_RED, S_LOOK_ACCENT_ORANGE,
+	S_LOOK_ACCENT_YELLOW, S_LOOK_ACCENT_SILVER };
+
 static void menu_choices(app *a, int sys, bool games)
 {
 	/* A system's menu and MENU each their own words: the shelf under MENU
 	 * builds a system's rows too, and must not write over MENU's */
-	static ch_pool PS[PS_SLOTS], PM[14];
+	static ch_pool PS[PS_SLOTS], PM[15];
 	ch_pool *P = games ? PS : PM;
 	int i, n, cur;
 
@@ -1114,6 +1131,25 @@ static void menu_choices(app *a, int sys, bool games)
 		g_pm_choice[PM_NAMES].notes = nnotes;
 		g_pm_choice[PM_NAMES].list = true;
 	}
+	/* Night Mode, Theme and Screen Colors open a page on A (own), and
+	 * Left and Right step the choice each says: their choices, so the row
+	 * says one of them (check-menu-rows) */
+	{
+		static const char *nm[NM_MODES], *acc[DS_ACCENTS];
+		menu_choice sc;
+
+		for (i = 0; i < NM_MODES; i++) nm[i] = nm_mode_name(i);
+		g_pm_choice[PM_NIGHT] = (menu_choice){ .n = NM_MODES, .cur = (unsigned char)nm_mode(), .labels = nm,
+		                                       .own = true };
+		for (i = 0; i < DS_ACCENTS; i++) acc[i] = T(ACCENT_NAME[i]);
+		g_pm_choice[PM_THEME] = (menu_choice){ .n = DS_ACCENTS, .cur = (unsigned char)look_now()->accent,
+		                                       .labels = acc, .own = true };
+		sc_look_choice(&sc);
+		sc.own = true;
+		sc.hover = NULL;
+		sc.notes = NULL;
+		g_pm_choice[PM_SCREEN] = sc;
+	}
 	/* Home Screen: in the order Right steps it */
 	for (i = 0; i < HOME_LAYOUTS; i++) P[9].lab[i] = home_name((home_layout)i);
 	g_pm_choice[PM_HOME] = ch_make(&P[9], HOME_LAYOUTS, (int)a->home_layout, false);
@@ -1133,42 +1169,56 @@ static void menu_choices(app *a, int sys, bool games)
 		g_pm_choice[PM_RUMBLE].notes = rnotes;
 		g_pm_choice[PM_RUMBLE].hover = &PM_RUMBLE_HOVER;
 	}
+	{
+		/* FN Switch's jobs, the ones this handheld can do, in the order
+		 * Left and Right step them (pm_fnswitch_step), each with what it
+		 * does while the switch is on (src/fnswitch.h) */
+		static const char *fnotes[FNS_JOBS];
+		fns_job jobs[FNS_JOBS];
+		const fns_job on = fns_job_get();
+
+		n = fns_jobs_offered(fns_caps_here(), jobs);
+		for (i = 0, cur = 0; i < n; i++) {
+			if (jobs[i] == on) cur = i;
+			P[14].lab[i] = fns_job_name(jobs[i]);
+			fnotes[i] = fns_job_note(jobs[i]);
+		}
+		g_pm_choice[PM_FNSWITCH] = ch_make(&P[14], n, cur, false);
+		g_pm_choice[PM_FNSWITCH].notes = fnotes;
+	}
 	g_pm_choice[PM_LANGUAGE] = (menu_choice){ .n = LANG_COUNT, .cur = (unsigned char)i18n_lang(), .own = true };
 }
+
+static sys_ui menu_dev(void);
 
 int menu_build(app *a, screen_id screen, int sys,
                menu_row *out, menu_bufs *b, const char **heading)
 {
 	char ss[WIFI_SSID_MAX];
-	sys_ui u = { 0 };
+	/* Which rows the device has: menu_dev's, the one answer the key
+	 * handler, the menu's opening and a jump to a row read too, so a row
+	 * drawn is the row a key acts on. A row's own flag goes there, never
+	 * here alone: FN Switch's, set here only, left the R36S's System tab
+	 * one row off, A on Storage opening LED Lights */
+	sys_ui u = menu_dev();
 
 	/* Asked once. The cache is why - see menu_wifi - and three rows used to
 	 * ask separately, which is how it got expensive in the first place. */
 	u.wifi  = menu_wifi(ss, sizeof ss);
 	u.ssid  = ss;
 	u.games = screen == SCREEN_GAMES;
-	u.no_wifi = !plat_has_wifi();
-	u.no_bt   = !plat_has_bluetooth();
-	/* USB File Transfer over the cable, or over a phone's tethering */
-	u.cable_xfer = xfer_link_up();
-	/* A way out to the internet with no radio: a phone's tethering */
-	u.online = net_internet(NULL);
-	u.no_developer = !dev_offered();
 	u.developer  = dev_row_on();
 	u.hotspot = hotspot_available();     /* two stats, no fork */
 	/* File Transfer behind the shelf: its row says so, under its name */
 	u.xfer = xs_row_value();
+	u.no_sync = !sync_row_here();
+	u.sync = sync_row_value();
+	u.sync_dead = !sync_row_live();
 	u.xfer_cable = xs_row_cable();
-	u.no_lights = !plat_side_light_parts();
-	u.no_rumble = !plat_has_rumble();
-	u.no_sticks = !plat_stick_tuning_here();
 	u.sticks = stickcal_row_value();
-	u.no_screen_colors = !plat_screen_colors_here();
-	u.no_charge_limit = !charge_limit_offered();
+	u.fnswitch = fns_job_name(fns_job_get());
 	u.charge_limit = g_charge_limit;
-	u.no_usb_power = !usb_power_offered();
 	u.usb_auto = g_usb_auto;
-	u.no_usb_wait = !usb_wait_row();
 	u.tab = g_tabs.at;
 
 	if (u.games) {
@@ -1395,6 +1445,8 @@ void look_load(void)
  * again too; cards and marks drawn in the old colors are drawn again. */
 static void look_change(app *a, const look *l)
 {
+	const int was = look_now()->accent;
+
 	look_set(l);
 	look_bar_colors();
 	db_set_str(db_dev(), "look.accent", DS_ACCENT_ID[l->accent]);
@@ -1406,6 +1458,8 @@ static void look_change(app *a, const look *l)
 	db_set_str(db_dev(), "look.focus", look_focus_word(l->focus));
 	theme_init(theme_appearance());
 	theme_changed(a);
+	/* LED Lights' Theme Accent at rest follows it (src/sidelights.h) */
+	if (l->accent != was) lights_accent_changed();
 }
 
 /* A time of day, `m` minutes in, as MENU > Clock writes one: "7:00 AM",
@@ -1854,6 +1908,18 @@ static menu_result sc_look_list(app *a)
 	return k == MENU_PICK_POWER ? MENU_DONE : MENU_CHANGED;
 }
 
+/* The look `d` on, round; from Custom, Right to the first and Left to the
+ * last. Kept at once: the Screen Colors page's Look row, and MENU's and the
+ * in-game menu's Screen Colors row, whose value it is (DESIGN.md 11.3) */
+void screen_colors_look_step(int d)
+{
+	screen_colors c = sc_load();
+	int k = sc_look_of(&c);
+
+	k = k == SC_CUSTOM ? (d > 0 ? 0 : SC_LOOKS_N - 1) : (k + d + SC_LOOKS_N) % SC_LOOKS_N;
+	sc_keep(&SC_LOOKS[k].c);
+}
+
 static menu_result sc_key(app *a, void *ctx, in_button key, int sel)
 {
 	const int r = SCREEN_COLORS_RANGE;
@@ -1865,15 +1931,9 @@ static menu_result sc_key(app *a, void *ctx, in_button key, int sel)
 	if (id == SC_LOOK && key == IN_ACCEPT) return sc_look_list(a);
 	if (!d || id < 0) return MENU_STAY;
 	switch (id) {
-	case SC_LOOK: {
-		int k = sc_look_of(&c);
-
-		/* Round the looks; from Custom, Right to the first and Left to the
-		 * last */
-		k = k == SC_CUSTOM ? (d > 0 ? 0 : SC_LOOKS_N - 1) : (k + d + SC_LOOKS_N) % SC_LOOKS_N;
-		c = SC_LOOKS[k].c;
-		break;
-	}
+	case SC_LOOK:
+		screen_colors_look_step(d);
+		return MENU_CHANGED;
 	/* The rows stop at their ends */
 	case SC_TEMP:     c.temp = clampi(c.temp + d, -r, r); break;
 	case SC_TINT:     c.tint = clampi(c.tint + d, -r, r); break;
@@ -2335,10 +2395,6 @@ void look_header(app *a, const SDL_Rect *q)
 static const unsigned char LOOK_SOUND[LK_ROWS] = {
 	MENU_SND_RING, MENU_SND_RING, MENU_SND_RING, MENU_SND_RING, MENU_SND_RING, MENU_SND_RING,
 	MENU_SND_RING, 0 };
-static const int ACCENT_NAME[DS_ACCENTS] = {
-	S_LOOK_ACCENT_LIME, S_LOOK_ACCENT_GREEN, S_LOOK_ACCENT_TEAL, S_LOOK_ACCENT_BLUE,
-	S_LOOK_ACCENT_PURPLE, S_LOOK_ACCENT_PINK, S_LOOK_ACCENT_RED, S_LOOK_ACCENT_ORANGE,
-	S_LOOK_ACCENT_YELLOW, S_LOOK_ACCENT_SILVER };
 static const int TONE_NAME[DS_THEMES][DS_TONES] = {
 	{ S_LOOK_TONE_WARM, S_LOOK_TONE_NEUTRAL, S_LOOK_TONE_COOL },
 	{ S_LOOK_TONE_BLACK, S_LOOK_TONE_DEEPBLUE, S_LOOK_TONE_DARKGREY } };
@@ -2419,9 +2475,10 @@ static menu_choice g_lk_choice[LK_ROWS];
  * a row's place is the same in all three */
 static sys_ui menu_dev(void)
 {
-	return (sys_ui){ .no_wifi = !plat_has_wifi(), .no_bt = !plat_has_bluetooth(),
+	return (sys_ui){ .no_wifi = !plat_has_wifi(), .no_bt = !plat_has_bluetooth(), .no_sync = !sync_row_here(),
 	                 .cable_xfer = xfer_link_up(), .online = net_internet(NULL),
 	                 .no_developer = !dev_offered(),
+	                 .no_devtools = !devtools_offered(),
 	                 .no_lights = !plat_side_light_parts(),
 	                 .no_screen_colors = !plat_screen_colors_here(),
 	                 .no_charge_limit = !charge_limit_offered(),
@@ -2434,7 +2491,8 @@ static sys_ui menu_dev(void)
 	                 .no_shader = !plat_gpu_shaders(),
 	                 .no_night = !plat_night_here(),
 	                 .no_rumble = !plat_has_rumble(),
-	                 .no_sticks = !plat_stick_tuning_here() };
+	                 .no_sticks = !plat_stick_tuning_here(),
+	                 .no_fnswitch = !plat_has_fn_switch() };
 }
 
 /* The account a kind that needs one sent the player to (DESIGN.md 11.53):
@@ -2903,6 +2961,22 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	/* Power Button, Press or Hold (src/powerhold.h): two choices, so A
 	 * switches it as Left and Right do. Saved as its word, which portkeys
 	 * reads from the same database as a port starts. */
+	/* FN Switch: its jobs round both ways, a set of names, in the list's
+	 * order; A opens the list (its choices). The switch, if on, lets go of
+	 * the old job and takes the new one at once (fns_job_set) */
+	if (sel == PM_FNSWITCH && d) {
+		fns_job jobs[FNS_JOBS];
+		const int n = fns_jobs_offered(fns_caps_here(), jobs);
+		const fns_job was = fns_job_get();
+		int k, at = 0;
+
+		for (k = 0; k < n; k++)
+			if (jobs[k] == was) at = k;
+		if (n < 2) return MENU_STAY;
+		fns_job_set(jobs[((at + d) % n + n) % n]);
+		redraw_now();
+		return MENU_CHANGED;
+	}
 	if (sel == PM_POWER && (d || key == IN_ACCEPT)) {
 		powerhold_set_mode(!powerhold_mode());
 		db_set_str(db_dev(), POWERHOLD_KEY, powerhold_mode() ? "hold" : "press");
@@ -3122,6 +3196,27 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		return MENU_CHANGED;
 	}
 
+	/* Rows that open a page and say one of its choices: Left and Right
+	 * step that choice in place, A opens the page (DESIGN.md 11.3, 2026-12-13):
+	 * Night Mode's mode, Theme's accent, Screen Colors' look */
+	if (d && sel == PM_NIGHT) {
+		night_cfg *c = nm_cfg();
+
+		c->mode = (night_mode)((nm_mode() + d + NM_MODES) % NM_MODES);
+		nm_keep();
+		return MENU_CHANGED;
+	}
+	if (d && sel == PM_THEME) {
+		look l = *look_now();
+
+		l.accent = (l.accent + d + DS_ACCENTS) % DS_ACCENTS;
+		look_change(a, &l);
+		return MENU_CHANGED;
+	}
+	if (d && sel == PM_SCREEN) {
+		screen_colors_look_step(d);
+		return MENU_CHANGED;
+	}
 	if (key != IN_ACCEPT) return MENU_STAY;
 	switch (sel) {
 	case PM_WIFI:         wifi_screen(a); break;
@@ -3140,6 +3235,7 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		}
 		xfer_screen(a);
 		break;
+	case PM_SYNC:         sync_row_open(a); return MENU_CHANGED;
 	case PM_SS:           return ss_account_row(a);
 	case PM_RA:           return ra_account_row(a);
 	case PM_LIGHTS:       lights_screen(a); break;
@@ -3176,6 +3272,7 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	case PM_SCREEN:       screen_colors_page(a, NULL, NULL, NULL); return MENU_CHANGED;
 	case PM_UPDATE:       update_screen(a); break;
 	case PM_ABOUT:        about_screen(a); break;
+	case PM_DEVTOOLS:     devtools_screen(a); break;
 	/* A game by its name: the menu closes once one is picked, and it starts */
 	case PM_SEARCH:
 		if (!search_screen(a, &g_pick.shelf, &g_pick.game)) break;
@@ -3332,6 +3429,9 @@ void sysmenu_rows_report(app *a)
 	menu_rows_print("theme", rows, n, LOOK_SOUND, g_lk_choice);
 	n = night_page_build(&nv, rows, MENU_MAX_ROWS, &h);
 	menu_rows_print("night", rows, n, NIGHT_SOUND, g_np_choice);
+	n = sc_build(NULL, rows, MENU_MAX_ROWS, &h);
+	menu_rows_print("screen", rows, n, SC_SOUND, g_sc_choice);
+	lights_rows_report();
 }
 
 /* MENU > Power Button as saved: "hold" is Hold, anything else Press, the

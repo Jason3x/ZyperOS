@@ -13,9 +13,15 @@
 #
 # Each soname must be in TARGET_DIR's /usr/lib or /lib, as a file or a link
 # that leads to one there (Buildroot's links are relative, so they resolve
-# inside TARGET_DIR); a link to nothing is missing. Each command must be an
+# inside TARGET_DIR); a link to nothing is missing. A link that leads to a
+# closed file, /boot/closed/<name> on the card (board/brick/closed-files.sh
+# link), counts where the image's own list of closed files names it
+# (usr/share/zyperos/closed/*.list): ZyperOS Installer puts each file that
+# list names on the card, and a card without them does not start ZyperOS.
+# The Smart Pro S's GPU library is one (package/mali-g57). Each command must be an
 # executable in its /usr/bin, /bin, /usr/sbin or /sbin, the same way (a
-# busybox applet is a relative link to busybox). Each Python module must be
+# busybox applet is a relative link to busybox, which counts only for a
+# command whose package is busybox: grep's is GNU grep's). Each Python module must be
 # a file in its /usr/lib/python3.<minor>/lib-dynload, <name>.<suffix>.so, as
 # Buildroot's python3 installs them. Says each one missing, what it is for,
 # and exits 1 if any is. A port missing a library stops at its
@@ -38,12 +44,34 @@ PY=${PORTS_PYTHON:-$(dirname "$0")/../buildroot/board/zyperos/ports-python.txt}
 [ -f "$PY" ] || { echo "ports-libs: no list $PY" >&2; exit 2; }
 [ -z "$BOARD_LIST" ] || [ -f "$BOARD_LIST" ] || { echo "ports-libs: no list $BOARD_LIST" >&2; exit 2; }
 
+# Whether the link at $1 (in TARGET) leads, by links inside TARGET, to a
+# closed file the image's list names
+closed() {
+	p=$1 hops=0
+	while [ -L "$p" ] && [ "$hops" -lt 16 ]; do
+		l=$(readlink "$p")
+		case $l in
+		/boot/closed/*)
+			name=${l#/boot/closed/}
+			for f in "$TARGET"/usr/share/zyperos/closed/*.list; do
+				[ -f "$f" ] && awk -v n="$name" '$2 == n { found = 1 } END { exit !found }' "$f" && return 0
+			done
+			return 1
+			;;
+		/*) p=$TARGET$l ;;
+		*) p=$(dirname "$p")/$l ;;
+		esac
+		hops=$((hops + 1))
+	done
+	return 1
+}
 missing=0 n=0
 for list in "$LIST" ${BOARD_LIST:+"$BOARD_LIST"}; do
 	while read -r so pkg opt who; do
 		case $so in '' | '#'*) continue ;; esac
 		n=$((n + 1))
-		if [ ! -e "$TARGET/usr/lib/$so" ] && [ ! -e "$TARGET/lib/$so" ]; then
+		if [ ! -e "$TARGET/usr/lib/$so" ] && [ ! -e "$TARGET/lib/$so" ] &&
+			! closed "$TARGET/usr/lib/$so" && ! closed "$TARGET/lib/$so"; then
 			echo "ports-libs: $so is not in the image ($pkg, $opt): $who" >&2
 			missing=$((missing + 1))
 		fi
@@ -59,13 +87,24 @@ while read -r cmd pkg opt who; do
 	case $cmd in '' | '#'*) continue ;; esac
 	c=$((c + 1))
 	found=
+	bb=
 	for d in usr/bin bin usr/sbin sbin; do
 		if [ -f "$TARGET/$d/$cmd" ] && [ -x "$TARGET/$d/$cmd" ]; then
+			# A command another package provides is not BusyBox's applet
+			# (GNU grep's options, which BusyBox's grep lacks)
+			if [ "$pkg" != busybox ] && [ -L "$TARGET/$d/$cmd" ] &&
+				[ "$(basename "$(readlink "$TARGET/$d/$cmd")")" = busybox ]; then
+				bb=1
+				continue
+			fi
 			found=1
 			break
 		fi
 	done
-	if [ -z "$found" ]; then
+	if [ -z "$found" ] && [ -n "$bb" ]; then
+		echo "ports-libs: the command $cmd in the image is BusyBox's, not $pkg's ($opt): $who" >&2
+		missing=$((missing + 1))
+	elif [ -z "$found" ]; then
 		echo "ports-libs: the command $cmd is not in the image ($pkg, $opt): $who" >&2
 		missing=$((missing + 1))
 	fi

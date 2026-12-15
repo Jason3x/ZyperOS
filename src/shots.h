@@ -25,6 +25,8 @@ extern const char *shot_look;
 extern const char *shot_look_page;
 extern int shot_homesys;        /* --homesys-page ROW: MENU > Home Systems' page, or -1 */
 extern int shot_lights;         /* --lights-page ROW: MENU > LED Lights' page, or -1 */
+extern const char *shot_sync;   /* --sync KIND: a page of Sync's (src/sync_screen.h), or NULL */
+extern int shot_lights_pick;    /* --lights-pick ROW: that row's list over it, or -1 */
 extern int shot_coreopts;       /* --coreopts-page ROW: in-game Core Settings host shot, or -1 */
 extern int shot_look_row;
 extern int shot_kb_layer;
@@ -102,6 +104,9 @@ extern int shot_sgdb;
 extern int shot_scraper;
 extern int shot_about;
 extern float shot_about_scroll;
+/* --devtools WHAT: Developer Tools' list or one of its pages
+ * (src/devtools_screen.h, devtools_shot); NULL for none */
+extern const char *shot_devtools;
 extern int shot_language;
 extern int shot_music_page;
 extern int shot_music_steps;

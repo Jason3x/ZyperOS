@@ -44,7 +44,7 @@ data class PreparedImage(
 /**
  * Makes a card image ready for a handheld's card, as the desktop installer's install.rs does
  * before it opens the card: the image checked to be ZyperOS for that handheld; for a handheld
- * on the Brick's system, the closed files its own lists name, fetched and checked (ClosedLists);
+ * whose images list closed files, those its own lists name, fetched and checked (ClosedLists);
  * its boot partition unpacked from the image's first bytes, those files, the R36S's board lines,
  * the line naming a handheld another's image carries and an erase's systems left off the home put
  * in it (BootFat, BootLines, HomeFile), and all of it read back from what was written. Only the
@@ -101,7 +101,7 @@ object Preparer {
         val headLen = span[1]
 
         // The closed files first: the network can fail, and then nothing is unpacked
-        val closed = if (handheld.brickSystem) ClosedLists.ofImage(image, data) else emptyList()
+        val closed = if (handheld.closed) ClosedLists.ofImage(image, data) else emptyList()
         val files = fetchClosed(context, closed, data, progress)
 
         // The R36S's board lines: a panel or a clone board and the handheld it names, or nothing
@@ -125,7 +125,7 @@ object Preparer {
                     for ((n, b) in files) fat.put(folder, n, b)
                 }
                 if (picked != null) BootLines.board(fat, data.r36s, picked)
-                if (handheld.carried()) BootLines.carried(fat, data.carried, handheld.id)
+                if (handheld.carried()) BootLines.carriedHandheld(fat, data, handheld)
                 if (home != null) HomeFile.put(fat, data.home, home)
                 fat.flush()
                 f.fd.sync()
@@ -139,7 +139,7 @@ object Preparer {
                     }
                 }
                 if (picked != null) BootLines.checkBoard(fat, data.r36s, picked)
-                if (handheld.carried()) BootLines.checkCarried(fat, data.carried, handheld.id)
+                if (handheld.carried()) BootLines.checkCarriedHandheld(fat, data, handheld)
                 if (home != null) HomeFile.check(fat, data.home, home)
             }
         } catch (e: Exception) {

@@ -749,7 +749,7 @@ fun workingOf(plan: Plan, stage: Stage?, done: Long, total: Long, stopping: Bool
         Stage.DOWNLOAD -> Res(R.string.zy_phase_downloading) to Res(R.string.zy_detail_downloading)
         Stage.CHECK -> Res(R.string.zy_phase_checking) to Res(R.string.zy_detail_checking)
         Stage.READ -> Res(R.string.zy_phase_reading) to
-            (if (plan.brickSystem) Res(R.string.zy_detail_reading_closed) else Res(R.string.zy_detail_reading, plan.deviceName))
+            (if (plan.closed) Res(R.string.zy_detail_reading_closed) else Res(R.string.zy_detail_reading, plan.deviceName))
         Stage.CLOSED -> Res(R.string.zy_phase_fetching) to Res(R.string.zy_detail_fetching)
         Stage.UNPACK -> Res(R.string.zy_phase_unpacking) to Res(R.string.zy_detail_unpacking)
     }

@@ -43,6 +43,7 @@ esac
 
 ok()   { echo "  ok   $*"; }
 bad()  { echo "  FAIL $*"; fails=$((fails + 1)); }
+
 expect() { # expect WHAT ACTUAL WANTED
 	if [ "$2" = "$3" ]; then ok "$1"; else bad "$1: got '$2', wanted '$3'"; fi
 }
@@ -51,6 +52,26 @@ field() { sed -n "s/^$1 //p" "$CARD/.userdata/pixel2/update/status"; }
 
 rm -rf "$T"
 mkdir -p "$T"
+# The handheld's sync, stood in, as the other device commands are: on the
+# handheld it puts the card's writes down before the next rename; here the
+# Mac's own sync flushes every disk the Mac has mounted, network shares too,
+# which says nothing of the card (4 to 10 s a call one night, five calls in
+# each of the check's applies). Each call is written down instead, with what
+# the card's folders hold at that moment, so the check holds where apply.sh
+# syncs (syncs_say, below).
+mkdir -p "$T/bin"
+cat > "$T/bin/sync" <<'EOF'
+#!/bin/sh
+c=${SYNC_CARD:-.}
+v() { if [ -f "$1/VERSION" ]; then cat "$1/VERSION"; else echo -; fi; }
+t() { if [ -f "$1/.trial" ]; then cat "$1/.trial"; else echo -; fi; }
+echo "live $(v "$c/ZyperOS") trial $(t "$c/ZyperOS"), next $(v "$c/ZyperOS.next") trial $(t "$c/ZyperOS.next"), prev $(v "$c/ZyperOS.prev")" >> "${SYNC_LOG:-/dev/null}"
+EOF
+chmod +x "$T/bin/sync"
+PATH=$T/bin:$PATH
+SYNC_LOG=$T/syncs
+export PATH SYNC_LOG
+syncs_say() { tr '\n' ';' < "$SYNC_LOG"; }
 export ZYPEROS_UPDATE_KEYS=$T/keys
 export ZYPEROS_UPDATE_SYSTEM=$T/system
 export ZYPEROS_UPDATE_BATTERY="80 0"
@@ -108,7 +129,7 @@ newcard() {
 }
 run() { "$BIN" "$@" --card "$CARD" --device pixel2 > "$T/out" 2>&1; }
 src() { echo "--source"; echo "file://$1/"; }
-apply() { sh "$ROOT/update/apply.sh" "$CARD" pixel2 > /dev/null 2>&1; }
+apply() { : > "$SYNC_LOG"; SYNC_CARD=$CARD sh "$ROOT/update/apply.sh" "$CARD" pixel2 > /dev/null 2>&1; }
 same_tree() { # same_tree A B: the same files, byte for byte (dotfiles aside)
 	diff -r -x '.*' "$1" "$2" > /dev/null 2>&1
 }
@@ -187,6 +208,76 @@ cmp -s "$CARD/ZyperOS/zyperos.elf" "$T/r1/ZyperOS/zyperos.elf" && ok "  ...and t
 
 run check --source "file://$T/rel2/"
 expect "check after: ready" "$?:$(state)" "0:ready"
+
+# --- Cancel: SIGUSR1 while it downloads (src/update_screen.c's Y) --------------
+# A server that sends half of the pack and then says nothing, so the download
+# is under way when Cancel comes. What came is removed, nothing is staged, and
+# the status says what it said before: the release is there to download.
+cat > "$T/stall-serve.py" <<'PY'
+import http.server, os, sys, time
+root, portfile = sys.argv[1:3]
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        path = os.path.join(root, os.path.basename(self.path))
+        if not os.path.isfile(path):
+            self.send_error(404); return
+        data = open(path, 'rb').read()
+        rng = self.headers.get('Range', '')
+        a, b = 0, len(data) - 1
+        if rng.startswith('bytes='):
+            x, y = rng[6:].split('-')
+            a, b = int(x), int(y) if y else len(data) - 1
+            self.send_response(206)
+            self.send_header('Content-Range', 'bytes %d-%d/%d' % (a, b, len(data)))
+        else:
+            self.send_response(200)
+        data = data[a:b + 1]
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        if path.endswith('.zpk'):
+            self.wfile.write(data[:len(data) // 2])
+            self.wfile.flush()
+            time.sleep(60)
+            return
+        self.wfile.write(data)
+    def log_message(self, *a): pass
+s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H)
+open(portfile + '.tmp', 'w').write(str(s.server_address[1]))
+os.rename(portfile + '.tmp', portfile)
+s.serve_forever()
+PY
+newcard
+rm -f "$T/port"
+python3 "$T/stall-serve.py" "$T/rel2" "$T/port" &
+srv=$!
+i=0
+while [ ! -s "$T/port" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+SRC="http://127.0.0.1:$(cat "$T/port" 2>/dev/null)/"
+run check --source "$SRC"
+expect "cancel: the look finds 0.2.0" "$?:$(state)" "0:available"
+dl_before=$(field download)
+"$BIN" download --source "$SRC" --card "$CARD" --device pixel2 > "$T/out" 2>&1 &
+dl=$!
+i=0
+while [ "$(state)" != downloading ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+j=0
+while [ -z "$(find "$CARD/ZyperOS.next" -name '*.zpart' -size +0 2> /dev/null | head -1)" ] && [ $j -lt 100 ]; do sleep 0.1; j=$((j + 1)); done
+expect "cancel: it is downloading, with part of a file on the card" "$(state):$([ -d "$CARD/ZyperOS.next" ] && echo staged)" "downloading:staged"
+expect "  ...and the status names the program" "$(field pid)" "$dl"
+kill -USR1 "$dl"
+wait "$dl"
+expect "  ...Cancel ends it" "$?:$(state)" "0:available"
+[ -d "$CARD/ZyperOS.next" ] && bad "  ...ZyperOS.next is left" || ok "  ...nothing is staged"
+expect "  ...the release is there to download as before" "$(field version):$(field download)" "0.2.0:$dl_before"
+[ -z "$(field done)" ] && ok "  ...with no progress said" || bad "  ...progress still said"
+kill $srv 2> /dev/null
+wait $srv 2> /dev/null
+run download --source "file://$T/rel2/"
+expect "  ...and a download after it is a whole one" "$?:$(state)" "0:ready"
+same_tree "$CARD/ZyperOS.next" "$T/r2/ZyperOS" && ok "  ...release 2, whole" || bad "  ...staged folder differs from release 2"
+# Too late: staged. Cancel (SIGUSR1) leaves it as it is.
+run check --source "file://$T/rel2/"
+expect "cancel: a staged update is not offered it" "$?:$(state)" "0:ready"
 
 # --- over the USB cable: the files the page brought (docs/updates.md) ----------
 # The launcher keeps them in the state folder's cable/ under their release
@@ -296,6 +387,8 @@ run download --source "file://$T/rel2/"
 # --- the switch at the next start --------------------------------------------
 apply
 expect "the switch: 0.2.0 runs" "$(cat "$CARD/ZyperOS/VERSION")" "0.2.0"
+expect "  ...synced before its renames, 0.2.0 staged on trial, and after them, 0.2.0 running" "$(syncs_say)" \
+	"live 0.1.0 trial -, next 0.2.0 trial 0, prev -;live 0.2.0 trial 0, next - trial -, prev 0.1.0;"
 expect "  ...0.1.0 kept for a step back" "$(cat "$CARD/ZyperOS.prev/VERSION" 2>/dev/null)" "0.1.0"
 [ -d "$CARD/ZyperOS.next" ] && bad "  ...ZyperOS.next left" || ok "  ...nothing left staged"
 same_tree "$CARD/ZyperOS" "$T/r2/ZyperOS" && ok "  ...the folder is release 2" || bad "  ...the folder differs from release 2"
@@ -324,6 +417,7 @@ apply
 expect "a second start without the launcher's word" "$(cat "$CARD/ZyperOS/.trial")" "2"
 apply
 expect "the third goes back by itself" "$(cat "$CARD/ZyperOS/VERSION")" "0.1.0"
+expect "  ...synced once it has" "$(syncs_say)" "live 0.1.0 trial -, next - trial -, prev -;"
 expect "  ...and says why" "$(cat "$CARD/.userdata/pixel2/update/result")" "failed 0.2.0"
 [ -e "$CARD/.userdata/pixel2/update/status" ] && bad "  ...a status is left" || ok "  ...no stale status"
 [ -e "$CARD/ZyperOS/.trial" ] && bad "  ...still on trial" || ok "  ...not on trial"
@@ -338,6 +432,7 @@ run rollback
 expect "a step back is asked for" "$?:$(state):$(field version)" "0:rollback:0.1.0"
 apply
 expect "  ...and taken: 0.1.0 runs" "$(cat "$CARD/ZyperOS/VERSION")" "0.1.0"
+expect "  ...synced after the swap" "$(syncs_say)" "live 0.1.0 trial -, next - trial -, prev 0.2.0;"
 expect "  ...0.2.0 kept for a step forward" "$(cat "$CARD/ZyperOS.prev/VERSION")" "0.2.0"
 expect "  ...result" "$(cat "$CARD/.userdata/pixel2/update/result")" "rolled-back 0.2.0"
 run rollback

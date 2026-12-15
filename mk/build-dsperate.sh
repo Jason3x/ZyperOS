@@ -162,7 +162,16 @@
 # state the v3.0.5 core made (tools/dsperate-state-v305.state.gz) is taken,
 # and the game runs on from it, which Diatom's STATE_READS rests on: the
 # DS players' resume points made before the move to v3.4.1 still load.
-# And mk/dsperate-zipcache-check.sh: the cap on its unpacked zips.
+# And mk/dsperate-bios-check.sh: the BIOS a state was made with, as the
+# launcher reads it (src/dsbios.h, DSB_FREEBIOS), is the core's, and the core
+# refuses a state of another BIOS just where the launcher says it will.
+# And mk/dsperate-zipcache-check.sh: the cap on its unpacked zips. And
+# mk/dsperate-mic-check.sh: the DS's microphone. The wrapper takes samples
+# through libretro's microphone (RETRO_ENVIRONMENT_GET_MICROPHONE_INTERFACE),
+# opened the first time a game reads it, and Diatom's (diatom/src/mic.c) is
+# a blow while the Microphone hotkey is held and silence otherwise: a game
+# must read silence let go, a blow held, silence again after. No patch: the
+# wrapper had it all along, and Diatom declined the interface until 1.1.2.
 #
 #   mk/build-dsperate.sh          build, install to vendor/cores
 #
@@ -221,8 +230,11 @@ sh "$ROOT/mk/dsperate-rtc-check.sh" "$SO"
 # Extended backgrounds drawn as before (the fifth)
 sh "$ROOT/mk/dsperate-extbg-check.sh" "$SO"
 sh "$ROOT/mk/dsperate-state-check.sh" "$SO"
+sh "$ROOT/mk/dsperate-bios-check.sh" "$SO"
 # The 2 GB of unpacked zips (the eighth)
 sh "$ROOT/mk/dsperate-zipcache-check.sh" "$SO"
+# The microphone a game hears, Diatom's (the Microphone hotkey)
+sh "$ROOT/mk/dsperate-mic-check.sh" "$SO"
 GOT=$(shasum -a 256 "$SO" | cut -d' ' -f1)
 if [ "$GOT" != "$SHA" ]; then
 	echo "!! dsperate sha256 $GOT, expected $SHA" >&2

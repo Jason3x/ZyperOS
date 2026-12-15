@@ -113,6 +113,10 @@ typedef struct {
 	bool   held[IN_COUNT];
 	Uint32 down_since[IN_COUNT];
 	Uint32 last_repeat[IN_COUNT];
+	/* The soonest this button's next repeat can come, set by its last
+	 * (repeat_take, src/keyrepeat.h; 0 from its press to its first): what
+	 * a glide has to fit in to keep up, in_glide_ms */
+	Uint32 repeat_every[IN_COUNT];
 	bool   quit_requested;
 	/* POWER went down this frame, whatever MENU > Power Button says:
 	 * pressed[IN_POWER] is the turn-off, a press or a hold done
@@ -217,6 +221,15 @@ void plat_grab_next(void (*done)(SDL_Surface *frame));   /* shared: platform.c *
  * their pushes are no buttons; for the sticks' calibration and its Try It
  * (src/stickcal_screen.h) */
 void plat_sticks_raw(bool on);   /* shared: platform.c */
+/* Developer Tools' button test (src/devtools.h), on or off: every key the
+ * handheld sends is told to `watch` as it comes (`type` 1 a key, its value
+ * 1 down, 0 up, 2 a repeat; 3 an axis, its value where it is), before the
+ * engine has it; MENU's chords and the battery's take nothing
+ * (ie_capture); and POWER pressed is a hold whatever MENU > Power Button
+ * says, so a press shows and turns nothing off, a click locks nothing, and
+ * POWER held turns the handheld off as ever (src/powerhold.h). A keyboard
+ * or desk mode's button is told as the code its table gives it. */
+void plat_in_capture(bool on, void (*watch)(int type, int code, int value));   /* shared: platform.c */
 /* Where stick `stick` (DEV_STICK_L, DEV_STICK_R) is now, as the kernel last
  * reported its axes (-1800..1800, STICKCAL_FULL, where the sticks can be
  * calibrated); false where the handheld has no such stick, or before it
@@ -246,6 +259,12 @@ void plat_input_alone(void);   /* optional: nothing, the queues emptied after */
  * chosen (src/rumble.h). True when it buzzed, or `scale` is 0 (Off); false
  * where the handheld has no motor it can run (plat_has_rumble). */
 bool plat_rumble_buzz(float scale, int ms);   /* optional: false, no motor */
+/* The lights' own power for Hardware Check's walk (Developer Tools,
+ * src/devtools_hwcheck.c), on before its first write and back as it was
+ * after its last: the Brick's and the Smart Pro's LEDs have a 5 V of their
+ * own that their kernel leaves off (src/device/brick_hw.c). True where it
+ * is on now, or where the lights need nothing. */
+bool plat_lights_power(bool on);   /* optional: true, nothing to power */
 void plat_input_quit(void);   /* required */
 void plat_input_poll(in_state *st);   /* required */
 void plat_input_flush(void);   /* required */
@@ -267,13 +286,25 @@ unsigned plat_input_wait_hook(unsigned ms);   /* shared: platform.c */
  * leave `st` empty. How long that takes depends on the device - on one whose
  * input arrives in bursts as it starts, settling means waiting them out. */
 void plat_input_settle(in_state *st);   /* required */
+/* `b` pressed this frame, or held and its repeat due (src/keyrepeat.h). Up
+ * and Down are a list's, and repeat sooner the longer they are held
+ * (repeat_list_rate); every other button keeps the one pace. */
 bool in_repeat(in_state *st, in_button b);
+/* The same at the one pace for Up and Down too: the game lists (the home,
+ * the shelf, Storage's list), which go further on a hold in their own way,
+ * and what is not a list (the keyboard's grid, a model's tilt) */
+bool in_repeat_even(in_state *st, in_button b);
 /* A pair of opposite buttons, `neg` and `pos` (Up and Down, Left and Right),
  * each read once this frame by in_repeat: -1 for `neg`'s press or repeat,
  * +1 for `pos`'s (both: `pos`), 0 for neither. A repeat is true once: a
  * second in_repeat of the same button in a frame is false, so a held
  * direction read twice turns round */
 int in_repeat_axis(in_state *st, in_button neg, in_button pos);
+int in_repeat_axis_even(in_state *st, in_button neg, in_button pos);
+/* A glide of `ms` (a list's focus fill, its give) short enough to be on its
+ * row before the next repeat of a held Up or Down (repeat_glide): `ms` while
+ * neither is held or repeating faster than at first */
+unsigned in_glide_ms(const in_state *st, unsigned ms);
 
 /* Tell the input layer the process is going away. The next plat_input_poll
  * raises quit_requested, which every loop already checks. */
@@ -686,9 +717,15 @@ bool plat_night_here(void);   /* shared: profile.c */
  * A no-op on the host. */
 void plat_audio_jack_poll(void);   /* optional: nothing */
 
-/* The hardware mute switch. plat_mute_poll reads it and returns true on the
- * frame it CHANGED, so a caller can tell a running game; plat_muted answers
- * the current position. Muting the launcher's own audio is handled inside. */
+/* The FN switch's position (src/fnswitch.h): 1 on, 0 off, -1 where the
+ * handheld has none (plat_has_fn_switch) or it cannot be read. What it does
+ * is the shared fns_poll's to decide; the handheld's file only reads it. */
+int plat_fn_switch(void);   /* optional: -1 */
+
+/* The hardware mute: the FN switch on, with Mute its job (fns_mute_held).
+ * plat_mute_poll applies it and returns true on the frame it CHANGED, so a
+ * caller can tell a running game; plat_muted answers whether it mutes now.
+ * Muting the launcher's own audio is handled inside. fns_poll calls it. */
 /* `own_volume` is false while a game is running: Diatom owns the level then,
  * so only the speaker switch may be touched and never the gain. */
 bool plat_mute_poll(bool own_volume);   /* optional: false */
@@ -741,15 +778,17 @@ void plat_cable_reconnect(void);   /* optional: nothing */
 /* USB's charge-only rule: what is on the port, and the link (usbpeer.h) */
 #include "usbpeer.h"
 /* kind: 1 = brightness, 2 = volume, 3 = POWER's hold, 4 = SELECT's as MENU,
- * 5 = Hold to Unlock's (OSDBAR_*) */
+ * 5 = Hold to Unlock's, 6 = MENU+START's (OSDBAR_*). A hold shown full is
+ * done there, with the motor's tap (plat_osd_hold_done, osdbar_hold_tap) */
 void plat_osd_show(int kind, int val, int max);   /* shared: platform.c */
 /* What the settings pill shows now, for desk mode's state: its kind
  * (src/osdbar.h's OSDBAR_*, 0 for none) and its level */
 void plat_osd_now(int *kind, int *level);   /* shared: platform.c */
-/* The hold the pill shows is done (MENU's armed, the lock open): its check
- * or open padlock in accent-ink from now, in quick, and the motor's tap
- * (arm-tap) at MENU > Sound > Rumble's level; once until the pill shows
- * another bar or a hold under way */
+/* The hold the pill shows is done (POWER's, MENU's armed, the lock open,
+ * Home's): its check, open padlock or solid house in accent-ink from now, in
+ * quick, and the motor's tap (arm-tap) at MENU > Sound > Rumble's level;
+ * once until the pill shows another bar or a hold under way. plat_osd_show
+ * calls it as a hold is shown full */
 void plat_osd_hold_done(void);   /* shared: platform.c */
 /* Whether the pill's hold is done, for desk mode's state */
 bool plat_osd_is_done(void);   /* shared: platform.c */

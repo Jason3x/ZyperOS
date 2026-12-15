@@ -1,9 +1,10 @@
 /* MENU+START, the way out of anything (tools/zyhome.c): the chord, apart
  * from the device, so tools/zyhome-check.c can drive it with made-up times.
  *
- * Both held together for ZYCHORD_HOLD_MS, in either order, fires once. It
- * fires again only after both are let go: a hand still on the buttons while
- * the home comes back is not a second press.
+ * Both held together for HOME_HOLD_MS (src/homehold.h, the number the
+ * launcher, Diatom and portkeys fill their pill over), in either order,
+ * fires once. It fires again only after both are let go: a hand still on
+ * the buttons while the home comes back is not a second press.
  *
  * MENU is also the player's MENU Button (src/menubutton.h, which the
  * launcher leaves in src/ctl.h's CTL_MENU_NAME for zyhome): R3's or L3's
@@ -22,7 +23,10 @@
 #include <stdbool.h>
 
 #include "../src/device/devinput.h"
+#include "../src/homehold.h"
 
+/* SELECT alone held this long is MENU, where it is the MENU Button
+ * (src/menubutton.h's MB_HOLD_MS) */
 #define ZYCHORD_HOLD_MS 1000
 
 /* Which of the chord's two buttons a key code is on a handheld, by its
@@ -134,7 +138,7 @@ static inline bool zychord_due(zychord *c, long now)
 		c->sel_menu = true;
 		zychord_key(c, true, true, now);
 	}
-	if (c->fired || c->since < 0 || now - c->since < ZYCHORD_HOLD_MS) return false;
+	if (c->fired || c->since < 0 || now - c->since < HOME_HOLD_MS) return false;
 	c->fired = true;
 	return true;
 }
@@ -150,7 +154,7 @@ static inline int zychord_wait(const zychord *c, long now)
 		return left < 0 ? 0 : (int)left;
 	}
 	if (c->fired || c->since < 0) return -1;
-	left = ZYCHORD_HOLD_MS - (now - c->since);
+	left = HOME_HOLD_MS - (now - c->since);
 	return left < 0 ? 0 : (int)left;
 }
 

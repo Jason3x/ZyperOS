@@ -8,6 +8,7 @@
 #include "db.h"
 #include "device.h"
 #include "dslang.h"
+#include "homehold.h" /* MENU+START's hold, the way Home: its pill */
 #include "i18n.h"
 #include "inengine.h" /* the one engine from a handheld's codes to its buttons */
 #include "keyrepeat.h" /* hold-to-repeat's 300 ms and 90 ms, which portkeys repeats on too */
@@ -239,6 +240,9 @@ static void power_pill(void)
  * click of it then does, on a screen of the launcher's (plat_menu_after) */
 static bool (*g_power_music)(void);
 static void (*g_power_click)(in_state *st);
+/* Developer Tools' button test (plat_in_capture), and what it is told */
+static bool g_capture;
+static void (*g_watch)(int type, int code, int value);
 
 void plat_power_on_music(bool (*playing)(void), void (*click)(in_state *st))
 {
@@ -250,9 +254,12 @@ bool plat_power_event(bool down)
 {
 	/* Asked only as it goes down, and not again for a repeat */
 	const bool music = down && !g_power.down && g_power_music && g_power_music();
-	bool off = powerhold_key_music(&g_power, down, SDL_GetTicks(), music);
+	/* The button test: a hold whatever the mode, as with music playing,
+	 * and its click locks nothing (forgotten below) */
+	bool off = powerhold_key_music(&g_power, down, SDL_GetTicks(), music || g_capture);
 
 	if (music) fprintf(stderr, "power: music playing: a click locks, a hold turns off\n");
+	if (g_capture && !down) powerhold_clicked(&g_power);
 	power_pill();
 	return off;
 }
@@ -301,15 +308,18 @@ void plat_on_input_wait(unsigned (*hook)(unsigned ms)) { g_wait_hook = hook; }
 static inengine *engine(void);
 
 static int menu_pill_next(void);
+static int home_pill_next(void);
 
 unsigned plat_input_wait_hook(unsigned ms)
 {
 	/* SELECT held as MENU's stand-in: woken when the hold is MENU, which
-	 * no event marks (src/menubutton.h), and for its pill's next segment */
-	const int hold = ie_wait(engine(), SDL_GetTicks()), seg = menu_pill_next();
+	 * no event marks (src/menubutton.h), and for its pill's next segment;
+	 * and for Home's pill's (MENU+START) */
+	const int hold = ie_wait(engine(), SDL_GetTicks()), seg = menu_pill_next(), home = home_pill_next();
 
 	if (hold >= 0 && (unsigned)hold < ms) ms = (unsigned)hold;
 	if (seg >= 0 && (unsigned)seg < ms) ms = (unsigned)seg;
+	if (home >= 0 && (unsigned)home < ms) ms = (unsigned)home;
 	return g_wait_hook ? g_wait_hook(ms) : ms;
 }
 
@@ -363,6 +373,7 @@ static void sink_hold(void *ctx, in_button b, bool down)
 	if (down && !st->down[b]) {
 		st->down_since[b] = SDL_GetTicks();
 		st->last_repeat[b] = 0;
+		st->repeat_every[b] = 0;
 	}
 	st->down[b] = down;
 }
@@ -385,6 +396,11 @@ void plat_key(in_state *st, in_button b, bool down)
 {
 	const ie_sink s = sink_of(st);
 
+	if (g_watch) {
+		const int code = dev_code_of(&plat_profile()->input, b);
+
+		if (code >= 0) g_watch(1, code, down);
+	}
 	ie_button(engine(), &s, b, down);
 }
 
@@ -392,12 +408,24 @@ bool plat_in_key(in_state *st, int code, int value)
 {
 	const ie_sink s = sink_of(st);
 
+	if (g_watch) g_watch(1, code, value);
 	return ie_key(engine(), &s, code, value);
+}
+
+void plat_in_capture(bool on, void (*watch)(int type, int code, int value))
+{
+	g_capture = on;
+	g_watch = on ? watch : NULL;
+	ie_capture(engine(), on);
 }
 
 bool plat_in_wants_axis(int code) { return ie_wants_axis(plat_profile(), code); }
 void plat_in_axis(int code, int value, int min, int max, int flat) { ie_axis(engine(), code, value, min, max, flat); }
-void plat_in_abs(int code, int value) { ie_abs(engine(), code, value); }
+void plat_in_abs(int code, int value)
+{
+	if (g_watch) g_watch(3, code, value);
+	ie_abs(engine(), code, value);
+}
 void plat_sticks_raw(bool on) { ie_sticks_raw(engine(), on); }
 bool plat_stick_at(int stick, int *x, int *y) { return ie_stick_at(engine(), stick, x, y); }
 bool plat_sticks_pushed(void) { return ie_sticks_pushed(engine()); }
@@ -440,13 +468,16 @@ static bool g_menu_again;
 void plat_menu_again(void) { g_menu_again = true; }
 
 static void menu_pill(void);
+static void home_pill(void);
 
 void plat_menu_after(in_state *st)
 {
 	in_button b;
 
-	/* SELECT's hold as MENU, on the pill, as this poll left it */
+	/* SELECT's hold as MENU, and then MENU+START's way Home, on the pill,
+	 * as this poll left them */
 	menu_pill();
+	home_pill();
 	/* POWER clicked with music playing: the lock, on any screen */
 	if (plat_power_clicked() && g_power_click) g_power_click(st);
 	b = ie_due(engine());
@@ -545,6 +576,7 @@ void plat_set_btn(in_state *st, in_button b, bool down)
 			st->power_tap = true;
 			st->down_since[b] = SDL_GetTicks();
 			st->last_repeat[b] = 0;
+			st->repeat_every[b] = 0;
 		}
 		st->down[b] = down;
 		if (plat_power_event(down)) press(st, b);
@@ -554,6 +586,7 @@ void plat_set_btn(in_state *st, in_button b, bool down)
 		press(st, b);
 		st->down_since[b] = SDL_GetTicks();
 		st->last_repeat[b] = 0;
+		st->repeat_every[b] = 0;
 	}
 	st->down[b] = down;
 }
@@ -570,22 +603,48 @@ static volatile sig_atomic_t g_terminating;
 void plat_terminate(void) { g_terminating = 1; }
 bool plat_terminating(void) { return g_terminating != 0; }
 
-bool in_repeat(in_state *st, in_button b)
+/* A press, or a repeat due on the clock src/keyrepeat.h gives: a list's Up
+ * and Down sooner the longer they are held, unless `even` */
+static bool repeat_on(in_state *st, in_button b, bool even)
 {
+	unsigned last, every = 0;
+
 	if (st->pressed[b]) return true;
 	if (!st->down[b]) return false;
-	Uint32 now = SDL_GetTicks();
-	if (now - st->down_since[b] < REPEAT_DELAY_MS) return false;
-	if (now - st->last_repeat[b] < REPEAT_RATE_MS) return false;
-	st->last_repeat[b] = now;
+	last = st->last_repeat[b];
+	if (!repeat_take(SDL_GetTicks(), st->down_since[b], &last, &every,
+	                 !even && (b == IN_UP || b == IN_DOWN)))
+		return false;
+	st->last_repeat[b] = last;
+	st->repeat_every[b] = every;
 	return true;
 }
+
+bool in_repeat(in_state *st, in_button b) { return repeat_on(st, b, false); }
+bool in_repeat_even(in_state *st, in_button b) { return repeat_on(st, b, true); }
 
 int in_repeat_axis(in_state *st, in_button neg, in_button pos)
 {
 	bool n = in_repeat(st, neg), p = in_repeat(st, pos);
 
 	return p ? 1 : n ? -1 : 0;
+}
+
+int in_repeat_axis_even(in_state *st, in_button neg, in_button pos)
+{
+	bool n = in_repeat_even(st, neg), p = in_repeat_even(st, pos);
+
+	return p ? 1 : n ? -1 : 0;
+}
+
+unsigned in_glide_ms(const in_state *st, unsigned ms)
+{
+	unsigned every = 0;
+
+	if (st->down[IN_UP] && st->repeat_every[IN_UP]) every = st->repeat_every[IN_UP];
+	if (st->down[IN_DOWN] && st->repeat_every[IN_DOWN] && (!every || st->repeat_every[IN_DOWN] < every))
+		every = st->repeat_every[IN_DOWN];
+	return repeat_glide(ms, every);
 }
 
 /* Whether the last game ended because the player hit power rather than because
@@ -782,8 +841,10 @@ static int    osd_kind = 0; /* 0 none, 1 brightness, 2 volume */
 static int    osd_val = 0, osd_max = 1;
 static Uint32 osd_shown_at = 0, osd_changed_at = 0;
 /* When the hold on the pill was done (plat_osd_hold_done), 0 for not yet:
- * MENU's check and the unlock's open padlock come in from then */
+ * MENU's check, the unlock's open padlock and Home's solid house come in
+ * from then; and the hold kind that tapped (osdbar_hold_tap) */
 static Uint32 osd_done_at = 0;
+static int    osd_tapped = 0;
 static bool   osd_dirty = true;
 static int    osd_theme = -1; /* what osd_tex was painted in; -1 nothing yet */
 
@@ -803,6 +864,13 @@ void plat_osd_show(int kind, int val, int max)
 	osd_max = max > 0 ? max : 1;
 	osd_val = val < 0 ? 0 : (val > osd_max ? osd_max : val);
 	osd_changed_at = now;
+	/* Every hold pill is done, with the motor's tap, the moment it is shown
+	 * full: here, the one place each hold's bar comes through, so no hold
+	 * misses it. POWER's too, over the launcher's screens and over a game
+	 * (whose hold the launcher judges, Diatom drawing it): it is full here
+	 * before the power-off starts (plat_power_due), so the tap is felt
+	 * whole while the game saves and the screens say goodbye. */
+	if (osdbar_hold_tap(osd_kind, osd_val, osd_max, &osd_tapped)) plat_osd_hold_done();
 }
 
 /* Out at once, as if it had held its time already: POWER let go before its
@@ -819,16 +887,19 @@ void plat_osd_fade(void)
 
 void plat_osd_hold_done(void)
 {
+	const int pct = rumble_level_pct(rumble_menu());
 	bool felt;
 
 	if (osd_done_at) return;
 	osd_done_at = SDL_GetTicks() ? SDL_GetTicks() : 1;
 	/* The motor's tap, as the boost's opening is felt (src/levels.c), at
-	 * MENU > Sound > Rumble's level; nothing with no motor */
-	felt = plat_rumble_buzz((float)rumble_level_pct(rumble_menu()) / 100.0f, DS_MS_ARM_TAP);
+	 * MENU > Sound > Rumble's level; nothing with no motor, nor with Rumble
+	 * off */
+	felt = pct > 0 && plat_rumble_buzz((float)pct / 100.0f, DS_MS_ARM_TAP);
 	fprintf(stderr, "osd: the hold done (%s), its mark in accent-ink, %s\n",
-	        osd_kind == OSDBAR_MENU ? "MENU" : osd_kind == OSDBAR_UNLOCK ? "unlock" : "?",
-	        felt ? "the motor's tap" : "no motor");
+	        osd_kind == OSDBAR_MENU ? "MENU" : osd_kind == OSDBAR_UNLOCK ? "unlock"
+	        : osd_kind == OSDBAR_HOME ? "Home" : osd_kind == OSDBAR_POWER ? "POWER" : "?",
+	        felt ? "the motor's tap" : pct > 0 ? "no motor" : "Rumble off");
 }
 
 bool plat_osd_is_done(void)
@@ -883,9 +954,8 @@ static void menu_pill(void)
 	if (held >= 0) {
 		/* Said once a hold, as POWER's is */
 		if (!g_menu_pill) fprintf(stderr, "menu: SELECT held as MENU, its pill up\n");
+		/* Full: MENU, the check and the tap (plat_osd_show) */
 		plat_osd_show(OSDBAR_MENU, osdbar_hold_lit((uint32_t)held, MB_HOLD_MS), OSDBAR_HOLD_STEPS);
-		/* Full: MENU, the check and the tap */
-		if (held >= MB_HOLD_MS) plat_osd_hold_done();
 		g_menu_pill = true;
 	} else if (g_menu_pill) {
 		g_menu_pill = false;
@@ -907,6 +977,50 @@ void plat_menu_pill(bool on)
 {
 	g_menu_pill_off = !on;
 	menu_pill();
+	home_pill();
+}
+
+/* ---- MENU+START, the way Home: the settings pill over its hold --------------
+ *
+ * tools/zyhome.c goes Home when MENU and START are held HOME_HOLD_MS
+ * (src/homehold.h), and has no screen; so the one that owns it draws the
+ * hold, as for SELECT's: the pill's Home kind (src/osdbar.h), the house's
+ * outline on the left, filling over the hold from the moment both are held,
+ * in either order, MENU the MENU Button as the engine reads it. Full, the
+ * house goes solid with the motor's tap (plat_osd_show) as zyhome ends
+ * what runs; let go early, it goes in fade.out at once and nothing happens
+ * (MENU opens nothing either: the engine's home_edge). Not under the lock
+ * (plat_menu_pill), where SELECT and START are the unlock's, with its own
+ * pill. Over a game Diatom draws it, over a port portkeys. */
+static bool g_home_pill;           /* the pill shows MENU+START's hold */
+
+static int home_pill_held(void)
+{
+	return g_menu_pill_off ? -1 : ie_home_hold(engine(), SDL_GetTicks());
+}
+
+static void home_pill(void)
+{
+	const int held = home_pill_held();
+
+	if (held >= 0) {
+		if (!g_home_pill) fprintf(stderr, "home: MENU+START held, its pill up\n");
+		/* Full: Home, the solid house and the tap (plat_osd_show) */
+		plat_osd_show(OSDBAR_HOME, osdbar_hold_lit((uint32_t)held, HOME_HOLD_MS), OSDBAR_HOLD_STEPS);
+		g_home_pill = true;
+	} else if (g_home_pill) {
+		g_home_pill = false;
+		fprintf(stderr, "home: MENU+START's pill down\n");
+		if (osd_kind == OSDBAR_HOME) plat_osd_fade();
+	}
+}
+
+/* The ms to the pill's next segment while MENU+START's hold fills it */
+static int home_pill_next(void)
+{
+	const int held = home_pill_held();
+
+	return held < 0 ? -1 : osdbar_hold_next_ms((uint32_t)held, HOME_HOLD_MS);
 }
 
 /* The next tick the bar looks different: the coming frame while it slides or
@@ -930,9 +1044,9 @@ Uint32 plat_osd_until(void)
 
 		return step < next ? step : next;
 	}
-	if (g_menu_pill && osd_kind == OSDBAR_MENU) {
+	if ((g_menu_pill && osd_kind == OSDBAR_MENU) || (g_home_pill && osd_kind == OSDBAR_HOME)) {
 		Uint32 next = now + osdbar_next_change(now - osd_shown_at, now - osd_changed_at);
-		const int seg = menu_pill_next();
+		const int seg = osd_kind == OSDBAR_HOME ? home_pill_next() : menu_pill_next();
 
 		return seg >= 0 && now + (Uint32)seg < next ? now + (Uint32)seg : next;
 	}
@@ -1004,11 +1118,8 @@ void plat_draw_osd(SDL_Renderer *r)
 	/* The level's bar as the boost has it now (src/levels.c), moving while
 	 * it charges or opens; POWER's as it was */
 	if (osd_kind == OSDBAR_MENU) {
-		/* MENU's key as running text writes it on this handheld */
-		char mark[8];
-
-		mb_menu_mark(plat_profile(), MB_SELECT, mark, sizeof mark);
-		osdbar_look_menu(&look, osd_val, osd_max, mark);
+		/* MENU's three lines, the same on every handheld */
+		osdbar_look_menu(&look, osd_val, osd_max);
 	} else if (!levels_look(osd_kind, &look)) osdbar_look_plain(&look, osd_kind, osd_val, osd_max);
 	look.done = osd_done(now);
 	/* The side switch down: the volume's bar says Muted, not steps moving

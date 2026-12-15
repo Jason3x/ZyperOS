@@ -4,8 +4,10 @@
  * tutorial's lessons and on the Controls tab (src/device/brick_model.c). */
 #include "profile.h"
 #include "brick_input.h"
+#include "brick_gpio.h"
 #include "brick_buttons.h"
 #include "../sidelights.h"   /* LIGHTS_ALL */
+#include "../fnswitch.h"    /* FNS_MUTE */
 
 /* Its core options (src/device/brick_coreopts.c), linked in its build alone */
 extern const dev_default dev_coreopts_brick[];
@@ -53,7 +55,10 @@ const device_profile device_profile_brick = {
 	 * (src/device/brick_coreopts.c) */
 	.coreopts = dev_coreopts_brick,
 	.speaker_mono = false,
-	.mute_switch = true,   /* the side switch, gpio243, 1 when down */
+	/* The side switch, gpio243, 1 when down: Mute, as it always was, until
+	 * MENU > System > FN Switch gives it another job */
+	.fn_switch = true,
+	.fn_switch_job = FNS_MUTE,
 	/* PH3 (GPIO 227) on BLDO3: two testers felt kit v1.0.7-kit.1's
 	 * Hardware Check buzz it (a white and a red Brick, 2026-11-20 and 21),
 	 * so games run it, as a duty cycle (diatom/port/brick_motor.h) */
@@ -83,6 +88,9 @@ const device_profile device_profile_brick = {
 	.screen_colors = true,
 	/* Its LEDs as the Pixel 2's four lights show every part (DESIGN.md 11.27) */
 	.side_lights = LIGHTS_ALL,
+	/* RGB, with Color, Effect and Brightness at rest; no zones, since
+	 * which LED is where is not seen on a unit yet */
+	.rgb_lights = true,
 	.wifi = DEV_WIFI_BUILTIN,
 	.thermal_zones = brick_zones,
 	/* 3.40 V, a careful guess, nothing measured: no cutoff is set or named
@@ -90,4 +98,8 @@ const device_profile device_profile_brick = {
 	 * voltage and its device tree gives none; Allwinner's other AXP drivers
 	 * default to 3.3 V), a 4.2 V cell whose own gauge reads its level */
 	.batt_empty_mv = 3400,
+	.gpio = BRICK_GPIO,
+	.n_gpio = (int)(sizeof BRICK_GPIO / sizeof BRICK_GPIO[0]),
+	/* The port's 5 V: the AXP2202's DRIVEVBUS (sun50iw10p1-trimui-brick.dts) */
+	.usb_5v = "axp2202-drivevbus",
 };

@@ -63,11 +63,15 @@ fi
 # out (src/profile.c); an id it has no profile for keeps the R36S's. The
 # card's line is kept as it is. A card that names none: zy_panel=plus is
 # the R36S Plus (board R36S Plus-V20 2025-03-18), the R36S's board with a
-# 720x720 panel, so that panel names it; any other panel names nothing, and
-# the system runs as the R36S.
+# 720x720 panel, so that panel names it; zy_panel=rgb20s is the Powkiddy
+# RGB20S, whose panel no other board of the R36S's has, so it names that
+# one; any other panel names nothing, and the system runs as the R36S.
 if test -z "${zy_handheld}"; then
 	if test "${zy_panel}" = "plus"; then
 		setenv zy_handheld r36splus
+	fi
+	if test "${zy_panel}" = "rgb20s"; then
+		setenv zy_handheld rgb20s
 	fi
 fi
 # With no panel picked and no overlays/mipi-panel.dtbo on the card, panel 4's
@@ -95,14 +99,16 @@ setenv zy_panel_default 4
 # zy_board=ID: a genuine R36S board with parts of its own the tree leaves
 # out, overlays/board-ID.dtbo, laid on the tree after the panel's overlay
 # (boot-slots.cmd): board-r36xx.dtbo powers the R36XX's own Wi-Fi chip
-# (docs/devices/r36s.md, "The R36XX"). Read from r36s-boot.txt above.
+# (docs/devices/r36s.md, "The R36XX"), board-rgb20s.dtbo gives the
+# Powkiddy RGB20S's GPIO0_B7 to its rumble motor, not to the OTG port's 5 V
+# ("The Powkiddy RGB20S"). Read from r36s-boot.txt above.
 # zy_clone=ID: a clone board (docs/devices/r36s.md, "Clones"), its buttons,
 # sticks and power rails on other pins than the genuine R36S's. Its device
 # tree is ZyperOS's clone tree (rk3326-gameconsole-r36s-clone-zyperos.dts,
 # on ROCKNIX's EE clone), with the board's own overlay, overlays/clone-ID.dtbo
 # (its panel, the panel's reset and power, the sticks' enable line, the
-# speaker's amplifier, its battery), made from the stock tree of the board
-# dArkOSen-R36S names it after (board/r36s/overlays/README). The installer
+# speaker's amplifier, its battery), made from its board's stock tree
+# (board/r36s/overlays/README). The installer
 # writes it from its Clone boards list. Last, so a clone never gets the
 # genuine R36S's panel default: on the clone tree a genuine panel's overlay
 # drives the wrong reset line, and no genuine board's overlay, made for the

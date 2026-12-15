@@ -84,6 +84,12 @@ typedef struct {
 	 * and when it went down */
 	bool      sel_wait, sel_chorded, sel_menu;
 	uint32_t  sel_down;
+	/* MENU and START held together (the way Home, tools/zyhome.c), and
+	 * since when on the clock ie_tick gives */
+	bool      home;
+	uint32_t  home_at;
+	/* Developer Tools' button test (ie_capture): no chord fires */
+	bool      capture;
 } inengine;
 
 /* For `p`'s handheld, nothing held */
@@ -136,6 +142,14 @@ int ie_wait(const inengine *e, uint32_t now_ms);
  * up, a button pressed under it first (its chord), a game's SELECT, or a
  * chord made under the hold's MENU */
 int ie_select_hold(const inengine *e, uint32_t now_ms);
+/* MENU+START's hold, the way Home (tools/zyhome.c, which acts on it), for
+ * the settings pill (src/osdbar.h's OSDBAR_HOME): ms both have been held, 0
+ * to HOME_HOLD_MS (src/homehold.h), in either order, MENU being the MENU
+ * Button as this engine reads it (its own key, a stick's press, SELECT held
+ * past its hold); -1 while they are not both held. Both held end MENU's
+ * hold as a chord does: its pill goes and it opens nothing as it is let go,
+ * Home or not. */
+int ie_home_hold(const inengine *e, uint32_t now_ms);
 /* At its end: the chord taken, to carry out, IN_NONE for none */
 in_button ie_due(inengine *e);
 /* Everything held forgotten, no edge said: a flush, whose let-gos are
@@ -148,6 +162,14 @@ void ie_forget(inengine *e);
  * directions they held are let go at the next report's end. Off, the next
  * report says what they hold again. */
 void ie_sticks_raw(inengine *e, bool on);
+/* Developer Tools' button test (src/devtools.h): while on, MENU's chords
+ * take nothing and L2 with R2 shows no battery on the lights, so a chord is
+ * its keys held and nothing more, and MENU's stand-in (ie_menu_as) stands
+ * in for nothing: SELECT held is SELECT, R3 or L3 itself; what the hand
+ * holds and every press are said as ever. Off, the chords and the stand-in
+ * are back from the next press. */
+void ie_capture(inengine *e, bool on);
+
 /* Whether a hand is on a stick now: either stick off its dead middle, the
  * one a push is measured from (stickpad_centred), raw or not, whether or
  * not the push is a button. A stick resting inside it is not. For Auto

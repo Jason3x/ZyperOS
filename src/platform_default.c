@@ -53,6 +53,7 @@ PLAT_DEFAULT const struct stickcal_gains *plat_stick_gains(void) { return NULL; 
 /* ---- the motor ---- */
 
 PLAT_DEFAULT bool plat_rumble_buzz(float scale, int ms) { (void)scale; (void)ms; return false; }
+PLAT_DEFAULT bool plat_lights_power(bool on) { (void)on; return true; }
 
 /* ---- the brightness past the backlight, and the display's table ---- */
 
@@ -70,6 +71,7 @@ PLAT_DEFAULT bool plat_night_tick(void) { return false; }
 /* ---- sound: no jack, no mute switch, no USB sound card ---- */
 
 PLAT_DEFAULT void plat_audio_jack_poll(void) { }
+PLAT_DEFAULT int plat_fn_switch(void) { return -1; }
 PLAT_DEFAULT bool plat_mute_poll(bool own_volume) { (void)own_volume; return false; }
 PLAT_DEFAULT bool plat_muted(void) { return false; }
 PLAT_DEFAULT bool plat_headphones_present(void) { return false; }

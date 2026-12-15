@@ -40,8 +40,13 @@ static menu_row row_volume(void)
 }
 /* MENU+START, held a second (tools/zyhome.c), or HOME where it is a key,
  * and brightness, as this handheld does them (src/profile.c,
- * dev_role_keys) */
-static menu_row row_home(void)  { return (menu_row){ dev_role_keys(&chords, DEV_ROLE_HOME), T(S_CONTROLS_HOME), false }; }
+ * dev_role_keys). The chord does nothing on a quick press, so its value says
+ * to hold it, as POWER's does in Hold mode; HOME acts at its press */
+static menu_row row_home(void)
+{
+	return (menu_row){ dev_role_keys(&chords, DEV_ROLE_HOME),
+	                   T(chords.home_key ? S_CONTROLS_HOME : S_CONTROLS_HOME_HOLD), false };
+}
 static menu_row row_brightness(void)
 {
 	return (menu_row){ dev_role_keys(&chords, DEV_ROLE_BRIGHTNESS), T(S_CONTROLS_BRIGHTNESS), false };
@@ -224,17 +229,18 @@ void ctl_set_hotkeys(const hk_table *t)
 
 /* The hotkeys: SELECT held and one more button (diatom/src/chord.h), in a
  * game whatever the system, as the player set them (src/hotkeys.h; the
- * shoulders' four until then), each set one a row in the list's order. The
- * quick slot is the in-game menu's Quick Slot row, one a system. The note is
- * the rule that keeps SELECT a game button, a press with nothing after it
- * the game's, where the page has room: six rows a page. Shared with a
- * game's own Hotkeys page (hotkeys_for). */
-static int hotkey_rows(menu_row *out, bool states, bool select_note)
+ * shoulders' four and the Microphone until then), each set one a row in the
+ * list's order. The quick slot is the in-game menu's Quick Slot row, one a
+ * system. The Microphone only where a game has one to hear it (`mic`,
+ * ctl_has_mic). The note is the rule that keeps SELECT a game button, a
+ * press with nothing after it the game's, where the page has room: six rows
+ * a page. Shared with a game's own Hotkeys page (hotkeys_for). */
+static int hotkey_rows(menu_row *out, bool states, bool mic, bool select_note)
 {
 	static const str_id SAID[] = {
 		S_CONTROLS_QUICK_SAVE, S_CONTROLS_QUICK_LOAD, S_CONTROLS_FASTER, S_CONTROLS_SLOWER,
 		S_HOTKEYS_SHADER, S_HOTKEYS_DISPLAY, S_HOTKEYS_RESET, S_GAMEMENU_QUIT,
-		S_HOTKEYS_FFWD
+		S_HOTKEYS_FFWD, S_HOTKEYS_MIC
 	};
 	_Static_assert(sizeof SAID / sizeof SAID[0] == HK_ACTS, "a name for every hotkey");
 	static char keys[HK_ACTS][24];
@@ -245,6 +251,7 @@ static int hotkey_rows(menu_row *out, bool states, bool select_note)
 		const hk_act i = hk_order[j];
 
 		if (!states && (i == HK_SAVE || i == HK_LOAD)) continue;
+		if (!mic && i == HK_MIC) continue;
 		hk_chord(&g_hotkeys, i, keys[i], sizeof keys[i]);
 		if (!keys[i][0]) continue;
 		out[n++] = (menu_row){ keys[i], T(SAID[i]), false };
@@ -253,9 +260,11 @@ static int hotkey_rows(menu_row *out, bool states, bool select_note)
 	return n;
 }
 
+/* The home's page, every game's: no Microphone, which is a DS game's alone
+ * and on its own page */
 static int hotkeys(menu_row *out)
 {
-	return hotkey_rows(out, true, true);
+	return hotkey_rows(out, true, false, true);
 }
 
 static int mp4(menu_row *out)
@@ -753,6 +762,13 @@ static const ctl_extra *extra_for(const char *tag)
 bool ctl_game_known(const char *tag)
 {
 	return pad_for(tag, NULL, NULL) != NULL || pad_for(tag, "fds", NULL) != NULL;
+}
+
+bool ctl_has_mic(const char *tag)
+{
+	/* DSperate opens libretro's microphone as a DS game reads its own
+	 * (diatom/src/mic.h); no other core ZyperOS ships asks for one */
+	return tag && !strcmp(tag, "NDS");
 }
 
 bool ctl_has_states(const char *tag)
@@ -1323,7 +1339,7 @@ int ctl_game_rows(const ctl_game *g, int page, menu_row *out, ctl_buf *b)
 		/* No quick save or load where the core keeps no state: SELECT+R1
 		 * and SELECT+L1 are the game's there */
 		snprintf(b->head, sizeof b->head, T(S_CONTROLS_HEADING), ctl_page_name(CTL_HOTKEYS));
-		n = hotkey_rows(out, ctl_has_states(g->tag), select_is_games(g));
+		n = hotkey_rows(out, ctl_has_states(g->tag), ctl_has_mic(g->tag), select_is_games(g));
 		break;
 	case PG_PM:
 		heading(g, title, b);
