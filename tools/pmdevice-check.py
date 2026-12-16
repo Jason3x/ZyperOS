@@ -117,7 +117,7 @@ def control_copy(root, sandbox):
     moves = (
         ('source /mnt/SDCARD/ZyperOS/portmaster/device.txt',
          f'source {sandbox}/device.txt', True),
-        ('controlfolder="/$directory/ports/PortMaster"',
+        ('controlfolder="/roms/ports/PortMaster"',
          f'controlfolder="{sandbox}/pm"', True),
         ('/proc/cmdline', f'{sandbox}/cmdline', False),
         ('/tmp/gamecontrollerdb.txt', f'{sandbox}/gamecontrollerdb.txt', False),
