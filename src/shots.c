@@ -150,7 +150,7 @@ nq_kind shot_notice_kind = NQ_SET;
 /* --notice-heat: the notice with the thermometer where a badge goes, as
  * "Getting hot" is over a game (DESIGN.md 11.23) */
 int shot_notice_mark;
-/* --popup saved|loaded|save_failed|load_failed|slot_empty|no_states|dslang|corestate|stick_on|stick_off|
+/* --popup saved|loaded|save_failed|load_failed|slot_empty|no_states|dslang|corestate|savechanged|stick_on|stick_off|
  * shot|shader|display|disk_side|disk_in|disk_out|disk_first|speed N|
  * player2_joined|player2_left|player2_stopped|player2_same|player2_off|player2_same_off|
  * player2_waiting|player2_cable:
@@ -2702,6 +2702,12 @@ static void shot_compose_once(app *a)
 			 * (core_resume_fresh) */
 			shot_notice_head = T(S_POPUP_CORESTATE_HEAD);
 			snprintf(pbody, sizeof pbody, "%s", T(S_POPUP_CORESTATE_BODY));
+		} else if (!strcmp(shot_popup, "savechanged")) {
+			/* A game started from its in-game save, not its resume point:
+			 * the save is not the one the resume was made with
+			 * (src/resumesave.h) */
+			shot_notice_head = T(S_POPUP_SAVECHANGED_HEAD);
+			snprintf(pbody, sizeof pbody, "%s", T(S_POPUP_SAVECHANGED_BODY));
 		} else if (!strcmp(shot_popup, "bios") || !strcmp(shot_popup, "bios_from")) {
 			/* A DS game started from its save, its resume made with other
 			 * BIOS files (ds_bios_fresh), the device that made it said
