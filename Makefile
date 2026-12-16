@@ -593,7 +593,7 @@ build-native/boost-check: tools/boost-check.c src/boost.h src/osdbar.h src/desig
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/boost-check.c -lm
 
 build-native/levels-check: tools/levels-check.c src/levels.c src/levels.h src/boost.h src/osdbar.h \
-                           src/design.h src/platform.h src/mp4c.h FORCE
+                           src/design.h src/platform.h src/mp4c.h src/uisound.h FORCE
 	@mkdir -p build-native
 	@$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(sdl2-config --cflags) \
 	      -o $@ tools/levels-check.c src/levels.c -lm

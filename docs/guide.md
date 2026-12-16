@@ -1374,6 +1374,18 @@ sun whose rays grow with the brightness. The mark and the segments are lime
 for volume and amber for brightness, on a bar in the theme that is on, light
 or dark.
 
+**Felt at the top, heard at each step.** The moment the volume or the
+brightness reaches its top, the handheld taps once, at your Rumble level, so
+you feel the top without looking; pressing on at the top taps no more until
+you come down and reach it again. Each step of the volume makes a short pop
+at the new level, as a Mac does, so you hear how loud it is now: the button
+sound of your **MENU > UI Sounds** voice (Wood, Glass or Bubble), every step
+alike, a held key's too. **UI Sounds Off** turns the pop off as well. There
+is no pop at 0, where there is no sound, and none for the brightness. In a
+game and over a port the pop plays inside the game's own sound, so it costs
+no frame, opens nothing, and comes with the game's own small delay; in the
+menus it plays beside the menu music or MP4, as the other button sounds do.
+
 **The Brick's mute switch.** The switch on the Brick's side mutes everything,
 the speaker and headphones alike. While it is down, a crossed speaker sits
 next to the battery at the top right, and the volume keys show the bar with
@@ -1387,8 +1399,8 @@ Some films and games are quiet even at the top of the volume. At the top,
 within a second of the last. The bar's end pushes out and a big red cell
 fills as you hold or press; let go early and it drains back. Full, it opens
 red boost cells past the top, each a little taller than the last, and you
-feel a short buzz (at your Rumble level). Each cell makes the sound 3 dB
-louder, up to six cells, +18 dB; a limiter keeps the loudest moments from
+feel a second tap (at your Rumble level). Each cell makes the sound 3 dB
+louder, up to six cells, +18 dB, and its pop is 3 dB louder too; a limiter keeps the loudest moments from
 clipping, so a quiet film gets louder and a loud one only gets flatter. The
 top three cells compress harder, so a game or a cart that is loud already
 gets louder too: cells 1 to 3 sound as clean as ever, and cells 4 to 6 trade
