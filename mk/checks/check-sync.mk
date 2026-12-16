@@ -28,14 +28,20 @@ CHECKS += check-sync
 #| a game spelled in two cases (`src/synccase.c`): the clash found on both cards, one rule from either
 #| side, one renames, both then at 100%, a write keeping the card's spelling, Two Saves across cases,
 #| and the engine stuck at Syncing 99% until it renames; Auto Off held while Sync works, and no
-#| longer once nothing moves (TASK_SYNC); and Syncthing in every image a release builds
+#| longer once nothing moves (TASK_SYNC); a game's start (`tools/synclaunch-check.c`, the stand-in
+#| answering each request 20 ms late): nothing on its way answered at the first ask from what the
+#| events keep, no request and no wait, right after a game too, and a connected device the folders
+#| are not shared with holding nothing; a newer save on the confirmed device, an index the folder's
+#| summary has not counted, a summary begun before the index came, and a device just connected
+#| still holding it; and Syncthing in every image a release builds
 #| (`tools/sync-image-check.py`: each RELEASE=1 flavor's defconfig and fragments) whose handheld has
 #| a way to a network, as its profile says (Wi-Fi, an adapter, a host port), so a new handheld's
 #| image cannot come without it
 
-check-sync: build-native/sync-check build-native/syncd-check
+check-sync: build-native/sync-check build-native/syncd-check build-native/synclaunch-check
 	@./build-native/sync-check
 	@./build-native/syncd-check tools/sync-fake.py
+	@./build-native/synclaunch-check tools/sync-fake.py
 	@python3 tools/sync-image-check.py
 
 SYNC_CHECK_SRC := src/syncpair.c src/syncrule.c src/synclists.c src/syncgroups.c src/syncfolders.c \
@@ -58,3 +64,11 @@ build-native/syncd-check: tools/syncd-check.c tools/sync-fake.py $(SYNCD_CHECK_S
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g $(shell sdl2-config --cflags 2>/dev/null) \
 	      -o $@ tools/syncd-check.c $(SYNCD_CHECK_SRC) $(I18N_SRC) -lsqlite3 -lpthread
+
+# A game's start with Sync on, against the stand-in answering each request
+# 20 ms late: nothing on its way, answered at once with no request of its
+# own; a newer save, or an index not counted yet, holds the start
+build-native/synclaunch-check: tools/synclaunch-check.c tools/sync-fake.py $(SYNCD_CHECK_SRC) src/syncd.h $(I18N_SRC) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g $(shell sdl2-config --cflags 2>/dev/null) \
+	      -o $@ tools/synclaunch-check.c $(SYNCD_CHECK_SRC) $(I18N_SRC) -lsqlite3 -lpthread

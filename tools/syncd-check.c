@@ -585,14 +585,18 @@ int main(int argc, char **argv)
 		syncd_value(v, sizeof v);
 		CHECK(seen[0] && !strstr(v, "99"), "stuck at \"%s\" before, \"%s\" now: nothing needed", seen, v);
 		/* Auto Off waits while Sync works (src/taskhold.h): here while a
-		 * game's start waits on it, a state that lasts until the start goes
-		 * on; and no longer then: no timer of Sync's own, the note simply
-		 * not said again */
+		 * game's start waits on it (a newer state of the game on the other
+		 * device), a state that lasts until the start goes on; and no longer
+		 * then: no timer of Sync's own, the note simply not said again */
 		{
 			char from[SYNCD_NAME];
 			task_id who = TASK_COUNT;
 			int pct;
 
+			world("{\"free_mb\": 720, \"total_mb\": 118000, \"incoming\": {\"folder\": \"zyperos-states\","
+			      " \"file\": \"Genesis/Sonic the Hedgehog (USA, Europe).auto.state\", \"from\": \"" OTHER "\","
+			      " \"seq\": 4}}");
+			pass(&f, 300);
 			task_reset();
 			syncd_fetching("Genesis", "Sonic the Hedgehog (USA, Europe)", "Sonic the Hedgehog (USA, Europe)", "",
 			               from, sizeof from, &pct);
@@ -600,6 +604,7 @@ int main(int argc, char **argv)
 			CHECK(task_noted(plat_now_ms(), &who) && who == TASK_SYNC, "Auto Off held while a start waits on Sync: %s",
 			      task_holding(NULL, plat_now_ms()) ? task_holding(NULL, plat_now_ms()) : "nothing");
 			syncd_fetch_done();
+			world(w);
 			pass(&f, TASK_HOLD_MS + 300);
 			CHECK(!task_noted(plat_now_ms(), NULL), "Auto Off no longer held once nothing waits: %s",
 			      task_holding(NULL, plat_now_ms()) ? task_holding(NULL, plat_now_ms()) : "nothing");

@@ -26,8 +26,10 @@
  *                   src/syncgroups.h), and the game's folders scanned at
  *                   once, so its save leaves as it ends
  *   on the home     Syncthing works as files change and devices appear;
- *                   the launcher reads its events a second apart for the
- *                   top bar's mark and MENU's row (src/syncrule.h)
+ *                   Sync follows its events with a request out with a
+ *                   long wait (answered as one comes), for the top bar's
+ *                   mark, MENU's row (src/syncrule.h) and what a game's
+ *                   start reads at once (syncd_fetching)
  *
  * Syncthing's defaults stay for the rest: global discovery, relays and NAT
  * traversal on, so two devices paired once find each other from any
@@ -253,9 +255,12 @@ void syncd_save_dir(const char *folder, const char *stem, char *out, size_t n);
  * game's folders yet (its name: a newer save may be there), 3 one of the
  * BIOS files the game's system takes (`bios`, names in Bios/ with commas,
  * "" none) is on its way (its name), 0 nothing to wait for, -1 asked and
- * not answered yet (Sync's
- * thread asks Syncthing, again a quarter of a second apart while the start
- * waits). The start says it is done with syncd_fetch_done. */
+ * not answered yet. 0 at the first call, with no request, when the events
+ * already said the game's folders need nothing and every connected device
+ * they are shared with gave its word on them; else Sync's thread asks
+ * Syncthing of the game's own files (again a quarter of a second apart
+ * while the start waits). The start says it is done with
+ * syncd_fetch_done. */
 int  syncd_fetching(const char *folder, const char *stem, const char *state_base, const char *bios, char *from,
                     size_t fn, int *pct);
 void syncd_fetch_done(void);
