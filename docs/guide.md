@@ -99,7 +99,7 @@ folder is empty is hidden until there is something in it.
 
 ### Wi-Fi on the Pixel 2
 
-The Pixel 2 has no radio of its own. A USB Wi-Fi adapter in its USB-C port gives it Wi-Fi while it's plugged in, and with it box art, RetroAchievements and Wi-Fi File Transfer: one whose chip ZyperOS has a driver for, like the TP-Link TL-WN725N on a USB-C adapter. ZyperOS has drivers for these USB chips: Realtek's RTL8188EU (on Realtek's own driver) and the other 802.11n chips the kernel's rtl8xxxu drives (the RTL8188GU and the RTL8188CUS among them), rtw88's RTL8822BU, RTL8821CU, RTL8821AU/RTL8811AU, RTL8812AU, RTL8814AU, RTL8822CU and RTL8723DU, MediaTek's MT7601U, MT7610U and MT7612U, and Ralink's RT2870, RT3070, RT3370, RT3572, RT5370 and RT5572, and, on AIC's own driver, the Wi-Fi 6 AIC8800D80 (such as the Tenda U11). Other Wi-Fi 6 adapters, Atheros chips and Intel chips have none. One that first shows up as a CD drive or a USB drive with its Windows driver on it, as some RTL8821CU adapters and most AIC8800D80 ones do, is switched to its Wi-Fi when it goes in. An RTL8821CU or RTL8811CU adapter stays powered while it is plugged in, even with Wi-Fi idle: rtw88 powered that chip off and on at every scan, and on an R36S the adapter dropped off USB at those power cycles. ZyperOS's kernel carries rtw88's patches from the linux-wireless list that keep it powered. They have not been tried on a handheld with this build yet. The RTL8188EU driver's power saving is off while it is on a network, since that chip is known to drop off some routers over and over with it on. Without one, USB File Transfer (below) moves files over the USB cable. There's no Bluetooth.
+The Pixel 2 has no radio of its own. A USB Wi-Fi adapter in its USB-C port gives it Wi-Fi while it's plugged in, and with it box art, RetroAchievements and Wi-Fi File Transfer: one whose chip ZyperOS has a driver for, like the TP-Link TL-WN725N on a USB-C adapter. ZyperOS has drivers for these USB chips: Realtek's RTL8188EU (on Realtek's own driver) and the other 802.11n chips the kernel's rtl8xxxu drives (the RTL8188GU and the RTL8188CUS among them), rtw88's RTL8822BU, RTL8821CU, RTL8821AU/RTL8811AU, RTL8812AU, RTL8814AU, RTL8822CU and RTL8723DU, rtw89's Wi-Fi 6 RTL8851BU, RTL8852AU, RTL8852BU and RTL8852CU, and the RTL8187, RTL8187B and RTL8192DU; MediaTek's MT7601U, MT7610U, MT7612U and MT7663U, the Wi-Fi 6 MT7921AU and the Wi-Fi 7 MT7925U; Ralink's RT2870, RT3070, RT3370, RT3572, RT3573, RT5370 and RT5572, and the older 802.11g RT2571W, RT2573, RT2671 and RT2570; Atheros's AR9271, AR7010, AR9170, AR5523 and AR6004; Marvell's 88W8766, 88W8797, 88W8801, 88W8997 and 88W8388; Redpine's RS9113 and RS9116; Broadcom's BCM43143, BCM43236, BCM43242 and BCM43569 and Cypress's CYW4373; and, on AIC's own driver, the Wi-Fi 6 AIC8800D80 (such as the Tenda U11). Most of them have not been tried on a handheld yet. Adapters on ZyDAS's ZD1211, Intersil's Prism54 and Atmel's AT76C50x have no driver here: Linux's firmware collection has no firmware for them. One that first shows up as a CD drive or a USB drive with its Windows driver on it, as some RTL8821CU adapters and most AIC8800D80 ones do, is switched to its Wi-Fi when it goes in. An RTL8821CU or RTL8811CU adapter stays powered while it is plugged in, even with Wi-Fi idle: rtw88 powered that chip off and on at every scan, and on an R36S the adapter dropped off USB at those power cycles. ZyperOS's kernel carries rtw88's patches from the linux-wireless list that keep it powered. They have not been tried on a handheld with this build yet. The RTL8188EU driver's power saving is off while it is on a network, since that chip is known to drop off some routers over and over with it on. Without one, USB File Transfer (below) moves files over the USB cable. There's no Bluetooth.
 
 ### The first start
 
@@ -236,7 +236,7 @@ Every system has a folder under `Roms/`, and a system with nothing in its folder
 | Master System | `Roms/Master System` | `.sms` `.zip` | Genesis Plus GX |
 | Game Boy | `Roms/Game Boy` | `.gb` `.dmg` `.zip` | mGBA, or Gambatte |
 | Genesis | `Roms/Genesis` | `.md` `.gen` `.bin` `.smd` `.zip` | Genesis Plus GX |
-| TurboGrafx-16 and CD | `Roms/TurboGrafx-16` | `.pce` `.sgx` `.cue` `.ccd` `.chd` `.toc` `.m3u` `.zip` | Beetle PCE Fast |
+| TurboGrafx-16 and CD | `Roms/TurboGrafx-16` | `.pce` `.sgx` `.cue` `.ccd` `.chd` `.toc` `.m3u` `.zip` | Beetle PCE Fast, or Beetle SuperGrafx |
 | Atari Lynx | `Roms/Atari Lynx` | `.lnx` `.o` `.zip` | Handy |
 | Game Gear | `Roms/Game Gear` | `.gg` `.zip` | Genesis Plus GX |
 | Neo Geo | `Roms/Neo Geo` | `.zip` `.7z` | FinalBurn Neo |
@@ -254,7 +254,7 @@ Every system has a folder under `Roms/`, and a system with nothing in its folder
 | Game Boy Color | `Roms/Game Boy Color` | `.gbc` `.cgb` `.zip` | mGBA, or Gambatte |
 | WonderSwan | `Roms/WonderSwan` | `.ws` `.wsc` `.zip` | Beetle WonderSwan |
 | Neo Geo Pocket Color | `Roms/Neo Geo Pocket Color` | `.ngp` `.ngc` `.ngpc` `.npc` `.zip` | Beetle NeoPop |
-| Dreamcast | `Roms/Dreamcast` | `.chd` `.cdi` `.gdi` `.cue` | flycast2021, or Flycast if you add it |
+| Dreamcast | `Roms/Dreamcast` | `.chd` `.cdi` `.gdi` `.cue` `.m3u` | flycast2021, or Flycast if you add it |
 | WonderSwan Color | `Roms/WonderSwan Color` | `.ws` `.wsc` `.zip` | Beetle WonderSwan |
 | J2ME | `Roms/J2ME` | `.jar` `.kjx` | FreeJ2ME-Plus |
 | Game Boy Advance | `Roms/Game Boy Advance` | `.gba` `.agb` `.zip` | mGBA, or gpSP |
@@ -278,6 +278,8 @@ EmulationStation's folder names work too, as they are: `nds`, `gba`, `psx`, `meg
 BIOS files go loose in `Bios/`. TurboGrafx-CD games need `syscard3.pce` and PlayStation games `scph5501.bin`. Sega CD games need `bios_CD_U.bin`, and a European or Japanese disc `bios_CD_E.bin` or `bios_CD_J.bin` as well. Neo Geo CD games need the Neo Geo CD BIOS in a folder of its own, `Bios/neocd/neocd.bin`. The 32X needs no BIOS. A multi-disc PlayStation game goes in a folder of its own with an `.m3u` listing its discs; in the game, **MENU > Disc** (on the Game tab, under Quick Slot) changes the disc. Game Boy Advance runs without its BIOS; add `gba_bios.bin` if you want the original boot animation. gpSP, its second core, uses `gba_bios.bin` too when it is there and a BIOS of its own when not, and starts the game without the animation. The Atari 7800 runs without one too; add `7800 BIOS (U).rom` for the Atari logo at start. The Dreamcast, NAOMI and Atomiswave need their BIOS in `Bios/dc/`: `dc_boot.bin`, `naomi.zip` and `awbios.zip`. The 3DO needs `panafz10.bin` and the Lynx `lynxboot.img`; the Atari 5200 and the Pokémon Mini run without theirs (`5200.rom`, `bios.min`). MSX2 games need blueMSX's `Machines` and `Databases` folders in `Bios/`. Saturn games need the Saturn's BIOS, `saturn_bios.bin` (or `sega_101.bin` or `mpr-17933.bin`). ColecoVision games need the ColecoVision's BIOS, `coleco.rom` (or `colecovision.rom` or `os7.u2`): without it the shelf says so under the game. A Famicom Disk System game (an `.fds` file on the NES shelf) needs the Disk System's BIOS, `disksys.rom` (8 KB), while the NES's cartridges need nothing: without it the shelf says "Needs disksys.rom in Bios" under the game. In the game, **L1** turns the disk to its other side while it is out of the drive and **R1** puts it in or takes it out; a pop-up says which disk and side ("Disk 1 · Side B"). The Super Game Boy needs no BIOS (its row is in the Game Boy's menu, below). A BIOS file of the wrong size, such as an empty or cut-short copy, is named under the game with the size it should be ("Bios/saturn_bios.bin is 0 bytes; it should be 512 KB"), instead of a black screen. When a good copy under one of its other names is there too, the shelf tells you to delete the bad one. The PSP and the SG-1000 need no BIOS.
 
 A PC Engine CD will not start without `syscard3.pce`, and ZyperOS says so by name rather than letting the core refuse the disc. HuCards on the same shelf need nothing and are unaffected.
+
+SuperGrafx games (`.sgx`, zipped or not: Daimakaimura, Aldynes, Battle Ace, 1941 Counter Attack, Madou King Granzort) go on the TurboGrafx-16 shelf too, and start on Beetle SuperGrafx, the shelf's second core: Beetle PCE Fast, the first, has no SuperGrafx. You can also pick Beetle SuperGrafx for the whole shelf on its **Core** row; it plays the HuCards and the CDs as well. A save state is one core's own, so a game left on the other core starts from the beginning and says so; the battery save, the console's save memory that CD games use, is the same file for both.
 
 ### Nintendo DS
 
@@ -368,6 +370,8 @@ TIC-80 carts are `.tic` files, or `.png` cart images, and run on TIC-80's own co
 
 Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.com/flyinghead/flycast), drawn on the GPU inside the emulator, with saves, states and resume like any other system. Standalone Flycast is the second choice if you add it.
 
+A game on more than one disc, such as Shenmue or Skies of Arcadia, goes in as an `.m3u` that lists its discs, in a folder of its own or beside them, as a PlayStation game does (the shelf then shows the `.m3u` alone), and **MENU > Disc** changes the disc ([Changing discs](#changing-discs)). Standalone Flycast does not open an `.m3u`, so such a game always starts on flycast2021, even with the shelf's **Core** set to Flycast, and its own **Core** row says flycast2021.
+
 
 ## Controls and menus
 
@@ -399,7 +403,7 @@ Dreamcast games run on flycast2021, the 2021 libretro [Flycast](https://github.c
 | **MENU+L2** | locks the handheld, on any screen, in a game and over a port or your PICO-8, with the same lock as MP4's Lock Screen: the game or the port pauses, the screen goes dark and every button but the volume does nothing. A press shows the lock over what was on the screen, blurred; in MP4 with something playing or paused, over Now Playing or the video as they play, and a video playing stays in sight. Hold **SELECT+START** to unlock, a bar with a padlock filling at the top while you hold them, the padlock opening as it unlocks; the game or the port goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
 | **MENU+START**, held a second | the way out of anything: whatever runs ends (a game, saved as POWER saves it; a port; a screen that stopped answering) and the home comes back. Use it when a game or a port will not let you out |
 | **SELECT** | MP4, the music, audiobook and video player, from anywhere but a running game - the in-game menu included. Again to close it |
-| **POWER** | powers off. In a game, the game is saved first, and the next start goes straight back into it. After a crash or a power cut, the next start is the home instead. With **MENU > Power Button** on **Hold**, POWER has to be held for a second, and a press alone does nothing: a bar at the top of the screen fills while it is held, on the home, in a game and over a port. **While music, a book or a video plays in MP4**, on either setting: a press locks the handheld (as MENU+L2 does) and the music or the video goes on, picture and sound, and POWER held for a second, the bar filling, powers off, from the lock too. It works in a game and over your PICO-8 too, as MP4 plays on behind them. With nothing playing, or paused (a paused video too), POWER does what the setting says |
+| **POWER** | powers off. In a game, the game is saved first, and the next start goes straight back into it, paused on the frame it was left at with its menu up: nothing of it moves or sounds until you go on. After a crash or a power cut, the next start is the home instead. With **MENU > Power Button** on **Hold**, POWER has to be held for a second, and a press alone does nothing: a bar at the top of the screen fills while it is held, on the home, in a game and over a port. **While music, a book or a video plays in MP4**, on either setting: a press locks the handheld (as MENU+L2 does) and the music or the video goes on, picture and sound, and POWER held for a second, the bar filling, powers off, from the lock too. It works in a game and over your PICO-8 too, as MP4 plays on behind them. With nothing playing, or paused (a paused video too), POWER does what the setting says |
 
 **On the Pixel 2:**
 
@@ -658,10 +662,14 @@ The standalone Flycast, when a card has it for the Dreamcast, gets the same
 tabs. Its buttons are set in its own menus, so All Controls there has only
 the In a game page.
 
-**About ZyperOS has two pages**, changed with Left/Right. The first shows the
+**About ZyperOS has six pages**, changed with Left/Right. The first shows the
 version, network address, battery charge and awake time. The second shows the
 card's used, available and total storage in decimal GB, then estimated battery
-health, full-charge capacity and design capacity in mAh. Health is the battery
+health, full-charge capacity and design capacity in mAh. On a handheld built
+with more than one screen panel (the TrimUI Brick, Smart Pro and Smart Pro S),
+it ends with **Panel**: the panel its system found at the start, such as
+`jd9168`, or Unknown when it could not tell. A page taller than the screen
+holds still: **Up** and **Down** scroll it a line at a time. Health is the battery
 controller's full-charge capacity divided by its design capacity, rounded and
 capped at 100%. It is an estimate, not an independent battery-wear measurement.
 A device that does not report the capacities shows "unknown" instead. The page
@@ -700,7 +708,7 @@ than any one console:
 | **Developer Mode** | there once you unlock it (hold **L2** and **R2** together for five seconds on About's first page): SSH over the USB cable or Wi-Fi, and its switch turns it off again; on a development image, `On` keeps the USB link to a computer always up, `Off` asks when one is plugged in - see **Plugging into a computer** |
 | **ScreenScraper** | in Connections, under Developer Mode: the account Downloads' Videos and Names and Details need, and the covers' first source. `Link`, `Linked as <your name>`, `Sign in again` after a sign-in that did not work, or `Not in this build`. **A** with no account signs in: the user name, **START**, the password, on one keyboard. **A** on a linked one asks once, then unlinks it |
 | **RetroAchievements** | under ScreenScraper: the account achievements and their downloads use. `Sign in`, `Linked as <your name>`, or `Sign in again` after a sign-in that did not work or a download it refused. **A** signs in the same way; on a linked one it asks once, then signs out: what you earned stays on your account, and unlocks still waiting are kept for your next sign-in |
-| **About ZyperOS** | two pages: version, address, charge and uptime; then storage and estimated battery health |
+| **About ZyperOS** | six pages: version, address, charge and uptime; storage, estimated battery health and the screen panel where a handheld has more than one; the name; the thanks; the Discord and the tip |
 | **Developer Tools** | About's last row, there only while Developer Mode is on: pages for looking inside the handheld, in English - see **Developer Tools** below |
 
 The Pixel 2 has no radio, so the rows that need Wi-Fi show only while a
@@ -1010,7 +1018,7 @@ On the Pixel 2 the adapter needs a driver that can be an access point. The TL-WN
 (RTL8188EUS) can, with Realtek's own driver, which plastron gives it. USB
 adapters on the kernel's rtw88 (the AC1200 8822BU, such as Edimax
 EW-7822ULC / `7392:b822`, and the AC600 8821CU) use the same hostapd path,
-and so do the kernel's other drivers (rtw88's other chips, MediaTek's mt76 and Ralink's rt2800usb);
+and so do the kernel's other drivers (rtw88's other chips, rtw89, MediaTek's mt76, Ralink's rt2x00, Atheros's and the rest);
 try Wi-Fi File Transfer with no network joined. An adapter that cannot shows **Could not start the hotspot.**
 
 On a network, that driver's power saving is off: with it on, this chip is
@@ -1370,6 +1378,18 @@ sun whose rays grow with the brightness. The mark and the segments are lime
 for volume and amber for brightness, on a bar in the theme that is on, light
 or dark.
 
+**Felt at the top, heard at each step.** The moment the volume or the
+brightness reaches its top, the handheld taps once, at your Rumble level, so
+you feel the top without looking; pressing on at the top taps no more until
+you come down and reach it again. Each step of the volume makes a short pop
+at the new level, as a Mac does, so you hear how loud it is now: the button
+sound of your **MENU > UI Sounds** voice (Wood, Glass or Bubble), every step
+alike, a held key's too. **UI Sounds Off** turns the pop off as well. There
+is no pop at 0, where there is no sound, and none for the brightness. In a
+game and over a port the pop plays inside the game's own sound, so it costs
+no frame, opens nothing, and comes with the game's own small delay; in the
+menus it plays beside the menu music or MP4, as the other button sounds do.
+
 **The Brick's mute switch.** The switch on the Brick's side mutes everything,
 the speaker and headphones alike. While it is down, a crossed speaker sits
 next to the battery at the top right, and the volume keys show the bar with
@@ -1383,8 +1403,8 @@ Some films and games are quiet even at the top of the volume. At the top,
 within a second of the last. The bar's end pushes out and a big red cell
 fills as you hold or press; let go early and it drains back. Full, it opens
 red boost cells past the top, each a little taller than the last, and you
-feel a short buzz (at your Rumble level). Each cell makes the sound 3 dB
-louder, up to six cells, +18 dB; a limiter keeps the loudest moments from
+feel a second tap (at your Rumble level). Each cell makes the sound 3 dB
+louder, up to six cells, +18 dB, and its pop is 3 dB louder too; a limiter keeps the loudest moments from
 clipping, so a quiet film gets louder and a loud one only gets flatter. The
 top three cells compress harder, so a game or a cart that is loud already
 gets louder too: cells 1 to 3 sound as clean as ever, and cells 4 to 6 trade
@@ -1992,7 +2012,7 @@ Then **Install** on PortMaster's page works with no network, and says it install
 
 ## Changing discs
 
-A game on more than one disc, a PlayStation game with an `.m3u` in a folder of
+A game on more than one disc, a PlayStation or Dreamcast game with an `.m3u` in a folder of
 its own or beside its discs (the shelf then shows the `.m3u` alone, not each
 disc), has a **Disc** row in the in-game menu: MENU, the Game tab, just under
 Quick Slot. Its value is the disc in the tray, by the name the emulator gives

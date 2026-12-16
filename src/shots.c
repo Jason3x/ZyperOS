@@ -332,8 +332,9 @@ int shot_sgdb = -1;
 int shot_scraper = -1;
 int shot_about = -1;
 const char *shot_devtools;
-/* --about-scroll F: the story page scrolled F (0 to 1) of the way down, as
- * Up and Down would leave it. Left alone it is the top, where it opens. */
+/* --about-scroll F: the page scrolled F (0 to 1) of the way down, as Up and
+ * Down would leave it, where it is taller than the panel. Left alone it is
+ * the top, where it opens. */
 float shot_about_scroll = -1;
 /* --language [ROW]: MENU > Language's panel over the shelf, the cursor on
  * ROW (the language that is on when none is given) */
@@ -2010,13 +2011,14 @@ static void shot_compose_once(app *a)
 			if (shot_about_scroll >= 0) {
 				int over = v.nstory - menu_notes_fit();
 
-				v.story_scroll = over > 0 ? (int)(shot_about_scroll * over * menu_note_h()) : 0;
+				v.scroll[2] = over > 0 ? (int)(shot_about_scroll * over * menu_note_h()) : 0;
 			}
 		}
 		ui_scrim(a->r, 0);
-		/* The thanks, --about-scroll of the way down: as a share of their
-		 * span, which is the panel's to measure */
-		if (shot_about == 3 && shot_about_scroll >= 0) g_menu_scroll_frac = shot_about_scroll;
+		/* Any other page with rows, --about-scroll of the way down: as a
+		 * share of its span, which is the panel's to measure */
+		if (shot_about != 2 && shot_about < ABOUT_WALKED && shot_about_scroll >= 0)
+			g_menu_scroll_frac = shot_about_scroll;
 		about_draw(a, &v, shot_about);
 		g_menu_scroll_frac = -1;
 		return;

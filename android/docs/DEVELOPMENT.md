@@ -60,6 +60,40 @@ when it is stale, and the desktop's cargo tests hold it to their tables
    card back, and on success hands its claimed reader to `CardHold` instead
    of letting it go, so Android doesn't take the card back.
 
+## The app's own update
+
+`SelfUpdate.kt` follows the desktop installer's `selfupdate.rs` and its chip
+(`installer/ui/app.js`, `renderUpdate`), with Android's own way to replace an
+app that wasn't installed from a store:
+
+1. **The look:** once per start, the repository's `releases/latest` (whatever
+   release the app writes images from). `core/AppUpdate` says whether it
+   offers a newer app: a published release of this repository, newer by the
+   desktop's version order, with `ZyperOS-Installer-<version>-Android.apk`.
+2. **The download:** into the app's cache (`app-update/`, which the write's
+   cleaning leaves alone), against the release's `SHA256SUMS` like an image.
+   Then Android reads the APK (`getPackageArchiveInfo`, with `GET_SIGNATURES`
+   too: Android 9 reads an archive's certificates only with it): it must be
+   `com.zyperos.installer`, at that version, with a higher version code, and
+   signed now by exactly the certificates that sign this copy. Android would
+   refuse an update signed with another key anyway (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`),
+   after the player said yes; this says so before.
+3. **The install:** a `PackageInstaller` session (`MODE_FULL_INSTALL`), the
+   APK written into it and committed with a `PendingIntent` to
+   `SelfUpdateReceiver`, which isn't exported, so its answers are only
+   Android's. `REQUEST_INSTALL_PACKAGES` is in the manifest: the first time,
+   Android asks the player to let the app install apps. Android's
+   `STATUS_PENDING_USER_ACTION` question is shown by the home, only while it
+   is on screen; a no (`STATUS_FAILURE_ABORTED`) offers the install again.
+   Putting the new app in place ends this one, so it is refused while a card
+   is being written (`Writes.busy`), and the chip is hidden on the working
+   screen.
+
+A debug build is signed with the debug key, so its chip is the releases
+page. To try the whole way on a phone, install a build of an older version
+signed with the release key, and open it while the latest release carries the
+app. The chip's states are among the pages' pictures (`11-update-*`).
+
 ## Pictures of the pages
 
 `app/src/androidTest/.../PagesPictures.kt` draws every page from made-up

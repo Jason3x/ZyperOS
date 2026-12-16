@@ -134,7 +134,7 @@ $(BUILD)/%.o: %.c
 # backend exists. Cheap to check, so check it.
 # Mechanical checks, each guarding a rule that decays the moment nothing fails
 # when it is broken: check-seam has held since day one for exactly that reason.
-check: check-seam check-options check-copies check-corefacts check-rates check-cheevos check-screens check-chord check-fdsdisk check-sgb check-fdssgb check-border check-cpuborder check-fbrefresh check-border-e2e check-pace check-emumeter check-corefail check-corefail-e2e check-flipwatch check-stick check-bounds check-zipmethods check-rumble check-statefile check-proto check-port check-power check-power-e2e check-flipwatch-e2e check-fastforward check-lateskip check-stateplane check-resident check-premap check-hotkeys check-idlesticks check-coreend check-thname check-heaptrim check-rtc check-gbclock check-savesdir check-cardframe check-now check-hudspeed check-displaylock check-rumble-e2e check-player2 check-samebuttons check-states check-statereads check-cheats check-shotfeel check-loadpic check-loading check-mic
+check: check-seam check-options check-copies check-corefacts check-rates check-cheevos check-screens check-chord check-fdsdisk check-sgb check-fdssgb check-border check-cpuborder check-fbrefresh check-border-e2e check-pace check-levelfeel check-emumeter check-corefail check-corefail-e2e check-flipwatch check-stick check-bounds check-zipmethods check-rumble check-statefile check-proto check-port check-power check-power-e2e check-flipwatch-e2e check-fastforward check-lateskip check-stateplane check-resident check-premap check-hotkeys check-idlesticks check-coreend check-thname check-heaptrim check-rtc check-gbclock check-savesdir check-cardframe check-now check-hudspeed check-displaylock check-rumble-e2e check-player2 check-samebuttons check-states check-statereads check-cheats check-shotfeel check-loadpic check-loading check-startpaused check-mic
 
 # A game's loading picture (src/loadpic.h): the launcher's file read, one the
 # wrong size or for another request refused, and its frames - the load-in
@@ -160,6 +160,16 @@ $(LOADPIC_TEST): test/loadpic_test.c src/loadpic.c src/loadpic.h
 # a resume's, RESUMING before a LOAD.
 check-loading: all stub
 	@python3 test/loading.py $(BIN) $(STUB)
+
+# A game that starts paused (RUN paused=1, src/main.c's start_paused): the
+# launcher's start straight back into a game after a power-off. Its lines
+# with the game all taken, then PAUSED with one frame on the panel, the one
+# it is paused at, and none of its sound; RESUME and it goes on, its Auto Off
+# counting; STOP before the PAUSE ends it unseen, its state written. Counted
+# from the desk's frame file and each write of the sound, never timed.
+check-startpaused: all stub
+	@python3 test/startpaused.py $(BIN) $(STUB)
+.PHONY: check-startpaused
 
 # Does a RetroAchievements address reach the byte it names? Offline, needs no
 # core and no ROM, and links only cheevos.c plus the vendored runtime - so it
@@ -321,6 +331,24 @@ $(PACE_TEST): test/pace_test.c src/pace.c src/pace.h
 	@mkdir -p $(BUILD)
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O2 \
 	      -Isrc -o $@ test/pace_test.c src/pace.c -lm
+
+# What a volume or brightness step in a game is felt and heard as (ZyperOS's
+# DESIGN.md 11.6, port/boost.h): src/levels.c and src/audio.c with the port
+# stubbed - the motor's tap as a step lands on the top and as the boost
+# opens, never for a press already there; each volume step's pop mixed into
+# the game's own sound from the next push, at the level reached, 3 dB a
+# boost cell, none at 0, none for the brightness, on the sides Audio
+# Channels gives, none with UI Sounds Off; SETPOP's file read or refused.
+LEVELFEEL_TEST := $(BUILD)/levelfeel-test
+
+check-levelfeel: $(LEVELFEEL_TEST)
+	@./$(LEVELFEEL_TEST)
+
+$(LEVELFEEL_TEST): test/levelfeel_test.c src/levels.c src/levels.h src/audio.c src/pace.c src/pace.h \
+                   src/eqdsp.h src/diatom.h port/boost.h port/osdbar.h include/diatom_port.h
+	@mkdir -p $(BUILD)
+	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O2 \
+	      -Iinclude -Isrc -o $@ test/levelfeel_test.c src/levels.c src/audio.c src/pace.c -lm -lpthread
 
 # The frames a game emulated, and the pictures it drew, from the calls to
 # retro_run and the sound the core made (src/emumeter.h): Speed is the
