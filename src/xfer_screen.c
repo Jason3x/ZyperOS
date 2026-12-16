@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "syncd.h"
 #include "xfer_screen.h"
 #include "radl.h"
 #include "hwreport.h"
@@ -543,7 +544,11 @@ static bool pack_logs(char *path, size_t pn, char *name, size_t nn)
 {
 	wifi_net   nets[WIFI_MAX_NETS];
 	bt_device  bt[BT_MAX];
-	const char *secrets[WIFI_MAX_NETS + BT_MAX + 5];
+	const char *secrets[WIFI_MAX_NETS + BT_MAX + 5 + 2 * SYNCD_DEVICES];
+	_Static_assert(WIFI_MAX_NETS + BT_MAX + 5 + 2 * SYNCD_DEVICES <= LOGPACK_SECRETS_MAX,
+	               "every name handed to the pack is masked (logpack.h)");
+	syncd_device sd[SYNCD_DEVICES];
+	int         nsd;
 	char       now_ssid[WIFI_SSID_MAX] = "", ip[64], logs[CFG_STR * 2], update[CFG_STR * 2], ports[CFG_STR * 2] = "";
 	char       folder[64], about[8192 + HWREPORT_KIT_ROOM], err[128], stamp[32], sysver[64] = "-",
 	           hw[3072 + HWREPORT_KIT_ROOM];
@@ -567,6 +572,13 @@ static bool pack_logs(char *path, size_t pn, char *name, size_t nn)
 	/* The SteamGridDB key never goes into a log (src/sgdb.h); masked all the
 	 * same, so a line nobody meant to write cannot carry it out. */
 	if (sgdb_secret()) secrets[n++] = sgdb_secret();
+	/* Sync's devices, by name and ID: Syncthing's own log goes in too
+	 * (logpack.h), and names them */
+	nsd = syncd_devices(sd, SYNCD_DEVICES);
+	for (i = 0; i < nsd; i++) {
+		if (sd[i].name[0]) secrets[n++] = sd[i].name;
+		if (sd[i].id[0]) secrets[n++] = sd[i].id;
+	}
 
 	localtime_r(&t, &tm);
 	strftime(stamp, sizeof stamp, "%Y-%m-%d %H:%M", &tm);
@@ -1552,6 +1564,7 @@ static struct {
 	bool         chained;         /* it follows a read the pop-up is still saying */
 	unsigned     at;
 	SDL_atomic_t checked;
+	SDL_atomic_t threads;         /* reads' threads at work, tidying too (lib_read_busy) */
 	lib_change   sum;             /* what the reads chained so far changed */
 } g_read;
 
@@ -1575,7 +1588,13 @@ static int read_thread(void *unused)
 		 * (src/rapack.h) */
 		radl_badges_migrate(P_ROMS);
 	}
+	SDL_AtomicAdd(&g_read.threads, -1);
 	return 0;
+}
+
+bool lib_read_busy(void)
+{
+	return SDL_AtomicGet(&g_read.threads) > 0;
 }
 
 /* A read made ready: what the shelves show now, to compare the card with.
@@ -1602,6 +1621,9 @@ static void read_go(unsigned now, bool asked)
 	if (!g_read.chained) libpop_begin(&g_libpop, now, asked);
 	else if (asked) libpop_ask(&g_libpop);
 	fprintf(stderr, "library: reading the card again (%s)\n", g_read.start ? "the start" : "asked for");
+	/* Counted before the thread can end, and taken back by it, whichever
+	 * way it runs */
+	SDL_AtomicAdd(&g_read.threads, 1);
 	t = SDL_CreateThread(read_thread, "zyperos-read", NULL);
 	if (t) SDL_DetachThread(t);
 	else read_thread(NULL);
@@ -1726,6 +1748,9 @@ void lib_read_step(app *a, bool drawn)
 
 			snprintf(bios, sizeof bios, "%s/Bios", P_CARD);
 			if (bios_fix_all(&a->sys, bios, said, sizeof said) > 0) result_message(a, "Bios", said);
+			/* and Sync's BIOS group looks at Bios/ before Syncthing scans
+			 * it: a file of a wrong size is never sent (src/syncbios.h) */
+			syncd_bios_look();
 		}
 		g_read.sum.known = ch.known;
 		g_read.sum.added += ch.added;
@@ -1785,14 +1810,14 @@ static bool xs_open(app *a, int way)
 	unsigned    t0 = plat_now_ms(), t_link, t_art, t_sys;
 	/* A phone's tethering (way 2, or whichever: the port a host with a
 	 * phone's network on it, which the cable cannot be then). Whichever is
-	 * the cable while it is the way (plat_cable_way: on the Brick, a
+	 * the cable while it is the way (xfer_cable_first: on the Brick, a
 	 * computer on it), its link up or not yet: the screen waits for the
 	 * link and says how far it is, where the link alone (plat_cable_link,
 	 * usb0's carrier on the Brick) opened it as Wi-Fi File Transfer with a
 	 * computer on the cable, and the page named and offered as Wi-Fi's. */
 	const bool  phone = way == 2 || (way < 0 && !plat_cable_way(NULL, 0) &&
 	                                 plat_phone_link(false, NULL, 0, ip, sizeof ip) && ip[0]);
-	const bool  cable = !phone && (way < 0 ? plat_cable_way(NULL, 0) : way == 1);
+	const bool  cable = !phone && (way < 0 ? xfer_cable_first() : way == 1);
 	const char *name  = cable || phone ? XFER_NAME_CABLE : XFER_NAME_WIFI;
 	const bool  hot   = !cable && !phone && xfer_wants_hotspot();
 	bool        due   = g_xs.rescan_due;

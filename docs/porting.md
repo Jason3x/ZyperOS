@@ -75,6 +75,7 @@ may come from different ones.
 |---|---|---|
 | Rockchip RK3326 on a mainline kernel (ROCKNIX's) | `r36s` (the Pixel 2's system, its own kernel fragment, device trees and boot partition) | `src/device/r36s.c` and `diatom/port/r36s.c`: each sets the `RK_*` switches and includes the Pixel 2's file |
 | Allwinner A133 or A133P on Allwinner's 4.9 kernel, PowerVR GPU | `smartpro` (the Brick's files with its own device tree, boot loader and panel) | `brick` (the Smart Pro runs the Brick's files: `ZYDEV_BACKEND = brick`) |
+| Allwinner A523 on Allwinner's 5.15 BSP, its display on DRM/KMS, ARM's Mali driver | `smartpros` (its own board: the BSP kernel and device tree, mainline U-Boot with the A523's BL31, the Brick's card layout and post scripts) | `src/device/smartpros.c` and `diatom/port/smartpros.c`: each sets the Pixel 2's file's switches by feature (`RK_BATTERY`, `RK_MUTE_SW`, `RK_WIFI_CHIP`, `RK_POWER`, `RK_CPUFREQ2`, ...) and includes it; the motor is whichever input device rumbles, the pad's own first |
 | Another chip on a mainline kernel with DRM/KMS and Panfrost, for example the Allwinner H700 as ROCKNIX runs it | a new board, laid out as `r36s` is (a defconfig, a kernel fragment, the device tree, `boot-slots.cmd`, `genimage.cfg`, `post-image.sh`), with the chip's own U-Boot | the Pixel 2's display, GPU and input path (KMS, GBM, EGL, evdev) fits; its sound, backlight and battery are the RK817's, so a new `src/device/<id>.c` that copies what fits is cleaner than `#include "pixel2.c"` with new switches |
 
 A switch inside a platform file names a feature (`RK_JACK`, `RK_STICKS`,
@@ -114,6 +115,21 @@ Goal: the card starts, the screen shows the launcher, every key reaches it.
 
 The first build takes hours (the whole toolchain).
 
+**OpenGL for ports.** On Mesa (the Pixel 2's system, `package/mesa3d-px2`:
+the Pixel 2, the R36S, the G350), the image has OpenGL ES 1.1, OpenGL ES 2.0
+to 3.1 and desktop OpenGL, all through EGL, with no X11: libglvnd's
+`libEGL`, `libGLES*` and `libOpenGL.so.0` in front of Mesa
+(`BR2_PACKAGE_LIBGLVND=y` in the defconfig), so a port that asks SDL for a
+desktop OpenGL context gets one. There is no `libGL.so.1`: libglvnd builds
+it only with GLX, which needs X11, and SDL loads `libOpenGL.so.0` when
+`libGL.so.1` is not there; a port that links `libGL.so.1` itself brings its
+own (PortMaster's ports bring gl4es). A handheld on a closed GPU driver (the
+Brick's and the Smart Pro's PowerVR, the Smart Pro S's Mali-G57) has that
+driver's OpenGL ES alone and no desktop OpenGL, so a port that needs desktop
+GL and brings no gl4es does not start there. A new Mesa board sets the same
+option, and `make check-portlibs` holds its config to
+`board/px2/ports-libs.txt`.
+
 **The build.** `src/device/<id>_build.c` (`src/device/build.h`) says the
 architecture, the platform layer and Diatom port it runs, the card's
 partition numbers and the helpers its payload carries. Start with
@@ -150,6 +166,16 @@ the Brick (`make check-brick-carried`). ZyperOS Installer writes the line.
 **The card's script.** `sd/<id>/device.sh` is sourced by
 `sd/zyperos/launch.sh`: the card folder and the `HAS_*` switches for what
 is on. Copy the closest one and turn off what is not tried.
+
+**PortMaster's facts.** An image that runs ports has
+`sd/<id>/portmaster.txt`, which PortMaster's `control.txt`
+(`res/portmaster/control.txt`) sources: the handheld's name, screen and
+sticks as its profile has them, and `PM_BOARD`, PortMaster's own name for
+it where PortMaster's device list has one (`trimui-brick`, `r36s`), which
+its GUI reads from `$HOME/.config/.DEVICE`. A handheld another's image
+carries gets its own facts there, by the id the boot names
+(`PM_HANDHELD`). `make check-pmdevice` holds each handheld's to its
+profile.
 
 **The keys.** `src/device/<id>_input.h` (`src/device/devinput.h`) is the
 one table of the key codes and sticks the handheld sends, each mapped to a
@@ -211,15 +237,22 @@ never guesses, each with where it came from.
   at least 1024 x 768, wider on a wider shape and taller on a narrower one,
   1368 x 768 on 16:9, 1024 x 1024 on 1:1, any shape from 1:1 to 2:1
   (`check-devices` takes what the canvas takes; DESIGN.md 2 says where a
-  screen puts the added room). The
+  screen puts the added room); and taller at its shape where the lit height
+  is more than the R36S's 52.5 mm, so a unit is never larger on the glass
+  than the R36S's (1624 x 912 on the Smart Pro's 61.8 mm 16:9). So the lit
+  height is measured, not guessed: it sets the size of every letter. The
   aspect must be the panel's own shape: Diatom and portkeys know only the
-  panel, and make the same canvas from it (`src/canvasfit.h`, which the
+  panel, and make the same canvas from it and the same lit height (the
+  launcher sends Diatom its profile's with each game, RUN `panel_h_um=`;
+  portkeys wears the profile the boot names; `src/canvasfit.h`, which the
   launcher's copy onto the panel, Diatom's level bar, On-Screen Stats and
   notices, and portkeys all take their place and scale from;
-  `check-canvasfit` holds each profile to it). Its lit width over its
-  canvas's width is how big a unit is on the glass: `check-devices` prints
-  it for every handheld and fails one under the GKD Pixel 2's, 48.8 mm over
-  1024 units (0.0477 mm), the smallest screen ZyperOS ships; see Known gaps.
+  `check-canvasfit` holds each profile to it and gives each its row). Its
+  lit width over its canvas's width is how big a unit is on the glass:
+  `check-devices` prints it for every handheld and fails one under the GKD
+  Pixel 2's, 48.8 mm over 1024 units (0.0477 mm), the smallest screen
+  ZyperOS ships, and its lit height over its canvas's height over the
+  R36S's, 52.5 mm over 768 units (0.0684 mm); see Known gaps.
 - **Buttons as printed** (`dev_button`): every control once, its label as
   the case prints it ("FN" where the R36S's MENU says FN), its cap (round,
   pill, rocker, d-pad, shoulder, stick) and its mark (DESIGN.md 11.9). A
@@ -435,7 +468,7 @@ figure off, on the handheld and on the host alike.
 
 Checks: `make check-model` (every key once, the views, the kept boxes; add
 the handheld's row in `tools/model-check.c`'s `FACTS`: one whose profile
-has a model of its own and no row fails), `make check-handhelds`,
+has a model of its own and no row fails), `make check-simhandhelds`,
 `make check-tour-shots` (its row in `tools/tour-shot-check.py`'s
 `HANDHELD`, the sides its lessons' keys are lit on), and `make
 check-keymap` for a button no handheld had before.
@@ -496,18 +529,26 @@ each handheld from one row of `DEVICES` in
 `installer/src-tauri/src/cards.rs`: its id, its name as the profile says
 it, its name in a sentence ("the R36S"), the line under its button, its
 boot label, the variable that names a test image (`ZYPEROS_<ID>_IMAGE`),
-whether it runs the Brick's system (the Brick's card layout, closed files
-and update), and its boards where a card differs by board. Nothing else in
-the installer names a device. Add the row, and the same words in
-`installer/ui/app.js`'s `DEVICES`, which draws the page's device buttons.
-The tests hold the row to the profile's `name` and `boot_label` and to
-`ZYDEV_BACKEND` in `config/device/<id>.mk`, and the page's copy to the row.
+where its card's boot loader starts (`boot_loader_at`: an update writes
+from there through the root), whether its images list closed files
+(`closed`), whether it runs ports, and its boards where a card differs by
+board. Nothing else in the installer names a device. Add the row, and the
+same words in `installer/ui/app.js`'s `DEVICES`, which draws the page's
+device buttons. The tests hold the row to the profile's `name` and
+`boot_label`, `boot_loader_at` to the u-boot offset in its board's
+`genimage.cfg` (the plastron flavor whose `DEVICE` is its image's),
+`closed` to its image's Buildroot config (one of plastron's packages it
+builds writes a list in `/usr/share/zyperos/closed`), `ports` to
+`ZYDEV_HELPERS` in `config/device/<id>.mk`, and the page's copy to the row.
 
 A handheld another's image carries with a board of its own (the TrimUI
 Brick Pro on the Brick's) has a row too, its `carried_by` that handheld's id:
 its card is that image, written with `zy_handheld=<id>` in `brick-boot.txt`
 (`installer/src-tauri/src/carried.rs`), and the installer offers it for an
-image with its device tree (`a/<id>.dtb`) and refuses an older one.
+image with its device tree (`a/<id>.dtb`) and refuses an older one. One on
+an image whose boards are picked (the Powkiddy RGB20S on the R36S's) is that
+image's board of the same id in its module (`r36s.rs`): its card gets that
+board's lines, and an image with no overlays for them is refused.
 
 A handheld whose boards differ in a way the card must know (the R36S's
 panels) has a module of its own for the choice, as
@@ -521,8 +562,7 @@ ZyperOS Installer for Android ([android/README.md](../android/README.md))
 has no table of handhelds of its own. It reads
 `android/app/src/main/assets/installer-data.json`, which
 `tools/installer-data.py` writes from `config/handhelds`, `config/devices`,
-the profiles (`name`, `boot_label`), `config/device/<image>.mk` (whether the
-image is the Brick's system), and the desktop installer's tables in
+the profiles (`name`, `boot_label`), and the desktop installer's tables in
 `installer/src-tauri/src/` (`cards.rs`, `carried.rs`, `r36s.rs`, `install.rs`,
 `closed.rs`). The desktop installer's tests hold the same file to those
 tables. So after the row above, a new `config/handhelds` line or a change to
@@ -589,13 +629,13 @@ in [docs/building.md](building.md)). For a new handheld:
 
 | Check | What it holds |
 |---|---|
-| `check-devices` | the profile whole, its own answers, no interface smaller than the Pixel 2's, and no device by name in shared code |
+| `check-devices` | the profile whole, its own answers, no interface smaller than the Pixel 2's nor larger than the R36S's, and no device by name in shared code |
 | `check-devicegen` | `config/device/<id>.*` is what its `_build.c` says, and `config/handhelds` agrees with every other list |
 | `check-platform-hooks` | the platform layer defines every required hook |
 | `check-plastron-flavors` | the flavor files agree with the configs |
 | `check-device-compile` | every device file compiles (Linux, CI's `devices` job) |
 | `check-inmodel` | every key, stick, chord and tutorial lesson |
-| `check-model`, `check-handhelds` | the drawing and the Simulator's copy |
+| `check-model`, `check-simhandhelds` | the drawing and the Simulator's copy |
 | `check-hwdog-devices` | its image pets the chip's watchdog with `hwdog`, and the kernel and device tree have the watchdog on |
 | `check-pklayer` | the overlay over a port on a display engine's own layer (the A133 handhelds) |
 | `check-tour-shots`, `check-tour-chords` | the tutorial on it, its handheld inside its kept box (`--handheld-box tour`) |
@@ -631,7 +671,7 @@ yet. Each is said here so a port does not take it for a rule.
   rather than reading the lid's switch in the platform file.
 - **Some of plastron's packages still name a device:** `package/usbdrive`
   takes the Brick's facts with `-DUSBDRIVE_BRICK` (`devices-lint` counts
-  those five conditions as known, so they only go down), `package/diatom/diatom.mk` picks the GPU libraries on `brick`,
+  those five conditions as known, so they only go down),
   `package/zyperos/zyperos.mk` installs the SSH tools on `pixel2` alone,
   and `plastron/Makefile` has a target a handheld. A new board reads what
   it needs from its own files; one of these that does not fit is moved
@@ -643,6 +683,10 @@ yet. Each is said here so a port does not take it for a rule.
   interface would be smaller than on any handheld ZyperOS ships. That is a
   design decision to make first (a canvas of fewer units for it, or
   layouts of its own), in the "New device" issue, not a value to lower.
+  The other way, nothing is drawn larger than on the R36S: a glass taller
+  than its 52.5 mm gets a taller canvas by the rule itself
+  (`src/canvasfit.h`), and `check-devices` fails a unit larger than its
+  0.0684 mm up.
 - **What stays by hand is facts, held per handheld.** Every check that
   poses each handheld takes its list from `config/handhelds`, the profiles
   or the builds (`tools/handhelds.py`, `src/device/handhelds.h`,
@@ -665,6 +709,13 @@ yet. Each is said here so a port does not take it for a rule.
   race, no retry loop, no restart watch, no value lowered by guess.
 - **Modular device code.** Its own files behind the shared hooks; no
   device name in a shared condition. `make check-devices` passes.
+- **Every check that goes over the handhelds passes.** `make
+  check-handhelds` runs each check that reads `config/handhelds` or goes
+  over every handheld (each says `#@ handhelds` in its `mk/checks` file),
+  for a new handheld and for a new row of one in a shared file (a device
+  line in another handheld's board or init script, a carried handheld's
+  line); then `make preflight` on main with the port merged, as for every
+  pull request (docs/building.md).
 - **Developer Tools knows it.** Its GPIO table in
   `src/device/<id>_gpio.h`, read from its device tree line by line, and its
   profile's `usb_5v`; `make check-devtools` fails on a handheld with no
@@ -679,7 +730,12 @@ yet. Each is said here so a port does not take it for a rule.
   rkbin, linux-firmware) is listed in `plastron/THIRD-PARTY.md`. Closed
   libraries that ZyperOS may not pass on are never in the image or the
   release: the installer fetches them onto the player's card, as for the
-  Brick. A port that needs a new one says so first.
+  Brick. A port that needs a new one says so first. Its image lists it as
+  the Brick's does (a package writes
+  `/usr/share/zyperos/closed/<package>.list`), its installer row says
+  `closed`, and its boot partition holds both slots and its closed files
+  three times over (plastron's `board/zyperos/boot-room.py` checks it at
+  every build).
 - **Licenses.** Every source file has its SPDX line; code taken from another
   project keeps its license and its credit in `plastron/THIRD-PARTY.md` or
   `THIRD-PARTY-LICENSES.md`; art that is not ours never goes in.

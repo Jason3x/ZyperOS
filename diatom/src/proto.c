@@ -252,6 +252,9 @@ static void parse_line(char *line, diatom_msg *out)
 	else if (!strcmp(field, "SETRUMBLE"))    out->kind = DIATOM_MSG_SETRUMBLE;
 	else if (!strcmp(field, "SETEQ"))        out->kind = DIATOM_MSG_SETEQ;
 	else if (!strcmp(field, "SETCHEATS"))    out->kind = DIATOM_MSG_SETCHEATS;
+	else if (!strcmp(field, "SETFFWD"))      out->kind = DIATOM_MSG_SETFFWD;
+	else if (!strcmp(field, "SETSCREEN"))    out->kind = DIATOM_MSG_SETSCREEN;
+	else if (!strcmp(field, "SETPOP"))       out->kind = DIATOM_MSG_SETPOP;
 	else {
 		log_(DIATOM_LOG_WARN, "proto: ignoring unknown verb '%s'", field);
 		out->kind = DIATOM_MSG_NONE;
@@ -302,6 +305,10 @@ static void parse_line(char *line, diatom_msg *out)
 			snprintf(out->preview, sizeof out->preview, "%s", v);
 		else if (!strcmp(field, "card"))
 			snprintf(out->card, sizeof out->card, "%s", v);
+		/* Its battery save's folder, where not --save's: an older Diatom
+		 * drops it and keeps the save in --save's, as before */
+		else if (!strcmp(field, "saves"))
+			snprintf(out->saves, sizeof out->saves, "%s", v);
 		else if (!strcmp(field, "path")) snprintf(out->path,  sizeof out->path,  "%s", v);
 		/* `cheevos=` is a path on RUN rather than the set itself: a condition
 		 * string runs to kilobytes and would not survive a line protocol, and
@@ -354,6 +361,10 @@ static void parse_line(char *line, diatom_msg *out)
 			snprintf(out->menu, sizeof out->menu, "%s", v);
 		else if (!strcmp(field, "menumark"))
 			snprintf(out->menumark, sizeof out->menumark, "%s", v);
+		else if (!strcmp(field, "panel_h_um"))
+			out->panel_h_um = (int)strtol(v, NULL, 10);
+		/* RUN's: the game starts paused (diatom.h) */
+		else if (!strcmp(field, "paused")) out->paused = (strcmp(v, "1") == 0);
 		else if (!strcmp(field, "layout"))
 			snprintf(out->layout, sizeof out->layout, "%s", v);
 		else if (!strcmp(field, "swap")) snprintf(out->swap, sizeof out->swap, "%s", v);
@@ -630,6 +641,15 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * says it at a start. No answer. Additive, so proto stays 14: an
 		 * old Diatom ignores the verb, and the change holds from the
 		 * game's next start. */
+		/* SETFFWD on=1|0: Fast Forward held by the launcher's FN switch
+		 * (ZyperOS's src/fnswitch.h), 1 its speed and 0 back to 1x, at the
+		 * game's next turn, answered SPEED as a step is; sent at each flip
+		 * and after a RUN while the switch holds it, as every game starts
+		 * at 1x. SETSCREEN: the screen's colors file changed (Night Mode
+		 * turned by the switch over a game), read again at the next frame
+		 * (diatom_port_screen_again). Additive, so proto stays 14: an old
+		 * Diatom ignores both verbs, and the change holds from the game's
+		 * next start or the menu's next close. */
 		/* SETEQ bands=5,2,0,0,1: the equalizer for where the game plays
 		 * (ZyperOS's src/eq.h), all 0 flat, from the sound's next push,
 		 * over a game that runs or is paused. Additive, so proto stays 14:
@@ -665,6 +685,13 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * the game (STOP, QUIT). SAVE, LOAD and RESET are refused, as in
 		 * the other hold. Additive, so proto stays 14: an old launcher
 		 * shows its menu for a pause it does not know. */
+		/* RUN paused=1: the game starts paused on its first frame. The
+		 * warmup is not shown, a GPU core's state goes in, the launcher's
+		 * lines up to its PAUSE are taken, then the one frame the game is
+		 * paused at goes to the panel and PAUSED follows, as for MENU
+		 * (main.c's start_paused). Additive, so proto stays 14: an old
+		 * Diatom ignores the key and reads the PAUSE about ten frames
+		 * into the game, as before; an old launcher sends none. */
 		diatom_proto_send("READY\tproto=14\tstate=%s", running ? "running" : "idle");
 		/* A displaced launcher is a vanished one, and every loop already
 		 * knows what that means - the in-game menu resumes the game. Said

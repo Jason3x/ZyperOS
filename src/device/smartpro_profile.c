@@ -2,8 +2,9 @@
 /* The TrimUI Smart Pro (TG5040) as a profile (src/device/profile.h). It is
  * the Brick's board (the same A133 family and plastron's kernel for it) with
  * its own panel: 4.96 in at 720x1280, mounted turned, 109.8 x 61.8 mm of
- * glass (a 16:9 panel of that diagonal). Its canvas is 16:9 too, 1368 x 768
- * (src/canvas.h), scaled onto the whole panel (src/device/brick.c).
+ * glass (a 16:9 panel of that diagonal). Its canvas is 16:9 too, and its
+ * 61.8 mm of glass makes it 1624 x 912 (src/canvas.h: a unit no larger than
+ * the R36S's), scaled onto the whole panel (src/device/brick.c).
  *
  * From a static read of TrimUI's firmware 1.1.1 (the plan's Task 1): the
  * panel is turned a quarter, 270 as on the Pixel 2 (TrimUI's kernel turns
@@ -26,6 +27,8 @@
 #include "smartpro_input.h"
 #include "brick_gpio.h"   /* the same SoC and tree lines as the Brick's */
 #include "../sidelights.h"   /* LIGHTS_ALL */
+#include "../fnswitch.h"    /* FNS_NOTHING */
+#include "../i18n_ids.h"     /* S_LIGHTS_ZONE_CENTER ... */
 
 /* The Brick's core options (src/device/brick_coreopts.c), which its build
  * links too: the same A133P and PowerVR GE8300, and none measured on either
@@ -56,6 +59,14 @@ static const dev_button smartpro_buttons[] = {
 /* The A133's zones as the Brick's device tree names them, until the Smart
  * Pro's own is read (the plan's Task 1) */
 static const char *const smartpro_zones[] = { "cpu_thermal_zone", "gpu_thermal_zone", NULL };
+
+/* LED Lights' zones (src/device/profile.h, light_zones) */
+static const dev_light_zone smartpro_zones_lit[] = {
+	{ "center", S_LIGHTS_ZONE_CENTER },
+	{ "left",   S_LIGHTS_ZONE_LEFT },
+	{ "right",  S_LIGHTS_ZONE_RIGHT },
+	{ NULL, 0 },
+};
 
 const device_profile device_profile_smartpro = {
 	.id = "smartpro",
@@ -99,6 +110,14 @@ const device_profile device_profile_smartpro = {
 	.gpu_frames = true,
 	.coreopts = dev_coreopts_brick,
 	.speaker_mono = false,
+	/* Its switch on the bottom edge, PH19 (gpio243) as the Brick's: TrimUI's
+	 * own start script for it exports the pin as "DIP Switch PH19", its
+	 * input daemon reads it, and its scene daemon runs the action the player
+	 * picked for it at each change. ZyperOS read nothing there until MENU >
+	 * System > FN Switch, so it does Nothing on a new card; which way is on
+	 * is taken as the Brick's (1 on) and is not yet seen on a unit */
+	.fn_switch = true,
+	.fn_switch_job = FNS_NOTHING,
 	/* PH3 (GPIO 227) on BLDO3, as the Brick's, run as a duty cycle
 	 * (diatom/port/brick_motor.h): moroboshi69 felt the Hardware Check buzz
 	 * it (2026-11-30), and its log shows bldo3 on at 3.3 V and gpio227
@@ -128,6 +147,12 @@ const device_profile device_profile_smartpro = {
 	 * bottom centre and a ring of 11 round each stick, every part as the
 	 * Brick's (moroboshi69's Hardware Check walk, 2026-11-30) */
 	.side_lights = LIGHTS_ALL,
+	/* RGB, with Color, Effect and Brightness at rest; and its three
+	 * places one by one, as its gauge file's FRAME_ZONES names them: the
+	 * centre light (LED 0) and the rings round the left (1-11) and right
+	 * (12-22) sticks, moroboshi69's walk of them */
+	.rgb_lights = true,
+	.light_zones = smartpro_zones_lit,
 	.wifi = DEV_WIFI_BUILTIN,
 	.thermal_zones = smartpro_zones,
 	/* 3.40 V, the Brick's: the same AXP717 and a 4.2 V cell. The chip's own

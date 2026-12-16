@@ -2012,6 +2012,16 @@ const menu_choice *gm_choices(app *a, const gm_ui *u)
 	int i, n, cur;
 
 	memset(g_gm_choice, 0, sizeof g_gm_choice);
+	/* Screen Colors: its page on A (own), the looks Left and Right step */
+	if (u->screen_colors) {
+		menu_choice sc;
+
+		sc_look_choice(&sc);
+		sc.own = true;
+		sc.hover = NULL;
+		sc.notes = NULL;
+		g_gm_choice[GM_SCREEN_COLORS] = sc;
+	}
 	{
 		static const char *notes[GM_CH_MAX];
 
@@ -2548,6 +2558,12 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 		sel = gm_x_row();
 		key = IN_ACCEPT;
 	}
+	/* Screen Colors opens its page on A; Left and Right step the look it
+	 * says, in place (DESIGN.md 11.3) */
+	if (sel == GM_SCREEN_COLORS && (key == IN_LEFT || key == IN_RIGHT)) {
+		screen_colors_look_step(key == IN_LEFT ? -1 : 1);
+		return MENU_CHANGED;
+	}
 	if ((sel == GM_SCREENS || sel == GM_SWAP || sel == GM_STYLUS) &&
 	    (key == IN_LEFT || key == IN_RIGHT || key == IN_ACCEPT)) {
 		if (gm_screens(a, (gm_row)sel, key == IN_LEFT ? -1 : 1)) {
@@ -2720,7 +2736,7 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 
 		/* Live OPTIONS from the resident, over the paused game; X on the
 		 * page is Quit, as on this menu's rows (gm_x_row) */
-		if (coreopts_page(a, q->tag, q->core, c->bg)) {
+		if (coreopts_page(a, q, c->bg)) {
 			gm_quit();
 			return MENU_DONE;
 		}

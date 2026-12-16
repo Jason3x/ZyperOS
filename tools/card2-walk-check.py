@@ -42,6 +42,10 @@ Then:
     one with a PICO-8 cart, each joined, then the game a FIFO and the cart a
     link to the system card, as an ext4 card can have them: A on each is
     refused, "couldn't start it", before any way it starts;
+  - a card with a port beside its folder (PortMaster's layout, its
+    port.json there) and PortMaster's script another system left: the port
+    joins the Ports shelf and the script does not; Delete Game on it asks,
+    its folders found on its own card; A starts its script there;
   - as the Pixel 2, whose profile has one slot, with the same card in the
     same state: nothing of it at all;
   - as the R36S on a system older than its ZyperOS folder, whose "has" line
@@ -103,7 +107,11 @@ class Start:
     def __init__(self, binary, env, tmp, device, name):
         self.sock = Path(tempfile.gettempdir()) / f'zyc2-{os.getpid()}-{name}.sock'
         self.sock.unlink(missing_ok=True)
-        e = dict(env, ZYPEROS_DESK_SOCK=str(self.sock))
+        # Desk mode in SDL's dummy window, as every desk mode check runs it:
+        # no window or sound on the computer, desk mode on anyway (src/device/desk.c)
+        e = dict(env, ZYPEROS_DESK_SOCK=str(self.sock), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
+                 ZYPEROS_DESK_FORCE='1')
+        e.pop('ZYPEROS_HEADLESS', None)
         self.log = tmp / f'{name}.log'
         self.proc = subprocess.Popen([str(binary), '--device', device], env=e, stdout=open(self.log, 'w'),
                                      stderr=subprocess.STDOUT)
@@ -179,10 +187,14 @@ def main():
         (c2 / 'roms/gba/gamelist.xml').write_text(
             '<?xml version="1.0"?>\n<gameList>\n  <game>\n    <path>./Moss Garden (World).gba</path>\n'
             '    <name>Moss Garden Deluxe</name>\n  </game>\n</gameList>\n')
-        state.write_text(mounted(SERIAL))
+        dw.write_whole(state, mounted(SERIAL))
         env = desk.card_env(card, None)
         (tmp / 'system').write_text('has cardslot\n')
         (tmp / 'system-old').write_text('has usbdrive hostapd\n')
+        # The launcher's flags (a port's request, its way back) in the
+        # walk's folder, never the computer's /tmp
+        (tmp / 'flags').mkdir()
+        env.update(ZYPEROS_FLAG_DIR=str(tmp / 'flags'))
         env.update(ZYPEROS_CARDSLOT_STATE=str(state), ZYPEROS_CARD2=str(c2),
                    ZYPEROS_SYSTEM_FILE=str(tmp / 'system'))
         env.pop('ZYPEROS_CARDSLOT_CTL', None)
@@ -212,7 +224,7 @@ def main():
         check(w.step('b', 'games'), 'B: the shelf')
 
         print('the card out, and back:')
-        state.write_text('seq 2\nstate absent\nslot TF2\ndisk mmcblk1\n')
+        dw.write_whole(state, 'seq 2\nstate absent\nslot TF2\ndisk mmcblk1\n')
         check(drawn(w, 'Second card out'), '"Second card out"')
         check(w.at('games', 'Lumen Drift'), 'its game still where it was')
         check(drawn(w, 'Play (card out)'), 'A\'s word: "Play (card out)"')
@@ -222,23 +234,23 @@ def main():
               'and nothing starts')
         check(w.step('x', 'Lumen Drift') and drawn(w, 'Second Card (out)'), 'X: "Second Card (out)"')
         check(w.step('b', 'games'), 'B: the shelf')
-        state.write_text(mounted(SERIAL).replace('seq 1', 'seq 3'))
+        dw.write_whole(state, mounted(SERIAL).replace('seq 1', 'seq 3'))
         check(drawn(w, 'Second card back: its games are in'), '"Second card back: its games are in"')
         check(drawn(w, PUT_IN), 'put in while it ran: "Next time, put it in with the handheld off." under it')
 
         print('the repair Storage asks for:')
         said = lambda text: sum(1 for d in w.drawn() if text in d)
         outs, backs = said('Second card out'), said('Second card back')
-        state.write_text(mounted(SERIAL).replace('seq 1', 'seq 4').replace('state mounted', 'state repairing'))
+        dw.write_whole(state, mounted(SERIAL).replace('seq 1', 'seq 4').replace('state mounted', 'state repairing'))
         check(dw.until(lambda: 'card2: the card\'s repair begun' in s.log.read_text(errors='replace'), 10) and
               said('Second card out') == outs, 'repairing: its games grey, and no "Second card out"')
-        state.write_text(mounted(SERIAL).replace('seq 1', 'seq 5'))
+        dw.write_whole(state, mounted(SERIAL).replace('seq 1', 'seq 5'))
         check(dw.until(lambda: s.log.read_text(errors='replace').count('card2: read again,') >= 1, 10) and
               said('Second card back') == backs, 'mounted after it: read again, and no "Second card back"')
         s.stop()
 
         print('a start with the card out:')
-        state.write_text('seq 1\nstate absent\nslot TF2\ndisk mmcblk1\n')
+        dw.write_whole(state, 'seq 1\nstate absent\nslot TF2\ndisk mmcblk1\n')
         s = start('r36s', 'out')
         w = s.walk
         check(w.up('systems') and not home_has(w, 'GBC'), 'no Game Boy Color on the home')
@@ -250,7 +262,7 @@ def main():
         s.stop()
 
         print('a start with the card in:')
-        state.write_text(mounted(SERIAL))
+        dw.write_whole(state, mounted(SERIAL))
         s = start('r36s', 'ready')
         w = s.walk
         check(w.up() and drawn(w, 'Second card ready: 3 games joined'), '"Second card ready: 3 games joined"')
@@ -267,16 +279,16 @@ def main():
         checking = mounted(SERIAL).replace('state mounted', 'state checking')
         again = mounted(SERIAL).replace('seq 1', 'seq 2')
         (card / 'ZyperOS/.last').write_text('GBC\nTidepool (USA).gbc\n\n')
-        state.write_text(checking)
+        dw.write_whole(state, checking)
         s = start('r36s', 'place')
         w = s.walk
         check(w.up('systems') and not w.at('systems', 'GBC'), 'the home up before the card is read: not on its shelf yet')
-        state.write_text(again)
+        dw.write_whole(state, again)
         check(drawn(w, 'Second card ready: 3 games joined') and dw.until(lambda: w.at('systems', 'GBC'), 10),
               'once its games joined, the home on the Game Boy Color, where the power-off left it')
         s.stop()
         (card / 'ZyperOS/.last').write_text('GBC\nTidepool (USA).gbc\n\n')
-        state.write_text(checking)
+        dw.write_whole(state, checking)
         s = start('r36s', 'place-moved')
         w = s.walk
         check(w.up('systems'), 'the home up')
@@ -284,7 +296,7 @@ def main():
         w.press('right')
         check(dw.until(lambda: w.state().get('focus') != was, 10), 'Right before the card is read: the next shelf')
         moved = w.state().get('focus')
-        state.write_text(again)
+        dw.write_whole(state, again)
         check(drawn(w, 'Second card ready: 3 games joined') and w.at('systems', moved),
               f'its games joined: the home stays where the player went ({moved})')
         s.stop()
@@ -311,12 +323,12 @@ def main():
 
         args.unlink(missing_ok=True)
         playing.write_text('GBC\nTidepool (USA).gbc\noff\n')
-        state.write_text(checking)
+        dw.write_whole(state, checking)
         s = start('r36s', 'resume')
         w = s.walk
         check(w.up('systems') and not roms() and playing.exists(),
               'the home before the card is read: nothing started, the record kept')
-        state.write_text(again)
+        dw.write_whole(state, again)
         tidepool = str(c2 / 'roms/gbc/Tidepool (USA).gbc')
         check(dw.until(lambda: roms() == [tidepool], 20),
               f'its games joined: back into Tidepool from the second card ({roms()})')
@@ -326,7 +338,7 @@ def main():
         # start that has it
         args.unlink(missing_ok=True)
         playing.write_text('GBC\nTidepool (USA).gbc\noff\n')
-        state.write_text('seq 1\nstate absent\nslot TF2\ndisk mmcblk1\n')
+        dw.write_whole(state, 'seq 1\nstate absent\nslot TF2\ndisk mmcblk1\n')
         s = start('r36s', 'resume-nocard')
         w = s.walk
         check(w.up('systems') and dw.until(lambda: 'kept for the second card' in s.log.read_text(errors='replace'), 10)
@@ -338,20 +350,20 @@ def main():
         # Its card read, the game not on it: the record cleared then
         args.unlink(missing_ok=True)
         playing.write_text('GBC\nGone Away (USA).gbc\noff\n')
-        state.write_text(checking)
+        dw.write_whole(state, checking)
         s = start('r36s', 'resume-gone')
         w = s.walk
         check(w.up('systems') and playing.exists(), 'a game on no card: the record kept while the card is read')
-        state.write_text(again)
+        dw.write_whole(state, again)
         check(drawn(w, 'Second card ready: 3 games joined') and dw.until(lambda: not playing.exists(), 10)
               and not roms(), 'its games joined without it: nothing started, the record cleared')
         s.stop()
         auto.unlink()
         diatom.unlink()
-        state.write_text(mounted(SERIAL))
+        dw.write_whole(state, mounted(SERIAL))
 
         print('another card, Not Now:')
-        state.write_text(mounted(OTHER))
+        dw.write_whole(state, mounted(OTHER))
         s = start('r36s', 'other')
         w = s.walk
         check(w.up() and dw.until(lambda: w.at(ASK), 20), 'the question for the new card')
@@ -372,7 +384,7 @@ def main():
             game = c2 / 'roms' / folder / name
             game.parent.mkdir()
             game.write_bytes(b'\0' * 4096)
-            state.write_text(mounted(serial))
+            dw.write_whole(state, mounted(serial))
             s = start('r36s', serial)
             w = s.walk
             check(w.up() and dw.until(lambda: w.at(ASK), 20), f'the question for the card with {name}')
@@ -395,8 +407,38 @@ def main():
             game.unlink()
             game.parent.rmdir()
 
+        print('a card with a port beside its folder, and PortMaster\'s script another system left:')
+        ports = c2 / 'roms' / 'ports'
+        ports.mkdir()
+        shutil.copy(ROOT / 'tools/fixtures/ports/Star Farm.sh', ports)
+        shutil.copytree(ROOT / 'tools/fixtures/ports/starfarm', ports / 'starfarm')
+        (ports / 'PortMaster.sh').write_text('#!/bin/bash\n')
+        dw.write_whole(state, mounted('8888-FFFF'))
+        s = start('r36s', 'port')
+        w = s.walk
+        check(w.up() and dw.until(lambda: w.at(ASK), 20), 'the question for the card with a port')
+        w.press('a')
+        check(drawn(w, '4 games joined from the second card'),
+              '"4 games joined": its three and its port, not PortMaster\'s script')
+        check(dw.until(lambda: w.at('systems'), 10) and home_has(w, 'PRT') and w.step('a', 'games') and
+              w.to('right', 'Star Farm', 'games', most=40), 'on the Ports shelf, its port Star Farm')
+        check(w.step('x', 'Star Farm') and drawn(w, 'Second Card'), 'X: the Card row says Second Card')
+        check(w.to('down', 'Delete Game', most=24) and w.step('a', 'Delete Game', 'Cancel'),
+              'Delete Game asks: its folders found on the second card, by its port.json there')
+        check(w.step('b', 'Star Farm') and w.step('b', 'games', 'Star Farm'), 'Cancel, and back on the shelf')
+        w.press('a')
+        want = f'port: {ports / "Star Farm.sh"}'
+        check(dw.until(lambda: want in s.log.read_text(errors='replace'), 10),
+              'A: the port starts from its script on the second card')
+        s.stop()
+        shutil.rmtree(ports)
+        # The port never ran: no way back into its shelf for the next start
+        for f in (tmp / 'flags').iterdir():
+            f.unlink()
+        (card / 'ZyperOS/.last').unlink(missing_ok=True)
+
         print('as the pixel2, one slot, the same card in:')
-        state.write_text(mounted('5555-AAAA'))
+        dw.write_whole(state, mounted('5555-AAAA'))
         s = start('pixel2', 'pixel2')
         w = s.walk
         check(w.up('systems') and not home_has(w, 'GBC') and ASK not in w.drawn(), 'nothing of it')
@@ -404,7 +446,7 @@ def main():
         s.stop()
 
         print('as the r36s on a system with no cardslot, a new card in:')
-        state.write_text(mounted('7777-BBBB'))
+        dw.write_whole(state, mounted('7777-BBBB'))
         env['ZYPEROS_SYSTEM_FILE'] = str(tmp / 'system-old')
         s = start('r36s', 'no-cardslot')
         w = s.walk

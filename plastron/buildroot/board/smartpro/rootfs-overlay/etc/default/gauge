@@ -11,13 +11,20 @@
 # (ZyperOS's Discord, 2026-11-30): LED 0 is the light at the bottom centre
 # (three dots), LEDs 1-11 the ring round the left stick, 12-22 the ring round
 # the right one. TrimUI's firmware and NextUI name the same three places
-# (the logo, the left and right sticks). So the four lights the gauge draws,
+# (the logo, the left and right sticks). LED 0 is active low, each channel
+# lit 255 less than its number: the kernel sends it so (its device tree's
+# led_active_low, kernel patch 0064), and a frame here is the light on
+# every LED, the centre one too. So the four lights the gauge draws,
 # bottom to top, are the centre light, then each ring in three runs, both
 # rings together, in their order on the chain. Where in its ring each run
 # sits is not known yet: a tester's photo of L2+R2 at a known level says,
 # and these numbers change, nothing else. The bottom light, which says low
 # (red) and charging (green), is the centre one. FRAME_LEVEL is a lit
 # channel, of the kernel's 60 at most (led_max_level, TrimUI's own limit).
+# FRAME_LEVELS are MENU > LED Lights' Brightness, Low, Medium and High: half
+# of it, it, and that limit. FRAME_ZONES are the three places, which MENU >
+# LED Lights turns on and off one by one for the colour at rest, by these
+# words (ZyperOS's Smart Pro profile names the same three).
 BATTERY=/sys/class/power_supply/axp2202-battery/capacity
 STATUS=/sys/class/power_supply/axp2202-battery/status
 CHARGER=/sys/class/power_supply/axp2202-usb/online
@@ -26,3 +33,5 @@ FRAME=/sys/class/led/frame
 FRAME_LEDS=23
 FRAME_LIGHTS="0 1-4,12-15 5-8,16-19 9-11,20-22"
 FRAME_LEVEL=40
+FRAME_LEVELS="20 40 60"
+FRAME_ZONES="center:0 left:1-11 right:12-22"

@@ -117,7 +117,7 @@ TTF_Font *ui_face_at(int pt, bool semibold);
  * i18n_set. The Chinese set opens the first time and is kept. */
 void ui_fonts_for(lang l);
 /* Whether ui_font answers with a Chinese or Japanese set, and which set:
- * 0 Lexend's, 1 Chinese's, 2 Japanese's */
+ * 0 Lexend's, 1 Chinese's, 2 Japanese's, 3 Korean's */
 bool ui_fonts_cjk(void);
 int ui_font_set(void);
 /* The face's file of the set that is on (Chinese's while Lexend's is),
@@ -163,6 +163,11 @@ int ui_text_width(TTF_Font *f, const char *s);
  * word MENU drawn as the Pixel 2's round three-dot key (see ui.c). The caller
  * frees it. */
 SDL_Surface *ui_text_surface(TTF_Font *f, const char *s, SDL_Color col);
+/* The rows ui_text_surface's line stands lower in its surface than its
+ * face's ascent, for the marks of a Vietnamese capital that stand over the
+ * ascent (Ấ, Ể): a caller that puts the surface's top where the line's top
+ * goes puts it this much higher, as ui_text does. 0 for most lines. */
+int ui_text_overhang(TTF_Font *f, const char *s);
 
 /* Centering a line on its ink, DESIGN.md 4, by its capitals: ui_cap_y is the
  * y to draw a line of `f` at (ui_text's top) so that the middle of its
@@ -227,6 +232,9 @@ unsigned ui_pingpong_reach(int over);
  * The rule itself is src/linebreak.c's lb_fit, which has no SDL, so the
  * balanced break below cuts a word too wide for its box the same way and
  * tools/linebreak-check.c holds both. */
+/* Remembered (a fit of the same text, font and width is not measured
+ * again) for a `dst` of LB_LINE bytes or fewer; a larger one is measured
+ * with the font every time. */
 void ui_fit_text(TTF_Font *f, const char *src, char *dst, size_t dstn,
                  int maxw);
 
@@ -616,6 +624,10 @@ void ui_button_pressed(SDL_Renderer *r, const char *label, int cx, int cy, int s
 enum { UI_DPAD_UP, UI_DPAD_DOWN, UI_DPAD_LEFT, UI_DPAD_RIGHT, UI_DPAD_ARMS };
 void ui_dpad(SDL_Renderer *r, int cx, int cy, int size, const float arm[UI_DPAD_ARMS],
              float scale, float op);
+/* The d-pad with no arm pressed and only `dir`'s arrow (UI_DPAD_*): one
+ * direction named the way a plain button's glyph names its key, with no
+ * accent (a log row's) */
+void ui_dpad_dir(SDL_Renderer *r, int cx, int cy, int size, int dir);
 /* VOL- and VOL+: one rocker pill `size` high, a half each, VOL- on the left,
  * with a 2-unit **edge** line between them. `down` and `up` are each half's
  * press. ui_rocker_width is its width at `size`. */

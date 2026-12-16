@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="write_finished">Đã ghi xong</string>
+    <string name="success_notif_content_text">Đã ghi %1$s vào %2$s</string>
+    <string name="write_failed">Ghi thất bại</string>
+    <string name="action_required">Cần thao tác</string>
+    <string name="notif_channel_job_progress_desc">Dùng để hiện tiến độ của việc đang chạy</string>
+    <string name="notif_channel_job_progress_name">Tiến độ</string>
+    <string name="notif_channel_job_result_desc">Dùng để hiện kết quả của việc đã xong</string>
+    <string name="notif_channel_job_result_name">Kết quả</string>
+    <string name="notification_write_progress_title">Đang ghi ảnh đĩa…</string>
+    <string name="notification_verify_progress_title">Đang kiểm tra ảnh đĩa…</string>
+    <string name="notification_write_no_notifications_text">Bật thông báo để xem tiến độ • Đang ghi %1$s vào %2$s</string>
+    <string name="notification_write_tap_for_progress_text">Chạm để xem tiến độ • Đang ghi %1$s vào %2$s</string>
+    <string name="notification_write_progress_content">%1$s vào %2$s</string>
+    <string name="notification_verify_progress_content">%1$s so với %2$s</string>
+    <string name="unknown_filename">Không rõ tên tệp</string>
+    <string name="permission_denied_for_usb_device">"Thiết bị USB %1$s bị từ chối quyền truy cập"</string>
+    <string name="usb_permission_request_failed">Android từ chối hỏi quyền truy cập USB. Nếu ZyperOS Installer đang chạy trong hồ sơ công việc, không gian thứ hai hoặc dạng ứng dụng kép, hãy thử chạy từ hồ sơ chính.</string>
+    <string name="about">Giới thiệu</string>
+    <string name="writing_image">Đang ghi ảnh đĩa</string>
+    <string name="no_thanks">Không, cảm ơn</string>
+    <string name="i_did_not_unplug_it">Tôi không rút ra mà!</string>
+    <string name="how_did_this_happen">Vì sao lại thế này?</string>
+    <string name="perhaps_your_usb_port_is_dirty">Có thể cổng USB bị bẩn, bộ chuyển bị lỗi, hoặc điện thoại không cấp đủ điện. Hãy thử bộ chuyển hoặc điện thoại khác.</string>
+    <string name="usb_drives_are_unreliable">Ổ USB không phải lúc nào cũng ổn định, và Android không cấp đủ quyền để tự khôi phục. Đành phải xoay xở với những gì đang có!</string>
+    <string name="this_is_unexpected_it_s_probably_a_bug_please_report_it">Điều này không lường trước được, có lẽ là lỗi. Hãy báo lại nhé!</string>
+    <string name="to_recover_unplug">Để khôi phục, hãy rút ổ USB ra, cắm lại và cấp lại quyền truy cập.</string>
+    <string name="representation_of_the_required_steps">Hình minh họa các bước cần làm: rút ra, cắm lại, cấp quyền</string>
+    <string name="plug_in_the_same_usb">Hãy cắm đúng thiết bị USB bạn đã dùng trước đó!</string>
+    <string name="usb_device_reconnected_resuming">Đã cắm lại thiết bị USB, đang tiếp tục</string>
+    <string name="the_device_is_not_responding">Thiết bị không phản hồi</string>
+    <string name="missing_permission_to_access_the_usb_device">Thiếu quyền truy cập thiết bị USB</string>
+    <string name="the_usb_drive_is_too_large">Ổ USB quá lớn và ZyperOS Installer không hỗ trợ.</string>
+    <string name="no_medium_in_usb_drive">Không thấy phương tiện lưu trữ trong ổ USB. Nếu đó là đầu đọc thẻ, hãy chắc chắn đã lắp thẻ nhớ.</string>
+    <string name="the_image_is_is_larger_than_the_device">Ảnh đĩa (%1$s) lớn hơn thiết bị (%2$s)</string>
+    <string name="could_not_open_the_source_file">Không mở được tệp nguồn</string>
+    <string name="an_unknown_error_occurred">Đã xảy ra lỗi không rõ: %1$s</string>
+    <string name="the_usb_drive_was_unplugged">Ổ USB đã bị rút ra</string>
+    <string name="the_usb_drive_stopped_responding">Ổ USB đã ngừng phản hồi</string>
+    <string name="the_usb_device_content_does_not_match_the_image">Nội dung thiết bị USB không khớp với ảnh đĩa</string>
+    <string name="service_timeout_message">Quá trình ghi có vẻ đã bị kẹt. Hãy thử lại.</string>
+    <string name="worker_null_device_error">Đã bắt đầu ghi nhưng tiếc là một số thông tin bị mất giữa chừng. Hãy thử lại.</string>
+</resources>

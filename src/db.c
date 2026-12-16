@@ -12,6 +12,7 @@
 #include "brightseed.h"
 #include "db.h"
 #include "titletext.h"
+#include "fnswitch.h"   /* FNS_KEY, for the boot env */
 
 struct db { sqlite3 *h; };
 
@@ -1061,10 +1062,17 @@ bool db_write_boot_env(void)
 	static char last[512];
 	char body[512];
 	char tmp[1100];
+	char fns[16];
 	FILE *f;
 	int n;
 
 	if (!g_dev || !g_lib || !g_boot_env[0]) return false;
+	/* MENU > System > FN Switch's job as kept, "" for none kept: a device
+	 * file whose switch holds Wi-Fi off brings no Wi-Fi up at the start
+	 * (sd/brick/device.sh; src/fnswitch.h). One word of a-z, quoted */
+	db_get_str(g_dev, FNS_KEY, fns, sizeof fns, "");
+	for (n = 0; fns[n]; n++)
+		if (fns[n] < 'a' || fns[n] > 'z') { fns[0] = '\0'; break; }
 
 	/* Shell-read (launch.sh's boot_env, which reads these lines as they are
 	 * and no longer sources them), so every value is quoted and nothing is
@@ -1077,9 +1085,10 @@ bool db_write_boot_env(void)
 	             "# authoritative: delete it and the next settings change\n"
 	             "# rewrites it. Read by launch.sh before zyperos.elf runs.\n"
 	             "WIFI='%d'\n"
-	             "BLUETOOTH='%d'\n",
+	             "BLUETOOTH='%d'\n"
+	             "FNSWITCH='%s'\n",
 	             db_get_int(g_dev, "wifi", 0) ? 1 : 0,
-	             db_get_int(g_dev, "bluetooth", 0) ? 1 : 0);
+	             db_get_int(g_dev, "bluetooth", 0) ? 1 : 0, fns);
 	if (n < 0 || n >= (int)sizeof body) return false;
 
 	/* NOTHING TO DO IF NOTHING CHANGED, and this is not an optimization for

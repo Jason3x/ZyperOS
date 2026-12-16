@@ -2,6 +2,7 @@
 #include "ds/hover.h"
 #include "link_screen.h"
 #include "shelf_draw.h"
+#include "sync_screen.h"
 #include "card2_shelf.h"
 #include "card2io.h"
 #include "ds/pop.h"
@@ -321,6 +322,10 @@ bool tick_theme(app *a)
 	/* The Link Cable's, the same way: its beat goes on while the game is
 	 * paused, so a menu open is never a lost link */
 	link_tick(plat_now_ms());
+	/* Sync's engine (src/syncd.h), on every screen out of a game: started,
+	 * stopped as the battery, the heat and the network say, its events for
+	 * the top bar; another handheld's ask opens on the shelf's own pass */
+	sync_tick(a, g_ctl_shelf_pass);
 	if (!g_ctl_shelf_pass) ctl_poll(a, CTL_AT_SCREEN);
 	tick_update_trial();
 	/* A list's cursor showing a language, a zone, an accent or a theme that
@@ -1190,6 +1195,7 @@ static void draw_album_views(app *a, sysview *v, const system_cfg *s)
 			.title_of = list_title, .folder_of = list_folder, .peek = grid_peek, .art_of = grid_art,
 			.kept = 1.0f, .played = "", .origin = artist,
 			.a_word = a_word, .foot = foot, .nfoot = nf, .badge_of = album_badge,
+			.every = in_held_every(&a->in),
 		}, game_get_tex, a, now, title_phase(a));
 		if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
 		grid_ask_ahead(a, v);
@@ -1202,6 +1208,7 @@ static void draw_album_views(app *a, sysview *v, const system_cfg *s)
 			.heading = head, .count = v->list.count, .cursor = v->cursor, .accent = s->accent,
 			.title_of = list_title, .folder_of = list_folder, .played = "", .origin = artist,
 			.a_word = a_word, .foot = foot, .nfoot = nf, .badge_of = album_badge,
+			.every = in_held_every(&a->in), .peek = grid_peek,
 		}, game_get_tex, a, now, title_phase(a));
 		if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
 		evict_far(v, TEX_KEEP_NEAR);
@@ -1394,6 +1401,7 @@ static void draw_games(app *a)
 				.has_snap = g && !shots && game_has_snap(a, v->cursor),
 				.start_word = T(S_GAMES_TO_LIST),
 				.a_word = grey_a_word(g, saw), .foot = shots ? sfoot : NULL, .nfoot = snf,
+				.every = in_held_every(&a->in),
 			};
 			wait = gg_draw(&v->gm, a->r, &gi, game_get_tex, a, now, title_phase(a));
 			if (v->gm.settled && !v->grid_saved) {
@@ -1437,6 +1445,7 @@ static void draw_games(app *a)
 			.details = g_shot_band,
 			.grey_of = list_grey,
 			.a_word = grey_a_word(g, saw), .foot = shots ? sfoot : NULL, .nfoot = snf,
+			.every = in_held_every(&a->in), .peek = grid_peek,
 		};
 		/* A page or a menu over the list keeps its details up, as a press
 		 * does: the snap holds under it (snapshelf's `covered`) */

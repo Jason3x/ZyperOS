@@ -35,6 +35,7 @@
 #include <stdint.h>
 
 #include "boost.h"
+#include "homehold.h"          /* HOME_HOLD_MS: MENU+START's hold, the way Home */
 #include "menubutton.h"        /* mb_choice: the MENU Button */
 #include "menukeys.h"          /* mk_table: MENU's chords */
 #include "device/devinput.h"   /* the handheld's table of its codes */
@@ -107,6 +108,10 @@ typedef struct {
 	bool      sel_wait, sel_chorded, sel_menu;
 	int64_t   sel_down_ms;
 	uint32_t  held;
+	/* START down, MENU and START held together (the way Home,
+	 * tools/zyhome.c), and since when (ms on the events' clock) */
+	bool      start_held, home;
+	int64_t   home_ms;
 } pkkeys;
 
 /* Nothing held, the Pixel 2's table and no MENU chords */
@@ -125,8 +130,8 @@ void pkkeys_menu_keys(pkkeys *k, in_button shot, in_button lock);
 void pkkeys_menu_as(pkkeys *k, in_button as);
 
 /* Filter before buffering: only MENU, the volume keys, the brightness keys
- * where the handheld has them and MENU's chords' buttons, their presses and
- * let-gos */
+ * where the handheld has them, MENU's chords' buttons and START (Home's
+ * chord with MENU), their presses and let-gos */
 bool pkkeys_relevant(const pkkeys *k, uint16_t code, int32_t value);
 
 /* One complete, bounded pass over ALL open nonblocking devices. `cutoff_us`
@@ -158,6 +163,14 @@ int pkkeys_wait(const pkkeys *k, int64_t now_ms);
  * 0 to MB_HOLD_MS, while SELECT waits alone; MB_HOLD_MS while it is MENU and
  * no chord or step has been made under it; -1 for none */
 int pkkeys_select_hold(const pkkeys *k, int64_t now_ms);
+
+/* MENU+START's hold, the way Home (tools/zyhome.c, which acts on it), for
+ * the settings pill (src/osdbar.h's OSDBAR_HOME), as the launcher's
+ * src/inengine.h's ie_home_hold: ms both have been held, 0 to HOME_HOLD_MS
+ * (src/homehold.h), in either order, MENU the MENU Button; -1 while they
+ * are not both held. Both held end MENU's hold: its pill goes and its let-go
+ * is no tap (pkkeys_menu_tapped) */
+int pkkeys_home_hold(const pkkeys *k, int64_t now_ms);
 
 /* MENU was let go without a step under it since the last call: the in-game
  * menu over a port that has one (portkeys --menu). Taken once: the next call
@@ -306,15 +319,17 @@ int pk_boost_lift(const pk_boost *b);
 /* The bar for `kind` at `now`, as osdbar_render_look draws it */
 void pk_boost_look(pk_boost *b, pk_kind kind, uint32_t now, osdbar_look *l);
 
-/* ---- the boost's buzz as it opens --------------------------------------------
+/* ---- the motor's tap at the top and as the boost opens -------------------------
  *
  * As the launcher gives it (src/levels.c) and Diatom in a game
- * (diatom/src/levels.c): a short buzz of the motor as either boost opens, a
- * press or a hold, PK_BUZZ_MS long, at MENU > Sound > Rumble's share of full
- * strength (src/rumble.h: Off none, Low 35%, Medium 65%, Full all of it), the
- * level the launcher's own buzz goes by. portkeys plays it on the joypad's
- * force feedback (its boost_buzz). Before this, over a port nothing was felt:
- * BOOST_OPENED came back from pk_press and pk_boost_tick and nothing read it. */
+ * (diatom/src/levels.c), by src/boost.h's boost_tap: a short buzz of the
+ * motor the moment a step of either level lands on its top, and as either
+ * boost opens, a press or a hold, PK_BUZZ_MS long, at MENU > Sound >
+ * Rumble's share of full strength (src/rumble.h: Off none, Low 35%, Medium
+ * 65%, Full all of it), the level the launcher's own buzz goes by. portkeys
+ * plays it on the joypad's force feedback (its boost_buzz). Until 2026-11-20
+ * nothing was felt over a port: BOOST_OPENED came back from pk_press and
+ * pk_boost_tick and nothing read it; until 2026-12-15 nothing at the top. */
 #define PK_BUZZ_MS 40
 
 /* MENU > Sound > Rumble's share, percent, as src/rumble.c's rumble_menu and
@@ -325,12 +340,25 @@ int pk_rumble_pct(sqlite3 *db);
 
 /* What a step or the clock did (`did`, src/boost.h's BOOST_ flags, from
  * pk_press or pk_boost_tick) asks of the motor: the share to buzz at when it
- * says the boost opened, 0 for anything else or with Rumble Off */
+ * landed on the top or the boost opened (boost_tap), 0 for anything else or
+ * with Rumble Off */
 int pk_buzz_pct(sqlite3 *db, int did);
 
 /* The magnitude for the share, 0 to 0xFFFF, as the launcher scales it
  * (plat_rumble_buzz, src/device/pixel2.c): full at 100, rounded */
 uint16_t pk_buzz_strength(int pct);
+
+/* ---- the volume's pop -------------------------------------------------------
+ *
+ * Each step of the volume over a port pops once at the level it reached
+ * (src/boost.h's boost_pops), as in the launcher and a game: UI Sounds' move
+ * (src/uisound.h's uisound_level_pop, none at Off), with the boost's gain
+ * (boost_pop_scale). Heard in the port's own sound: written into the shared
+ * file the gain is in, for the port's plugin to mix in from its next period
+ * (src/eqdsp.h's eq_share_pop_put), never played by portkeys on an output
+ * of its own. `pcm`, mono at EQ_POP_RATE, times `scale`. False with no file:
+ * nothing is heard then, as no boost is. */
+bool pk_pop(pk_boost *b, const int16_t *pcm, int frames, float scale);
 
 /* ---- whose display may be borrowed -------------------------------------------
  *

@@ -580,6 +580,15 @@ typedef struct {
 } diatom_hud_words;
 void diatom_port_hud_style(const diatom_hud_words *w);
 
+/* The panel's lit height in micrometres, as the launcher's profile of the
+ * handheld has it (RUN panel_h_um=), said before each game: what the
+ * launcher's units on the panel take with the surface's shape (ZyperOS's
+ * src/canvasfit.h), the size the level bar, On-Screen Stats and the notices
+ * are drawn at. 0 (an older launcher, or before any game): the shape
+ * alone. A port with no screen of its own implements this as a no-op and is
+ * correct. */
+void diatom_port_panel(int lit_h_um);
+
 /* ...and the line shown with these numbers, the pictures the core made a
  * second and the frames it emulated against the game's own rate (1 is full
  * speed; src/emumeter.h says how each is counted), until the next call; or
@@ -589,6 +598,14 @@ void diatom_port_hud_style(const diatom_hud_words *w);
  * from the emulation thread. A port with no screen of its own implements
  * these as no-ops and is correct. */
 void diatom_port_hud(bool on, double fps, double speed);
+
+/* The screen's colors file (PANELGAMMA_COLOR_FILE, Screen Colors and Night
+ * Mode as the launcher keeps them) changed while the game runs (SETSCREEN:
+ * the launcher's FN switch turned Night Mode): read it again and load the
+ * display's table at the next frame, as at the display's take. Any thread;
+ * the load is the presenting one's. A port with no table implements this as
+ * a no-op and is correct. */
+void diatom_port_screen_again(void);
 
 /* POWER held, with the launcher's Power Button on Hold (SETPOWERHOLD): the
  * level bar's power kind (osdbar.h, OSDBAR_POWER) over the game, its
@@ -603,14 +620,25 @@ void diatom_port_power_hold(bool on, unsigned ms, unsigned at, bool done);
  * level bar's MENU kind (osdbar.h, OSDBAR_MENU) over the game, its segments
  * filling on the port's own clock over `ms`, `at` of which have gone
  * already, and then full for as long as it stays on: SELECT is MENU then,
- * and opens the menu as it is let go. `mark` is MENU's key as the launcher
- * writes it (RUN menumark=): "" its three dots, else its word. on=false
+ * and opens the menu as it is let go. Its mark is MENU's three lines on
+ * every handheld; `mark` (RUN menumark=) is not drawn. on=false
  * takes it off at once, as the bar goes after a level step: let go early, a
  * chord, or the menu opening. A port with no screen of its own implements
  * this as a no-op and is correct. */
 void diatom_port_menu_hold(bool on, unsigned ms, unsigned at, const char *mark);
 /* (Full, the port draws MENU's check coming in at the pill's right end on
  * its own clock, in quick: osdbar_look's done.) */
+
+/* MENU and START held together, the way Home (ZyperOS's tools/zyhome.c,
+ * which ends the game, and draws nothing): the level bar's Home kind
+ * (osdbar.h, OSDBAR_HOME) over the game, its segments filling on the port's
+ * own clock over `ms` (src/homehold.h's HOME_HOLD_MS), `at` of which have
+ * gone already, the house's outline on its left; full, the house goes solid
+ * on the port's clock, in quick (osdbar_look's done), and the bar stays full
+ * for as long as it is on. on=false takes it off at once, as the bar goes
+ * after a level step: one of the two let go early. A port with no screen of
+ * its own implements this as a no-op and is correct. */
+void diatom_port_home_hold(bool on, unsigned ms, unsigned at);
 
 /* Hold the CPU at its top clock (`cpu`), and the GPU at its top with it
  * (`gpu`), or give each clock back to its governor. The host says true while

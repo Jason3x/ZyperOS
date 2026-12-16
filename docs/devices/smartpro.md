@@ -46,10 +46,17 @@ more updates this list.
 - Left Stick as D-pad (MENU > System, under Hotkeys, On): the left stick moves
   the d-pad in games of systems with no stick, and in your PICO-8 (its
   mapping line names sppad's ABS_X and ABS_Y as `leftx:a0,lefty:a1`).
+- Its switch on the bottom edge, PH19 (GPIO 243) as the Brick's side switch:
+  TrimUI's start script exports it as its "DIP Switch PH19" and its own
+  system runs a job the player picks at each flip. MENU > System > FN Switch
+  gives it one (Mute, Fast Forward, Night Mode, Lights Off, Wi-Fi Off or
+  Nothing), Nothing as it ships, as ZyperOS read nothing there before.
 - Rumble (PH3, GPIO 227, the Brick's motor path), the side lights and L2+R2's
   battery level on its 23 LEDs (`board/smartpro/rootfs-overlay/etc/default/gauge`:
-  LED 0, the bottom centre light, then both stick rings in three runs), and
-  the low-battery cutoff at 3400 mV.
+  LED 0, the bottom centre light, then both stick rings in three runs; LED 0
+  is active low, each channel lit 255 less than its number, which its device
+  tree's `led_active_low` tells the kernel), and the low-battery cutoff at
+  3400 mV.
 - NES Player 2 and the Link Cable over Wi-Fi. No Link Cable over a cable:
   the Brick's kernel has the USB host, but its AXP2202's Type-C logic is off
   (`pmu_usb_typec_used` 0 in TrimUI's tree), so usbrole never makes its port
@@ -60,7 +67,8 @@ more updates this list.
   reads `.userdata/smartpro/developer`.
 - The release checks its image has dropbear and dropbearkey (`IMAGE_NEEDS`
   in `smartpro.flavor`), which USB File Transfer and Developer Mode run.
-- Not yet seen on a unit: where each group of LEDs starts in the stick rings
+- Not yet seen on a unit: which way the FN switch is on (taken as the
+  Brick's: the way that reads 1), where each group of LEDs starts in the stick rings
   and which way it runs (one line in the gauge file), its own hotspot for
   File Transfer and Player 2 (AP mode), the Charge Limit and the charging
   screen.

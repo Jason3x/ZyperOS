@@ -179,6 +179,10 @@ typedef struct {
 	 * `at` plays it once the choice is heard (UI Sounds' list, the click in
 	 * the voice under the cursor). An edge still sounds. */
 	bool     quiet_moves;
+	/* The most rows the build may make, where a list can be longer than
+	 * MENU_RUN_ROWS (src/menu_runner.h): Search Games', every game a
+	 * query finds. 0, or less: MENU_RUN_ROWS. */
+	int      rows_max;
 } menu_style;
 
 /* ---- the menu runner (main.c's menu_run) ------------------------------------
@@ -672,6 +676,9 @@ void present_ground(app *a);
 bool ds_resume_fresh(const system_cfg *s, const char *romfile, const char *st,
                      char *lang, size_t n);
 bool core_resume_fresh(const system_cfg *s, const char *romfile, const char *st);
+/* A DS game's resume made with another BIOS than this card gives DSperate
+ * (src/dsbios.h): it starts from its own save instead, said */
+bool ds_bios_fresh(const system_cfg *s, const char *romfile, const char *st);
 void ds_resume_record(const char *st, const char *lang, const struct stat *before,
                       bool had);
 bool two_screens(const system_cfg *s);
@@ -777,6 +784,7 @@ void up_channel_save(bool test);
 bool shot_time(time_t *t);
 wifi_state menu_wifi(char *ssid, int cap);
 bool xfer_link_up(void);
+bool xfer_cable_first(void);
 bool up_have(void);
 bool random_pick(app *a, bool all, int *shelf, int *game);
 void wifi_screen(app *a);

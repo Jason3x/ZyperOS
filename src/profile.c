@@ -98,6 +98,19 @@ bool plat_profile_boot(void)
 	return worn;
 }
 
+bool plat_profile_panel(int w, int h)
+{
+	const device_profile *t = active->panel_twin;
+
+	if (!t || w <= 0 || h <= 0) return false;
+	if (active->screen.panel_w == w && active->screen.panel_h == h) return false;
+	if (t->screen.panel_w != w || t->screen.panel_h != h) return false;
+	fprintf(stderr, "profile: %s's panel is %dx%d, not %dx%d: its board's screen\n", t->id, w, h,
+	        active->screen.panel_w, active->screen.panel_h);
+	active = t;
+	return true;
+}
+
 const device_profile *plat_profile_at(int i)
 {
 	return i >= 0 && (size_t)i < sizeof linked / sizeof linked[0] ? linked[i] : NULL;
@@ -122,11 +135,17 @@ bool plat_gpu_shaders(void)          { return active->gpu_shaders; }
 bool plat_gpu_frames(void)           { return active->gpu_frames; }
 bool plat_speaker_mono(void)         { return active->speaker_mono; }
 int plat_boost_vol_cells(void)       { return active->boost_vol_cells; }
-bool plat_has_mute_switch(void)      { return active->mute_switch; }
-bool plat_has_rumble(void)           { return active->rumble; }
+bool plat_has_fn_switch(void)        { return active->fn_switch; }
+int plat_fn_switch_job(void)         { return active->fn_switch_job; }
+/* A motor the device layer found on the built-in joypad (profile.h) */
+static bool motor_found;
+void plat_motor_found(bool on)      { motor_found = on; }
+bool plat_has_rumble(void)           { return active->rumble || motor_found; }
 bool plat_brightness_on_volume(void) { return active->chords.bright == DEV_BRIGHT_MENU_VOL; }
 bool plat_battery_lights(void)       { return active->chords.battery_chord; }
 unsigned plat_side_light_parts(void) { return active->side_lights; }
+bool plat_rgb_lights(void)           { return active->side_lights && active->rgb_lights; }
+const dev_light_zone *plat_light_zones(void) { return plat_rgb_lights() ? active->light_zones : NULL; }
 bool plat_player2(void)              { return active->player2; }
 bool plat_link_wifi(void)            { return active->link_wifi; }
 bool plat_link_cable(void)           { return active->link_cable; }

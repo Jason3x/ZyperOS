@@ -211,13 +211,15 @@ PORTKEYS_SRC := tools/portkeys.c tools/pkkeys.c tools/pkset.c src/audioout.c src
                 src/p8fx.c src/p8fx_step.c tools/pkover.c src/hud.c src/hudmenu.c src/status.c tools/pkshot.c \
                 tools/pkvpad.c tools/pkfeel.c tools/pkshutter.c src/uisound.c src/pcm_out.c src/menukeys.c src/menubutton.c src/ctl.c \
                 src/hotkeys.c src/thermal.c tools/pkdev.c tools/pkdev_$(ZYDEV_BACKEND).c tools/pkfb.c tools/pklayer.c \
-                tools/pklayer_sunxi.c $(PROFILE_SRC)
+                tools/pklayer_sunxi.c src/profile.c $(PROFILE_SRC)
 # The handheld it is for: its profile (its table of codes, its thermal
 # zones, its battery's empty voltage) and how its hardware is driven,
 # tools/pkdev_<backend>.c with its levels header (tools/pkdev.h); the R36S's
-# is the Pixel 2's file with its own levels (tools/pkdev_r36s.c)
+# is the Pixel 2's file with its own levels (tools/pkdev_r36s.c). And the
+# profiles its image carries, the one the boot names worn as the launcher
+# wears it (src/profile.c), for its glass: the launcher's canvas on it
 $(BUILD)/portkeys: $(PORTKEYS_SRC) tools/pkkeys.h src/keyrepeat.h tools/pkset.h src/osdbar.h src/canvasfit.h src/theme.h src/themefile.h \
-                   src/clock.h src/design.h src/look.h src/audioout.h $(wildcard src/device/$(ZYDEV_BACKEND)_levels.h) src/device/rk817_levels.h \
+                   src/clock.h src/design.h src/look.h src/audioout.h $(wildcard src/device/$(ZYDEV_BACKEND)_levels.h) src/device/rk817_levels.h src/device/usbdac_levels.h \
                    tools/pkdev_pixel2.c \
                    tools/pkdev.h tools/pkfb.h tools/pklayer.h src/sunxi_layer.h src/thermal.h src/device/profile.h src/device/devinput.h src/sidelights.h \
                    src/heat.h src/portmenu.h src/powerhold.h tools/pkssh.h src/sshlink.h src/rmtree.h src/mdns.h \
@@ -225,10 +227,11 @@ $(BUILD)/portkeys: $(PORTKEYS_SRC) tools/pkkeys.h src/keyrepeat.h tools/pkset.h 
                    diatom/src/chord.h tools/pkkbd.h src/idle.h src/p8draw.h src/dmodefit.h src/p8fx.h \
                    tools/pkover.h src/hud.h src/hudglyphs.h src/hudmenu.h tools/pkshot.h tools/pkvpad.h \
                    src/ctl.h tools/zychord.h tools/pkfeel.h tools/pkshutter.h src/uisound.h src/pcm_out.h \
-                   src/fileio.h
+                   src/fileio.h src/device/handhelds.h
 	mkdir -p $(BUILD)
 	$(CC) -O2 $(MCPU) -Wall -Wextra -std=gnu11 -Isrc -Idiatom/src -Idiatom/include -I$(SYSROOT)/usr/include \
-	      -DZYPEROS_PROFILE=device_profile_$(DEVICE) $(LDFLAGS) -o $@ $(PORTKEYS_SRC) -lsqlite3 -lz -lasound -lpthread -lm
+	      -DZYPEROS_PROFILE=device_profile_$(DEVICE) -DZYPEROS_IMAGE_CARRIES=ZY_CARRIED_BY_$(DEVICE) $(LDFLAGS) \
+	      -o $@ $(PORTKEYS_SRC) -lsqlite3 -lz -lasound -lpthread -lm
 
 # Your PICO-8's Shader and Border (src/p8fx.h, DESIGN.md 11.55): a library
 # pico8_64 loads before the system's SDL2 (LD_PRELOAD, sd/zyperos/PICO-8.sh),
@@ -263,12 +266,14 @@ $(BUILD)/zyhome: tools/zyhome.c tools/zychord.h src/ctl.c src/ctl.h \
 	      -DZYHOME_INPUT_H='"device/$(DEVICE)_input.h"' -DZYHOME_INPUT=$(ZYHOME_INPUT) \
 	      $(LDFLAGS) -o $@ tools/zyhome.c src/ctl.c
 
-# The Smart Pro's two serial halves as one gamepad (tools/sppad.c), which
-# the system's start script runs before ZyperOS (plastron's package/zyperos)
-SPPAD_SRC := tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c
+# The two serial halves as one gamepad (tools/sppad.c), which the system's
+# start script runs before ZyperOS (plastron's package/zyperos): the
+# handheld's own board, tools/sppad_<id>.c, named to it as SP_BOARD
+SPPAD_SRC := tools/sppad.c tools/sppad_frame.c tools/sppad_ctl.c tools/sppad_$(DEVICE).c
 $(BUILD)/sppad: $(SPPAD_SRC) tools/sppad.h
 	mkdir -p $(BUILD)
-	$(CC) -O2 $(MCPU) -Wall -Wextra -Werror -std=gnu11 -D_GNU_SOURCE $(LDFLAGS) -o $@ $(SPPAD_SRC)
+	$(CC) -O2 $(MCPU) -Wall -Wextra -Werror -std=gnu11 -D_GNU_SOURCE -DSP_BOARD=sp_board_$(DEVICE) \
+	      $(LDFLAGS) -o $@ $(SPPAD_SRC)
 
 # This handheld's own place on its USB cable's network (src/cableid.h), for
 # plastron's gadget scripts at boot: every device's, part of the system as

@@ -37,7 +37,9 @@
 
 /* The canvas every screen is drawn in (src/canvas.h): at least 1024 x 768
  * units, the shape of the handheld's panel, 1024 x 768 on a 4:3 panel,
- * 1368 x 768 on a 16:9 one, 1024 x 1024 on a 1:1 one. A run-time size, set
+ * 1368 x 768 on a 16:9 one, 1024 x 1024 on a 1:1 one, and taller at that
+ * shape where the glass is taller than 52.5 mm (1624 x 912 on the Smart
+ * Pro's 16:9). A run-time size, set
  * from the device's profile at the start: a screen lays itself out from it,
  * never from a typed 1024 or 768. */
 #include "canvas.h"
@@ -113,6 +115,10 @@ typedef struct {
 	bool   held[IN_COUNT];
 	Uint32 down_since[IN_COUNT];
 	Uint32 last_repeat[IN_COUNT];
+	/* The soonest this button's next repeat can come, set by its last
+	 * (repeat_take, src/keyrepeat.h; 0 from its press to its first): what
+	 * a glide has to fit in to keep up, in_glide_ms */
+	Uint32 repeat_every[IN_COUNT];
 	bool   quit_requested;
 	/* POWER went down this frame, whatever MENU > Power Button says:
 	 * pressed[IN_POWER] is the turn-off, a press or a hold done
@@ -282,13 +288,31 @@ unsigned plat_input_wait_hook(unsigned ms);   /* shared: platform.c */
  * leave `st` empty. How long that takes depends on the device - on one whose
  * input arrives in bursts as it starts, settling means waiting them out. */
 void plat_input_settle(in_state *st);   /* required */
+/* `b` pressed this frame, or held and its repeat due (src/keyrepeat.h). Up
+ * and Down are a list's, and repeat sooner the longer they are held
+ * (repeat_list_rate); every other button keeps the one pace. */
 bool in_repeat(in_state *st, in_button b);
+/* The same at the one pace for Up and Down too: what is not a list (a
+ * jump along a row, the home's and the cover row's Up and Down; the
+ * keyboard's grid, a model's tilt) */
+bool in_repeat_even(in_state *st, in_button b);
 /* A pair of opposite buttons, `neg` and `pos` (Up and Down, Left and Right),
  * each read once this frame by in_repeat: -1 for `neg`'s press or repeat,
  * +1 for `pos`'s (both: `pos`), 0 for neither. A repeat is true once: a
  * second in_repeat of the same button in a frame is false, so a held
  * direction read twice turns round */
 int in_repeat_axis(in_state *st, in_button neg, in_button pos);
+int in_repeat_axis_even(in_state *st, in_button neg, in_button pos);
+/* A glide of `ms` (a list's focus fill, its give) short enough to be on its
+ * row before the next repeat of a held Up or Down (repeat_glide): `ms` while
+ * neither is held or repeating faster than at first */
+unsigned in_glide_ms(const in_state *st, unsigned ms);
+/* The time between the repeats of the Up or Down held now (the sooner of
+ * the two), 0 for none or a press: what a glide started on this step keeps
+ * with it to be as much shorter (repeat_paced, src/keyrepeat.h), for a
+ * motion drawn away from the keys (the shelf's List and Grid, the home's
+ * Grid, Storage's list) */
+unsigned in_held_every(const in_state *st);
 
 /* Tell the input layer the process is going away. The next plat_input_poll
  * raises quit_requested, which every loop already checks. */
@@ -475,6 +499,11 @@ void plat_resident_channels(const char *mode);   /* shared: resident.c */
 /* The equalizer's bands for where Diatom plays (src/eq.h), dB each: SETEQ,
  * on a change and before every RUN, as the channels. All 0 is flat. */
 void plat_resident_eq(const int8_t db[5]);   /* shared: resident.c */
+/* The volume's pop for Diatom to mix into a game's own sound (src/boost.h,
+ * src/uisound.h's uisound_level_pop): the WAV of UI Sounds' move in its
+ * voice, "" under Off. SETPOP, on a change and before every RUN, as the
+ * equalizer. */
+void plat_resident_pop(const char *path);   /* shared: resident.c */
 /* Where Diatom says its sound actually is, which may not be where it was asked
  * to put it - a sink that will not open, or one that died, makes the port fall
  * back and report the fallback. False until it has said. */
@@ -701,9 +730,15 @@ bool plat_night_here(void);   /* shared: profile.c */
  * A no-op on the host. */
 void plat_audio_jack_poll(void);   /* optional: nothing */
 
-/* The hardware mute switch. plat_mute_poll reads it and returns true on the
- * frame it CHANGED, so a caller can tell a running game; plat_muted answers
- * the current position. Muting the launcher's own audio is handled inside. */
+/* The FN switch's position (src/fnswitch.h): 1 on, 0 off, -1 where the
+ * handheld has none (plat_has_fn_switch) or it cannot be read. What it does
+ * is the shared fns_poll's to decide; the handheld's file only reads it. */
+int plat_fn_switch(void);   /* optional: -1 */
+
+/* The hardware mute: the FN switch on, with Mute its job (fns_mute_held).
+ * plat_mute_poll applies it and returns true on the frame it CHANGED, so a
+ * caller can tell a running game; plat_muted answers whether it mutes now.
+ * Muting the launcher's own audio is handled inside. fns_poll calls it. */
 /* `own_volume` is false while a game is running: Diatom owns the level then,
  * so only the speaker switch may be touched and never the gain. */
 bool plat_mute_poll(bool own_volume);   /* optional: false */
@@ -756,15 +791,17 @@ void plat_cable_reconnect(void);   /* optional: nothing */
 /* USB's charge-only rule: what is on the port, and the link (usbpeer.h) */
 #include "usbpeer.h"
 /* kind: 1 = brightness, 2 = volume, 3 = POWER's hold, 4 = SELECT's as MENU,
- * 5 = Hold to Unlock's (OSDBAR_*) */
+ * 5 = Hold to Unlock's, 6 = MENU+START's (OSDBAR_*). A hold shown full is
+ * done there, with the motor's tap (plat_osd_hold_done, osdbar_hold_tap) */
 void plat_osd_show(int kind, int val, int max);   /* shared: platform.c */
 /* What the settings pill shows now, for desk mode's state: its kind
  * (src/osdbar.h's OSDBAR_*, 0 for none) and its level */
 void plat_osd_now(int *kind, int *level);   /* shared: platform.c */
-/* The hold the pill shows is done (MENU's armed, the lock open): its check
- * or open padlock in accent-ink from now, in quick, and the motor's tap
- * (arm-tap) at MENU > Sound > Rumble's level; once until the pill shows
- * another bar or a hold under way */
+/* The hold the pill shows is done (POWER's, MENU's armed, the lock open,
+ * Home's): its check, open padlock or solid house in accent-ink from now, in
+ * quick, and the motor's tap (arm-tap) at MENU > Sound > Rumble's level;
+ * once until the pill shows another bar or a hold under way. plat_osd_show
+ * calls it as a hold is shown full */
 void plat_osd_hold_done(void);   /* shared: platform.c */
 /* Whether the pill's hold is done, for desk mode's state */
 bool plat_osd_is_done(void);   /* shared: platform.c */

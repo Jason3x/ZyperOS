@@ -19,8 +19,8 @@ config/handhelds: the Pixel 2, the README's, first, then the Brick, the
 Smart Pro and the R36S), with its own keys,
 rows and words: the Brick's MENU is the word on its key, wider than the
 Pixel 2's three dots, and it has rows the Pixel 2 has not (Bluetooth) and
-the other way round (LED Lights); the Smart Pro's canvas is 1368 units wide
-(src/canvas.h). A string must fit on each, and is drawn if any draws it.
+the other way round (LED Lights); the Smart Pro's canvas is 1624 units wide
+and 912 high (src/canvas.h). A string must fit on each, and is drawn if any draws it.
 
 A layout drawn for English meets words up to half again as long in French or
 Portuguese, and Chinese's taller face. The launcher, built for the host, says
@@ -37,10 +37,12 @@ what a longer translation would meet, which fails only with --strict.
 
 Shots, not pictures held to a reference: what is drawn is the launcher's own,
 and English's frames are held by the other shot checks. Each language has its
-own scratch cards, cloned from one set made once a run, so they run at once,
-one launcher a language and handheld (--jobs says otherwise). Stopped
-(Ctrl-C, SIGTERM, a closed terminal), each language ends after its shot and
-every scratch card goes. A pass is kept by the launcher's bytes and the
+own scratch cards, cloned from one set made once a run, so they run at once:
+a pool of processes, one a core (--jobs says otherwise), each shooting one
+language on one handheld at a time, the dearest handhelds first (COST); what
+each says is read in the handhelds' and languages' order, whichever ended
+first. Stopped (Ctrl-C, SIGTERM, a closed terminal), each language ends after
+its shot and every scratch card goes. A pass is kept by the launcher's bytes and the
 inputs its verdict is made of, and the same again prints it and passes at
 once (ZYPEROS_SHOTS_CACHE=0 shoots anyway). Needs the launcher built (SDL2);
 skips cleanly without SDL2.
@@ -49,10 +51,12 @@ import argparse
 import concurrent.futures
 import fcntl
 import importlib.util
+import multiprocessing
 import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -775,9 +779,32 @@ CONFIRM_QUESTIONS = (
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
-    "link-gambatte", "update-test", "phone-net", "card2-ask")
+    "link-gambatte", "update-test", "phone-net", "card2-ask", "game-delete-sync", "sync-stop",
+    "coreopts-reset")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
+# Sync (DESIGN.md 11.83, src/sync_screen.h): its page, Devices (one paired
+# here, a computer, a handheld through it), What Syncs, pairing a handheld
+# (Syncthing starting, looking, the list, the code, waiting, paired, not),
+# the ask another one brings up, a phone or computer (starting, looking, no
+# Wi-Fi, the list, the cursor on a long name, what to do there, connected,
+# linked), from away (the QR code, the code as text, its ask, adding), two
+# saves of one game, the loading picture while a newer save comes or the
+# Wi-Fi joins, the two messages; and MENU's row in each of its states
+for _k in ("page", "off", "page-starting", "page-failed", "page-card-full", "page-folder-error",
+           "status-card-full", "status-card-full-unknown", "status-folder-error",
+           "devices", "devices-up-to-date", "devices-one", "devices-busy",
+           "what", "handheld-starting", "handheld-looking", "handheld-list", "handheld-code",
+           "handheld-waiting", "handheld-paired", "handheld-no", "incoming", "incoming-waiting",
+           "computer-starting", "computer-looking", "computer-wifi-off", "computer-list", "computer-long",
+           "computer-on", "computer-connected", "computer-sharing", "computer-linked", "computer-failed", "away-qr", "away-text", "away-asks",
+           "away-adding", "conflict", "loading-getting", "loading-getting-zima", "loading-getting-long", "loading-checking", "loading-wifi",
+           "loading-bios", "what-bios", "needs-net", "turn-on"):
+    EXTRA.setdefault("sync-" + _k, ("demo", "PS1", ["--sync", _k]))
+for _v in ("syncing", "cut", "never", "now", "hours", "days", "battery", "hot", "needs-wifi", "starting", "failed",
+           "card-full"):
+    EXTRA.setdefault("sync-row-" + _v, ("demo", "PS1", ["--sync", "value-" + _v, "--menu", "Sync"]))
+EXTRA.setdefault("sync-row-min", ("demo", "PS1", ["--sync", "value-min", "--menu", "Sync"]))
 # A second card (DESIGN.md "A second card", 2026-12-10): its question with
 # one game and with its games at the card's top; its pop-ups; a game of it
 # grey while it is out (A's word, the List's grey row) and its details' Card
@@ -843,6 +870,9 @@ EXTRA.setdefault("screens-crt-curved-home", ("demo", "PS1", ["--home", "spotligh
 EXTRA.setdefault("screens-scanlines-shelf", ("demo", "PS1", ["--screen", "games"]))
 EXTRA.setdefault("screens-lcd-menu", ("demo", "PS1", ["--menu", "Search Games"]))
 
+# Shots of a row only some handhelds have (MENU > System > FN Switch): a
+# handheld without it says so, the first one too, and fails nothing
+SOME_HANDHELDS = set()
 # The README's shots' own settings, and these shots'
 SHOT_SETTINGS = {**R.SHOT_SETTINGS,
                  "menu-shader": {"launcher_shader": "crt-curved", "shader.PS1": "shimmerless"},
@@ -1028,6 +1058,11 @@ _COREOPTS_CACHE = (
 EXTRA.setdefault("coreopts-page", ("demo", "NES", ["--screen", "games", "--coreopts-page", "0"]))
 SHOT_FILES["coreopts-page"] = [_COREOPTS_CACHE]
 EXTRA.setdefault("coreopts-page-empty", ("demo", "PS1", ["--screen", "games", "--coreopts-page", "0"]))
+# Reset Core Settings, the last row: live with a pick of the player's for
+# the NES (the palette kept in the library), the cursor on it; the page
+# above draws it quiet, with none
+EXTRA.setdefault("coreopts-page-reset", ("demo", "NES", ["--screen", "games", "--coreopts-page", "2"]))
+SHOT_FILES["coreopts-page-reset"] = [_COREOPTS_CACHE]
 # mGBA's Game Boy palettes (mgba 0.11.0's own OPTION lines under Diatom):
 # its Game Boy Color ones are named for the d-pad and the button held at a
 # Game Boy Color's boot ("GBC Gray \u2190B"), arrows no face here has, drawn
@@ -1131,6 +1166,18 @@ SHOT_SETTINGS["menu-rumble-list-low"] = {"rumble": "low"}
 # And at Off: the note that says so
 EXTRA.setdefault("menu-rumble-list-off", ("demo", "PS1", ["--menu", "Rumble", "--press", "a"]))
 SHOT_SETTINGS["menu-rumble-list-off"] = {"rumble": "off"}
+# MENU > System > FN Switch (DESIGN.md 11.82), on a handheld with the switch
+# alone: its row, and its list opened on each job, the job's note under it
+EXTRA.setdefault("menu-fnswitch", ("demo", "PS1", ["--menu", "FN Switch"]))
+SOME_HANDHELDS.add("menu-fnswitch")
+for _job in ("mute", "ffwd", "night", "lightsoff", "wifioff", "nothing"):
+    EXTRA.setdefault("menu-fnswitch-list-" + _job, ("demo", "PS1", ["--menu", "FN Switch", "--press", "a"]))
+    SHOT_SETTINGS["menu-fnswitch-list-" + _job] = {"fnswitch": _job}
+    SOME_HANDHELDS.add("menu-fnswitch-list-" + _job)
+# MENU > About on its last row while Developer Mode is on: Developer Tools
+# (src/devtools.h), the row in the language on, its pages in English
+EXTRA.setdefault("menu-devtools", ("demo", "PS1", ["--menu", "Developer Tools"]))
+SHOT_SETTINGS["menu-devtools"] = {"devmode": "1"}
 CTL_FOCUS = {"gamemenu-pak": "Mario Kart 64 (USA).z64",
              "gamemenu-rumble": "Mario Kart 64 (USA).z64",
              "gamemenu-rumble-list": "Mario Kart 64 (USA).z64",
@@ -1163,6 +1210,8 @@ SHOT_LIB = {"gamemenu-rumble-own-list": {"rumble.N64.Mario Kart 64 (USA).z64": "
 # mGBA's palette row on a Game Boy Color palette, as the page keeps a pick
 for _name, _pick in (("coreopts-page-arrows", "GBC Gray \u2190B"), ("coreopts-page-arrows-up", "GBC Red \u2191A")):
     SHOT_LIB[_name] = {"coreopt.GB.mgba_gb_colors": _pick}
+# Reset Core Settings live: a palette the player picked for the NES
+SHOT_LIB["coreopts-page-reset"] = {"coreopt.NES.fceumm_palette": "asqrealc"}
 
 
 # MENU > Display > Home Systems (src/homesys.h, DESIGN.md 11.48): its row with
@@ -1204,6 +1253,16 @@ EXTRA.setdefault("homesys-last", ("openbor", "OPENBOR", ["--homesys-page", "3"])
 # Pixel 2; nothing over the shelf on the Brick): its page, the cursor on
 # Battery Level, Off as on a new card
 EXTRA.setdefault("lights-page", ("demo", "PS1", ["--lights-page", "2"]))
+# ...and its look at rest where the lights are RGB (the TrimUI Brick, Brick
+# Pro and Smart Pro; nothing more on the others): the rows, the cursor on
+# Effect and on the last zone's (the Smart Pro's), and each list over the
+# page, Effect's once for each choice's note
+EXTRA.setdefault("lights-rest", ("demo", "PS1", ["--lights-page", "8"]))
+EXTRA.setdefault("lights-zones", ("demo", "PS1", ["--lights-page", "12"]))
+EXTRA.setdefault("lights-color", ("demo", "PS1", ["--lights-pick", "7", "--pick-at", "5"]))
+for _i, _name in enumerate(("off", "steady", "breathe")):
+    EXTRA.setdefault("lights-effect-" + _name, ("demo", "PS1", ["--lights-pick", "8", "--pick-at", str(_i)]))
+EXTRA.setdefault("lights-glow", ("demo", "PS1", ["--lights-pick", "9", "--pick-at", "2"]))
 for _name, _flags in (("home-recents", []), ("shelf-recents", ["--screen", "games"]),
                       # when each was last played, under its name, in every View
                       ("shelf-recents-grid", ["--screen", "games", "--view", "grid"]),
@@ -1810,12 +1869,14 @@ SHOT_SETTINGS["hud-pick-corner-bottom-right"] = {"hud": "1"}
 # The pop-ups the SELECT hotkeys put over a game (src/main.c, on_quick and
 # on_speed), each as it says: the slot saved, loaded, empty or failed, a game
 # whose core keeps no states, and the speed at a half step and a whole one;
-# the ones over a game started fresh: a DS game in a new Game Language, and
-# a game whose resume the shelf's other core left; "Battery almost empty",
+# the ones over a game started fresh: a DS game in a new Game Language, a
+# game whose resume the shelf's other core left, a game whose in-game save is
+# not the one its resume was made with, and a DS resume made with other BIOS
+# files (with the device that made it, and without); "Battery almost empty",
 # which portkeys shows over a port (DESIGN.md 11.78); and NES Player 2's, a
 # friend's browser joining and leaving
 for _kind in ("saved", "loaded", "save_failed", "load_failed", "slot_empty", "no_states", "dslang",
-              "corestate", "battsave", "stick_on", "stick_off", "player2_joined", "player2_left",
+              "corestate", "savechanged", "bios", "bios_from", "battsave", "stick_on", "stick_off", "player2_joined", "player2_left",
               "player2_stopped", "player2_same", "player2_off", "player2_same_off",
               "player2_waiting", "player2_cable", "shot", "shader", "display", "cheats", "cheats_one",
               "link_linked", "link_lost", "link_left"):
@@ -2071,6 +2132,12 @@ BATTERY_DIRS = {
 }
 for _name in BATTERY_DIRS:
     EXTRA.setdefault(_name, ("demo", "PS1", ["--about", "1"]))
+
+# About's second page on a handheld whose start named its panel (the start's
+# marks, ABOUT_BOOT_MARKS in src/about.h, in the shot's ZYPEROS_FLAG_DIR):
+# its seventh row, Panel, walked into view
+BOOT_MARKS = {"about-1-panel": "0.92 init\n1.40 panel: nv3052, with TrimUI's waits\n"}
+EXTRA.setdefault("about-1-panel", ("demo", "PS1", ["--about", "1", "--about-scroll", "1"]))
 
 # MENU > System > Storage on a handheld with a second card slot (the R36S,
 # DESIGN.md 11.32): a tab for each card, the second card's tab in each of
@@ -2474,16 +2541,32 @@ def reset_state(template, card):
 
 
 # Set when the run is stopped (Ctrl-C, SIGTERM, a closed terminal): each
-# language's run ends after the shot it is taking, and its scratch cards go
+# language's run ends after the shot it is taking, and its scratch cards go.
+# check() makes it a Stop, which every process of its pool shares
 STOP = threading.Event()
 # Every scratch folder this run made, deleted at its end whatever happens
 SCRATCH = []
 
 
+class Stop:
+    """STOP for a run's pool: one byte of memory its processes share, so a
+    stop said to any of them stops them all; set and read with no lock, so
+    a signal's handler may set it"""
+    def __init__(self, ctx):
+        self.flag = ctx.RawValue("b", 0)
+
+    def set(self):
+        self.flag.value = 1
+
+    def is_set(self):
+        return self.flag.value != 0
+
+
 # THE ROOM ON A TALLER CANVAS (DESIGN.md 2). A handheld whose image is
 # another's (config/handhelds' second word: the R36S Plus, carried by the
-# R36S's image) and whose canvas is taller than that one's (1024 x 1024
-# against 1024 x 768) is held to it on every English shot: what sits by an
+# R36S's image; the Brick Pro, by the Brick's) and whose canvas is taller
+# than that one's (1056 x 1056 against 1024 x 768; 1184 x 888 against the
+# Brick's) is held to it on every English shot: what sits by an
 # edge of the screen on the 4:3 canvas keeps to that edge (the top bar, the
 # key hints at the foot), and a piece in the middle stays there, so each edge's
 # plain band (rows with nothing drawn in them) grows by at most half the
@@ -2495,8 +2578,7 @@ ROOM_ROW = 8         # units a row of the measure
 ROOM_SLACK = 16      # units an edge may move past half the added height
 ROOM_NEAR = 192      # a band this tall on the 4:3 canvas: nothing near that edge
 ROOM_STEP = 6        # levels of gray a plain band's next row may differ by
-ROOM_SEEN = {}       # (handheld, shot): (top band, bottom band, the canvas's height)
-ROOM_LOCK = threading.Lock()
+ROOM_SEEN = {}       # (handheld, shot): (top band, bottom band, the canvas's height), every run's
 
 
 def room_pairs():
@@ -2557,7 +2639,11 @@ def room_check(runs):
 
 
 def run_language(code, shots, binary, keep, theme="light", device="pixel2", first=True, template=None):
-    notes, failures, data, drawn = [], [], {}, set()
+    """One language's shots as one handheld: (device, code, notes, failures,
+    data, drawn, said, room), said the lines to print (a flaky shot, a row
+    this handheld has not) and room its English shots' ROOM_SEEN, for
+    check() to print and join, as it runs in a process of its own"""
+    notes, failures, data, drawn, said, room = [], [], {}, set(), [], {}
     small_said = set()      # a value said once a language, on the first screen it is on
     with tempfile.TemporaryDirectory(prefix="zyperos-i18n-%s-" % code) as tmp:
         SCRATCH.append(tmp)
@@ -2634,6 +2720,11 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 for _f, _text in BATTERY_DIRS[name].items():
                     (bat / _f).write_text(_text)
                 env["ZYPEROS_BATTERY_DIR"] = str(bat)
+            if name in BOOT_MARKS:
+                flags = Path(tmp) / ("flags-" + name)
+                flags.mkdir(exist_ok=True)
+                (flags / "boot-times").write_text(BOOT_MARKS[name])
+                env["ZYPEROS_FLAG_DIR"] = str(flags)
 
             def shoot():
                 # A shot's own settings (readme-shots' SHOT_SETTINGS), only while
@@ -2663,9 +2754,11 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             def failed(r):
                 # A row this handheld has not (the Strength row where there are
                 # no GPU shaders) is said, not failed: on the first handheld a
-                # missing row is a renamed one, and fails
+                # missing row is a renamed one, and fails, but for a row only
+                # some handhelds have (SOME_HANDHELDS)
                 ok_anyway = name in R.CORNER_OWN and R.CORNER_OWN[name] in r.stdout
-                if not first and r.returncode and re.search(r"--menu: no row called", r.stdout):
+                if (not first or name in SOME_HANDHELDS) and r.returncode and \
+                        re.search(r"--menu: no row called", r.stdout):
                     return False
                 return bool(r.returncode and not ok_anyway) or not target.is_file()
 
@@ -2687,7 +2780,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 once = r
                 r = shoot()
                 if not failed(r):
-                    print("flaky %s:%s/%s: failed once (exit %d), passed again: %s" % (
+                    said.append("flaky %s:%s/%s: failed once (exit %d), passed again: %s" % (
                         device, code, name, once.returncode, last_words(once)))
             for line in r.stdout.splitlines():
                 if line.startswith(("i18n: cut data: ", "i18n: slides data: ", "i18n: tight data: ")):
@@ -2714,8 +2807,8 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 elif line.startswith("i18n: "):
                     notes.append("%s/%s: %s" % (code, name, line[6:]))
             row = re.search(r"--menu: no row called (.*)", r.stdout)
-            if not first and r.returncode and row:
-                print("not on %s: %s/%s: no row %s" % (device, code, name, row.group(1).strip()))
+            if (not first or name in SOME_HANDHELDS) and r.returncode and row:
+                said.append("not on %s: %s/%s: no row %s" % (device, code, name, row.group(1).strip()))
                 continue
             if failed(r):
                 failures.append("%s/%s: the shot failed twice (exit %d): %s" % (
@@ -2723,9 +2816,8 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             elif code == "en" and any(device in pair for pair in room_pairs()):
                 edges = room_edges(target)
                 if edges:
-                    with ROOM_LOCK:
-                        ROOM_SEEN[(device, name)] = edges
-    return device, code, notes, failures, data, drawn
+                    room[(device, name)] = edges
+    return device, code, notes, failures, data, drawn, said, room
 
 
 def shot_list(only=()):
@@ -2841,6 +2933,33 @@ def part_of(runs, devices, i, n):
     return [r for r in runs if r in parts[i - 1]]
 
 
+# What every run of a process of check()'s pool is shot with: (shots, the
+# launcher, the theme, the cards' template), set once a process
+JOB = None
+
+
+def pool_start(stop, shots, binary, theme, template):
+    """A process of check()'s pool: the run's STOP, and a stop said to it
+    (Ctrl-C at a terminal, which every process of the group gets; SIGTERM;
+    SIGHUP) sets STOP, so its language ends after the shot it is taking and
+    its scratch cards go, and every other process's with it. A SIGINT the
+    run was started ignoring (a background job's) stays ignored, as Python
+    leaves it and check() with it"""
+    global STOP, JOB
+    STOP, JOB = stop, (shots, binary, theme, template)
+    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        if s != signal.SIGINT or signal.getsignal(s) is not signal.SIG_IGN:
+            signal.signal(s, lambda signum, frame: STOP.set())
+
+
+def pool_run(run):
+    """One language as one handheld, in a process of check()'s pool:
+    run_language's own words"""
+    device, code, keep, first = run
+    shots, binary, theme, template = JOB
+    return run_language(code, shots, binary, keep, theme, device, first, template)
+
+
 def main():
     """check() with the run's stops and its kept passes around it: a pass is
     kept by verdict_key (ZYPEROS_SHOTS_CACHE_DIR; ~/Library/Caches/ZyperOS/
@@ -2849,8 +2968,6 @@ def main():
     a check or the device's system). ZYPEROS_SHOTS_CACHE=0 shoots anyway.
     Kept only for a run that writes nothing (no --keep, --coverage or
     --write-unshot)."""
-    import signal
-
     def stop(signum, frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, stop)
@@ -2909,7 +3026,8 @@ def check():
     ap.add_argument("--theme", choices=["light", "dark"], default="light",
                     help="the theme the shots are drawn in (light; tools/pixel-gate.py takes both)")
     ap.add_argument("--binary", type=Path, help="this launcher, not build-native/zyperos (tools/pixel-gate.py's base)")
-    ap.add_argument("--jobs", type=int, help="launchers at once (one a language a handheld)")
+    ap.add_argument("--jobs", type=int, help="launchers at once: processes, each shooting one language as one "
+                    "handheld at a time (default: one a core)")
     ap.add_argument("--device", action="append",
                     help="as this handheld only (more than once for more; all of DEVICES by default)")
     ap.add_argument("--part", type=part_arg, help="I/N: the I-th of N parts of the languages and handhelds "
@@ -2929,15 +3047,28 @@ def check():
         return 1
     shots = shot_list(args.only)
     langs = args.lang or (i18n.CODES + [i18n.PSEUDO])
+    # English is shot too whatever --lang asks: a language's cuts are read
+    # against English's on the same handheld, and with no English run to
+    # read them against they went unsaid (--lang vi --lang ko passed where
+    # the whole run failed, 2026-12-13)
+    if "en" not in langs:
+        langs = ["en"] + langs
+        print("i18n-shots: English shot too, to read the others against")
     keep = args.keep.resolve() if args.keep else None
     runs = [(d, c) for d in devices for c in langs]
     if args.part:
         runs = part_of(runs, devices, *args.part)
 
-    # One launcher a language and handheld, as before 2026-11-18: fewer when
-    # the computer was loaded (its free cores) left a make check's run at two
-    # launchers under other sessions' load, 712.9 s where 18 at once took 166
-    jobs = max(1, min(args.jobs or len(runs), len(runs)))
+    # A process a core, each shooting one language as one handheld at a time,
+    # the dearest handhelds first (COST), so no Brick run is left to the end
+    # alone. Until 2026-12-12 each run was a thread of this process, 72 at
+    # once: a shot is about 0.10 s of the launcher's CPU and 0.012 s of this
+    # side's Python (its card made again, the launcher started, its lines
+    # read against the language's strings), and threads run Python one at a
+    # time, so the 96,000 shots of a whole run waited on one core's worth of
+    # it (2270 s of a 2428 s make check in a merge train). Each process has
+    # its own.
+    jobs = max(1, min(args.jobs or os.cpu_count() or 1, len(runs)))
     results = {}
     if args.cards:
         template = args.cards.resolve()
@@ -2946,18 +3077,34 @@ def check():
         SCRATCH.append(str(template))
         make_cards(template)
 
-    def run(dc):
-        d, c = dc
-        out = None if not keep else keep / c if len(devices) == 1 else keep / d / c
-        return run_language(c, shots, binary, out, args.theme, d, d == devices[0], template)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(jobs, len(runs)))) as pool:
+    def out(d, c):
+        return None if not keep else keep / c if len(devices) == 1 else keep / d / c
+    global STOP
+    ctx = multiprocessing.get_context()
+    STOP = Stop(ctx)
+    dearest = sorted(runs, key=lambda r: -COST.get(r[0], 1.0))
+    told = {}
+    with concurrent.futures.ProcessPoolExecutor(max_workers=jobs, mp_context=ctx, initializer=pool_start,
+                                                initargs=(STOP, shots, binary, args.theme, template)) as pool:
         try:
-            for device, code, notes, failures, data, drawn in pool.map(run, runs):
-                results[(device, code)] = (notes, failures, data, drawn)
-        except KeyboardInterrupt:
-            # Each run ends after its shot, and its cards go with it
+            got = {(d, c): pool.submit(pool_run, (d, c, out(d, c), d == devices[0])) for d, c in dearest}
+            for r in runs:
+                device, code, notes, failures, data, drawn, told[r], room = got[r].result()
+                results[r] = (notes, failures, data, drawn)
+                ROOM_SEEN.update(room)
+        except BaseException:
+            # Stopped, or a process that failed: each run ends after its
+            # shot, its cards going with it, and the rest are not started
             STOP.set()
+            pool.shutdown(wait=True, cancel_futures=True)
             raise
+    if STOP.is_set():
+        # A process of the pool was stopped: its runs ended early
+        raise KeyboardInterrupt
+    # What the runs said as they went, in the runs' order
+    for r in runs:
+        for line in told[r]:
+            print(line)
 
     def texts(said):
         # the data each line names, whether it was cut or slides: a name

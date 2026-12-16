@@ -109,6 +109,8 @@ cp "$ROOT/res/fonts/zh-menu.otf" "$P/"    # 简体中文's faces and 日本語's
 cp "$ROOT/res/fonts/zh-title.otf" "$P/"   # them (tools/cjkfont.py), opened only
 cp "$ROOT/res/fonts/ja-menu.otf" "$P/"    # when Chinese or Japanese is drawn
 cp "$ROOT/res/fonts/ja-title.otf" "$P/"
+cp "$ROOT/res/fonts/ko-menu.ttf" "$P/"
+cp "$ROOT/res/fonts/ko-title.ttf" "$P/"
 cp "$ROOT/res/fonts/hand.ttf" "$P/"       # MP4's tape labels' handwriting, Caveat
 cp "$ROOT/res/singles.png" "$P/"          # MP4's cover for Singles, the loose songs
 cp "$ROOT/res/zyper.png" "$P/"            # Zyper's photo, on About's The name page
@@ -139,7 +141,7 @@ cp "$ROOT/res/tour/"*.png "$P/res/tour/"
 # The Shader and Strength lists' pictures (src/shaderdemo.h), made by
 # tools/shaderdemo.c for each panel: the panels of the handhelds the image
 # runs alone, as its build says them (ZYDEV_SHADERDEMO: the Pixel 2's
-# 640x480, the R36S's 640x480 and its R36S Plus's 720x720, the Smart Pro's
+# 640x480, the R36S's 640x480, its R36S Plus's 720x720 and its R46H's 1024x768, the Smart Pro's
 # 1280x720), the Brick's 1024x768 where it says none.
 DEMOS=$(sed -n 's/^ZYDEV_SHADERDEMO = *//p' "$DEVFILE")
 for DEMO in ${DEMOS:-1024x768}; do
@@ -178,6 +180,7 @@ cp "$ROOT/TRADEMARK.md" "$OUT/Licenses/ZyperOS-TRADEMARK.md"
 cp "$ROOT/LICENSES/MIT-TortOS.txt" "$OUT/Licenses/"
 # ...and the Open Font License of the font that is on the card for itself,
 # Caveat, which its license says goes with it
+cp "$ROOT/res/fonts/OFL-NotoSansKR.txt" "$OUT/Licenses/"
 cp "$ROOT/LICENSES/OFL-Caveat.txt" "$OUT/Licenses/"
 # ...and the licenses of the menu music's tracks, which it names
 for f in "$ROOT"/res/bgm/LICENSE-*.txt; do

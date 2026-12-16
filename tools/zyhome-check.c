@@ -28,7 +28,7 @@ static int fails;
  * on the BatleXP G350, all BTN_MODE; START BTN_START on all (each from its
  * src/device/<id>_input.h's source). A handheld with no MENU key has its
  * MENU Button's first choice there (src/menubutton.h, mb_default): the
- * R36H's R3, the R36S's tree with no key on FN's pin. HOME, the code its
+ * R36H's R3 and the R46H's, the R36S's tree with no key on FN's pin. HOME, the code its
  * table maps to IN_HOME, -1 for none */
 static const struct { const char *id; int menu, start; in_button as; int home; } FACTS[] = {
 	{ "pixel2", EVC_BTN_TRIGGER_HAPPY1, EVC_BTN_START, IN_NONE, -1 },
@@ -38,9 +38,16 @@ static const struct { const char *id; int menu, start; in_button as; int home; }
 	{ "g350", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, -1 },
 	{ "r36splus", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, -1 },
 	{ "r36h", EVC_BTN_THUMBR, EVC_BTN_START, IN_R3, -1 },
+	/* The R46H: the R36H's keys, its MENU R3 too */
+	{ "r46h", EVC_BTN_THUMBR, EVC_BTN_START, IN_R3, -1 },
+	/* The Powkiddy RGB20S: the R36S's FN, on a pill of its own */
+	{ "rgb20s", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, -1 },
 	/* The Brick Pro: the Brick's MENU and START, and HOME, KEY_HOMEPAGE,
-	 * as TrimUI's pad sends it; no other handheld has a HOME */
+	 * as TrimUI's pad sends it */
 	{ "brickpro", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, EVC_KEY_HOMEPAGE },
+	/* The Smart Pro S: sppad's MENU and START, as the Smart Pro's, and HOME,
+	 * KEY_HOMEPAGE, as its LRADC sends it (TrimUI's tree) */
+	{ "smartpros", EVC_BTN_MODE, EVC_BTN_START, IN_NONE, EVC_KEY_HOMEPAGE },
 };
 
 /* Every handheld in config/handhelds, and every image's build */
@@ -168,7 +175,7 @@ int main(void)
 	CHECK(!zychord_due(&c, 5000), "MENU alone never fires");
 	CHECK(zychord_wait(&c, 5000) == -1, "MENU alone: no deadline");
 	zychord_key(&c, false, true, 5000);
-	CHECK(zychord_wait(&c, 5000) == ZYCHORD_HOLD_MS, "the deadline is a full hold away");
+	CHECK(zychord_wait(&c, 5000) == HOME_HOLD_MS, "the deadline is a full hold away");
 	CHECK(!zychord_due(&c, 5999), "not before a second");
 	CHECK(zychord_due(&c, 6000), "fires at a second");
 	CHECK(!zychord_due(&c, 9000), "once per hold");

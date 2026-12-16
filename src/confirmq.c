@@ -53,6 +53,10 @@ static const cq_def CQ[CQ_COUNT] = {
 	[CQ_STORE_ORPHAN_PORT] = { "storage-orphan-port", S_GAMEMENU_DELETE, S_STORAGE_ORPHAN_ASK, NONE,
 	                           CANCEL, DEL, CQ_LOSES },
 	[CQ_GAME_DELETE] = { "game-delete", S_GAMEMENU_DELETE, S_GAMEMENU_DELETE_ASK, NONE, CANCEL, DEL, CQ_LOSES },
+	/* Sync on: the game, its cover and its video go; its saves and states
+	 * stay, here and on the other devices (DESIGN.md 11.83) */
+	[CQ_GAME_DELETE_SYNC] = { "game-delete-sync", S_GAMEMENU_DELETE, S_SYNC_DELETE_ASK, NONE, CANCEL, DEL, CQ_LOSES },
+	[CQ_SYNC_STOP] = { "sync-stop", S_SYNC_STOP_HEADING, S_SYNC_STOP_ASK, NONE, CANCEL, S_SYNC_STOP_YES, 0 },
 	[CQ_PORT_DELETE] = { "port-delete", S_GAMEMENU_DELETE, S_GAMEMENU_DELETE_ASK_PORT, NONE, CANCEL, DEL, CQ_LOSES },
 	[CQ_ROLLBACK] = { "update-rollback", S_UPDATEPAGE_ROLLBACK, S_UPDATEPAGE_ROLLBACK_ASK, NONE,
 	                  CANCEL, S_UPDATEPAGE_ROLLBACK, 0 },
@@ -120,6 +124,11 @@ static const cq_def CQ[CQ_COUNT] = {
 	/* A few damaged files may be cut: it loses what no press brings back */
 	[CQ_STORE_REPAIR] = { "storage-repair", S_STORAGE_CARD2_REPAIR_HEADING, S_STORAGE_CARD2_REPAIR_ASK, NONE,
 	                      CANCEL, S_STORAGE_CARD2_REPAIR, CQ_LOSES },
+	/* Core Settings' last row, as Reset Buttons asks: every game of the
+	 * system loses the picks of its own; some options wait for a Reset */
+	[CQ_COREOPTS_RESET] = { "coreopts-reset", S_SYSMENU_CORE_SETTINGS_RESET, S_SYSMENU_CORE_SETTINGS_RESET_Q,
+	                        S_SYSMENU_CORE_SETTINGS_RESET_AFTER, CANCEL, S_SYSMENU_CORE_SETTINGS_RESET_YES,
+	                        CQ_LOSES },
 };
 
 const cq_def *cq_of(cq_id q)

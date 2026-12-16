@@ -13,7 +13,7 @@
 
 #include <ftw.h>
 
-const char *P_CARD, *P_ROMS;
+const char *P_CARD, *P_ROMS, *P_USERDATA;
 static int failures;
 
 static void ck(bool ok, const char *what)
@@ -52,10 +52,20 @@ void art_norm(const char *in, char *out, size_t outn)
 	out[o] = '\0';
 }
 
+/* The system card's listing of a folder, as a run lists it: `g_listing`'s
+ * games for `g_listing_folder`, none for any other */
+static const game_list *g_listing;
+static const char *g_listing_folder;
+
 bool lib_scan_listing(const char *roms_root, const char *folder, const char *exts, game_list *out)
 {
-	(void)roms_root; (void)folder; (void)exts; (void)out;
-	return false;
+	(void)roms_root; (void)exts;
+	memset(out, 0, sizeof *out);
+	if (!g_listing || !g_listing_folder || strcmp(folder, g_listing_folder)) return false;
+	if (!(out->items = calloc((size_t)g_listing->count + 1, sizeof *out->items))) return false;
+	memcpy(out->items, g_listing->items, (size_t)g_listing->count * sizeof *out->items);
+	out->count = g_listing->count;
+	return true;
 }
 void lib_free(game_list *l) { free(l->items); l->items = NULL; l->count = 0; }
 bool net_get_async_hdr(const char *url, const char *path, int timeout_s, const char *header)
@@ -174,6 +184,12 @@ int main(void)
 	if (!mkdtemp(card)) return 1;
 	P_CARD = card;
 	P_ROMS = card;
+	{
+		static char ud[1100];
+
+		snprintf(ud, sizeof ud, "%s/.userdata/pixel2", card);
+		P_USERDATA = ud;
+	}
 #define ADD(n, t, d, s) do { snprintf(name, sizeof name, "%s%s", SNES, n); add(name, t, d, s); } while (0)
 	ADD("Super Mario World (USA).cht", body, true, 0);
 	ADD("Super Mario World (USA) (Game Genie).cht", body, false, 0);
@@ -237,8 +253,8 @@ int main(void)
 		b = read_file(path, &n);
 		ck(b && n == strlen(body) && !memcmp(b, body, n), "on the card as Cheats/<folder>/.libretro/<ROM>/<entry>, byte for byte");
 		free(b);
-		snprintf(path, sizeof path, "%s.part", path);
-		ck(access(path, F_OK) != 0, "and no .part left behind");
+		snprintf(path, sizeof path, "%s.zyperos-new", path);
+		ck(access(path, F_OK) != 0, "and no temporary left behind (Sync's suffix, which it never sends)");
 		{
 			unsigned char bad[4096];
 
@@ -278,12 +294,86 @@ int main(void)
 		ck(!c.mapped && !c.todo, "a system libretro has no list for: nothing to check");
 	}
 
+	/* A shelf with a second card's games (DESIGN.md 11.77): a run lists the
+	 * system card's Roms/<folder> alone, so the count is of those. My R36S
+	 * on 1.1.2-rc.2 counted a second card's thousands as "to check", 61 MB
+	 * to download, and Download got nothing. */
+	{
+		game_entry shelf[5], sys_card[2];
+		game_list gl, listing;
+		systems_cfg sys;
+		cheats_count c;
+		int i;
+
+		memset(shelf, 0, sizeof shelf);
+		snprintf(shelf[0].name, sizeof shelf[0].name, "Super Mario World (USA)");
+		snprintf(shelf[1].name, sizeof shelf[1].name, "F-Zero (USA)");
+		snprintf(shelf[2].name, sizeof shelf[2].name, "Pilotwings (USA)");
+		snprintf(shelf[3].name, sizeof shelf[3].name, "ActRaiser (USA)");
+		snprintf(shelf[4].name, sizeof shelf[4].name, "Uniracers (USA)");
+		shelf[2].card = shelf[3].card = shelf[4].card = 1;
+		memset(&gl, 0, sizeof gl);
+		gl.items = shelf;
+		gl.count = 5;
+		cheats_count_sys("SNES", &gl, &c);
+		ck(c.mapped && c.games == 2 && c.have == 1 && c.todo == 1,
+		   "a second card's games on the shelf: counted only the system card's, one with files, one to check");
+
+		/* the run's own games for the system: the system card's listing */
+		memset(sys_card, 0, sizeof sys_card);
+		for (i = 0; i < 2; i++) sys_card[i] = shelf[i];
+		memset(&listing, 0, sizeof listing);
+		listing.items = sys_card;
+		listing.count = 2;
+		g_listing = &listing;
+		g_listing_folder = "SNES";
+		memset(&sys, 0, sizeof sys);
+		snprintf(sys.systems[0].folder, sizeof sys.systems[0].folder, "SNES");
+		sys.count = 1;
+		ck(cheats_begin(&sys, NULL, 0) && g.p.games == c.games,
+		   "and that is what a run looks at: the system card's listing");
+		g.active = false;
+		g_listing = NULL;
+	}
+
 	/* your own file is never touched by the delete */
 	snprintf(path, sizeof path, "%s/Cheats/SNES/Super Mario World (USA).cht", card);
 	if ((f = fopen(path, "w"))) { fputs("cheats = 0\n", f); fclose(f); }
 	cheats_delete_sys("SNES");
 	ck(access(path, F_OK) == 0 && cheats_game_state("SNES", "Super Mario World (USA)") == 0,
 	   "deleting the downloaded ones leaves your own file");
+
+	/* The index, its key and the temporary are this handheld's own: with its
+	 * data, never in Cheats, which Sync shares; the ones an older build left
+	 * there go at a run's start */
+	{
+		static const char *const OLD[] = { ".libretro-index", ".libretro-index.key", ".libretro-part" };
+		char ip[1024], kp[1024], tp[1024];
+		size_t i;
+		bool gone = true;
+
+		index_path(ip, sizeof ip);
+		key_path(kp, sizeof kp);
+		tmp_path(tp, sizeof tp);
+		ck(!strncmp(ip, P_USERDATA, strlen(P_USERDATA)) && !strncmp(kp, P_USERDATA, strlen(P_USERDATA)) &&
+		   !strncmp(tp, P_USERDATA, strlen(P_USERDATA)) && !strstr(ip, "/Cheats/") && !strstr(kp, "/Cheats/") &&
+		   !strstr(tp, "/Cheats/"),
+		   "the index, its key and the temporary are kept with this handheld's data, not in the shared Cheats");
+		for (i = 0; i < sizeof OLD / sizeof OLD[0]; i++) {
+			snprintf(path, sizeof path, "%s/Cheats/%s", card, OLD[i]);
+			if ((f = fopen(path, "w"))) { fputs("old\n", f); fclose(f); }
+		}
+		g.sys.count = 0;
+		begin_common();
+		g.active = false;
+		for (i = 0; i < sizeof OLD / sizeof OLD[0]; i++) {
+			snprintf(path, sizeof path, "%s/Cheats/%s", card, OLD[i]);
+			if (access(path, F_OK) == 0) gone = false;
+		}
+		ck(gone, "and the ones an older build kept in Cheats go when a run starts");
+		index_keep();
+		ck(access(kp, F_OK) == 0, "a run's key lands with this handheld's data");
+	}
 
 	index_free();
 	rm_tree(card);

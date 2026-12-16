@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "launch_screen.h"
+#include "sync_screen.h"
+#include "syncd.h"
 #include "loadstate.h"
 #include "lstick.h"
 #include "link_screen.h"
@@ -47,6 +49,8 @@
 #include "remap.h"
 #include "rumble.h"
 #include "remapstore.h"
+#include "resumesave.h"
+#include "../diatom/include/diatom_save.h"
 #include "shelfbuild.h"
 #include "shots_screen.h"
 #include "shotname.h"
@@ -1006,8 +1010,14 @@ static void launch_on(app *a)
 	 * run in, whether it starts fresh, and its auto state as it was */
 	char ds_lang[16] = "";
 	bool ds_fresh = false, ds_had = false;
-	/* And by the core that left it (core_resume_fresh) */
-	bool core_fresh = false;
+	/* And by the core that left it (core_resume_fresh), and by the BIOS a DS
+	 * state was made with (ds_bios_fresh), with the device that made it */
+	bool core_fresh = false, bios_fresh = false;
+	char bios_from[64] = "";
+	/* And by its battery save (save_fresh, src/resumesave.h): the folder
+	 * that save is in, as RUN's saves= names it */
+	bool save_fresh = false;
+	char saves_dir[CFG_STR * 2 + 256] = "";
 	struct stat ds_before;
 	unsigned waited;
 	int n = 0;
@@ -1016,6 +1026,10 @@ static void launch_on(app *a)
 	/* Not beside File Transfer: the game takes the loop that moves the files
 	 * (2026-11-06). Closed for it, or the player says when. */
 	if (!xs_before_game(a)) return;
+	/* Sync (src/sync_screen.h): a newer save of the game from another device
+	 * first, while the loading picture says so, and two saves of it met
+	 * asked about; B on that question leaves the game unstarted */
+	if (!sync_before_game(a, a->sys_cursor, v->cursor)) return;
 	/* The grid's rows ahead let go: the game gets their memory
 	 * (DESIGN.md 11.47) */
 	if (v->grid && v->gm.set) evict_grid(v, gg_cols(&v->gm), true);
@@ -1121,6 +1135,16 @@ static void launch_on(app *a)
 		if (r == 0 || !a->running) return;
 		cheats_without = r == 1;
 	}
+	/* Paused at once: a game the start goes straight back into, its menu
+	 * up, and one started again on Gambatte for the Link Cable (its question
+	 * on mGBA), its page over it. Read and cleared together. Leaving the
+	 * first set would have the NEXT game launched in this session open with
+	 * its menu up too, which is the sort of thing that looks like a haunting
+	 * rather than a bug. Here, before the RUN keys: Diatom is told with the
+	 * game (paused=1). */
+	want_menu = a->resume_menu;
+	a->resume_menu = false;
+	link_open = link_page_next_take(romfile) && !want_menu && link_on_core(s->core);
 	{
 		/* The RUN keys this game needs beyond the usual: a DS game's two
 		 * screens, the system's clock ceiling, controller type and d-pad
@@ -1211,23 +1235,27 @@ static void launch_on(app *a)
 		if (mb_stand_in(mk_menu_button()) != IN_NONE && strlen(keys) + 16 <= sizeof keys)
 			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%smenu=%s",
 			         keys[0] ? "\t" : "", mb_word(mk_menu_button()));
-		/* With SELECT held as MENU, MENU's key as this handheld writes it,
-		 * on the pill Diatom fills over the hold: none for the three dots,
-		 * which is what a Diatom told nothing draws */
-		if (mb_held(mk_menu_button())) {
-			char mark[8];
-
-			mb_menu_mark(plat_profile(), mk_menu_button(), mark, sizeof mark);
-			if (mark[0] && strlen(keys) + strlen(mark) + 12 <= sizeof keys)
-				snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%smenumark=%s",
-				         keys[0] ? "\t" : "", mark);
-		}
 		/* The cheats that are on for this game, handed over as it loads
 		 * (src/cheats_screen.h): cheats= on RUN, none for most games */
 		cheats_game_begin(s, romfile, cheats_without, keys, sizeof keys);
 		/* Its loading picture's file and times (src/loadstate.h): drawn
 		 * only if Diatom is still loading after hold-load and asks */
 		loadstate_start(a, keys, sizeof keys);
+		/* Paused at once (above): nothing of the game seen or heard before
+		 * the frame it is paused at, the first on the panel; the PAUSE
+		 * after the game's other lines, below, ends them (Diatom's
+		 * start_paused). An older Diatom ignores the key and reads the
+		 * PAUSE as before. */
+		if ((want_menu || link_open) && strlen(keys) + 10 <= sizeof keys)
+			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%spaused=1",
+			         keys[0] ? "\t" : "");
+		/* Its battery save's folder (saves=): its system's in Saves/ where
+		 * it has one there or Sync syncs saves (src/syncd.h), else Saves/
+		 * as always, which an older Diatom keeps */
+		sync_save_dir(a, a->sys_cursor, v->cursor, saves_dir, sizeof saves_dir);
+		if (strcmp(saves_dir, save) && strlen(keys) + strlen(saves_dir) + 8 <= sizeof keys)
+			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%ssaves=%s",
+			         keys[0] ? "\t" : "", saves_dir);
 		if (keys[0]) plat_resident_run_keys(keys);
 		rm_format(&sent, map, sizeof map);
 		plat_resident_map(strcmp(map, "identity") ? map : "");
@@ -1301,6 +1329,23 @@ static void launch_on(app *a)
 	ds_fresh = ds_resume_fresh(s, romfile, st, ds_lang, sizeof ds_lang);
 	/* Nor one the shelf's other core left (src/corestate.h) */
 	core_fresh = !ds_fresh && core_resume_fresh(s, romfile, st);
+	/* Nor one made with another BIOS than DSperate has here (src/dsbios.h):
+	 * the game from its own save, and where the resume was made said */
+	bios_fresh = !ds_fresh && !core_fresh && ds_bios_fresh(s, romfile, st);
+	if (bios_fresh) sync_state_from(a, a->sys_cursor, v->cursor, bios_from, sizeof bios_from);
+	/* Nor one made with another battery save than the card has now
+	 * (src/resumesave.h): one put in after it, the game from that save */
+	if (!ds_fresh && !core_fresh && !bios_fresh) {
+		char srm[sizeof saves_dir + 512];
+
+		/* The file Diatom reads, named by Diatom's own function, in the
+		 * folder it is handed both ways (RUN saves= and --saves) */
+		save_fresh = diatom_save_file(srm, sizeof srm, saves_dir[0] ? saves_dir : save, rom, ".srm") &&
+		             rsv_save_changed(st, srm);
+		if (save_fresh)
+			fprintf(stderr, "resumesave: %s: its battery save is not the one its auto state "
+			        "was made with: starting it from the save\n", romfile);
+	}
 	ds_had = ds_lang[0] && stat(st, &ds_before) == 0;
 	quick_bind(a, o, &v->list.items[v->cursor]);
 	/* The scratch, not the Auto card - see pause_preview_path. The card is
@@ -1378,16 +1423,20 @@ static void launch_on(app *a)
 	nq_clear(&g_nq);
 	/* Said as the game starts, ahead of anything else: why it is not where
 	 * it was left */
-	if (ds_fresh || core_fresh) {
+	if (ds_fresh || core_fresh || bios_fresh || save_fresh) {
 		nq_item it;
 
 		memset(&it, 0, sizeof it);
 		it.kind = NQ_ALERT;
 		it.ms = 4000;
-		snprintf(it.head, sizeof it.head, "%s",
-		         ds_fresh ? T(S_POPUP_DSLANG_HEAD) : T(S_POPUP_CORESTATE_HEAD));
+		if (bios_fresh && bios_from[0]) snprintf(it.head, sizeof it.head, T(S_POPUP_BIOS_HEAD_FROM), bios_from);
+		else
+			snprintf(it.head, sizeof it.head, "%s",
+			         ds_fresh ? T(S_POPUP_DSLANG_HEAD) : core_fresh ? T(S_POPUP_CORESTATE_HEAD) :
+			         bios_fresh ? T(S_POPUP_BIOS_HEAD) : T(S_POPUP_SAVECHANGED_HEAD));
 		snprintf(it.body, sizeof it.body, "%s",
-		         ds_fresh ? T(S_POPUP_DSLANG_BODY) : T(S_POPUP_CORESTATE_BODY));
+		         ds_fresh ? T(S_POPUP_DSLANG_BODY) : core_fresh ? T(S_POPUP_CORESTATE_BODY) :
+		         bios_fresh ? T(S_POPUP_BIOS_BODY) : T(S_POPUP_SAVECHANGED_BODY));
 		nq_push(&g_nq, &it);
 	}
 	if (active[0] || (chv_count() > 0 && !first_play)) {
@@ -1405,12 +1454,6 @@ static void launch_on(app *a)
 	/* Before the launch, not after: a device that loses power during the load
 	 * was still playing this game. */
 	playing_set(a);
-
-	/* Read and cleared together. Leaving it set would have the NEXT game
-	 * launched in this session open with its menu up too, which is the sort
-	 * of thing that looks like a haunting rather than a bug. */
-	want_menu = a->resume_menu;
-	a->resume_menu = false;
 
 	/* The output is let go the moment A's accept ends, well before the game
 	 * makes a sound of its own. */
@@ -1441,9 +1484,11 @@ static void launch_on(app *a)
 		 * the in-game menu, which is drawn HERE now, over the frame the
 		 * emulator hands us on the way into its pause. */
 		aout_before_launch();
+		/* Sync's engine stopped for the game: no CPU at all while it runs */
+		syncd_game_begin();
 		if (plat_resident_send(&(plat_game_run){
 		        .tag = s->tag, .core = core, .rom = rom,
-		        .resume = ds_fresh || core_fresh || g_ctl_fresh ? "" : st,
+		        .resume = ds_fresh || core_fresh || bios_fresh || save_fresh || g_ctl_fresh ? "" : st,
 		        .exit_state = st, .preview = pv, .card = cf,
 		        .console = console, .cheevos = active[0] ? active : NULL })) {
 			int r;
@@ -1543,11 +1588,11 @@ static void launch_on(app *a)
 			}
 			/* Coming back from a shutdown: the game loads and the menu is
 			 * already up, so nothing is handed control of a game the player
-			 * may not have meant to resume. Ordered on the same socket, so it
-			 * lands before the first frame the player could act on. */
-			/* Started again on Gambatte for the Link Cable (its question
-			 * on mGBA): paused at once for its page */
-			link_open = link_page_next_take(romfile) && !want_menu && link_on_core(s->core);
+			 * may not have meant to resume; and the Link Cable's page over
+			 * a game started again on Gambatte. After every other line sent
+			 * with the game: with RUN's paused=1 it is their end, and the
+			 * game's first frame on the panel is the one it is paused at,
+			 * in the display mode and the border sent above. */
 			if (want_menu || link_open) plat_resident_line("PAUSE");
 			g_menu_unasked = want_menu;
 			/* "2 cheats on" over the first frames, so none is forgotten */
@@ -1716,6 +1761,11 @@ static void launch_on(app *a)
 		argv[n++] = (char *)"--core";            argv[n++] = core;
 		argv[n++] = (char *)"--rom";             argv[n++] = rom;
 		argv[n++] = (char *)"--save";            argv[n++] = save;
+		/* Its battery save's folder, as RUN's saves= gives it: the same
+		 * file the resume was checked against (src/resumesave.h) */
+		if (saves_dir[0] && strcmp(saves_dir, save)) {
+			argv[n++] = (char *)"--saves";       argv[n++] = saves_dir;
+		}
 		argv[n++] = (char *)"--system";          argv[n++] = bios;
 		argv[n++] = (char *)"--language";        argv[n++] = (char *)lang_code(i18n_lang());
 		argv[n++] = (char *)"--display";
@@ -1740,7 +1790,7 @@ static void launch_on(app *a)
 			argv[n++] = (char *)aout_channels_wire(
 				aout_channels_for(g_channels, aout_dest_of(&cs, ""), plat_speaker_mono()));
 		}
-		if (!ds_fresh && !core_fresh && !g_ctl_fresh) {
+		if (!ds_fresh && !core_fresh && !bios_fresh && !save_fresh && !g_ctl_fresh) {
 			argv[n++] = (char *)"--load-state";  argv[n++] = st;
 		}
 		argv[n++] = (char *)"--state-on-exit";   argv[n++] = st;
@@ -1842,8 +1892,12 @@ static void launch_on(app *a)
 
 	t_back0 = plat_now_ms();
 	present_ground(a);
-	/* The language its auto state was just written in, if it was */
+	/* The language its auto state was just written in, if it was: before
+	 * Sync goes on, so the file is the game's whole as Syncthing sees it */
 	ds_resume_record(st, ds_lang, &ds_before, ds_had);
+	/* Sync's engine goes on, and the game's folders are scanned at once: its
+	 * save leaves as it ends (src/syncd.h) */
+	syncd_game_end(game_folder(s, &v->list.items[v->cursor]));
 	/* The zipped DS games DSperate unpacked beside this one, kept under its
 	 * own frontend's cap, this game's copy kept (src/dscache.h) */
 	if (!strcmp(s->tag, "NDS") && !strcmp(s->core, "dsperate")) {

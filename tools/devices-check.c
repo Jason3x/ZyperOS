@@ -19,6 +19,7 @@
 #include "../src/device/profile.h"
 #include "../src/device/evcode.h"
 #include "../src/sidelights.h"
+#include "../src/fnswitch.h"
 #include "../src/ds/button.h"
 #include "../src/thermal.h"
 #include "device/build.h"
@@ -53,13 +54,13 @@ static void ck(int cond, const char *what)
 
 static bool near(float a, float b) { return a - b < 0.01f && b - a < 0.01f; }
 
-/* Whether the canvas is made for a panel of this shape as it is: at least
- * the 4:3 block and at most CANVAS_W_MAX x CANVAS_H_MAX (src/canvasfit.h),
- * from a 1:1 panel to a 2:1 one, 4:3, 16:9 and 3:2 among them */
+/* Whether the canvas is made for a panel of this shape as it is: from a
+ * 1:1 panel to a 2:1 one, 4:3, 16:9 and 3:2 among them (src/canvasfit.h).
+ * The canvas a profile's glass makes at that shape is held within
+ * CANVAS_W_MAX x CANVAS_H_MAX, its shape whole, in whole() */
 static bool canvas_takes(int aw, int ah)
 {
-	return aw > 0 && ah > 0 && (long)CANVAS_H_MAX * aw >= (long)CANVAS_W * ah &&
-	       (long)CANVAS_H * aw <= (long)CANVAS_W_MAX * ah;
+	return aw > 0 && ah > 0 && aw >= ah && aw <= 2 * ah;
 }
 
 static void whole(const device_profile *p)
@@ -91,12 +92,27 @@ static void whole(const device_profile *p)
 	   p->screen.turn >= 0 && p->screen.turn < 360, what);
 	snprintf(what, sizeof what, "%s: the glass's size in millimetres", p->id);
 	ck(p->screen.active_w_mm > 0 && p->screen.active_h_mm > 0, what);
+	/* Its canvas, from its shape and its glass, within the most each way
+	 * at its own shape (the most cuts a side, never the shape) */
+	{
+		const canvasfit_size c = canvasfit_for(p->screen.aspect_w, p->screen.aspect_h, p->screen.active_h_mm);
+
+		snprintf(what, sizeof what, "%s: its %dx%d canvas within %dx%d, at its %d:%d", p->id, c.w, c.h,
+		         CANVAS_W_MAX, CANVAS_H_MAX, p->screen.aspect_w, p->screen.aspect_h);
+		ck(c.w <= CANVAS_W_MAX && c.h <= CANVAS_H_MAX &&
+		   canvasfit_shaped(c, p->screen.aspect_w, p->screen.aspect_h), what);
+	}
 	/* The card slots, stated (0 is a profile that forgot them), and the
 	 * second slot's printed name exactly where there is one (src/card2.h) */
 	snprintf(what, sizeof what, "%s: one card slot or two, stated", p->id);
 	ck(p->card_slots == 1 || p->card_slots == 2, what);
 	snprintf(what, sizeof what, "%s: a printed name for a second slot, and only for one", p->id);
 	ck(p->card_slots == 2 ? p->slot2_name && *p->slot2_name : !p->slot2_name, what);
+	/* The FN switch's job on a new card is one MENU > System > FN Switch
+	 * lists (src/fnswitch.h); Mute where the switch is, as every handheld
+	 * with one can mute */
+	snprintf(what, sizeof what, "%s: an FN switch's job on a new card is one of its jobs", p->id);
+	ck(!p->fn_switch || (p->fn_switch_job >= 0 && p->fn_switch_job < FNS_JOBS), what);
 	for (i = 0; i < p->n_buttons; i++) {
 		const dev_button *b = &p->buttons[i];
 
@@ -148,6 +164,7 @@ static void pixel2(void)
 	ck(p->batt_empty_mv == 3450,
 	   "pixel2: its battery empty under 3.45 V under load, 50 mV over its 3.40 V design minimum (src/battempty.h)");
 	ck(p->side_lights == LIGHTS_ALL, "pixel2: its four side lights show every part of LED Lights");
+	ck(!p->rgb_lights && !p->light_zones, "pixel2: its lights are green and red LEDs on GPIO pins, not RGB");
 }
 
 static void brick(void)
@@ -171,8 +188,11 @@ static void brick(void)
 	   "the Link Cable over Wi-Fi (1.1.1) and the USB cable (its USB host), built-in Wi-Fi");
 	ck(!strcmp(p->short_name, "Brick"), "brick: a Brick to the other handheld (\"Brick 0C11\")");
 	ck(p->screen_colors, "brick: Screen Colors, on its display's own gamma table");
-	ck(p->mute_switch, "brick: its side mute switch");
+	ck(p->fn_switch && p->fn_switch_job == FNS_MUTE,
+	   "brick: its side switch, the FN switch, Mute on a new card as it always was");
 	ck(p->side_lights == LIGHTS_ALL, "brick: its LEDs, as four lights, show every part of LED Lights");
+	ck(p->rgb_lights && !p->light_zones,
+	   "brick: its LEDs RGB (Color, Effect, Brightness), no zones until a tester has seen which LED is where");
 	{
 		/* Its core options: some, and the Pixel 2's rumble, as its motor
 		 * runs (src/device/brick_coreopts.c): both N64 cores' Rumble Pak
@@ -221,7 +241,9 @@ static void smartpro(void)
 	   p->wifi == DEV_WIFI_BUILTIN,
 	   "smartpro: its own drawing, the Brick's board's answers, the GPU path, Player 2 and the Link Cable "
 	   "over Wi-Fi as the Brick's, not on the USB cable (its Type-C logic off: never a host)");
-	ck(!p->mute_switch, "smartpro: no mute switch (the Brick's side switch is not on it)");
+	ck(p->fn_switch && p->fn_switch_job == FNS_NOTHING,
+	   "smartpro: its switch on the bottom edge (PH19, TrimUI's \"DIP Switch\"), the FN switch, Nothing on a "
+	   "new card as it did before");
 	ck(dev_button_of(p, IN_SELECT)->icon == DEV_ICON_SQUARE && dev_button_of(p, IN_START)->icon == DEV_ICON_PLAY,
 	   "smartpro: SELECT's square and START's triangle, as printed");
 	ck(p->coreopts == device_profile_brick.coreopts && p->screen_colors && p->rumble,
@@ -234,7 +256,67 @@ static void smartpro(void)
 	   label_is(p, IN_SELECT, "SELECT") && label_is(p, IN_START, "START"),
 	   "smartpro: A, VOL-, R2, SELECT and START as printed");
 	ck(p->side_lights == LIGHTS_ALL, "smartpro: its LEDs, as four lights, show every part of LED Lights");
+	ck(p->rgb_lights && p->light_zones && !strcmp(p->light_zones[0].word, "center") &&
+	   !strcmp(p->light_zones[1].word, "left") && !strcmp(p->light_zones[2].word, "right") &&
+	   !p->light_zones[3].word,
+	   "smartpro: its LEDs RGB, in three zones: the centre light and the two stick rings");
 	ck(p->batt_empty_mv == 3400, "smartpro: the Brick's 3.40 V, the same chip and cell, until measured");
+}
+
+/* The Smart Pro S: an A523 of its own image in the Smart Pro's body, its
+ * facts from TrimUI's firmware 1.0.1 (src/device/smartpros_profile.c), and
+ * what ZyperOS has built for it on */
+static void smartpros(void)
+{
+	const device_profile *p = &device_profile_smartpros;
+	const dev_button *menu = dev_button_of(p, IN_MENU), *home = dev_button_of(p, IN_HOME);
+
+	ck(!strcmp(p->id, "smartpros") && !strcmp(p->userdata, "smartpros") &&
+	   !strcmp(p->boot_label, "SMARTSBOOT") && strlen(p->boot_label) <= 11,
+	   "smartpros: its id, folder and boot label (a FAT label, 11 at most)");
+	ck(p->screen.panel_w == 720 && p->screen.panel_h == 1280 && p->screen.turn % 180 == 90 &&
+	   p->screen.aspect_w == 16 && p->screen.aspect_h == 9 &&
+	   near(p->screen.active_w_mm, 109.8f) && near(p->screen.active_h_mm, 61.8f),
+	   "smartpros: the Smart Pro's 720x1280 panel, turned a quarter, 16:9, 109.8 x 61.8 mm");
+	ck(p->chords.bright == DEV_BRIGHT_MENU_VOL && p->chords.menu_on_release && p->chords.lr2_taps &&
+	   p->chords.battery_chord && p->chords.home_chord && p->chords.home_key && p->chords.stick_dpad,
+	   "smartpros: brightness on MENU+VOL, MENU on release, Home on MENU+START and on HOME, L2+R2 the "
+	   "battery on its LEDs (plastron's gauge)");
+	ck(p->model == &td_model_smartpros && p->gpu_shaders && p->gpu_frames && !p->speaker_mono &&
+	   p->wifi == DEV_WIFI_BUILTIN && p->fn_switch && p->fn_switch_job == FNS_MUTE && p->stick_gains,
+	   "smartpros: its own drawing, the GPU path, two speakers, its own Wi-Fi, the FN switch with Mute on a new card, "
+	   "sppad's stick gains");
+	ck(p->bluetooth, "smartpros: the AIC8800's Bluetooth, attached over its UART, as the Brick's for headsets and pads");
+	{
+		/* Its motor on pwm-vibrator, and only the options it needs: the
+		 * N64's Rumble Pak in both cores and PrBoom's rumble */
+		const dev_default *d;
+		int rumble = 0, other = 0;
+
+		for (d = p->coreopts; d && d->key; d++) {
+			if ((strstr(d->key, "pak1") && !strcmp(d->value, "rumble")) ||
+			    (strstr(d->key, "prboom-rumble") && !strcmp(d->value, "enabled")))
+				rumble++;
+			else
+				other++;
+		}
+		ck(p->rumble && rumble == 3 && !other,
+		   "smartpros: its motor (pwm-vibrator), the N64's Rumble Pak and Doom's rumble its only core options");
+	}
+	ck(p->side_lights == LIGHTS_ALL, "smartpros: its LEDs, as four lights, show every part of LED Lights");
+	ck(p->rgb_lights && p->light_zones && p->light_zones[0].word && !strcmp(p->light_zones[0].word, "center") &&
+	   !strcmp(p->light_zones[1].word, "left") && !strcmp(p->light_zones[2].word, "right") && !p->light_zones[3].word,
+	   "smartpros: RGB lights in three zones, the middle light and each stick's ring, as the Smart Pro's");
+	ck(p->player2 && p->link_wifi && !p->link_cable,
+	   "smartpros: Player 2 and the Link Cable over Wi-Fi, as the Smart Pro's; not on the USB cable (its Type-C "
+	   "chip has no driver: never a host)");
+	ck(p->screen_colors, "smartpros: Screen Colors on its display engine's gamma table, as the Pixel 2's");
+	ck(menu && !strcmp(menu->label, "MENU") && menu->icon == DEV_ICON_NONE && home &&
+	   !strcmp(home->label, "HOME") && dev_button_of(p, IN_L3) && dev_button_of(p, IN_R3),
+	   "smartpros: MENU and HOME as words, and the sticks' clicks");
+	ck(!dev_button_of(p, IN_BRIGHTUP) && !dev_button_of(p, IN_BRIGHTDN),
+	   "smartpros: no brightness keys of its own");
+	ck(p->batt_empty_mv == 3400, "smartpros: the Smart Pro's 3.40 V, the same chip and cell, until measured");
 }
 
 /* The R36S: a start for volunteers (docs/devices/r36s.md), its facts from
@@ -317,7 +399,8 @@ static void r36splus(void)
 	ck(!p->thermal_zones[i] && !r->thermal_zones[i] && p->coreopts == r->coreopts &&
 	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
 	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
-	   p->mute_switch == r->mute_switch && p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job &&
+	   p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights &&
@@ -378,7 +461,8 @@ static void r36h(void)
 	ck(!p->thermal_zones[j] && !r->thermal_zones[j] && p->coreopts == r->coreopts &&
 	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
 	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
-	   p->mute_switch == r->mute_switch && p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job &&
+	   p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->wifi == r->wifi &&
@@ -386,6 +470,141 @@ static void r36h(void)
 	   "r36h: the R36S's chip, sound, power, light, USB and sensors: the same board");
 	ck(p->card_slots == r->card_slots && p->slot2_name && r->slot2_name && !strcmp(p->slot2_name, r->slot2_name),
 	   "r36h: the R36S's two card slots, TF1-OS and TF2-GAME, the second named as the R36S's: the same board");
+}
+
+/* The Powkiddy RGB20S: the R36S's board design in a case of its own with
+ * another 640x480 panel and a rumble motor, which the R36S's image carries
+ * (config/handhelds). Its profile is the R36S's but its names, FN's cap (a
+ * crescent), its motor on GPIO0_B7, which is the R36S's OTG 5 V switch, so its
+ * GPIO lines and that port's 5 V, and its 3D drawing. So a change to the
+ * R36S's board is the RGB20S's too, or this says where they part. */
+static void rgb20s(void)
+{
+	const device_profile *p = &device_profile_rgb20s, *r = &device_profile_r36s;
+	bool keys = p->n_buttons == r->n_buttons && p->input.n_keys == r->input.n_keys;
+	bool lines = p->n_gpio == r->n_gpio;
+	int i, j;
+
+	ck(!strcmp(p->id, "rgb20s") && !strcmp(p->name, "Powkiddy RGB20S") && !strcmp(p->short_name, "RGB20S"),
+	   "rgb20s: its id and names");
+	ck(!memcmp(&p->screen, &r->screen, sizeof p->screen),
+	   "rgb20s: a 640x480 panel at 4:3, not turned, the R36S's 3.5 in of glass, so its screen");
+	ck(p->model == &td_model_rgb20s && !p->model_borrowed && p->model->art == TD_ART_RGB20S,
+	   "rgb20s: its own 3D drawing (rgb20s_model.c), not the R36S's");
+	ck(!strcmp(p->kernel, r->kernel) &&
+	   !strcmp(p->userdata, r->userdata) && !strcmp(p->boot_label, r->boot_label),
+	   "rgb20s: the R36S's kernel, card folder and boot label: the R36S's image");
+	for (i = 0; keys && i < p->n_buttons; i++)
+		keys = p->buttons[i].id == r->buttons[i].id && !strcmp(p->buttons[i].label, r->buttons[i].label) &&
+		       p->buttons[i].icon == r->buttons[i].icon &&
+		       (p->buttons[i].cap == r->buttons[i].cap || p->buttons[i].id == IN_MENU);
+	for (i = 0; keys && i < p->input.n_keys; i++)
+		keys = !memcmp(&p->input.keys[i], &r->input.keys[i], sizeof p->input.keys[i]);
+	ck(keys && !memcmp(p->input.stick, r->input.stick, sizeof p->input.stick) &&
+	   !memcmp(&p->chords, &r->chords, sizeof p->chords) && !strcmp(p->sdl_pad.guid, r->sdl_pad.guid) &&
+	   !strcmp(p->sdl_pad.name, r->sdl_pad.name) && p->sdl_pad.dpad == r->sdl_pad.dpad &&
+	   p->sdl_pad.a == r->sdl_pad.a,
+	   "rgb20s: the R36S's keys, codes, sticks, chords and pad: the same pins");
+	ck(dev_button_of(p, IN_MENU) && dev_button_of(p, IN_MENU)->cap == DEV_CAP_CRESCENT &&
+	   dev_button_of(r, IN_MENU)->cap == DEV_CAP_ROUND,
+	   "rgb20s: FN a crescent on its case, the R36S's round");
+	for (j = 0; p->thermal_zones[j] && r->thermal_zones[j]; j++)
+		if (strcmp(p->thermal_zones[j], r->thermal_zones[j])) break;
+	ck(!p->thermal_zones[j] && !r->thermal_zones[j] && p->coreopts == r->coreopts &&
+	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
+	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job && p->stick_gains == r->stick_gains &&
+	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
+	   p->usb_shared_port == r->usb_shared_port && !memcmp(&p->usb_port, &r->usb_port, sizeof p->usb_port) &&
+	   p->no_charge_limit == r->no_charge_limit && p->screen_colors == r->screen_colors &&
+	   p->side_lights == r->side_lights && p->wifi == r->wifi && p->batt_empty_mv == r->batt_empty_mv,
+	   "rgb20s: the R36S's chip, sound, power, light, USB and sensors: the same board");
+	ck(p->card_slots == r->card_slots && p->slot2_name && r->slot2_name && !strcmp(p->slot2_name, r->slot2_name),
+	   "rgb20s: the R36S's two card slots, TF1-OS and TF2-GAME, the second named as the R36S's: the same board");
+	/* Its own: the motor on GPIO0_B7, PWM0's pin, where the R36S has its
+	 * OTG port's 5 V switch, so a fixed 5 V there (board-rgb20s.dts) */
+	ck(p->rumble && !r->rumble, "rgb20s: a motor the R36S has not (its board's overlay gives PWM0 its line)");
+	ck(!strcmp(r->usb_5v, "vcc_host") && !strcmp(p->usb_5v, "vbus_otg"),
+	   "rgb20s: its OTG port's 5 V the fixed vbus_otg its board's overlay names, not the R36S's vcc_host");
+	for (i = 0; lines && i < p->n_gpio; i++) {
+		const dev_gpio *g = &p->gpio[i], *h = &r->gpio[i];
+
+		if (g->number == 15)
+			lines = h->number == 15 && !strcmp(h->name, "vcc_host") && strstr(g->name, "motor") &&
+			        g->group == DEV_GPIO_POWER && g->key == IN_NONE;
+		else
+			lines = g->number == h->number && !strcmp(g->pin, h->pin) && !strcmp(g->name, h->name) &&
+			        g->group == h->group && g->key == h->key;
+	}
+	ck(lines, "rgb20s: the R36S's GPIO lines, in its order, but GPIO0_B7: the motor's, not vcc_host");
+}
+
+/* The R46H: the R36S's board in another landscape case with no FN key and
+ * a 4.0 in screen, which the R36S's image carries (config/handhelds). Its
+ * keys and codes are the R36H's (the same board, the same case's lack of FN)
+ * but its volume, a rocker; its chip, sound, power, light, USB and sensors
+ * the R36S's but its motor, a line its board's overlay gives the joypad. Two
+ * boards, two panels: the V20's 1024x768 is its profile's, the V22's
+ * 640x480 its panel_twin's, worn when the panel comes up at that mode
+ * (plat_profile_panel), the same profile in all but the panel's pixels and
+ * the motor's line. */
+static void r46h(void)
+{
+	const device_profile *p = &device_profile_r46h, *h = &device_profile_r36h, *r = &device_profile_r36s;
+	const device_profile *t = p->panel_twin;
+	bool keys = p->n_buttons == h->n_buttons && p->input.n_keys == h->input.n_keys;
+	int i, j;
+
+	ck(!strcmp(p->id, "r46h") && !strcmp(p->name, "R46H") && !strcmp(p->short_name, "R46H"),
+	   "r46h: its id and names");
+	ck(p->screen.panel_w == 1024 && p->screen.panel_h == 768 && p->screen.turn == 0 &&
+	   p->screen.aspect_w == 4 && p->screen.aspect_h == 3,
+	   "r46h: board HL-R46H-V20's panel, 1024x768 landscape at 4:3");
+	ck(p->model == &td_model_r46h && !p->model_borrowed, "r46h: its own 3D drawing, a landscape one");
+	ck(!strcmp(p->kernel, r->kernel) &&
+	   !strcmp(p->userdata, r->userdata) && !strcmp(p->boot_label, r->boot_label),
+	   "r46h: the R36S's kernel, card folder and boot label: the R36S's image");
+	ck(!dev_button_of(p, IN_MENU), "r46h: no MENU key: its case has no FN");
+	for (i = 0; keys && i < h->n_buttons; i++) {
+		const dev_button *b = dev_button_of(p, h->buttons[i].id);
+
+		keys = b && !strcmp(b->label, h->buttons[i].label) && b->icon == h->buttons[i].icon;
+	}
+	for (i = 0; keys && i < h->input.n_keys; i++) keys = !memcmp(&p->input.keys[i], &h->input.keys[i], sizeof p->input.keys[i]);
+	ck(keys && !memcmp(p->input.stick, h->input.stick, sizeof p->input.stick) &&
+	   !memcmp(&p->chords, &h->chords, sizeof p->chords) && !strcmp(p->sdl_pad.guid, h->sdl_pad.guid) &&
+	   !strcmp(p->sdl_pad.name, h->sdl_pad.name),
+	   "r46h: the R36H's keys and codes, sticks, chords and pad: the same board, no FN");
+	ck(dev_button_of(p, IN_VOLUP)->cap == DEV_CAP_ROCKER && dev_button_of(p, IN_VOLDN)->cap == DEV_CAP_ROCKER,
+	   "r46h: VOL- and VOL+ a rocker's halves");
+	for (j = 0; p->thermal_zones[j] && r->thermal_zones[j]; j++)
+		if (strcmp(p->thermal_zones[j], r->thermal_zones[j])) break;
+	ck(!p->thermal_zones[j] && !r->thermal_zones[j] && p->coreopts == r->coreopts &&
+	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
+	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job && p->stick_gains == r->stick_gains &&
+	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
+	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
+	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->wifi == r->wifi &&
+	   p->batt_empty_mv == r->batt_empty_mv && p->card_slots == r->card_slots &&
+	   !strcmp(p->slot2_name, r->slot2_name) && !strcmp(p->usb_5v, r->usb_5v),
+	   "r46h: the R36S's chip, sound, power, light, USB, sensors and card slots: the same board");
+	ck(p->rumble && !r->rumble, "r46h: a motor the R36S has not (its board's overlay names its line)");
+	ck(t && t != p && !t->panel_twin && !strcmp(t->id, p->id) && !strcmp(t->name, p->name) &&
+	   t->screen.panel_w == 640 && t->screen.panel_h == 480 && t->screen.turn == p->screen.turn &&
+	   t->screen.aspect_w == p->screen.aspect_w && t->screen.aspect_h == p->screen.aspect_h &&
+	   t->screen.active_w_mm == p->screen.active_w_mm && t->screen.active_h_mm == p->screen.active_h_mm,
+	   "r46h: board HL-R46H-V22's screen, its panel_twin: 640x480, the same glass, turn and aspect (the canvas)");
+	ck(t && t->model == p->model && t->buttons == p->buttons && t->n_buttons == p->n_buttons &&
+	   !memcmp(&t->input, &p->input, sizeof t->input) && !memcmp(&t->chords, &p->chords, sizeof t->chords) &&
+	   !memcmp(&t->usb_port, &p->usb_port, sizeof t->usb_port) && t->rumble == p->rumble &&
+	   t->side_lights == p->side_lights && t->wifi == p->wifi && t->card_slots == p->card_slots &&
+	   t->coreopts == p->coreopts && t->thermal_zones == p->thermal_zones && !strcmp(t->userdata, p->userdata) &&
+	   t->gpio != p->gpio && t->n_gpio == p->n_gpio,
+	   "r46h: its panel_twin the same handheld but the panel's pixels and the motor's line");
+	for (i = 0; i < N_HANDHELDS; i++)
+		if (HANDHELDS[i].p != p)
+			ck(!HANDHELDS[i].p->panel_twin, "a panel_twin is the R46H's alone so far: a new one gets a row here");
 }
 
 /* Every handheld's drawing has a MENU key where its buttons have one, and
@@ -469,12 +688,13 @@ static void brickpro(void)
 	ck(!p->thermal_zones[i] && !r->thermal_zones[i] && p->coreopts == r->coreopts &&
 	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
 	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
-	   p->mute_switch == r->mute_switch && p->rumble == r->rumble && p->player2 == r->player2 &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job &&
+	   p->rumble == r->rumble && p->player2 == r->player2 &&
 	   p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->wifi == r->wifi &&
-	   p->batt_empty_mv == r->batt_empty_mv,
-	   "brickpro: the Brick's chip, sound, mute switch, motor, power, lights, Wi-Fi and sensors");
+	   p->batt_empty_mv == r->batt_empty_mv && p->rgb_lights == r->rgb_lights && p->light_zones == r->light_zones,
+	   "brickpro: the Brick's chip, sound, FN switch, motor, power, lights (RGB, no zones), Wi-Fi and sensors");
 	/* Its own: sticks that take gains (brick-pad's, kernel patch 0057) */
 	ck(p->stick_gains && !r->stick_gains, "brickpro: its sticks take gains, the Brick has none");
 	ck(p->card_slots == 1 && r->card_slots == 1 && !p->slot2_name,
@@ -562,7 +782,7 @@ static void answers(void)
 		   plat_speaker_mono() == p->speaker_mono && plat_boost_vol_cells() == p->boost_vol_cells &&
 		   plat_player2() == p->player2 &&
 		   plat_link_wifi() == p->link_wifi && plat_link_cable() == p->link_cable &&
-		   plat_has_mute_switch() == p->mute_switch &&
+		   plat_has_fn_switch() == p->fn_switch && plat_fn_switch_job() == p->fn_switch_job &&
 		   plat_brightness_on_volume() == (p->chords.bright == DEV_BRIGHT_MENU_VOL) &&
 		   plat_battery_lights() == p->chords.battery_chord &&
 		   plat_side_light_parts() == p->side_lights &&
@@ -1001,7 +1221,8 @@ static void builds(void)
 	 * landscape size, which the launcher reads them by (the Pixel 2 and
 	 * the Smart Pro turned, the R36S and the G350 as they scan), then each panel of the
 	 * handhelds its image carries (src/device/handhelds.h's ZY_CARRIED_BY:
-	 * the R36S Plus's 720x720 on the R36S's), each panel once; the 1024x768
+	 * the R36S Plus's 720x720 and the R46H's 1024x768 on the R36S's), each
+	 * panel once; the 1024x768
 	 * ones where none is said, the Brick's */
 	(void)br;
 #define DEMO_PANEL(id) demo_panel(want, sizeof want, &device_profile_##id);
@@ -1144,13 +1365,16 @@ static void choosing(void)
 }
 
 /* The canvas (src/canvas.h): at least 1024 x 768, the panel's shape on the
- * 8-unit grid; a 4:3 handheld's is the 1024 x 768 every screen was made in */
+ * 8-unit grid; a 4:3 handheld's up to 52.5 mm high is the 1024 x 768 every
+ * screen was made in, a taller glass's taller at its shape */
 static void canvas(void)
 {
-	static const struct { int aw, ah, w, h; } shapes[] = {
-		{ 4, 3, 1024, 768 }, { 16, 9, 1368, 768 }, { 3, 2, 1152, 768 }, { 1, 1, 1024, 1024 },
-		{ 5, 3, 1280, 768 }, { 16, 10, 1232, 768 }, { 5, 4, 1024, 816 }, { 0, 0, 1024, 768 },
-		{ 4, 0, 1024, 768 }, { 1, 4, 1024, CANVAS_H_MAX }, { 4, 1, CANVAS_W_MAX, 768 },
+	static const struct { int aw, ah; float mm; int w, h; } shapes[] = {
+		{ 4, 3, 0, 1024, 768 }, { 16, 9, 0, 1368, 768 }, { 3, 2, 0, 1152, 768 }, { 1, 1, 0, 1024, 1024 },
+		{ 5, 3, 0, 1280, 768 }, { 16, 10, 0, 1232, 768 }, { 5, 4, 0, 1024, 816 }, { 0, 0, 0, 1024, 768 },
+		{ 4, 0, 0, 1024, 768 }, { 1, 4, 0, 1024, CANVAS_H_MAX }, { 4, 1, 0, CANVAS_W_MAX, 768 },
+		{ 4, 3, 52.5f, 1024, 768 }, { 16, 9, 61.8f, 1624, 912 }, { 1, 1, 71.8f, 1056, 1056 },
+		{ 4, 3, 60.2f, 1184, 888 },
 	};
 	size_t i;
 	char what[96];
@@ -1160,18 +1384,19 @@ static void canvas(void)
 
 		p.screen.aspect_w = shapes[i].aw;
 		p.screen.aspect_h = shapes[i].ah;
+		p.screen.active_h_mm = shapes[i].mm;
 		canvas_init(&p);
-		snprintf(what, sizeof what, "canvas: %d:%d is %dx%d units (got %dx%d)", shapes[i].aw, shapes[i].ah,
-		         shapes[i].w, shapes[i].h, canvas_w, canvas_h);
+		snprintf(what, sizeof what, "canvas: %d:%d at %.1f mm is %dx%d units (got %dx%d)", shapes[i].aw,
+		         shapes[i].ah, shapes[i].mm, shapes[i].w, shapes[i].h, canvas_w, canvas_h);
 		ck(canvas_w == shapes[i].w && canvas_h == shapes[i].h && canvas_w % 8 == 0 && canvas_h % 8 == 0 &&
-		   canvas_w_for(shapes[i].aw, shapes[i].ah) == canvas_w, what);
+		   canvas_w_for(shapes[i].aw, shapes[i].ah, shapes[i].mm) == canvas_w, what);
 	}
 	/* The shapes a profile may have: what the canvas is made for, no more */
 	{
 		static const struct { int aw, ah; bool ok; } takes[] = {
 			{ 4, 3, true }, { 16, 9, true }, { 3, 2, true }, { 1, 1, true }, { 2, 1, true },
 			{ 16, 10, true }, { 5, 3, true }, { 5, 4, true }, { 21, 9, false }, { 3, 4, false }, { 0, 0, false },
-			{ 4, 0, false },
+			{ 4, 0, false }, { 0, 4, false },
 		};
 
 		for (i = 0; i < sizeof takes / sizeof takes[0]; i++) {
@@ -1190,11 +1415,16 @@ static void canvas(void)
 	canvas_init(&device_profile_desktop);
 	ck(canvas_w == 1024 && canvas_h == 768, "canvas: the host's desktop is 1024 x 768");
 	canvas_init(&device_profile_smartpro);
-	ck(canvas_w == 1368 && canvas_h == 768 && canvas_wide() && canvas_col_x() == 172 && canvas_row_y() == 0,
-	   "canvas: the Smart Pro's is 1368 x 768, its 4:3 block at 172, 0");
+	ck(canvas_w == 1624 && canvas_h == 912 && canvas_wide() && canvas_col_x() == 300 && canvas_row_y() == 72,
+	   "canvas: the Smart Pro's is 1624 x 912 (its 61.8 mm of glass), its 4:3 block at 300, 72");
+	canvas_init(&device_profile_smartpros);
+	ck(canvas_w == 1624 && canvas_h == 912, "canvas: the Smart Pro S's is the Smart Pro's, 1624 x 912");
 	canvas_init(&device_profile_r36splus);
-	ck(canvas_w == 1024 && canvas_h == 1024 && !canvas_wide() && canvas_col_x() == 0 && canvas_row_y() == 128,
-	   "canvas: the R36S Plus's is 1024 x 1024, its 4:3 block at 0, 128");
+	ck(canvas_w == 1056 && canvas_h == 1056 && !canvas_wide() && canvas_col_x() == 16 && canvas_row_y() == 144,
+	   "canvas: the R36S Plus's is 1056 x 1056 (its 71.8 mm of glass), its 4:3 block at 16, 144");
+	canvas_init(&device_profile_brickpro);
+	ck(canvas_w == 1184 && canvas_h == 888 && !canvas_wide() && canvas_col_x() == 80 && canvas_row_y() == 60,
+	   "canvas: the Brick Pro's is 1184 x 888 (its 60.2 mm of glass), its 4:3 block at 80, 60");
 	canvas_init(NULL);
 	ck(canvas_w == 1024 && canvas_h == 768, "canvas: no profile is 4:3");
 }
@@ -1237,12 +1467,49 @@ static void size_floor(void)
 	canvas_init(NULL);
 }
 
+/* And no handheld's interface physically larger than on the R36S: the
+ * millimetres of glass a canvas unit gets up (the lit height over the
+ * canvas's height) at most CANVAS_H_UM over CANVAS_H, 52.5 mm over 768
+ * units, which src/canvasfit.h keeps by giving a taller glass a taller
+ * canvas. A larger unit showed a 4.96-inch Smart Pro's every letter 1.18
+ * times the R36S's, and six rows of MENU > System. Each handheld's figure
+ * is printed. */
+static void size_ceiling(void)
+{
+	const double most = CANVAS_H_UM / 1000.0 / CANVAS_H;
+	int i;
+	char what[300];
+
+	canvas_init(&device_profile_r36s);
+	ck(near(device_profile_r36s.screen.active_h_mm, 52.5f) && canvas_h == 768 &&
+	   CANVAS_H_UM == 52500,
+	   "size: the ceiling is the R36S's 52.5 mm of glass over its 768 canvas units");
+	printf("  size: mm of glass a canvas unit up, at most the R36S's %.5f\n", most);
+	for (i = 0; i < N_HANDHELDS; i++) {
+		const device_profile *d = HANDHELDS[i].p;
+		double mm;
+
+		canvas_init(d);
+		mm = (double)d->screen.active_h_mm / canvas_h;
+		printf("    %-10s %6.1f mm / %4d units = %.5f mm a unit (%3.0f%% of the ceiling)\n", d->id,
+		       d->screen.active_h_mm, canvas_h, mm, 100.0 * mm / most);
+		snprintf(what, sizeof what,
+		         "%s: %.5f mm of glass a canvas unit (%.1f mm over %d units), over the R36S's %.5f: its text "
+		         "and keys drawn larger than on the R36S, fewer rows (src/canvasfit.h)",
+		         d->id, mm, d->screen.active_h_mm, canvas_h, most);
+		/* up, not divided, so a handheld at the ceiling is at it */
+		ck((double)d->screen.active_h_mm * 1000.0 * CANVAS_H <= (double)CANVAS_H_UM * canvas_h + 1e-6, what);
+	}
+	canvas_init(NULL);
+}
+
 /* Each handheld's own answers (docs/porting.md, step 2): a row for every
  * handheld in config/handhelds. A handheld with none fails here, never
  * passes unlooked at. */
 static const struct { const char *id; void (*facts)(void); } FACTS[] = {
 	{ "pixel2", pixel2 }, { "brick", brick }, { "smartpro", smartpro }, { "r36s", r36s }, { "g350", g350 },
-	{ "r36splus", r36splus }, { "r36h", r36h }, { "brickpro", brickpro },
+	{ "smartpros", smartpros }, { "r36splus", r36splus }, { "r36h", r36h }, { "rgb20s", rgb20s }, { "brickpro", brickpro },
+	{ "r46h", r46h },
 };
 
 /* HANDHELDS' builds: the image's whose id is the handheld's, else the one
@@ -1311,6 +1578,7 @@ int main(void)
 	choosing();
 	canvas();
 	size_floor();
+	size_ceiling();
 	if (fails) {
 		printf("devices: %d of %d checks failed\n", fails, checks);
 		return 1;

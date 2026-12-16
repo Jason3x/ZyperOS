@@ -177,11 +177,14 @@ struct dma_buf_sync { __u64 flags; };
 #include "pkover.h"
 #include "pkset.h"
 #include "pkfeel.h"
+#include "fileio.h"
+#include "uisound.h"   /* the volume's pop: UI Sounds' move (level_pop) */
 #include "pkshot.h"
 #include "pkshutter.h"
 #include "pkssh.h"
 #include "pkvpad.h"
 #include "powerhold.h"
+#include "fnswitch.h"   /* the FN switch's job: Mute cuts a port's sound */
 #include "portmenu.h"
 #include "ctl.h"
 #include "zychord.h"
@@ -228,6 +231,10 @@ _Static_assert(PK_KEY_VOLUMEUP == KEY_VOLUMEUP && PK_KEY_VOLUMEDOWN == KEY_VOLUM
  * empty voltage. How its hardware is driven is tools/pkdev_<backend>.c's. */
 extern const device_profile ZYPEROS_PROFILE;
 #define DEV ZYPEROS_PROFILE
+
+/* tools/pkdev.h's: the FN switch cuts the sound (its job Mute), read from
+ * the database as the port starts */
+bool pkdev_switch_mutes;
 /* Its MENU, by its table (main): BTN_TRIGGER_HAPPY1 on the Pixel 2,
  * BTN_MODE on the Brick; and its battery's empty voltage, in mV (its
  * profile's batt_empty_mv). tools/portkeys-flow-check.c has its own. */
@@ -236,14 +243,20 @@ static int menu_code = PK_BTN_MENU, batt_empty_mv;
 #define CARD       "/dev/dri/card0"
 
 /* The launcher's units on the panel (src/canvasfit.h): the canvas the
- * panel's shape makes, as the launcher has it there, and the panel's pixels
- * to a unit of it - 0.625 on the 640x480 panels, 0.9375 on a 720x720 one -
- * from the mode the port's display is in (find_crtc, panel_fit), the panel
- * as it is seen, landscape. All 0 until a display has been found: the bar's
- * size, the notices' pixels and the line's are made at the scale then. */
+ * panel's shape and its lit height make, as the launcher has it there, and
+ * the panel's pixels to a unit of it - 0.625 on the 640x480 panels, 0.682
+ * on the R36S Plus's 720x720 - from the mode the port's display is in
+ * (find_crtc, panel_fit), the panel as it is seen, landscape. All 0 until a
+ * display has been found: the bar's size, the notices' pixels and the
+ * line's are made at the scale then. */
 static float          pk_s;
 static canvasfit_size pk_canvas;
 static int            pk_lw, pk_lh;
+/* The panel's lit height in mm, from the profile of the handheld the boot
+ * names (src/profile.c's plat_profile_boot, as the launcher wears it: the
+ * R36S's image on an R36S Plus, the Brick's on a Brick Pro), or this
+ * image's own; read once, in main */
+static float          pk_lit_h_mm;
 
 static int mixer = -1, jack = -1;
 static pk_levels L = { -1, -1 };     /* positions; -1 not known yet */
@@ -517,13 +530,13 @@ static void panel_fit(int lw, int lh)
 	if (lw == pk_lw && lh == pk_lh) return;
 	pk_lw = lw;
 	pk_lh = lh;
-	pk_canvas = canvasfit_for(lw, lh);
+	pk_canvas = canvasfit_for(lw, lh, pk_lit_h_mm);
 	pk_s = canvasfit_scale(pk_canvas, lw, lh);
 	osdbar_size(pk_s, &bw, &bh);
 	notices_fit();
 	O.hw = O.hh = 0;             /* the line painted again at it (hud_update) */
-	fprintf(stderr, "portkeys: the %dx%d panel, the launcher's %dx%d units at %.4f\n", lw, lh,
-	        pk_canvas.w, pk_canvas.h, pk_s);
+	fprintf(stderr, "portkeys: the %dx%d panel, %.1f mm high, the launcher's %dx%d units at %.4f\n", lw, lh,
+	        pk_lit_h_mm, pk_canvas.w, pk_canvas.h, pk_s);
 }
 
 /* The CRTC lighting the panel, its place in the card's list and its mode. */
@@ -855,8 +868,12 @@ static struct {
 } PEND;
 
 /* When the hold the bar shows was done (bar_hold_done), 0 for not yet:
- * MENU's check comes in from then */
+ * MENU's check and Home's solid house come in from then; and the hold kind
+ * that tapped (osdbar_hold_tap) */
 static long bar_done_at;
+static int bar_tapped;
+
+static void bar_hold_done(int kind);   /* with the motor, below */
 
 static void bar_show(int kind, int level, int max)
 {
@@ -865,6 +882,12 @@ static void bar_show(int kind, int level, int max)
 
 	/* Another bar, or a hold under way: not done */
 	if (kind != B.kind || level < max) bar_done_at = 0;
+	/* Every hold pill is done, with the motor's tap, the moment it is shown
+	 * full: here, the one place each hold's bar comes through, drawn now or
+	 * once the display is had, so no hold misses it. POWER's is full here
+	 * before the port is ended (power_due), so the tap is felt whole while
+	 * the port and then portkeys are ended */
+	if (osdbar_hold_tap(kind, level, max, &bar_tapped)) bar_hold_done(kind);
 
 	/* On a layer of its own, the one opened as portkeys started; else the
 	 * port's display, borrowed now if it is not yet */
@@ -1183,18 +1206,17 @@ static void batt_save_up(void)
 	notice_show(BN.px[t], BN.w[t], BN.h[t], DS_MS_HOLD_SAVE_NOW);
 }
 
-static char sel_mark[8];             /* MENU's key on SELECT's pill (mk_keys_load) */
-
 /* What the bar shows now: the level's as its boost has it (pkkeys.h), which
- * moves while it charges, opens, fills or folds, POWER's hold as it was, and
- * SELECT's as MENU with MENU's key */
+ * moves while it charges, opens, fills or folds, POWER's hold as it was,
+ * SELECT's as MENU with MENU's three lines, and MENU+START's with its house */
 static void bar_look(osdbar_look *l, long now)
 {
 	if (B.kind == OSDBAR_VOLUME || B.kind == OSDBAR_BRIGHT)
 		pk_boost_look(&BO, B.kind == OSDBAR_BRIGHT ? PK_BRIGHT : PK_VOLUME, (uint32_t)now, l);
-	else if (B.kind == OSDBAR_MENU) {
-		osdbar_look_menu(l, B.level, B.max, sel_mark);
-		/* Done: its check in, in quick */
+	else if (B.kind == OSDBAR_MENU || B.kind == OSDBAR_HOME) {
+		if (B.kind == OSDBAR_MENU) osdbar_look_menu(l, B.level, B.max);
+		else osdbar_look_plain(l, B.kind, B.level, B.max);
+		/* Done: its check in, or its house solid, in quick */
 		if (bar_done_at)
 			l->done = now - bar_done_at >= DS_MS_QUICK ? 1.0f
 			        : ds_out((float)(now - bar_done_at) / DS_MS_QUICK);
@@ -1742,8 +1764,9 @@ static int bar_tick_now(void)
 		 * the top while its hold charges: every frame until it stops, as
 		 * the launcher draws it (plat_osd_until) */
 		if (B.kind != OSDBAR_POWER && pk_boost_moving(&BO, (uint32_t)now)) return 16;
-		/* MENU's check coming in: every frame of it */
-		if (B.kind == OSDBAR_MENU && bar_done_at && now - bar_done_at < DS_MS_QUICK) return 16;
+		/* MENU's check coming in, Home's house going solid: every frame of it */
+		if ((B.kind == OSDBAR_MENU || B.kind == OSDBAR_HOME) && bar_done_at && now - bar_done_at < DS_MS_QUICK)
+			return 16;
 		{
 			uint32_t bw_ = osdbar_next_change((uint32_t)(now - B.shown), (uint32_t)(now - B.changed));
 
@@ -1945,21 +1968,65 @@ static void buzz(int pct, const char *what)
 	buzz_failed = buzz_failed || why;
 }
 
+/* The motor's tap at a level's top and as a boost opens (src/boost.h's
+ * boost_tap, pkkeys.h's pk_buzz_pct) */
 static void boost_buzz(int did)
 {
-	buzz(pk_buzz_pct(db, did), "boost");
+	buzz(pk_buzz_pct(db, did), (did & BOOST_OPENED) ? "boost" : "top");
 }
 
-/* The hold the bar shows is done (SELECT's as MENU, sel_bar): its check
+/* The volume's pop, UI Sounds' move of every voice, read as portkeys starts
+ * (pops_load) so a step reads no card; and each step's, in the port's own
+ * sound (pkkeys.h's pk_pop): the voice read at the step, as the in-game menu
+ * can change it, at the level it reached with the boost's gain */
+static int16_t *pop_pcm[DS_VOICES];
+static int pop_frames[DS_VOICES], pop_peak[DS_VOICES];
+
+static void pops_load(void)
+{
+	char dir[600], path[700];
+	ssize_t len = readlink("/proc/self/exe", dir, sizeof dir - 16);
+	char *slash = len > 0 ? (dir[len] = '\0', strrchr(dir, '/')) : NULL;
+	int v, i, n = 0;
+
+	if (!slash) return;
+	*slash = '\0';
+	for (v = 0; v < DS_VOICES; v++) {
+		size_t sz;
+		char *buf;
+
+		snprintf(path, sizeof path, "%s/res/sounds/%s/%s.wav", dir, DS_VOICE_ID[v], DS_SOUND_ID[DS_SOUND_MOVE]);
+		if (!(buf = file_read(path, 1L << 20, &sz))) continue;
+		pop_pcm[v] = uisound_wav((const uint8_t *)buf, sz, &pop_frames[v]);
+		free(buf);
+		for (i = 0; pop_pcm[v] && i < pop_frames[v]; i++)
+			if (abs(pop_pcm[v][i]) > pop_peak[v]) pop_peak[v] = abs(pop_pcm[v][i]);
+		n += pop_pcm[v] != NULL;
+	}
+	if (n < DS_VOICES) fprintf(stderr, "portkeys: %d of %d volume pops read from %s/res/sounds\n", n, DS_VOICES, dir);
+}
+
+static void level_pop(int did)
+{
+	const boost_bar *bar = &BO.bar[PK_VOLUME];
+	int v;
+
+	if (!boost_pops(OSDBAR_VOLUME, bar, did) || (v = pk_pop_voice(db)) < 0 || !pop_pcm[v]) return;
+	pk_pop(&BO, pop_pcm[v], pop_frames[v], boost_pop_scale(boost_pop_db(bar, BOOST_OPEN), pop_peak[v]));
+}
+
+/* The hold the bar shows is done (bar_show, as `kind` is shown full:
+ * POWER's, SELECT's as MENU, MENU+START's): its check or its solid house
  * from now, and the motor's tap (the arm-tap, PK_BUZZ_MS) at MENU > Sound >
- * Rumble's share, once until another bar or a hold under way */
-static void bar_hold_done(void)
+ * Rumble's share, none with Rumble off; once until another bar or a hold
+ * under way */
+static void bar_hold_done(int kind)
 {
 	const long now = now_ms();
 
 	if (bar_done_at) return;
 	bar_done_at = now ? now : 1;
-	buzz(pk_rumble_pct(db), "MENU hold");
+	buzz(pk_rumble_pct(db), kind == OSDBAR_HOME ? "Home hold" : kind == OSDBAR_POWER ? "POWER hold" : "MENU hold");
 }
 
 /* One step from tools/pkkeys.c, through the boost past the top (pk_press):
@@ -1968,8 +2035,9 @@ static void bar_hold_done(void)
  * has, which puts the level back if the port moved the mixer itself; a repeat
  * that moved nothing writes nothing, and keeps the bar up. The boost's cells
  * moving are kept, and the volume's gain written, by pk_press; their lift is
- * loaded here, on the display the bar has just borrowed; and a press that
- * opens it buzzes (boost_buzz). */
+ * loaded here, on the display the bar has just borrowed; a press that lands
+ * on the top or opens it taps the motor (boost_buzz); and a volume step pops,
+ * after the hardware has its new level (level_pop). */
 static void press(const pk_step *s)
 {
 	char line[96];
@@ -1992,14 +2060,15 @@ static void press(const pk_step *s)
 		side_lights_say_to(SIDE_LIGHTS_FIFO, line);
 	}
 	boost_buzz(did);
+	if (vol) level_pop(did);
 }
 
 /* The boost's clock, on every pass of the loop after its steps
  * (pk_boost_tick): VOL+ let go, a hold on the top charging and, held
  * BOOST_HOLD_MS, opening; presses that stopped draining. A hold that opens it
  * is shown and loaded as a press that does: the bar, and for the backlight
- * the lift; the gain is in the file already. And the buzz, as the
- * launcher's as it opens (boost_buzz). */
+ * the lift; the gain is in the file already. And the tap, as the
+ * launcher's as it opens (boost_buzz), and the volume's first cell's pop. */
 static void boost_clock(const pkkeys *k)
 {
 	const uint32_t now = (uint32_t)now_ms();
@@ -2017,6 +2086,7 @@ static void boost_clock(const pkkeys *k)
 		} else {
 			fprintf(stderr, "portkeys: volume boost +0 -> +%d dB (VOL+ held)\n", pk_boost_gain(&BO));
 			bar_show(OSDBAR_VOLUME, L.vol, PK_VOL_MAX);
+			level_pop(did);
 		}
 		boost_buzz(did);
 	}
@@ -3259,10 +3329,6 @@ static void mk_keys_load(void)
 		if (!left) c = pk_menu_button_load(db, &DEV);
 		pkkeys_menu_as(&K, mb_stand_in(c));
 		fprintf(stderr, "portkeys: MENU Button %s (%s)\n", mb_word(c), left ? "the launcher's" : "the database's");
-		/* MENU's key on the pill over SELECT's hold, as the launcher wrote
-		 * it for the handheld the boot named; this build's own with none */
-		if (!left || !ctl_menu_mark_read(ctl_dir(), sel_mark, sizeof sel_mark))
-			mb_menu_mark(&DEV, c, sel_mark, sizeof sel_mark);
 	}
 }
 
@@ -3806,7 +3872,7 @@ static void power_read(void)
  * launcher's screens and Diatom show it (src/platform.c's menu_pill): the
  * MENU kind filling over MB_HOLD_MS while SELECT waits alone, full while it
  * is MENU with nothing made under it, its check and the motor's tap as it
- * is (bar_hold_done), MENU's key on its left (sel_mark);
+ * is (bar_show), MENU's three lines on its left;
  * gone at once when let go early, made a chord, taken by MENU's chord or a
  * step, or let go as MENU (the in-game menu, menu_show). The port still sees
  * SELECT: portkeys holds no pad. */
@@ -3818,9 +3884,8 @@ static void sel_bar(long now)
 
 	if (held >= 0) {
 		if (!sel_shown) fprintf(stderr, "portkeys: SELECT held as MENU, its pill up\n");
+		/* Full: MENU, the check and the tap (bar_show) */
 		bar_show(OSDBAR_MENU, osdbar_hold_lit((uint32_t)held, MB_HOLD_MS), OSDBAR_HOLD_STEPS);
-		/* Full: MENU, the check and the tap */
-		if (held >= MB_HOLD_MS) bar_hold_done();
 		sel_shown = true;
 	} else if (sel_shown) {
 		sel_shown = false;
@@ -3837,16 +3902,54 @@ static int sel_bar_next(long now)
 	return held < 0 ? -1 : osdbar_hold_next_ms((uint32_t)held, MB_HOLD_MS);
 }
 
+/* MENU+START, the way Home (tools/zyhome.c, which ends the port and draws
+ * nothing), on the bar as the launcher's screens and Diatom show it
+ * (src/platform.c's home_pill): the Home kind filling over HOME_HOLD_MS
+ * from the moment both are held, the house's outline on its left; full,
+ * the house solid and the motor's tap (bar_show) as zyhome ends the
+ * port; let go early, gone at once. MENU's own pill gives way to it
+ * (pkkeys_home_hold: MENU's hold ends there). */
+static bool home_shown;
+
+static void home_bar(long now)
+{
+	const int held = pkkeys_home_hold(&K, now);
+
+	if (held >= 0) {
+		if (!home_shown) fprintf(stderr, "portkeys: MENU+START held, its pill up\n");
+		/* Full: Home, the solid house and the tap (bar_show) */
+		bar_show(OSDBAR_HOME, osdbar_hold_lit((uint32_t)held, HOME_HOLD_MS), OSDBAR_HOLD_STEPS);
+		home_shown = true;
+	} else if (home_shown) {
+		home_shown = false;
+		fprintf(stderr, "portkeys: MENU+START's pill down\n");
+		bar_fade_kind(OSDBAR_HOME);
+	}
+}
+
+/* The ms to Home's pill's next segment, -1 for none */
+static int home_bar_next(long now)
+{
+	const int held = pkkeys_home_hold(&K, now);
+
+	return held < 0 ? -1 : osdbar_hold_next_ms((uint32_t)held, HOME_HOLD_MS);
+}
+
 /* Every pass: a hold of POWER done ends the port as a press does */
 static void power_due(void)
 {
 	long now = now_ms();
+	const bool due = powerhold_due(&PW, (unsigned)now);
 
-	if (powerhold_due(&PW, (unsigned)now)) {
+	/* The bar full first, with the motor's tap (bar_show), then the end:
+	 * the tap goes out before launch.sh is asked to end the port, and
+	 * launch.sh ends portkeys, whose file holds the pulse, only once the
+	 * port has ended, which takes far longer than the tap */
+	pw_bar(now);
+	if (due) {
 		fprintf(stderr, "portkeys: POWER held, the port ends\n");
 		end_port();
 	}
-	pw_bar(now);
 }
 
 /* After the in-game menu (menu_show), which read POWER itself: what the power
@@ -4084,6 +4187,10 @@ int main(int argc, char **argv)
 
 	menu_code = dev_code_of(&DEV.input, IN_MENU);
 	batt_empty_mv = DEV.batt_empty_mv;
+	/* The handheld the boot names, for its glass: the launcher's canvas on
+	 * it (panel_fit) */
+	plat_profile_boot();
+	pk_lit_h_mm = plat_profile()->screen.active_h_mm;
 
 	/* --follow PID first, from launch.sh for a program MP4 plays on over
 	 * (follow_hold) */
@@ -4137,6 +4244,7 @@ int main(int argc, char **argv)
 	if (pk_boost_cells(&BO, PK_VOLUME) || pk_boost_cells(&BO, PK_BRIGHT))
 		fprintf(stderr, "portkeys: kept from before, volume boost +%d dB, brightness boost %d\n",
 		        pk_boost_gain(&BO), pk_boost_lift(&BO));
+	pops_load();
 	/* Developer SSH for the port's length (pkssh.h), and TERM to end it */
 	pkssh_init(db, argc > 1 ? argv[1] : NULL);
 	{
@@ -4160,6 +4268,15 @@ int main(int argc, char **argv)
 		char pb[8];
 
 		if (pkset_text(db, POWERHOLD_KEY, pb, sizeof pb)) powerhold_set_mode(!strcmp(pb, "hold"));
+	}
+	/* MENU > System > FN Switch, the same way: Mute, or the profile's job
+	 * where the card chose none (src/fnswitch.h). Its other jobs keep what
+	 * the launcher left as the port started */
+	{
+		char job[16] = "";
+
+		pkset_text(db, FNS_KEY, job, sizeof job);
+		pkdev_switch_mutes = fns_job_parse(job, (fns_job)ZYPEROS_PROFILE.fn_switch_job) == FNS_MUTE;
 	}
 	pkset_zone_load(argc > 2 ? argv[2] : NULL);
 	/* Night Mode: the launcher left the table right as the port started */
@@ -4276,11 +4393,13 @@ int main(int argc, char **argv)
 
 			if (hw >= 0 && (wait < 0 || hw < wait)) wait = hw;
 		}
-		/* SELECT held as MENU: its pill's next segment, which no event marks */
+		/* SELECT held as MENU, and MENU+START: their pills' next segment,
+		 * which no event marks */
 		{
-			int sw = sel_bar_next(now_ms());
+			int sw = sel_bar_next(now_ms()), hw = home_bar_next(now_ms());
 
 			if (sw >= 0 && (wait < 0 || sw < wait)) wait = sw;
+			if (hw >= 0 && (wait < 0 || hw < wait)) wait = hw;
 		}
 		/* While the port's file is borrowed, look at it at least five times a
 		 * second. held() (kcmp, and whether this is still the master) is asked
@@ -4428,8 +4547,10 @@ int main(int argc, char **argv)
 		/* A held key's repeats, on the launcher's clock */
 		m = pkkeys_tick(&K, now_ms(), s, 2);
 		for (i = 0; i < m; i++) press(&s[i]);
-		/* SELECT's hold as MENU on the bar, as this pass left it */
+		/* SELECT's hold as MENU, and then MENU+START's, on the bar, as
+		 * this pass left them */
 		sel_bar(now_ms());
+		home_bar(now_ms());
 		/* And the boost's, after this pass's steps (boost_clock) */
 		boost_clock(&K);
 	}

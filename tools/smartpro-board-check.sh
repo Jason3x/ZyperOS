@@ -121,6 +121,24 @@ ledc "$DT" | grep -q 'led_max_level = <0x3c>;' &&
 	ok "the device tree: the LEDs held to 60, TrimUI's limit" ||
 	bad "the Smart Pro's device tree does not hold its LEDs to 60 (led_max_level)"
 
+# 5c. Its LED 0, the centre light, is active low: from the same word in the
+# same transfer as the rings it showed cyan for red, magenta for green and
+# teal for orange (a tester's photos, 2026-12-14), each channel 255 less
+# than its number. The device tree names it (led_active_low, LED 0 alone),
+# and the kernel's patch 0064 reads that and sends such an LED each channel
+# 255 less, after the limit, on the frame and the per-channel files alike
+LP=$B/board/brick/linux/patches/0064-LEDs-whose-channels-are-active-low-led_active_low.patch
+[ "$(ledc "$DT" | grep -c 'led_active_low = ')" = 1 ] && ledc "$DT" | grep -q 'led_active_low = <0x00>;' &&
+	ok "the device tree: LED 0, the centre light, active low (led_active_low)" ||
+	bad "the Smart Pro's device tree does not name LED 0 alone active low (led_active_low = <0x00>): its centre light shows each colour's opposite"
+[ -f "$LP" ] && grep -q '^+	int count = of_property_count_u32_elems(np, "led_active_low");$' "$LP" &&
+	grep -q '^+	return i < SUNXI_MAX_LED_COUNT && test_bit(i, led->active_low) ? v ^ 0xffffff : v;$' "$LP" &&
+	grep -q '^+		led->data\[i\] = sunxi_led_word(led, i, words\[i\]);$' "$LP" &&
+	grep -q '^+	led->data\[pcdev_group->led_num\] = sunxi_led_word(led, pcdev_group->led_num, new_data);$' "$LP" &&
+	grep -q '^+		if (sunxi_led_word(led, i, led->data\[i\] & 0xffffff)) {$' "$LP" &&
+	ok "the kernel: led_active_low read, its LEDs sent each channel 255 less on the frame and the per-channel files" ||
+	bad "no kernel patch 0064 that reads led_active_low and sends those LEDs inverted on both paths"
+
 # 6. Its part of the card script: the Brick's, which takes its folder from the
 # system's device line (tools/launch-start-check.sh runs it as the Smart Pro)
 cmp -s sd/brick/device.sh sd/smartpro/device.sh && grep -q '^smartpro) DEVICE_ID=smartpro ;;$' sd/brick/device.sh &&
@@ -166,7 +184,9 @@ got=$(BRICK_INIT_TEST=1; . "$I"; dram_values "$T/dram"; dram_values "$T/none")
 	bad "the start script's dram_values says \"$got\""
 
 # 8. The halves' serial ports in its device tree, where sppad reads them
-# (tools/sppad.c: the right half on /dev/ttyS3, the left on /dev/ttyS4):
+# (its board, tools/sppad_smartpro.c: the right half on /dev/ttyS3, the
+# left on /dev/ttyS4; the Smart Pro S's board is its own file, on its own
+# ports):
 # uart3 and uart4 on, and their serial3 and serial4 aliases, without which
 # Allwinner's driver fails their probe and the ports never appear (the
 # Brick's tree has neither: its buttons are GPIOs)
@@ -176,7 +196,7 @@ for u in 3:05000c00 4:05001000; do
 	n=${u%%:*} base=${u#*:}
 	grep -q "^		serial$n = \"/soc@03000000/uart@$base\\\\0" "$DT" &&
 		awk -v h="uart$n: uart@$base {" 'index($0, h) { on = 1 } on && /status = "okay";/ { ok = 1 } on && /^\t\t};/ { exit } END { exit !ok }' "$DT" &&
-		grep -q "\"/dev/ttyS$n\"" tools/sppad.c && uarts=$((uarts + 1))
+		grep -q "\"/dev/ttyS$n\"" tools/sppad_smartpro.c && uarts=$((uarts + 1))
 done
 [ "$uarts" = 2 ] && ok "the device tree: uart3 and uart4 on, aliased serial3 and serial4, the ports sppad reads" ||
 	bad "the device tree lacks uart3 or uart4 (on, with its serialN alias) for sppad's ports"

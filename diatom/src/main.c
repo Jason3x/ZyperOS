@@ -38,6 +38,7 @@
 #include "loading.h"
 #include "mic.h"
 #include "heap.h"
+#include "homehold.h"
 #include "thname.h"
 
 /* --- the frame the core last handed us ----------------------------------- */
@@ -113,6 +114,12 @@ typedef struct diatom_session {
 	/* RUN menu=: the player's MENU Button where it is not the handheld's
 	 * own key: "r3", "l3", "select"; "" for the key's own */
 	const char   *menu;
+	/* RUN saves=: the folder of this game's battery save where it is not
+	 * --save's (the launcher's Sync keeps a system's saves in a folder of
+	 * their own); NULL for --save's */
+	const char   *saves;
+	/* RUN paused=1: the game starts paused on its first frame (start_paused) */
+	bool          paused;
 } diatom_session;
 
 static bool game_msg(const diatom_msg *m);
@@ -1215,6 +1222,8 @@ static unsigned language_from_code(const char *code)
 	if (!strcmp(code, "de")) return RETRO_LANGUAGE_GERMAN;
 	if (!strcmp(code, "it")) return RETRO_LANGUAGE_ITALIAN;
 	if (!strcmp(code, "ja")) return RETRO_LANGUAGE_JAPANESE;
+	if (!strcmp(code, "vi")) return RETRO_LANGUAGE_VIETNAMESE;
+	if (!strcmp(code, "ko")) return RETRO_LANGUAGE_KOREAN;
 	if (!strcmp(code, "pt-BR") || !strcmp(code, "pt-br") || !strcmp(code, "pt"))
 		return RETRO_LANGUAGE_PORTUGUESE_BRAZIL;
 	if (!strcmp(code, "zh-Hans") || !strcmp(code, "zh-hans") ||
@@ -1228,6 +1237,7 @@ static void usage(void)
 	int i;
 	fprintf(stderr,
 		"usage: diatom --core <core.so> --rom <file> [--system <dir>] [--save <dir>]\n"
+		"              [--saves <dir>]     the game's battery save there, not in --save (RUN saves=)\n"
 		"              [--display <mode>] [--filter nearest|sharp|shimmerless]\n"
 		"              [--strength 0-100]  an old screen's filter, percent (crt, scanlines, lcd)\n"
 		"              [--channels stereo|mono|left|right]\n"
@@ -1452,6 +1462,9 @@ static const int SPEED_HALVES[] = { 2, 3, 4, 6, SPEED_MAX_HALVES };
 #define FAST_PRESENT_GUESS_US 7000.0
 static int  g_speed_ix;     /* into SPEED_HALVES; 0 is 1x */
 static int  g_ff_ix = SPEED_FF_DEFAULT_IX;  /* where Fast Forward goes from 1x */
+/* SETFFWD's, for the game's next turn: 1 Fast Forward's speed, 0 back to
+ * 1x, -1 nothing asked (the launcher's FN switch, ZyperOS's src/fnswitch.h) */
+static int  g_ffwd_set = -1;
 
 /* "1.5", "2", "3" or "max": Fast Forward's speed; anything else is 2x */
 static void ffspeed_set(const char *v)
@@ -2593,6 +2606,8 @@ static bool state_plane_msg(const diatom_msg *m)
 		return true;
 	case DIATOM_MSG_SETLSTICK:  diatom_input_set_lstick(!strcmp(m->lstick, "dpad")); return true;
 	case DIATOM_MSG_SETHOTKEYS: ffspeed_set(m->ffspeed); hotkeys_set(m->hotkeys, true); return true;
+	case DIATOM_MSG_SETFFWD:    g_ffwd_set = m->on != 0; return true;
+	case DIATOM_MSG_SETSCREEN:  diatom_port_screen_again(); return true;
 	case DIATOM_MSG_PLAYER2:    player2_emit();      return true;
 	case DIATOM_MSG_SETPLAYER2: player2_set(m->on, m->buttons, m->players); return true;
 	case DIATOM_MSG_SAME:       same_emit();         return true;
@@ -2616,6 +2631,10 @@ static bool state_plane_msg(const diatom_msg *m)
 	case DIATOM_MSG_SETEQ:
 		if (!diatom_audio_eq(m->bands))
 			diatom_proto_send("ERROR\tcode=bad_eq\tmsg=%s", m->bands);
+		return true;
+	case DIATOM_MSG_SETPOP:
+		if (!diatom_audio_pop_file(m->path))
+			diatom_proto_send("ERROR\tcode=bad_pop\tmsg=%s", m->path);
 		return true;
 	case DIATOM_MSG_OVERLAY:
 		/* Not on the state plane's query/write shape, because there is no
@@ -2752,6 +2771,15 @@ static bool game_msg(const diatom_msg *m)
 	case DIATOM_MSG_OPTIONS:
 		diatom_options_emit();
 		return true;
+	/* Auto Off's count (idle_note_input), here and not in the frame loop
+	 * alone: a game that starts paused (start_paused) gets the launcher's
+	 * SETIDLE while it is, and the menu's pause dropped one. The count
+	 * starts again as the pause ends (idle_restart). */
+	case DIATOM_MSG_SETIDLE:
+		g_idle_after_ms = (unsigned)(m->count > 0 ? m->count : 0);
+		g_idle_since_us = diatom_port_now_us();
+		g_idle_said = false;
+		return true;
 	case DIATOM_MSG_SETOPT:
 		diatom_proto_send(diatom_options_set(m->key, m->value)
 		                  ? "OPTSET\tkey=%s" : "ERROR\tcode=bad_option\tmsg=%s",
@@ -2829,21 +2857,35 @@ static void sel_live_update(void);
  * arm-tap's 40 ms) as it is; down at once when SELECT is let go, a button
  * makes it a chord, a chord takes the hold's MENU, or the menu opens.
  * g_menu_mark is MENU's key as the launcher writes it (RUN menumark=). */
-static bool     g_sel_pill, g_sel_armed;
+static bool     g_sel_pill;
 static char     g_menu_mark[8];
+
+/* Every hold pill taps the motor as it is full (osdbar.h's osdbar_hold_tap,
+ * the launcher's and portkeys' one rule), asked here as each hold this side
+ * judges is shown, `held` ms of `total`: SELECT's as MENU (sel_pill) and
+ * MENU+START's (home_pill); the port draws the check or the solid house on
+ * its own clock. POWER's hold over a game is the launcher's: it judges it
+ * and taps as it is full, before it stops the game, so Diatom draws that
+ * one and taps none, and the tap is felt once and whole. */
+static int      g_hold_tapped;
+
+static void hold_tap(int kind, uint64_t held, unsigned total)
+{
+	const int lit = osdbar_hold_lit(held > UINT32_MAX ? UINT32_MAX : (uint32_t)held, total);
+
+	if (osdbar_hold_tap(kind, lit, OSDBAR_HOLD_STEPS, &g_hold_tapped)) diatom_levels_buzz();
+}
 
 static void sel_pill(const chord_out *o)
 {
 	const bool chorded = g_sel_mc || diatom_levels_presses() != g_sel_presses;
 	const bool show = o->menu_wait || (o->menu_held && !chorded);
+	const uint64_t now = diatom_port_now_us() / 1000;
 
-	/* The hold done, SELECT now MENU: the motor's tap, once (the port
-	 * draws the check from its own clock) */
-	if (show && o->menu_held && !g_sel_armed) diatom_levels_buzz();
-	g_sel_armed = o->menu_held;
+	/* The hold done, SELECT now MENU: the motor's tap, once (hold_tap) */
+	if (show) hold_tap(OSDBAR_MENU, o->menu_held ? g_sel_menu_ms : now - g_sel.down_ms, g_sel_menu_ms);
 
 	if (show && !g_sel_pill) {
-		const uint64_t now = diatom_port_now_us() / 1000;
 		const unsigned at = o->menu_held ? g_sel_menu_ms : (unsigned)(now - g_sel.down_ms);
 
 		diatom_port_menu_hold(true, g_sel_menu_ms, at, g_menu_mark);
@@ -2851,6 +2893,32 @@ static void sel_pill(const chord_out *o)
 		diatom_port_menu_hold(false, 0, 0, NULL);
 	}
 	g_sel_pill = show;
+}
+
+/* MENU and START held together, the way Home (ZyperOS's tools/zyhome.c,
+ * which ends the game and draws nothing): the settings pill's Home kind
+ * (diatom_port_home_hold), as the launcher shows it on its screens, judged
+ * at the same polls as SELECT's, on this clock, over HOME_HOLD_MS
+ * (homehold.h, zyhome's), MENU the MENU Button as this game has it (its own
+ * key, a stick's press, SELECT past its hold); full, the motor's tap
+ * (hold_tap) as the house goes solid; down at once when one is
+ * let go. Both held end MENU's hold as a chord of its does: MENU opens
+ * nothing as it is let go (g_sel_mc, and the frame loop's menu_chorded) */
+static bool     g_home;
+static uint64_t g_home_at;
+
+static void home_pill(bool home)
+{
+	const uint64_t now = diatom_port_now_us() / 1000;
+
+	if (home && !g_home) {
+		g_home_at = now;
+		diatom_port_home_hold(true, HOME_HOLD_MS, 0);
+	} else if (!home && g_home) {
+		diatom_port_home_hold(false, 0, 0);
+	}
+	if (home) hold_tap(OSDBAR_HOME, now - g_home_at, HOME_HOLD_MS);
+	g_home = home;
 }
 
 static uint32_t sel_poll(uint32_t pad, uint32_t pressed, uint32_t *give)
@@ -2887,8 +2955,13 @@ static uint32_t sel_poll(uint32_t pad, uint32_t pressed, uint32_t *give)
 	}
 	if (o.menu_held && g_mc_acts != mc_before) g_sel_mc = true;
 	if (o.menu && diatom_levels_presses() != g_sel_presses) g_sel_mc = true;
+	/* MENU+START: Home's, and the hold's MENU no more */
+	const bool home = (menu_pad & DIATOM_BIT(DIATOM_BTN_MENU)) && (pad & DIATOM_BIT(DIATOM_BTN_START));
+
+	if (home && o.menu_held) g_sel_mc = true;
 	if (o.menu_held != g_sel_held_was) diatom_port_input_menu(diatom_env_menu_as(), o.menu_held);
 	sel_pill(&o);
+	home_pill(home);
 	/* Let go inside the hold: the menu opens unless a chord under it took
 	 * it, read at the next turn's MENU check as a pause the game did not
 	 * ask for (a brightness step under it took it too). Standalone
@@ -2927,7 +3000,10 @@ static void sel_reset(uint32_t pad)
 	chord_menu_hold(&g_sel, g_sel_menu_ms);
 	if (g_sel_held_was) diatom_port_input_menu(diatom_env_menu_as(), false);
 	if (g_sel_pill) diatom_port_menu_hold(false, 0, 0, NULL);
-	g_sel_mc = g_sel_held_was = g_sel_pill = g_sel_armed = false;
+	if (g_home) diatom_port_home_hold(false, 0, 0);
+	g_sel_mc = g_sel_held_was = g_sel_pill = false;
+	g_home = false;
+	g_hold_tapped = 0;
 	sel_live_update();
 	g_sel_was = g_sel_pad = pad;
 	g_sel_acts = 0;
@@ -3049,6 +3125,60 @@ static void load_refused(void)
 	if (diatom_loading_end()) diatom_port_present_stop(DIATOM_PARK_KEEP);
 }
 
+/* RUN paused=1 (diatom.h): the start of a game the launcher has paused at
+ * once, its start straight back into a game with its menu up, and its Link
+ * Cable page after a start again on Gambatte. The launcher sent PAUSE after
+ * the game's other lines, and the frame loop reads one line a turn, so the
+ * game ran about ten frames before the PAUSE was read, the warmup's three
+ * seen and the rest seen and heard: it came back for a moment, then paused
+ * (9 frames and 6 writes of its sound on the desktop port, test/startpaused.py).
+ *
+ * The warmup has run, unseen and unheard (run_session_inner). A GPU core's
+ * state went in after it, so one more frame, unheard, draws it. Then the
+ * launcher's lines, each as the frame loop takes it, up to its PAUSE: the
+ * display's mode, the border, the levels, the map, Auto Off. The PAUSE is
+ * the launcher's own end of them, so nothing here waits on a time. Then one
+ * frame on the panel, the one the game is paused at, already in the mode and
+ * the border the lines set, and the menu's pause, PREVIEW and PAUSED as for
+ * MENU. False when the game is not to go on: STOP or QUIT meanwhile, or a
+ * termination. The launcher gone (HANGUP) goes on with the game, as its menu
+ * does (menu_pause_inner). */
+static bool start_paused(const diatom_session *sn)
+{
+	if (diatom_hw_active()) {
+		g_frame_fresh = false;
+		g_audio_warmup = true;
+		diatom_env_frame_begin();
+		g_core->run();
+		g_audio_warmup = false;
+	}
+	g_turn_sound = 0;
+	printf("diatom: the game starts paused; the launcher's lines first\n");
+	for (;;) {
+		diatom_msg m;
+		diatom_msg_kind k;
+
+		if (g_terminate) return false;
+		k = diatom_proto_poll(&m, -1, true);
+		if (k == DIATOM_MSG_PAUSE) break;
+		if (k == DIATOM_MSG_STOP) return false;
+		if (k == DIATOM_MSG_QUIT) {
+			g_quit_requested = true;
+			return false;
+		}
+		if (k == DIATOM_MSG_HANGUP) return true;
+		game_msg(&m);
+	}
+	/* A software core's frame is the warmup's last, kept in g_frame; a GPU
+	 * core's the one drawn above */
+	present_frame(diatom_hw_active() ? g_frame_fresh : true);
+	/* The menu is the launcher's, at the governor's clock and under no
+	 * ceiling, as from the frame loop */
+	diatom_port_fast_clock(false, false);
+	diatom_port_power(DIATOM_POWER_FULL);
+	return menu_pause(sn);
+}
+
 static int run_session_inner(const diatom_session *sn)
 {
 	struct retro_system_av_info av;
@@ -3149,6 +3279,7 @@ static int run_session_inner(const diatom_session *sn)
 
 	/* Per-game state that must not carry over from the previous session. */
 	g_speed_ix = 0;
+	g_ffwd_set = -1;
 	g_sel_states = true;
 	hotkeys_set(sn->hotkeys, false);
 	menukeys_set(sn->menukeys);
@@ -3285,7 +3416,7 @@ static int run_session_inner(const diatom_session *sn)
 	 * the launcher asked for one, is layered on top - and a state that fails
 	 * to load is not an error, it just means the game starts normally. That
 	 * fallback is what makes resume-by-default safe across a core update. */
-	diatom_save_init(g_core, g_policy.save_dir, sn->rom);
+	diatom_save_init(g_core, sn->saves ? sn->saves : g_policy.save_dir, sn->rom);
 	/* Not yet for a core that draws with the GPU: flycast2021 runs its
 	 * machine on a thread that starts with the first frame, and refuses a
 	 * state before then, so a game never resumed. Its state goes in after the
@@ -3501,6 +3632,10 @@ static int run_session_inner(const diatom_session *sn)
 		for (w = 0; w < 3; w++) {
 			diatom_env_frame_begin();
 			g_core->run();
+			/* None of them on the panel for a game that starts paused: its
+			 * first frame there is the one it is paused at (start_paused).
+			 * A GPU core's are its boot's, its state going in after them. */
+			if (sn->paused) continue;
 			if (diatom_hw_active())
 				present_frame(g_frame_fresh);
 			else
@@ -3526,6 +3661,28 @@ static int run_session_inner(const diatom_session *sn)
 		g_sel_states = false;
 		sel_live_update();
 		printf("diatom: this core keeps no state; SELECT+R1 and SELECT+L1 are the game's\n");
+	}
+
+	/* A game that starts paused (RUN paused=1): paused here, before the
+	 * clock below starts, so nothing is owed for the menu's time. Coming
+	 * back from it is coming back from the menu's: a key still held is not
+	 * a press, and the sound the device played out meanwhile is filled
+	 * again before the first frame (as the frame loop's resume, below). */
+	if (sn->paused && diatom_proto_active()) {
+		if (!start_paused(sn)) {
+			stop = true;
+		} else {
+			diatom_port_power(g_power_level);
+			g_power_calm_us = diatom_port_now_us() + 1000000;
+			g_paused_preview = NULL;
+			diatom_audio_prime();
+			diatom_env_input_poll();
+			prev_buttons = diatom_env_input_state();
+			(void)diatom_env_pressed();
+			held_at_entry = prev_buttons;
+			sel_reset(prev_buttons);
+			diatom_env_suppress(held_at_entry | (g_dual ? scr_own_keys(sty_on()) : 0));
+		}
 	}
 
 	t_start = diatom_port_now_us();
@@ -3879,11 +4036,6 @@ static int run_session_inner(const diatom_session *sn)
 			 * stands in for - not here, because the menu takes the display and
 			 * this is the middle of a frame that has already been presented. */
 			case DIATOM_MSG_PAUSE: g_pause_requested = true; break;
-			case DIATOM_MSG_SETIDLE:
-				g_idle_after_ms = (unsigned)(m.count > 0 ? m.count : 0);
-				g_idle_since_us = diatom_port_now_us();
-				g_idle_said = false;
-				break;
 			/* HANGUP is deliberately not a stop. Diatom is a separate process
 			 * so a launcher that died cannot take a running game with it. */
 			default: game_msg(&m); break;
@@ -3934,6 +4086,7 @@ static int run_session_inner(const diatom_session *sn)
 		{
 			unsigned acts = g_sel_acts;
 			int step = ((acts >> CHORD_FASTER) & 1) - ((acts >> CHORD_SLOWER) & 1);
+			const int ffwd_set = g_ffwd_set;
 
 			g_sel_acts = 0;
 			sel_took = g_sel_took;
@@ -3955,13 +4108,18 @@ static int run_session_inner(const diatom_session *sn)
 				         (acts & (1u << CHORD_QUIT)) ? "quit" : "reset");
 				g_pause_requested = true;
 			}
-			if (acts & ((1u << CHORD_FASTER) | (1u << CHORD_SLOWER) | (1u << CHORD_FFWD))) {
+			g_ffwd_set = -1;
+			if ((acts & ((1u << CHORD_FASTER) | (1u << CHORD_SLOWER) | (1u << CHORD_FFWD))) ||
+			    ffwd_set >= 0) {
 				int to = g_speed_ix + step;
 
 				/* One press each way, as RetroArch's toggle: from 1x to
 				 * the speed it is given, from any fast step (one SELECT+R2
 				 * reached too) back to 1x. Over a step in the same turn. */
 				if (acts & (1u << CHORD_FFWD)) to = g_speed_ix > 0 ? 0 : g_ff_ix;
+				/* The launcher's FN switch, over both: Fast Forward's speed
+				 * while it is on, 1x as it goes off (SETFFWD) */
+				if (ffwd_set >= 0) to = ffwd_set ? g_ff_ix : 0;
 				if (to < 0) to = 0;
 				if (to >= SPEED_STEPS) to = SPEED_STEPS - 1;
 				if (to != g_speed_ix) {
@@ -4088,6 +4246,9 @@ static int run_session_inner(const diatom_session *sn)
 			 * Read every frame so `levels_moved` stays current. */
 			if (levels_moved() && (buttons & DIATOM_BIT(DIATOM_BTN_MENU)))
 				menu_chorded = true;
+			/* MENU+START held, the way Home (home_pill): Home's, and
+			 * MENU opens nothing as it is let go */
+			if (g_home && (buttons & DIATOM_BIT(DIATOM_BTN_MENU))) menu_chorded = true;
 		}
 
 		/* MENU's chords (chord.h, mchord), judged at the core's polls and
@@ -4568,6 +4729,8 @@ int main(int argc, char **argv)
 	 * and is the only thing that has made this loop miss a frame. */
 	const char *display = "stretch", *filter = "nearest";
 	const char *state_load = NULL, *state_exit = NULL, *firmware = NULL, *tap = NULL;
+	/* --saves: the game's battery save's folder, as RUN saves= gives it */
+	const char *saves_dir = NULL;
 	const char *preview_path = NULL, *cheevos_path = NULL, *card_path = NULL;
 	const char *sock = getenv("DIATOM_SOCKET");
 	const char *cores_dir = NULL;
@@ -4593,6 +4756,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--rom") && i + 1 < argc) rom_path = argv[++i];
 		else if (!strcmp(argv[i], "--system") && i + 1 < argc) g_policy.system_dir = argv[++i];
 		else if (!strcmp(argv[i], "--save") && i + 1 < argc) g_policy.save_dir = argv[++i];
+		else if (!strcmp(argv[i], "--saves") && i + 1 < argc) saves_dir = argv[++i];
 		else if (!strcmp(argv[i], "--language") && i + 1 < argc)
 			g_policy.language = language_from_code(argv[++i]);
 		else if (!strcmp(argv[i], "--frames") && i + 1 < argc) limit = strtol(argv[++i], NULL, 10);
@@ -4829,6 +4993,7 @@ int main(int argc, char **argv)
 			sn.state_exit = m.exit_state[0] ? m.exit_state : NULL;
 			sn.preview    = m.preview[0]    ? m.preview    : NULL;
 			sn.card       = m.card[0]       ? m.card       : NULL;
+			sn.saves      = m.saves[0]      ? m.saves      : NULL;
 			sn.cheevos    = m.cheevos[0]    ? m.cheevos    : NULL;
 			sn.cheats     = m.cheats[0]     ? m.cheats     : NULL;
 			sn.console    = m.console;
@@ -4859,6 +5024,11 @@ int main(int argc, char **argv)
 			sn.menukeys = m.menukeys;
 			sn.menu = m.menu;
 			sn.menumark = m.menumark;
+			/* The panel's glass for the launcher's units over the game
+			 * (the level bar, On-Screen Stats, the notices), with every
+			 * game, so a Diatom that has restarted has it again */
+			diatom_port_panel(m.panel_h_um);
+			sn.paused = m.paused != 0;
 			sn.mode   = start_mode;
 			sn.filter = start_filter;
 			sn.strength = start_strength;
@@ -4895,6 +5065,7 @@ int main(int argc, char **argv)
 			.stick_pad = stick_pad,
 			.lstick_dpad = lstick_dpad,
 			.pace_smooth = !strcmp(pace, "smooth"),
+			.saves = saves_dir,
 		};
 		int rc = run_session(&sn);
 		if (rc) return rc;

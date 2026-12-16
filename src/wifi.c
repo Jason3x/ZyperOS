@@ -27,6 +27,101 @@
 #include "spawn.h"
 #include "wifi.h"
 
+/* ---- a scan's results, read (pure: every build, and the check) ------------ */
+
+bool wifi_bssid_ok(const char *s)
+{
+	int i;
+
+	if (!s || strlen(s) != 17) return false;
+	for (i = 0; i < 17; i++) {
+		char c = s[i];
+
+		if (i % 3 == 2) {
+			if (c != ':') return false;
+		} else if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/* Split out so the blocking and non-blocking entry points share one parser
+ * rather than drifting apart, and the Link Cable's take reads the same
+ * lines. Destroys `buf`. */
+int wifi_scan_parse(char *buf, char known[][WIFI_SSID_MAX], int nknown,
+                    const char *prefix, wifi_net *out, int max)
+{
+	size_t plen = prefix ? strlen(prefix) : 0;
+	char *line, *save;
+	int n = 0, i;
+
+	for (line = strtok_r(buf, "\n", &save); line;
+	     line = strtok_r(NULL, "\n", &save)) {
+		char *f[5], *p = line;
+		int col = 0;
+		wifi_net e;
+
+		if (!strncmp(line, "bssid", 5)) continue; /* header */
+		/* bssid \t freq \t signal \t flags \t ssid, and the ssid is last
+		 * because it may itself contain anything except a tab. */
+		while (col < 5) {
+			f[col++] = p;
+			p = strchr(p, '\t');
+			if (!p) break;
+			*p++ = '\0';
+		}
+		if (col < 5) continue;                    /* hidden: no ssid column */
+		if (!f[4][0]) continue;
+		if (prefix && strncmp(f[4], prefix, plen)) continue;
+
+		memset(&e, 0, sizeof e);
+		snprintf(e.ssid, sizeof e.ssid, "%s", f[4]);
+		if (wifi_bssid_ok(f[0])) snprintf(e.bssid, sizeof e.bssid, "%s", f[0]);
+		e.signal = atoi(f[2]);
+		e.secured = strstr(f[3], "WPA") || strstr(f[3], "WEP");
+		for (i = 0; i < nknown; i++)
+			if (!strcmp(known[i], e.ssid)) { e.known = true; break; }
+
+		if (prefix) {
+			/* One row per radio. A Link Cable host is one handheld's
+			 * hotspot, one radio; two radios under its name are two
+			 * handhelds whose addresses end alike, and each is a host of
+			 * its own. The same radio twice (a scan that heard it on
+			 * two passes) is one row. */
+			for (i = 0; i < n; i++)
+				if (e.bssid[0] ? !strcmp(out[i].bssid, e.bssid)
+				               : !out[i].bssid[0] && !strcmp(out[i].ssid, e.ssid)) break;
+		} else {
+			/* One row per SSID. An access point with two radios answers
+			 * twice and a mesh answers once per node; showing the same
+			 * name three times would be a list of hardware, not a list
+			 * of networks. Strongest wins, because that is the one it
+			 * will actually associate with. */
+			for (i = 0; i < n; i++)
+				if (!strcmp(out[i].ssid, e.ssid)) break;
+		}
+		if (i < n) {
+			if (e.signal > out[i].signal) {
+				out[i].signal = e.signal;
+				memcpy(out[i].bssid, e.bssid, sizeof e.bssid);
+			}
+			continue;
+		}
+		if (n < max) out[n++] = e;
+	}
+
+	/* Strongest first. n is at most WIFI_MAX_NETS, so an insertion sort is
+	 * the right amount of machinery. */
+	for (i = 1; i < n; i++) {
+		wifi_net t = out[i];
+		int j = i - 1;
+		while (j >= 0 && out[j].signal < t.signal) { out[j + 1] = out[j]; j--; }
+		out[j + 1] = t;
+	}
+	return n;
+}
+
 #ifdef __linux__
 
 #include <unistd.h>
@@ -153,66 +248,6 @@ static int known_ssids(char list[][WIFI_SSID_MAX], int max)
 	return n;
 }
 
-/* Parse a scan_results block. Split out so the blocking and non-blocking
- * entry points share one parser rather than drifting apart. Destroys `buf`. */
-static int parse_results(char *buf, wifi_net *out, int max)
-{
-	char known[WIFI_MAX_NETS][WIFI_SSID_MAX];
-	char *line, *save;
-	int n = 0, nknown, i;
-
-	nknown = known_ssids(known, WIFI_MAX_NETS);
-
-	for (line = strtok_r(buf, "\n", &save); line;
-	     line = strtok_r(NULL, "\n", &save)) {
-		char *f[5], *p = line;
-		int col = 0, sig;
-		wifi_net e;
-
-		if (!strncmp(line, "bssid", 5)) continue; /* header */
-		/* bssid \t freq \t signal \t flags \t ssid, and the ssid is last
-		 * because it may itself contain anything except a tab. */
-		while (col < 5) {
-			f[col++] = p;
-			p = strchr(p, '\t');
-			if (!p) break;
-			*p++ = '\0';
-		}
-		if (col < 5) continue;                    /* hidden: no ssid column */
-		if (!f[4][0]) continue;
-
-		memset(&e, 0, sizeof e);
-		snprintf(e.ssid, sizeof e.ssid, "%s", f[4]);
-		sig = atoi(f[2]);
-		e.signal = sig;
-		e.secured = strstr(f[3], "WPA") || strstr(f[3], "WEP");
-		for (i = 0; i < nknown; i++)
-			if (!strcmp(known[i], e.ssid)) { e.known = true; break; }
-
-		/* One row per SSID. An access point with two radios answers twice and
-		 * a mesh answers once per node; showing the same name three times
-		 * would be a list of hardware, not a list of networks. Strongest
-		 * wins, because that is the one it will actually associate with. */
-		for (i = 0; i < n; i++)
-			if (!strcmp(out[i].ssid, e.ssid)) break;
-		if (i < n) {
-			if (e.signal > out[i].signal) out[i].signal = e.signal;
-			continue;
-		}
-		if (n < max) out[n++] = e;
-	}
-
-	/* Strongest first. n is at most WIFI_MAX_NETS, so an insertion sort is
-	 * the right amount of machinery. */
-	for (i = 1; i < n; i++) {
-		wifi_net t = out[i];
-		int j = i - 1;
-		while (j >= 0 && out[j].signal < t.signal) { out[j + 1] = out[j]; j--; }
-		out[j + 1] = t;
-	}
-	return n;
-}
-
 /* The networks the supplicant already holds, with no scan and no radio time.
  * Instant, so a screen has something to show while a scan runs. Signal is 0 and
  * meaningless until the scan lands - a saved network is not necessarily in
@@ -298,8 +333,18 @@ int wifi_scan_poll(void)
 
 int wifi_scan_take(wifi_net *out, int max)
 {
+	char known[WIFI_MAX_NETS][WIFI_SSID_MAX];
+	int nknown;
+
 	if (g_scan_last <= 0) return 0;           /* radio up, nothing heard */
-	return parse_results(g_scan, out, max);
+	nknown = known_ssids(known, WIFI_MAX_NETS);
+	return wifi_scan_parse(g_scan, known, nknown, NULL, out, max);
+}
+
+int wifi_scan_take_named(const char *prefix, wifi_net *out, int max)
+{
+	if (g_scan_last <= 0) return 0;
+	return wifi_scan_parse(g_scan, NULL, 0, prefix ? prefix : "", out, max);
 }
 
 /* The blocking form, kept for the --wifi diagnostic where standing still is
@@ -331,6 +376,16 @@ int wifi_scan(wifi_net *out, int max)
 static bool wpa_running(void)
 {
 	return access(WPA_SOCK "/" WLAN, F_OK) == 0;
+}
+
+void wifi_turn(bool on)
+{
+	char *argv[] = { (char *)"/etc/init.d/wpa_supplicant",
+	                 (char *)(on ? "start" : "stop"), NULL };
+
+	if (on == wpa_running()) return;
+	if (spawn_detached(argv, NULL, NULL) < 0)
+		fprintf(stderr, "wifi: could not %s the service\n", on ? "start" : "stop");
 }
 
 wifi_state wifi_status(char *ssid, int ssid_cap, char *ip, int ip_cap)
@@ -501,17 +556,47 @@ bool wifi_forget(const char *ssid)
 	return hit;
 }
 
+bool wifi_remember(const char *ssid, const char *key_mgmt, const char *psk)
+{
+	char out[256], id[16], quoted[WIFI_SSID_MAX + 4];
+	char *nl, *v;
+
+	if (!ssid || !*ssid || saved_id(ssid, id, sizeof id) == 0) return false;
+	if (wpa(out, sizeof out, "add_network", NULL, NULL, NULL) != 0) return false;
+	/* the id is the last line, as wifi_connect reads it */
+	v = out;
+	nl = strrchr(out, '\n');
+	while (nl && (nl == out || nl[1] == '\0')) { *nl = '\0'; nl = strrchr(out, '\n'); }
+	if (nl) v = nl + 1;
+	snprintf(id, sizeof id, "%.15s", v);
+	if (!id[0] || id[0] < '0' || id[0] > '9') return false;
+	snprintf(quoted, sizeof quoted, "\"%s\"", ssid);
+	/* As the other handheld's file has it: a passphrase in its quotes or
+	 * 64 hex digits, and its key management; enabled, never selected, so
+	 * the network joined now stays joined */
+	if (!wpa_ok("set_network", id, "ssid", quoted) ||
+	    (psk && *psk && !wpa_ok("set_network", id, "psk", psk)) ||
+	    (key_mgmt && *key_mgmt && !wpa_ok("set_network", id, "key_mgmt", key_mgmt)) ||
+	    !wpa_ok("enable_network", id, NULL, NULL)) {
+		wpa_ok("remove_network", id, NULL, NULL);
+		return false;
+	}
+	wpa(out, sizeof out, "save_config", NULL, NULL, NULL);
+	return true;
+}
+
 /* ---- a network for a while (the Link Cable) -------------------------------- */
 
 static char g_temp_id[16];
 static bool g_temp_was_off;
 
-bool wifi_join_temp(const char *ssid, const char *psk)
+bool wifi_join_temp(const char *ssid, const char *bssid, const char *psk)
 {
 	char out[256], quoted[WIFI_SSID_MAX + 4], qpsk[80];
 	char *nl, *v;
 
 	if (!ssid || !*ssid || g_temp_id[0]) return false;
+	if (bssid && *bssid && !wifi_bssid_ok(bssid)) return false;
 	g_temp_was_off = !wpa_running();
 	if (!wifi_up()) return false;
 	if (wpa(out, sizeof out, "add_network", NULL, NULL, NULL) != 0) return false;
@@ -529,6 +614,10 @@ bool wifi_join_temp(const char *ssid, const char *psk)
 	} else if (!wpa_ok("set_network", g_temp_id, "key_mgmt", "NONE")) {
 		goto fail;
 	}
+	/* That radio alone: a network block with a `bssid` associates only
+	 * with it (wpa_supplicant.conf's own field), so two hosts under one
+	 * name are each reachable */
+	if (bssid && *bssid && !wpa_ok("set_network", g_temp_id, "bssid", bssid)) goto fail;
 	/* select_network disables every other network in the running
 	 * supplicant (not in its file, which is never saved here):
 	 * wifi_join_temp_end enables them again */
@@ -578,11 +667,16 @@ void wifi_join_temp_end(void)
 bool wifi_up(void) { return false; }
 void wifi_down(void) { }
 long wifi_down_begin(void) { return -1; }
+void wifi_turn(bool on) { (void)on; }
 int wifi_scan(wifi_net *out, int max) { (void)out; (void)max; return -1; }
 int wifi_known(wifi_net *out, int max) { (void)out; (void)max; return 0; }
 bool wifi_scan_start(void) { return false; }
 int wifi_scan_poll(void) { return -1; }
 int wifi_scan_take(wifi_net *out, int max) { (void)out; (void)max; return 0; }
+int wifi_scan_take_named(const char *prefix, wifi_net *out, int max)
+{
+	(void)prefix; (void)out; (void)max; return 0;
+}
 bool wifi_connect(const char *ssid, const char *psk)
 {
 	(void)ssid; (void)psk; return false;
@@ -594,7 +688,14 @@ wifi_state wifi_status(char *ssid, int ssid_cap, char *ip, int ip_cap)
 	return WIFI_OFF;
 }
 bool wifi_forget(const char *ssid) { (void)ssid; return false; }
-bool wifi_join_temp(const char *ssid, const char *psk) { (void)ssid; (void)psk; return false; }
+bool wifi_remember(const char *ssid, const char *key_mgmt, const char *psk)
+{
+	(void)ssid; (void)key_mgmt; (void)psk; return false;
+}
+bool wifi_join_temp(const char *ssid, const char *bssid, const char *psk)
+{
+	(void)ssid; (void)bssid; (void)psk; return false;
+}
 int  wifi_join_temp_poll(char *ip, int n) { (void)ip; (void)n; return -1; }
 void wifi_join_temp_end(void) { }
 bool wifi_signal_poll(char *out, int cap)

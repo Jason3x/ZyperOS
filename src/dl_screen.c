@@ -12,11 +12,15 @@
 #include "ds/mark.h"
 #include "ds/page.h"
 #include "home.h"
+#include "levels.h"
 #include "media_screen.h"
 #include "mediatex.h"
 #include "menu_pick.h"
 #include "net.h"
+#include "panel.h"         /* step_sound */
 #include "cardgen.h"
+#include "card2lib.h"
+#include "card2_shelf.h"
 #include "cheatsdl.h"
 #include "cheevos.h"
 #include "ssrun.h"
@@ -130,6 +134,7 @@ typedef struct {
 	char sys[CFG_STR];       /* a system's games: its folder */
 	int fill_from;           /* the focus fill's glide: from this y, since t0 */
 	unsigned fill_t0;
+	unsigned fill_ms;        /* ...over this long (in_glide_ms) */
 } dl_frame;
 
 typedef struct {
@@ -582,9 +587,9 @@ static void rows_draw(dl_view *v, dl_frame *f, const dl_row *rows, int n, int ru
 		if (i == sel) fy = y;
 		y += DL_ROW + (i == rule_after ? DL_RULE_H : 0);
 	}
-	/* the fill glides to its row over quick */
+	/* the fill glides to its row over quick (shorter on a list held long) */
 	if (sel >= 0) {
-		float e = f->fill_from >= 0 ? ease_out((float)(now - f->fill_t0) / DS_MS_QUICK) : 1.0f;
+		float e = f->fill_from >= 0 ? ease_out((float)(now - f->fill_t0) / f->fill_ms) : 1.0f;
 		int yy = f->fill_from >= 0 ? (int)(f->fill_from + (fy - f->fill_from) * e) : fy;
 
 		ui_round_rect(a->r, &(SDL_Rect){ x0, yy, x1 - x0, DL_ROW }, DS_RADIUS_ROW, ui_col(t->accent, 255));
@@ -616,10 +621,13 @@ static void rows_draw(dl_view *v, dl_frame *f, const dl_row *rows, int n, int ru
 	}
 }
 
-static void glide(dl_frame *f, int from_y, unsigned now)
+/* The fill from `from_y` to its row in quick, shorter while a held Up or
+ * Down goes faster, so it is there before the next repeat (in_glide_ms) */
+static void glide(dl_frame *f, const app *a, int from_y, unsigned now)
 {
 	f->fill_from = from_y;
 	f->fill_t0 = now;
+	f->fill_ms = in_glide_ms(&a->in, DS_MS_QUICK);
 }
 
 /* A tile's colour for a game with no picture: a hue of its name, the run's
@@ -1354,7 +1362,7 @@ static void sysgames_draw(dl_view *v, dl_frame *f, unsigned now)
 	if (f->sel < f->win) f->win = f->sel;
 	if (f->sel >= f->win + DL_GAME_ROWS) f->win = f->sel - DL_GAME_ROWS + 1;
 	if (v->ngames) {
-		float e = f->fill_from >= 0 ? ease_out((float)(now - f->fill_t0) / DS_MS_QUICK) : 1.0f;
+		float e = f->fill_from >= 0 ? ease_out((float)(now - f->fill_t0) / f->fill_ms) : 1.0f;
 		int fy = y0 + (f->sel - f->win) * DL_ROW;
 		int yy = f->fill_from >= 0 ? (int)(f->fill_from + (fy - f->fill_from) * e) : fy;
 
@@ -2139,7 +2147,7 @@ static bool run_start(dl_view *v, int only)
 		if ((k.covers && dl_sys_on(DLK_COVERS, s->folder)) || (k.names && dl_sys_on(DLK_NAMES, s->folder) && s->names_ok) ||
 		    (k.videos && dl_sys_on(DLK_VIDEOS, s->folder))) {
 			if (art_cfg.count < CFG_MAX_SYSTEMS) art_cfg.systems[art_cfg.count++] = *sc;
-			if (k.covers && dl_sys_on(DLK_COVERS, s->folder)) covers += s->cov_miss;
+			if (k.covers && dl_sys_on(DLK_COVERS, s->folder)) covers += s->cov_look;
 		}
 		if (s->ach_sys && dl_sys_on(DLK_ACH, s->folder) && ra_cfg.count < CFG_MAX_SYSTEMS)
 			ra_cfg.systems[ra_cfg.count++] = *sc;
@@ -2739,12 +2747,11 @@ static bool move_list(app *a, int *sel, int n, bool rep_up, bool rep_dn)
 
 	if (rep_up) to = to > 0 ? to - 1 : a->in.pressed[IN_UP] ? n - 1 : to;
 	if (rep_dn) to = to < n - 1 ? to + 1 : a->in.pressed[IN_DOWN] ? 0 : to;
-	if (to == *sel) {
-		if (rep_up || rep_dn) uisound_play(DS_SOUND_EDGE);
-		return false;
-	}
+	/* heard as every list's step (DESIGN.md 9): a held one at the end plays
+	 * edge once, where it played it on every repeat */
+	if (rep_up || rep_dn) step_sound(a, rep_dn ? IN_DOWN : IN_UP, *sel, to);
+	if (to == *sel) return false;
 	*sel = to;
-	uisound_play(DS_SOUND_MOVE);
 	return true;
 }
 
@@ -2823,7 +2830,7 @@ static void hub_keys(dl_view *v, dl_frame *f, unsigned now)
 		}
 		return;
 	}
-	if ((up || dn) && move_list(a, &f->sel, 1 + DLK_KINDS, up, dn)) glide(f, hub_row_y(from), now);
+	if ((up || dn) && move_list(a, &f->sel, 1 + DLK_KINDS, up, dn)) glide(f, a, hub_row_y(from), now);
 	if ((a->in.pressed[IN_LEFT] || a->in.pressed[IN_RIGHT]) && f->sel > 0) {
 		dl_kind k = (dl_kind)(f->sel - 1);
 
@@ -2976,7 +2983,7 @@ static void sysgames_keys(dl_view *v, dl_frame *f, unsigned now)
 
 	if (!v->ngames) return;
 	if ((up || dn) && move_list(a, &f->sel, v->ngames, up, dn)) {
-		if (f->sel >= f->win && f->sel < f->win + DL_GAME_ROWS) glide(f, DS_PAGE_BODY_Y + from * DL_ROW, now);
+		if (f->sel >= f->win && f->sel < f->win + DL_GAME_ROWS) glide(f, a, DS_PAGE_BODY_Y + from * DL_ROW, now);
 	}
 	if (a->in.pressed[IN_ACCEPT]) {
 		const system_cfg *sc = NULL;
@@ -3016,13 +3023,19 @@ static void sysgames_keys(dl_view *v, dl_frame *f, unsigned now)
  * count ends: an empty card's count ended before the page took it, and the
  * page said Counting for good (check-dl-empty). hub: the hub's words as it
  * draws them, its second line, Download's value and each kind's, and
- * whether it is the empty card's.
+ * whether it is the empty card's. card2: until a second card's games are on
+ * the shelves, its state followed as the shelf's loop follows it
+ * (card2_shelf_step), and then a count again with them (check-dl-count).
+ * sums: each kind's numbers as the count has them, whatever an account or
+ * the network says (a host build has no ScreenScraper account), and what
+ * Download would get with every kind in (dl_plan_of).
  * Each step said on stderr with the page's state; the launcher quits at the
  * script's end. The real loop and the real card: what the shots' stand-in
  * counts cannot show. */
 static const char *g_dl_test;
 static unsigned g_dl_until, g_dl_wait_end;
 static bool g_dl_count_wait, g_dl_run_wait, g_dl_hold_wait, g_dl_pics_wait, g_dl_gone_wait, g_dl_counted_wait;
+static bool g_dl_card2_wait;
 static char g_dl_gone[512];
 #define DL_TEST_WAIT_MS 30000
 
@@ -3072,6 +3085,36 @@ static void fake_start(dl_view *v, int n)
 	v->done0 = 0;
 	v->why[0] = '\0';
 	open_run(v);
+}
+
+/* sums (see dl_test): each kind's sum, and the plan with every kind in */
+static void test_sums(dl_view *v)
+{
+	static const char *const KIND[DLK_KINDS] = { "covers", "videos", "names", "ach", "cheats" };
+	static dl_counts c;
+	dl_plan pl;
+	int k;
+
+	if (!v->c) {
+		fprintf(stderr, "downloads-test: sums none\n");
+		return;
+	}
+	for (k = 0; k < DLK_KINDS; k++) {
+		dl_sum s;
+
+		dl_sum_of(v->c, (dl_kind)k, &s);
+		fprintf(stderr, "downloads-test: sum %s todo=%d have=%d none=%d all=%d on=%d\n", KIND[k], s.todo, s.have,
+		        s.none, s.all, s.on);
+	}
+	/* Download's plan as a linked account would have it: the kinds are each
+	 * in, as the card's settings have them, and none is held for an account */
+	c = *v->c;
+	c.ss_in = c.ra_in = true;
+	dl_plan_of(&c, -1, &pl);
+	fprintf(stderr, "downloads-test: plan n=%d covers=%d videos=%d names=%d ach=%d cheats=%d bytes=%.0f\n", pl.n,
+	        pl.covers, pl.videos, pl.names, pl.ach, pl.cheats, pl.bytes);
+	for (k = 0; k < v->c->n; k++)
+		fprintf(stderr, "downloads-test: system %s games=%d\n", v->c->s[k].folder, v->c->s[k].games);
 }
 
 /* look=FOLDER|NAME (see dl_test) */
@@ -3153,6 +3196,13 @@ static void dl_test(dl_view *v, app *a)
 	size_t n, i;
 
 	if (!g_dl_test) return;
+	if (g_dl_card2_wait) {
+		card2_shelf_step(a);
+		if (!card2_lib_held() && now < g_dl_wait_end) return;
+		g_dl_card2_wait = false;
+		fprintf(stderr, "downloads-test: card2 joined=%d\n", card2_lib_held() ? card2_lib_held()->games : -1);
+		dl_count_again(a, v->only);
+	}
 	if (now < g_dl_until) return;
 	if (g_dl_count_wait && dl_counting()) return;
 	g_dl_count_wait = false;
@@ -3180,6 +3230,11 @@ static void dl_test(dl_view *v, app *a)
 		g_dl_wait_end = now + DL_TEST_WAIT_MS;
 	}
 	if (!strcmp(tok, "run")) g_dl_run_wait = true;
+	if (!strcmp(tok, "card2")) {
+		g_dl_card2_wait = true;
+		g_dl_wait_end = now + DL_TEST_WAIT_MS;
+	}
+	if (!strcmp(tok, "sums")) test_sums(v);
 	if (!strncmp(tok, "hold=", 5)) {
 		g_fake.hold_at = atoi(tok + 5);
 		g_fake.held = g_fake.on && g_fake.i >= g_fake.hold_at;
@@ -3274,10 +3329,9 @@ static void dl_page(app *a, const char *only)
 			power_off(a);              /* the run with everything else */
 			break;
 		}
-		if (in_repeat(&a->in, IN_VOLUP))    plat_volume_nudge(+1);
-		if (in_repeat(&a->in, IN_VOLDN))    plat_volume_nudge(-1);
-		if (in_repeat(&a->in, IN_BRIGHTUP)) plat_brightness_nudge(+1);
-		if (in_repeat(&a->in, IN_BRIGHTDN)) plat_brightness_nudge(-1);
+		/* The level keys as on every other page (src/levels.h): the boost
+		 * of what plays behind, the motor's tap at the top, the pop */
+		levels_keys(&a->in, BOOST_HIDE);
 		for (int b = 0; b < IN_COUNT; b++) if (a->in.pressed[b] || a->in.down[b]) dirty = true;
 		if (a->in.pressed[IN_MENU]) {
 			menu_leaving(a);           /* a run goes on behind the screens */
@@ -3584,7 +3638,7 @@ static void fixture(dl_counts *c, int st)
 		snprintf(s->tag, sizeof s->tag, "%s", SYS[i].tag);
 		snprintf(s->key, sizeof s->key, "%s", home_art_key(SYS[i].tag));
 		s->games = SYS[i].games;
-		s->cov_miss = done ? 0 : SYS[i].cov;
+		s->cov_miss = s->cov_look = done ? 0 : SYS[i].cov;
 		for (w = 0; w < SNAPS_FOR_COUNT; w++)
 			s->vid_need[w] = done ? 0 : w == SNAPS_FOR_ALL ? SYS[i].games - SYS[i].vhave
 			               : w == SNAPS_FOR_PLAYED ? SYS[i].vneed * 19 / 10 : SYS[i].vneed;

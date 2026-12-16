@@ -611,7 +611,12 @@ function openSettings(hist) {
 	here.className = 'here';
 	here.textContent = t('settings');
 	nav.replaceChildren(here);
-	/* No card folder is open: the sidebar's and the chips' lime goes */
+	/* The card's folders, drawn here too: a page that opens straight at
+	 * #settings (after the PIN, a reload, or File Transfer stopped and
+	 * started again) has listed no folder yet, and its sidebar came up with
+	 * nothing to go back to (2026-12-14). No card folder is open, so the
+	 * sidebar's and the chips' lime goes. */
+	places();
 	for (const b of document.querySelectorAll('#places button, #chips button')) {
 		b.classList.remove('on');
 		b.removeAttribute('aria-current');
@@ -1631,8 +1636,11 @@ async function followCard2(st) {
 	else if (!out && !$('cardout').hidden) go(cwd, 'none').catch(() => {});
 }
 
-/* Bytes the queue has still to send, to the second card or to the system card */
-const pending = (second) => queue.reduce((n, j) => n + (onCard2(j.dir) !== second ? 0
+/* Bytes the queue has still to send: to the second card or to the system
+ * card, as `second` says, or with no word, to both. The time left asks with
+ * no word (queueLeft, the dock's line): read as "neither card" it counted
+ * nothing, and the panel said "0 B left · about 5 s" through every batch */
+const pending = (second) => queue.reduce((n, j) => n + (second !== undefined && onCard2(j.dir) !== second ? 0
 	: j.state === 'waiting' ? j.file.size
 	: j.state === 'sending' || j.state === 'paused' ? j.file.size - (j.loaded || 0) : 0), 0);
 
@@ -1672,6 +1680,11 @@ function fresh() {
 	held = '';
 	queue.length = 0;
 	samples.length = 0;
+	/* and the last batch's time: eta keeps its words for a second, so a
+	 * batch started within a second of the last one's showed that one's time
+	 * before it had a speed of its own */
+	etaWords = '';
+	etaAt = 0;
 }
 
 /* `dest` is the folder these files are going to, defaulting to the one on
@@ -2013,7 +2026,16 @@ function send(job, from) {
 		if (job.xhr !== xhr) return;
 		job.xhr = null;
 		const why = (xhr.responseText || '').split('\n')[1] || ('HTTP ' + xhr.status);
-		if (xhr.status === 200) return finish(job);
+		if (xhr.status === 200) {
+			/* The file on its way as the handheld was told to stop after
+			 * it: the handheld closes File Transfer as soon as it is in, so
+			 * the rest stay here before the next one goes. The question
+			 * every two seconds (watch) hears it too, but a file that ends
+			 * sooner than that had the next one go to a handheld that was
+			 * gone, and the page waited for it as for a Wi-Fi drop. */
+			if (xhr.getResponseHeader('X-Closing')) hold(t('queue.closing'));
+			return finish(job);
+		}
 		/* Not from where the handheld is: asked again, and from there */
 		if (xhr.status === 409) return again(job, why);
 		if (xhr.status === 401) { pause(job); showGate(endedWords()); return; }

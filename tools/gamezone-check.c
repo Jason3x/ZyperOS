@@ -49,6 +49,9 @@ long plat_spawn_detached_pid(char *const argv[], const char *const envkv[],
 /* ---- the device, stubbed: resident.c's other neighbours ------------------ */
 
 void device_display_release(void) {}
+/* The profile the launcher wears: its glass, for RUN's panel_h_um */
+static const device_profile worn = { .id = "desktop", .screen = { .active_h_mm = 48.8f } };
+const device_profile *plat_profile(void) { return &worn; }
 void device_display_take(void) {}
 unsigned device_game_wait(unsigned ms) { return ms; }
 void device_levels_forget(void) {}
@@ -64,6 +67,9 @@ void plat_coreopts_invalidate(void) {}
 
 const char *plat_coreopt(const char *tag, int i) { (void)tag; (void)i; return NULL; }
 bool plat_mute_poll(bool own_volume) { (void)own_volume; return false; }
+/* The FN switch (src/fnswitch.h): none here */
+bool fns_poll(bool own_volume) { (void)own_volume; return false; }
+bool fns_ffwd_held(void) { return false; }
 bool plat_muted(void) { return false; }
 void plat_set_power_pressed(bool on) { (void)on; }
 void plat_side_lights_say(const char *line) { (void)line; }

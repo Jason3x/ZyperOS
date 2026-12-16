@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """The boot screen's words for a start that is taking longer than it should.
 
-    python3 tools/genbootslow.py             the splash's strips, in plastron
+    make genbootslow                         the splash's strips, in plastron,
+                                             with the Pillow they are drawn with
+                                             (PYIMG; DRAWN_WITH below)
     python3 tools/genbootslow.py --check     whether every file is there, in its
                                              format, with this Pillow's lines
                                              (their ids, their widths within a
@@ -36,6 +38,8 @@ scale, in plastron/buildroot/package/splash/slow/:
     720x720/CODE.bin   the R36S Plus, whose 720x720 panel the R36S's card runs:
                        its 1024-unit canvas on 720 pixels (0.703 a unit), the
                        splash's folder for that mode (package/splash/src/paneldir.h)
+    1024x768/CODE.bin  the R46H, whose 1024x768 panel the R36S's card runs: the
+                       1024-unit canvas 1:1, as the Brick's, in that folder too
 
 Format, little-endian ("TSPN"), read by the splash's slowline.h:
     "TSPN", u16 version (1), u16 scale in thousandths, u16 lines, u16 0
@@ -71,13 +75,26 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import i18n             # noqa: E402
 import genclosed        # noqa: E402
+import drawnwith        # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# The Pillow these files are drawn with, and what lays its text out and
+# draws it: the one the Makefile's PYIMG picks first (with Raqm). Another
+# draws other pixels at the letters' edges with the same widths, so the
+# loose check passes and the drift check does not: the R36S Plus's strips
+# came from another one and were drawn again (2026-12-13; 13,414 of
+# 1,000,282 pixels of its six languages changed, every one at a letter's
+# edge, by up to 175 of 255). So this one writes them, and another refuses
+# to, saying which it needs (tools/drawnwith.py). A move to another Pillow is
+# this line changed and every file drawn again with it, in one commit.
+DRAWN_WITH = "Pillow 9.0.1, Raqm 0.7.2, HarfBuzz 3.2.0, FreeType 2.11.1"
+
 OUT = os.path.join(ROOT, "plastron", "buildroot", "package", "splash", "slow")
 LABEL, META = 55, 37             # DESIGN.md 4's label and meta, in units
 LINE_MAX = 1024 - 2 * 64         # 64 in from each edge, as the first start's line
 # The handhelds' scales: panel pixels a unit
-SCALES = {"px2": 0.625, "brick": 1.0, "smartpro": 720 / 768, "720x720": 720 / 1024}
+SCALES = {"px2": 0.625, "brick": 1.0, "smartpro": 720 / 768, "720x720": 720 / 1024, "1024x768": 1.0}
 # The steps, in the order a start goes through them, with their codes
 STAGES = (("C1", "boot.stage_mount"), ("C2", "boot.stage_format"), ("C3", "boot.stage_check"),
           ("U1", "boot.stage_switch"), ("L1", "boot.stage_launch"))
@@ -94,6 +111,11 @@ WIDEST = {7: (2, 0), 8: (2, 2), 9: (2, 2), 10: (2, 0), 11: (3, 0)}
 NUMBER = re.compile(r"%(?:([12])\$)?d")
 # The tester's view's letters, in units: the Pixel 2's 22 px (glyphs.bin's)
 TESTER = 35.2
+
+
+def other_pillow(what):
+    """None with DRAWN_WITH's Pillow, else why not (tools/drawnwith.py)"""
+    return drawnwith.other("genbootslow", DRAWN_WITH, what)
 
 
 def strings(code):
@@ -291,7 +313,7 @@ def check():
     if max(w.values()) > LINE_MAX:
         print("check-genbootslow: %s's widest line is %d units, past %d" % (max(w, key=w.get), max(w.values()), LINE_MAX))
         return 1
-    print("check-genbootslow: the slow start's lines in %d languages for the Pixel 2, the Brick, the Smart Pro and the R36S Plus, and the"
+    print("check-genbootslow: the slow start's lines in %d languages for the Pixel 2, the Brick, the Smart Pro, the R36S Plus and the R46H, and the"
           " tester's letters, there and as wide as this draws them; the widest %d of %d units (%s)"
           % (len(w), max(w.values()), LINE_MAX, max(w, key=w.get)))
     return 0
@@ -301,6 +323,10 @@ def main():
     if sys.argv[1:] == ["--check"]:
         return check()
     if sys.argv[1:] == ["--drift"]:
+        why = other_pillow("not compared")
+        if why:
+            print("check-genbootslow-drift: " + why.split(": ", 1)[1])
+            return 1
         with tempfile.TemporaryDirectory() as tmp:
             write(tmp)
             bad = [n for n in names()
@@ -310,9 +336,13 @@ def main():
             print("check-genbootslow-drift: not what tools/genbootslow.py draws: %s (run it)" % ", ".join(bad))
             return 1
         w = widest()
-        print("check-genbootslow-drift: the slow start's lines in %d languages for the Pixel 2, the Brick, the Smart Pro and the R36S Plus, and the"
+        print("check-genbootslow-drift: the slow start's lines in %d languages for the Pixel 2, the Brick, the Smart Pro, the R36S Plus and the R46H, and the"
               " tester's letters, as drawn; the widest %d of %d units (%s)" % (len(w), max(w.values()), LINE_MAX, max(w, key=w.get)))
         return 0
+    why = other_pillow("nothing written")
+    if why:
+        print(why, file=sys.stderr)
+        return 2
     write(OUT)
     print("genbootslow: %d files in %s" % (len(names()), os.path.relpath(OUT, ROOT)))
     return 0

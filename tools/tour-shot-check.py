@@ -124,7 +124,7 @@ def shot(name, *args):
     if st != 0 or not os.path.isfile(path):
         ck(False, "%s: the shot failed (exit %d), see %s" % (name, st, os.path.join(D, "log")))
         return None
-    return zc.load(path, 1024)   # every row: a canvas is at most 1024 high (src/canvasfit.h)
+    return zc.load(path, 1536)   # every row: a canvas is at most 1536 high (src/canvasfit.h's CANVAS_H_MAX)
 
 
 def count(img, col, box):
@@ -188,7 +188,7 @@ SHOULDERS = ("l1", "r1", "l2", "r2")
 LIT_SHOULDERS = {"move": ("l1", "r1"), "select": ("l2", "r2"), "lock": ("l2",)}
 
 
-def places(name, *args):
+def places(name, *args, right=COLUMN_R[2]):
     """Where the drawing puts each key of the handheld in a pose: the same
     shot with --tour-ids, which draws each key's own face in a color of its
     own (said on stderr, "TOUR-ID: l2 047df8"), MENU's dots in one each and
@@ -196,7 +196,9 @@ def places(name, *args):
     key's pixels are where its face shows in that frame, turned, hidden
     behind the body or under a neighbour's ring as the frame has it, from
     the drawing's own camera: no box measured off an old one. Name: its
-    pixels in the handheld's column."""
+    pixels in the handheld's column (to x `right` on the 4:3 block, wider
+    where a 16:9 canvas widens it), where the block is on the shot's canvas
+    (down)."""
     path = os.path.join(D, name + ".png")
     p = subprocess.run([BIN, "--shot", path, "--tour-ids"] + list(args), env=env(), cwd=ROOT,
                        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -212,9 +214,10 @@ def places(name, *args):
         ck(False, "%s: the shot of the keys' places failed (exit %d), see %s"
            % (name, p.returncode, os.path.join(D, "log")))
         return None
-    img, out = zc.load(path, 768), {}
-    for y in range(COLUMN_L[1], COLUMN_L[3]):
-        for x in range(COLUMN_L[0], COLUMN_R[2]):
+    img, out = zc.load(path, 1536), {}
+    _, y0, x1, y1 = down((0, COLUMN_L[1], right, COLUMN_L[3]), img)
+    for y in range(y0, y1):
+        for x in range(0, x1):
             key = color.get(zc.px(img, x, y))
             if key:
                 out.setdefault(key, []).append((x, y))
@@ -372,13 +375,16 @@ def smartpro():
     print("on the Smart Pro: its own handheld in the column a 16:9 canvas widens, every pose in "
           "its kept box, the lit key on its side")
     handheld_box("--device", "smartpro")
-    # The canvas is 1368 wide: the column from 0 to the lesson block's 620
-    col_l, col_r = (0, 82, 310, 442), (310, 82, 620, 442)
+    # The column from the canvas's left edge to the lesson block's, split at
+    # the handheld's middle: 0, 310 and 620 on a canvas 1368 wide; the 4:3
+    # block's 138 and 448 moved as the block is (down)
     for th in ("light", "dark"):
         for step, side in SMARTPRO_LIT_SIDE.items():
             img = shot("sp-%s-%s" % (step, th), "--theme", th, "--device", "smartpro", "--tour", step, "2000")
             if img is None:
                 continue
+            mid = down((138, 82, 448, 442), img)
+            col_l, col_r = (0, mid[1], mid[0], mid[3]), mid
             left, right = count(img, ACCENT, col_l), count(img, ACCENT, col_r)
             ck(("l" in side) == (left > 30) and ("r" in side) == (right > 30),
                "smartpro %s %s: the lit key is on the %s of the handheld (lit pixels left %d, right %d)"
@@ -456,10 +462,14 @@ R36S_LIT_SIDE = {"move": "L", "a": "r", "b": "r", "y": "r", "x": "r", "menu": "c
 
 
 def down(box, img):
-    """`box` on the 4:3 block moved to the middle of a taller canvas (the
-    R36S Plus's 1024 rows), as the tutorial's stage moves"""
-    dy = (len(img[1]) - 768) // 2
-    return (box[0], box[1] + dy, box[2], box[3] + dy)
+    """`box` on the 4:3 block moved where the block is on the shot's canvas
+    (src/canvas.h's canvas_col_x and canvas_row_y), as the tutorial's stage
+    and its handheld move: right on a wider canvas (the Smart Pro's 1624,
+    the R36S Plus's 1056, the Brick Pro's 1184), down on a taller one"""
+    bpp, rows = img
+    dx = (len(rows[0]) // bpp - 1024) // 2
+    dy = (len(rows) - 768) // 2
+    return (box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy)
 
 
 def r36s():
@@ -474,6 +484,17 @@ def r36splus():
     print("on the R36S Plus: its own handheld beside each lesson, its key lit where it is, "
           "the shoulders from the back")
     slab_lessons("r36splus", R36S_LIT_SIDE)
+
+
+def rgb20s():
+    """The Powkiddy RGB20S's own handheld: the R36S's kind of body with its
+    own layout (the sticks under the glass, FN a pill under SELECT and START,
+    the d-pad and A B X Y low), the volume rocker on the right and POWER on
+    the left, the shoulders side by side on its back's ridge: each lesson's
+    key on the R36S's side of the column"""
+    print("on the Powkiddy RGB20S: its own handheld beside each lesson, its key lit where it is, "
+          "the shoulders from the back")
+    slab_lessons("rgb20s", R36S_LIT_SIDE)
 
 
 # The BatleXP G350 (--device g350, src/device/g350_model.c), its own
@@ -562,8 +583,8 @@ def quit_checks():
             if None in (wait, menu, done):
                 continue
             # the stage keeps to the canvas's right: on a wide one (the
-            # Smart Pro's 1368, src/canvas.h) it is that much further right;
-            # and to its middle: on a tall one (the R36S Plus's 1024) half
+            # Smart Pro's 1624, src/canvas.h) it is that much further right;
+            # and to its middle: on a tall one (the R36S Plus's 1056) half
             # the added height lower
             bpp, rows = done
             dx = len(rows[0]) // bpp - 1024
@@ -682,12 +703,14 @@ R36H_LIT = {"move": ("dpad", "l3", "l1", "r1"), "a": ("a",), "b": ("b",), "y": (
 ACCENT_INK = {"light": (71, 107, 0), "dark": (190, 242, 60)}    # **accent-ink**
 
 
-def lit_keys(dev, lit, ms="2000", front=True):
+def lit_keys(dev, lit, ms="2000", front=True, right=COLUMN_R[2]):
     """Each lesson's keys on `dev`, by name, lit where the drawing puts them
     `ms` into it (--tour-ids) and no other: **accent** or the ring's
     **accent-ink** on the key's own face. Facing front, the glass shows;
-    turned round to the back (front False), none does."""
-    where = {step: places("%s-%s-%s-ids" % (dev, step, ms), "--device", dev, "--tour", step, ms) for step in lit}
+    turned round to the back (front False), none does. The column to x
+    `right`, wider on a 16:9 canvas."""
+    where = {step: places("%s-%s-%s-ids" % (dev, step, ms), "--device", dev, "--tour", step, ms, right=right)
+             for step in lit}
     for th in ("light", "dark"):
         for step, want in lit.items():
             img = shot("%s-own-%s-%s-%s" % (dev, step, ms, th), "--theme", th, "--device", dev, "--tour", step, ms)
@@ -699,7 +722,7 @@ def lit_keys(dev, lit, ms="2000", front=True):
                "%s %s %s at %s ms: lit %s and no other key (lit pixels %s)"
                % (dev, th, step, ms, "/".join(want).upper(), on))
             if th == "light":
-                glass = count(img, GLASS, (0, 82, 276, 442))
+                glass = count(img, GLASS, down((0, 82, right, 442), img))
                 ck((glass >= 400) == front, "%s %s at %s ms: %s (%d glass pixels)"
                    % (dev, step, ms, "facing front, the glass showing" if front else
                       "turned round to its back, no glass", glass))
@@ -710,6 +733,17 @@ def r36h():
           "drawing puts them, and no other")
     handheld_box("--device", "r36h")
     lit_keys("r36h", R36H_LIT)
+
+
+# The R46H (--device r46h, src/device/r46h_model.c), its own landscape
+# handheld: the d-pad over the left stick, A B X Y over the right one, SELECT
+# and START round beside the glass's top corners, the R36H's keys on its top
+# edge, the volume a rocker. No MENU key, as the R36H: the same lessons' keys.
+def r46h():
+    print("on the R46H: its own handheld beside each lesson, each lesson's keys lit where the "
+          "drawing puts them, and no other")
+    handheld_box("--device", "r46h")
+    lit_keys("r46h", R36H_LIT)
 
 
 # The TrimUI Brick Pro (--device brickpro, src/device/brickpro_model.c), its
@@ -734,8 +768,27 @@ def brickpro():
     lit_keys("brickpro", BRICKPRO_BACK, BRICK_BACK_MS, front=False)
 
 
+# The TrimUI Smart Pro S (--device smartpros, src/device/smartpros_model.c),
+# the Smart Pro's body in the column a 16:9 canvas widens (to the lesson
+# block's left edge, 448 on the block): its sticks are keys, L3 and R3, the left one lit with the
+# d-pad it moves as, and HOME stands on its top edge beside POWER. Each
+# lesson's keys, by name, lit where the drawing puts them and no other.
+SMARTPROS_LIT = {"move": ("dpad", "l3", "l1", "r1"), "a": ("a",), "b": ("b",), "y": ("y",), "x": ("x",),
+                 "menu": ("menu",), "quit": ("x", "menu"), "lock": ("l2", "menu"), "unlock": ("select", "start"),
+                 "select": ("select", "l2", "r2"), "vol": ("voldn", "volup"),
+                 "bright": ("voldn", "volup", "menu"), "power": ("power",), "sticks": ("l3",)}
+
+
+def smartpros():
+    print("on the Smart Pro S: its own handheld in the column a 16:9 canvas widens, every pose in its "
+          "kept box, each lesson's keys lit where the drawing puts them, and no other")
+    handheld_box("--device", "smartpros")
+    lit_keys("smartpros", SMARTPROS_LIT, right=448)
+
+
 HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s,
-            "g350": g350, "r36splus": r36splus, "r36h": r36h, "brickpro": brickpro}
+            "g350": g350, "r36splus": r36splus, "r36h": r36h, "rgb20s": rgb20s, "brickpro": brickpro, "smartpros": smartpros,
+            "r46h": r46h}
 
 
 def has_model(dev):

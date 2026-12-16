@@ -71,6 +71,9 @@ typedef enum {
 	CQ_CARD2_ASK,            /* a second card not seen yet, in its slot (src/card2_shelf.h) */
 	CQ_STORE_BOTH,           /* Storage's Games on Both Cards: the second card's copies */
 	CQ_STORE_REPAIR,         /* Storage's Repair of the second card (cardslot's fsck) */
+	CQ_SYNC_STOP,            /* A on a device on Sync's Devices page */
+	CQ_GAME_DELETE_SYNC,     /* Delete Game while Sync is on: its saves and states stay */
+	CQ_COREOPTS_RESET,       /* Core Settings' Reset Core Settings, for every game of the system */
 	CQ_COUNT
 } cq_id;
 

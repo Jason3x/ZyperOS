@@ -1054,6 +1054,12 @@ void diatom_port_hud(bool on, double fps, double speed)
 		       (unsigned long long)diatom_port_now_us(), fps, speed);
 }
 void diatom_port_hud_style(const diatom_hud_words *w) { (void)w; }
+/* Nothing here is drawn at the launcher's scale: no level bar, no
+ * On-Screen Stats, and a notice at its own pixels */
+void diatom_port_panel(int lit_h_um) { (void)lit_h_um; }
+/* No display table on the host */
+void diatom_port_screen_again(void) { }
+
 void diatom_port_power_hold(bool on, unsigned ms, unsigned at, bool done)
 {
 	(void)on; (void)ms; (void)at; (void)done;
@@ -1069,6 +1075,17 @@ void diatom_port_menu_hold(bool on, unsigned ms, unsigned at, const char *mark)
 	if (!log) return;
 	if (on) printf("diatom: menu hold on ms=%u at=%u mark=%s\n", ms, at, mark ? mark : "");
 	else printf("diatom: menu hold off\n");
+	fflush(stdout);
+}
+/* ...and MENU+START's, the way Home, the same way */
+void diatom_port_home_hold(bool on, unsigned ms, unsigned at)
+{
+	static int log = -1;
+
+	if (log < 0) log = getenv("DIATOM_HOLD_LOG") != NULL;
+	if (!log) return;
+	if (on) printf("diatom: home hold on ms=%u at=%u\n", ms, at);
+	else printf("diatom: home hold off\n");
 	fflush(stdout);
 }
 
