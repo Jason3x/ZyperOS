@@ -4422,6 +4422,12 @@ check-playtime-frames: native
 check-lateskip-launch: native
 	@python3 tools/lateskip-launch-check.py
 
+# A game starts on a core that opens it (config/systems.cfg's takes lines,
+# src/main.c core_game_get)
+.PHONY: check-core-takes
+check-core-takes: native
+	@python3 tools/core-takes-check.py
+
 # The song's name in the top bar slides when too long, and Now Playing's foot
 # is a row of hints (src/home.c, src/main.c)
 .PHONY: check-np-footer
