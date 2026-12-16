@@ -9697,6 +9697,19 @@ a fact, that core's name. A zipped game's kind is the game inside, the
 zip's largest file, which Diatom stages for the core under its own name
 (11.63). `make check-core-takes`.
 
+The PC Engine shelf has two cores the same way (Ratbagz and moroboshi69 on
+the Discord asked for the SuperGrafx): **mednafen_pce_fast**, Beetle PCE
+Fast, the default it always was, or **mednafen_supergrafx**, Beetle
+SuperGrafx (libretro/beetle-supergrafx-libretro at 9c11dcd, the commit
+ROCKNIX pins), Mednafen's same pce_fast module with the SuperGrafx's second
+video chip, which Beetle PCE Fast left out. Built in the same image by the
+same script, not patched. Beetle PCE Fast's `takes` line leaves out `.sgx`,
+so a SuperGrafx game, zipped or not, starts on Beetle SuperGrafx whatever
+the shelf is set to; Beetle SuperGrafx plays the HuCards and the CDs too,
+for a player who sets the shelf to it. A resume point is one core's own:
+"Beetle PCE Fast" or "Beetle SuperGrafx" (src/corestate.c). The pad, the
+turbo and the System Card (syscard3.pce) are the same on both.
+
 ### 11.63 Zipped games
 *(NextUI's top ten.)*
 
