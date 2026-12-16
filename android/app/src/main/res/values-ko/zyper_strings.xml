@@ -235,4 +235,16 @@
     <string name="zy_about_license_button">라이선스</string>
     <string name="zy_about_notices_button">타사 고지</string>
     <string name="zy_about_source_button">소스 코드</string>
+
+    <string name="zy_update_available">%1$s(으)로 업데이트</string>
+    <string name="zy_update_downloading">%1$s 다운로드 중</string>
+    <string name="zy_update_ready">%1$s 설치</string>
+    <string name="zy_update_installing">%1$s 설치 중</string>
+    <string name="zy_update_failed">업데이트할 수 없어요 · GitHub에서 %1$s 받기</string>
+    <string name="zy_update_page">설치 프로그램 %1$s이(가) 나왔어요</string>
+    <string name="zy_update_test_build">이 앱은 테스트 빌드라서 스스로 업데이트할 수 없어요. 앱을 제거한 다음 GitHub에서 %1$s을(를) 설치하세요.</string>
+    <string name="zy_update_other_key">다운로드한 파일이 이 앱과 같은 키로 서명되지 않아서 Android가 교체하지 않아요. 이 앱을 제거한 다음 GitHub에서 %1$s을(를) 설치하세요.</string>
+    <string name="zy_update_not_it">다운로드한 파일이 ZyperOS Installer %1$s이(가) 아니에요.</string>
+    <string name="zy_update_err_sum">다운로드를 확인할 수 없어요: %1$s.</string>
+    <string name="zy_update_busy">카드에 쓰는 중이에요. 끝나면 설치하세요.</string>
 </resources>

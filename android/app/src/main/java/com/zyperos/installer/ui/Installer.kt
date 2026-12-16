@@ -36,6 +36,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +49,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zyperos.installer.Action
@@ -60,7 +64,10 @@ import com.zyperos.installer.Source
 import com.zyperos.installer.Stage
 import com.zyperos.installer.Step
 import com.zyperos.installer.UiState
+import com.zyperos.installer.UpdateKind
+import com.zyperos.installer.UpdateView
 import com.zyperos.installer.Words
+import com.zyperos.installer.chipOf
 import com.zyperos.installer.megabytes
 import com.zyperos.installer.size
 import eu.depau.etchdroid.R
@@ -83,6 +90,7 @@ interface Actions {
     fun stop() {}
     fun finished(ok: Boolean) {}
     fun about() {}
+    fun update() {}
 }
 
 private val PAD = 16.dp
@@ -93,13 +101,19 @@ private val PAD = 16.dp
  * [s]: the screenshot test draws it from made-up states, as the page's demo() does.
  */
 @Composable
-fun InstallerScreen(s: UiState, pages: Pages, z: ZyColors, act: Actions, version: String, posters: Posters?) {
+fun InstallerScreen(
+    s: UiState, pages: Pages, z: ZyColors, act: Actions, version: String, posters: Posters?,
+    update: UpdateView? = null,
+) {
     Column(
         Modifier
             .fillMaxSize()
             .background(z.ground)
     ) {
-        Header(z, version, act)
+        // Never during a write, as the page's chip is hidden on the working screen
+        val chip = update.takeIf { s.screen != Screen.WORKING }
+        Header(z, version, act, chip)
+        chip?.note?.let { UpdateNote(z, it) }
         when (s.screen) {
             Screen.MAIN -> {
                 Track(s, pages, z, act)
@@ -128,28 +142,90 @@ fun InstallerScreen(s: UiState, pages: Pages, z: ZyColors, act: Actions, version
     }
 }
 
-/** The lockup, the product's name and the app's version, and the way to the app's notices */
+/**
+ * The lockup, the product's name and the app's version, and the way to the app's notices. A
+ * newer app's chip takes the version's place while it shows ([update]); the product's name is
+ * cut short first when a narrow phone has no room for both
+ */
 @Composable
-fun Header(z: ZyColors, version: String, act: Actions) {
+fun Header(z: ZyColors, version: String, act: Actions, update: UpdateView? = null) {
+    val lockup = painterResource(R.drawable.zyper_lockup)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    // What the chip may take: the row less the lockup, the notices' button and the gaps, so a
+    // long chip is cut short before it pushes the button out
+    val room = (maxWidth - PAD - 4.dp - 40.dp * (lockup.intrinsicSize.width / lockup.intrinsicSize.height) - 48.dp - 20.dp)
+        .coerceAtLeast(0.dp)
     Row(
         Modifier.padding(start = PAD, end = 4.dp, top = 12.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
-            painter = painterResource(R.drawable.zyper_lockup),
+            painter = lockup,
             contentDescription = "ZyperOS",
             contentScale = ContentScale.Fit,
             modifier = Modifier.height(40.dp),
         )
         Text(
             stringResource(R.string.zy_product), color = z.textDim, fontFamily = Lexend, fontSize = Design.TYPE_LABEL.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 12.dp, top = 6.dp).weight(1f),
         )
-        Text(version, color = z.textDim, fontFamily = Lexend, fontSize = Design.TYPE_META.sp, modifier = Modifier.padding(top = 6.dp))
+        if (update != null) {
+            UpdateChip(z, update, act, Modifier.padding(start = 8.dp, top = 6.dp).widthIn(max = room))
+        } else {
+            Text(version, color = z.textDim, fontFamily = Lexend, fontSize = Design.TYPE_META.sp, modifier = Modifier.padding(top = 6.dp))
+        }
         IconButton(onClick = { act.about() }) {
             Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.about), tint = z.textSoft)
         }
     }
+    }
+}
+
+/**
+ * A newer app: the page's chip (style.css, .chip), in the header in the version's place. Surface
+ * with accent-ink words; the accent as a fill once it is ready to install, as the primary action
+ * is; a line under the words while it downloads; warning's color when it didn't work
+ */
+@Composable
+fun UpdateChip(z: ZyColors, v: UpdateView, act: Actions, modifier: Modifier = Modifier) {
+    val busy = v.kind == UpdateKind.DOWNLOADING || v.kind == UpdateKind.INSTALLING
+    val ready = v.kind == UpdateKind.READY
+    val ink = when {
+        busy -> z.textSoft
+        ready -> z.onAccent
+        v.kind == UpdateKind.FAILED -> z.warning
+        else -> z.accentInk
+    }
+    val line = if (v.kind == UpdateKind.DOWNLOADING) v.part ?: 0f else null
+    Box(
+        modifier
+            .clip(RoundedCornerShape(Design.RADIUS_CHIP.dp))
+            .background(if (ready) z.accent else z.surface)
+            .drawWithContent {
+                drawContent()
+                if (line != null) {
+                    val h = 2.dp.toPx()
+                    drawRect(z.accentInk, topLeft = Offset(0f, size.height - h), size = Size(size.width * line, h))
+                }
+            }
+            .clickable(enabled = !busy) { act.update() }
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    ) {
+        Text(
+            words(chipOf(v)), color = ink, fontFamily = Lexend, fontSize = Design.TYPE_META.sp,
+            fontWeight = if (ready) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Why the chip says what it does, when that helps (a test build, another key, a write going on): a line under the header */
+@Composable
+fun UpdateNote(z: ZyColors, note: Words) {
+    Text(
+        words(note), color = z.textDim, fontFamily = Lexend, fontSize = Design.TYPE_META.sp, textAlign = TextAlign.End,
+        modifier = Modifier.fillMaxWidth().padding(start = PAD, end = PAD, bottom = 4.dp),
+    )
 }
 
 // ---- the track -------------------------------------------------------------------------------
