@@ -226,8 +226,12 @@ def check_source():
     check(ldo9 is not None, 'rk3326-gameconsole-r3xs.dtsi has &i2c0, pmic@20, regulators, LDO_REG9 (%s)' % LDO9)
     check(ldo9 is not None and ldo9.group(1).strip() == '/* unused */',
           'and LDO_REG9 is empty there, so each board that needs it says so')
+    # The trees a zy_board= overlay goes on: the genuine R36S's, not the
+    # clone boards' (the clone tree, the Y3506 tree), which never get one
+    # (boot-prelude.cmd empties zy_board for a zy_clone=); the Y3506 tree
+    # sets its board's own LDO9
     for f in sorted(os.listdir(os.path.join(BOARD, 'dts'))):
-        if f.startswith('rk3326-gameconsole-r36s') and 'clone' not in f:
+        if f.startswith('rk3326-gameconsole-r36s') and 'clone' not in f and 'y3506' not in f:
             with open(os.path.join(BOARD, 'dts', f)) as h:
                 check('LDO_REG9' not in h.read(), '%s leaves LDO9 to rk3326-gameconsole-r3xs.dtsi' % f)
     # The joypad has no motor of its own there, so only a board's
