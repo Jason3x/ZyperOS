@@ -95,9 +95,10 @@ Card page doesn't say them.
 
 The app updates itself, as the desktop installer does on macOS and Windows.
 On open it looks at the latest release once; when that release carries a newer
-app, a chip under the header says **Update to** its version. A tap downloads
-it, checks it against the release's `SHA256SUMS`, then checks that it is this
-app, at that version, signed with the same key as the copy on the phone:
+app, a chip in the header, in the version's place, says **Update to** its
+version. A tap downloads it, checks it against the release's `SHA256SUMS`,
+then checks that it is this app, at that version, signed with the same key as
+the copy on the phone:
 Android puts an update in place only over an app signed with the same key, so
 one that isn't is never handed to it. Then **Install** hands it to Android,
 which asks whether to update the app (and, the first time, whether ZyperOS
