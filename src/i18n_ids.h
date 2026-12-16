@@ -1501,7 +1501,6 @@ typedef enum {
 	S_SEARCH_HEADING,
 	S_SEARCH_FOUND,
 	S_SEARCH_FOUND__OTHER,
-	S_SEARCH_SOME_OF,
 	S_SEARCH_NONE,
 	/* res/strings/sgdb.txt */
 	S_SGDB_TRY_RUNNING,
