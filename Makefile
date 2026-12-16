@@ -593,7 +593,7 @@ build-native/boost-check: tools/boost-check.c src/boost.h src/osdbar.h src/desig
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/boost-check.c -lm
 
 build-native/levels-check: tools/levels-check.c src/levels.c src/levels.h src/boost.h src/osdbar.h \
-                           src/design.h src/platform.h src/mp4c.h FORCE
+                           src/design.h src/platform.h src/mp4c.h src/uisound.h FORCE
 	@mkdir -p build-native
 	@$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(sdl2-config --cflags) \
 	      -o $@ tools/levels-check.c src/levels.c -lm
@@ -4421,6 +4421,12 @@ check-playtime-frames: native
 .PHONY: check-lateskip-launch
 check-lateskip-launch: native
 	@python3 tools/lateskip-launch-check.py
+
+# A game starts on a core that opens it (config/systems.cfg's takes lines,
+# src/main.c core_game_get)
+.PHONY: check-core-takes
+check-core-takes: native
+	@python3 tools/core-takes-check.py
 
 # The song's name in the top bar slides when too long, and Now Playing's foot
 # is a row of hints (src/home.c, src/main.c)

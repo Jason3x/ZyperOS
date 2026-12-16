@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- The app's own update (SelfUpdate): Android asks the player before it lets the app install
+         one, and again for each update -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".EtchDroidApplication"
@@ -43,6 +46,11 @@
             android:authorities="${applicationId}.zyperimage"
             android:exported="false"
             android:grantUriPermissions="false" />
+
+        <!-- Android's answers for the app's own update: its own PendingIntent only, never other apps -->
+        <receiver
+            android:name="com.zyperos.installer.SelfUpdateReceiver"
+            android:exported="false" />
 
         <activity
             android:name=".ui.AboutActivity"

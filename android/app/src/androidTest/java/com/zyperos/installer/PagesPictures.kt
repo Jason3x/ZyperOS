@@ -80,6 +80,7 @@ class PagesPictures {
         var dark by mutableStateOf(false)
         var writer by mutableStateOf<WorkingView?>(null)
         var writerEnd by mutableStateOf<Finished?>(null)
+        var updateChip by mutableStateOf<UpdateView?>(null)
         compose.setContent {
             val z = if (dark) ZyColors.Dark else ZyColors.Light
             MaterialTheme(colorScheme = zyColorScheme(dark), typography = zyTypography()) {
@@ -94,7 +95,7 @@ class PagesPictures {
                         if (w != null) Working(z, w, object : Actions {}) else FinishedPage(z, finishedOf(e!!), object : Actions {})
                     }
                 } else {
-                    InstallerScreen(state, pages, z, object : Actions {}, "1.1.2", posters)
+                    InstallerScreen(state, pages, z, object : Actions {}, "1.1.2", posters, updateChip)
                 }
               }
             }
@@ -142,6 +143,20 @@ class PagesPictures {
         writerEnd = Finished(false, wrote = false, plan = plan, message = Raw("The card stopped answering while it was written (Input/output error). Try another reader or card."))
         compose.waitForIdle()
         save("10-finished-failed")
+        // The app's own update: the header's chip in each of its states
+        val chips = listOf(
+            "11-update-available" to UpdateView(UpdateKind.AVAILABLE, "1.1.3"),
+            "11-update-downloading" to UpdateView(UpdateKind.DOWNLOADING, "1.1.3", part = 0.42f),
+            "11-update-ready" to UpdateView(UpdateKind.READY, "1.1.3"),
+            "11-update-busy" to UpdateView(UpdateKind.READY, "1.1.3", note = Res(R.string.zy_update_busy)),
+            "11-update-failed" to UpdateView(UpdateKind.FAILED, "1.1.3", note = Res(R.string.zy_update_other_key, "1.1.3")),
+            "11-update-page" to UpdateView(UpdateKind.PAGE, "1.1.3", note = Res(R.string.zy_update_test_build, "1.1.3")),
+        )
+        for ((name, chip) in chips) {
+            updateChip = chip
+            shot(name, on(update, Step.CARD))
+        }
+        updateChip = null
         dark = true
         shot("dark-01-device", on(update, Step.DEVICE))
         shot("dark-08-review-erase", erase.copy(eraseFor = pages.eraseKey(pages.selected(erase))))
