@@ -36,6 +36,7 @@
 
 #include "cheevos.h"
 #include "diatom.h"
+#include "gbclock.h"
 #include "statefile.h"
 
 /* Long enough that a churning game is not writing constantly, short enough
@@ -49,12 +50,14 @@
 
 static char        g_sram_path[1024];
 /* A cartridge's clock, apart from its battery RAM where the core keeps it
- * apart (RETRO_MEMORY_RTC: Gambatte's MBC3, Snes9x's S-RTC), as RetroArch
- * keeps it: <rom>.rtc beside the .srm, read at the start and written on the
- * way out. Its bytes are the core's own (a base time and the registers), so
- * nothing changes while the game runs; none when the core keeps none. */
+ * apart (RETRO_MEMORY_RTC: both Game Boy cores' MBC3, Snes9x's S-RTC), as
+ * RetroArch keeps it: <rom>.rtc beside the .srm, read at the start and
+ * written on the way out; none when the core keeps none. An MBC3's in one
+ * layout whichever Game Boy core runs the game (src/gbclock.h), any other
+ * in the core's own bytes. */
 static char        g_rtc_path[1024];
 static diatom_core *g_rtc_core;
+static gbclock_kind g_rtc_kind;
 static uint8_t    *g_sram;        /* the core's buffer; the core owns it */
 static uint8_t    *g_shadow;      /* what we last handed to the writer */
 static uint8_t    *g_staging;     /* the writer's private copy */
@@ -218,21 +221,62 @@ static void name_files(const char *dir, const char *rom_path)
 	g_sram_named = true;
 }
 
+/* An MBC3's clock that came at the end of the battery save, where VBA-M,
+ * BGB, SameBoy and mGBA's own builds keep it (the 48 or 44 bytes after the
+ * battery RAM, src/gbclock.h): a .sav from one of them, when the card has
+ * no .rtc. Its battery RAM is read as any longer file is, the part that
+ * fits (diatom_save_init). */
+static void rtc_from_save(diatom_core *c, uint8_t *d, size_t n)
+{
+	size_t ram = c->get_memory_size(RETRO_MEMORY_SAVE_RAM);
+	uint8_t tail[GBCLOCK_FOOTER];
+	struct stat st;
+	size_t len;
+	FILE *f;
+
+	if (!ram || stat(g_sram_path, &st) || (size_t)st.st_size <= ram) return;
+	len = (size_t)st.st_size - ram;
+	if ((len != GBCLOCK_FOOTER && len != GBCLOCK_FOOTER - 4) || !(f = fopen(g_sram_path, "rb")))
+		return;
+	if (fseek(f, (long)ram, SEEK_SET) == 0 && fread(tail, 1, len, f) == len &&
+	    diatom_gbclock_in(g_rtc_kind, d, n, tail, len, (int64_t)time(NULL)))
+		logf_(DIATOM_LOG_INFO, "save: the cartridge's clock from the end of %s", g_sram_path);
+	fclose(f);
+}
+
 /* The cartridge's clock read in, when the core keeps one apart and the
- * card has it; a size that differs is the core's layout, and is not read */
+ * card has it. An MBC3's in either Game Boy core's layout is turned into the
+ * running core's (src/gbclock.h); any other clock is the core's own bytes,
+ * and a size that differs is another layout, not read. */
 static void rtc_load(diatom_core *c)
 {
 	size_t n = c->get_memory_size(RETRO_MEMORY_RTC);
 	uint8_t *d = c->get_memory_data(RETRO_MEMORY_RTC);
+	struct retro_system_info si;
+	uint8_t buf[GBCLOCK_FOOTER];
 	FILE *f;
 	long len;
+	bool taken;
 
 	g_rtc_core = n && d ? c : NULL;
-	if (!g_rtc_core || !(f = fopen(g_rtc_path, "rb"))) return;
+	g_rtc_kind = GBCLOCK_RAW;
+	if (!g_rtc_core) return;
+	memset(&si, 0, sizeof si);
+	c->get_system_info(&si);
+	g_rtc_kind = diatom_gbclock_kind(si.library_name, n);
+	if (!(f = fopen(g_rtc_path, "rb"))) {
+		if (g_rtc_kind != GBCLOCK_RAW) rtc_from_save(c, d, n);
+		return;
+	}
 	fseek(f, 0, SEEK_END);
 	len = ftell(f);
 	fseek(f, 0, SEEK_SET);
-	if (len == (long)n && fread(d, 1, n, f) == n)
+	if (g_rtc_kind == GBCLOCK_RAW)
+		taken = len == (long)n && fread(d, 1, n, f) == n;
+	else
+		taken = len > 0 && len <= (long)sizeof buf && fread(buf, 1, (size_t)len, f) == (size_t)len &&
+		       diatom_gbclock_in(g_rtc_kind, d, n, buf, (size_t)len, (int64_t)time(NULL));
+	if (taken)
 		logf_(DIATOM_LOG_INFO, "save: the cartridge's clock from %s", g_rtc_path);
 	else
 		logf_(DIATOM_LOG_WARN, "save: %s is %ld bytes, the core keeps %zu; not read",
@@ -240,16 +284,23 @@ static void rtc_load(diatom_core *c)
 	fclose(f);
 }
 
-/* And written out, on every way out (diatom_save_flush) */
+/* And written out, on every way out (diatom_save_flush): an MBC3's as the
+ * card keeps it, any other as the core keeps it */
 static void rtc_flush(void)
 {
+	uint8_t out[GBCLOCK_FOOTER];
 	size_t n;
 	uint8_t *d;
 
 	if (!g_rtc_core) return;
 	n = g_rtc_core->get_memory_size(RETRO_MEMORY_RTC);
 	d = g_rtc_core->get_memory_data(RETRO_MEMORY_RTC);
-	if (n && d && write_atomic(g_rtc_path, d, n))
+	if (!n || !d) return;
+	if (g_rtc_kind != GBCLOCK_RAW) {
+		n = diatom_gbclock_out(g_rtc_kind, d, n, out, (int64_t)time(NULL));
+		d = out;
+	}
+	if (n && write_atomic(g_rtc_path, d, n))
 		logf_(DIATOM_LOG_INFO, "save: the cartridge's clock to %s", g_rtc_path);
 }
 
@@ -417,6 +468,7 @@ void diatom_save_shutdown(void)
 	g_sram_size = 0;
 	g_late_core = NULL;
 	g_rtc_core = NULL;
+	g_rtc_kind = GBCLOCK_RAW;
 }
 
 /* The save mark at `t` (statefile.h): the game's battery save as the card
