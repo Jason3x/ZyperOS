@@ -192,7 +192,7 @@ static int free_port(void)
 
 int main(int argc, char **argv)
 {
-	char scratch[256], card[300], shared[300], user[300], p[900], port[16], fake[4096];
+	char scratch[256], card[300], shared[300], user[300], p[2048], port[16], fake[4096];
 	const char *systems[] = { "Genesis" }, *cores[] = { "genesis_plus_gx" };
 	start s;
 	int i;
