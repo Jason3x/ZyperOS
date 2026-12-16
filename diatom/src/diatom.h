@@ -291,7 +291,10 @@ typedef enum {
 	DIATOM_MSG_RUN,
 	DIATOM_MSG_STOP,
 	DIATOM_MSG_QUIT,
-	DIATOM_MSG_PAUSE,      /* open the menu, as a MENU press would */
+	/* Open the menu, as a MENU press would. After RUN paused=1 it is the
+	 * end of what the launcher sends with the game, and the game pauses on
+	 * its first frame then (main.c, start_paused) */
+	DIATOM_MSG_PAUSE,
 	DIATOM_MSG_SETIDLE,    /* report idleness after `ms` without input; 0 off */
 	DIATOM_MSG_RESUME,     /* leave the menu, Diatom takes the display back */
 	/* The menu is closing toward RESUME: the display is Diatom's from here,
@@ -497,6 +500,13 @@ typedef struct {
 	 * launcher's profile's (diatom_port_panel); absent, 0, the surface's
 	 * shape alone */
 	int  panel_h_um;
+	/* RUN paused=1: the game starts paused, as the launcher's start straight
+	 * back into a game and its Link Cable page after a start again on
+	 * Gambatte want it: nothing of it seen or heard before the launcher's
+	 * PAUSE, which comes after the lines it sends with the game, then the
+	 * frame it is paused at and PAUSED. Absent or anything but "1", it runs
+	 * at once, as ever */
+	int  paused;
 	/* RUN ffspeed= and SETHOTKEYS ffspeed=: the speed the Fast Forward
 	 * hotkey (ffwd) turns on from 1x, "1.5", "2", "3" or "max"; absent or
 	 * anything else, 2x */

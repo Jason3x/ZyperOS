@@ -118,6 +118,8 @@ typedef struct diatom_session {
 	 * --save's (the launcher's Sync keeps a system's saves in a folder of
 	 * their own); NULL for --save's */
 	const char   *saves;
+	/* RUN paused=1: the game starts paused on its first frame (start_paused) */
+	bool          paused;
 } diatom_session;
 
 static bool game_msg(const diatom_msg *m);
@@ -2769,6 +2771,15 @@ static bool game_msg(const diatom_msg *m)
 	case DIATOM_MSG_OPTIONS:
 		diatom_options_emit();
 		return true;
+	/* Auto Off's count (idle_note_input), here and not in the frame loop
+	 * alone: a game that starts paused (start_paused) gets the launcher's
+	 * SETIDLE while it is, and the menu's pause dropped one. The count
+	 * starts again as the pause ends (idle_restart). */
+	case DIATOM_MSG_SETIDLE:
+		g_idle_after_ms = (unsigned)(m->count > 0 ? m->count : 0);
+		g_idle_since_us = diatom_port_now_us();
+		g_idle_said = false;
+		return true;
 	case DIATOM_MSG_SETOPT:
 		diatom_proto_send(diatom_options_set(m->key, m->value)
 		                  ? "OPTSET\tkey=%s" : "ERROR\tcode=bad_option\tmsg=%s",
@@ -3112,6 +3123,60 @@ static void apply_zone(const char *tz)
 static void load_refused(void)
 {
 	if (diatom_loading_end()) diatom_port_present_stop(DIATOM_PARK_KEEP);
+}
+
+/* RUN paused=1 (diatom.h): the start of a game the launcher has paused at
+ * once, its start straight back into a game with its menu up, and its Link
+ * Cable page after a start again on Gambatte. The launcher sent PAUSE after
+ * the game's other lines, and the frame loop reads one line a turn, so the
+ * game ran about ten frames before the PAUSE was read, the warmup's three
+ * seen and the rest seen and heard: it came back for a moment, then paused
+ * (9 frames and 6 writes of its sound on the desktop port, test/startpaused.py).
+ *
+ * The warmup has run, unseen and unheard (run_session_inner). A GPU core's
+ * state went in after it, so one more frame, unheard, draws it. Then the
+ * launcher's lines, each as the frame loop takes it, up to its PAUSE: the
+ * display's mode, the border, the levels, the map, Auto Off. The PAUSE is
+ * the launcher's own end of them, so nothing here waits on a time. Then one
+ * frame on the panel, the one the game is paused at, already in the mode and
+ * the border the lines set, and the menu's pause, PREVIEW and PAUSED as for
+ * MENU. False when the game is not to go on: STOP or QUIT meanwhile, or a
+ * termination. The launcher gone (HANGUP) goes on with the game, as its menu
+ * does (menu_pause_inner). */
+static bool start_paused(const diatom_session *sn)
+{
+	if (diatom_hw_active()) {
+		g_frame_fresh = false;
+		g_audio_warmup = true;
+		diatom_env_frame_begin();
+		g_core->run();
+		g_audio_warmup = false;
+	}
+	g_turn_sound = 0;
+	printf("diatom: the game starts paused; the launcher's lines first\n");
+	for (;;) {
+		diatom_msg m;
+		diatom_msg_kind k;
+
+		if (g_terminate) return false;
+		k = diatom_proto_poll(&m, -1, true);
+		if (k == DIATOM_MSG_PAUSE) break;
+		if (k == DIATOM_MSG_STOP) return false;
+		if (k == DIATOM_MSG_QUIT) {
+			g_quit_requested = true;
+			return false;
+		}
+		if (k == DIATOM_MSG_HANGUP) return true;
+		game_msg(&m);
+	}
+	/* A software core's frame is the warmup's last, kept in g_frame; a GPU
+	 * core's the one drawn above */
+	present_frame(diatom_hw_active() ? g_frame_fresh : true);
+	/* The menu is the launcher's, at the governor's clock and under no
+	 * ceiling, as from the frame loop */
+	diatom_port_fast_clock(false, false);
+	diatom_port_power(DIATOM_POWER_FULL);
+	return menu_pause(sn);
 }
 
 static int run_session_inner(const diatom_session *sn)
@@ -3567,6 +3632,10 @@ static int run_session_inner(const diatom_session *sn)
 		for (w = 0; w < 3; w++) {
 			diatom_env_frame_begin();
 			g_core->run();
+			/* None of them on the panel for a game that starts paused: its
+			 * first frame there is the one it is paused at (start_paused).
+			 * A GPU core's are its boot's, its state going in after them. */
+			if (sn->paused) continue;
 			if (diatom_hw_active())
 				present_frame(g_frame_fresh);
 			else
@@ -3592,6 +3661,28 @@ static int run_session_inner(const diatom_session *sn)
 		g_sel_states = false;
 		sel_live_update();
 		printf("diatom: this core keeps no state; SELECT+R1 and SELECT+L1 are the game's\n");
+	}
+
+	/* A game that starts paused (RUN paused=1): paused here, before the
+	 * clock below starts, so nothing is owed for the menu's time. Coming
+	 * back from it is coming back from the menu's: a key still held is not
+	 * a press, and the sound the device played out meanwhile is filled
+	 * again before the first frame (as the frame loop's resume, below). */
+	if (sn->paused && diatom_proto_active()) {
+		if (!start_paused(sn)) {
+			stop = true;
+		} else {
+			diatom_port_power(g_power_level);
+			g_power_calm_us = diatom_port_now_us() + 1000000;
+			g_paused_preview = NULL;
+			diatom_audio_prime();
+			diatom_env_input_poll();
+			prev_buttons = diatom_env_input_state();
+			(void)diatom_env_pressed();
+			held_at_entry = prev_buttons;
+			sel_reset(prev_buttons);
+			diatom_env_suppress(held_at_entry | (g_dual ? scr_own_keys(sty_on()) : 0));
+		}
 	}
 
 	t_start = diatom_port_now_us();
@@ -3945,11 +4036,6 @@ static int run_session_inner(const diatom_session *sn)
 			 * stands in for - not here, because the menu takes the display and
 			 * this is the middle of a frame that has already been presented. */
 			case DIATOM_MSG_PAUSE: g_pause_requested = true; break;
-			case DIATOM_MSG_SETIDLE:
-				g_idle_after_ms = (unsigned)(m.count > 0 ? m.count : 0);
-				g_idle_since_us = diatom_port_now_us();
-				g_idle_said = false;
-				break;
 			/* HANGUP is deliberately not a stop. Diatom is a separate process
 			 * so a launcher that died cannot take a running game with it. */
 			default: game_msg(&m); break;
@@ -4942,6 +5028,7 @@ int main(int argc, char **argv)
 			 * (the level bar, On-Screen Stats, the notices), with every
 			 * game, so a Diatom that has restarted has it again */
 			diatom_port_panel(m.panel_h_um);
+			sn.paused = m.paused != 0;
 			sn.mode   = start_mode;
 			sn.filter = start_filter;
 			sn.strength = start_strength;

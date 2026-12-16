@@ -1135,6 +1135,16 @@ static void launch_on(app *a)
 		if (r == 0 || !a->running) return;
 		cheats_without = r == 1;
 	}
+	/* Paused at once: a game the start goes straight back into, its menu
+	 * up, and one started again on Gambatte for the Link Cable (its question
+	 * on mGBA), its page over it. Read and cleared together. Leaving the
+	 * first set would have the NEXT game launched in this session open with
+	 * its menu up too, which is the sort of thing that looks like a haunting
+	 * rather than a bug. Here, before the RUN keys: Diatom is told with the
+	 * game (paused=1). */
+	want_menu = a->resume_menu;
+	a->resume_menu = false;
+	link_open = link_page_next_take(romfile) && !want_menu && link_on_core(s->core);
 	{
 		/* The RUN keys this game needs beyond the usual: a DS game's two
 		 * screens, the system's clock ceiling, controller type and d-pad
@@ -1231,6 +1241,14 @@ static void launch_on(app *a)
 		/* Its loading picture's file and times (src/loadstate.h): drawn
 		 * only if Diatom is still loading after hold-load and asks */
 		loadstate_start(a, keys, sizeof keys);
+		/* Paused at once (above): nothing of the game seen or heard before
+		 * the frame it is paused at, the first on the panel; the PAUSE
+		 * after the game's other lines, below, ends them (Diatom's
+		 * start_paused). An older Diatom ignores the key and reads the
+		 * PAUSE as before. */
+		if ((want_menu || link_open) && strlen(keys) + 10 <= sizeof keys)
+			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%spaused=1",
+			         keys[0] ? "\t" : "");
 		/* Its battery save's folder (saves=): its system's in Saves/ where
 		 * it has one there or Sync syncs saves (src/syncd.h), else Saves/
 		 * as always, which an older Diatom keeps */
@@ -1437,12 +1455,6 @@ static void launch_on(app *a)
 	 * was still playing this game. */
 	playing_set(a);
 
-	/* Read and cleared together. Leaving it set would have the NEXT game
-	 * launched in this session open with its menu up too, which is the sort
-	 * of thing that looks like a haunting rather than a bug. */
-	want_menu = a->resume_menu;
-	a->resume_menu = false;
-
 	/* The output is let go the moment A's accept ends, well before the game
 	 * makes a sound of its own. */
 	uisound_release();
@@ -1576,11 +1588,11 @@ static void launch_on(app *a)
 			}
 			/* Coming back from a shutdown: the game loads and the menu is
 			 * already up, so nothing is handed control of a game the player
-			 * may not have meant to resume. Ordered on the same socket, so it
-			 * lands before the first frame the player could act on. */
-			/* Started again on Gambatte for the Link Cable (its question
-			 * on mGBA): paused at once for its page */
-			link_open = link_page_next_take(romfile) && !want_menu && link_on_core(s->core);
+			 * may not have meant to resume; and the Link Cable's page over
+			 * a game started again on Gambatte. After every other line sent
+			 * with the game: with RUN's paused=1 it is their end, and the
+			 * game's first frame on the panel is the one it is paused at,
+			 * in the display mode and the border sent above. */
 			if (want_menu || link_open) plat_resident_line("PAUSE");
 			g_menu_unasked = want_menu;
 			/* "2 cheats on" over the first frames, so none is forgotten */
