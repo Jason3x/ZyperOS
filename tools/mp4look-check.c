@@ -400,10 +400,10 @@ int main(void)
 	/* The cell is whole pixels on every handheld in config/handhelds where
 	 * 8 or 16 units are: 8 units on the Pixel 2 (5), the R36S, the R36H and
 	 * the G350 (5) and the Brick (8); none on the Smart Pro and the Smart
-	 * Pro S (0.789 a unit, 19 units 15 pixels), the R36S Plus (0.682) and
-	 * the Brick Pro (0.865), whose canvases their glass makes taller
-	 * (src/canvasfit.h), and which draw their tapes on 8. Each handheld has
-	 * its row in DEV, a cell of 0 said there, never assumed */
+	 * Pro S (0.789 a unit, 19 units 15 pixels), the R36S Plus (0.682), the
+	 * Brick Pro (0.865) and the R46H (0.857), whose canvases their glass
+	 * makes taller (src/canvasfit.h), and which draw their tapes on 8. Each
+	 * handheld has its row in DEV, a cell of 0 said there, never assumed */
 	{
 #define ZY_PROFILE(id) &device_profile_##id,
 		static const device_profile *const ALL[] = { ZY_HANDHELDS(ZY_PROFILE) };
@@ -412,7 +412,7 @@ int main(void)
 			{ &device_profile_pixel2, 8, 5 }, { &device_profile_brick, 8, 8 }, { &device_profile_smartpro, 0, 0 },
 			{ &device_profile_r36s, 8, 5 }, { &device_profile_g350, 8, 5 }, { &device_profile_r36splus, 0, 0 },
 			{ &device_profile_r36h, 8, 5 }, { &device_profile_rgb20s, 8, 5 }, { &device_profile_brickpro, 0, 0 },
-			{ &device_profile_smartpros, 0, 0 },
+			{ &device_profile_r46h, 0, 0 }, { &device_profile_smartpros, 0, 0 },
 		};
 		unsigned k;
 

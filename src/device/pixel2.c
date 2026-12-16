@@ -755,6 +755,9 @@ bool plat_video_init(void)
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
 	panel_w = mode.w;
 	panel_h = mode.h;
+	/* A handheld with boards of two panels (the profile's panel_twin) wears
+	 * the one this panel is */
+	plat_profile_panel(panel_w, panel_h);
 	panel_turn = panel_h > panel_w ? -90 : 0;
 	{
 		/* The panel as it is seen, landscape, and the canvas on it */

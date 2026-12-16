@@ -2154,6 +2154,8 @@ function demo() {
 		{"id": "rgb20s", "name": "Powkiddy RGB20S", "group": "common", "panel": "rgb20s", "parts": "rgb20s"},
 		{"id": "hl-r36h-v20", "name": "HL-R36H-V20", "group": "common", "panel": "4", "handheld": "r36h"},
 		{"id": "hl-r36h-v21", "name": "HL-R36H-V21", "group": "common", "panel": "4v22", "handheld": "r36h"},
+		{"id": "hl-r46h-v20", "name": "HL-R46H-V20", "group": "common", "panel": "r46h", "handheld": "r46h", "parts": "r46h"},
+		{"id": "hl-r46h-v22", "name": "HL-R46H-V22", "group": "common", "panel": "r46hv22", "handheld": "r46h", "parts": "r46hv22"},
 		{"id": "y02", "name": "R36S-Y02", "group": "other", "panel": "0"},
 		{"id": "r36xx-v21", "name": "R36XX-V21", "group": "other", "panel": "4v22", "parts": "r36xx"},
 		{"id": "rk3326-d3", "name": "RK3326-D3", "group": "other", "panel": "4"},
@@ -2176,7 +2178,9 @@ function demo() {
 		{"id": "panel-3", "name": "Panel 3", "group": "panel", "panel": "3"},
 		{"id": "panel-4", "name": "Panel 4", "group": "panel", "panel": "4"},
 		{"id": "panel-4v22", "name": "Panel 4v22", "group": "panel", "panel": "4v22"},
-		{"id": "panel-plus", "name": "Panel Plus (720x720)", "group": "panel", "panel": "plus"}
+		{"id": "panel-plus", "name": "Panel Plus (720x720)", "group": "panel", "panel": "plus"},
+		{"id": "panel-r46h", "name": "Panel R46H (1024x768)", "group": "panel", "panel": "r46h"},
+		{"id": "panel-r46hv22", "name": "Panel R46H V22", "group": "panel", "panel": "r46hv22"}
 	]/* /r36s-boards */;
 	$("ver").textContent = q.get("ver") || "1.0.6";
 	demo.api = {

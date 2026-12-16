@@ -71,11 +71,11 @@ public final class InstallerData {
         public final String clone;
         /** A clone board known to run its stock tree */
         public final boolean tested;
-        /** The handheld its zy_handheld= line names (the R36H's boards), or null */
+        /** The handheld its zy_handheld= line names (the R36H's and the R46H's boards), or null */
         public final String handheld;
         /**
-         * The board's own parts its zy_board= line names (the RGB20S's, the R36XX's), or null; or a
-         * motor its owner added, on a board picked with it ({@link #withMotor})
+         * The board's own parts its zy_board= line names (the RGB20S's, the R36XX's, the R46H's), or
+         * null; or a motor its owner added, on a board picked with it ({@link #withMotor})
          */
         public final String parts;
 

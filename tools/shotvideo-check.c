@@ -393,6 +393,8 @@ int main(int argc, char **argv)
 		  768, 640, 480, true, false },
 		{ "r36splus", "the R36S Plus (its 1056 x 1056 canvas on a 720 x 720 panel)", 1056, 1056, 720, 720, true,
 		  false },
+		{ "r46h", "the R46H (its 1192 x 896 canvas on board V20's 1024 x 768 panel, not turned)", 1192, 896,
+		  1024, 768, true, false },
 		{ "smartpros", "the Smart Pro S (its 1624 x 912 canvas on a 720 x 1280 panel, turned)", 1624, 912, 720,
 		  1280, true, false },
 	};

@@ -111,7 +111,9 @@
       "4",
       "4v22",
       "plus",
-      "rgb20s"
+      "rgb20s",
+      "r46h",
+      "r46hv22"
     ],
     "clones": [
       "v1p3a",
@@ -129,12 +131,15 @@
       "ultrav2"
     ],
     "handhelds": [
-      "r36h"
+      "r36h",
+      "r46h"
     ],
     "board_parts": [
       "rgb20s",
       "r36xx",
-      "motor"
+      "motor",
+      "r46h",
+      "r46hv22"
     ],
     "motor": "motor",
     "boards": [
@@ -247,6 +252,26 @@
         "tested": false,
         "handheld": "r36h",
         "parts": null
+      },
+      {
+        "id": "hl-r46h-v20",
+        "name": "HL-R46H-V20",
+        "group": "common",
+        "panel": "r46h",
+        "clone": null,
+        "tested": false,
+        "handheld": "r46h",
+        "parts": "r46h"
+      },
+      {
+        "id": "hl-r46h-v22",
+        "name": "HL-R46H-V22",
+        "group": "common",
+        "panel": "r46hv22",
+        "clone": null,
+        "tested": false,
+        "handheld": "r46h",
+        "parts": "r46hv22"
       },
       {
         "id": "y02",
@@ -473,6 +498,26 @@
         "name": "Panel Plus (720x720)",
         "group": "panel",
         "panel": "plus",
+        "clone": null,
+        "tested": false,
+        "handheld": null,
+        "parts": null
+      },
+      {
+        "id": "panel-r46h",
+        "name": "Panel R46H (1024x768)",
+        "group": "panel",
+        "panel": "r46h",
+        "clone": null,
+        "tested": false,
+        "handheld": null,
+        "parts": null
+      },
+      {
+        "id": "panel-r46hv22",
+        "name": "Panel R46H V22",
+        "group": "panel",
+        "panel": "r46hv22",
         "clone": null,
         "tested": false,
         "handheld": null,

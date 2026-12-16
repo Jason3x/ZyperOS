@@ -59,7 +59,8 @@ SDLDBUSERFILE="${HOME}/.config/SDL-GameControllerDB/gamecontrollerdb.txt"
 [ ! -f "${SDLDBUSERFILE}" ] && SDLDBUSERFILE="${controlfolder}/gamecontrollerdb.txt"
 
 # Which handheld this is, where one image runs more than one (the Brick's
-# runs the Brick Pro, the R36S's the R36S Plus, the R36H and the RGB20S):
+# runs the Brick Pro, the R36S's the R36S Plus, the R36H, the RGB20S and the
+# R46H):
 # the one the boot names, zyperos.handheld=ID on the kernel's line, a word of
 # its own, as the launcher wears its profile (src/profile.c). Empty for the
 # image's own handheld. The image's file below gives that handheld's facts.
