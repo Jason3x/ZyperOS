@@ -875,12 +875,13 @@ goes on to the end of its beat, so a held key that changes a setting every
 ## 9. Sound
 
 **Soft UI.** Short synthesized sounds, quiet, from the launcher only: never
-over a game or a port. Two exceptions. The sound of the press that starts or
+over a game or a port. Three exceptions. The sound of the press that starts or
 resumes a game, A's accept or Continue's back, is let finish, at most about
 100 ms over the game's first frames; cut, every launch's tick would be
-clipped. And the Screenshot hotkey's **shutter** (11.61), heard over the game
-or your PICO-8 as the shot is taken. They play through the system volume, so
-the volume keys and the mute switch set them too.
+clipped. The Screenshot hotkey's **shutter** (11.61), heard over the game
+or your PICO-8 as the shot is taken. And a volume step's **pop** (11.6), in
+a game and over a port, mixed into the game's own sound. They play through
+the system volume, so the volume keys and the mute switch set them too.
 
 They play on the speaker, the headphone jack and a USB-C DAC, through the
 same shared output MP4 and Diatom use, in every screen the launcher draws,
@@ -968,7 +969,18 @@ audio rows.)*
   **back**; the grid wraps at every edge, and its wrap plays **move**.
 - The Screenshot hotkey plays **shutter** as the shot is taken, in a game and
   over your PICO-8 (11.61), and nothing under UI Sounds Off. It is the one
-  sound that plays while a game runs.
+  sound that plays beside a running game.
+- A step of the volume plays **move**, its **pop** (11.6), at the level it
+  reached, at full level on every step, a held key's repeats too (the pop
+  says how loud it is, so it is never softer), with the boost's gain where
+  what plays takes it; nothing at 0, nothing for the brightness, and nothing
+  under UI Sounds Off. On the launcher's screens it plays as every sound
+  here does; in a game Diatom mixes it into the game's own sound, and over a
+  port the port's equalizer plugin into the port's, so nothing opens another
+  output and no game waits on it. *(2026-12-15, my ask after trying the
+  volume on my Pixel 2: "a sound feedback on the volume like macos does".
+  The move in the player's voice, as a volume step is a step, and UI Sounds
+  Off silences it as it silences the shutter.)*
 - **snore** and **whoosh** are Zyper's in Try It (11.74), the same in every
   voice, as the shutter is, and nothing under UI Sounds Off: a snore once a
   breath as he sleeps, under **move**'s level, and a whoosh as he flies off
@@ -1739,7 +1751,8 @@ saying so ("Left/Right: more" is gone). 2026-11-06, for every panel of
 pages (the Controls pages lab). Without the footer six rows
 fit under the heading; a heading too wide beside the count gives way to a
 shorter name ("Controls: GBA"). A page with no cursor that does not fit
-scrolls itself, so every Controls page is measured with the font
+scrolls itself (About ZyperOS's excepted: they hold still for Up and Down,
+11.13), so every Controls page is measured with the font
 (`--controls-fit`, in check-controls-shots).
 
 A key or a token is shown as four bullets and its last four characters,
@@ -1925,9 +1938,8 @@ filled. Full, it settles to a cell's size in **boost-open** (240 ms, out)
 while the pill grows both ways, staying centered, and the other cells come
 out of its end; a thin mark in **text-dim** at 70% stands at the top between
 the steps and the cells; the rim flashes in **warning** and fades back to
-**edge** over **boost-flash** (360 ms, fade); and a 40 ms rumble at the
-player's Rumble level is felt, with no sound - a volume press never makes a
-UI sound, the media's own is the feedback. Over a port the rumble is
+**edge** over **boost-flash** (360 ms, fade); and the motor taps
+(**arm-tap**, 40 ms) at the player's Rumble level. Over a port the tap is
 portkeys's, on the joypad's motor at MENU > Sound > Rumble's level, as the
 launcher's own (tools/pkkeys.h's pk_buzz_pct; `check-pkkeys`). The opening fills the first cell
 and a key still held stops there: each further cell is a press. Each cell is
@@ -1945,6 +1957,34 @@ An empty boost closes with the bar; a filled one stays, kept on the card
 beside the level (`volume_boost`, `brightness_boost`), so it is there at the
 next start. A plug going in or out closes the volume boost: the new output
 starts at the top without it.
+
+**Felt at the top, heard at each step** (src/boost.h's boost_tap and
+boost_pops, one rule for the launcher, Diatom and portkeys; `check-boost`,
+`check-levels`, `check-pkkeys`, `check-eqplugin`, Diatom's
+`check-levelfeel`). The motor taps (**arm-tap**, at MENU > Sound > Rumble's
+level, none with no motor or with Rumble off, as the hold pills) the moment
+a step of either level lands on its top, and again as the boost opens:
+never for a press while the level is already at the top, nor while the
+boost charges, nor for a cell; in the menus and on MP4's lock screen too.
+Each step of the volume that moves the level or a cell pops once, after the
+level is set, so it is heard at the new one: UI Sounds' **move** (9), with
+the boost's gain on its own level, 3 dB a cell, where what plays takes it
+(none in the menus with nothing heard behind them), held under the
+limiter's ceiling, -1 dB of full scale; none at 0, none for a press that
+moved nothing, none for the brightness, none under UI Sounds Off. The pop
+goes into what already plays, never through an output of its own: on the
+launcher's screens the interface sounds' player beside MP4 and a paused game
+(src/uisound.h's uisound_pop); in a game Diatom mixes it into the game's
+sound after the equalizer, the channels and quiet, on the sides Audio
+Channels gives, from the next push (the file is the launcher's, SETPOP);
+over a port portkeys writes it into the shared file the gain is in and the
+port's zyperos-eq plugin mixes it in after the bands, the gain and the cut
+from its next period (src/eqdsp.h's eq_pop). So it costs no frame, adds
+no delay to the sound, and is heard with the game's own. *(2026-12-15, my
+ask after using it on my Pixel 2: "tap at the top before the boost and at
+the boost opening, also, a sound feedback on the volume like macos does".
+Until then a volume press made no sound, the media's own was the feedback,
+and the motor tapped only as the boost opened.)*
 
 - **Volume:** six cells of 3 dB, up to +18 dB (2 dB and +12 dB until 2026-11-20, when each step got a little more boost; four cells, +12 dB, on the R36S, its profile's `boost_vol_cells`), a bit more than a step under
   the top (1.8 dB on the Pixel 2's and the R36S's speaker, 2.3 on the Brick). The gain is software,
@@ -2043,7 +2083,8 @@ the same accent *(2026-12-12, my pick: the icon in the accent as the fill)*.
 the brightness do at the boost, so POWER held taps too)*: the moment any
 hold below is full the motor taps once, **arm-tap** (40 ms) at MENU > Sound >
 Rumble's level, none with no motor or with Rumble off, none for a hold let go
-early, and none for a level at its top. One rule (src/osdbar.h's
+early. A level is no hold: its taps, at its top and as its boost opens, are
+the boost's rule above. One rule (src/osdbar.h's
 osdbar_hold_tap) asked wherever the bar is shown: the launcher's
 plat_osd_show, portkeys' bar_show, and Diatom for the holds it judges
 (SELECT's, Home's), so a new hold taps with no code of its own. POWER's tap
@@ -3053,7 +3094,17 @@ Six read-only pages, Left/Right to change them, round from the last to the
 first. The first keeps Version, Address, Battery and Awake for, and Last
 Restart for 30 days after ZyperOS restarted a start (11.70). The second
 shows Storage used, Storage free, Storage total, Battery health, Full charge
-and Design charge. The third, headed **The name**, is the README's story of
+and Design charge, then **Panel** on a handheld built with more than one
+panel, whose kernel tells them apart and whose start marks which it found
+(the Brick, the Smart Pro, the Smart Pro S; src/about.h's
+`about_panel_mark`): its name as the kernel spells it, `jd9168`, the line
+its start shows under Zyper, or Unknown where the kernel could not tell; no
+row on a handheld with one panel. The first two hold still as the third and
+the fourth do: taller than the panel (the first with Last Restart, the Test
+channel and Developer Mode, the second with Panel), **Up**/**Down** scroll
+them a line at a time, and a page that fits does not move. Developer Mode's
+hold brings the first page to its foot while it fills, so its bar is seen.
+The third, headed **The name**, is the README's story of
 it: Zyper, my dog, who passed away, and zippy and hyper, signed Tarik;
 laid out as a synopsis is, but it holds still: it opens at the top, **Up**/**Down**
 scroll it a line at a time (held, they repeat) and it stops at the top and at
@@ -3093,9 +3144,9 @@ Every page uses the standard menu panel and one measured width. The **meta**
 **text-dim** page count, "1 / 6" to "6 / 6",
 sits at the right of the panel's heading, with space reserved around the
 centered title. No page text floats over the shelf. No row changes a
-setting. Host shots: `--about 0` to `5`, and `--about-scroll F` (0 to 1) for the name's page or the thanks scrolled F of the way down. *(I picked Details, then put its page information inside the panel,
+setting. Host shots: `--about 0` to `5`, and `--about-scroll F` (0 to 1) for any of the first four pages scrolled F of the way down; the Panel row comes from a `boot-times` in `ZYPEROS_FLAG_DIR`. *(I picked Details, then put its page information inside the panel,
 2026-11-04. On 2026-11-06 came the page on the name, a tribute to my dog,
-and a thank-you page to the open-source work ZyperOS is built on. On 2026-11-07 it stopped scrolling by itself, so I can scroll it. On 2026-11-16 the thanks became one page that scrolls, like the name's, so I can thank those who help me with other handhelds there. On 2026-11-28 a helper's handhelds went on to a second line rather than be cut or shortened, and a thank-you page with the Discord's QR code came, with a page of its own for an honest, optional tip: one code a page.)*
+and a thank-you page to the open-source work ZyperOS is built on. On 2026-11-07 it stopped scrolling by itself, so I can scroll it. On 2026-11-16 the thanks became one page that scrolls, like the name's, so I can thank those who help me with other handhelds there. On 2026-11-28 a helper's handhelds went on to a second line rather than be cut or shortened, and a thank-you page with the Discord's QR code came, with a page of its own for an honest, optional tip: one code a page. On 2026-12-14 the first pages stopped scrolling by themselves too, for the Up and Down the others have, and the second page came to name the panel, as the Brick's start does under Zyper.)*
 
 Storage is the mounted card's filesystem in decimal GB. Free is the available
 space; used excludes reserved blocks. Capacity comes from the battery
@@ -9682,6 +9733,34 @@ memory map, its save RAM and its states. The rest as the Game Boys':
   its memory map leaves out the cartridge's save RAM, so the guide says to
   play on mGBA for them.
 
+**A game only some of a shelf's cores open** (2026-12-15). A core that opens
+fewer kinds of file than its shelf lists has a `takes` line in
+config/systems.cfg, the core's own list (a libretro core's
+valid_extensions, a program's loaders), as RetroArch's core info lists a
+core's supported extensions to pick a core for a file: the standalone
+Flycast opens no `.m3u`, which flycast2021 does. A game whose kind the core
+chosen for it does not open, the shelf's choice or its own (11.72), starts
+on the first of the shelf's cores that does, with nothing asked: an `.m3u`
+on a Dreamcast shelf set to Flycast starts on flycast2021. Its details
+page's Core row offers only the cores that open it, the shelf's ("...
+(Shelf's)") only where the shelf's core does; with one such core the row is
+a fact, that core's name. A zipped game's kind is the game inside, the
+zip's largest file, which Diatom stages for the core under its own name
+(11.63). `make check-core-takes`.
+
+The PC Engine shelf has two cores the same way (Ratbagz and moroboshi69 on
+the Discord asked for the SuperGrafx): **mednafen_pce_fast**, Beetle PCE
+Fast, the default it always was, or **mednafen_supergrafx**, Beetle
+SuperGrafx (libretro/beetle-supergrafx-libretro at 9c11dcd, the commit
+ROCKNIX pins), Mednafen's same pce_fast module with the SuperGrafx's second
+video chip, which Beetle PCE Fast left out. Built in the same image by the
+same script, not patched. Beetle PCE Fast's `takes` line leaves out `.sgx`,
+so a SuperGrafx game, zipped or not, starts on Beetle SuperGrafx whatever
+the shelf is set to; Beetle SuperGrafx plays the HuCards and the CDs too,
+for a player who sets the shelf to it. A resume point is one core's own:
+"Beetle PCE Fast" or "Beetle SuperGrafx" (src/corestate.c). The pad, the
+turbo and the System Card (syscard3.pce) are the same on both.
+
 ### 11.63 Zipped games
 *(NextUI's top ten.)*
 
@@ -9962,6 +10041,20 @@ or the next start): FBNeo reads it at a reset. A mode whose BIOS file is
 not in `neogeo.zip` (AES Europe/Asia's `neo-epo.bin`, AES Japan's
 `neo-po.bin`, UNIBIOS's `uni-bios_*.rom`) plays on BIOS 0, MVS Asia/Europe
 ver. 6, and only the log says so ("No bios found for requested mode").
+
+**Options in libretro's oldest format** *(1.1.2: on the Nintendo DS, Core
+Settings listed DSperate's options and Left, Right and A changed none of
+them)*. A core may say each option as one string, `Title; first|second`
+(libretro's `SET_VARIABLES`): DSperate (the Nintendo DS), ParallelN64 (the
+Nintendo 64) and YabaSanshiro (the Saturn) do. Diatom splits it into the
+title and the values, the first one the default, and its `OPTION` line is
+the one the other formats get: the row reads **JIT recompiler (restart)**,
+and Left and Right go through **enabled** and **disabled**. Before, the row's
+words were the whole string, the line had no values to step to, and `SETOPT`
+took any value at all. The words are the core's: most of DSperate's say
+**(restart)**, as it reads them when a game starts, so a pick counts from the
+next start (the Game language from a Reset too). `make -C diatom
+check-options`.
 
 ### 11.66 Cheats
 *(Asked for on the Discord after 1.0.6, and NextUI's top ten's second: "ok".
@@ -10582,10 +10675,14 @@ never read for a link).
 - **Joining**: "Looking for a handheld that hosts" with the dots and "On the
   other one: Link Cable, then Host.", scanned again every 3 s; once some are
   found, "Choose the handheld to join" over them as rows, the one under the
-  cursor the **accent** fill. A opens the number pad (11.5), "Code shown on
+  cursor the **accent** fill. A host heard again keeps its row and a new one
+  comes after them, so a scan never moves the row under the cursor to
+  another handheld. A opens the number pad (11.5), "Code shown on
   Pixel 2 0C11", its four places empty and the focus on 1; START with the
-  four digits joins, "Joining Pixel 2 0C11" while it does, START with fewer
-  is refused, and MENU goes back to the list. *(2026-12-11: it was the
+  four digits joins that handheld (the one under the cursor at A, held
+  while the code is typed, though the list is scanned again under the
+  pad), "Joining Pixel 2 0C11" while it does, START with fewer is refused,
+  and MENU goes back to the list. *(2026-12-11: it was the
   whole keyboard, whose top row is the digits; a code is typed on a
   phone's keys.)* What is typed is read as four digits all the same
   (`link_code_typed`, spaces and dashes dropped, anything else said under
@@ -10669,9 +10766,15 @@ whose address ends in the same two bytes, and is listed: Join stops this
 handheld's own host before it scans, so its own network is never in the
 list (until 1.1.2 the joiner skipped its own name, and as every TrimUI had
 one address, a Brick never saw another Brick). Two hosts under one name at
-once (a third handheld that sees both) are one row, as the Wi-Fi scan
-keeps one row a network name, and the join goes by the name, so the
-supplicant picks one of them. The host has a code of four digits, new from the kernel's
+once (a third handheld that sees both) are two rows of that name, one for
+each radio the scan heard (the network's BSSID), and each is joined on its
+own radio, so both are in reach; the code typed decides, and on the other
+one it fails as any wrong code does. *(2026-12-15: they were one row, as
+the Wi-Fi scan keeps one row a network name, and the join went by the name,
+so the supplicant picked one of them and the other was out of reach. Two
+handhelds of one model share a name once in 65,536 pairs.)* The Wi-Fi
+screen's own list keeps one row a network name (a router's two radios are
+one network). The host has a code of four digits, new from the kernel's
 random each time it hosts, 0000 to 9999 each as likely: the host's page
 shows it and the joiner types it. The WPA2 password is `zyperlink` and the
 code, as WPA2 wants eight characters at least. *(The first build made the

@@ -235,4 +235,16 @@
     <string name="zy_about_license_button">Giấy phép</string>
     <string name="zy_about_notices_button">Thông báo bên thứ ba</string>
     <string name="zy_about_source_button">Mã nguồn</string>
+
+    <string name="zy_update_available">Cập nhật lên %1$s</string>
+    <string name="zy_update_downloading">Đang tải về %1$s</string>
+    <string name="zy_update_ready">Cài %1$s</string>
+    <string name="zy_update_installing">Đang cài %1$s</string>
+    <string name="zy_update_failed">Không cập nhật được · Tải %1$s trên GitHub</string>
+    <string name="zy_update_page">Đã có Installer %1$s</string>
+    <string name="zy_update_test_build">Bản ứng dụng này là bản thử nghiệm, không tự cập nhật được. Hãy gỡ nó, rồi cài %1$s từ GitHub.</string>
+    <string name="zy_update_other_key">Bản tải không được ký bằng khóa của bản này, nên Android sẽ không thay thế. Hãy gỡ bản này, rồi cài %1$s từ GitHub.</string>
+    <string name="zy_update_not_it">Bản tải không phải là ZyperOS Installer %1$s.</string>
+    <string name="zy_update_err_sum">Không kiểm tra được bản tải: %1$s.</string>
+    <string name="zy_update_busy">Đang ghi một thẻ. Hãy cài khi xong.</string>
 </resources>

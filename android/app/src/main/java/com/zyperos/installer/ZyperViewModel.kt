@@ -47,6 +47,7 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         findRelease()
+        viewModelScope.launch(Dispatchers.IO) { SelfUpdate.look(app, data) }
     }
 
     private fun set(f: (UiState) -> UiState) = _state.update { pages.settle(f(it)) }
@@ -268,6 +269,20 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The image has no ZyperOS boot partition */
     class NotZyperos(name: String) : IOException(name)
+
+    // ---- the app's own update -----------------------------------------------------------------
+
+    /** The header's Update to 1.1.3: the new app downloaded and checked (SelfUpdate) */
+    fun downloadUpdate() {
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { SelfUpdate.download(app, data) }
+    }
+
+    /** The header's Install 1.1.3: the checked app handed to Android, which asks */
+    fun installUpdate() {
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { SelfUpdate.install(app) }
+    }
 
     // ---- the write ----------------------------------------------------------------------------
 

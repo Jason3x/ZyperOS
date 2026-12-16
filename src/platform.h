@@ -499,6 +499,11 @@ void plat_resident_channels(const char *mode);   /* shared: resident.c */
 /* The equalizer's bands for where Diatom plays (src/eq.h), dB each: SETEQ,
  * on a change and before every RUN, as the channels. All 0 is flat. */
 void plat_resident_eq(const int8_t db[5]);   /* shared: resident.c */
+/* The volume's pop for Diatom to mix into a game's own sound (src/boost.h,
+ * src/uisound.h's uisound_level_pop): the WAV of UI Sounds' move in its
+ * voice, "" under Off. SETPOP, on a change and before every RUN, as the
+ * equalizer. */
+void plat_resident_pop(const char *path);   /* shared: resident.c */
 /* Where Diatom says its sound actually is, which may not be where it was asked
  * to put it - a sink that will not open, or one that died, makes the port fall
  * back and report the fallback. False until it has said. */

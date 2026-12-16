@@ -55,6 +55,10 @@ static char   d_chan[8] = "stereo", d_chan_said[8];
 /* The equalizer's bands for where Diatom plays (src/eq.h), as SETEQ carries
  * them: sent on a change and before every RUN, as the channels are */
 static char   d_eq[24] = "0,0,0,0,0", d_eq_said[24];
+/* The volume's pop, as SETPOP carries it (plat_resident_pop): its file, ""
+ * for none; sent on a change and before every RUN, as the bands. Said is
+ * "\n" until this connection was told, which no path is. */
+static char   d_pop[640], d_pop_said[640] = "\n";
 
 const char *plat_resident_socket(void)
 {
@@ -236,6 +240,7 @@ static bool dconnect(void)
 	d_lowbat_said = -1;
 	d_chan_said[0] = '\0';
 	d_eq_said[0] = '\0';
+	snprintf(d_pop_said, sizeof d_pop_said, "%s", "\n");
 	d_generation++;
 
 	dsock = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -661,6 +666,10 @@ bool plat_resident_send(const plat_game_run *run)
 		 * already shaped, and a resident that restarted is told again */
 		if (dsend("SETEQ\tbands=%s", d_eq))
 			snprintf(d_eq_said, sizeof d_eq_said, "%s", d_eq);
+		/* The volume's pop for the bands' reasons: a step in the game's
+		 * first frames pops, and a resident that restarted is told again */
+		if (dsend("SETPOP\tpath=%s", d_pop))
+			snprintf(d_pop_said, sizeof d_pop_said, "%s", d_pop);
 		/* The low-battery disc for quiet's reasons too:
 		 * a game started on a low battery shows it from its first frame. */
 		if (dsend("SETLOWBATTERY\ton=%d\tblink=%d", d_lowbat > 0, d_lowbat == 2))
@@ -801,6 +810,15 @@ void plat_resident_eq(const int8_t db[5])
 	 * sends it */
 	if (dsock >= 0 && strcmp(d_eq, d_eq_said) && dsend("SETEQ\tbands=%s", d_eq))
 		snprintf(d_eq_said, sizeof d_eq_said, "%s", d_eq);
+}
+
+void plat_resident_pop(const char *path)
+{
+	snprintf(d_pop, sizeof d_pop, "%s", path ? path : "");
+	/* Only over a connection that exists, as the bands: the next RUN sends
+	 * it */
+	if (dsock >= 0 && strcmp(d_pop, d_pop_said) && dsend("SETPOP\tpath=%s", d_pop))
+		snprintf(d_pop_said, sizeof d_pop_said, "%s", d_pop);
 }
 
 bool plat_resident_line(const char *fmt, ...)
