@@ -179,6 +179,10 @@ typedef struct {
 	 * `at` plays it once the choice is heard (UI Sounds' list, the click in
 	 * the voice under the cursor). An edge still sounds. */
 	bool     quiet_moves;
+	/* The most rows the build may make, where a list can be longer than
+	 * MENU_RUN_ROWS (src/menu_runner.h): Search Games', every game a
+	 * query finds. 0, or less: MENU_RUN_ROWS. */
+	int      rows_max;
 } menu_style;
 
 /* ---- the menu runner (main.c's menu_run) ------------------------------------
@@ -780,6 +784,7 @@ void up_channel_save(bool test);
 bool shot_time(time_t *t);
 wifi_state menu_wifi(char *ssid, int cap);
 bool xfer_link_up(void);
+bool xfer_cable_first(void);
 bool up_have(void);
 bool random_pick(app *a, bool all, int *shelf, int *game);
 void wifi_screen(app *a);

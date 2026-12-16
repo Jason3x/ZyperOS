@@ -580,6 +580,15 @@ typedef struct {
 } diatom_hud_words;
 void diatom_port_hud_style(const diatom_hud_words *w);
 
+/* The panel's lit height in micrometres, as the launcher's profile of the
+ * handheld has it (RUN panel_h_um=), said before each game: what the
+ * launcher's units on the panel take with the surface's shape (ZyperOS's
+ * src/canvasfit.h), the size the level bar, On-Screen Stats and the notices
+ * are drawn at. 0 (an older launcher, or before any game): the shape
+ * alone. A port with no screen of its own implements this as a no-op and is
+ * correct. */
+void diatom_port_panel(int lit_h_um);
+
 /* ...and the line shown with these numbers, the pictures the core made a
  * second and the frames it emulated against the game's own rate (1 is full
  * speed; src/emumeter.h says how each is counted), until the next call; or
@@ -611,8 +620,8 @@ void diatom_port_power_hold(bool on, unsigned ms, unsigned at, bool done);
  * level bar's MENU kind (osdbar.h, OSDBAR_MENU) over the game, its segments
  * filling on the port's own clock over `ms`, `at` of which have gone
  * already, and then full for as long as it stays on: SELECT is MENU then,
- * and opens the menu as it is let go. `mark` is MENU's key as the launcher
- * writes it (RUN menumark=): "" its three dots, else its word. on=false
+ * and opens the menu as it is let go. Its mark is MENU's three lines on
+ * every handheld; `mark` (RUN menumark=) is not drawn. on=false
  * takes it off at once, as the bar goes after a level step: let go early, a
  * chord, or the menu opening. A port with no screen of its own implements
  * this as a no-op and is correct. */

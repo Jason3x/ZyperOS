@@ -18,7 +18,7 @@
  *   press while it waits alone, full once it is MENU, none the moment it is
  *   let go, a button makes it a chord or a chord of MENU's takes it, and
  *   never under another MENU Button; with MENU's key as running text writes
- *   it on the pill's left (mb_menu_mark), each handheld's as printed;
+ *   the pill over the hold, MENU's three lines on every handheld (osdbar);
  * - MENU is drawn as the button that opens it (src/ds/button.h);
  * - Home's hold (ie_home_hold, src/homehold.h's HOME_HOLD_MS): MENU and START
  *   held together, in either order, MENU the MENU Button, fill the pill from
@@ -613,6 +613,8 @@ int main(void)
 			{ "r36s", "menu r3 l3 select" }, { "r36splus", "menu r3 l3 select" },
 			/* The R36H: the R36S's board with no key on FN's pin */
 			{ "r36h", "r3 l3 select" },
+			/* The R46H: the same board in another case, no FN either */
+			{ "r46h", "r3 l3 select" },
 			/* The Powkiddy RGB20S: the R36S's keys, FN a pill */
 			{ "rgb20s", "menu r3 l3 select" },
 			{ "g350", "menu r3 l3 select" },
@@ -634,30 +636,6 @@ int main(void)
 			snprintf(got + strlen(got), sizeof got - strlen(got), "%s%s", k ? " " : "", mb_word(o[k]));
 		ck(want != NULL, "%s: no row of its choices in this check's FACTS: add one", p->id);
 		ck(!want || !strcmp(got, want), "%s: MENU Button offers '%s' (its facts '%s')", p->id, got, want ? want : "?");
-	}
-	/* MENU's key on the pill over SELECT's hold, as running text writes MENU
-	 * on each (DESIGN.md 11.9): the Pixel 2's three dots, "" here; else the
-	 * word printed on its key; with no MENU key, the hold's own SELECT */
-	for (i = 0; (p = plat_profile_at(i)); i++) {
-		static const struct { const char *id, *mark; } MARKS[] = {
-			{ "pixel2", "" }, { "brick", "MENU" }, { "smartpro", "MENU" }, { "brickpro", "MENU" },
-			{ "smartpros", "MENU" },
-			{ "r36s", "FN" }, { "r36splus", "FN" }, { "r36h", "SELECT" }, { "rgb20s", "FN" }, { "g350", "M" },
-			{ "desktop", "" },
-		};
-		char got[16], own[16];
-		const char *want = NULL;
-		int k;
-
-		for (k = 0; k < (int)(sizeof MARKS / sizeof MARKS[0]); k++)
-			if (!strcmp(MARKS[k].id, p->id)) want = MARKS[k].mark;
-		mb_menu_mark(p, MB_SELECT, got, sizeof got);
-		ck(want != NULL, "%s: no row of its MENU mark in this check's MARKS: add one", p->id);
-		ck(!want || !strcmp(got, want), "%s: SELECT's pill writes MENU as '%s' (its facts '%s')", p->id, got,
-		   want ? want : "?");
-		/* Whichever MENU Button: the key that opens MENU as it is shown */
-		mb_menu_mark(p, mb_default(p), own, sizeof own);
-		ck(!mb_offered(p, MB_OWN) || !strcmp(own, got), "%s: its own key's mark whatever the choice", p->id);
 	}
 	ck(r36s != NULL, "the R36S's profile is linked");
 	if (r36s) {

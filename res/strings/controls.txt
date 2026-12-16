@@ -1089,30 +1089,30 @@ vi = Lắc máy
 ko = 흔들기
 
 [controls.home]
-note = What MENU+START, held a second, does where zyhome runs (the Pixel 2, the Brick, the R36S): whatever runs ends and the home screen comes back (tools/zyhome.c). Short: a Controls row's value, beside the wide MENU+START.
-en = Home Screen
-zh-Hans = 主屏幕
-es = Inicio
-pt-BR = Tela inicial
-fr = Accueil
-de = Startseite
-ja = ホーム画面
-it = Home
-vi = Màn hình chính
-ko = 홈 화면
+note = What MENU+START, held a second, does where zyhome runs (the Pixel 2, the Brick, the R36S): whatever runs is made to end and the home screen comes back (tools/zyhome.c). Its name in Hotkeys, and a Controls row's value beside the wide MENU+START. Short; the name a computer gives quitting a program that will not end by itself.
+en = Force Quit
+zh-Hans = 强制退出
+es = Forzar salida
+pt-BR = Forçar saída
+fr = Forcer à quitter
+de = Sofort beenden
+ja = 強制終了
+it = Uscita forzata
+vi = Buộc thoát
+ko = 강제 종료
 
 [controls.home_hold]
-note = A Controls row's value beside the wide MENU+START, where MENU+START is the way home (tools/zyhome.c): both held a second, a quick press does nothing, so the value says to hold them, as controls.save_off_hold does for POWER. The Brick Pro's own HOME key, a press, keeps controls.home.
-en = Hold: go home
-zh-Hans = 长按：主屏幕
-es = Mantén: inicio
-pt-BR = Segurar: tela inicial
-fr = Maintien : accueil
-de = Halten: Startseite
-ja = 長押し：ホーム画面
-it = Tieni: home
-vi = Giữ: về màn hình chính
-ko = 길게: 홈으로
+note = A Controls row's value beside the wide MENU+START, where MENU+START force quits (tools/zyhome.c): both held a second, a quick press does nothing, so the value says to hold them, as controls.save_off_hold does for POWER. The Brick Pro's own HOME key, a press, keeps controls.home.
+en = Hold: force quit
+zh-Hans = 长按：强制退出
+es = Mantén: forzar salida
+pt-BR = Segurar: forçar saída
+fr = Maintien : forcer à quitter
+de = Halten: sofort beenden
+ja = 長押し：強制終了
+it = Tieni: uscita forzata
+vi = Giữ: buộc thoát
+ko = 길게: 강제 종료
 
 [controls.power]
 note = Pokémon mini: its power button.

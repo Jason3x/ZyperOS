@@ -474,7 +474,8 @@ static void gm_screen_colors_row(void)
 	ck(at == 2 && !strcmp(rows[at].label, "Screen Colors") && rows[at].value &&
 	   !strcmp(rows[at].value, "Vivid") && rows[at].live,
 	   "named as in MENU > Display, its value the look, a stop");
-	ck(b.sound[at] == 0 && !b.choice[at].n, "a plain row: A opens the page, Left and Right do nothing");
+	ck(b.sound[at] == MENU_SND_RING,
+	   "A opens the page, Left and Right step the look it says, round, as MENU's row (DESIGN.md 11.3)");
 	u.shader = "LCD Grid"; u.strength = "50%"; u.border = "Off"; u.screens = true;
 	n = gm_tab_rows(&u, GT_DISPLAY, ids);
 	ck(n == 9 && ids[6] == GM_STYLUS && ids[7] == GM_SCREEN_COLORS && ids[8] == GM_HUD,
@@ -2037,8 +2038,11 @@ static void menu_tabs(void)
 	u.night = "By Hours";
 	n = (sys_menu_build)(&u, rows, &b, &heading);
 	ck(n == 12 && !strcmp(val(&rows[11]), "By Hours"), "and says what it is given");
-	ck(b.sound[10] == 0 && b.sound[11] == 0,
-	   "Screen Colors and Night Mode open their pages, as Theme does: no row of steps");
+	/* DESIGN.md 11.3 (2026-12-13): a row that opens a page and says one of
+	 * its choices steps that choice in place */
+	ck(b.sound[1] == MENU_SND_RING && b.sound[10] == MENU_SND_RING && b.sound[11] == MENU_SND_RING,
+	   "Theme, Screen Colors and Night Mode open their pages on A, and Left and Right step the "
+	   "accent, the look and the mode they say, round");
 	/* Game Names (DESIGN.md 11.71), under Home Systems: Short when nothing
 	 * is said, as it ships, and stepped round like System Order */
 	ck(!strcmp(rows[5].label, "Game Names") && !strcmp(val(&rows[5]), "Short") && rows[5].live &&
@@ -2743,8 +2747,8 @@ static void ingame_rows(void)
 	   "On-Screen Stats, a game's order");
 	ck(!strcmp(rows[1].value, "Blur") && !strcmp(rows[2].value, "CRT") && !strcmp(rows[3].value, "70%") &&
 	   !strcmp(rows[4].value, "Vivid"), "each its value");
-	ck(b.sound[4] == 0 && !b.choice[4].n && rows[4].live,
-	   "Screen Colors a plain stop, A its page, as over a game");
+	ck(b.sound[4] == MENU_SND_RING && rows[4].live,
+	   "Screen Colors a stop, A its page, Left and Right its look, as over a game");
 	{
 		gm_ui g = u;
 		gm_row gi[GM_MAX_ROWS];
@@ -3667,6 +3671,9 @@ static void rumble_row(void)
 			found++;
 			ck(rows[i].live && !strcmp(val(&rows[i]), "Full"), "is live, and reads Full until it is set");
 			ck(i > 0 && !strcmp(rows[i - 1].label, "Menu Music"), "directly under Menu Music there too");
+			/* Left and Right step it (check-menu-rows): its class says how */
+			ck(b.sound[i] == MENU_SND_NO_A,
+			   "stops at Off and Full, heard after by whether it moved, as Auto Off");
 		}
 	ck(found == 1, "is there once");
 	u.rumble = "Low";
