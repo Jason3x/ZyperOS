@@ -28,9 +28,9 @@ reads from its assets, from what is already the truth in this repository:
   installer/src-tauri/src/install.rs   the partition an update ends with
   installer/src-tauri/src/r36s.rs      the R36S's boards, clone boards and
                                        panels, the handhelds a board names (the
-                                       R36H), a board's own parts (the
-                                       RGB20S's, the R36XX's), and its boot
-                                       file
+                                       R36H, the R46H), a board's own parts (the
+                                       RGB20S's, the R36XX's, the R46H's), and
+                                       its boot file
   installer/src-tauri/src/closed.rs    where an image keeps its closed files'
                                        lists, and the files of the images
                                        from before their sums (1.0.6-1.1.0)
@@ -195,6 +195,13 @@ def r36s():
             rows.append({"id": m.group(1), "name": m.group(2), "group": m.group(3), "panel": m.group(4),
                          "clone": None, "tested": False, "handheld": None, "parts": m.group(5)})
             continue
+        # And one with parts of its own (the R46H's): the parts its
+        # zy_board= line names too
+        m = re.fullmatch(r'carried_parts\("([^"]+)", "([^"]+)", "([^"]+)", "([^"]+)", "([^"]+)"\),', line)
+        if m:
+            rows.append({"id": m.group(1), "name": m.group(2), "group": "common", "panel": m.group(3),
+                         "clone": None, "tested": False, "handheld": m.group(4), "parts": m.group(5)})
+            continue
         m = re.fullmatch(r'clone\("([^"]+)", "([^"]+)", (true|false)\),', line)
         if m:
             rows.append({"id": m.group(1), "name": m.group(2), "group": "clone", "panel": None,
@@ -209,6 +216,8 @@ def r36s():
         "clones": strings(rust_const(t, "CLONES")),
         "handhelds": strings(rust_const(t, "HANDHELDS")),
         "board_parts": strings(rust_const(t, "BOARD_PARTS")),
+        # A motor its owner added to a genuine board (r36s.rs, MOTOR, motor_fits)
+        "motor": strings(rust_const(t, "MOTOR"))[0],
         "boards": rows,
     }
 

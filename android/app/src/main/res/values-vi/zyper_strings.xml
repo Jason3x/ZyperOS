@@ -79,6 +79,10 @@
     <string name="zy_board_group_clone">Bo mạch nhái</string>
     <string name="zy_board_group_panel">Theo màn hình</string>
     <string name="zy_board_clone_hint">Bo mạch có một chip RAM ở góc trên bên trái, cạnh chip Rockchip, là bản nhái, kể cả khi in R36S-V12 (V12 thật có hai chip). Tên gọi theo dArkOS. Chưa bo nào chạy ZyperOS.</string>
+    <string name="zy_board_group_motor">Động cơ rung</string>
+    <string name="zy_motor_title">Động cơ rung được lắp thêm vào R36S này</string>
+    <string name="zy_motor_off">Chỉ khi bạn hoặc cửa hàng đã lắp một cái bên trong. Nếu không bật, nó sẽ chạy liên tục.</string>
+    <string name="zy_motor_on">Nó chạy khi trò chơi rung và đứng yên trong thời gian còn lại.</string>
     <string name="zy_board_not_sure">Không chắc</string>
     <string name="zy_board_not_sure_desc">Không ghi gì: thẻ dùng màn hình %1$s, mặc định của nó.</string>
     <string name="zy_board_clone_tested">dArkOS chạy được trên bo này. Chưa thử với ZyperOS.</string>
@@ -139,6 +143,8 @@
     <string name="zy_review_erase_what">Mọi thứ trên thẻ sẽ bị xóa. Sau đó %1$s cho %2$s được cài lên.</string>
     <string name="zy_review_update_what">%1$s thay hệ thống trên thẻ. Trò chơi, nhạc và bản lưu vẫn còn.</string>
     <string name="zy_review_board">Bo mạch: %1$s.</string>
+    <string name="zy_review_motor_added">đã lắp thêm động cơ rung</string>
+    <string name="zy_review_motor">Động cơ rung bạn lắp thêm chạy trong trò chơi, không chạy liên tục.</string>
     <string name="zy_review_erase_tick">Xóa %1$s, %2$s</string>
     <string name="zy_review_hint">Hãy giữ yên điện thoại và đầu đọc thẻ trong lúc ghi thẻ: đầu đọc bị xê dịch có thể mất kết nối.</string>
     <string name="zy_need_tick">Hãy đánh dấu ô để xóa thẻ này.</string>
@@ -212,6 +218,7 @@
     <string name="zy_err_read_back">Đọc lại phân vùng khởi động của ảnh đĩa không khớp với lúc ghi (%1$s). Chưa ghi gì.</string>
     <string name="zy_err_checksum">Không kiểm tra được bản tải: %1$s. Hãy thử lại. Chưa ghi gì.</string>
     <string name="zy_err_no_image">Bản phát hành ZyperOS mới nhất không có ảnh đĩa cho %1$s.</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s không có ảnh đĩa cho %2$s.</string>
     <string name="zy_err_not_an_image">%1$s không phải ảnh đĩa của thẻ. Hãy chọn tệp .img hoặc .img.xz.</string>
     <string name="zy_err_other">Đã xảy ra lỗi: %1$s. Chưa ghi gì.</string>
     <string name="zy_err_update_refused">Chưa ghi gì. %1$s</string>

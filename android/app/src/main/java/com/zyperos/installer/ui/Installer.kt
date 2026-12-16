@@ -88,6 +88,7 @@ interface Actions {
     fun card(key: String) {}
     fun action(a: Action) {}
     fun board(id: String) {}
+    fun motor() {}
     fun release() {}
     fun file() {}
     fun system(tag: String) {}
@@ -517,6 +518,18 @@ private fun BoardStep(s: UiState, pages: Pages, z: ZyColors, act: Actions) {
             }
         }
     }
+    // A rumble motor the owner added, beside a board that can take one (r36s.rs's MOTOR): off until chosen
+    if (pages.motorFits(picked)) {
+        Column(Modifier.padding(bottom = 14.dp)) {
+            GroupHead(stringResource(R.string.zy_board_group_motor), z)
+            Panel(z) {
+                Choice(
+                    z, stringResource(R.string.zy_motor_title),
+                    stringResource(if (s.motor) R.string.zy_motor_on else R.string.zy_motor_off), on = s.motor,
+                ) { act.motor() }
+            }
+        }
+    }
     Hint(stringResource(R.string.zy_board_hint_black), z)
 }
 
@@ -534,14 +547,15 @@ private fun SourceStep(s: UiState, pages: Pages, z: ZyColors, act: Actions) {
         }, z,
     )
     Panel(z) {
+        // A release candidate's or a test kit's app writes its own release (Releases.mine), named so
         Choice(
-            z, stringResource(R.string.zy_latest),
+            z, if (rel?.own == true) stringResource(R.string.zy_zyperos_version, rel.version) else stringResource(R.string.zy_latest),
             when {
                 rel == null -> s.releaseError?.let { words(it) } ?: stringResource(R.string.zy_looking_github)
                 noImage -> stringResource(R.string.zy_release_has_none, pages.deviceName(s.device))
                 else -> stringResource(R.string.zy_release_checked)
             },
-            rel?.version, Glyphs.DOWNLOAD, on = s.source == Source.RELEASE, enabled = rel != null || s.releaseError == null,
+            rel?.version?.takeIf { !rel.own }, Glyphs.DOWNLOAD, on = s.source == Source.RELEASE, enabled = rel != null || s.releaseError == null,
             warn = noImage && s.source == Source.RELEASE,
         ) { act.release() }
         val img = s.image
@@ -678,7 +692,8 @@ private fun ReviewStep(s: UiState, pages: Pages, z: ZyColors, act: Actions) {
     val zyperos = if (s.source == Source.FILE) s.image?.let { stringResource(R.string.zy_review_file, it.name) } ?: ""
     else stringResource(R.string.zy_review_release, s.release?.version ?: "")
     val rows = buildList {
-        add(Triple(Step.DEVICE, R.string.zy_track_device, plan.deviceName + (plan.board?.let { " · " + pages.boardLabel(it) } ?: "")))
+        add(Triple(Step.DEVICE, R.string.zy_track_device, plan.deviceName + (plan.board?.let { " · " + pages.boardLabel(it) } ?: "")
+            + (if (plan.motor) " · " + stringResource(R.string.zy_review_motor_added) else "")))
         add(Triple(Step.ACTION, R.string.zy_track_action, stringResource(if (fresh) R.string.zy_erase_install else R.string.zy_update_card)))
         add(Triple(Step.SOURCE, R.string.zy_track_source, zyperos))
         add(Triple(Step.EXTRAS, R.string.zy_track_extras, stringResource(R.string.zy_none_extras)))
@@ -706,7 +721,8 @@ private fun ReviewStep(s: UiState, pages: Pages, z: ZyColors, act: Actions) {
         }
     }
     val version = if (s.source == Source.FILE) s.image?.name ?: "" else stringResource(R.string.zy_zyperos_version, s.release?.version ?: "")
-    val board = plan.board?.let { " " + stringResource(R.string.zy_review_board, pages.boardLabel(it)) } ?: ""
+    val board = (plan.board?.let { " " + stringResource(R.string.zy_review_board, pages.boardLabel(it)) } ?: "") +
+        (if (plan.motor) " " + stringResource(R.string.zy_review_motor) else "")
     val what = if (fresh) stringResource(R.string.zy_review_erase_what, version, plan.deviceName) + board
     else stringResource(R.string.zy_review_update_what, version) + board
     val ticked = s.eraseFor == pages.eraseKey(r)

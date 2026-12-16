@@ -79,6 +79,10 @@
     <string name="zy_board_group_clone">クローン基板</string>
     <string name="zy_board_group_panel">パネル別</string>
     <string name="zy_board_clone_hint">左上の Rockchip チップの隣に RAM チップが 1 つだけある基板はクローンです。R36S-V12 と印刷されていても同じです（本物の V12 には 2 つあります）。名前は dArkOS のものです。ZyperOS で動かした例はまだありません。</string>
+    <string name="zy_board_group_motor">振動モーター</string>
+    <string name="zy_motor_title">このR36Sに追加した振動モーター</string>
+    <string name="zy_motor_off">自分またはお店で内部に取り付けた場合のみ。これがないと、ずっと回り続けます。</string>
+    <string name="zy_motor_on">ゲームが振動するときだけ回り、それ以外は止まっています。</string>
     <string name="zy_board_not_sure">わからない</string>
     <string name="zy_board_not_sure_desc">何も書き込みません。カードは標準のパネル %1$s を動かします。</string>
     <string name="zy_board_clone_tested">dArkOS は動作します。ZyperOS ではまだ試していません。</string>
@@ -139,6 +143,8 @@
     <string name="zy_review_erase_what">中身はすべて消去されます。そのあと、%2$s 用の %1$s が入ります。</string>
     <string name="zy_review_update_what">%1$s がカードのシステムを置き換えます。ゲーム、音楽、セーブデータは残ります。</string>
     <string name="zy_review_board">基板：%1$s。</string>
+    <string name="zy_review_motor_added">振動モーター追加</string>
+    <string name="zy_review_motor">追加した振動モーターは、常にではなくゲーム中に回ります。</string>
     <string name="zy_review_erase_tick">%1$s、%2$s を消去</string>
     <string name="zy_review_hint">カードの書き込み中は、スマホとカードリーダーを動かさないでください。リーダーが動くと接続が切れることがあります。</string>
     <string name="zy_need_tick">このカードを消去するには、チェックボックスをオンにしてください。</string>
@@ -212,6 +218,7 @@
     <string name="zy_err_read_back">イメージのブートパーティションを読み戻すと、書き込んだ内容と一致しませんでした（%1$s）。何も書き込まれていません。</string>
     <string name="zy_err_checksum">ダウンロードを確認できません：%1$s。もう一度お試しください。何も書き込まれていません。</string>
     <string name="zy_err_no_image">最新の ZyperOS リリースには %1$s 用のイメージがありません。</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s には %2$s 用のイメージがありません。</string>
     <string name="zy_err_not_an_image">%1$s はカードのイメージではありません。.img または .img.xz のファイルを選んでください。</string>
     <string name="zy_err_other">問題が発生しました：%1$s。何も書き込まれていません。</string>
     <string name="zy_err_update_refused">何も書き込まれていません。%1$s</string>

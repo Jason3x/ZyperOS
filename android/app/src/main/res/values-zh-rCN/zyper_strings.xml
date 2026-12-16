@@ -79,6 +79,10 @@
     <string name="zy_board_group_clone">克隆主板</string>
     <string name="zy_board_group_panel">按屏幕</string>
     <string name="zy_board_clone_hint">左上角、紧挨 Rockchip 芯片处只有一颗 RAM 芯片的主板是克隆板，即使上面印着 R36S-V12 也一样（正版 V12 有两颗）。这些名称来自 dArkOS。目前都还没有运行过 ZyperOS。</string>
+    <string name="zy_board_group_motor">振动马达</string>
+    <string name="zy_motor_title">为这台 R36S 加装的振动马达</string>
+    <string name="zy_motor_off">仅当你或店家在机内加装了马达时选择。不选的话，它会一直转。</string>
+    <string name="zy_motor_on">游戏振动时才转动，其余时间保持静止。</string>
     <string name="zy_board_not_sure">不确定</string>
     <string name="zy_board_not_sure_desc">不会写入任何内容：存储卡将驱动屏幕 %1$s，也就是它自己的默认值。</string>
     <string name="zy_board_clone_tested">dArkOS 可以在上面运行。尚未用 ZyperOS 试过。</string>
@@ -139,6 +143,8 @@
     <string name="zy_review_erase_what">上面的所有内容都会被擦除。然后装入适用于 %2$s 的 %1$s。</string>
     <string name="zy_review_update_what">%1$s 会替换存储卡上的系统。游戏、音乐和存档会保留。</string>
     <string name="zy_review_board">主板：%1$s。</string>
+    <string name="zy_review_motor_added">已加装振动马达</string>
+    <string name="zy_review_motor">你加装的振动马达只在游戏中转动，不会一直转。</string>
     <string name="zy_review_erase_tick">擦除 %1$s，%2$s</string>
     <string name="zy_review_hint">写入存储卡期间，请保持手机和读卡器不动：读卡器一动就可能断开连接。</string>
     <string name="zy_need_tick">请勾选复选框以擦除这张存储卡。</string>
@@ -212,6 +218,7 @@
     <string name="zy_err_read_back">镜像的启动分区回读结果与写入的不一致（%1$s）。未写入任何内容。</string>
     <string name="zy_err_checksum">无法校验下载内容：%1$s。请重试。未写入任何内容。</string>
     <string name="zy_err_no_image">最新的 ZyperOS 版本没有适用于 %1$s 的镜像。</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s 没有适用于 %2$s 的镜像。</string>
     <string name="zy_err_not_an_image">%1$s 不是存储卡镜像。请选择 .img 或 .img.xz 文件。</string>
     <string name="zy_err_other">出了点问题：%1$s。未写入任何内容。</string>
     <string name="zy_err_update_refused">未写入任何内容。%1$s</string>

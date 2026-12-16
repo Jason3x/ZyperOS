@@ -7,7 +7,11 @@ CHECKS += check-usbdrive
 #| (src/atlas.c), read as untrusted: a broken one refused (a missing glyph, a glyph taller than its
 #| slots, rects that overflow or are inverted, a huge picture), a row from the left or
 #| right-aligned, cut at its slot, the slot cleared first, and a layout that skipped the parser
-#| still drawing only inside its slot; bright.txt read as untrusted (rungs 1 to 255 going up, the
+#| still drawing only inside its slot; the page on a framebuffer (src/panel_fb.c, on two stand-in
+#| fb0s): a slot written again, the brightness bar and B's question each on the panel as they are
+#| written, never panned for where the display scans the page (the Brick's), panned once each where
+#| the panel shows a copy made at each pan (the Smart Pro's fb0, turned by the G2D, its rotate
+#| 0x300); bright.txt read as untrusted (rungs 1 to 255 going up, the
 #| level on them, the bar inside the picture); the handheld's buttons (src/drive.c drv_key):
 #| FUNCTION and volume step the rungs and stop at the ends, each rung said to the side lights as
 #| `level brightness RUNG TOP`, volume alone does nothing, B ejects at once unless the computer may

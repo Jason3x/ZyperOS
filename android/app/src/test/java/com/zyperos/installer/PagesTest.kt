@@ -149,6 +149,33 @@ class PagesTest {
     }
 
     @Test
+    fun aMotorItsOwnerAddedGoesBesideAGenuineBoardOnly() {
+        val r36s = at(Step.BOARD, "r36s", reader(card = blank)).copy(action = Action.FRESH)
+        // Off until it is ticked: the plan writes the board alone
+        assertFalse(pages.plan(r36s.copy(board = "v21"))!!.motor)
+        assertNull(pages.plan(r36s.copy(board = "v21"))!!.writes!!.parts)
+        // Ticked beside a genuine board: its lines and the motor's
+        val v21 = pages.plan(r36s.copy(board = "v21", motor = true))!!
+        assertTrue(v21.motor)
+        assertEquals("v21", v21.writes!!.id)
+        assertEquals(data.r36s.motor, v21.writes!!.parts)
+        // Beside Not sure: the motor's line alone, the card keeps its own panel
+        val notSure = pages.plan(r36s.copy(motor = true))!!
+        assertNull(notSure.board)
+        assertNull(notSure.writes!!.value())
+        assertEquals(data.r36s.motor, notSure.writes!!.parts)
+        // Never beside a board with parts or a handheld of its own, or a clone board
+        for (b in listOf("rgb20s", "hl-r36h-v21", "r36xx-v21", "v2p1")) {
+            assertFalse(b, pages.motorFits(data.r36s.board(b)))
+            val p = pages.plan(r36s.copy(board = b, motor = true))!!
+            assertFalse(b, p.motor)
+            assertEquals(b, data.r36s.board(b).parts, p.writes!!.parts)
+        }
+        // And not for a handheld whose board isn't picked
+        assertFalse(pages.plan(at(Step.SOURCE).copy(motor = true))!!.motor)
+    }
+
+    @Test
     fun aCardsRowSaysWhatIsOnIt() {
         val fresh = reader(card = CardInfo(31_914_983_424, device = "r36s", started = false))
         assertEquals(Res(R.string.zy_card_new, "R36S"), pages.cardName(fresh))
