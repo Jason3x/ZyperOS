@@ -79,6 +79,10 @@
     <string name="zy_board_group_clone">Clone boards</string>
     <string name="zy_board_group_panel">By panel</string>
     <string name="zy_board_clone_hint">A board with one RAM chip at the top left, beside the Rockchip chip, is a clone, even one printed R36S-V12 (a genuine V12 has two). The names are dArkOS\'s. None has run ZyperOS yet.</string>
+    <string name="zy_board_group_motor">Rumble motor</string>
+    <string name="zy_motor_title">A rumble motor added to this R36S</string>
+    <string name="zy_motor_off">Only if you or a shop fitted one inside it. Without this, it runs all the time.</string>
+    <string name="zy_motor_on">It runs when a game rumbles, and stays still the rest of the time.</string>
     <string name="zy_board_not_sure">Not sure</string>
     <string name="zy_board_not_sure_desc">Writes nothing: the card drives panel %1$s, its own default.</string>
     <string name="zy_board_clone_tested">dArkOS runs on it. Not tried with ZyperOS yet.</string>
@@ -139,6 +143,8 @@
     <string name="zy_review_erase_what">Everything on it is erased. Then %1$s for the %2$s goes on.</string>
     <string name="zy_review_update_what">%1$s replaces the system on it. The games, music and saves stay.</string>
     <string name="zy_review_board">Board: %1$s.</string>
+    <string name="zy_review_motor_added">rumble motor added</string>
+    <string name="zy_review_motor">Your added rumble motor runs in games, not all the time.</string>
     <string name="zy_review_erase_tick">Erase %1$s, %2$s</string>
     <string name="zy_review_hint">Keep the phone and the card reader still while the card is written: a reader that moves can lose its connection.</string>
     <string name="zy_need_tick">Tick the box to erase this card.</string>
@@ -212,6 +218,7 @@
     <string name="zy_err_read_back">The image\'s boot partition didn\'t read back as written (%1$s). Nothing was written.</string>
     <string name="zy_err_checksum">The download can\'t be checked: %1$s. Try again. Nothing was written.</string>
     <string name="zy_err_no_image">The latest ZyperOS release has no image for the %1$s.</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s has no image for the %2$s.</string>
     <string name="zy_err_not_an_image">%1$s isn\'t a card image. Choose a .img or .img.xz file.</string>
     <string name="zy_err_other">Something went wrong: %1$s. Nothing was written.</string>
     <string name="zy_err_update_refused">Nothing was written. %1$s</string>

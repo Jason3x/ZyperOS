@@ -127,7 +127,9 @@
       "4",
       "4v22",
       "plus",
-      "rgb20s"
+      "rgb20s",
+      "r46h",
+      "r46hv22"
     ],
     "clones": [
       "v1p3a",
@@ -138,18 +140,24 @@
       "v3pa",
       "g80p8",
       "g80p9",
+      "eep1",
       "k36p1",
       "k36p4",
       "ultrav1",
       "ultrav2"
     ],
     "handhelds": [
-      "r36h"
+      "r36h",
+      "r46h"
     ],
     "board_parts": [
       "rgb20s",
-      "r36xx"
+      "r36xx",
+      "motor",
+      "r46h",
+      "r46hv22"
     ],
+    "motor": "motor",
     "boards": [
       {
         "id": "not-sure",
@@ -262,6 +270,26 @@
         "parts": null
       },
       {
+        "id": "hl-r46h-v20",
+        "name": "HL-R46H-V20",
+        "group": "common",
+        "panel": "r46h",
+        "clone": null,
+        "tested": false,
+        "handheld": "r46h",
+        "parts": "r46h"
+      },
+      {
+        "id": "hl-r46h-v22",
+        "name": "HL-R46H-V22",
+        "group": "common",
+        "panel": "r46hv22",
+        "clone": null,
+        "tested": false,
+        "handheld": "r46h",
+        "parts": "r46hv22"
+      },
+      {
         "id": "y02",
         "name": "R36S-Y02",
         "group": "other",
@@ -372,6 +400,16 @@
         "parts": null
       },
       {
+        "id": "eep1",
+        "name": "R36S-V12 EE clone · Panel 1",
+        "group": "clone",
+        "panel": null,
+        "clone": "eep1",
+        "tested": false,
+        "handheld": null,
+        "parts": null
+      },
+      {
         "id": "k36p1",
         "name": "K36 · Panel 1",
         "group": "clone",
@@ -476,6 +514,26 @@
         "name": "Panel Plus (720x720)",
         "group": "panel",
         "panel": "plus",
+        "clone": null,
+        "tested": false,
+        "handheld": null,
+        "parts": null
+      },
+      {
+        "id": "panel-r46h",
+        "name": "Panel R46H (1024x768)",
+        "group": "panel",
+        "panel": "r46h",
+        "clone": null,
+        "tested": false,
+        "handheld": null,
+        "parts": null
+      },
+      {
+        "id": "panel-r46hv22",
+        "name": "Panel R46H V22",
+        "group": "panel",
+        "panel": "r46hv22",
         "clone": null,
         "tested": false,
         "handheld": null,

@@ -77,9 +77,12 @@ public final class InstallerData {
         public final String clone;
         /** A clone board known to run its stock tree */
         public final boolean tested;
-        /** The handheld its zy_handheld= line names (the R36H's boards), or null */
+        /** The handheld its zy_handheld= line names (the R36H's and the R46H's boards), or null */
         public final String handheld;
-        /** The board's own parts its zy_board= line names (the RGB20S's, the R36XX's), or null */
+        /**
+         * The board's own parts its zy_board= line names (the RGB20S's, the R36XX's, the R46H's), or
+         * null; or a motor its owner added, on a board picked with it ({@link #withMotor})
+         */
         public final String parts;
 
         Board(Map<String, Object> o) {
@@ -91,6 +94,30 @@ public final class InstallerData {
             tested = Json.bool(o, "tested");
             handheld = Json.strOrNull(o, "handheld");
             parts = Json.strOrNull(o, "parts");
+        }
+
+        private Board(Board b, String parts) {
+            id = b.id;
+            name = b.name;
+            group = b.group;
+            panel = b.panel;
+            clone = b.clone;
+            tested = b.tested;
+            handheld = b.handheld;
+            this.parts = parts;
+        }
+
+        /**
+         * Whether it can take a motor its owner added (r36s.rs's motor_fits): a genuine board on the
+         * R36S's own tree with no zy_board= line of its own and no handheld named, Not sure included
+         */
+        public boolean motorFits() {
+            return clone == null && parts == null && handheld == null;
+        }
+
+        /** This board with the motor {@code motor} its owner added: its zy_board= line names it */
+        public Board withMotor(String motor) {
+            return new Board(this, motor);
         }
 
         /** The value written in r36s-boot.txt: its panel or its clone board; null for nothing */
@@ -150,6 +177,8 @@ public final class InstallerData {
         public final List<String> handhelds;
         /** The board's own parts a board's zy_board= line may name (overlays/board-ID.dtbo) */
         public final List<String> boardParts;
+        /** A motor its owner added to a genuine board: what zy_board= names then (r36s.rs, MOTOR) */
+        public final String motor;
         public final List<Board> boards;
 
         R36s(Map<String, Object> o) {
@@ -159,6 +188,7 @@ public final class InstallerData {
             clones = Collections.unmodifiableList(Json.strings(o, "clones"));
             handhelds = Collections.unmodifiableList(Json.strings(o, "handhelds"));
             boardParts = Collections.unmodifiableList(Json.strings(o, "board_parts"));
+            motor = Json.str(o, "motor");
             List<Board> b = new ArrayList<>();
             for (Object v : Json.list(o.get("boards"), "boards")) b.add(new Board(Json.obj(v, "a board")));
             boards = Collections.unmodifiableList(b);

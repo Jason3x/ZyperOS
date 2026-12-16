@@ -79,6 +79,10 @@
     <string name="zy_board_group_clone">Placas clon</string>
     <string name="zy_board_group_panel">Por panel</string>
     <string name="zy_board_clone_hint">Una placa con un solo chip de RAM arriba a la izquierda, junto al chip Rockchip, es un clon, incluso si dice R36S-V12 (una V12 genuina tiene dos). Los nombres son de dArkOS. Ninguna ha ejecutado ZyperOS todavía.</string>
+    <string name="zy_board_group_motor">Motor de vibración</string>
+    <string name="zy_motor_title">Un motor de vibración añadido a esta R36S</string>
+    <string name="zy_motor_off">Solo si tú o una tienda le pusisteis uno dentro. Sin esto, funciona todo el tiempo.</string>
+    <string name="zy_motor_on">Funciona cuando un juego vibra y se queda quieto el resto del tiempo.</string>
     <string name="zy_board_not_sure">No lo sé</string>
     <string name="zy_board_not_sure_desc">No se escribe nada: la tarjeta maneja el panel %1$s, su valor predeterminado.</string>
     <string name="zy_board_clone_tested">dArkOS funciona en ella. Aún no se probó con ZyperOS.</string>
@@ -139,6 +143,8 @@
     <string name="zy_review_erase_what">Se borra todo lo que hay en ella. Luego se pone %1$s para %2$s.</string>
     <string name="zy_review_update_what">%1$s reemplaza el sistema de la tarjeta. Los juegos, la música y las partidas guardadas se quedan.</string>
     <string name="zy_review_board">Placa: %1$s.</string>
+    <string name="zy_review_motor_added">motor de vibración añadido</string>
+    <string name="zy_review_motor">El motor de vibración que añadiste funciona en los juegos, no todo el tiempo.</string>
     <string name="zy_review_erase_tick">Borrar %1$s, %2$s</string>
     <string name="zy_review_hint">Mantén quietos el celular y el lector de tarjetas mientras se escribe la tarjeta: un lector que se mueve puede perder la conexión.</string>
     <string name="zy_need_tick">Marca la casilla para borrar esta tarjeta.</string>
@@ -212,6 +218,7 @@
     <string name="zy_err_read_back">La partición de arranque de la imagen no se leyó igual que se escribió (%1$s). No se escribió nada.</string>
     <string name="zy_err_checksum">No se puede comprobar la descarga: %1$s. Inténtalo de nuevo. No se escribió nada.</string>
     <string name="zy_err_no_image">La versión más reciente de ZyperOS no tiene una imagen para %1$s.</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s no tiene una imagen para %2$s.</string>
     <string name="zy_err_not_an_image">%1$s no es una imagen de tarjeta. Elige un archivo .img o .img.xz.</string>
     <string name="zy_err_other">Algo salió mal: %1$s. No se escribió nada.</string>
     <string name="zy_err_update_refused">No se escribió nada. %1$s</string>

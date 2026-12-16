@@ -79,6 +79,10 @@
     <string name="zy_board_group_clone">Cartes mères clones</string>
     <string name="zy_board_group_panel">Par dalle</string>
     <string name="zy_board_clone_hint">Une carte mère avec une seule puce de RAM en haut à gauche, à côté de la puce Rockchip, est un clone, même si elle porte l\'inscription R36S-V12 (une V12 authentique en a deux). Les noms viennent de dArkOS. Aucune n\'a encore fait tourner ZyperOS.</string>
+    <string name="zy_board_group_motor">Moteur de vibration</string>
+    <string name="zy_motor_title">Un moteur de vibration ajouté à cette R36S</string>
+    <string name="zy_motor_off">Seulement si vous ou une boutique en avez monté un à l\'intérieur. Sans cela, il tourne tout le temps.</string>
+    <string name="zy_motor_on">Il tourne quand un jeu vibre, et reste immobile le reste du temps.</string>
     <string name="zy_board_not_sure">Je ne sais pas</string>
     <string name="zy_board_not_sure_desc">N\'écrit rien : la carte pilote la dalle %1$s, sa valeur par défaut.</string>
     <string name="zy_board_clone_tested">dArkOS fonctionne dessus. Pas encore essayée avec ZyperOS.</string>
@@ -139,6 +143,8 @@
     <string name="zy_review_erase_what">Tout ce qu\'elle contient est effacé. Puis %1$s pour %2$s est mis dessus.</string>
     <string name="zy_review_update_what">%1$s remplace le système qu\'elle contient. Les jeux, la musique et les sauvegardes restent.</string>
     <string name="zy_review_board">Carte mère : %1$s.</string>
+    <string name="zy_review_motor_added">moteur de vibration ajouté</string>
+    <string name="zy_review_motor">Le moteur de vibration que vous avez ajouté tourne dans les jeux, pas tout le temps.</string>
     <string name="zy_review_erase_tick">Effacer %1$s, %2$s</string>
     <string name="zy_review_hint">Ne bougez pas le téléphone ni le lecteur de carte pendant l\'écriture de la carte : un lecteur qui bouge peut perdre la connexion.</string>
     <string name="zy_need_tick">Cochez la case pour effacer cette carte.</string>
@@ -212,6 +218,7 @@
     <string name="zy_err_read_back">La partition de démarrage de l\'image n\'a pas été relue telle qu\'écrite (%1$s). Rien n\'a été écrit.</string>
     <string name="zy_err_checksum">Le téléchargement ne peut pas être vérifié : %1$s. Réessayez. Rien n\'a été écrit.</string>
     <string name="zy_err_no_image">La dernière version de ZyperOS n\'a pas d\'image pour %1$s.</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s n\'a pas d\'image pour %2$s.</string>
     <string name="zy_err_not_an_image">%1$s n\'est pas une image de carte. Choisissez un fichier .img ou .img.xz.</string>
     <string name="zy_err_other">Une erreur s\'est produite : %1$s. Rien n\'a été écrit.</string>
     <string name="zy_err_update_refused">Rien n\'a été écrit. %1$s</string>

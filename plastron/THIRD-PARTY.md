@@ -69,11 +69,18 @@ Diatom's.
   https://github.com/rockchip-linux/kernel (develop-5.10), compiled into
   U-Boot's FSP_INIT patch, and the order they go in from Rockchip's U-Boot's
   `dmc_fsp.c` (GPL-2.0-or-later).
-- **Mesa** (MIT and others), https://mesa3d.org: OpenGL ES for the Mali GPU,
-  through Panfrost, 26.2.6 as released (`package/mesa3d-px2/`). Its build
-  also builds Mesa's own compilers for the build machine, with LLVM and
-  clang there, for Panfrost's precompiled GPU programs; none of them goes
-  into the image.
+- **Mesa** (MIT and others), https://mesa3d.org: OpenGL ES and desktop
+  OpenGL for the Mali GPU, through Panfrost, 26.2.6 as released
+  (`package/mesa3d-px2/`). Its build also builds Mesa's own compilers for
+  the build machine, with LLVM and clang there, for Panfrost's precompiled
+  GPU programs; none of them goes into the image.
+- **libglvnd** (its own MIT-style license, with Apache-2.0 Khronos headers,
+  MIT parts and uthash's BSD license),
+  https://gitlab.freedesktop.org/glvnd/libglvnd: 1.7.0 as released,
+  Buildroot's package, with EGL and OpenGL ES and no GLX. Its libEGL,
+  libGLES* and libOpenGL (desktop OpenGL with no X11) stand in front of
+  Mesa and send each call to it. The R36S's and the G350's images have it
+  too, with the same Mesa.
 - **rtl8188eu** (GPL-2.0), https://github.com/benetti-engineering/rtl8188eu:
   Realtek's driver for the RTL8188EU USB Wi-Fi adapters, which the ZyperOS
   image loads for them in place of the kernel's rtl8xxxu, since it can be an
@@ -160,8 +167,16 @@ Diatom's.
   **Creality's** Sonic Pad SDK (https://github.com/CrealityTech/sonic_pad_os
   at 7f37a7f, `lichee/linux-4.9`), less 11 closed binaries the Brick never
   builds. It carries Allwinner's drivers, **X-Powers'** drivers for the
-  AXP2202 power chip, **XRadio's** XR829 Wi-Fi and Bluetooth drivers, and
-  **Imagination Technologies'** GPU kernel driver (dual MIT and GPL-2.0).
+  AXP2202 power chip and **XRadio's** XR829 Wi-Fi and Bluetooth drivers.
+- **Imagination Technologies'** GPU kernel driver, the PowerVR DDK
+  1.19@6345021 kernel half (dual MIT and GPL-2.0), with **Allwinner's** A133
+  system layer (GPL-2.0) and display class driver (dual MIT and GPL-2.0),
+  from **PocketForge's** gpu-km-tsp
+  (https://github.com/pocketforge-os/gpu-km-tsp at e38d3c7), which takes the
+  DDK's source from StarFive's JH7110 kernel through DC-DeepComputing's
+  fml13v01-linux, and Allwinner's parts from the Sonic Pad SDK's DDK 1.11
+  tree. Built as an outside module against the kernel above
+  (`scripts/build-brick-kernel.sh`).
 - **plastron's patches** to it (`buildroot/board/brick/linux/patches`),
   which bring in mainline Linux's exFAT driver (Samsung, GPL-2.0) and the
   SDK's AXP2202 charger driver, among the Brick's own changes.
@@ -184,13 +199,16 @@ Diatom's.
   card's boot partition (`closed/`), where ZyperOS Installer puts each
   player's own copy, fetched from where they are published and checked
   against the sums plastron's build checks:
-  - **Imagination Technologies'** PowerVR DDK 1.11@5516664 userspace
+  - **Imagination Technologies'** PowerVR DDK 1.19@6345021 userspace
     libraries and firmware for the GE8300 GPU (OpenGL ES, EGL), under
-    Imagination's terms, as Allwinner ships them for the A133.
+    Imagination's terms, as **TrimUI's** own firmware for the Smart Pro has
+    them (its 1.1.1, the same bytes), from Knulli's copy of them
+    (https://github.com/knulli-cfw/ge8300-drivers at 3213ecb,
+    `fbdev/glibc`).
   - **XRadio's** firmware for the XR829 Wi-Fi and Bluetooth chip, with no
     license stated.
 
-  Both as Creality's Sonic Pad SDK has them, but for the XR829's Wi-Fi
+  The XR829's as Creality's Sonic Pad SDK has them, but for its Wi-Fi
   firmware itself (`fw_xr829.bin`): the one **TrimUI's** own firmware runs,
   XR_C09.08.52.73, the bytes of its 1.1.1, as Knulli carries them
   (https://github.com/knulli-cfw/knulli-linux at 7dabcbb,

@@ -66,8 +66,11 @@ data class Reader(
     val held: Boolean = false,
 )
 
-/** The latest release, as the Source step offers it: its version, and the handhelds it has a card image for */
-data class ReleaseInfo(val version: String, val devices: Set<String>, val release: Release)
+/**
+ * The release this app writes (Releases.mine), as the Source step offers it: its version, and the
+ * handhelds it has a card image for
+ */
+data class ReleaseInfo(val version: String, val devices: Set<String>, val release: Release, val own: Boolean = false)
 
 /** An image file the player chose, once it is checked: its name, the handheld it is for, its size */
 data class ImageInfo(val name: String, val device: String, val size: Long, val ref: SourceRef)
@@ -86,6 +89,8 @@ data class UiState(
     val action: Action? = null,
     /** The R36S's board: "not-sure", the card's own panel, until another is picked */
     val board: String = NOT_SURE,
+    /** A rumble motor the owner added (r36s.rs's MOTOR): ticked beside a board that can take one, off until it is */
+    val motor: Boolean = false,
     val source: Source = Source.RELEASE,
     val release: ReleaseInfo? = null,
     val releaseError: Words? = null,
@@ -131,6 +136,10 @@ data class Plan(
     val local: Boolean,
     /** The R36S's board written, or null */
     val board: InstallerData.Board?,
+    /** A rumble motor the owner added, written with the board: its zy_board= line */
+    val motor: Boolean,
+    /** The board the write takes: [board], with the motor when it goes, or the motor alone on Not sure */
+    val writes: InstallerData.Board?,
     val systemsOff: List<String>,
     /** Its images list closed files, which the app fetches first */
     val closed: Boolean,
@@ -217,6 +226,15 @@ class Pages(val data: InstallerData) {
         if (boards.isEmpty()) return null
         return boards.firstOrNull { it.id == s.board } ?: boards[0]
     }
+
+    /**
+     * Whether a board can take a motor its owner added (r36s.rs's motor_fits): a genuine board on
+     * the R36S's own tree with no zy_board= line of its own and no handheld named, Not sure included
+     */
+    fun motorFits(b: InstallerData.Board?): Boolean = b != null && b.motorFits()
+
+    /** The motor ticked, for the board a write takes */
+    fun motorFor(s: UiState): Boolean = s.motor && motorFits(boardFor(s))
 
     /** The R36S's board by its name, with its panel where the name doesn't say it */
     fun boardLabel(b: InstallerData.Board): String =
@@ -368,10 +386,14 @@ class Pages(val data: InstallerData) {
         val c = r.card ?: return null
         val h = handheld(s.device) ?: return null
         val action = s.action ?: return null
+        val board = boardFor(s)
+        val motor = motorFor(s)
         return Plan(
             cardName = cardName(r), cardSize = c.size, device = h.id, deviceName = h.name, action = action,
             local = s.source == Source.FILE,
-            board = boardFor(s)?.takeIf { it.value() != null },
+            board = board?.takeIf { it.value() != null },
+            motor = motor,
+            writes = if (motor) board?.withMotor(data.r36s.motor) else board?.takeIf { it.value() != null },
             systemsOff = if (applies(s, Step.SYSTEMS)) systemsOff(s) else emptyList(),
             closed = h.closed,
         )

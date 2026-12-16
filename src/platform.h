@@ -37,7 +37,9 @@
 
 /* The canvas every screen is drawn in (src/canvas.h): at least 1024 x 768
  * units, the shape of the handheld's panel, 1024 x 768 on a 4:3 panel,
- * 1368 x 768 on a 16:9 one, 1024 x 1024 on a 1:1 one. A run-time size, set
+ * 1368 x 768 on a 16:9 one, 1024 x 1024 on a 1:1 one, and taller at that
+ * shape where the glass is taller than 52.5 mm (1624 x 912 on the Smart
+ * Pro's 16:9). A run-time size, set
  * from the device's profile at the start: a screen lays itself out from it,
  * never from a typed 1024 or 768. */
 #include "canvas.h"
@@ -290,9 +292,9 @@ void plat_input_settle(in_state *st);   /* required */
  * and Down are a list's, and repeat sooner the longer they are held
  * (repeat_list_rate); every other button keeps the one pace. */
 bool in_repeat(in_state *st, in_button b);
-/* The same at the one pace for Up and Down too: the game lists (the home,
- * the shelf, Storage's list), which go further on a hold in their own way,
- * and what is not a list (the keyboard's grid, a model's tilt) */
+/* The same at the one pace for Up and Down too: what is not a list (a
+ * jump along a row, the home's and the cover row's Up and Down; the
+ * keyboard's grid, a model's tilt) */
 bool in_repeat_even(in_state *st, in_button b);
 /* A pair of opposite buttons, `neg` and `pos` (Up and Down, Left and Right),
  * each read once this frame by in_repeat: -1 for `neg`'s press or repeat,
@@ -305,6 +307,12 @@ int in_repeat_axis_even(in_state *st, in_button neg, in_button pos);
  * row before the next repeat of a held Up or Down (repeat_glide): `ms` while
  * neither is held or repeating faster than at first */
 unsigned in_glide_ms(const in_state *st, unsigned ms);
+/* The time between the repeats of the Up or Down held now (the sooner of
+ * the two), 0 for none or a press: what a glide started on this step keeps
+ * with it to be as much shorter (repeat_paced, src/keyrepeat.h), for a
+ * motion drawn away from the keys (the shelf's List and Grid, the home's
+ * Grid, Storage's list) */
+unsigned in_held_every(const in_state *st);
 
 /* Tell the input layer the process is going away. The next plat_input_poll
  * raises quit_requested, which every loop already checks. */

@@ -48,11 +48,16 @@ page.
 4. **Board** (the R36S): the name printed on its board (the R36S Plus's and
    the R36H's among them), a clone board, or a panel by its name; its lines
    go into the image's `r36s-boot.txt` (the R36H's boards also name it), and
-   an image with no overlay for it is refused.
+   an image with no overlay for it is refused. Beside a genuine board (Not
+   sure too), a rumble motor its owner added, off until chosen, adds the
+   motor's line (`zy_board=motor`).
 5. **ZyperOS:** the latest release's image for the handheld, downloaded and
    used only when the release's `SHA256SUMS` names it and it is exactly its
    size and its sum; or an image file on the phone, `.img` or `.img.xz`, used
-   only when its boot partition says it is ZyperOS for the handheld picked.
+   only when its boot partition says it is ZyperOS for the handheld picked. A
+   release candidate's or a test kit's app (`1.1.2-rc.2`, `1.0.6-kit.2`)
+   writes its own release's image instead, as the desktop installer of that
+   version does: GitHub never makes a pre-release the latest.
 6. **Extras:** the desktop's PICO-8 and PortMaster for use without Wi-Fi go
    in the card's games partition, which the app can't write; the page says
    how they go on instead.
