@@ -57,18 +57,25 @@ settles something the lab did not ask about, it says so and gives the reason.
 | | |
 |---|---|
 | Design space (the canvas) | At least 1024 x 768 units on every handheld, the 4:3 block every screen is made in; a panel wider than 4:3 makes it wider, a narrower one taller, to the grid: 1024 x 768 on 4:3, 1368 x 768 on 16:9, 1024 x 1024 on 1:1 (`ZYPEROS_SCREEN_W/H`, `src/canvasfit.h`). A screen takes its places from the canvas's edges, middle, columns and rows, never from a typed 1024 or 768 |
+| A unit on the glass | At most the R36S's: 52.5 mm of lit height over 768 units, 0.0684 mm (`CANVAS_H_UM`). A taller glass (its profile's `screen.active_h_mm`) makes the canvas taller at the panel's shape, to the next 8 units, so its text and rows are the R36S's size in millimetres and it shows more of them. At least the Pixel 2's 48.8 mm over 1024 units across (`check-devices`' floor) |
 | GKD Pixel 2 panel | 640 x 480 shown, 0.625 px per unit; the panel is 480x640 portrait mounted turned, and the picture is turned onto it (`plat_save_screen`, plastron's SDL patch) |
 | TrimUI Brick | 1024 x 768, 1 px per unit |
-| TrimUI Smart Pro | the 1368 x 768 canvas on its 1280 x 720 panel (turned by its kernel), 0.9375 px per unit; no bars |
-| R36S Plus | the 1024 x 1024 canvas on its 720 x 720 panel, 0.703 px per unit; the R36S's image carries it (`config/handhelds`) |
+| TrimUI Smart Pro, Smart Pro S | the 1624 x 912 canvas on the 1280 x 720 panel (turned), 0.789 px per unit, its 61.8 mm of glass (its shape alone made 1368 x 768 at 0.9375, every letter 1.18 times the R36S's); no bars |
+| R36S Plus | the 1056 x 1056 canvas on its 720 x 720 panel, 0.682 px per unit, its 71.8 mm of glass; the R36S's image carries it (`config/handhelds`) |
+| TrimUI Brick Pro | the 1184 x 888 canvas on its 1024 x 768 panel, 0.865 px per unit, its 60.2 mm of glass; the Brick's image carries it |
 | Grid | 8 units, which is exactly 5 panel pixels; 4 units for fine steps |
 | Screen inset | 24 units from every edge for text and marks |
 
-Programs that do not draw in the design space - Diatom's overlay, portkeys -
-draw at 0.625 directly, from the same tokens.
+Programs that draw over a game or a port - Diatom's level bar, On-Screen
+Stats and notices, portkeys' - draw the same tokens at the launcher's scale
+on their panel, from the same rule and the same glass (`src/canvasfit.h`):
+the launcher sends Diatom the panel's lit height with each game (RUN
+`panel_h_um=`), and portkeys wears the profile the boot names, as the
+launcher does.
 
-**The room a taller canvas adds** (1:1's 256 units under the 4:3 block) goes
-where each part of a screen already says it belongs, never to a gap:
+**The room a taller canvas adds** (1:1's 256 units under the 4:3 block, a
+taller glass's on any shape) goes where each part of a screen already says
+it belongs, never to a gap:
 
 - The top bar stays at the top, and the key hints and a page's foot at the
   bottom (`canvas_foot_y`).
@@ -2992,17 +2999,28 @@ it has priority for direct volume or brightness feedback.
   hours and to the hour after, a number changing when it means something. It
   starts after two falls (the first only marks where a percent began): a few
   minutes after a start, longer at a light load, so the first number is the
+  handheld's last known average use, on every handheld *(2026-12-14, my
+  ask: the Brick showed no time until two percent had gone)*: the average
+  since the charge as it stood, trusted whole, when the last discharge
+  ended at the cable or a power-off, kept in the device's database
+  (`battery_use`, the time one percent lasted) across charges, and read at
+  each start. From the first reading it gives the time at that percent,
+  counting down and slowing for a late fall as the average does. Then the
   gauge's own *(2026-11-08, from a first try on the Pixel 2: the time left
   showed only after a while)*: `charge_now` over `current_avg`, less the
   charge under BATT_EMPTY_PCT, read through `plat_charge_read` every 2 s
   from the first read, the current averaged by time since the cable came out
-  (`batt_cur`: the RK817's `current_avg` is one sample every 8 s). The
-  average since the charge is blended in by a weight that rises in a line
+  (`batt_cur`: the RK817's `current_avg` is one sample every 8 s), blended
+  in over the last known use by a weight that rises in a line over 10
+  minutes of reads, so one idle sample at a start does not stand for the
+  player's use (with no use known yet it stands alone, as before). The
+  average since the charge is blended in over both by a weight that rises in a line
   over 20 minutes from its first rate (and goes on from where it was after a
   power-off), so the shown time does not jump and the better long-run number
   takes over; a gauge with no current file (the Brick, a simulator) gives
-  the average alone. The cable, a gauge that rises with no cable and more
-  than a day clear it. On the
+  the last known use and then the average. The cable, a gauge that rises
+  with no cable and more than a day clear the average, never the use
+  known. On the
   cable the gauge's straight line (the charge to the Charge Limit, or to
   full, over the current going in; 50 mA or more) is blended over 30 s into
   the charging screen's time to full (`src/charging.h`, CC then CV, after its
@@ -6242,7 +6260,7 @@ turning View moves only the middle:
   its own shape, its middle on the box's and **its foot on the box's foot**
   (so a wide box or the snap leaves the ground above it, never under it).
   On a wider canvas the box takes the width past 4:3's, up to a 4:3 snap's
-  at 448 (600 x 448 on the Smart Pro's 1368), and the list the rest. A 4:3
+  at 448 (600 x 448 on a 16:9 canvas 1368 wide), and the list the rest. A 4:3
   snap plays at 448 x 336 (280 x 210 pixels on the Pixel 2, 200 x 150
   before). src/listbox.h, check-listbox.
 - **Its details over the media's foot**: A's hint inset 24 from the box's
@@ -8180,6 +8198,19 @@ good. A card with no system was never counted, and the page took its turn
 after a count that had already ended; `make check-dl-empty` holds it, with
 one game and with PICO-8 carts alone.)*
 
+**What the count says is what Download gets.** Each kind is counted on
+the games its run lists, the system card's files (a second card's games
+stay theirs, 11.77; Splore's entry and PortMaster's offer are no game), and
+by its run's rules: the covers of a shelf a run has a source for (a
+collection of libretro's, or a SteamGridDB key; Ports has neither), the
+videos of a system ScreenScraper knows and not of a game it said lately it
+does not know (its video comes only with that lookup), the cheats of the
+system card's games. A system with no game a run takes is no system of the
+count. *(My R36S on 1.1.2-rc.2, most of its games on a second card: the
+page said 61 MB, and Download got nothing. Cheats counted the second
+card's 12,317 games, and Covers and Videos the Ports shelf's and Splore's;
+`make check-dl-count` holds it on a card like that one.)*
+
 **A kind's page** (A on Covers, Videos, Names and Details): the kind's name
 as the heading, the time under it; each system's icon over a tick (lit when
 it lacks nothing, the icon dim when the system's switch is off; nine at
@@ -9445,7 +9476,7 @@ buttons stay the game's. Over your PICO-8 and the ports nothing changes
 yet: their keys are portkeys'.
 
 - **The screenshot** is the frame as it was drawn, before the volume bar
-  over it, 1024 x 768 (the Smart Pro's 1368 x 768), read back as it is
+  over it, 1024 x 768 (the Smart Pro's 1624 x 912), read back as it is
   presented and written off the frame's thread to `Screenshots/ZyperOS/ZyperOS 2026-11-22 10.04.31.png`,
   named as the hotkey names a game's. Over MP4's video the picture is in
   it where the panel shows it, the controls over it as on the panel: where
@@ -9589,12 +9620,16 @@ Display, Shader and the buttons stay the system's, whatever the core.
   starts fresh, and says so, as the N64's do (src/corestate.h: the state's
   header names the core that wrote it, "mGBA" or "Gambatte"). Save slots of
   the other core stay on the card.
-- **The battery save is one file**, `<rom>.srm`, for both. Gambatte keeps a
-  cartridge's clock apart (MBC3: Pokémon Gold, Silver and Crystal), and
-  Diatom keeps it as RetroArch does, `<rom>.rtc` beside the save, read at
-  the start and written on every way out (diatom/src/save.c), for every
-  core that keeps one apart (Snes9x's S-RTC too). mGBA keeps its clock in
-  the save itself, so after a change of core a clock may need setting again.
+- **The battery save is one file**, `<rom>.srm`, for both, and so is the
+  cartridge's clock. Both cores keep an MBC3's clock (Pokémon Gold, Silver
+  and Crystal) apart from the battery RAM, and Diatom keeps it as RetroArch
+  does, `<rom>.rtc` beside the save, read at the start and written on every
+  way out (diatom/src/save.c), for every core that keeps one apart (Snes9x's
+  S-RTC too). The two clocks are not the same bytes: mGBA's is the 48-byte
+  footer VBA-M, BGB and SameBoy append to a .sav, Gambatte's an 8-byte base
+  time. So the card keeps the footer, and Diatom turns it into Gambatte's
+  and back (diatom/src/gbclock.h): the clock goes on across a change of
+  core, and a .sav from those emulators brings its clock with it.
 - **A game's details say the core** while its shelf has two: a **Core** fact
   after Genre, in the facts' quiet style, so a person asking for help can
   say which one ran.
@@ -9847,8 +9882,13 @@ there is nothing to ask.
 the paused game. With none, the page says **No options.** Values the
 player picks are kept as `coreopt.<TAG>.<key>` in the library, sent to the
 resident with `SETOPT`, and dropped again when they match the value the game
-gets with no row: ZyperOS's default for that tag and option where it gives
-one (the device's, else every device's, `src/coreopts.c`), else the core's
+gets with no row. A row shows the value the game is sent, the last of the
+option's in that order, as Diatom keeps the last: the system's pick over an
+every-system default under it *(until 1.1.2 the page showed the first, so a
+system's pick of an option with an every-system default, mGBA's Super Game
+Boy borders or a frameskip, read as that default while the core ran the
+pick; check-coreopts-x)*. The value with no row is ZyperOS's default for
+that tag and option where it gives one (the device's, else every device's, `src/coreopts.c`), else the core's
 own; so a later device default can still apply. A pick that is the core's
 default but not ZyperOS's is kept: mGBA's **Grayscale** on the Game Boy
 shelf, whose ZyperOS default is DMG Green. *(1.1.1: the page dropped it, as
@@ -9865,6 +9905,27 @@ did nothing.)* Each option's allowed values live as one heap string
 (`codef.blob`), not a fixed `vals[64][128]` table, so opening the page no
 longer stacks nearly a megabyte. Host shots: `--coreopts-page ROW`
 (tools/i18n-shots.py: `coreopts-page`, `coreopts-page-empty`).
+
+**Reset Core Settings** *(1.1.2, a tester's ask on the Discord: a button
+that puts the options back to default)* is the last row, as Cheats' Turn
+All Off is (11.66): no value, live while some option of the running core
+has a pick of the player's for the system (a `coreopt.<TAG>.<key>` row),
+quiet and passed by the cursor otherwise, as Reset Buttons is (11.28). A
+asks first, a question with two answers (11.3): **Reset Core Settings**,
+"Put back the default core settings for every Nintendo 64 game? Some take
+effect only after Reset.", Cancel and **Reset**, the cursor on Cancel,
+Reset in **warning**. Reset forgets those rows, so each option goes back to
+what the game gets with no row, ZyperOS's default where it gives one the
+core offers, else the core's, and sends each one that changes, or whose
+row went, to the running core with `SETOPT` at once; the rows say the
+defaults, and the cursor, its row now quiet, is on the last option. No
+notice follows: the rows say it. Only the running core's options go: on a
+shelf of two cores (11.62) the other core's picks stay, and so do every
+system's rows and another system's. An option a core reads only as the game
+starts changes at Reset or the next start, as one changed by hand does,
+which the question's second sentence says in the in-game menu's own word
+for Reset. *(`coreopts_own`, `coreopts_reset`, src/coreopts.h;
+check-coreopts, check-confirm, check-coreopts-x.)*
 
 **The core's words for its values** *(1.1.1, for issue #507, LeroyGreen:
 "Is there currently a way in ZyperOS to change from MVS to AES mode?")*.
@@ -11854,7 +11915,7 @@ heading the page's name and the group's count beside it ("1 / 2", as
 About's), L1/R1 going to the group's next page and round; B goes back to the
 list, MENU closes everything. Under the heading: **a readout, then rows**,
 on the R36S's 640 x 480 as on every 4:3 and square screen. On a wide
-screen (the Smart Pro's 1368 x 768) the panel takes the canvas's width less
+screen (the Smart Pro's 1624 x 912) the panel takes the canvas's width less
 its margins (`menu_wide_w`, `g_menu_wide`) and the readout stands at the
 left, the rows beside it (`dt_split`): the same parts, side by side. The rows
 are 37-unit words six grid steps tall (**meta**, `DT_ROW_H`), the label
@@ -11891,7 +11952,10 @@ start capturing when we click start test"*). During the test a key held
 presses down on the model in **press** and lights in the accent, as the
 tutorial's lit key does (the engine's `held`, on every handheld alike), the
 d-pad by its arms; a stick's cap leans the way the stick is pushed, in its
-well; and the model turns to show a key pressed that the front does not, as
+well, and lights as a key held once the stick is half way out (let go under
+a third, src/stickpad.h, as the launcher counts a stick's direction), its
+ring on the page lit with it *(2026-12-13, on an R36S: the sticks lit
+nothing)*; and the model turns to show a key pressed that the front does not, as
 the tutorial turns to a lesson's key (`td_view_for`): tilted back to the
 Pixel 2's shoulders, round to the Brick's back ledge, to the side of a side
 key, in **turn**, from wherever it is, to the keys held now or, with none,
@@ -12088,7 +12152,12 @@ Pixel 2's alone, by design; the host build links them all.
 **3D Model** (Design): the Controls tab's handheld (`src/tourdevice.h`),
 Left/Right turning it up to 60° each way, Up/Down tilting it back up to
 30°, SELECT/START (or L2/R2) sizing it from half to one and a half; A lights
-each key it has in turn, a second each, its name under it.
+each key it has in turn, a second each, its name under it, the model turning
+to the side each is on as the tutorial turns to a lesson's key
+(`td_view_for`), in **turn**, and back to its own turn and tilt after *(2026-12-13,
+on an R36S: lit on the back or the top, a key could not be seen)*. Its foot
+names Size by L2/R2 where the handheld has them, so it stays one row, and the
+line over it and the model stand over the foot however many rows it takes.
 
 **Text** (Design): every string in `res/strings` in the language chosen
 (Left/Right through every language), each cut to the row on purpose with
@@ -12416,10 +12485,38 @@ device that made it (Syncthing's record), "Resume made with other BIOS
 files" when not, over "Started from the game's save" in **label** **text**
 (`src/dsbios.h`: the hash DSperate keeps in the state against the card's).
 
+**A resume made with another battery save.** Any game whose auto state was
+made with another battery save than the card has now (one put in over File
+Transfer or from a computer, one from another emulator, a save that Sync
+brought without its state) starts from that save, and says so the same way:
+"The game's save changed" over "Started from the game's save". A state
+holds the game's RAM, the cartridge's too on Gambatte, so resuming it
+brought the old save back and wrote it over the new one. Diatom ends every
+state with the save as the card had it, written after the save on the way
+out (its size and its mtime to the second, `diatom/src/statefile.h`), and
+the launcher compares it with one read at the state's end and one stat
+(`src/resumesave.h`). Sync carries a save and its state together, times
+kept, so a resume made on another handheld still resumes.
+
 **When** (my pick: Game End and Start). Never in a game: as a game starts
 Syncthing is stopped (SIGSTOP), so it costs no frame; as it ends it goes
 on and that game's folders are scanned at once. Before a start, a newer
-save or state of the game on a device this one reaches comes first: the
+save or state of the game on a device this one reaches comes first, and
+nothing else waits (2026-12-15: every start waited for its own questions
+to Syncthing, nine requests one after another, and behind the scans a
+game's end had put, 1.6 s modeled right after a game; a player found the
+pause at every start a bother). What the start needs is known before the
+press: Sync follows Syncthing's events as Syncthing's own page does (a
+request out with a long wait, answered as an event comes), and keeps for
+each folder whether it needs a file (its summary, believed only when
+begun after the last index another device sent of it), and each connected
+device's word on it since it connected. When the game's folders need
+nothing and every connected device they are shared with gave its word,
+the game starts at once, with no request; else the start asks Syncthing
+of the game's own files and waits only for a file of it on its way. A
+device the folders are not shared with (a computer picked, not confirmed
+yet) holds no start: Syncthing says "unknown" of every folder for it, for
+good, and it has no copy. The loading picture: the
 loading picture (11.73) says "Getting your newer save from Brick 0C11", its
 bar filling, or "Waiting for Wi-Fi" while the Wi-Fi joins after a wake, and
 B Play Without It under the line; "Checking Pixel 2 3B90 for a newer
@@ -12506,6 +12603,11 @@ Add a Phone or Computer's list as it changes, a pick, Stop Syncing and Sync
 Now. `check-gamedel`: a save in its system's
 folder goes with the game, and with Sync on only the game goes.
 `check-confirm`: Stop Syncing and Delete Game's Sync question.
+`check-sync` also starts a game against a stand-in answering each request
+20 ms late (`tools/synclaunch-check.c`): nothing on its way, at the first
+ask with no request, right after a game too, and a device not shared with
+holding nothing; a newer save, an index not counted yet, a summary begun
+before the index came and a device just connected still holding it.
 `check-dsbios`: a DS state's BIOS read back from Diatom's file against the
 card's, and mk/dsperate-bios-check.sh the same against a built core. The i18n
 shots `sync-*`, `sync-row-*` and the two questions in every language.
