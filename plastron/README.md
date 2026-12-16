@@ -55,7 +55,9 @@ Pixel 2 uses, and the patches cut down to the ones it needs: PX30S support,
 the panel and joypad drivers, and a few fixes, 19 in all. The Brick's is
 Allwinner's Linux 4.9.191 for the A133, from Creality's Sonic Pad SDK, with
 plastron's patches: mainline Linux's exFAT driver, the SDK's charger driver,
-and the Brick's own changes.
+and the Brick's own changes. Its GPU driver is built beside it from the
+PowerVR DDK 1.19@6345021 kernel source (PocketForge's gpu-km-tsp, at a
+pinned commit), the version of TrimUI's GPU libraries.
 
 The Pixel 2's bootloader is put together by `make bootloader`: U-Boot
 (`buildroot/board/px2/u-boot/`), built from source, with Rockchip's BL31, DDR
@@ -159,10 +161,12 @@ Brick), take most of their objects from it.
 The Brick's build needs its two closed parts, which plastron doesn't include:
 Imagination's GPU libraries, in `BRICK_GPU`, and XRadio's XR829 firmware, in
 `BRICK_XR829`. `buildroot/package/pvr-ge8300/Config.in` and
-`buildroot/package/xr829-firmware/Config.in` say which files they are. Both
-come from Creality's Sonic Pad SDK: the GPU libraries from
-[`package/libs/libgpu/ge8300/fbdev/glibc`](https://github.com/CrealityTech/sonic_pad_os/tree/7f37a7f/package/libs/libgpu/ge8300/fbdev/glibc)
-and the firmware from
+`buildroot/package/xr829-firmware/Config.in` say which files they are. The
+GPU libraries and firmware are TrimUI's own (PowerVR DDK 1.19@6345021, the
+version the kernel's GPU driver is built from), which TrimUI publishes only
+inside its firmware image, from Knulli's copy of them in
+[`fbdev/glibc`](https://github.com/knulli-cfw/ge8300-drivers/tree/3213ecb88a9e9c6813a7a6aafe78da1f055aa050/fbdev/glibc).
+The XR829 firmware comes from Creality's Sonic Pad SDK, in
 [`package/firmware/linux-firmware/xr829`](https://github.com/CrealityTech/sonic_pad_os/tree/7f37a7f/package/firmware/linux-firmware/xr829),
 except the Wi-Fi firmware itself, `fw_xr829.bin`: TrimUI's own, which
 TrimUI publishes only inside its firmware image, from Knulli's copy of it in
