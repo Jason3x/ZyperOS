@@ -1751,7 +1751,8 @@ saying so ("Left/Right: more" is gone). 2026-11-06, for every panel of
 pages (the Controls pages lab). Without the footer six rows
 fit under the heading; a heading too wide beside the count gives way to a
 shorter name ("Controls: GBA"). A page with no cursor that does not fit
-scrolls itself, so every Controls page is measured with the font
+scrolls itself (About ZyperOS's excepted: they hold still for Up and Down,
+11.13), so every Controls page is measured with the font
 (`--controls-fit`, in check-controls-shots).
 
 A key or a token is shown as four bullets and its last four characters,
@@ -3093,7 +3094,17 @@ Six read-only pages, Left/Right to change them, round from the last to the
 first. The first keeps Version, Address, Battery and Awake for, and Last
 Restart for 30 days after ZyperOS restarted a start (11.70). The second
 shows Storage used, Storage free, Storage total, Battery health, Full charge
-and Design charge. The third, headed **The name**, is the README's story of
+and Design charge, then **Panel** on a handheld built with more than one
+panel, whose kernel tells them apart and whose start marks which it found
+(the Brick, the Smart Pro, the Smart Pro S; src/about.h's
+`about_panel_mark`): its name as the kernel spells it, `jd9168`, the line
+its start shows under Zyper, or Unknown where the kernel could not tell; no
+row on a handheld with one panel. The first two hold still as the third and
+the fourth do: taller than the panel (the first with Last Restart, the Test
+channel and Developer Mode, the second with Panel), **Up**/**Down** scroll
+them a line at a time, and a page that fits does not move. Developer Mode's
+hold brings the first page to its foot while it fills, so its bar is seen.
+The third, headed **The name**, is the README's story of
 it: Zyper, my dog, who passed away, and zippy and hyper, signed Tarik;
 laid out as a synopsis is, but it holds still: it opens at the top, **Up**/**Down**
 scroll it a line at a time (held, they repeat) and it stops at the top and at
@@ -3133,9 +3144,9 @@ Every page uses the standard menu panel and one measured width. The **meta**
 **text-dim** page count, "1 / 6" to "6 / 6",
 sits at the right of the panel's heading, with space reserved around the
 centered title. No page text floats over the shelf. No row changes a
-setting. Host shots: `--about 0` to `5`, and `--about-scroll F` (0 to 1) for the name's page or the thanks scrolled F of the way down. *(I picked Details, then put its page information inside the panel,
+setting. Host shots: `--about 0` to `5`, and `--about-scroll F` (0 to 1) for any of the first four pages scrolled F of the way down; the Panel row comes from a `boot-times` in `ZYPEROS_FLAG_DIR`. *(I picked Details, then put its page information inside the panel,
 2026-11-04. On 2026-11-06 came the page on the name, a tribute to my dog,
-and a thank-you page to the open-source work ZyperOS is built on. On 2026-11-07 it stopped scrolling by itself, so I can scroll it. On 2026-11-16 the thanks became one page that scrolls, like the name's, so I can thank those who help me with other handhelds there. On 2026-11-28 a helper's handhelds went on to a second line rather than be cut or shortened, and a thank-you page with the Discord's QR code came, with a page of its own for an honest, optional tip: one code a page.)*
+and a thank-you page to the open-source work ZyperOS is built on. On 2026-11-07 it stopped scrolling by itself, so I can scroll it. On 2026-11-16 the thanks became one page that scrolls, like the name's, so I can thank those who help me with other handhelds there. On 2026-11-28 a helper's handhelds went on to a second line rather than be cut or shortened, and a thank-you page with the Discord's QR code came, with a page of its own for an honest, optional tip: one code a page. On 2026-12-14 the first pages stopped scrolling by themselves too, for the Up and Down the others have, and the second page came to name the panel, as the Brick's start does under Zyper.)*
 
 Storage is the mounted card's filesystem in decimal GB. Free is the available
 space; used excludes reserved blocks. Capacity comes from the battery

@@ -2133,6 +2133,12 @@ BATTERY_DIRS = {
 for _name in BATTERY_DIRS:
     EXTRA.setdefault(_name, ("demo", "PS1", ["--about", "1"]))
 
+# About's second page on a handheld whose start named its panel (the start's
+# marks, ABOUT_BOOT_MARKS in src/about.h, in the shot's ZYPEROS_FLAG_DIR):
+# its seventh row, Panel, walked into view
+BOOT_MARKS = {"about-1-panel": "0.92 init\n1.40 panel: nv3052, with TrimUI's waits\n"}
+EXTRA.setdefault("about-1-panel", ("demo", "PS1", ["--about", "1", "--about-scroll", "1"]))
+
 # MENU > System > Storage on a handheld with a second card slot (the R36S,
 # DESIGN.md 11.32): a tab for each card, the second card's tab in each of
 # cardslot's states, Eject's wait and refusal, Games on Both Cards' question
@@ -2714,6 +2720,11 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 for _f, _text in BATTERY_DIRS[name].items():
                     (bat / _f).write_text(_text)
                 env["ZYPEROS_BATTERY_DIR"] = str(bat)
+            if name in BOOT_MARKS:
+                flags = Path(tmp) / ("flags-" + name)
+                flags.mkdir(exist_ok=True)
+                (flags / "boot-times").write_text(BOOT_MARKS[name])
+                env["ZYPEROS_FLAG_DIR"] = str(flags)
 
             def shoot():
                 # A shot's own settings (readme-shots' SHOT_SETTINGS), only while

@@ -662,10 +662,14 @@ The standalone Flycast, when a card has it for the Dreamcast, gets the same
 tabs. Its buttons are set in its own menus, so All Controls there has only
 the In a game page.
 
-**About ZyperOS has two pages**, changed with Left/Right. The first shows the
+**About ZyperOS has six pages**, changed with Left/Right. The first shows the
 version, network address, battery charge and awake time. The second shows the
 card's used, available and total storage in decimal GB, then estimated battery
-health, full-charge capacity and design capacity in mAh. Health is the battery
+health, full-charge capacity and design capacity in mAh. On a handheld built
+with more than one screen panel (the TrimUI Brick, Smart Pro and Smart Pro S),
+it ends with **Panel**: the panel its system found at the start, such as
+`jd9168`, or Unknown when it could not tell. A page taller than the screen
+holds still: **Up** and **Down** scroll it a line at a time. Health is the battery
 controller's full-charge capacity divided by its design capacity, rounded and
 capped at 100%. It is an estimate, not an independent battery-wear measurement.
 A device that does not report the capacities shows "unknown" instead. The page
@@ -704,7 +708,7 @@ than any one console:
 | **Developer Mode** | there once you unlock it (hold **L2** and **R2** together for five seconds on About's first page): SSH over the USB cable or Wi-Fi, and its switch turns it off again; on a development image, `On` keeps the USB link to a computer always up, `Off` asks when one is plugged in - see **Plugging into a computer** |
 | **ScreenScraper** | in Connections, under Developer Mode: the account Downloads' Videos and Names and Details need, and the covers' first source. `Link`, `Linked as <your name>`, `Sign in again` after a sign-in that did not work, or `Not in this build`. **A** with no account signs in: the user name, **START**, the password, on one keyboard. **A** on a linked one asks once, then unlinks it |
 | **RetroAchievements** | under ScreenScraper: the account achievements and their downloads use. `Sign in`, `Linked as <your name>`, or `Sign in again` after a sign-in that did not work or a download it refused. **A** signs in the same way; on a linked one it asks once, then signs out: what you earned stays on your account, and unlocks still waiting are kept for your next sign-in |
-| **About ZyperOS** | two pages: version, address, charge and uptime; then storage and estimated battery health |
+| **About ZyperOS** | six pages: version, address, charge and uptime; storage, estimated battery health and the screen panel where a handheld has more than one; the name; the thanks; the Discord and the tip |
 | **Developer Tools** | About's last row, there only while Developer Mode is on: pages for looking inside the handheld, in English - see **Developer Tools** below |
 
 The Pixel 2 has no radio, so the rows that need Wi-Fi show only while a
