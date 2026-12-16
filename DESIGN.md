@@ -9869,8 +9869,13 @@ there is nothing to ask.
 the paused game. With none, the page says **No options.** Values the
 player picks are kept as `coreopt.<TAG>.<key>` in the library, sent to the
 resident with `SETOPT`, and dropped again when they match the value the game
-gets with no row: ZyperOS's default for that tag and option where it gives
-one (the device's, else every device's, `src/coreopts.c`), else the core's
+gets with no row. A row shows the value the game is sent, the last of the
+option's in that order, as Diatom keeps the last: the system's pick over an
+every-system default under it *(until 1.1.2 the page showed the first, so a
+system's pick of an option with an every-system default, mGBA's Super Game
+Boy borders or a frameskip, read as that default while the core ran the
+pick; check-coreopts-x)*. The value with no row is ZyperOS's default for
+that tag and option where it gives one (the device's, else every device's, `src/coreopts.c`), else the core's
 own; so a later device default can still apply. A pick that is the core's
 default but not ZyperOS's is kept: mGBA's **Grayscale** on the Game Boy
 shelf, whose ZyperOS default is DMG Green. *(1.1.1: the page dropped it, as
@@ -9887,6 +9892,27 @@ did nothing.)* Each option's allowed values live as one heap string
 (`codef.blob`), not a fixed `vals[64][128]` table, so opening the page no
 longer stacks nearly a megabyte. Host shots: `--coreopts-page ROW`
 (tools/i18n-shots.py: `coreopts-page`, `coreopts-page-empty`).
+
+**Reset Core Settings** *(1.1.2, a tester's ask on the Discord: a button
+that puts the options back to default)* is the last row, as Cheats' Turn
+All Off is (11.66): no value, live while some option of the running core
+has a pick of the player's for the system (a `coreopt.<TAG>.<key>` row),
+quiet and passed by the cursor otherwise, as Reset Buttons is (11.28). A
+asks first, a question with two answers (11.3): **Reset Core Settings**,
+"Put back the default core settings for every Nintendo 64 game? Some take
+effect only after Reset.", Cancel and **Reset**, the cursor on Cancel,
+Reset in **warning**. Reset forgets those rows, so each option goes back to
+what the game gets with no row, ZyperOS's default where it gives one the
+core offers, else the core's, and sends each one that changes, or whose
+row went, to the running core with `SETOPT` at once; the rows say the
+defaults, and the cursor, its row now quiet, is on the last option. No
+notice follows: the rows say it. Only the running core's options go: on a
+shelf of two cores (11.62) the other core's picks stay, and so do every
+system's rows and another system's. An option a core reads only as the game
+starts changes at Reset or the next start, as one changed by hand does,
+which the question's second sentence says in the in-game menu's own word
+for Reset. *(`coreopts_own`, `coreopts_reset`, src/coreopts.h;
+check-coreopts, check-confirm, check-coreopts-x.)*
 
 **The core's words for its values** *(1.1.1, for issue #507, LeroyGreen:
 "Is there currently a way in ZyperOS to change from MVS to AES mode?")*.

@@ -779,7 +779,8 @@ CONFIRM_QUESTIONS = (
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
-    "link-gambatte", "update-test", "phone-net", "card2-ask", "game-delete-sync", "sync-stop")
+    "link-gambatte", "update-test", "phone-net", "card2-ask", "game-delete-sync", "sync-stop",
+    "coreopts-reset")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
 # Sync (DESIGN.md 11.83, src/sync_screen.h): its page, Devices (one paired
@@ -1057,6 +1058,11 @@ _COREOPTS_CACHE = (
 EXTRA.setdefault("coreopts-page", ("demo", "NES", ["--screen", "games", "--coreopts-page", "0"]))
 SHOT_FILES["coreopts-page"] = [_COREOPTS_CACHE]
 EXTRA.setdefault("coreopts-page-empty", ("demo", "PS1", ["--screen", "games", "--coreopts-page", "0"]))
+# Reset Core Settings, the last row: live with a pick of the player's for
+# the NES (the palette kept in the library), the cursor on it; the page
+# above draws it quiet, with none
+EXTRA.setdefault("coreopts-page-reset", ("demo", "NES", ["--screen", "games", "--coreopts-page", "2"]))
+SHOT_FILES["coreopts-page-reset"] = [_COREOPTS_CACHE]
 # mGBA's Game Boy palettes (mgba 0.11.0's own OPTION lines under Diatom):
 # its Game Boy Color ones are named for the d-pad and the button held at a
 # Game Boy Color's boot ("GBC Gray \u2190B"), arrows no face here has, drawn
@@ -1204,6 +1210,8 @@ SHOT_LIB = {"gamemenu-rumble-own-list": {"rumble.N64.Mario Kart 64 (USA).z64": "
 # mGBA's palette row on a Game Boy Color palette, as the page keeps a pick
 for _name, _pick in (("coreopts-page-arrows", "GBC Gray \u2190B"), ("coreopts-page-arrows-up", "GBC Red \u2191A")):
     SHOT_LIB[_name] = {"coreopt.GB.mgba_gb_colors": _pick}
+# Reset Core Settings live: a palette the player picked for the NES
+SHOT_LIB["coreopts-page-reset"] = {"coreopt.NES.fceumm_palette": "asqrealc"}
 
 
 # MENU > Display > Home Systems (src/homesys.h, DESIGN.md 11.48): its row with
